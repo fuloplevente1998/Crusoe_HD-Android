@@ -380,12 +380,13 @@ public final class GameActivity extends Activity {
         currentCraft=sheet("Készítés · "+data.recipes.length+" recept",content);
         toggle.setOnClickListener(v->{currentCraft.dismiss();showCrafting(!readyOnly);});
     }
-    private void requirement(LinearLayout content,int id,int need,int have,String kind){
+    private LinearLayout requirement(LinearLayout content,int id,int need,int have,String kind){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(7),dp(5),dp(7),dp(5));
         row.addView(icon(id,48));LinearLayout description=new LinearLayout(this);description.setOrientation(LinearLayout.VERTICAL);description.setPadding(dp(9),0,0,0);
         description.addView(label(data.items[id].name,16,0xfff5e9cf));
         description.addView(label(kind+" · "+Math.max(0,have)+" / "+need,14,have>=need?0xffb7d2a1:0xffe5a18a));
         row.addView(description,new LinearLayout.LayoutParams(0,-2,1));content.addView(row);
+        return description;
     }
     private void recipeDetails(GameData.Recipe recipe,boolean readyOnly){
         LinearLayout content=list();content.addView(icon(recipe.item,106));
@@ -395,12 +396,28 @@ public final class GameActivity extends Activity {
         int[] consumed=new int[120];for(int[] pair:recipe.ingredients)consumed[pair[0]]+=pair[1];
         for(int[] pair:recipe.ingredients)requirement(content,pair[0],pair[1],engine.inventory[pair[0]],"Nálad / szükséges");
         if(recipe.tools.length>0)content.addView(label("Eszközök · megmaradnak",18,0xffefcf94));
-        for(int[] pair:recipe.tools)requirement(content,pair[0],pair[1],engine.toolAmount(pair[0])-consumed[pair[0]],"Elérhető / szükséges");
+        for(int[] pair:recipe.tools){
+            int tool=pair[0],have=engine.toolAmount(tool)-consumed[tool];
+            LinearLayout row=requirement(content,tool,pair[1],have,"Elérhető / szükséges");
+            if(have<pair[1]&&engine.findObject(tool)>=0){
+                Button show=sheetButton(row,"Térképen",false);
+                show.setContentDescription(data.items[tool].name+" a térképen");
+                show.setTag("tool-map:"+tool);
+                show.setOnClickListener(v->showToolOnMap(tool));
+            }
+        }
         if(recipe.context>=0){content.addView(label("Készítés helye",18,0xffefcf94));requirement(content,recipe.context,1,engine.contextAvailable(recipe.context)?1:0,"Elérhető / szükséges");}
         Button create=new Button(this);create.setText("Elkészítés");create.setEnabled(ready);content.addView(create);
         AlertDialog detail=sheet(data.items[recipe.item].name,content);
         create.setOnClickListener(v->{String result=engine.craft(recipe.item);engine.say(result);message(result);save();detail.dismiss();if(currentCraft!=null)currentCraft.dismiss();showCrafting(readyOnly);});
     }
+    private void showToolOnMap(int tool){
+        int tile=engine.findObject(tool);
+        if(tile<0){message("A szerszám már nincs ezen a térképen.");return;}
+        gameView.openMap(tile);
+        for(AlertDialog dialog:new ArrayList<>(sheets))dialog.dismiss();
+    }
+
     public void journal(){
         LinearLayout content=list();
         JourneyJournal.Entry entry=JourneyJournal.current(engine);
@@ -416,10 +433,10 @@ public final class GameActivity extends Activity {
             String status=missing.isEmpty()?"A recept feltételei teljesülnek.":"Még szükséges · "+missing;
             guide.addView(label(status,15,missing.isEmpty()?0xffb7d2a1:0xfff0c3a0));
         }
-        Button waypoint=entry.waypoint()==null?null:journalButton(guide,entry.waypoint().label(),true);
-        Button map=entry.showMap()?journalButton(guide,"Térkép megnyitása",waypoint==null):null;
+        Button waypoint=entry.waypoint()==null?null:sheetButton(guide,entry.waypoint().label(),true);
+        Button map=entry.showMap()?sheetButton(guide,"Térkép megnyitása",waypoint==null):null;
         Button recipes=entry.recipe()==null?null
-            :journalButton(guide,data.items[entry.recipe().item].name+" receptje",waypoint==null);
+            :sheetButton(guide,data.items[entry.recipe().item].name+" receptje",waypoint==null);
         if(!engine.seen.isEmpty())content.addView(label("A sziget feljegyzései",18,0xffefcf94));
         for(int i=0;i<data.events.length;i++)if(engine.seen.get(i)){
             content.addView(label(data.events[i].title,16,0xffefcf94));
@@ -432,7 +449,7 @@ public final class GameActivity extends Activity {
             journal.dismiss();
         });
         if(map!=null)map.setOnClickListener(v->{
-            gameView.screen=GameView.MAP;
+            gameView.openMap(-1);
             journal.dismiss();
         });
         if(recipes!=null)recipes.setOnClickListener(v->{
@@ -440,7 +457,7 @@ public final class GameActivity extends Activity {
             recipeDetails(entry.recipe(),false);
         });
     }
-    private Button journalButton(LinearLayout guide,String title,boolean primary){
+    private Button sheetButton(LinearLayout guide,String title,boolean primary){
         Button button=new Button(this);
         button.setText(title);button.setAllCaps(false);
         button.setTextColor(primary?0xff102e2e:0xffefcf94);
@@ -462,7 +479,7 @@ public final class GameActivity extends Activity {
             }).create();
         dialog.setOnDismissListener(d->{openDialogs=Math.max(0,openDialogs-1);paused=!foreground||openDialogs>0;gameView.lastFrame=0;gameView.invalidate();});dialog.show();
     }
-    @Override public void onBackPressed(){if(gameView.screen==GameView.DEAD){returnToTitle();}else if(gameView.screen==GameView.HARVEST){gameView.closeHarvest();}else if(gameView.screen==GameView.MAP){gameView.screen=GameView.WORLD;gameView.invalidate();}else if(gameView.screen==GameView.WORLD)pauseMenu();else super.onBackPressed();}
+    @Override public void onBackPressed(){if(gameView.screen==GameView.DEAD){returnToTitle();}else if(gameView.screen==GameView.HARVEST){gameView.closeHarvest();}else if(gameView.screen==GameView.MAP){gameView.closeMap();}else if(gameView.screen==GameView.WORLD)pauseMenu();else super.onBackPressed();}
     @Override protected void onPause(){super.onPause();foreground=false;paused=true;gameView.resetInput();
         if(!gameView.saveFinishedHarvestOnPause())save();}
     @Override protected void onResume(){super.onResume();foreground=true;paused=openDialogs>0;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}

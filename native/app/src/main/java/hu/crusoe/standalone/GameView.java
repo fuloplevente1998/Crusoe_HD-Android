@@ -330,6 +330,16 @@ public final class GameView extends View {
         }
         if(lines<maxLines)text(c,line,x,y,size,color);
     }
+    private int mapFocus=-1;
+
+    void openMap(int focus){
+        mapFocus=focus;screen=MAP;resetInput();invalidate();
+    }
+
+    void closeMap(){
+        mapFocus=-1;screen=WORLD;lastFrame=0;invalidate();
+    }
+
     private float mapSide(){return Math.min(672,logicalHeight-265);}
     private static float mapPosition(int tile,float origin,float side,int size){return origin+(tile+.5f)*side/size;}
     private static float mapLabelLeft(float markerX,float labelWidth,float mapRight){
@@ -357,7 +367,7 @@ public final class GameView extends View {
             text(c,"Keleti gázló",fordX+13,fordY+13,MAP_LABEL_SIZE,WHITE);
         }
         for(int id:e.inCove()?COVE_LANDMARKS:MAP_LANDMARKS){
-            int i=e.findObject(id);if(i<0)continue;
+            int i=e.findObject(id);if(i<0||i==mapFocus)continue;
             float px=mapPosition(i%180,left,side,size),py=mapPosition(i/180,top,side,size);
             p.setColor(GOLD);c.drawCircle(px,py,6,p);
             p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(sans);
@@ -371,6 +381,16 @@ public final class GameView extends View {
         p.setColor(BUOY);c.drawCircle(buoyX,buoyY,5,p);
         text(c,e.inCove()?"Átjáró a szigetre":"Átjáró az öbölbe",buoyX+11,buoyY+19,MAP_LABEL_SIZE,WHITE);
         float px=left+e.x/size*side,py=top+e.y/size*side;p.setColor(WHITE);c.drawCircle(px,py,7,p);p.setColor(0xffcf785b);c.drawCircle(px,py,4,p);
+        if(mapFocus>=0){
+            float markerX=mapPosition(mapFocus%180,left,side,size),markerY=mapPosition(mapFocus/180,top,side,size);
+            String name=activity.data.items[e.objectAt(mapFocus)].name;
+            p.setTypeface(sans);p.setTextSize(MAP_LABEL_SIZE);
+            float width=p.measureText(name),labelX=mapLabelLeft(markerX,width,left+side);
+            box(c,labelX-4,markerY-31,labelX+width+4,markerY-4,5,INK);
+            p.setColor(INK);c.drawCircle(markerX,markerY,14,p);
+            p.setColor(GOLD);c.drawCircle(markerX,markerY,10,p);
+            text(c,name,labelX,markerY-9,MAP_LABEL_SIZE,GOLD);
+        }
         String hint=e.afloat()?"A fehér pont a tutaj helye. Az átjárót narancsszínű bója jelzi."
             :"A fehér pont Robinson helye. Érints meg egy térképpontot vagy egy arany jelölőt, hogy odasétálj.";
         wrapped(c,hint,28,top+side+47,660,21,WHITE,3);
@@ -380,24 +400,34 @@ public final class GameView extends View {
         if(y<=top||y>=top+side||x<=left||x>=left+side)return;
         GameEngine engine=activity.engine;
         int size=engine.mapSize();
+        if(mapFocus>=0&&Double.isFinite(mapMarkerDistance(mapFocus,x,y,left,side,size))){
+            if(engine.navigate(mapFocus%180,mapFocus/180))engine.selected=mapFocus;
+            return;
+        }
         int marker=-1;
         double closest=Double.POSITIVE_INFINITY;
         p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(sans);
         for(int id:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS){
             int tile=engine.findObject(id);
             if(tile<0)continue;
-            float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,top,side,size);
-            float labelWidth=p.measureText(activity.data.items[id].name);
-            float labelX=mapLabelLeft(px,labelWidth,left+side);
-            boolean tappedLabel=x>=labelX&&x<=labelX+labelWidth&&y>=py-29&&y<=py-5;
-            double distance=Math.hypot(x-px,y-py);
-            if((tappedLabel||distance<18)&&distance<closest){marker=tile;closest=distance;}
+            double distance=mapMarkerDistance(tile,x,y,left,side,size);
+            if(distance<closest){marker=tile;closest=distance;}
         }
         if(marker>=0){
             if(engine.navigate(marker%180,marker/180))engine.selected=marker;
         }else{
             engine.navigate((int)((x-left)/side*size),(int)((y-top)/side*size));
         }
+    }
+
+    private double mapMarkerDistance(int tile,float x,float y,float left,float side,int size){
+        float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,130,side,size);
+        p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(sans);
+        float width=p.measureText(activity.data.items[activity.engine.objectAt(tile)].name);
+        float labelX=mapLabelLeft(px,width,left+side);
+        double distance=Math.hypot(x-px,y-py);
+        boolean label=x>=labelX&&x<=labelX+width&&y>=py-29&&y<=py-5;
+        return label||distance<18?distance:Double.POSITIVE_INFINITY;
     }
     private void drawHarvest(Canvas c){
         HarvestGame active=activity.engine.harvest;
@@ -580,7 +610,7 @@ public final class GameView extends View {
                     else if(x>=40&&x<=680&&y>=first+94&&y<=first+166&&activity.hasSave())activity.start(true);
                 }else{
                     navigateFromMap(x,y);
-                    screen=WORLD;lastFrame=0;
+                    closeMap();
                 }invalidate();
             }return true;
         }
@@ -609,7 +639,7 @@ public final class GameView extends View {
     private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
     private void tap(float x,float y){
         GameEngine e=activity.engine;float h=logicalHeight;
-        if(y>h-78){e.stop();int tab=Math.min(3,(int)(x/180));if(tab==0)activity.inventory();else if(tab==1)activity.crafting();else if(tab==2){screen=MAP;resetInput();}else activity.journal();return;}
+        if(y>h-78){e.stop();int tab=Math.min(3,(int)(x/180));if(tab==0)activity.inventory();else if(tab==1)activity.crafting();else if(tab==2)openMap(-1);else activity.journal();return;}
         if(x>620&&y<100){activity.pauseMenu();return;}
         if(e.afloat())return;
         if(y<260)return;

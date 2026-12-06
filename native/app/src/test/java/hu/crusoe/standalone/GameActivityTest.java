@@ -321,6 +321,40 @@ public class GameActivityTest {
         assertEquals(1,restarted.engine.inventory[42]);
     }
 
+    @Test public void missingSawOpensHighlightedMapAndStartsRouteOnlyWhenTapped(){
+        GameActivity activity=create();
+        activity.start(false);
+        render(activity,720,1280);
+        int saw=activity.engine.findObject(78);
+        assertTrue(saw>=0);
+        tap(activity,270,1248);
+        android.app.AlertDialog crafting=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        crafting.getWindow().getDecorView().findViewWithTag("recipe:94").performClick();
+        android.app.AlertDialog recipe=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        recipe.getWindow().getDecorView().findViewWithTag("tool-map:78").performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(recipe.isShowing());
+        assertFalse(crafting.isShowing());
+        assertEquals(GameView.MAP,activity.gameView.screen);
+        assertTrue(activity.engine.route.isEmpty());
+        assertEquals(0,activity.engine.inventory[78]);
+        float x=24+(saw%180+.5f)*672/180,y=130+(saw/180+.5f)*672/180;
+        Bitmap highlighted=render(activity,720,1280);
+        assertEquals(0xffedc37e,highlighted.getPixel(Math.round(x),Math.round(y+8)));
+        tap(activity,x,y);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertEquals(saw,activity.engine.selected);
+        assertFalse(activity.engine.route.isEmpty());
+
+        activity.engine.objects[saw]=0;
+        activity.engine.inventory[78]=1;
+        activity.crafting();
+        crafting=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        crafting.getWindow().getDecorView().findViewWithTag("recipe:94").performClick();
+        recipe=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertNull(recipe.getWindow().getDecorView().findViewWithTag("tool-map:78"));
+    }
+
     @Test public void repairedRaftCanLaunchSailReloadDockAndBoardAgain()throws Exception {
         GameActivity activity=create();
         activity.start(false);

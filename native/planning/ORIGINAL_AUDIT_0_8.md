@@ -6,7 +6,7 @@ A natív állapot alapja a [0.8-as PR](https://github.com/fuloplevente1998/Cruso
 
 A **fűrész** (78) egyetlen eredeti térképi tárgy. A 45 recept egyikének sem kimenete. A natív szigeten a **Térkép → Fűrész** jelölőhöz sétálva, az akciógombbal felvehető. Az eredeti térképi kés, kalapács, gyalú, horgony, iránytű és bozótvágó szintén egyedi lelőhelyű tárgy, recept nélkül.
 
-A 0.8-as motor bejárja az üres tarisznyás kezdőpartról a kés, a fűrész, a gyalú, a kalapács és a törött tutaj lelőhelyét. A tutaj javításához a fűrész és a kalapács szükséges, mindkettő megmarad. A deszkához a gyalú és a sátor kell. A receptpanel a hiányzó eszközt jelzi, a lelőhelyet az adott mezőből nem lehet megnyitni. [Motorpróba](../tests/EngineChecks.java)
+A 0.8-as motor bejárja az üres tarisznyás kezdőpartról a kés, a fűrész, a gyalú, a kalapács és a törött tutaj lelőhelyét. A tutaj javításához a fűrész és a kalapács szükséges, mindkettő megmarad. A deszkához a gyalú és a sátor kell. A receptpanel **Térképen** gombja kiemeli a hiányzó szerszám lelőhelyét, ha a tárgy az aktuális területen felszedhető. [Motorpróba](../tests/EngineChecks.java) · [Kezelés](../docs/CONTROLS.md)
 
 ## A 0.8-as eltérések és a nyitott kérdések
 
@@ -21,7 +21,7 @@ A 0.8-as motor bejárja az üres tarisznyás kezdőpartról a kés, a fűrész, 
 
 ## Folytatás
 
-1. A receptnél és a naplóban jelezni, ha egy hiányzó szerszám a pályáról szerezhető meg. Az ismert lelőhelyhez megnyitható a meglévő térképjelölő. A fűrészhez, kalapácshoz és gyalúhoz nem kell új recept.
+1. Telefonon kipróbálni a **Készítés → Tutaj → Fűrész → Térképen** útvonalat. A Napló receptgombja ugyanazt a receptpanelt nyitja meg.
 2. Az eredeti példányon végigkövetni a horgony, az iránytű, az akadályok és a kalózhajóroncs útját. Minden lépéshez helyszínt, előfeltételt és játékbeli hatást kell rögzíteni. A natív hozzáférést üres tarisznyás indulásból is ellenőrizni kell.
 3. Az eredeti példányban ellenőrizni a ruházat és a tárolás működését, majd az árapály, túlélés és állatmozgás szabályait a kapcsolódó issue-k alapján.
 

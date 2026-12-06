@@ -10,6 +10,8 @@ A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható
 
 A helyi játék és mentés internet nélkül is használható. A Drive eléréséhez a Google Drive-nak meg kell jelennie az Android fájlválasztójában.
 
+Ha a **Készítés** panelen egy szerszám hiányzik, és az aktuális térképen felszedhető, a receptben megjelenik mellette a **Térképen** gomb. A játék kiemeli a lelőhelyet. Az útkeresés a kiemelt jelölő megérintésével indul.
+
 ## Tutajozás
 
 1. A kezdőparton szedd fel a kést és a vitorlavásznat. Készíts fejszét a farönkökhöz és sátrat a kötelekhez és a deszkákhoz.
