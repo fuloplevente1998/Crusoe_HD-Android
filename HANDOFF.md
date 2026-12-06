@@ -2,6 +2,16 @@
 
 Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](AI_STUDIO_PROMPT.md) a `main` ágból indul, és tartalmazza a teljes nyitott #4–#16 feladatlistát, a sorrendet és az ellenőrzési feltételeket.
 
+## AI Studio rövid átadó
+
+A `dc957f6` alap óta a játékon belüli ablakok megkapták a Crusoe saját felületét. A Készítés, Tarisznya és Napló alulról nyílik. A Készítés és Tarisznya 2–4 oszlopos, a szöveg talpas, a gombok borostyánszegélyűek. A pályán a gyümölcs és a gomba kisebb. A felállított sátor bontható és új helyen felállítható vitorlavászon nélkül. [Felületterv](native/docs/interface/GAME_PANELS.md) · [Kezelés](native/docs/CONTROLS.md)
+
+A lábbeli és a többi ruha felvehető és cserélhető. A `CSV5` négy ruházati helyet ment, a `CSV1`–`CSV4` beolvasható. A bambuszhoz bozótvágó kell, a játék jelöli a lelőhelyét. A vadászat a lefelé tartó nyíl várható találatát jelzi. A horgászat mellément megakasztás után is folytatható. A kókuszdobálás meglévő szabályait regressziós próba fedi. [Mentés](native/planning/ROADMAP.md#n10) · [Minijátékok](native/planning/MINIGAMES.md)
+
+A következő próbák telefonon esedékesek. Nézd meg a működő madártalálatot, a bambuszgyűjtést és a viselt lábbeli visszatöltését. Nyitott maradt a ruha megjelenítése a karakteren, a ruhák igazolt védelmi hatása, valamint a horgony, az iránytű és a kalózhajóroncs útvonala. A teljes feladatlistát lásd az [AI Studio-promptban](AI_STUDIO_PROMPT.md).
+
+## Korábbi fejlesztések és ellenőrzés
+
 - A natív 0.7.10 alapja a `c74e926` commit. Benne van a kezdőpart és a roncs közötti út, az Uszadék-öböl, a tutajozás és a játékállást követő napló. [Egyesített PR #32](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/32)
 - A 0.8-as változat része az öbölbeli árapály. A keleti gázló 06:00–12:00 és 18:00–00:00 között járható. A felső ösvény mindkét fázisban járható. A motor dagálykor új útvonalat keres, vagy a gázlón álló játékost a szomszédos partra lépteti. [Irányítás](native/docs/CONTROLS.md#árapály-az-öbölben) · [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7)
 - A fázist a `CSV4` mentésben már tárolt játékóra határozza meg. A korábbi szigeti és öbölbeli állások betölthetők. A gázlón elmentett gyalogos állás a 0.8-ban visszatölthető. [Mentés és migráció](native/planning/ROADMAP.md#n10)
@@ -19,3 +29,6 @@ Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](
 - A pályán a gyümölcs, a gomba, a kagyló, a tojás és más apró gyűjthető tárgy elfér egy mezőn. Az atlaszok, a tarisznyaikonok és a térképi tárgyhelyek megmaradtak. A Készítés és a Tarisznya tömörebb, szélességtől függően két–négy oszlopos rácsot használ. A panelek és a játéktér talpas betűtípust és borostyánszegélyű gombokat kaptak. [Felületterv](native/docs/interface/GAME_PANELS.md)
 - A sátor a helyszínen a **Sátor bontása** gombbal összecsomagolható, majd a **Tarisznya → Sátor → Felállítás** útvonalon újra felállítható. A két művelet a meglévő mentésben rögzíti a sátor helyét. A járműből és a vízen nem állítható fel. A kezdőparti vászon egyszeri maradt, az Uszadék-öbölben további egy darab van. Az eredeti Java ME-s sátorbontás igazolása nyitott. [Kezelés](native/docs/CONTROLS.md#tábor-költöztetése) · [Audit](native/planning/ORIGINAL_AUDIT_0_8.md#a-sátor-és-a-vitorlavászon)
 - A tömörítésen és a sátor költöztetésén 39 Android-teszt, 525 motor-, 61 erőforrás- és 22 túlélési ellenőrzés sikeres. A sátorpróba ellenőrzi a bontást, az újratöltést, a másik helyen történő felállítást és a mentési hiba utáni visszaállítást. Telefonon próbálandó a sűrűbb rács és egy korábban felállított sátor költöztetése.
+- A szalma lábbeli és a többi ruhadarab felvehető és levehető a Tarisznyában. A `CSV5` négy viselési helyet tárol, a `CSV1`–`CSV4` továbbra is betölthető. A vizuális viselet és a ruhák eredeti védelmi hatásai nyitottak. [Kezelés](native/docs/CONTROLS.md#ruházat-és-bambusz) · [Mentés](native/planning/ROADMAP.md#n10)
+- A gyűjthető bambusz a bozótvágó lelőhelyét ajánlja, amíg az eszköz hiányzik. A levágás a meglévő szerszámfeltételt használja. A vadászat lefelé tartó röppályája és a várható találat látható, a horgászat egy mellément megakasztás után folytatódik ugyanazzal a csalival. [Minijátékok](native/planning/MINIGAMES.md)
+- Helyben 42 Android-teszt, 528 motor-, 61 erőforrás- és 22 túlélési ellenőrzés sikeres. Az aláírt 0.8-as APK verziókódja `218750493`. A fizikai készülékpróba hátravan.

@@ -11,11 +11,16 @@ public final class GameEngine {
     private static final int SAVE_V2 = 0x43535632; // CSV2
     private static final int SAVE_V3 = 0x43535633; // CSV3
     private static final int SAVE_V4 = 0x43535634; // CSV4
+    private static final int SAVE_V5 = 0x43535635; // CSV5
+    private static final int CLOTHING_SLOTS = 4;
+    static final int BAMBOO_ITEM = 38;
+    static final int MACHETE_ITEM = 96;
     static final int RAFT_ITEM = 94;
     static final int TENT_ITEM = 9;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
     public final GameData data;
     public final int[] inventory=new int[120];
+    private final int[] clothing={-1,-1,-1,-1};
     public final byte[] objects;
     private final byte[] coveObjects=DriftwoodCove.initialObjects();
     public final BitSet seen=new BitSet(13);
@@ -355,6 +360,35 @@ public final class GameEngine {
     int interactionTarget(){
         return selected>=0&&objectAt(selected)>=0?selected:nearest();
     }
+
+    boolean isClothing(int item){
+        if(item<0||item>=data.items.length)return false;
+        int slot=data.items[item].clothingSlot;
+        return slot>=0&&slot<clothing.length;
+    }
+
+    boolean isWorn(int item){
+        return isClothing(item)&&clothing[data.items[item].clothingSlot]==item;
+    }
+
+    boolean toggleClothing(int item,SaveCommit save)throws IOException {
+        if(isDead()||!isClothing(item)||(!isWorn(item)&&inventory[item]==0))return false;
+        int slot=data.items[item].clothingSlot;
+        int previous=clothing[slot];
+        if(previous>=0&&inventory[previous]==1_000_000)return false;
+        if(previous>=0)inventory[previous]++;
+        if(previous!=item)inventory[item]--;
+        clothing[slot]=previous==item?-1:item;
+        try {
+            save.commit();
+        }catch(IOException e){
+            clothing[slot]=previous;
+            if(previous!=item)inventory[item]++;
+            if(previous>=0)inventory[previous]--;
+            throw e;
+        }
+        return true;
+    }
     private String rest(int index){
         advanceTime(8);energy=100;
         food=Math.max(0,food-8);water=Math.max(0,water-12);return "Megpihentél a táborban. Az erőd helyreállt.";
@@ -593,7 +627,7 @@ public final class GameEngine {
         if(direction<0||direction>3)throw new IOException("Invalid character direction");
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         DataOutputStream out=new DataOutputStream(bytes);
-        out.writeInt(SAVE_V4);
+        out.writeInt(SAVE_V5);
         out.writeUTF(data.sourceHash);
         out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
         out.writeInt(day);
@@ -608,6 +642,7 @@ public final class GameEngine {
         out.writeByte(area.saveId);
         out.writeBoolean(visitedCove);
         for(int row=0;row<DriftwoodCove.SIZE;row++)out.write(coveObjects,row*180,DriftwoodCove.SIZE);
+        for(int item:clothing)out.writeByte(item+1);
         byte[] payload=bytes.toByteArray();
         CRC32 crc=new CRC32();
         crc.update(payload);
@@ -635,7 +670,7 @@ public final class GameEngine {
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));
         int version=in.readInt();
-        if(version<SAVE_V1||version>SAVE_V4||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
+        if(version<SAVE_V1||version>SAVE_V5||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
         float nx=in.readFloat(),ny=in.readFloat(),nh=in.readFloat();int nd=in.readInt();
         float[] stats=new float[4];for(int i=0;i<4;i++){stats[i]=in.readFloat();if(!Float.isFinite(stats[i])||stats[i]<0||stats[i]>100)throw new IOException("Invalid stats");}
         int[] inv=new int[120];for(int i=0;i<120;i++){inv[i]=in.readInt();if(inv[i]<0||inv[i]>1000000)throw new IOException("Invalid item amount");}
@@ -646,7 +681,7 @@ public final class GameEngine {
         Area loadedArea=Area.ISLAND;
         boolean loadedVisit=false;
         byte[] cove=DriftwoodCove.initialObjects();
-        if(version==SAVE_V4){
+        if(version>=SAVE_V4){
             int areaId=in.readUnsignedByte(),visit=in.readUnsignedByte();
             if((areaId!=Area.ISLAND.saveId&&areaId!=Area.COVE.saveId)||visit>1||areaId==Area.COVE.saveId&&visit==0){
                 throw new IOException("Invalid saved area");
@@ -659,6 +694,16 @@ public final class GameEngine {
                     int item=cove[row*180+col]&255;
                     if(item>120||item!=0&&item!=RAFT_ITEM+1&&waterTile(Area.COVE,col,row))throw new IOException("Invalid cove item");
                 }
+            }
+        }
+        int[] worn=new int[CLOTHING_SLOTS];
+        Arrays.fill(worn,-1);
+        if(version>=SAVE_V5){
+            for(int slot=0;slot<worn.length;slot++){
+                int item=in.readUnsignedByte()-1;
+                if(item!=-1&&(!isClothing(item)||data.items[item].clothingSlot!=slot))
+                    throw new IOException("Invalid equipped item");
+                worn[slot]=item;
             }
         }
         if(facing>3||target<-1||target>=world.length)throw new IOException("Invalid saved direction or target");
@@ -674,6 +719,7 @@ public final class GameEngine {
         // Apply only after the complete save passed validation.
         x=nx;y=ny;hour=nh;day=nd;health=stats[0];food=stats[1];water=stats[2];energy=stats[3];
         System.arraycopy(inv,0,inventory,0,120);System.arraycopy(world,0,objects,0,32400);
+        System.arraycopy(worn,0,clothing,0,clothing.length);
         System.arraycopy(cove,0,coveObjects,0,cove.length);
         area=loadedArea;visitedCove=loadedVisit;
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));

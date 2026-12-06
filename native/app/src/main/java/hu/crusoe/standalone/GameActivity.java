@@ -273,9 +273,10 @@ public final class GameActivity extends Activity {
     }
     public void inventory(){
         LinearLayout content=list();ArrayList<LinearLayout> cards=new ArrayList<>();
-        for(int id=0;id<120;id++)if(engine.inventory[id]>0){
-            final int item=id;LinearLayout card=itemCard(id,"Nálad: "+engine.inventory[id],true);card.setTag("inventory:"+id);
-            card.setContentDescription(data.items[id].name+", "+engine.inventory[id]+" darab");
+        for(int id=0;id<120;id++)if(engine.inventory[id]>0||engine.isWorn(id)){
+            final int item=id;String status=engine.isWorn(id)?"Viselve":"Nálad: "+engine.inventory[id];
+            LinearLayout card=itemCard(id,status,true);card.setTag("inventory:"+id);
+            card.setContentDescription(data.items[id].name+", "+status);
             card.setOnClickListener(v->itemDetails(item,card));cards.add(card);
         }
         if(cards.isEmpty()){content.addView(label("Még üres a tarisznyád.",20,Color.WHITE));content.addView(label("Sétálj egy tárgyhoz, majd koppints a Felvétel gombra. A kés a parton lévő láda mellett hever.",16,Color.LTGRAY));}
@@ -289,6 +290,17 @@ public final class GameActivity extends Activity {
         TextView count=label("Nálad: "+engine.inventory[id],17,GamePanels.GOLD);
         overview.addView(count);content.addView(overview);
         content.addView(label(data.items[id].description,16,Color.LTGRAY));
+        if(engine.isClothing(id)){
+            boolean worn=engine.isWorn(id);
+            if(worn)content.addView(label("Viselve",15,GamePanels.GOLD));
+            sheetButton(content,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
+                try {
+                    if(engine.toggleClothing(id,()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
+                        panels.dismissAll();inventory();
+                    }
+                }catch(IOException e){message("A ruházat változását nem sikerült menteni.");}
+            });
+        }
         if(id==GameEngine.TENT_ITEM){
             sheetButton(content,"Felállítás",true).setOnClickListener(v->{
                 try {
@@ -344,6 +356,12 @@ public final class GameActivity extends Activity {
                     engine.say("A sátor a tarisznyában van.");
             }catch(IOException e){engine.say("A sátor bontását nem sikerült menteni. Próbáld újra.");}
             gameView.invalidate();
+            return;
+        }
+        if(action.tool()==GameView.BAMBOO_TOOL_MAP){
+            int tool=engine.findObject(GameEngine.MACHETE_ITEM);
+            if(tool>=0)gameView.openMap(tool);
+            else message("A bambuszhoz bozótvágó kell. A sziget déli részén keresd.");
             return;
         }
         if(action.tool()!=GameView.INTERACT){

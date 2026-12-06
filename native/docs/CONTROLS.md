@@ -16,6 +16,12 @@ Ha a **Készítés** panelen egy szerszám hiányzik, és az aktuális térképe
 
 A fő sziget térképe jelöli a **Horgony**, az **Iránytű**, a **Bozótvágó** és a **Kalózhajóroncs** helyét. Ha nincs gyalogút a kiválasztott célhoz, a térkép nyitva marad, és a jelölő kiemelve látszik. Az okot a térkép alatti szöveg mutatja. Másik cél választásához érints meg egy új pontot. A **Vissza** gombbal bezárhatod a térképet.
 
+## Ruházat és bambusz
+
+A **Tarisznya → Szalma lábbeli → Felveszem** útvonalon felveheted a lábbelit. A **Viselve** felirat mutatja, mi van a karakteren. A **Leveszem** visszateszi a tárgyat a tarisznyába. Ugyanarra a testrészre felvett új ruhadarab lecseréli az előzőt. A játék menti a felszerelést.
+
+A gyűjthető bambusz mellett a **Bozótvágó** gomb kiemeli az eszköz lelőhelyét a térképen. A felszedett bozótvágóval a gomb **Levágás** feliratot kap. A vágás után az eszköz megmarad.
+
 ## Tábor költöztetése
 
 Állj a felállított sátor mellé, és válaszd a **Sátor bontása** gombot. A sátor egyben a tarisznyába kerül. Az új táborhelyen nyisd meg a **Tarisznya → Sátor** adatlapot, és válaszd a **Felállítás** gombot. Szabad, száraz szomszédos mezőre kerül. A művelethez nem kell új vitorlavászon, és a sátorhoz kötött receptekhez fel kell állítani.
@@ -59,7 +65,7 @@ Az Uszadék-öbölben a napló az ott maradt készletet számolja. A gyűjtést 
 
 A kar tartásával folyamatosan állítasz, elengedéskor megmarad a célzás. A kart egy ujjal tarthatod, a gombot közben másik ujjal nyomhatod meg. A kar felengedése nem lő. A játék háttérbe küldése megszakítja az aktív érintést.
 
-Horgászatnál kapás után felfelé mozgasd a kart, amíg a hal a felszínhez ér. A horog közvetlen húzása is működik.
+Vadászatnál a röppálya és az arany karika segít eltalálni az állatot a lefelé tartó nyíllal. Horgászatnál egy mellément megakasztás után tovább lehet próbálkozni a kör végéig. Kapás után húzd a horgot a felszínre, vagy nyomd meg többször a **Húzd fel!** gombot.
 
 Kókusz leveréséhez állj egy kókuszpálma mellé, és koppints a **Kókusz** gombra. Egy körhöz egy kő kell. Tíz dobásból legalább öt kókuszt kell leverni, kókuszonként két találattal. Az első találat után 11 másodpercig remeg a kókusz. Ezen belül kell a második találat. A sikeres kör jutalma egy kókusz a tarisznyában.
 
