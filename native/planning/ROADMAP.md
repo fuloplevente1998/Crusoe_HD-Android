@@ -43,7 +43,7 @@ A natív 0.7.1 utáni felületi fejlesztés követelményei és elfogadási pró
 
 | Munkacsomag | Issue-k | Kapcsolódó natív PR-ok | Következő munka |
 | --- | --- | --- | --- |
-| Mentések, helyreállítás és erőforrások | [#6](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6), [#16](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/16) | #17, #20, #23, #24 | A mentéspár együtt frissül, a befejezett minijáték eredménye hiba után újramenthető. Hátra van a folyamatkilövés telefonos próbája, a következő világállapotok mentési sémája és a kőhiányos régi mentés telefonos ellenőrzése. |
+| Mentések, helyreállítás és erőforrások | [#6](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6), [#16](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/16) | #17, #20, #23, #24, #25, #26 | A v2 mentés megtartja az irányt és a kijelölt célpontot, a v1 mentések betölthetők. Hátra van a további világállapotok mentése és a telefonos ellenőrzés, beleértve a folyamat leállítását és a kőhiányos régi mentést. |
 | Előrehaladás és világ | [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5), [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7), [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) | #3 | Először az ellenőrizhető előrehaladási pontok és függőségek, utána a bejárhatóság és a speciális műveletek. |
 | Túlélés, tábor, állatok és minijátékok | [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8), [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9), [#10](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/10), [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) | #3, #19, #23 | Túlélési és tábori állapotok, majd a minijátékok és az állatok kapcsolódó viselkedése a világ- és mentési függőségekkel együtt. |
 | Grafika, magyar felület és visszajelzés | [#13](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/13), [#14](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/14) | #22, #23 | A natív paneleken olvasható magyar szövegek és helyzetfüggő visszajelzések, majd a grafikai hozzárendelések és animációk. |
@@ -273,11 +273,15 @@ CRC-vel védett atomikus mentés működik. A 0.3.1/0.5.0 motorral készült hel
 
 **0.7.4:** a jutalom, az állat eltávolítása és a sérülés az eredmény első sikeres mentésével együtt válik véglegessé. Írási hiba után a **Mentés újra** gombbal ugyanaz az eredmény újrapróbálható. Háttérbe küldéskor az alkalmazás egyszer újra próbálja menteni a függő eredményt. Újraindításkor az utolsó sikeres mentés töltődik be. Ha a folyamat a befejezés sikeres kiírása előtt áll le, a függő eredmény elveszik, és az indításkor elhasznált csali, kő vagy lőszer a mentésben levonva marad.
 
-A v1 mentési fájl és a Drive-mentés formátuma változatlan. Az első sikeres helyi mentés átviszi a korábban közvetlenül tárolt v1 mentést a két mentési hely egyikére. A fejlesztési sorrendben a következő sémaverzió az első új világállapottal együtt készül, a v1 beolvasójának megtartásával, dokumentált alapértékekkel és migrációs teszttel. Az alkalmazás aktív mentést csak a teljes beolvasás és ellenőrzés után cserél.
+**0.7.5:** a befejezett eredmény először külön, ellenőrizhető helyi fájlba kerül. Ha a mentéspár cseréje megszakad, a **Folytatás** vagy a Drive-szinkron elindítása befejezi a kiírást. Ha a mentéspár már tartalmazza ugyanazt az eredményt, csak a függő fájlt kell eltávolítani. A sérült függő fájl külön megmarad, és egy újabb **Folytatás** után a korábbi érvényes mentés tölthető be. Az eredmény első lemezre írása előtti leállás esetén az utolsó érvényes mentés marad használható.
+
+**0.7.6 – v2 mentés:** a `CSV2` fejlécű mentés a korábbi adatok után rögzíti a karakter irányát (0–3) és a kijelölt térképcellát (−1, ha nincs tárgy vagy pálma kijelölve). A CRC32 mindkét új mezőt védi. A folyamatban lévő mozgás útvonala törlődik betöltéskor, ezért a karakter állva folytatja.
+
+A `CSV1` mentésből az irány alapértéke 0, kijelölt célpont nincs. Az első sikeres helyi mentés az aktuális állást v2-be írja. A Drive-csomag külső formátuma marad `CSB1`, és a fő mentés, illetve az utolsó élő mentés önálló verzióval rendelkezhet. A függő v1 minijáték-eredményt a játék a migráció előtt dolgozza fel. A v2 mentés olvasásához legalább 0.7.6 szükséges.
 
 Hátralévő munka:
 
-- Verziózott bővítési/migrációs tervet készíteni a következő állapotok bevezetése előtt.
+- Az új játékrendszerek állapotához meghatározni a tárolandó mezőket, az alapértékeket és a migrációt.
 - Megőrizni a natív alpha mentéseinek betölthetőségét és a csomagnév/aláíró folytonosságát; az új mezők alapértékeit tudatosan megadni.
 - Sérült/megszakított mentés, folyamatkilövés, háttérbe helyezés, befejezett/függő jutalom és frissítés közbeni állapotkezelés rendezése.
 

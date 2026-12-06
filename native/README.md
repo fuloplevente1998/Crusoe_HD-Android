@@ -1,5 +1,9 @@
 # Crusoe – saját motoros Android-játék
 
+**0.7.6-native-alpha:** a v2 mentés tárolja a karakter irányát és a kijelölt tárgyat vagy pálmát. A korábbi v1 játékállások, Drive-mentések és függő minijáték-eredmények továbbra is betölthetők. [Mentések és migráció](planning/ROADMAP.md#n10)
+
+**0.7.5-native-alpha:** a **Folytatás** újraindítás után befejezi a lemezre már kiírt minijáték-eredmény mentését. A sikeresen jóváírt jutalom egyszer kerül a tarisznyába.
+
 **0.7.4-native-alpha:** a befejezett minijáték eredménye mentés után jelenik meg. Ha a kiírás sikertelen, az eredmény ugyanazon a képernyőn újramenthető, dupla jutalom nélkül.
 
 **0.7.3-native-alpha:** a fő mentés és az utolsó élő mentés együtt frissül. Ha a mentés megszakad, a korábbi mentéspár használható marad. [Munkacsomagok és mentési terv](planning/ROADMAP.md#n10).
@@ -89,7 +93,7 @@ Fizikai telefonos teszt még nincs. A Skia-tesztek nem bizonyítanak telefonon m
 
 A generált grafikák a repóban, az `app/src/main/assets/art/` mappában találhatók. Az előnézeti képek a [docs/previews](docs/previews) mappában érhetők el. Az APK a [0.7.0-s tesztkiadásból](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases/tag/native-v0.7.0-alpha) tölthető le. A forráság továbbra sem tartalmazza az eredeti JAR/JAD-ot, a közvetlenül kinyert nyers adatokat vagy a helyi világcsomagot. Az eredeti JAR-ból csak adatokat olvasunk ki; a játék eredeti végrehajtható osztályai nem kerülnek a natív programba.
 
-A 0.7.1-es APK-hoz az **Új kaland privát aláírókulcsa és jelszava** szükséges. A részletes [helyi/GitHub frissítési útmutató](docs/ANDROID_UPDATES.md) az ellenőrzött régi APK-ból való adat-visszatöltést is leírja, így az eredeti JAR újbóli feldolgozása nélkül is lehet fordítani.
+Az **Új kaland** APK-jának fordításához a privát aláírókulcsa és jelszava szükséges. Az ellenőrzött régi APK adataiból is lehet fordítani az eredeti JAR újbóli feldolgozása nélkül. [Helyi és GitHubos fordítás](docs/ANDROID_UPDATES.md)
 
 ```sh
 python3 scripts/extract_original.py /private/original.jar --out private/extracted

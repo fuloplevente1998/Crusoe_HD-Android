@@ -56,7 +56,7 @@ public final class SurvivalChecks {
         try{
             e.save(save);GameEngine loaded=new GameEngine(data);loaded.load(save);
             check(loaded.isDead()&&loaded.health==0&&Arrays.equals(e.inventory,loaded.inventory),
-                  "Existing save-v1 format persists death without a new schema");
+                  "Current save format preserves death and inventory");
             check(Arrays.equals(e.objects,loaded.objects),"Loading a dead save does not respawn a rescue stone");
         }finally{save.delete();}
         GameEngine starved=new GameEngine(data);starved.food=0;starved.health=.001f;
