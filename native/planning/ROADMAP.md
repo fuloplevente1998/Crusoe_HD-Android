@@ -123,12 +123,12 @@ Előfeltételek: [N01](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 
 **0.7.7:** a törött tutaj a meglévő recepttel javítható. A megjavított tutajra a víz szélén fel lehet szállni, az érintőkarral irányítható, és szabad parti mezőnél ki lehet kötni. A `CSV3` mentés megőrzi a tutajon levést. A v1 és v2 mentés szárazföldi módban töltődik be.
 
-A tutajozási teszt a roncs mellett kezdődik. A kezdőpartról a hozzá vezető út, a kalózhajó használata és a játék befejezése még hátravan.
+**0.7.8:** két állandó gyaloghíd és nyolc megnyitott ösvénymező köti össze a kezdőpartot, a roncsot és a szerszámok lelőhelyeit. Ezek a natív pálya kiegészítései. A térképen a roncs és a szükséges szerszámok megérinthető jelölőt kapnak. A motor ellenőrzi a gyűjtést és a javítást üres tarisznyától, az Android-próba pedig a kezdőpartról indulva a vízre szállást, visszatöltést és kikötést. A hídon mentett játékhoz elegendő a már tárolt pozíció és mozgásmód a `CSV3` mentésben.
 
 Hátralévő munka:
 
 - Ellenőrizni és átültetni a szikla/óriásrönk és más akadályok, különleges eszközök és területnyitó műveletek tényleges szabályait, beleértve a fogyó eszközöket.
-- A tutaj használatát összekötni a kezdőpartról induló előrehaladással, és telefonon ellenőrizni a vízi bejárhatóságot, kikötést és mentést.
+- Telefonon ellenőrizni a kezdőparti útvonalat, a vízi bejárhatóságot, a kikötést és a mentést.
 - A kalózhajó helyreállítását az eredeti felszerelés- és állapotfeltételekhez, majd az igazolt menekülés/befejezéshez kötni.
 
 Akkor kész, ha:

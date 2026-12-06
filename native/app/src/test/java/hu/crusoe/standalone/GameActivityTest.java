@@ -329,10 +329,29 @@ public class GameActivityTest {
         int wreck=game.findObject(recipe.context);
         assertTrue(wreck>=0);
         int shore=wreck-180;
-        assertTrue(game.passable(shore%180,shore/180));
-        game.x=shore%180+.5f;
-        game.y=shore/180+.5f;
-        game.selected=wreck;
+        assertEquals(7.5f,game.x,0);
+        assertEquals(147.5f,game.y,0);
+        render(activity,720,1280);
+        tap(activity,450,1248);
+        assertEquals(GameView.MAP,activity.gameView.screen);
+        screenshot("native-wreck-map",render(activity,720,1280));
+        tap(activity,24+(wreck%180+.5f)/180*672+45,130+(wreck/180+.5f)/180*672-15);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertEquals(wreck,game.selected);
+        assertTrue(game.route.contains(84*180+82));
+        boolean bridgeShown=false;
+        for(int frame=0;frame<3000&&!game.route.isEmpty();frame++){
+            game.update(.1f,0,0);
+            if(!bridgeShown&&(int)game.x==82&&(int)game.y==84){
+                activity.gameView.centerCamera();
+                screenshot("native-footbridge",render(activity,720,1280));
+                bridgeShown=true;
+            }
+        }
+        assertTrue(bridgeShown);
+        assertTrue(game.route.isEmpty());
+        assertEquals(shore,(int)game.y*180+(int)game.x);
+        activity.gameView.centerCamera();
         assertFalse(game.missing(recipe).isEmpty());
         for(int[] part:recipe.ingredients)game.inventory[part[0]]+=part[1];
         assertFalse(game.missing(recipe).isEmpty());

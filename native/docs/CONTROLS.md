@@ -12,11 +12,11 @@ A helyi játék és mentés internet nélkül is használható. A Drive elérés
 
 ## Tutajozás
 
-1. A **Törött tutaj** mellett válaszd az **Építés** gombot, majd a **Tutaj** receptet. A meglévő recept kéri az anyagokat, a fűrészt és a kalapácsot. A szerszámok megmaradnak.
-2. A víz szélén válaszd a **Felszállás** gombot. Az érintőkar a vízen kormányozza a tutajt.
-3. Szabad partszakasz mellett a **Kikötés** gombbal lépj a partra. A tutaj a víz szélén marad, és újra használható. A játék menti a tutajon levést és az aktuális pozíciót.
-
-A 0.7.7-es teszt a roncs környezetében igazolja a teljes műveletsort. A kezdőpartról odavezető útvonal még fejlesztés alatt van.
+1. A kezdőparton szedd fel a kést és a vitorlavásznat. Készíts fejszét a farönkökhöz és sátrat a kötelekhez és a deszkákhoz.
+2. A **Térképen** érintsd meg a **Törött tutaj**, a **Fűrész**, a **Gyalú** vagy a **Kalapács** arany jelölőjét, hogy odasétálj. A nyugati gyaloghíd a gyalúhoz, a középső a roncshoz vezet. A deszkákhoz kell a gyalú. A lián és a többi megújuló alapanyag lelőhelye hajnali 04:00-kor töltődik újra. A sátorban pihenéssel előreléptetheted az időt.
+3. A **Törött tutaj** mellett válaszd az **Építés** gombot, majd a **Tutaj** receptet. A recept az anyagok mellett fűrészt és kalapácsot kér. A szerszámok megmaradnak.
+4. A víz szélén válaszd a **Felszállás** gombot. Az érintőkar a vízen kormányozza a tutajt.
+5. Szabad partszakasz mellett a **Kikötés** gombbal lépj a partra. A tutaj a víz szélén marad, és újra használható. A játék menti a tutajon levést és az aktuális pozíciót.
 
 ## Minijátékok
 
