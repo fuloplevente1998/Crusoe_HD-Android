@@ -1,6 +1,5 @@
 package hu.crusoe.standalone;
 
-import android.app.AlertDialog;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -136,17 +135,11 @@ final class SaveSync {
         } else {
             String localDescription = local != null ? formatDate(local.savedAt())
                 : damaged ? "Sérült vagy olvashatatlan" : "Még nincs";
-            AlertDialog.Builder choice = new AlertDialog.Builder(activity)
-                .setTitle("Melyik mentést tartod meg?")
-                .setMessage("Ezen az eszközön: " + localDescription
-                    + "\nA mentésfájlban: " + formatDate(remote.savedAt()))
-                .setPositiveButton("Visszaállítás", (dialog, button) -> restore(remote))
-                .setNegativeButton("Mégsem", (dialog, button) -> activity.settings())
-                .setOnCancelListener(dialog -> activity.settings());
-            if (local != null && canWrite(uri)) {
-                choice.setNeutralButton("Helyi feltöltése", (dialog, button) -> upload(uri, local, remote));
-            }
-            choice.show();
+            boolean canUpload = local != null && canWrite(uri);
+            activity.choice("Melyik mentést tartod meg?",
+                "Ezen az eszközön: " + localDescription + "\nA mentésfájlban: " + formatDate(remote.savedAt()),
+                "Visszaállítás", () -> restore(remote), activity::settings,
+                canUpload ? "Helyi feltöltése" : null, () -> upload(uri, local, remote));
         }
     }
 
@@ -206,7 +199,7 @@ final class SaveSync {
     }
 
     private void run(String title, Operation operation) {
-        AlertDialog progress = new AlertDialog.Builder(activity).setMessage(title).setCancelable(false).show();
+        GamePanels.Panel progress = activity.progress(title);
         worker.execute(() -> {
             Runnable completion;
             try {

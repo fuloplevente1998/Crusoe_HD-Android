@@ -16,6 +16,8 @@ Kiindulás a 0.7.1-es **Robinson Crusoe – Új kaland** felülete. A főmenü i
 
 ## Játék közbeni panelek
 
+A [jóváhagyott Crusoe-felület](../docs/interface/GAME_PANELS.md) rögzíti az alsó panelek, a középre nyíló ablakok és a szövegdobozok megjelenését.
+
 - A **Készítés**, a **Tarisznya**, a **Napló** és a részleteik tömör, bezárható panelen jelennek meg. A játéktér egy része látható marad. Hosszabb tartalomnál a lista a panelen belül görgethető.
 - A Készítés panelen megmarad az elkészíthető receptek szűrője és a recept részletezése. A Tarisznya panelen a tárgy neve, mennyisége és elérhető művelete olvasható marad.
 - A játéktérkép **Művelet** gombja a közeli vagy kijelölt célponthoz és a játékos felszereléséhez igazodik. Ha az elsődleges művelet egyértelmű, a gomb megnevezheti, például **Felvétel**, **Pihenés** vagy **Horgászat**.

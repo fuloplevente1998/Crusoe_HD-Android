@@ -8,6 +8,7 @@ A források a `native/app/src/main/java/hu/crusoe/standalone/` csomagban vannak.
 | Az Uszadék-öböl terepe, árapálya és tárgyai | [DriftwoodCove.java](../app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java) |
 | A napló útmutatása az aktuális játékállás alapján | [JourneyJournal.java](../app/src/main/java/hu/crusoe/standalone/JourneyJournal.java) |
 | Android-életciklus, főmenü és érintéses vezérlés | [GameActivity.java](../app/src/main/java/hu/crusoe/standalone/GameActivity.java), [GameView.java](../app/src/main/java/hu/crusoe/standalone/GameView.java), [GameActivityTest.java](../app/src/test/java/hu/crusoe/standalone/GameActivityTest.java) |
+| Saját játékon belüli panelek, megerősítések és visszajelzések | [GamePanels.java](../app/src/main/java/hu/crusoe/standalone/GamePanels.java) és a [jóváhagyott felületterv](interface/GAME_PANELS.md) |
 | Helyi mentés, függő eredmény, Drive | [SaveBackup.java](../app/src/main/java/hu/crusoe/standalone/SaveBackup.java), [SaveSync.java](../app/src/main/java/hu/crusoe/standalone/SaveSync.java), valamint a `GameEngine` mentéskódja |
 | Minijátékok és erőforrások | [HarvestGame.java](../app/src/main/java/hu/crusoe/standalone/HarvestGame.java), [ResourceRespawn.java](../app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java), [SurvivalChecks.java](../tests/SurvivalChecks.java) |
 | Csomagnév, aláírás, APK és CI | [android-identity.json](../config/android-identity.json), [build_update.sh](../scripts/build_update.sh), [native-update.yml](../../.github/workflows/native-update.yml) |
