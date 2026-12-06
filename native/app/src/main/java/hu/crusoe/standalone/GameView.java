@@ -19,7 +19,7 @@ public final class GameView extends View {
     private static final int INK=0xff102e2e,GOLD=0xffedc37e,WHITE=0xfff6efd9;
     private static final int DECK=0xffa57548, DECK_EDGE=0xff634830;
     private static final int BUOY=0xfff0a565;
-    private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,GameEngine.RAFT_ITEM};
+    private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,79,80,96,GameEngine.RAFT_ITEM};
     private static final int[] COVE_LANDMARKS={12,GameEngine.RAFT_ITEM};
     private static final int[] PALETTE={0xffe6d798,0xff6e9d41,0xffb77d4a,0xff777b3b,0xff78d8c2,0xff33bcd3,0xff1789bf,0xff73715a,0xffb5a26c,0xff3e732b,0xff8a603b,0xff2c502a,0xff237b85,0xff1a607a,0xff10436c,0xff4b4030};
     public final GameActivity activity;
@@ -331,13 +331,14 @@ public final class GameView extends View {
         if(lines<maxLines)text(c,line,x,y,size,color);
     }
     private int mapFocus=-1;
+    private String mapNotice;
 
     void openMap(int focus){
-        mapFocus=focus;screen=MAP;resetInput();invalidate();
+        mapFocus=focus;mapNotice=null;screen=MAP;resetInput();invalidate();
     }
 
     void closeMap(){
-        mapFocus=-1;screen=WORLD;lastFrame=0;invalidate();
+        mapFocus=-1;mapNotice=null;screen=WORLD;lastFrame=0;invalidate();
     }
 
     private float mapSide(){return Math.min(672,logicalHeight-265);}
@@ -393,31 +394,36 @@ public final class GameView extends View {
         }
         String hint=e.afloat()?"A fehér pont a tutaj helye. Az átjárót narancsszínű bója jelzi."
             :"A fehér pont Robinson helye. Érints meg egy térképpontot vagy egy arany jelölőt, hogy odasétálj.";
-        wrapped(c,hint,28,top+side+47,660,21,WHITE,3);
+        wrapped(c,mapNotice==null?hint:mapNotice,28,top+side+47,660,21,mapNotice==null?WHITE:GOLD,3);
     }
     private void navigateFromMap(float x,float y){
         float side=mapSide(),left=(720-side)/2,top=130;
         if(y<=top||y>=top+side||x<=left||x>=left+side)return;
         GameEngine engine=activity.engine;
         int size=engine.mapSize();
-        if(mapFocus>=0&&Double.isFinite(mapMarkerDistance(mapFocus,x,y,left,side,size))){
-            if(engine.navigate(mapFocus%180,mapFocus/180))engine.selected=mapFocus;
-            return;
+        int marker=mapMarkerAt(engine,x,y,left,side,size);
+        int tx=marker>=0?marker%180:(int)((x-left)/side*size);
+        int ty=marker>=0?marker/180:(int)((y-top)/side*size);
+        if(engine.navigate(tx,ty)){
+            if(marker>=0)engine.selected=marker;
+            closeMap();
+        }else{
+            mapFocus=marker;
+            mapNotice=engine.notice;
         }
+    }
+
+    private int mapMarkerAt(GameEngine engine,float x,float y,float left,float side,int size){
+        if(mapFocus>=0&&Double.isFinite(mapMarkerDistance(mapFocus,x,y,left,side,size)))return mapFocus;
         int marker=-1;
         double closest=Double.POSITIVE_INFINITY;
-        p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(sans);
         for(int id:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS){
             int tile=engine.findObject(id);
             if(tile<0)continue;
             double distance=mapMarkerDistance(tile,x,y,left,side,size);
             if(distance<closest){marker=tile;closest=distance;}
         }
-        if(marker>=0){
-            if(engine.navigate(marker%180,marker/180))engine.selected=marker;
-        }else{
-            engine.navigate((int)((x-left)/side*size),(int)((y-top)/side*size));
-        }
+        return marker;
     }
 
     private double mapMarkerDistance(int tile,float x,float y,float left,float side,int size){
@@ -609,8 +615,8 @@ public final class GameView extends View {
                     else if(x>=40&&x<=680&&y>=first&&y<=first+78){if(activity.hasSave())activity.confirmNewGame();else activity.start(false);}
                     else if(x>=40&&x<=680&&y>=first+94&&y<=first+166&&activity.hasSave())activity.start(true);
                 }else{
-                    navigateFromMap(x,y);
-                    closeMap();
+                    if(x>=560&&y<=100)closeMap();
+                    else navigateFromMap(x,y);
                 }invalidate();
             }return true;
         }
