@@ -117,19 +117,28 @@ public final class GameActivity extends Activity {
                 }
                 return;
             }
+        }else{
+            try{
+                useSaveDirectory(SaveBackup.saveGame(getFilesDir(),next));
+            }catch(IOException e){
+                message("Az új kaland mentése nem sikerült. Ellenőrizd a szabad tárhelyet.");
+                return;
+            }
         }
         engine=next;gameView.screen=GameView.WORLD;gameView.centerCamera();paused=false;
         gameView.resetInput();
-        if(!checkGameOver())save();
+        if(!checkGameOver()&&resume)save();
         gameView.invalidate();
     }
-    public void save(){
-        if(gameView.screen==GameView.TITLE)return;
+    public boolean save(){
+        if(gameView.screen==GameView.TITLE)return true;
         try{
-            // A lethal action never replaces the last living checkpoint.
-            if(!engine.isDead())engine.save(checkpointFile);
-            engine.save(saveFile);
-        }catch(IOException e){engine.say("A mentés nem sikerült. Ellenőrizd a szabad tárhelyet.");}
+            useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine));
+            return true;
+        }catch(IOException e){
+            engine.say("A mentés nem sikerült. Ellenőrizd a szabad tárhelyet.");
+            return false;
+        }
     }
     public boolean checkGameOver(){
         if(!engine.isDead())return false;
@@ -143,7 +152,7 @@ public final class GameActivity extends Activity {
         try{
             next.load(checkpointFile);
             if(next.isDead())throw new IOException("Checkpoint is not alive");
-            next.save(saveFile);
+            useSaveDirectory(SaveBackup.saveGame(getFilesDir(),next));
         }catch(IOException e){message("Az utolsó élő mentés nem tölthető be. A jelenlegi mentésedet nem módosítottam.");return;}
         engine=next;engine.say("Az utolsó élő mentést visszatöltöttem.");gameView.screen=GameView.WORLD;
         gameView.centerCamera();gameView.resetInput();paused=!foreground||openDialogs>0;gameView.invalidate();
@@ -153,7 +162,10 @@ public final class GameActivity extends Activity {
             .setMessage("Újrakezded? Ez felülírja a mentett kalandot és az utolsó élő mentést is.")
             .setPositiveButton("Új kaland",(d,w)->start(false)).setNegativeButton("Mégsem",null).show();
     }
-    public void returnToTitle(){save();gameView.resetInput();gameView.screen=GameView.TITLE;gameView.invalidate();}
+    public void returnToTitle(){
+        if(!save()){message(engine.notice);return;}
+        gameView.resetInput();gameView.screen=GameView.TITLE;gameView.invalidate();
+    }
     public void message(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(18),dp(6),dp(18),dp(18));return list;}
@@ -252,9 +264,14 @@ public final class GameActivity extends Activity {
         if(action.tool()!=GameView.INTERACT){
             String error=engine.startHarvest(action.tool(),action.target(),System.nanoTime());
             if(!error.isEmpty()){message(error);return;}
+            if(!save()){
+                engine.rollbackHarvestStart();
+                message(engine.notice);
+                gameView.invalidate();
+                return;
+            }
             gameView.screen=GameView.HARVEST;
             gameView.lastFrame=0;
-            save();
             gameView.invalidate();
             return;
         }
@@ -356,8 +373,8 @@ public final class GameActivity extends Activity {
         openDialogs++;paused=true;engine.stop();gameView.resetInput();
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Pihenő")
             .setItems(new String[]{"Játék folytatása","Mentés","Vissza a főmenübe"},(d,item)->{
-                if(item==1){save();engine.say("A kalandot elmentettem.");}
-                if(item==2){save();gameView.screen=GameView.TITLE;}
+                if(item==1&&save())engine.say("A kalandot elmentettem.");
+                if(item==2)returnToTitle();
             }).create();
         dialog.setOnDismissListener(d->{openDialogs=Math.max(0,openDialogs-1);paused=!foreground||openDialogs>0;gameView.lastFrame=0;gameView.invalidate();});dialog.show();
     }

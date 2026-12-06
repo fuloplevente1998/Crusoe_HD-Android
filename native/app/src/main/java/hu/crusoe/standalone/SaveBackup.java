@@ -5,7 +5,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.util.Arrays;
 
-/** Portable snapshot of the existing saves, with an atomic switch on local restore. */
+/** Portable backup and atomic publication of the two local saves. */
 final class SaveBackup {
     static final String PRIMARY = "island-v1.save";
     static final String CHECKPOINT = "island-checkpoint-v1.save";
@@ -97,7 +97,32 @@ final class SaveBackup {
 
     static File restore(File root, Snapshot snapshot, GameData data) throws IOException {
         validate(snapshot, data);
+        return commit(root, activeDirectory(root), snapshot);
+    }
+
+    static File saveGame(File root, GameEngine engine) throws IOException {
         File current = activeDirectory(root);
+        byte[] primary = engine.encodeSave();
+        byte[] checkpoint = engine.isDead()
+            ? readLivingCheckpoint(new File(current, CHECKPOINT), engine.data)
+            : primary;
+        return commit(root, current, new Snapshot(System.currentTimeMillis(), primary, checkpoint));
+    }
+
+    private static byte[] readLivingCheckpoint(File file, GameData data) throws IOException {
+        if (file.length() > MAX_SAVE_BYTES) return null;
+        byte[] bytes = readLocalSave(file);
+        if (bytes == null) return null;
+        GameEngine reader = new GameEngine(data);
+        try {
+            reader.load(bytes);
+        } catch (IOException e) {
+            return null;
+        }
+        return reader.isDead() ? null : bytes;
+    }
+
+    private static File commit(File root, File current, Snapshot snapshot) throws IOException {
         int nextSlot = current.getName().equals("save-slot-0") ? 1 : 0;
         File next = new File(root, "save-slot-" + nextSlot);
         if (!next.isDirectory() && !next.mkdir()) throw new IOException("Could not stage backup");

@@ -1,5 +1,7 @@
 # Crusoe – saját motoros Android-játék
 
+**0.7.3-native-alpha:** a fő mentés és az utolsó élő mentés együtt frissül. Ha a mentés megszakad, a korábbi mentéspár használható marad. [Munkacsomagok és mentési terv](planning/ROADMAP.md#n10).
+
 **0.7.2-native-alpha:** Beállítások külön hang- és rezgéskapcsolóval, fájlalapú Google Drive-mentésszinkron, tömör játékon belüli panelek és helyzetfüggő alsó műveletgombok. [Kezelés és szinkron](docs/CONTROLS.md).
 
 **0.7.1-native-alpha:** a mentés-helyreállítást tartalmazó kiadás külön Android-csomagként indul. Az új alkalmazás neve **Robinson Crusoe – Új kaland**. A korábbi telepítés és mentése továbbra is használható. [Aláírás és fordítás](docs/ANDROID_UPDATES.md).

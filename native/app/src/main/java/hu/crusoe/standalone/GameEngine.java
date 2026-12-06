@@ -295,6 +295,11 @@ public final class GameEngine {
         inventory[harvestConsumable(tool)]--; // Reserve once, also on cancellation/restart.
         stop();harvest=new HarvestGame(tool,target,item,seed);return "";
     }
+    /** The caller can undo a reservation if it could not save the start. */
+    void rollbackHarvestStart(){
+        inventory[harvestConsumable(harvest.tool)]++;
+        harvest=null;
+    }
     public String finishHarvest(){
         if(isDead()){harvest=null;stop();return DEAD_MESSAGE;}
         HarvestGame game=harvest;if(game==null||!game.finished)return "A művelet még tart.";
@@ -314,14 +319,19 @@ public final class GameEngine {
         return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
     }
     public void cancelHarvest(){harvest=null;stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
-    public void save(File file)throws IOException {
+    byte[] encodeSave()throws IOException {
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();DataOutputStream out=new DataOutputStream(bytes);
         out.writeInt(0x43535631);out.writeUTF(data.sourceHash);out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
         out.writeInt(day);for(float v:new float[]{health,food,water,energy})out.writeFloat(v);
         for(int q:inventory)out.writeInt(q);out.write(objects);out.writeLong(seen.toLongArray().length==0?0:seen.toLongArray()[0]);out.flush();
         byte[] payload=bytes.toByteArray();CRC32 crc=new CRC32();crc.update(payload);
+        out.writeLong(crc.getValue());
+        return bytes.toByteArray();
+    }
+
+    public void save(File file)throws IOException {
         File temp=new File(file.getPath()+".tmp");
-        try(DataOutputStream target=new DataOutputStream(new FileOutputStream(temp))){target.write(payload);target.writeLong(crc.getValue());}
+        Files.write(temp.toPath(),encodeSave());
         Files.move(temp.toPath(),file.toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
     }
     public void load(File file)throws IOException {

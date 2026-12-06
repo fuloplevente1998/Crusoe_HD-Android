@@ -39,16 +39,17 @@ A natív 0.7.1 utáni felületi fejlesztés követelményei és elfogadási pró
 | [N12](#n12) | **P0** | [#16 Gyűjthető erőforrások újratermelődése – kőhiány miatti softlock](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/16) | **P0 javítás PR #17 alatt; tesztelés és eredeti időzítés még hátra** | N10 (mentés), N02 (eredeti időszabály feltárása) |
 | [N11](#n11) | P1 | [#15 Telefonos végigjátszás, teljesítménymérés és kiadási ellenőrzés](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/15) | hiányzik; helyi motor/UI tesztek vannak | N01, N02, N03, N04, N05, N06, N07, N08, N09, N10 |
 
-## Javasolt haladási sorrend
+## Munkacsomagok és sorrend
 
-1. **N12 (P0, softlock):** a természetes gyűjthető tárgyak eredeti újratermelődési feltételeinek feltárása, különösen a kő (ID 3) pótlása és az elfogyott köveket tartalmazó régi mentések megmentése; az N10 mentési tervével egyeztetve.
-2. **N01 és N10:** az eredeti kötelező útvonal feltárása, mentésbővítési/migrációs terv.
-3. **N02 és N04:** árapály/területnyitás, pontos túlélés és vesztési állapotok.
-4. **N05, N03, N07, N06:** tábor/felszerelés, speciális tárgyhasználat/hajózás/befejezés, minijátékok és állatok összekapcsolása.
-5. **N08 és N09:** véglegesebb grafika/animáció, teljes magyarítás és visszajelzés, folyamatos telefonos próbákkal.
-6. **N11:** igazolt teljes végigjátszás, frissítési próba és mért telefonos eredmények.
+| Munkacsomag | Issue-k | Kapcsolódó natív PR-ok | Következő munka |
+| --- | --- | --- | --- |
+| Mentések, helyreállítás és erőforrások | [#6](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6), [#16](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/16) | #17, #20, #23 | A helyi mentéspár biztonságos cseréje, majd a minijáték-eredmények és a megszakított mentések további próbái. A kőhiányos régi mentést telefonon még ellenőrizni kell. |
+| Előrehaladás és világ | [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5), [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7), [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) | #3 | Először az ellenőrizhető előrehaladási pontok és függőségek, utána a bejárhatóság és a speciális műveletek. |
+| Túlélés, tábor, állatok és minijátékok | [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8), [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9), [#10](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/10), [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) | #3, #19, #23 | Túlélési és tábori állapotok, majd a minijátékok és az állatok kapcsolódó viselkedése a világ- és mentési függőségekkel együtt. |
+| Grafika, magyar felület és visszajelzés | [#13](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/13), [#14](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/14) | #22, #23 | A natív paneleken olvasható magyar szövegek és helyzetfüggő visszajelzések, majd a grafikai hozzárendelések és animációk. |
+| Kiadás és eszközteszt | [#15](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/15) | #18, #21, #23 | Telepítés, mentésmegőrzés és Drive-próba telefonon. Végigjátszás és teljesítménymérés a szükséges játékelemek elkészülte után. |
 
-A sorrend a feltárás eredménye alapján módosítható; a részletes függőségek a táblázatban és az issue-kban szerepelnek.
+A #4 követi az összes munkacsomagot. Az első kódolási lépés az N10 a 0.7.2-es natív ágon. A kiadási és telefonos ellenőrzés minden kipróbálható részhez kapcsolódik. A #2-es GameCanvas-renderelő külön fejlesztési ág.
 
 ## Mikor tekinthető teljesnek?
 
@@ -267,6 +268,10 @@ Előfeltételek: [N01](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 **P0 · [#6](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6) · Kiinduló állapot: alap kész; az új rendszerekhez bővítendő.**
 
 CRC-vel védett atomikus mentés működik. A 0.3.1/0.5.0 motorral készült helyi mentések betöltése tesztelt. A formátum még nem tárol teljes történeti, árapály-, ruházat-, tároló- és állatállapotot.
+
+**0.7.3 első lépés:** a fő mentés és az utolsó élő mentés ugyanabban a műveletben válik aktívvá. Az alkalmazás először a másik mentési helyre írja ki a két fájlt, és csak sikeres kiírás után vált át. Ha az írás megszakad, a korábbi mentéspár marad aktív. Egy minijáték csak akkor indul el, ha a csali vagy lőszer levonását sikerült menteni.
+
+A v1 mentési fájl és a Drive-mentés formátuma változatlan. Az első sikeres helyi mentés átviszi a korábban közvetlenül tárolt v1 mentést a két mentési hely egyikére. A fejlesztési sorrendben a következő sémaverzió az első új világállapottal együtt készül, a v1 beolvasójának megtartásával, dokumentált alapértékekkel és migrációs teszttel. Az alkalmazás aktív mentést csak a teljes beolvasás és ellenőrzés után cserél.
 
 Hátralévő munka:
 

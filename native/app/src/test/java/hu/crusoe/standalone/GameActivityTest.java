@@ -85,7 +85,7 @@ public class GameActivityTest {
         activity.start(false);
         activity.engine.food=63;
         activity.returnToTitle();
-        File primary=new File(activity.getFilesDir(),"island-v1.save");
+        File primary=activeSave(activity,SaveBackup.PRIMARY);
         byte[] corrupt={1,2,3};
         Files.write(primary.toPath(),corrupt);
 
@@ -102,7 +102,7 @@ public class GameActivityTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(GameView.WORLD,activity.gameView.screen);
         GameEngine reloaded=new GameEngine(activity.data);
-        reloaded.load(primary);
+        reloaded.load(activeSave(activity,SaveBackup.PRIMARY));
         assertEquals(63,reloaded.food,.001);
     }
 
@@ -110,7 +110,7 @@ public class GameActivityTest {
         GameActivity activity=create();
         activity.start(false);
         activity.returnToTitle();
-        File primary=new File(activity.getFilesDir(),"island-v1.save");
+        File primary=activeSave(activity,SaveBackup.PRIMARY);
         Files.delete(primary.toPath());
         assertTrue(activity.hasSave());
         render(activity,720,1280);
@@ -125,6 +125,76 @@ public class GameActivityTest {
 
     private CharSequence latestDialogTitle(){
         return Shadows.shadowOf(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()).getTitle();
+    }
+
+    private File activeSave(GameActivity activity,String name)throws IOException {
+        return new File(SaveBackup.activeDirectory(activity.getFilesDir()),name);
+    }
+
+    private File blockNextCheckpoint(GameActivity activity)throws IOException {
+        File root=activity.getFilesDir();
+        File active=SaveBackup.activeDirectory(root);
+        File next=new File(root,active.getName().equals("save-slot-0")?"save-slot-1":"save-slot-0");
+        Files.createDirectories(next.toPath());
+        File checkpoint=new File(next,SaveBackup.CHECKPOINT);
+        Files.deleteIfExists(checkpoint.toPath());
+        Files.createDirectory(checkpoint.toPath());
+        return checkpoint;
+    }
+
+    @Test public void interruptedPairWriteKeepsTheLegacySaveAndRetriesFromTheSameState()throws Exception {
+        GameActivity activity=create();
+        File legacy=new File(activity.getFilesDir(),SaveBackup.PRIMARY);
+        activity.engine.food=64;
+        activity.engine.save(legacy);
+        byte[] previous=Files.readAllBytes(legacy.toPath());
+        File blocked=blockNextCheckpoint(activity);
+
+        activity.start(true);
+        assertEquals(64,activity.engine.food,0);
+        activity.engine.food=32;
+        assertFalse(activity.save());
+        assertEquals(activity.getFilesDir(),SaveBackup.activeDirectory(activity.getFilesDir()));
+        assertArrayEquals(previous,Files.readAllBytes(legacy.toPath()));
+        assertArrayEquals(previous,activity.localBackup().primary());
+        assertNull(activity.localBackup().checkpoint());
+        activity.returnToTitle();
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+
+        Files.delete(blocked.toPath());
+        assertTrue(activity.save());
+        assertArrayEquals(previous,Files.readAllBytes(legacy.toPath()));
+        assertArrayEquals(activity.localBackup().primary(),activity.localBackup().checkpoint());
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(32,restarted.engine.food,0);
+    }
+
+    @Test public void failedMinigameStartKeepsBaitUntilTheNewSaveCanBeCommitted()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        shore(activity.engine,5);
+        Arrays.fill(activity.engine.objects,(byte)0);
+        activity.engine.inventory[14]=1;
+        activity.engine.inventory[90]=2;
+        assertTrue(activity.save());
+        SaveBackup.Snapshot before=activity.localBackup();
+        File blocked=blockNextCheckpoint(activity);
+        render(activity,720,1280);
+
+        tap(activity,620,1110);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertNull(activity.engine.harvest);
+        assertEquals(2,activity.engine.inventory[90]);
+        assertTrue(before.sameSaves(activity.localBackup()));
+
+        Files.delete(blocked.toPath());
+        tap(activity,620,1110);
+        assertEquals(GameView.HARVEST,activity.gameView.screen);
+        assertEquals(1,activity.engine.inventory[90]);
+        GameEngine persisted=new GameEngine(activity.data);
+        persisted.load(activity.localBackup().primary());
+        assertEquals(1,persisted.inventory[90]);
     }
     @Test public void titleSettingsRememberSoundAndVibrationAndOpenDocumentPicker(){
         GameActivity a=create();render(a,720,1280);tap(a,360,1000);
@@ -381,7 +451,7 @@ public class GameActivityTest {
     @Test public void lethalFoodClosesSheetsPersistsDeathAndRestoresLastLivingCheckpoint()throws Exception {
         GameActivity a=create();a.start(false);GameEngine e=a.engine;
         e.health=40;e.food=52;e.water=61;e.inventory[31]=1;e.inventory[16]=1;e.inventory[76]=1;a.save();
-        File checkpoint=new File(a.getFilesDir(),"island-checkpoint-v1.save");byte[] before=Files.readAllBytes(checkpoint.toPath());
+        byte[] before=Files.readAllBytes(activeSave(a,SaveBackup.CHECKPOINT).toPath());
         a.inventory();android.app.AlertDialog bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
         bag.getWindow().getDecorView().findViewWithTag("inventory:31").performClick();
         android.app.AlertDialog detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();View content=detail.getWindow().getDecorView();
@@ -389,9 +459,9 @@ public class GameActivityTest {
         screenshot("native-food-warning",dialogImage(detail));
         button(content,"Fogyasztás").performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(GameView.DEAD,a.gameView.screen);assertFalse(bag.isShowing());assertFalse(detail.isShowing());
-        assertTrue(e.isDead());assertEquals(0,e.inventory[31]);assertArrayEquals(before,Files.readAllBytes(checkpoint.toPath()));
+        assertTrue(e.isDead());assertEquals(0,e.inventory[31]);assertArrayEquals(before,Files.readAllBytes(activeSave(a,SaveBackup.CHECKPOINT).toPath()));
         screenshot("native-death",render(a,720,1280));screenshot("native-death-1080x2400",render(a,1080,2400));
-        a.onPause();assertArrayEquals(before,Files.readAllBytes(checkpoint.toPath()));
+        a.onPause();assertArrayEquals(before,Files.readAllBytes(activeSave(a,SaveBackup.CHECKPOINT).toPath()));
         GameActivity resumed=create();resumed.start(true);assertEquals(GameView.DEAD,resumed.gameView.screen);
         assertEquals(0,resumed.engine.inventory[31]);render(resumed,720,1280);
         tap(resumed,360,780);assertEquals(GameView.WORLD,resumed.gameView.screen);
@@ -428,7 +498,7 @@ public class GameActivityTest {
     }
     @Test public void corruptCheckpointAndCancelledRestartPreserveCurrentSave()throws Exception {
         GameActivity a=create();a.start(false);a.engine.inventory[76]=1;a.engine.health=0;a.checkGameOver();
-        File current=new File(a.getFilesDir(),"island-v1.save"),checkpoint=new File(a.getFilesDir(),"island-checkpoint-v1.save");
+        File current=activeSave(a,SaveBackup.PRIMARY),checkpoint=activeSave(a,SaveBackup.CHECKPOINT);
         byte[] before=Files.readAllBytes(current.toPath());Files.write(checkpoint.toPath(),new byte[]{1,2,3});
         a.restoreCheckpoint();assertTrue(a.engine.isDead());assertEquals(GameView.DEAD,a.gameView.screen);
         assertArrayEquals(before,Files.readAllBytes(current.toPath()));
