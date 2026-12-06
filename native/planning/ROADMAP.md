@@ -54,7 +54,7 @@ A #4 követi az összes munkacsomagot. Az első kódolási lépés az N10 a 0.7.
 ### Javasolt sorrend a játékmenet bővítéséhez
 
 1. **Használható tábor és tutaj.** A meglévő szigeten legyen egy használható tárolóhely és egy rövid, végigjátszható tutajépítés, vízre szállással, kikötéssel és biztonságos visszatéréssel.
-2. **Egy új, saját öböl.** Legyen külön azonosítója és mentett állapota. A játékos tutajjal eljut oda, talál egy hasznos alapanyagot vagy nyomot, majd visszatér. A két terület változásai mentés után is megmaradnak.
+2. **Egy új, saját öböl.** A 0.7.9-ben az Uszadék-öböl külön pálya, ahová tutajjal lehet átkelni és ahonnan ugyanazzal a tutajjal lehet visszatérni. A partra vetett vitorlavászon és két szög egyszer szedhető fel. A mentés mindkét terület változásait megőrzi. [Irányítás](../docs/CONTROLS.md#uszadék-öböl)
 3. **Hosszabb kaland.** A napló egymásra épülő célokkal kapcsolja össze a tábort, az öblöt és a következő útvonalakat. Új helyszínhez tartozzon saját felfedeznivaló, jutalom vagy akadály.
 4. **Változó körülmények.** Árapály, időjárás, állatmozgás és részletesebb túlélés fokozatosan kerüljön a már végigjátszható útvonalra.
 
@@ -289,6 +289,10 @@ CRC-vel védett atomikus mentés működik. A 0.3.1/0.5.0 motorral készült hel
 **0.7.6 – v2 mentés:** a `CSV2` fejlécű mentés a korábbi adatok után rögzíti a karakter irányát (0–3) és a kijelölt térképcellát (−1, ha nincs tárgy vagy pálma kijelölve). A CRC32 mindkét új mezőt védi. A folyamatban lévő mozgás útvonala törlődik betöltéskor, ezért a karakter állva folytatja.
 
 A `CSV1` mentésből az irány alapértéke 0, kijelölt célpont nincs. Az első sikeres helyi mentés az aktuális állást v2-be írja. A Drive-csomag külső formátuma marad `CSB1`, és a fő mentés, illetve az utolsó élő mentés önálló verzióval rendelkezhet. A függő v1 minijáték-eredményt a játék a migráció előtt dolgozza fel. A v2 mentés olvasásához legalább 0.7.6 szükséges.
+
+**0.7.9 – v4 mentés.** A `CSV4` a v3 mezői után és a CRC32 előtt egy bájton tárolja az aktív területet (0 a sziget, 1 az Uszadék-öböl), egy bájton az öböl meglátogatását, majd soronként az öböl 24 × 24 tárgymezőjét. A pozíció, a kijelölt tárgy és a tutaj állapota az aktív területhez tartozik. A sziget tárgyai a korábbi mezőben maradnak. A bójánál végzett átkelés mentési hiba esetén visszaáll a kiinduló területre.
+
+A `CSV1` és `CSV2` a szigeten, szárazföldi módban folytatódik, a `CSV3` a tutajon levést is megtartja. Mindhárom formátumból új, még fel nem fedezett öböl nyílik a teljes készlettel. Az új mentések v4-be íródnak. A Drive fájl külső `CSB1` formátuma továbbra is ugyanaz. A v4 játékálláshoz legalább a 0.7.9 szükséges.
 
 Hátralévő munka:
 

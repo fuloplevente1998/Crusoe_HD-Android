@@ -289,7 +289,7 @@ public class GameActivityTest {
         assertEquals(0,restarted.engine.direction);
         assertEquals(-1,restarted.engine.selected);
         SaveBackup.Snapshot migrated=restarted.localBackup();
-        assertEquals(0x43535633,new DataInputStream(new ByteArrayInputStream(migrated.primary())).readInt());
+        assertEquals(0x43535634,new DataInputStream(new ByteArrayInputStream(migrated.primary())).readInt());
         assertArrayEquals(migrated.primary(),migrated.checkpoint());
     }
 
@@ -315,7 +315,7 @@ public class GameActivityTest {
         assertEquals(1,restarted.engine.inventory[42]);
         assertEquals(-1,restarted.engine.objectAt(target));
         assertFalse(pending.exists());
-        assertEquals(0x43535633,new DataInputStream(
+        assertEquals(0x43535634,new DataInputStream(
             new ByteArrayInputStream(restarted.localBackup().primary())).readInt());
         restarted.start(true);
         assertEquals(1,restarted.engine.inventory[42]);
@@ -411,6 +411,119 @@ public class GameActivityTest {
         assertEquals(-1,loaded.findObject(GameEngine.RAFT_ITEM));
     }
 
+    @Test public void driftwoodCoveRoundTripPersistsBothAreas()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int wreck=game.findObject(84);
+        game.x=wreck%180+.5f;game.y=wreck/180-.5f;
+        GameData.Recipe recipe=activity.data.recipe(GameEngine.RAFT_ITEM);
+        for(int[] part:recipe.ingredients)game.inventory[part[0]]=part[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]=tool[1];
+        assertTrue(game.craft(GameEngine.RAFT_ITEM).startsWith("Elkészült"));
+        assertFalse(game.atSeaPassage());
+        activity.gameView.centerCamera();
+        render(activity,720,1280);
+        tap(activity,620,1110);
+        assertTrue(game.afloat());
+        steer(activity,180,1119,21);
+        steer(activity,112,1187,13);
+        assertTrue(game.atSeaPassage());
+        byte[] islandAfterLaunch=game.objects.clone();
+
+        File blocked=blockNextCheckpoint(activity);
+        float islandX=game.x,islandY=game.y;
+        tap(activity,620,1110);
+        assertFalse(game.inCove());
+        assertFalse(game.visitedCove());
+        assertTrue(game.afloat());
+        assertEquals(islandX,game.x,0);assertEquals(islandY,game.y,0);
+        assertTrue(game.notice.contains("menteni"));
+        Files.delete(blocked.toPath());
+
+        tap(activity,620,1110);
+        assertTrue(game.inCove());
+        assertTrue(game.visitedCove());
+        assertTrue(game.afloat());
+        assertEquals(12.5f,game.x,0);assertEquals(19.5f,game.y,0);
+        steer(activity,112,1050,29);
+        assertTrue(game.landingTile()>=0);
+        assertFalse(game.atSeaPassage());
+        tap(activity,620,1110);
+        assertFalse(game.afloat());
+        int moored=game.findObject(GameEngine.RAFT_ITEM);
+        assertTrue(moored>=0);
+        int sailcloth=game.findObject(12);
+        assertTrue(sailcloth>=0);
+        assertFalse(game.atSeaPassage());
+
+        render(activity,720,1280);
+        tap(activity,450,1248);
+        assertEquals(GameView.MAP,activity.gameView.screen);
+        screenshot("native-driftwood-cove-map",render(activity,720,1280));
+        tap(activity,24+(sailcloth%180+.5f)/24*672,130+(sailcloth/180+.5f)/24*672);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertEquals(sailcloth,game.selected);
+        finishWalking(game);
+        assertTrue(game.near(sailcloth,1.8f));
+        activity.gameView.centerCamera();
+        screenshot("native-driftwood-cove",render(activity,720,1280));
+        tap(activity,620,1110);
+        assertEquals(1,game.inventory[12]);
+        assertEquals(-1,game.findObject(12));
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        GameEngine cove=resumed.engine;
+        assertTrue(cove.inCove());
+        assertFalse(cove.afloat());
+        assertEquals(1,cove.inventory[12]);
+        assertEquals(-1,cove.findObject(12));
+        assertEquals(moored,cove.findObject(GameEngine.RAFT_ITEM));
+        assertArrayEquals(islandAfterLaunch,cove.objects);
+        cove.hour=3.999f;
+        cove.update(.1f,0,0);
+        assertTrue(cove.hour>=4);
+        assertEquals(-1,cove.findObject(12));
+        assertEquals(13,cove.objectAt(5*180+14));
+        assertEquals(13,cove.objectAt(6*180+13));
+
+        render(resumed,720,1280);
+        tap(resumed,450,1248);
+        tap(resumed,24+(moored%180+.5f)/24*672,130+(moored/180+.5f)/24*672);
+        finishWalking(cove);
+        assertEquals(moored,cove.selected);
+        assertTrue(cove.raftRequirement(moored).isEmpty());
+        tap(resumed,620,1110);
+        assertTrue(cove.afloat());
+        steer(resumed,112,1187,27);
+        assertTrue(cove.atSeaPassage());
+        tap(resumed,620,1110);
+        assertFalse(cove.inCove());
+        assertTrue(cove.visitedCove());
+        assertArrayEquals(islandAfterLaunch,cove.objects);
+
+        GameActivity backOnIsland=create();
+        backOnIsland.start(true);
+        GameEngine island=backOnIsland.engine;
+        assertFalse(island.inCove());
+        assertTrue(island.visitedCove());
+        assertTrue(island.afloat());
+        assertEquals(1,island.inventory[12]);
+        render(backOnIsland,720,1280);
+        tap(backOnIsland,620,1110);
+        assertTrue(island.inCove());
+        assertEquals(-1,island.findObject(12)); // The island save retains the cove's empty salvage site.
+        tap(backOnIsland,620,1110);
+        assertFalse(island.inCove());
+        steer(backOnIsland,44,1119,21);
+        steer(backOnIsland,112,1050,14);
+        assertTrue(island.landingTile()>=0);
+        tap(backOnIsland,620,1110);
+        assertFalse(island.afloat());
+        assertEquals(wreck,island.findObject(GameEngine.RAFT_ITEM));
+    }
+
     @Test public void documentSyncLetsPlayerCancelUploadAndRestoreDifferentSaves()throws Exception {
         GameActivity a=create();a.start(false);
         a.engine.food=64;a.returnToTitle();
@@ -478,6 +591,15 @@ public class GameActivityTest {
     }
     private void tap(GameActivity a,float x,float y){touch(a,MotionEvent.ACTION_DOWN,x,y);touch(a,MotionEvent.ACTION_UP,x,y);}
     private void tick(GameActivity a,int count){for(int n=0;n<count;n++){a.gameView.lastFrame=System.nanoTime()-50_000_000;render(a,720,1280);}}
+    private void steer(GameActivity a,float x,float y,int frames){
+        touch(a,MotionEvent.ACTION_DOWN,x,y);
+        tick(a,frames);
+        touch(a,MotionEvent.ACTION_UP,x,y);
+    }
+    private void finishWalking(GameEngine game){
+        for(int frame=0;frame<1000&&!game.route.isEmpty();frame++)game.update(.1f,0,0);
+        assertTrue(game.route.isEmpty());
+    }
     private void multi(GameActivity a,int action,int[] ids,float[] xs,float[] ys){
         MotionEvent.PointerProperties[] properties=new MotionEvent.PointerProperties[ids.length];MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[ids.length];
         for(int i=0;i<ids.length;i++){properties[i]=new MotionEvent.PointerProperties();properties[i].id=ids[i];properties[i].toolType=MotionEvent.TOOL_TYPE_FINGER;coords[i]=new MotionEvent.PointerCoords();coords[i].x=xs[i];coords[i].y=ys[i];coords[i].pressure=1;coords[i].size=1;}

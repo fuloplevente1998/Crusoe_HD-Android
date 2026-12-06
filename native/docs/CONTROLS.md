@@ -18,6 +18,12 @@ A helyi játék és mentés internet nélkül is használható. A Drive elérés
 4. A víz szélén válaszd a **Felszállás** gombot. Az érintőkar a vízen kormányozza a tutajt.
 5. Szabad partszakasz mellett a **Kikötés** gombbal lépj a partra. A tutaj a víz szélén marad, és újra használható. A játék menti a tutajon levést és az aktuális pozíciót.
 
+## Uszadék-öböl
+
+1. A megjavított tutajjal indulj a roncs helyétől délkeletre. A **Térképen** narancsszínű pont mutatja a tengeri átjáró bójáját. A bója közelében válaszd az **Átkelés** gombot.
+2. Az öbölben kormányozz északra, majd a homokos partnál válaszd a **Kikötés** gombot. Az északi sziklafal alatt vitorlavászon és két szög hever. Felszedés után a rakomány nálad marad, a lelőhely kiürül.
+3. Az öböl térképén a **Tutaj** jelölő visszavezet a kikötőhelyedhez. Szállj fel, kormányozz a déli bójához, és válaszd ismét az **Átkelés** gombot. A szigeti bójától a roncs helye északnyugatra van.
+
 ## Minijátékok
 
 | Játék | Bal oldali érintőkar | Jobb oldali gomb |

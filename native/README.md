@@ -1,5 +1,7 @@
 # Crusoe – saját motoros Android-játék
 
+**0.7.9-native-alpha.** A tutajjal meglátogatható az Uszadék-öböl. Külön térképe és egyszer felszedhető készlete van. A v4 mentés mindkét terület állapotát megőrzi. [Út az Uszadék-öbölbe](docs/CONTROLS.md#uszadék-öböl)
+
 **0.7.8-native-alpha:** a kezdőpartról gyalog elérhető a törött tutaj és a javításhoz szükséges szerszámok. A térképen az arany jelölők a roncs és az eszközök felé vezetnek. [Út a tutajhoz](docs/CONTROLS.md#tutajozás)
 
 **0.7.7-native-alpha:** a meglévő törött tutaj receptjével javított tutaj vízre szállhat, kormányozható és kiköthet. A pozíció és a tutajon levés mentés után visszaáll. [Tutajozás](docs/CONTROLS.md#tutajozás)
