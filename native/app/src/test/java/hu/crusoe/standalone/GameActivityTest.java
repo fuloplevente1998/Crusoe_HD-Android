@@ -97,15 +97,15 @@ public class GameActivityTest {
         Files.write(primary.toPath(),corrupt);
 
         activity.start(true);
-        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+        GamePanels.Panel dialog=activity.panels.top();
+        pressDialogButton(dialog,"Mégsem");
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(GameView.TITLE,activity.gameView.screen);
         assertArrayEquals(corrupt,Files.readAllBytes(primary.toPath()));
 
         activity.start(true);
-        dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        dialog=activity.panels.top();
+        pressDialogButton(dialog,"Visszaállítás");
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(GameView.WORLD,activity.gameView.screen);
         GameEngine reloaded=new GameEngine(activity.data);
@@ -123,15 +123,15 @@ public class GameActivityTest {
         render(activity,720,1280);
 
         tap(activity,360,1070);
-        assertEquals("Új kaland",latestDialogTitle());
-        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();
+        assertEquals("Új kaland",latestPanelTitle(activity));
+        activity.panels.top().dismiss();
         tap(activity,360,1164);
-        assertEquals("Mentés helyreállítása",latestDialogTitle());
+        assertEquals("Mentés helyreállítása",latestPanelTitle(activity));
         assertFalse(primary.exists());
     }
 
-    private CharSequence latestDialogTitle(){
-        return Shadows.shadowOf(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()).getTitle();
+    private CharSequence latestPanelTitle(GameActivity activity){
+        return activity.panels.top().title;
     }
 
     private File activeSave(GameActivity activity,String name)throws IOException {
@@ -225,15 +225,15 @@ public class GameActivityTest {
     }
     @Test public void titleSettingsRememberSoundAndVibrationAndOpenDocumentPicker(){
         GameActivity a=create();render(a,720,1280);tap(a,360,1000);
-        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        View content=dialog.getWindow().getDecorView();
+        GamePanels.Panel dialog=a.panels.top();
+        View content=dialog;
         android.widget.Switch sound=(android.widget.Switch)button(content,"Hang");
         android.widget.Switch vibration=(android.widget.Switch)button(content,"Rezgés");
         assertTrue(sound.isChecked());assertTrue(vibration.isChecked());
         sound.setChecked(false);assertFalse(sound.isChecked());assertTrue(vibration.isChecked());
         vibration.setChecked(false);dialog.dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();
-        a.settings();dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        content=dialog.getWindow().getDecorView();
+        a.settings();dialog=a.panels.top();
+        content=dialog;
         assertFalse(((android.widget.Switch)button(content,"Hang")).isChecked());
         assertFalse(((android.widget.Switch)button(content,"Rezgés")).isChecked());
         button(content,"Mentésfájl kiválasztása").performClick();
@@ -328,10 +328,10 @@ public class GameActivityTest {
         int saw=activity.engine.findObject(78);
         assertTrue(saw>=0);
         tap(activity,270,1248);
-        android.app.AlertDialog crafting=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        crafting.getWindow().getDecorView().findViewWithTag("recipe:94").performClick();
-        android.app.AlertDialog recipe=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        recipe.getWindow().getDecorView().findViewWithTag("tool-map:78").performClick();
+        GamePanels.Panel crafting=activity.panels.top();
+        crafting.findViewWithTag("recipe:94").performClick();
+        GamePanels.Panel recipe=activity.panels.top();
+        recipe.findViewWithTag("tool-map:78").performClick();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertFalse(recipe.isShowing());
         assertFalse(crafting.isShowing());
@@ -349,10 +349,10 @@ public class GameActivityTest {
         activity.engine.objects[saw]=0;
         activity.engine.inventory[78]=1;
         activity.crafting();
-        crafting=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        crafting.getWindow().getDecorView().findViewWithTag("recipe:94").performClick();
-        recipe=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        assertNull(recipe.getWindow().getDecorView().findViewWithTag("tool-map:78"));
+        crafting=activity.panels.top();
+        crafting.findViewWithTag("recipe:94").performClick();
+        recipe=activity.panels.top();
+        assertNull(recipe.findViewWithTag("tool-map:78"));
     }
 
     @Test public void unreachableIslandLandmarksStayHighlightedAndMapAllowsAnotherDestination(){
@@ -427,11 +427,11 @@ public class GameActivityTest {
 
         render(activity,720,1280);
         tap(activity,620,1110);
-        android.app.AlertDialog crafting=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        crafting.getWindow().getDecorView().findViewWithTag("recipe:94").performClick();
-        android.app.AlertDialog details=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        button(details.getWindow().getDecorView(),"Elkészítés").performClick();
-        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();
+        GamePanels.Panel crafting=activity.panels.top();
+        crafting.findViewWithTag("recipe:94").performClick();
+        GamePanels.Panel details=activity.panels.top();
+        button(details,"Elkészítés").performClick();
+        activity.panels.top().dismiss();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(GameEngine.RAFT_ITEM,game.objectAt(wreck));
         assertEquals(wreck,game.selected);
@@ -588,16 +588,16 @@ public class GameActivityTest {
         tap(backOnIsland,620,1110);
         assertFalse(island.afloat());
         for(int remaining=2;remaining>0;remaining--){
-            android.app.AlertDialog guide=openJourneyJournal(backOnIsland);
-            assertTrue(containsText(guide.getWindow().getDecorView(),remaining+" darab"));
+            GamePanels.Panel guide=openJourneyJournal(backOnIsland);
+            assertTrue(containsText(guide,remaining+" darab"));
             pressDialogButton(guide,"Út a készlethez");
             finishWalking(island);
             assertEquals(13,island.objectAt(island.selected));
             tap(backOnIsland,620,1110);
         }
         assertEquals(2,island.inventory[13]);
-        android.app.AlertDialog returnGuide=openJourneyJournal(backOnIsland);
-        assertTrue(containsText(returnGuide.getWindow().getDecorView(),"Térj vissza a szigetre"));
+        GamePanels.Panel returnGuide=openJourneyJournal(backOnIsland);
+        assertTrue(containsText(returnGuide,"Térj vissza a szigetre"));
         pressDialogButton(returnGuide,"Út a tutajhoz");
         finishWalking(island);
         tap(backOnIsland,620,1110);
@@ -614,8 +614,8 @@ public class GameActivityTest {
         assertEquals(wreck,island.findObject(GameEngine.RAFT_ITEM));
         GameActivity landed=create();
         landed.start(true);
-        android.app.AlertDialog complete=openJourneyJournal(landed);
-        assertTrue(containsText(complete.getWindow().getDecorView(),"Visszaértél az Uszadék-öbölből"));
+        GamePanels.Panel complete=openJourneyJournal(landed);
+        assertTrue(containsText(complete,"Visszaértél az Uszadék-öbölből"));
         pressDialogButton(complete,"Térkép megnyitása");
         assertEquals(GameView.MAP,landed.gameView.screen);
     }
@@ -728,45 +728,109 @@ public class GameActivityTest {
             .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 |android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         a.onActivityResult(SaveSync.OPEN_BACKUP,android.app.Activity.RESULT_OK,result);
-        android.app.AlertDialog choice=waitForDialog("Melyik mentést tartod meg?");
-        choice.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+        GamePanels.Panel choice=waitForDialog(a,"Melyik mentést tartod meg?");
+        pressDialogButton(choice,"Mégsem");
         assertTrue(local.sameSaves(a.localBackup()));
         assertArrayEquals(bytes.toByteArray(),stored.get());
 
-        android.app.AlertDialog settings=waitForDialog("Beállítások");
-        button(settings.getWindow().getDecorView(),"Szinkronizálás").performClick();
-        choice=waitForDialog("Melyik mentést tartod meg?");
-        choice.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick();
-        settings=waitForDialog("Beállítások");
+        GamePanels.Panel settings=waitForDialog(a,"Beállítások");
+        button(settings,"Szinkronizálás").performClick();
+        choice=waitForDialog(a,"Melyik mentést tartod meg?");
+        pressDialogButton(choice,"Helyi feltöltése");
+        settings=waitForDialog(a,"Beállítások");
         assertTrue(local.sameSaves(SaveBackup.readFrom(new ByteArrayInputStream(stored.get()),a.data)));
 
         stored.set(bytes.toByteArray());
-        button(settings.getWindow().getDecorView(),"Szinkronizálás").performClick();
-        choice=waitForDialog("Melyik mentést tartod meg?");
-        choice.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
-        waitForDialog("Beállítások");
+        button(settings,"Szinkronizálás").performClick();
+        choice=waitForDialog(a,"Melyik mentést tartod meg?");
+        pressDialogButton(choice,"Visszaállítás");
+        waitForDialog(a,"Beállítások");
         a.start(true);
         assertEquals(35,a.engine.food,0);
     }
 
-    private android.app.AlertDialog waitForDialog(String title)throws InterruptedException {
+    private GamePanels.Panel waitForDialog(GameActivity a,String title)throws InterruptedException {
         for(int attempt=0;attempt<400;attempt++){
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-            if(dialog!=null&&dialog.isShowing()&&(title.equals(Shadows.shadowOf(dialog).getTitle())
-                || containsText(dialog.getWindow().getDecorView(),title)))return dialog;
+            GamePanels.Panel dialog=a.panels.top();
+            if(dialog!=null&&dialog.isShowing()&&(title.equals(dialog.title)
+                || containsText(dialog,title)))return dialog;
             Thread.sleep(10);
         }
         throw new AssertionError("Dialog did not open: "+title);
     }
+    @Test public void packedTentCanMoveWithoutAnotherSailclothAndSurvivesReload()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int tentItem=GameEngine.TENT_ITEM;
+        int startCloth=game.findObject(12);
+        assertTrue(startCloth>=0);
+        assertTrue(game.navigate(startCloth%180,startCloth/180));
+        finishWalking(game);
+        game.selected=startCloth;
+        assertTrue(game.interact().startsWith("+1"));
+        game.inventory[8]=3;
+        game.inventory[76]=1;
+        assertTrue(game.craft(tentItem).startsWith("Elkészült"));
+        int tent=game.findObject(tentItem);
+        assertEquals(0,game.inventory[12]);
+        assertFalse(game.canPackTent(-1));
+
+        assertThrows(IOException.class,()->game.packTent(tent,()->{throw new IOException();}));
+        assertEquals(tentItem,game.objectAt(tent));
+        assertEquals(0,game.inventory[tentItem]);
+        game.selected=tent;
+        render(activity,720,1280);
+        int packIndex=1+(game.nearWater(5)?1:0)+(game.nearWater(4)?1:0)+(game.nearestPalm()>=0?1:0);
+        tap(activity,625-151*(packIndex%3),1110-75*(packIndex/3));
+        assertEquals(1,game.inventory[tentItem]);
+        assertEquals(-1,game.objectAt(tent));
+        assertFalse(game.contextAvailable(tentItem));
+        assertFalse(game.packTent(tent,()->fail("A second pickup must not save")));
+        ResourceRespawn.restoreOriginalResources(activity.data.layers[GameData.OBJECTS],game.objects,game.x,game.y);
+        assertEquals(-1,game.findObject(12));
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        GameEngine loaded=resumed.engine;
+        assertEquals(1,loaded.inventory[tentItem]);
+        assertEquals("Állítsd fel a sátrad",JourneyJournal.current(loaded).title());
+        assertTrue(loaded.navigate(14,150));
+        finishWalking(loaded);
+        assertThrows(IOException.class,()->loaded.placeTent(()->{throw new IOException();}));
+        assertEquals(1,loaded.inventory[tentItem]);
+        assertEquals(-1,loaded.findObject(tentItem));
+        resumed.inventory();
+        resumed.panels.top().findViewWithTag("inventory:"+tentItem).performClick();
+        pressDialogButton(resumed.panels.top(),"Felállítás");
+        assertNull(resumed.panels.top());
+        assertEquals(0,loaded.inventory[tentItem]);
+        assertEquals(0,loaded.inventory[12]);
+        int moved=loaded.findObject(tentItem);
+        assertTrue(moved>=0);
+        assertNotEquals(tent,moved);
+        assertTrue(loaded.contextAvailable(tentItem));
+        GameEngine saved=new GameEngine(resumed.data);
+        saved.load(resumed.localBackup().primary());
+        assertEquals(moved,saved.findObject(tentItem));
+        assertEquals(0,saved.inventory[tentItem]);
+    }
+
+    @Test public void berriesMushroomsAndShellsFitInsideAGroundTile() {
+        for(int item:new int[]{0,1,24,25,26,27,28,30,31,32,33,64,65,66,67,68,70,71,72,73,74,75,90})
+            assertTrue("Oversized ground item "+item,GameView.sizeFor(item)<48);
+        assertTrue(GameView.sizeFor(GameEngine.TENT_ITEM)>100);
+    }
+
     @Test public void actualInventoryCraftingAndJournalOpenWithoutImportUi() {
         GameActivity a=create();a.start(false);
         a.inventory();assertTrue(a.paused);
-        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
+        a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
         a.crafting();assertTrue(a.paused);
-        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();
         a.journal();assertTrue(a.paused);
-        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
+        a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
     }
     private void touch(GameActivity a,int action,float x,float y){
         long now=android.os.SystemClock.uptimeMillis();MotionEvent event=MotionEvent.obtain(now,now,action,x,y,0);
@@ -798,11 +862,65 @@ public class GameActivityTest {
             e.x=xx+.5f;e.y=yy+.5f;if(e.nearWater(terrain))return;
         }throw new AssertionError("Missing original shore");
     }
-    private Bitmap dialogImage(android.app.AlertDialog dialog){
-        View view=dialog.getWindow().getDecorView();
-        view.measure(View.MeasureSpec.makeMeasureSpec(720,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1150,View.MeasureSpec.AT_MOST));
-        int height=view.getMeasuredHeight();view.layout(0,0,720,height);
-        Bitmap image=Bitmap.createBitmap(720,height,Bitmap.Config.ARGB_8888);view.draw(new Canvas(image));return image;
+    private Bitmap dialogImage(GamePanels.Panel dialog){
+        return renderPanels((GameActivity)dialog.getContext(),720,1280);
+    }
+
+    private Bitmap renderPanels(GameActivity activity,int width,int height){
+        View view=activity.panels;
+        view.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+        view.layout(0,0,width,height);
+        Bitmap image=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(image));
+        return image;
+    }
+
+    @Test public void inGamePanelsStayCompactAndBackReturnsToThePreviousView()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.engine.inventory[76]=1;
+        int width=540,height=960;
+        renderPanels(activity,width,height);
+        long time=android.os.SystemClock.uptimeMillis();
+        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+            MotionEvent event=MotionEvent.obtain(time,time,action,66,height-36,0);
+            activity.panels.dispatchTouchEvent(event);
+            event.recycle();
+        }
+        GamePanels.Panel bag=activity.panels.top();
+        assertEquals("Tarisznya",bag.title);
+        assertTrue(activity.paused);
+        bag.findViewWithTag("inventory:76").performClick();
+        assertEquals(View.GONE,bag.getVisibility());
+        activity.onBackPressed();
+        assertSame(bag,activity.panels.top());
+        assertEquals(View.VISIBLE,bag.getVisibility());
+        assertTrue(activity.paused);
+        activity.onBackPressed();
+        assertNull(activity.panels.top());
+        assertFalse(activity.paused);
+
+        renderPanels(activity,360,640);
+        activity.crafting();
+        View phoneRecipe=activity.panels.top().findViewWithTag("recipe:5");
+        assertEquals(3,((ViewGroup)phoneRecipe.getParent()).getChildCount());
+        activity.onBackPressed();
+
+        renderPanels(activity,540,960);
+        activity.crafting();
+        GamePanels.Panel crafting=activity.panels.top();
+        View wideRecipe=crafting.findViewWithTag("recipe:5");
+        assertEquals(4,((ViewGroup)wideRecipe.getParent()).getChildCount());
+        for(int[] size:new int[][]{{540,960},{1080,2400}}){
+            Bitmap preview=renderPanels(activity,size[0],size[1]);
+            assertTrue(crafting.card.getHeight()<=size[1]*.55f);
+            assertTrue(crafting.card.getTop()>size[1]*.40f);
+            android.widget.ScrollView scroll=crafting.findViewWithTag("panel-scroll");
+            if(size[0]==540)assertTrue(scroll.canScrollVertically(1));
+            else if(!scroll.canScrollVertically(1))assertTrue(scroll.getChildAt(0).getHeight()<=scroll.getHeight());
+            screenshot("crusoe-panel-crafting-"+size[0],preview);
+        }
     }
     private boolean containsWebView(View view){
         if(view instanceof android.webkit.WebView)return true;
@@ -814,8 +932,8 @@ public class GameActivityTest {
         assertEquals(7.5f,e.x,0);assertEquals(147.5f,e.y,0);
         int knife=e.findObject(76);assertEquals(165*180+11,knife);
         assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255);
-        a.journal();android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        android.widget.Button find=button(dialog.getWindow().getDecorView(),"Út a késhez");assertNotNull(find);find.performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        a.journal();GamePanels.Panel dialog=a.panels.top();
+        android.widget.Button find=button(dialog,"Út a késhez");assertNotNull(find);find.performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertFalse(a.paused);assertFalse(e.route.isEmpty());assertEquals(knife,e.selected);
         int limit=20000;while(!e.route.isEmpty()&&limit-->0)e.update(.05f,0,0);assertTrue(limit>0);assertTrue(e.near(knife,1.8f));
         a.gameView.centerCamera();screenshot("native-knife-crate",render(a,720,1280));
@@ -829,10 +947,10 @@ public class GameActivityTest {
         game.objects[game.findObject(76)]=0;
         game.inventory[76]=1;
         render(activity,720,1280);
-        android.app.AlertDialog camp=openJourneyJournal(activity);
-        assertTrue(containsText(camp.getWindow().getDecorView(),"Állíts sátrat"));
-        assertTrue(containsText(camp.getWindow().getDecorView(),"3 × Ág"));
-        assertTrue(containsText(camp.getWindow().getDecorView(),"1 × Vitorlavászon"));
+        GamePanels.Panel camp=openJourneyJournal(activity);
+        assertTrue(containsText(camp,"Állíts sátrat"));
+        assertTrue(containsText(camp,"3 × Ág"));
+        assertTrue(containsText(camp,"1 × Vitorlavászon"));
         screenshot("native-journey-journal",dialogImage(camp));
         pressDialogButton(camp,"Út a vitorlavászonhoz");
         finishWalking(game);
@@ -842,35 +960,35 @@ public class GameActivityTest {
 
         game.inventory[8]=3;
         camp=openJourneyJournal(activity);
-        assertTrue(containsText(camp.getWindow().getDecorView(),"A recept feltételei teljesülnek."));
+        assertTrue(containsText(camp,"A recept feltételei teljesülnek."));
         pressDialogButton(camp,"Sátor receptje");
-        android.app.AlertDialog recipe=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        GamePanels.Panel recipe=activity.panels.top();
         pressDialogButton(recipe,"Elkészítés");
-        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();
+        activity.panels.top().dismiss();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertTrue(game.findObject(9)>=0);
 
-        android.app.AlertDialog raft=openJourneyJournal(activity);
-        assertTrue(containsText(raft.getWindow().getDecorView(),"Javítsd meg a törött tutajt"));
-        assertTrue(containsText(raft.getWindow().getDecorView(),"Eszköz: Fűrész"));
-        assertTrue(containsText(raft.getWindow().getDecorView(),"Hely: Törött tutaj"));
+        GamePanels.Panel raft=openJourneyJournal(activity);
+        assertTrue(containsText(raft,"Javítsd meg a törött tutajt"));
+        assertTrue(containsText(raft,"Eszköz: Fűrész"));
+        assertTrue(containsText(raft,"Hely: Törött tutaj"));
         pressDialogButton(raft,"Út a törött tutajhoz");
         finishWalking(game);
         assertEquals(84,game.objectAt(game.selected));
         raft=openJourneyJournal(activity);
-        assertFalse(containsText(raft.getWindow().getDecorView(),"Hely: Törött tutaj"));
-        assertTrue(containsText(raft.getWindow().getDecorView(),"Eszköz: Kalapács"));
+        assertFalse(containsText(raft,"Hely: Törött tutaj"));
+        assertTrue(containsText(raft,"Eszköz: Kalapács"));
     }
 
-    private android.app.AlertDialog openJourneyJournal(GameActivity activity){
+    private GamePanels.Panel openJourneyJournal(GameActivity activity){
         render(activity,720,1280);
         tap(activity,630,1248);
-        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        GamePanels.Panel dialog=activity.panels.top();
         assertTrue(dialog.isShowing());
         return dialog;
     }
-    private void pressDialogButton(android.app.AlertDialog dialog,String text){
-        android.widget.Button action=button(dialog.getWindow().getDecorView(),text);
+    private void pressDialogButton(GamePanels.Panel dialog,String text){
+        android.widget.Button action=button(dialog,text);
         assertNotNull(text,action);
         assertTrue(text,action.performClick());
         Shadows.shadowOf(Looper.getMainLooper()).idle();
@@ -893,18 +1011,18 @@ public class GameActivityTest {
     @Test public void nativeBackpackAndCraftingShowIconsAndCraftFromRecipeDetails()throws Exception {
         GameActivity a=create();a.start(false);a.engine.inventory[76]=1;a.engine.inventory[3]=1;a.engine.inventory[8]=1;a.engine.inventory[6]=1;a.engine.inventory[67]=2;
         render(a,720,1280);
-        a.inventory();android.app.AlertDialog bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        View content=bag.getWindow().getDecorView();assertFalse(containsWebView(content));assertNotNull(content.findViewWithTag("icon:67"));
+        a.inventory();GamePanels.Panel bag=a.panels.top();
+        View content=bag;assertFalse(containsWebView(content));assertNotNull(content.findViewWithTag("icon:67"));
         screenshot("native-backpack",dialogImage(bag));bag.dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();
-        a.crafting();android.app.AlertDialog recipes=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        content=recipes.getWindow().getDecorView();assertFalse(containsWebView(content));assertNotNull(content.findViewWithTag("icon:5"));
-        Bitmap compact=dialogImage(recipes);assertTrue(compact.getHeight()<850);
+        a.crafting();GamePanels.Panel recipes=a.panels.top();
+        content=recipes;assertFalse(containsWebView(content));assertNotNull(content.findViewWithTag("icon:5"));
+        Bitmap compact=dialogImage(recipes);assertTrue(recipes.card.getHeight()<720);
         screenshot("native-crafting",compact);content.findViewWithTag("recipe:5").performClick();
-        android.app.AlertDialog detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();content=detail.getWindow().getDecorView();
+        GamePanels.Panel detail=a.panels.top();content=detail;
         assertNotNull(content.findViewWithTag("icon:3"));assertNotNull(content.findViewWithTag("icon:8"));assertNotNull(content.findViewWithTag("icon:6"));
         android.widget.Button create=button(content,"Elkészítés");assertNotNull(create);assertTrue(create.isEnabled());screenshot("native-recipe",dialogImage(detail));create.performClick();
         Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,a.engine.inventory[5]);assertEquals(1,a.engine.inventory[76]);assertEquals(0,a.engine.inventory[3]);
-        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
+        a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
     }
     @Test public void coconutActionUsesTwoFingerStickAndFireWithoutReleaseShots()throws Exception {
         GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
@@ -1102,9 +1220,9 @@ public class GameActivityTest {
         GameActivity a=create();a.start(false);GameEngine e=a.engine;
         e.health=40;e.food=52;e.water=61;e.inventory[31]=1;e.inventory[16]=1;e.inventory[76]=1;a.save();
         byte[] before=Files.readAllBytes(activeSave(a,SaveBackup.CHECKPOINT).toPath());
-        a.inventory();android.app.AlertDialog bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        bag.getWindow().getDecorView().findViewWithTag("inventory:31").performClick();
-        android.app.AlertDialog detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();View content=detail.getWindow().getDecorView();
+        a.inventory();GamePanels.Panel bag=a.panels.top();
+        bag.findViewWithTag("inventory:31").performClick();
+        GamePanels.Panel detail=a.panels.top();View content=detail;
         assertTrue(containsText(content,"Élet -50"));assertTrue(containsText(content,"életet vesz el"));
         screenshot("native-food-warning",dialogImage(detail));
         button(content,"Fogyasztás").performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
@@ -1121,14 +1239,14 @@ public class GameActivityTest {
     @Test public void foodPreviewShowsOriginalValuesAndDisablesMissingTool()throws Exception {
         GameActivity a=create();a.start(false);Arrays.fill(a.engine.objects,(byte)0);
         a.engine.inventory[1]=1;a.engine.food=40;a.engine.water=50;a.engine.health=70;
-        a.inventory();android.app.AlertDialog bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        bag.getWindow().getDecorView().findViewWithTag("inventory:1").performClick();
-        android.app.AlertDialog detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();View content=detail.getWindow().getDecorView();
+        a.inventory();GamePanels.Panel bag=a.panels.top();
+        bag.findViewWithTag("inventory:1").performClick();
+        GamePanels.Panel detail=a.panels.top();View content=detail;
         assertTrue(containsText(content,"Víz +25"));assertFalse(button(content,"Fogyasztás").isEnabled());
         detail.dismiss();bag.dismiss();a.engine.inventory[3]=1;
-        a.inventory();bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        bag.getWindow().getDecorView().findViewWithTag("inventory:1").performClick();
-        detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();content=detail.getWindow().getDecorView();
+        a.inventory();bag=a.panels.top();
+        bag.findViewWithTag("inventory:1").performClick();
+        detail=a.panels.top();content=detail;
         assertTrue(button(content,"Fogyasztás").isEnabled());button(content,"Fogyasztás").performClick();
         assertEquals(43,a.engine.food,0);assertEquals(75,a.engine.water,0);assertEquals(78,a.engine.health,0);
         assertEquals(1,a.engine.inventory[3]);assertEquals(0,a.engine.inventory[1]);assertFalse(button(content,"Fogyasztás").isEnabled());
@@ -1138,12 +1256,12 @@ public class GameActivityTest {
         int camp=(int)e.y*180+(int)e.x+1;e.objects[camp]=18;e.selected=camp;
         e.food=7;e.water=11;e.energy=23;e.hour=23;e.day=2;
         render(a,720,1280);tap(a,620,1110);
-        android.app.AlertDialog confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        assertTrue(containsText(confirm.getWindow().getDecorView(),"egyél és igyál"));screenshot("native-rest-preview",dialogImage(confirm));
-        confirm.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        GamePanels.Panel confirm=a.panels.top();
+        assertTrue(containsText(confirm,"egyél és igyál"));screenshot("native-rest-preview",dialogImage(confirm));
+        pressDialogButton(confirm,"Mégsem");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(23,e.hour,0);assertEquals(7,e.food,0);assertEquals(11,e.water,0);assertEquals(23,e.energy,0);
-        tap(a,620,1110);confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        confirm.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        tap(a,620,1110);confirm=a.panels.top();
+        pressDialogButton(confirm,"Pihenés");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(7,e.hour,0);assertEquals(3,e.day);assertEquals(100,e.energy,0);assertEquals(0,e.food,0);assertEquals(0,e.water,0);
     }
     @Test public void corruptCheckpointAndCancelledRestartPreserveCurrentSave()throws Exception {
@@ -1153,11 +1271,11 @@ public class GameActivityTest {
         a.restoreCheckpoint();assertTrue(a.engine.isDead());assertEquals(GameView.DEAD,a.gameView.screen);
         assertArrayEquals(before,Files.readAllBytes(current.toPath()));
         render(a,720,1280);tap(a,360,880);
-        android.app.AlertDialog confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        confirm.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        GamePanels.Panel confirm=a.panels.top();
+        pressDialogButton(confirm,"Mégsem");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertTrue(a.engine.isDead());assertEquals(1,a.engine.inventory[76]);assertArrayEquals(before,Files.readAllBytes(current.toPath()));
-        a.confirmNewGame();confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        confirm.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        a.confirmNewGame();confirm=a.panels.top();
+        pressDialogButton(confirm,"Új kaland");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertFalse(a.engine.isDead());assertEquals(0,a.engine.inventory[76]);
         a.engine.health=0;a.checkGameOver();a.restoreCheckpoint();
         assertFalse(a.engine.isDead());assertEquals(0,a.engine.inventory[76]);
