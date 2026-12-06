@@ -19,11 +19,12 @@ Kiindulás a 0.7.1-es **Robinson Crusoe – Új kaland** felülete. A főmenü i
 - A **Készítés**, a **Tarisznya**, a **Napló** és a részleteik tömör, bezárható panelen jelennek meg. A játéktér egy része látható marad. Hosszabb tartalomnál a lista a panelen belül görgethető.
 - A Készítés panelen megmarad az elkészíthető receptek szűrője és a recept részletezése. A Tarisznya panelen a tárgy neve, mennyisége és elérhető művelete olvasható marad.
 - A játéktérkép **Művelet** gombja a közeli vagy kijelölt célponthoz és a játékos felszereléséhez igazodik. Ha az elsődleges művelet egyértelmű, a gomb megnevezheti, például **Felvétel**, **Pihenés** vagy **Horgászat**.
-- A műveletgomb a kijelző alján nyit sávot a helyzethez illő műveletekkel. A sávból elérhető a szükséges eszköz vagy feltétel rövid magyarázata, ha egy releváns művelet éppen nem végezhető el. A sáv bezárásával visszakapjuk a térképes irányítást.
+- A helyzethez illő műveletek a kijelző alján, közvetlenül a játéktér fölött jelennek meg különálló, a Crusoe stílusához illő kis gombokként. A gombokon rövid, kis méretű, jól olvasható felirat van. A gombok között látszik a játéktér. Közös háttérsáv nincs.
+- Ha egy releváns művelethez eszköz vagy más feltétel hiányzik, a hozzá tartozó gomb rövid visszajelzést ad. A gombok eltüntetése után folytatható a térképes irányítás.
 
 ## Elfogadási próbák
 
 - [ ] A főmenüből megnyitható a Beállítások. A hang kikapcsolása mellett a rezgés működik, illetve fordítva, és mindkét választás megmarad az app újraindítása után.
 - [ ] Egy elmentett kaland Google Drive-ról egy másik készüléken visszaállítható. Az eltérő mentéseknél működik a választás, a megszakított vagy hibás visszaállítás után a helyi mentés továbbra is betölthető.
 - [ ] A Készítés és a Tarisznya kisebb és nagyobb álló kijelzőn is úgy görgethető és bezárható, hogy közben látszik a játéktér.
-- [ ] A műveletsáv tartalma a célpont váltásakor megváltozik. Az elérhető művelet végrehajtható, a hiányzó előfeltétel érthető, bezárás után folytatható a mozgás.
+- [ ] Célpontváltáskor a helyzethez illő kis műveletgombok jelennek meg alul, közös háttérsáv nélkül. A feliratok olvashatók, a gombok könnyen megérinthetők, és bezárás után folytatható a mozgás.
