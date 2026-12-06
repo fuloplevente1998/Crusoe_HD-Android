@@ -1,6 +1,6 @@
 # Főmenü, mentésszinkron és játék közbeni panelek
 
-Kiindulás a 0.7.1-es **Robinson Crusoe – Új kaland** felülete. A főmenü illusztrációja, a meleg arany és a sötét zöld színvilág adja a Crusoe saját megjelenését. A TrainPilot a beállítások, a Google-fiók csatlakoztatása és a Drive-szinkron működéséhez szolgál mintaként. [TrainPilot Drive-szinkron](https://github.com/fuloplevente1998/TrainPilot/blob/5f026a56b9b6d33c84afa77eb3927b11f0bd6f6a/ai-studio/sources/native-migration/android/app/src/main/java/com/repforge/app/GoogleSyncRepository.kt)
+Kiindulás a 0.7.1-es **Robinson Crusoe – Új kaland** felülete. A főmenü illusztrációja, a meleg arany és a sötét zöld színvilág adja a Crusoe saját megjelenését. A TrainPilot **Native-AI-Studio** repója a beállítások, a Google-fiók csatlakoztatása és a Drive-szinkron működéséhez szolgál mintaként. [TrainPilot-beállítások](https://github.com/fuloplevente1998/Native-AI-Studio/blob/5b85b2b3b0e24f052f0b9ff3f50726980d53a00d/app/src/main/java/com/repforge/app/ui/settings/SettingsScreen.kt) · [Drive-szinkron](https://github.com/fuloplevente1998/Native-AI-Studio/blob/5b85b2b3b0e24f052f0b9ff3f50726980d53a00d/app/src/main/java/com/repforge/app/GoogleSyncRepository.kt)
 
 ## Főmenü és beállítások
 
