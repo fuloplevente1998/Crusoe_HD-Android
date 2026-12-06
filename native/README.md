@@ -1,5 +1,7 @@
 # Crusoe – saját motoros Android-játék
 
+**0.7.11-native-alpha.** Az Uszadék-öböl keleti gázlója apálykor járható. Dagálykor a felső ösvényen lehet kerülni. Az óra és a térkép mutatja a következő váltást. [Árapály az öbölben](docs/CONTROLS.md#árapály-az-öbölben)
+
 **0.7.10-native-alpha.** A napló az aktuális játékállásból mutatja a következő lépést a kezdőparttól az Uszadék-öbölből való visszatérésig. A kapcsolódó útvonal, recept vagy térkép közvetlenül megnyitható. [Napló](docs/CONTROLS.md#napló)
 
 **0.7.9-native-alpha.** A tutajjal meglátogatható az Uszadék-öböl. Külön térképe és egyszer felszedhető készlete van. A v4 mentés mindkét terület állapotát megőrzi. [Út az Uszadék-öbölbe](docs/CONTROLS.md#uszadék-öböl)

@@ -4,6 +4,9 @@ package hu.crusoe.standalone;
 final class DriftwoodCove {
     static final String NAME = "Uszadék-öböl";
     static final int SIZE = 24;
+    static final int FORD_ROW = 13;
+    static final int FORD_WEST = 14, FORD_EAST = 15;
+    private static final int WET_SAND = 8;
     private static final int STRIDE = 180; // Shared world cell numbering.
     private record Salvage(int tile,int item) {
         boolean available(byte[] objects){return (objects[tile]&255)==item+1;}
@@ -27,9 +30,9 @@ final class DriftwoodCove {
         "~~~=#gg.g.......ggp#=~~~",
         "~~~~=#gg.........g#==~~~",
         "~~~~=#p....g......#=~~~~",
-        "~~~~==##........###=~~~~",
-        "~~~~~=###=....=###==~~~~",
-        "~~~~~=#g#=....=#g#==~~~~",
+        "~~~~==##........g##=~~~~",
+        "~~~~~=###=....=#g#==~~~~",
+        "~~~~~=#g#=....==g#==~~~~",
         "~~~~~=#g#==..==#g#=~~~~~",
         "~~~~~=#g#======#g#=~~~~~",
         "~~~~==##===~~===##==~~~~",
@@ -58,6 +61,31 @@ final class DriftwoodCove {
             case GameData.ROCKS -> cell=='#'?1:0;
             default -> 0;
         };
+    }
+
+    static boolean lowTide(float hour){
+        return ((int)hour/6)%2==1;
+    }
+
+    static String tideStatus(float hour){
+        return switch((int)hour/6){
+            case 0 -> "Dagály · apály 06:00-kor";
+            case 1 -> "Apály · dagály 12:00-kor";
+            case 2 -> "Dagály · apály 18:00-kor";
+            default -> "Apály · dagály 00:00-kor";
+        };
+    }
+
+    static boolean ford(int x,int y){
+        return y==FORD_ROW&&x>=FORD_WEST&&x<=FORD_EAST;
+    }
+
+    static int fordBank(int x){
+        return x==FORD_WEST?FORD_WEST-1:FORD_EAST+1;
+    }
+
+    static int terrainArt(int x,int y,boolean lowTide){
+        return lowTide&&ford(x,y)?WET_SAND:tile(GameData.TERRAIN,x,y);
     }
 
     static byte[] initialObjects() {

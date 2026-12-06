@@ -29,7 +29,7 @@ public final class GameView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF();
-    private final Bitmap terrain,objects,robinson,title,map,coveMap,fauna;
+    private final Bitmap terrain,objects,robinson,title,map,coveMap,coveLowTideMap,fauna;
     private HarvestGame shownHarvest;
     private String harvestResult;
     private boolean harvestSaveFailed;
@@ -49,8 +49,9 @@ public final class GameView extends View {
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
         terrain=load("terrain.png");objects=load("objects.png");robinson=load("robinson.png");title=load("title.png");fauna=load("fauna.png");
         itemArt=new ItemArt(activity,objects,fauna);
-        map=makeMap(false);
-        coveMap=makeMap(true);
+        map=makeMap(false,false);
+        coveMap=makeMap(true,false);
+        coveLowTideMap=makeMap(true,true);
         Bitmap mask=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
         Paint maskPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
         maskPaint.setShader(new RadialGradient(24,24,34,new int[]{0xbaffffff,0x00ffffff},new float[]{.2f,1},Shader.TileMode.CLAMP));
@@ -69,14 +70,18 @@ public final class GameView extends View {
         if(android.os.Build.VERSION.SDK_INT<28)setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         setOnApplyWindowInsetsListener((v,insets)->{setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
     }
-    private Bitmap makeMap(boolean cove){
+    private Bitmap makeMap(boolean cove,boolean lowTide){
         int size=cove?DriftwoodCove.SIZE:180;
         int[] pixels=new int[size*size];
         for(int y=0;y<size;y++)for(int x=0;x<size;x++){
-            int tile=cove?DriftwoodCove.tile(GameData.TERRAIN,x,y):activity.data.tile(GameData.TERRAIN,x,y);
+            int tile=cove?DriftwoodCove.terrainArt(x,y,lowTide):activity.data.tile(GameData.TERRAIN,x,y);
             pixels[y*size+x]=PALETTE[tile&15];
         }
         return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
+    }
+    private Bitmap currentMap(GameEngine engine){
+        if(!engine.inCove())return map;
+        return engine.coveLowTide()?coveLowTideMap:coveMap;
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
@@ -153,9 +158,10 @@ public final class GameView extends View {
             c.drawRect(-ox,-oy,720-ox,logicalHeight-oy,terrainPaints[5]);
             c.restore();
         }
-        c.drawBitmap(e.inCove()?coveMap:map,null,dest,p);
+        c.drawBitmap(currentMap(e),null,dest,p);
+        boolean lowTide=e.coveLowTide();
         for(int yy=top;yy<=bottom;yy++)for(int xx=left;xx<=right;xx++){
-            int cell=e.mapTile(GameData.TERRAIN,xx,yy)&15;
+            int cell=(e.inCove()?DriftwoodCove.terrainArt(xx,yy,lowTide):e.mapTile(GameData.TERRAIN,xx,yy))&15;
             c.drawRect(xx*TILE,yy*TILE,(xx+1)*TILE,(yy+1)*TILE,terrainPaints[cell]);
             if(!e.inCove()&&IslandTrail.hasFootbridge(xx,yy))drawFootbridgeTile(c,xx*TILE,yy*TILE);
         }
@@ -240,6 +246,7 @@ public final class GameView extends View {
         String zone=e.inCove()?(e.afloat()?"USZADÉK-ÖBÖL · TUTAJON":"USZADÉK-ÖBÖL")
             :e.afloat()?"TUTAJON":e.y>120?"DÉLI PART":e.x>115?"KELETI RENGETEG":"A SZIGET BELSEJE";
         text(c,zone,36,47,17,GOLD);text(c,e.day+". nap  ·  "+String.format(java.util.Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60)),36,82,24,WHITE);
+        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),253,81,18,e.coveLowTide()?GOLD:0xff9ddbdd);
         box(c,626,29,684,89,16,0xff33544b);centered(c,"Ⅱ",655,67,25,WHITE);
         String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
         for(int i=0;i<4;i++){float x=36+i*168;text(c,labels[i],x,117,14,0xffced9ca);box(c,x,129,x+145,138,4,0xff2d5049);box(c,x,129,x+145*values[i]/100f,138,4,colors[i]);}
@@ -333,9 +340,10 @@ public final class GameView extends View {
         GameEngine e=activity.engine;
         int size=e.mapSize();
         text(c,e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",28,61,30,GOLD);text(c,"VISSZA",580,60,20,WHITE);
+        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),28,98,19,e.coveLowTide()?GOLD:0xff9ddbdd);
         dest.set(left,top,left+side,top+side);p.setColor(Color.WHITE);
         p.setFilterBitmap(!e.inCove());
-        c.drawBitmap(e.inCove()?coveMap:map,null,dest,p);
+        c.drawBitmap(currentMap(e),null,dest,p);
         p.setFilterBitmap(true);
         if(!e.inCove()){
             p.setColor(DECK_EDGE);p.setStrokeWidth(3);
@@ -343,6 +351,10 @@ public final class GameView extends View {
                 float py=mapPosition(bridge.row(),top,side,size);
                 c.drawLine(mapPosition(bridge.westBank(),left,side,size),py,mapPosition(bridge.eastBank(),left,side,size),py,p);
             }
+        }else{
+            float fordX=mapPosition(DriftwoodCove.FORD_EAST,left,side,size);
+            float fordY=mapPosition(DriftwoodCove.FORD_ROW,top,side,size);
+            text(c,"Keleti gázló",fordX+13,fordY+13,MAP_LABEL_SIZE,WHITE);
         }
         for(int id:e.inCove()?COVE_LANDMARKS:MAP_LANDMARKS){
             int i=e.findObject(id);if(i<0)continue;

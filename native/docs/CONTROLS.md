@@ -24,6 +24,12 @@ A helyi játék és mentés internet nélkül is használható. A Drive elérés
 2. Az öbölben kormányozz északra, majd a homokos partnál válaszd a **Kikötés** gombot. Az északi sziklafal alatt vitorlavászon és két szög hever. Felszedés után a rakomány nálad marad, a lelőhely kiürül.
 3. Az öböl térképén a **Tutaj** jelölő visszavezet a kikötőhelyedhez. Szállj fel, kormányozz a déli bójához, és válaszd ismét az **Átkelés** gombot. A szigeti bójától a roncs helye északnyugatra van.
 
+### Árapály az öbölben
+
+A keleti gázló játékidő szerint 06:00-tól 12:00-ig és 18:00-tól éjfélig járható. A következő váltást a játékóra mellett és a térképen láthatod. A felső ösvény dagálykor is összeköti a gázló két partját.
+
+Ha a dagály a kijelölt út közben érkezik, a játék a felső ösvényre irányít. Ha éppen a gázlón állsz, visszalépsz a közeli száraz partra. A bójához vezető vízi út és a kikötés mindkét fázisban elérhető.
+
 ## Napló
 
 A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat.

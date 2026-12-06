@@ -56,7 +56,7 @@ A #4 követi az összes munkacsomagot. Az első kódolási lépés az N10 a 0.7.
 1. **Használható tábor és tutaj.** A meglévő szigeten legyen egy használható tárolóhely és egy rövid, végigjátszható tutajépítés, vízre szállással, kikötéssel és biztonságos visszatéréssel.
 2. **Egy új, saját öböl.** A 0.7.9-ben az Uszadék-öböl külön pálya, ahová tutajjal lehet átkelni és ahonnan ugyanazzal a tutajjal lehet visszatérni. A partra vetett vitorlavászon és két szög egyszer szedhető fel. A mentés mindkét terület változásait megőrzi. [Irányítás](../docs/CONTROLS.md#uszadék-öböl)
 3. **Hosszabb kaland.** A 0.7.10-es napló az aktuális játékállásból vezeti végig a kezdőpart, a tábor, a tutaj és az öböl útvonalát. Visszatérés után a térkép vagy a sátorhoz vezető út megnyitható. A későbbi helyszínekhez saját felfedeznivaló, jutalom vagy akadály tartozik majd.
-4. **Változó körülmények.** Árapály, időjárás, állatmozgás és részletesebb túlélés fokozatosan kerüljön a már végigjátszható útvonalra.
+4. **Változó körülmények.** A 0.7.11-es saját öbölben az apály járhatóvá teszi a keleti gázlót. Az eredeti sziget árapálya, az időjárás, az állatmozgás és a részletesebb túlélés külön fejlesztés. [Árapály az öbölben](../docs/CONTROLS.md#árapály-az-öbölben)
 
 A 0.7.6 rátelepítési és mentéspróbája, a kéttelefonos Drive-ellenőrzés és az aláírókulcs GitHub Actions-beállítása párhuzamosan követhető. [Telefonos próba és kiadás](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/15)
 
@@ -100,6 +100,8 @@ Előfeltételek: nincs másik részfeladat előfeltételként rögzítve.
 **P0 · [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7) · Kiinduló állapot: hiányzik; az idő csak egyszerűsített.**
 
 Az öt eredeti térképréteg pontos, de a passability statikus. Van egyszerű óra/napszak és éjszakai színezés, az eredeti árapály/időjárás szabályai nélkül.
+
+**0.7.11:** az Uszadék-öböl saját, hatóránként váltakozó árapálya a keleti gázló gyalogos bejárhatóságát változtatja. Dagálykor a felső ösvény elérhető, a vízi közlekedés és a száraz parti kikötés mindkét fázisban működik. Az eredeti sziget időzítésének és terepváltozásainak feltárása hátravan.
 
 Hátralévő munka:
 
@@ -295,6 +297,8 @@ A `CSV1` mentésből az irány alapértéke 0, kijelölt célpont nincs. Az els�
 **0.7.9 – v4 mentés.** A `CSV4` a v3 mezői után és a CRC32 előtt egy bájton tárolja az aktív területet (0 a sziget, 1 az Uszadék-öböl), egy bájton az öböl meglátogatását, majd soronként az öböl 24 × 24 tárgymezőjét. A pozíció, a kijelölt tárgy és a tutaj állapota az aktív területhez tartozik. A sziget tárgyai a korábbi mezőben maradnak. A bójánál végzett átkelés mentési hiba esetén visszaáll a kiinduló területre.
 
 A `CSV1` és `CSV2` a szigeten, szárazföldi módban folytatódik, a `CSV3` a tutajon levést is megtartja. Mindhárom formátumból új, még fel nem fedezett öböl nyílik a teljes készlettel. Az új mentések v4-be íródnak. A Drive fájl külső `CSB1` formátuma továbbra is ugyanaz. A v4 játékálláshoz legalább a 0.7.9 szükséges.
+
+**0.7.11 – öbölbeli árapály.** A fázist a már tárolt játékóra adja. Az apály idején gázlón elmentett gyalogos pozíció visszatöltéskor ugyanazzal a fázissal együtt áll helyre. Az ilyen álláshoz legalább a 0.7.11 szükséges.
 
 Hátralévő munka:
 

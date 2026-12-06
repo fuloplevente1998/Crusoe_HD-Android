@@ -553,6 +553,92 @@ public class GameActivityTest {
         assertEquals(GameView.MAP,landed.gameView.screen);
     }
 
+    @Test public void coveTideReroutesWalkingAndRestoresTheSavedPhase()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int wreck=game.findObject(84);
+        game.x=wreck%180+.5f;game.y=wreck/180-.5f;
+        GameData.Recipe recipe=activity.data.recipe(GameEngine.RAFT_ITEM);
+        for(int[] part:recipe.ingredients)game.inventory[part[0]]=part[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]=tool[1];
+        assertTrue(game.craft(GameEngine.RAFT_ITEM).startsWith("Elkészült"));
+        game.useRaft(wreck,()->{});
+        for(int i=0;i<10;i++)game.update(.1f,1,0);
+        for(int i=0;i<6;i++)game.update(.1f,0,1);
+        assertTrue(game.atSeaPassage());
+        game.crossSeaPassage(()->{});
+        for(int i=0;i<14;i++)game.update(.1f,0,-1);
+        assertTrue(game.landingTile()>=0);
+        game.useRaft(-1,()->{});
+        assertFalse(game.afloat());
+        assertTrue(game.coveLowTide());
+
+        int west=DriftwoodCove.FORD_WEST,east=DriftwoodCove.FORD_EAST,row=DriftwoodCove.FORD_ROW;
+        int fordTile=row*180+west;
+        int headland=east+1;
+        assertTrue(game.passable(west,row));
+        assertTrue(game.passable(east,row));
+        activity.gameView.centerCamera();
+        render(activity,720,1280);
+        tap(activity,450,1248);
+        assertEquals(GameView.MAP,activity.gameView.screen);
+        Bitmap low=render(activity,720,1280);
+        screenshot("native-cove-low-tide",low);
+        tapCoveTile(activity,headland,row);
+        assertTrue(game.route.contains(fordTile));
+        game.hour=11.999f;
+        game.update(.1f,0,0);
+        assertFalse(game.coveLowTide());
+        assertFalse(game.passable(west,row));
+        assertFalse(game.passable(east,row));
+        assertFalse(game.route.contains(fordTile));
+        assertTrue(game.route.contains(12*180+headland));
+        assertTrue(game.notice.contains("felső ösvényen"));
+        finishWalking(game);
+        assertEquals(headland+.5f,game.x,0);
+        assertEquals(row+.5f,game.y,0);
+
+        tap(activity,450,1248);
+        Bitmap high=render(activity,720,1280);
+        screenshot("native-cove-high-tide",high);
+        int fordPixelX=24+west*28+10,fordPixelY=130+row*28+10;
+        assertNotEquals(low.getPixel(fordPixelX,fordPixelY),high.getPixel(fordPixelX,fordPixelY));
+        tapCoveTile(activity,west,row);
+        assertTrue(game.route.isEmpty());
+        assertTrue(game.notice.contains("víz alatt"));
+        assertTrue(game.navigate(west-1,row));
+        finishWalking(game);
+        game.hour=17.999f;
+        game.update(.1f,0,0);
+        assertTrue(game.coveLowTide());
+        assertTrue(game.navigate(east,row));
+        finishWalking(game);
+        assertTrue(activity.save());
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        GameEngine loaded=resumed.engine;
+        assertTrue(loaded.inCove());
+        assertTrue(loaded.coveLowTide());
+        assertEquals(east+.5f,loaded.x,0);
+        assertEquals(row+.5f,loaded.y,0);
+        int day=loaded.day;
+        loaded.hour=23.999f;
+        loaded.update(.1f,0,0);
+        assertFalse(loaded.coveLowTide());
+        assertEquals(day+1,loaded.day);
+        assertEquals(headland+.5f,loaded.x,0);
+        assertEquals(row+.5f,loaded.y,0);
+        assertTrue(loaded.notice.contains("száraz partra"));
+        assertTrue(loaded.navigate(west-1,row));
+    }
+
+    private void tapCoveTile(GameActivity activity,int x,int y){
+        float tile=672f/DriftwoodCove.SIZE;
+        tap(activity,24+(x+.5f)*tile,130+(y+.5f)*tile);
+    }
+
     @Test public void documentSyncLetsPlayerCancelUploadAndRestoreDifferentSaves()throws Exception {
         GameActivity a=create();a.start(false);
         a.engine.food=64;a.returnToTitle();
