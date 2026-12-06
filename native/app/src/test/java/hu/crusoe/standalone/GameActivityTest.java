@@ -445,6 +445,7 @@ public class GameActivityTest {
         assertTrue(game.inCove());
         assertTrue(game.visitedCove());
         assertTrue(game.afloat());
+        assertEquals("Köss ki az Uszadék-öbölben",JourneyJournal.current(game).title());
         assertEquals(12.5f,game.x,0);assertEquals(19.5f,game.y,0);
         steer(activity,112,1050,29);
         assertTrue(game.landingTile()>=0);
@@ -487,6 +488,7 @@ public class GameActivityTest {
         assertEquals(-1,cove.findObject(12));
         assertEquals(13,cove.objectAt(5*180+14));
         assertEquals(13,cove.objectAt(6*180+13));
+        assertTrue(JourneyJournal.current(cove).guidance().contains("2 darab"));
 
         render(resumed,720,1280);
         tap(resumed,450,1248);
@@ -502,6 +504,7 @@ public class GameActivityTest {
         assertFalse(cove.inCove());
         assertTrue(cove.visitedCove());
         assertArrayEquals(islandAfterLaunch,cove.objects);
+        assertEquals("Kelj át az Uszadék-öbölbe",JourneyJournal.current(cove).title());
 
         GameActivity backOnIsland=create();
         backOnIsland.start(true);
@@ -514,14 +517,40 @@ public class GameActivityTest {
         tap(backOnIsland,620,1110);
         assertTrue(island.inCove());
         assertEquals(-1,island.findObject(12)); // The island save retains the cove's empty salvage site.
+        steer(backOnIsland,112,1050,29);
+        tap(backOnIsland,620,1110);
+        assertFalse(island.afloat());
+        for(int remaining=2;remaining>0;remaining--){
+            android.app.AlertDialog guide=openJourneyJournal(backOnIsland);
+            assertTrue(containsText(guide.getWindow().getDecorView(),remaining+" darab"));
+            pressDialogButton(guide,"Út a készlethez");
+            finishWalking(island);
+            assertEquals(13,island.objectAt(island.selected));
+            tap(backOnIsland,620,1110);
+        }
+        assertEquals(2,island.inventory[13]);
+        android.app.AlertDialog returnGuide=openJourneyJournal(backOnIsland);
+        assertTrue(containsText(returnGuide.getWindow().getDecorView(),"Térj vissza a szigetre"));
+        pressDialogButton(returnGuide,"Út a tutajhoz");
+        finishWalking(island);
+        tap(backOnIsland,620,1110);
+        assertTrue(island.afloat());
+        steer(backOnIsland,112,1187,27);
         tap(backOnIsland,620,1110);
         assertFalse(island.inCove());
+        assertEquals("Köss ki a szigeten",JourneyJournal.current(island).title());
         steer(backOnIsland,44,1119,21);
         steer(backOnIsland,112,1050,14);
         assertTrue(island.landingTile()>=0);
         tap(backOnIsland,620,1110);
         assertFalse(island.afloat());
         assertEquals(wreck,island.findObject(GameEngine.RAFT_ITEM));
+        GameActivity landed=create();
+        landed.start(true);
+        android.app.AlertDialog complete=openJourneyJournal(landed);
+        assertTrue(containsText(complete.getWindow().getDecorView(),"Visszaértél az Uszadék-öbölből"));
+        pressDialogButton(complete,"Térkép megnyitása");
+        assertEquals(GameView.MAP,landed.gameView.screen);
     }
 
     @Test public void documentSyncLetsPlayerCancelUploadAndRestoreDifferentSaves()throws Exception {
@@ -638,6 +667,59 @@ public class GameActivityTest {
         a.gameView.centerCamera();screenshot("native-knife-crate",render(a,720,1280));
         e.interact();assertEquals(1,e.inventory[76]);assertEquals(-1,e.objectAt(knife));
         assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255); // Picking up the knife leaves its neighboring crate.
+    }
+    @Test public void journeyJournalShowsCurrentCampAndRaftRequirements()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        game.objects[game.findObject(76)]=0;
+        game.inventory[76]=1;
+        render(activity,720,1280);
+        android.app.AlertDialog camp=openJourneyJournal(activity);
+        assertTrue(containsText(camp.getWindow().getDecorView(),"Állíts sátrat"));
+        assertTrue(containsText(camp.getWindow().getDecorView(),"3 × Ág"));
+        assertTrue(containsText(camp.getWindow().getDecorView(),"1 × Vitorlavászon"));
+        screenshot("native-journey-journal",dialogImage(camp));
+        pressDialogButton(camp,"Út a vitorlavászonhoz");
+        finishWalking(game);
+        assertEquals(12,game.objectAt(game.selected));
+        tap(activity,620,1110);
+        assertEquals(1,game.inventory[12]);
+
+        game.inventory[8]=3;
+        camp=openJourneyJournal(activity);
+        assertTrue(containsText(camp.getWindow().getDecorView(),"A recept feltételei teljesülnek."));
+        pressDialogButton(camp,"Sátor receptje");
+        android.app.AlertDialog recipe=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        pressDialogButton(recipe,"Elkészítés");
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(game.findObject(9)>=0);
+
+        android.app.AlertDialog raft=openJourneyJournal(activity);
+        assertTrue(containsText(raft.getWindow().getDecorView(),"Javítsd meg a törött tutajt"));
+        assertTrue(containsText(raft.getWindow().getDecorView(),"Eszköz: Fűrész"));
+        assertTrue(containsText(raft.getWindow().getDecorView(),"Hely: Törött tutaj"));
+        pressDialogButton(raft,"Út a törött tutajhoz");
+        finishWalking(game);
+        assertEquals(84,game.objectAt(game.selected));
+        raft=openJourneyJournal(activity);
+        assertFalse(containsText(raft.getWindow().getDecorView(),"Hely: Törött tutaj"));
+        assertTrue(containsText(raft.getWindow().getDecorView(),"Eszköz: Kalapács"));
+    }
+
+    private android.app.AlertDialog openJourneyJournal(GameActivity activity){
+        render(activity,720,1280);
+        tap(activity,630,1248);
+        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(dialog.isShowing());
+        return dialog;
+    }
+    private void pressDialogButton(android.app.AlertDialog dialog,String text){
+        android.widget.Button action=button(dialog.getWindow().getDecorView(),text);
+        assertNotNull(text,action);
+        assertTrue(text,action.performClick());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
     }
     @Test public void shellsFoodAndKnifeHaveDifferentActualRenderedIcons()throws Exception {
         GameActivity a=create();int[] ids={1,64,65,66,67,68,70,71,72,73,74,75,76,77,0,24,25,26,27,28,30,31,32,33};

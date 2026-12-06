@@ -51,6 +51,8 @@ public final class GameEngine {
     public void say(String text){notice=text;noticeRevision++;}
     boolean inCove(){return area==Area.COVE;}
     boolean visitedCove(){return visitedCove;}
+    int remainingCoveSalvage(){return DriftwoodCove.remainingSalvage(coveObjects);}
+    int nextCoveSalvage(){return DriftwoodCove.nextSalvage(coveObjects);}
     int mapSize(){return area.size;}
     int passageTile(){return area.passageY*180+area.passageX;}
     private byte[] currentObjects(){return inCove()?coveObjects:objects;}
@@ -270,8 +272,15 @@ public final class GameEngine {
         if(afloat){say("A tutajt az érintőkarral irányítsd.");return false;}
         route.clear();if(!area.contains(tx,ty))return false;
         boolean[] goals=new boolean[32400];int target=ty*180+tx;
-        if(passable(tx,ty))goals[target]=true;
-        else {for(int[] v:new int[][]{{1,0},{-1,0},{0,1},{0,-1}})if(passable(tx+v[0],ty+v[1]))goals[(ty+v[1])*180+tx+v[0]]=true;}
+        boolean mooredRaft=objectAt(target)==RAFT_ITEM&&waterTile(tx,ty);
+        if(!mooredRaft&&passable(tx,ty))goals[target]=true;
+        else{
+            for(int side=0;side<4;side++){
+                int nx=tx+STEP_X[side],ny=ty+STEP_Y[side];
+                // A bridge deck above a moored raft is walkable but cannot be used to board it.
+                if(passable(nx,ny)&&(!mooredRaft||!waterTile(nx,ny)))goals[ny*180+nx]=true;
+            }
+        }
         int start=(int)y*180+(int)x;
         int[] previous=new int[32400],queue=new int[32400];Arrays.fill(previous,-1);
         int head=0,tail=0,found=-1;queue[tail++]=start;previous[start]=start;

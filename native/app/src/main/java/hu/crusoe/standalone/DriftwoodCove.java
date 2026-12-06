@@ -5,6 +5,14 @@ final class DriftwoodCove {
     static final String NAME = "Uszadék-öböl";
     static final int SIZE = 24;
     private static final int STRIDE = 180; // Shared world cell numbering.
+    private record Salvage(int tile,int item) {
+        boolean available(byte[] objects){return (objects[tile]&255)==item+1;}
+    }
+    private static final Salvage[] SALVAGE = {
+        new Salvage(4*STRIDE+12,12), // Vitorlavászon.
+        new Salvage(5*STRIDE+14,13), // Szög.
+        new Salvage(6*STRIDE+13,13)
+    };
 
     // Water (~, =), sand (.), grass (g), palms (p) and rock (#).
     private static final String[] SHORE = {
@@ -54,10 +62,19 @@ final class DriftwoodCove {
 
     static byte[] initialObjects() {
         byte[] objects=new byte[STRIDE*STRIDE];
-        objects[4*STRIDE+12]=13; // Vitorlavászon.
-        objects[5*STRIDE+14]=14; // Szög.
-        objects[6*STRIDE+13]=14;
+        for(Salvage salvage:SALVAGE)objects[salvage.tile()]=(byte)(salvage.item()+1);
         return objects;
+    }
+
+    static int remainingSalvage(byte[] objects){
+        int remaining=0;
+        for(Salvage salvage:SALVAGE)if(salvage.available(objects))remaining++;
+        return remaining;
+    }
+
+    static int nextSalvage(byte[] objects){
+        for(Salvage salvage:SALVAGE)if(salvage.available(objects))return salvage.tile();
+        return -1;
     }
 
     static boolean buildingSite(int x,int y) {
