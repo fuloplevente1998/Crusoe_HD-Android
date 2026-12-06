@@ -14,7 +14,7 @@ import org.robolectric.*;
 import org.robolectric.annotation.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk=35,application=Application.class)
+@Config(sdk=36,application=Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class GameActivityTest {
     private GameActivity create(){return Robolectric.buildActivity(GameActivity.class).setup().get();}

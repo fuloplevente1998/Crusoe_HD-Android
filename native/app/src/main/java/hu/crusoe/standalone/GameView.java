@@ -138,7 +138,7 @@ public final class GameView extends View {
         box(c,214,first-72,506,first-12,16,0xdd294f43);
         centered(c,"BEÁLLÍTÁSOK",360,first-33,21,WHITE);
         box(c,40,first+94,680,first+166,17,0x884b756c);centered(c,"FOLYTATÁS",360,first+139,24,activity.hasSave()?WHITE:0xff83978e);
-        centered(c,"Fejlesztői változat · "+activity.versionLabel,360,h-27,18,0xffa6beb3);
+        centered(c,"Verzió "+activity.versionLabel,360,h-27,18,0xffa6beb3);
     }
     private void drawWorld(Canvas c){
         GameEngine e=activity.engine;
