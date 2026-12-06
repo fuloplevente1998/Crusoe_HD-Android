@@ -1,0 +1,3 @@
+<resources>
+    <string name="privacy_text">A Robinson Crusoe – Új kaland a játékállást és a beállításokat a készüléken tárolja. A játékhoz nem kell fiók. Az alkalmazás nem használ hirdetéseket vagy követőkódokat, és nem küld játékadatokat a fejlesztőnek.\n\nHa mentésfájlt választasz vagy hozol létre, a játék az Android fájlválasztóján keresztül kezeli azt. A fájlt a kiválasztott helyi vagy felhőalapú szolgáltató tárolja a saját adatvédelmi feltételei szerint. A kapcsolatot a Beállításokban bonthatod, az exportált mentést a tárolási helyén törölheted. Az alkalmazás eltávolítása törli a belső mentést és a beállításokat.\n\nAdatvédelmi kérdéseket a játék Google Play-oldalán megadott fejlesztői elérhetőségen jelezhetsz.</string>
+</resources>

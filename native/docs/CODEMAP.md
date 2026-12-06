@@ -5,7 +5,7 @@ A források a `native/app/src/main/java/hu/crusoe/standalone/` csomagban vannak.
 | Terület | Forrás és ellenőrzés |
 | --- | --- |
 | Játékállapot, útkeresés, készítés és tutaj | [GameEngine.java](../app/src/main/java/hu/crusoe/standalone/GameEngine.java), [GameData.java](../app/src/main/java/hu/crusoe/standalone/GameData.java), [EngineChecks.java](../tests/EngineChecks.java) |
-| Az Uszadék-öböl terepe és tárgyai | [DriftwoodCove.java](../app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java) |
+| Az Uszadék-öböl terepe, árapálya és tárgyai | [DriftwoodCove.java](../app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java) |
 | A napló útmutatása az aktuális játékállás alapján | [JourneyJournal.java](../app/src/main/java/hu/crusoe/standalone/JourneyJournal.java) |
 | Android-életciklus, főmenü és érintéses vezérlés | [GameActivity.java](../app/src/main/java/hu/crusoe/standalone/GameActivity.java), [GameView.java](../app/src/main/java/hu/crusoe/standalone/GameView.java), [GameActivityTest.java](../app/src/test/java/hu/crusoe/standalone/GameActivityTest.java) |
 | Helyi mentés, függő eredmény, Drive | [SaveBackup.java](../app/src/main/java/hu/crusoe/standalone/SaveBackup.java), [SaveSync.java](../app/src/main/java/hu/crusoe/standalone/SaveSync.java), valamint a `GameEngine` mentéskódja |

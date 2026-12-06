@@ -10,6 +10,12 @@ A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható
 
 A helyi játék és mentés internet nélkül is használható. A Drive eléréséhez a Google Drive-nak meg kell jelennie az Android fájlválasztójában.
 
+## Térkép
+
+Ha a **Készítés** panelen egy szerszám hiányzik, és az aktuális térképen felszedhető, a receptben megjelenik mellette a **Térképen** gomb. A játék kiemeli a lelőhelyet. Az útkeresés a kiemelt jelölő megérintésével indul.
+
+A fő sziget térképe jelöli a **Horgony**, az **Iránytű**, a **Bozótvágó** és a **Kalózhajóroncs** helyét. Ha nincs gyalogút a kiválasztott célhoz, a térkép nyitva marad, és a jelölő kiemelve látszik. Az okot a térkép alatti szöveg mutatja. Másik cél választásához érints meg egy új pontot. A **Vissza** gombbal bezárhatod a térképet.
+
 ## Tutajozás
 
 1. A kezdőparton szedd fel a kést és a vitorlavásznat. Készíts fejszét a farönkökhöz és sátrat a kötelekhez és a deszkákhoz.
@@ -23,6 +29,12 @@ A helyi játék és mentés internet nélkül is használható. A Drive elérés
 1. A megjavított tutajjal indulj a roncs helyétől délkeletre. A **Térképen** narancsszínű pont mutatja a tengeri átjáró bójáját. A bója közelében válaszd az **Átkelés** gombot.
 2. Az öbölben kormányozz északra, majd a homokos partnál válaszd a **Kikötés** gombot. Az északi sziklafal alatt vitorlavászon és két szög hever. Felszedés után a rakomány nálad marad, a lelőhely kiürül.
 3. Az öböl térképén a **Tutaj** jelölő visszavezet a kikötőhelyedhez. Szállj fel, kormányozz a déli bójához, és válaszd ismét az **Átkelés** gombot. A szigeti bójától a roncs helye északnyugatra van.
+
+### Árapály az öbölben
+
+A keleti gázló játékidő szerint 06:00-tól 12:00-ig és 18:00-tól éjfélig járható. A következő váltást a játékóra mellett és a térképen láthatod. A felső ösvény dagálykor is összeköti a gázló két partját.
+
+Ha a dagály a kijelölt út közben érkezik, a játék a felső ösvényre irányít. Ha éppen a gázlón állsz, visszalépsz a közeli száraz partra. A bójához vezető vízi út és a kikötés mindkét fázisban elérhető.
 
 ## Napló
 

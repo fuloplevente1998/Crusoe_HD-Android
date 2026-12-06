@@ -53,17 +53,19 @@ jobs:
           encoded = ''.join(os.environ['CRUSOE_FRESH_SIGNING_KEYSTORE_B64'].split())
           Path('native/private/signing/native-fresh.p12').write_bytes(base64.b64decode(encoded, validate=True))
           PY
-      - name: Build and verify Fresh APK
+      - name: Build and verify Fresh APK and Play bundle
         env:
           CRUSOE_SIGNING_STORE_PASSWORD: ${{ secrets.CRUSOE_FRESH_SIGNING_STORE_PASSWORD }}
         working-directory: native
         run: |
-          ./gradlew --no-daemon --console=plain verifyUpdateSigningIdentity assembleDebug
+          ./gradlew --no-daemon --console=plain verifyUpdateSigningIdentity assembleRelease bundleRelease
           mkdir -p artifacts/update
-          python3 scripts/verify_update_apk.py app/build/outputs/apk/debug/app-debug.apk --output artifacts/update/verification.json
-          cp app/build/outputs/apk/debug/app-debug.apk artifacts/update/Crusoe-Native-Update.apk
+          python3 scripts/verify_update_apk.py app/build/outputs/apk/release/app-release.apk \
+            --require-release --bundle app/build/outputs/bundle/release/app-release.aab --output artifacts/update/verification.json
+          cp app/build/outputs/apk/release/app-release.apk artifacts/update/Crusoe.apk
+          cp app/build/outputs/bundle/release/app-release.aab artifacts/update/Crusoe-Native-Play.aab
           cd artifacts/update
-          sha256sum Crusoe-Native-Update.apk > SHA256SUMS
+          sha256sum Crusoe.apk Crusoe-Native-Play.aab > SHA256SUMS
       - name: Upload verified update only
         uses: actions/upload-artifact@v4
         with:

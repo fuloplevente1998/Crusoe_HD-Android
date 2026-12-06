@@ -19,9 +19,9 @@ A repó tulajdonosa a `native/scripts/configure_github_signing.sh` szkripttel is
 
 ## GitHub-build
 
-A változtatások jelenleg a **`codex/native-fresh-start`** ágon vannak; a `main` még a korábbi emulátoros alap. Az Actionsben az **android-debug.yml** munkafolyamatot válaszd, majd **Run workflow → Branch: codex/native-fresh-start → Run workflow**. A listában a workflow régi neve még „Android debug baseline” lehet, amíg az alapértelmezett ág nem frissül. Az itt megadott ág kódja már a natív frissítőt építi.
+Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamatot válaszd, majd a **Run workflow** menüben add meg a kiadandó verzió ágát. A 0.8 előkészítéséhez válaszd a `codex/native-cove-tide` ágat. A sikeres build az eredeti csomagnévvel és aláírással készíti el a kiadási APK-t.
 
-A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP-ben van a **`Crusoe-Native-Update.apk`**, a `SHA256SUMS` és a `verification.json`. Ehhez GitHub-bejelentkezés kell. Csomagold ki az APK-t, és telepítsd. A 0.7.0 mellé új alkalmazásként kerül fel. Egy későbbi, azonos kulccsal és magasabb verziókóddal készített Fresh APK már frissítésként telepíthető. A hiányzó titokkal futtatott build a tesztek után világos hibával áll meg, telepíthetetlen vagy külön csomagú APK-t nem publikál.
+A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP tartalmazza a **`Crusoe.apk`** frissítőt, a **`Crusoe-Native-Play.aab`** Play-csomagot, a `SHA256SUMS` és a `verification.json` fájlt. Ehhez GitHub-bejelentkezés kell. A Fresh APK azonos aláíróval és magasabb verziókóddal frissíti a telepített **Új kaland** alkalmazást. A hiányzó titokkal futtatott build a tesztek után leáll.
 
 Az N12 workflow is ugyanezt a közös natív buildet használja. A kulcs csak megbízható ágról indított push vagy kézi futásban használható; nincs `pull_request_target` trigger, forkból érkező PR nem kapja meg. A repóba írási joggal rendelkező személyek és módosított workflow-k hozzáférhetnek az Actions-titokhoz, ezért a branch-védelmeket ehhez igazítsd.
 
@@ -40,18 +40,24 @@ export CRUSOE_SIGNING_STORE_PASSWORD
 bash scripts/build_update.sh
 ```
 
-Eredmény: `artifacts/update/Crusoe-Native-Update.apk`. A régi `build_android.sh` és `build_signed_update_codex.sh` is ezt a közös parancsot hívja. A kulcs aliasa `androiddebugkey`. A PKCS#12 kulcs és a kulcstár ugyanazt a jelszót használja. Új gépen a privát kulcstárat és a hozzá tartozó jelszót kell visszaállítani.
+Az aláírt APK és AAB az `artifacts/update/` mappába kerül. A régi `build_android.sh` és `build_signed_update_codex.sh` is ezt a közös parancsot hívja. A kulcs aliasa `androiddebugkey`. A PKCS#12 kulcs és a kulcstár ugyanazt a jelszót használja. Új gépen a privát kulcstárat és a hozzá tartozó jelszót kell visszaállítani.
+
+## Play Console
+
+A 0.8 Android 16-ot (API 36) céloz. A Play Console-ba az AAB kerül. A közös build az eredeti **Új kaland** kulccsal írja alá az APK-t és az AAB-t. Az AAB csak akkor tölthető fel közvetlenül, ha a Play Console-ban regisztrált feltöltési tanúsítvány egyezik az AAB aláírójával. Ha a két tanúsítvány különbözik, az AAB-hoz a Playben regisztrált feltöltési kulcsot kell használni. [Google Play cél-API](https://support.google.com/googleplay/android-developer/answer/11926878) · [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)
+
+A már telepített, közvetlenül terjesztett **Új kaland** APK-val a Play által gyártott csomag akkor kompatibilis, ha a Play alkalmazás-aláíró tanúsítványa is egyezik az eredeti APK aláírójával. Első Play-regisztrációnál ehhez az eredeti kulcsot a Play Console titkosított importjával kell átadni. Meglévő Play-bejegyzésnél a két tanúsítvány a Play Console alkalmazásintegritási oldalán ellenőrizhető. [Play App Signing beállítása](https://support.google.com/googleplay/android-developer/answer/9842756)
 
 ## Verziókód
 
 Minden build a **2020-01-01 00:00:00 UTC óta eltelt másodpercek** számát kapja verziókódként. Ez helyben és Actionsben azonos szabály, a munkafolyamat futásszámától független. A később elkészült build nagyobb kódú, ha a gépek órája pontos; a másodpercen belüli buildek kódja azonos lehet. Egy korábban készült artifact újraletöltése nem lesz újabb verzió.
 
-A verziónév most `0.7.1-native-alpha`. Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval, de ilyenkor neked kell biztosítani, hogy nagyobb legyen a telefonra telepítettnél és kisebb 2 100 000 001-nél. Ne adj önkényesen nagy kódot, mert az későbbi frissítést akadályozhat. A Gradle minimum 8-at fogad el.
+A verziónév most `0.8`. Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval, de ilyenkor neked kell biztosítani, hogy nagyobb legyen a telefonra telepítettnél és kisebb 2 100 000 001-nél. Ne adj önkényesen nagy kódot, mert az későbbi frissítést akadályozhat. A Gradle minimum 8-at fogad el.
 
 Egy későbbi Fresh APK független ellenőrzése a 0.7.1-es Fresh kiadáshoz képest:
 
 ```bash
-python3 scripts/verify_update_apk.py artifacts/update/Crusoe-Native-Update.apk \
+python3 scripts/verify_update_apk.py artifacts/update/Crusoe.apk \
   --previous /private/Crusoe-Native-0.7.1-Fresh.apk
 ```
 

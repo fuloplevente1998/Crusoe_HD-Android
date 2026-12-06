@@ -51,6 +51,7 @@ public final class GameEngine {
     public void say(String text){notice=text;noticeRevision++;}
     boolean inCove(){return area==Area.COVE;}
     boolean visitedCove(){return visitedCove;}
+    boolean coveLowTide(){return inCove()&&DriftwoodCove.lowTide(hour);}
     int remainingCoveSalvage(){return DriftwoodCove.remainingSalvage(coveObjects);}
     int nextCoveSalvage(){return DriftwoodCove.nextSalvage(coveObjects);}
     int mapSize(){return area.size;}
@@ -69,14 +70,15 @@ public final class GameEngine {
         throw new IllegalStateException("No usable starting tile");
     }
     public boolean passable(int tx,int ty){
-        return passable(area,currentObjects(),tx,ty);
+        return passable(area,currentObjects(),tx,ty,hour);
     }
-    private boolean passable(Area map,byte[] world,int tx,int ty){
+    private boolean passable(Area map,byte[] world,int tx,int ty,float atHour){
         if(!map.contains(tx,ty))return false;
         int i=ty*180+tx,r=mapTile(map,GameData.ROCKS,tx,ty);
         if(waterTile(map,tx,ty)){
+            if(map==Area.COVE)return DriftwoodCove.ford(tx,ty)&&DriftwoodCove.lowTide(atHour)&&world[i]==0;
             // A moored raft below a footbridge shares the cell with the deck above it.
-            return map==Area.ISLAND&&IslandTrail.hasFootbridge(tx,ty)&&(world[i]==0||(world[i]&255)==RAFT_ITEM+1);
+            return IslandTrail.hasFootbridge(tx,ty)&&(world[i]==0||(world[i]&255)==RAFT_ITEM+1);
         }
         boolean rock=r>=50||r==0||r==10||r==11||r==12||r==18||r==20||r==22||r==23||r==24||r==30||r==31||r==32||r==38||r>=41&&r<=47;
         return (rock||map==Area.ISLAND&&IslandTrail.isCleared(tx,ty))
@@ -204,8 +206,26 @@ public final class GameEngine {
                 ? previousHour+hours>=4 : previousHour+hours>=28;
         hour+=hours;
         while(hour>=24){hour-=24;day++;}
+        if(inCove()&&!afloat&&DriftwoodCove.lowTide(previousHour)&&!coveLowTide())handleFloodedFord();
         if(crossesFour)ResourceRespawn.restoreOriginalResources(
                 data.layers[GameData.OBJECTS],objects,inCove()?-1:x,inCove()?-1:y);
+    }
+    private void handleFloodedFord(){
+        if(DriftwoodCove.ford((int)x,(int)y)){
+            x=DriftwoodCove.fordBank((int)x)+.5f;
+            y=DriftwoodCove.FORD_ROW+.5f;
+            stop();
+            say("Megjött a dagály. Visszaléptél a száraz partra.");
+            return;
+        }
+        int goal=-1;
+        for(int tile:route){
+            if(DriftwoodCove.ford(tile%180,tile/180)){
+                goal=route.getLast();
+                break;
+            }
+        }
+        if(goal>=0&&navigate(goal%180,goal/180))say("A dagály elöntötte a gázlót. A felső ösvényen folytatod.");
     }
     public void stop(){route.clear();walking=false;}
     private int restoreReachableStone(boolean onlyIfNoApproachableStone){
@@ -271,8 +291,13 @@ public final class GameEngine {
         if(isDead()){stop();return false;}
         if(afloat){say("A tutajt az érintőkarral irányítsd.");return false;}
         route.clear();if(!area.contains(tx,ty))return false;
-        boolean[] goals=new boolean[32400];int target=ty*180+tx;
+        int target=ty*180+tx;
         boolean mooredRaft=objectAt(target)==RAFT_ITEM&&waterTile(tx,ty);
+        if(!mooredRaft&&inCove()&&DriftwoodCove.ford(tx,ty)&&!coveLowTide()){
+            say("A gázló dagálykor víz alatt van. A felső ösvény járható.");
+            return false;
+        }
+        boolean[] goals=new boolean[32400];
         if(!mooredRaft&&passable(tx,ty))goals[target]=true;
         else{
             for(int side=0;side<4;side++){
@@ -597,7 +622,7 @@ public final class GameEngine {
         if(boatState>1||boatState==1&&(!waterTile(loadedArea,tx,ty)||activeWorld[ty*180+tx]!=0)){
             throw new IOException("Invalid saved raft state");
         }
-        if(loadedArea==Area.COVE&&boatState==0&&!passable(loadedArea,cove,tx,ty))throw new IOException("Invalid saved cove landing");
+        if(loadedArea==Area.COVE&&boatState==0&&!passable(loadedArea,cove,tx,ty,nh))throw new IOException("Invalid saved cove landing");
         if(in.read()!=-1)throw new IOException("Unexpected trailing save data");
         for(byte b:world)if((b&255)>120)throw new IOException("Invalid world item");
         // Apply only after the complete save passed validation.

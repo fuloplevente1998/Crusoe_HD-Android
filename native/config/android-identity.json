@@ -4,5 +4,6 @@
   "minimum_version_code": 8,
   "version_epoch_utc": "2020-01-01T00:00:00Z",
   "minimum_sdk": 26,
+  "target_sdk": 36,
   "world_sha256": "324279ccfdb618d769572f1233d64c99a71725f5cf138acc84a7e1c0231bc6ce"
 }
