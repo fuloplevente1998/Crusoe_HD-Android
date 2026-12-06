@@ -1,5 +1,7 @@
 # Crusoe – saját motoros Android-játék
 
+**0.7.1-native-alpha:** a mentés-helyreállítást tartalmazó kiadás külön Android-csomagként indul. Az új alkalmazás neve **Robinson Crusoe – Új kaland**. A korábbi telepítés és mentése továbbra is használható. [Aláírás és fordítás](docs/ANDROID_UPDATES.md).
+
 **0.7.0-native-alpha:** önálló Android-alkalmazás saját játéklogikával és Canvas-alapú rajzolással. Közvetlenül a játék főmenüje indul, nincs Java ME-kompatibilitás, emulátor, JAR-import, WebView vagy távoli tartalom. Android 8.0+ szükséges.
 
 Ez egy bővülő játszható alap, **nem a teljes eredeti játék elkészült portja**. A korábbi emulátoros APK külön fejlesztési kísérlet volt.
@@ -81,7 +83,7 @@ Fizikai telefonos teszt még nincs. A Skia-tesztek nem bizonyítanak telefonon m
 
 A generált grafikák a repóban, az `app/src/main/assets/art/` mappában találhatók. Az előnézeti képek a [docs/previews](docs/previews) mappában érhetők el. Az APK a [0.7.0-s tesztkiadásból](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases/tag/native-v0.7.0-alpha) tölthető le. A forráság továbbra sem tartalmazza az eredeti JAR/JAD-ot, a közvetlenül kinyert nyers adatokat vagy a helyi világcsomagot. Az eredeti JAR-ból csak adatokat olvasunk ki; a játék eredeti végrehajtható osztályai nem kerülnek a natív programba.
 
-A rátelepíthető APK-hoz a **korábbi privát aláírókulcs** is szükséges; nélküle a build szándékosan leáll. A részletes [helyi/GitHub frissítési útmutató](docs/ANDROID_UPDATES.md) az ellenőrzött régi APK-ból való adat-visszatöltést is leírja, így az eredeti JAR újbóli feldolgozása nem szükséges.
+A 0.7.1-es APK-hoz az **Új kaland privát aláírókulcsa és jelszava** szükséges. A részletes [helyi/GitHub frissítési útmutató](docs/ANDROID_UPDATES.md) az ellenőrzött régi APK-ból való adat-visszatöltést is leírja, így az eredeti JAR újbóli feldolgozása nélkül is lehet fordítani.
 
 ```sh
 python3 scripts/extract_original.py /private/original.jar --out private/extracted
@@ -89,6 +91,8 @@ python3 scripts/prepare_data.py private/extracted
 # A generált grafikák már a repó részei: app/src/main/assets/art/
 export JAVA_HOME=/path/to/jdk21
 export ANDROID_HOME=/path/to/android-sdk
+read -rs CRUSOE_SIGNING_STORE_PASSWORD
+export CRUSOE_SIGNING_STORE_PASSWORD
 bash scripts/build_android.sh
 ```
 

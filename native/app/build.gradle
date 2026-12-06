@@ -8,17 +8,18 @@ def selectedCode = codeOverride.isPresent() ? codeOverride.get().toLong() : java
 if (selectedCode < identity.minimum_version_code || selectedCode > 2100000000L) {
     throw new GradleException('Invalid Crusoe versionCode: use a newer UTC build or an explicit compatible crusoeVersionCode.')
 }
-def signingPath = providers.environmentVariable('CRUSOE_SIGNING_STORE_FILE').getOrElse('private/signing/native-debug.keystore')
+def signingPath = providers.environmentVariable('CRUSOE_SIGNING_STORE_FILE').getOrElse('private/signing/native-fresh.p12')
 def stableKey = rootProject.file(signingPath)
-def stableStorePassword = providers.environmentVariable('CRUSOE_SIGNING_STORE_PASSWORD').getOrElse('android')
+def stableStorePassword = providers.environmentVariable('CRUSOE_SIGNING_STORE_PASSWORD').getOrElse('')
 def stableAlias = providers.environmentVariable('CRUSOE_SIGNING_KEY_ALIAS').getOrElse('androiddebugkey')
-def stableKeyPassword = providers.environmentVariable('CRUSOE_SIGNING_KEY_PASSWORD').getOrElse('android')
+def stableKeyPassword = providers.environmentVariable('CRUSOE_SIGNING_KEY_PASSWORD').getOrElse(stableStorePassword)
 
 def verifyStableIdentity = tasks.register('verifyUpdateSigningIdentity') {
     doLast {
         if (!stableKey.isFile()) {
-            throw new GradleException('Existing Crusoe signing key missing. Set GitHub Actions secret CRUSOE_SIGNING_KEYSTORE_B64 or restore private/signing/native-debug.keystore. No replacement signing key will be generated.')
+            throw new GradleException('Crusoe Fresh signing key missing. Set CRUSOE_FRESH_SIGNING_KEYSTORE_B64 in GitHub Actions or restore private/signing/native-fresh.p12.')
         }
+        if (stableStorePassword.isEmpty()) throw new GradleException('Set CRUSOE_SIGNING_STORE_PASSWORD for the Crusoe Fresh signing key.')
         def store = java.security.KeyStore.getInstance(stableKey, stableStorePassword.toCharArray())
         def certificate = store.getCertificate(stableAlias)
         if (certificate == null) throw new GradleException('Crusoe signing alias does not exist.')
@@ -40,7 +41,7 @@ android {
         minSdk 26
         targetSdk 35
         versionCode selectedCode.toInteger()
-        versionName '0.7.0-native-alpha'
+        versionName '0.7.1-native-alpha'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_21; targetCompatibility JavaVersion.VERSION_21 }
     signingConfigs { stable {
