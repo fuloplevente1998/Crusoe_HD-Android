@@ -281,6 +281,17 @@ public final class GameActivity extends Activity {
     void performWorldAction(GameView.WorldAction action){
         engine.stop();
         gameView.resetInput();
+        if(action.tool()==GameView.SEA_PASSAGE){
+            boolean wasInCove=engine.inCove();
+            try{
+                engine.say(engine.crossSeaPassage(()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine))));
+                if(engine.inCove()!=wasInCove)gameView.centerCamera();
+            }catch(IOException e){
+                engine.say("Az átkelést nem sikerült menteni. Próbáld újra.");
+            }
+            gameView.invalidate();
+            return;
+        }
         if(action.tool()==GameView.RAFT){
             boolean wasAfloat=engine.afloat();
             try{
@@ -391,6 +402,13 @@ public final class GameActivity extends Activity {
         for(int i=0;i<data.events.length;i++)if(engine.seen.get(i)){
             content.addView(label(data.events[i].title,19,Color.rgb(239,211,158)));
             content.addView(label(data.events[i].text,14,Color.LTGRAY));
+        }
+        if(engine.visitedCove()||engine.afloat()||engine.findObject(GameEngine.RAFT_ITEM)>=0){
+            content.addView(label(DriftwoodCove.NAME,19,0xffefcf94));
+            String clue=engine.inCove()
+                ?"Az északi sziklafal alatt uszadékot vetett partra a víz. A déli bója mutatja a visszautat."
+                :"A törött tutaj helyétől délkeletre narancsszínű bója jelöli az átjárót. A bójánál válaszd az Átkelés gombot.";
+            content.addView(label(clue,16,Color.WHITE));
         }
         int knife=engine.findObject(76);
         Button findKnife=null;

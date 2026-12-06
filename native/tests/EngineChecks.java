@@ -20,10 +20,12 @@ public final class EngineChecks {
             byte[] valid=Files.readAllBytes(file.toPath());
             GameEngine restored=new GameEngine(data);
             restored.load(file);
-            check(restored.direction==3&&restored.selected==engine.selected,"V3 preserves facing and the selected object");
+            check(restored.direction==3&&restored.selected==engine.selected,"V4 preserves facing and the selected object");
 
-            int facingOffset=valid.length-Long.BYTES-Integer.BYTES-2;
-            byte[] legacyV2=Arrays.copyOf(valid,valid.length-1);
+            int coveBytes=2+24*24;
+            int facingOffset=valid.length-Long.BYTES-coveBytes-Integer.BYTES-2;
+            int raftOffset=facingOffset+1+Integer.BYTES;
+            byte[] legacyV2=Arrays.copyOf(valid,valid.length-coveBytes-1);
             ByteBuffer.wrap(legacyV2).putInt(0x43535632);
             withSaveChecksum(legacyV2);
             Files.write(file.toPath(),legacyV2);
@@ -31,22 +33,38 @@ public final class EngineChecks {
             check(restored.direction==3&&restored.selected==engine.selected&&!restored.afloat(),
                 "V2 save retains its target and defaults to no active raft");
 
+            byte[] legacyV3=Arrays.copyOf(valid,valid.length-coveBytes);
+            int positionOffset=Integer.BYTES+Short.BYTES+data.sourceHash.length();
+            ByteBuffer.wrap(legacyV3).putInt(0x43535633).putFloat(positionOffset,97.5f).putFloat(positionOffset+Float.BYTES,96.5f);
+            legacyV3[raftOffset]=1;
+            withSaveChecksum(legacyV3);
+            Files.write(file.toPath(),legacyV3);
+            restored.load(file);
+            check(restored.afloat()&&restored.x==97.5f&&restored.y==96.5f&&restored.findObject(84)>=0,
+                "V3 restores a sailing raft on the original island");
+
             byte[] unknownVersion=valid.clone();
-            ByteBuffer.wrap(unknownVersion).putInt(0x43535634);
+            ByteBuffer.wrap(unknownVersion).putInt(0x43535635);
             byte[] invalidFacing=valid.clone();
             invalidFacing[facingOffset]=4;
             byte[] invalidTarget=valid.clone();
             ByteBuffer.wrap(invalidTarget).putInt(facingOffset+1,engine.objects.length);
             byte[] raftOnLand=valid.clone();
-            raftOnLand[raftOnLand.length-Long.BYTES-1]=1;
-            for(byte[] malformed:new byte[][]{unknownVersion,invalidFacing,invalidTarget,raftOnLand}){
+            raftOnLand[raftOffset]=1;
+            byte[] invalidArea=valid.clone();
+            invalidArea[raftOffset+1]=2;
+            byte[] unseenCove=valid.clone();
+            unseenCove[raftOffset+1]=1;
+            byte[] invalidCoveItem=valid.clone();
+            invalidCoveItem[raftOffset+3]=(byte)121;
+            for(byte[] malformed:new byte[][]{unknownVersion,invalidFacing,invalidTarget,raftOnLand,invalidArea,unseenCove,invalidCoveItem}){
                 withSaveChecksum(malformed);
                 Files.write(file.toPath(),malformed);
                 try {
                     restored.load(file);
                     throw new AssertionError("Invalid version or world state accepted");
                 } catch(IOException expected) {
-                    check(restored.direction==3&&restored.selected==engine.selected,
+                    check(restored.direction==3&&restored.selected==engine.selected&&restored.afloat()&&restored.x==97.5f,
                         "A valid checksum cannot make an unknown version or invalid world state apply");
                 }
             }
@@ -57,14 +75,14 @@ public final class EngineChecks {
             engine.selected=palm;
             engine.save(file);
             restored.load(file);
-            check(restored.selected==palm,"V3 keeps a selected palm without a world object");
+            check(restored.selected==palm,"V4 keeps a selected palm without a world object");
 
             int empty=0;
             while(engine.objects[empty]!=0||engine.coconutPalm(empty))empty++;
             engine.selected=empty;
             engine.save(file);
             restored.load(file);
-            check(restored.selected==-1,"V3 drops a selection that no longer has a target");
+            check(restored.selected==-1,"V4 drops a selection that no longer has a target");
         } finally {
             Files.deleteIfExists(file.toPath());
         }
