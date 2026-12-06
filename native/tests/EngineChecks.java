@@ -1,12 +1,66 @@
 import hu.crusoe.standalone.*;
 import java.io.*;
+import java.nio.ByteBuffer;
 import java.nio.file.*;
 import java.util.*;
+import java.util.zip.CRC32;
 
 public final class EngineChecks {
     static GameData data;
     static int passed;
     static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);passed++;System.out.println("PASS "+message);}
+    static void saveVersionChecks()throws IOException {
+        GameEngine engine=new GameEngine(data);
+        engine.direction=3;
+        engine.selected=engine.findObject(76);
+        check(engine.selected>=0,"Round-trip starts with a real selectable object");
+        File file=Files.createTempFile("crusoe-world-state-",".save").toFile();
+        try {
+            engine.save(file);
+            byte[] valid=Files.readAllBytes(file.toPath());
+            GameEngine restored=new GameEngine(data);
+            restored.load(file);
+            check(restored.direction==3&&restored.selected==engine.selected,"V2 preserves facing and the selected object");
+
+            int facingOffset=valid.length-Long.BYTES-Integer.BYTES-1;
+            byte[] unknownVersion=valid.clone();
+            ByteBuffer.wrap(unknownVersion).putInt(0x43535633);
+            byte[] invalidFacing=valid.clone();
+            invalidFacing[facingOffset]=4;
+            byte[] invalidTarget=valid.clone();
+            ByteBuffer.wrap(invalidTarget).putInt(facingOffset+1,engine.objects.length);
+            for(byte[] malformed:new byte[][]{unknownVersion,invalidFacing,invalidTarget}){
+                CRC32 checksum=new CRC32();
+                checksum.update(malformed,0,malformed.length-Long.BYTES);
+                ByteBuffer.wrap(malformed).putLong(malformed.length-Long.BYTES,checksum.getValue());
+                Files.write(file.toPath(),malformed);
+                try {
+                    restored.load(file);
+                    throw new AssertionError("Invalid version or world state accepted");
+                } catch(IOException expected) {
+                    check(restored.direction==3&&restored.selected==engine.selected,
+                        "A valid checksum cannot make an unknown version or invalid world state apply");
+                }
+            }
+
+            int palm=0;
+            while(!engine.coconutPalm(palm))palm++;
+            engine.objects[palm]=0;
+            engine.selected=palm;
+            engine.save(file);
+            restored.load(file);
+            check(restored.selected==palm,"V2 keeps a selected palm without a world object");
+
+            int empty=0;
+            while(engine.objects[empty]!=0||engine.coconutPalm(empty))empty++;
+            engine.selected=empty;
+            engine.save(file);
+            restored.load(file);
+            check(restored.selected==-1,"V2 drops a selection that no longer has a target");
+        } finally {
+            Files.deleteIfExists(file.toPath());
+        }
+    }
     static void approach(GameEngine e,int tile){
         check(e.navigate(tile%180,tile/180),"A reachable route exists to tile "+tile);
         int limit=20000;while(!e.route.isEmpty()&&limit-->0)e.update(.05f,0,0);
@@ -150,7 +204,7 @@ public final class EngineChecks {
         float x=depleted.x,y=depleted.y;
         File saved=Files.createTempFile("crusoe-exhausted-stones-",".dat").toFile();
         try {
-            depleted.save(saved); // Existing v1 save layout, no migration/destruction.
+            depleted.save(saved);
             int isolated=5*180+44; // Original rock deposit on the separated northern map.
             check((original[isolated]&255)==4,"Remote stone source exists in original map");
             depleted.objects[isolated]=4;
@@ -304,6 +358,6 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();System.out.println("Engine checks passed: "+passed);
+        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();System.out.println("Engine checks passed: "+passed);
     }
 }
