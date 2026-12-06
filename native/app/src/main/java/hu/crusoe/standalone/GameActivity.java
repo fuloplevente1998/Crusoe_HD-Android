@@ -397,28 +397,55 @@ public final class GameActivity extends Activity {
     }
     public void journal(){
         LinearLayout content=list();
-        content.addView(label("A sziget feljegyzései",20,Color.rgb(239,211,158)));
-        content.addView(label("Fedezd fel a partot, keresd össze a felszerelést, és építs menedéket. A távoli roncsok helyreállításához több eszközre és alapanyagra lesz szükséged.",16,Color.WHITE));
+        JourneyJournal.Entry entry=JourneyJournal.current(engine);
+        LinearLayout guide=new LinearLayout(this);
+        guide.setOrientation(LinearLayout.VERTICAL);
+        guide.setPadding(dp(13),dp(8),dp(13),dp(10));
+        guide.setBackground(panel(0xff21453f));
+        content.addView(guide);
+        guide.addView(label(entry.title(),20,0xffefcf94));
+        guide.addView(label(entry.guidance(),16,Color.WHITE));
+        if(entry.recipe()!=null){
+            String missing=engine.missing(entry.recipe());
+            String status=missing.isEmpty()?"A recept feltételei teljesülnek.":"Még szükséges · "+missing;
+            guide.addView(label(status,15,missing.isEmpty()?0xffb7d2a1:0xfff0c3a0));
+        }
+        Button waypoint=entry.waypoint()==null?null:journalButton(guide,entry.waypoint().label(),true);
+        Button map=entry.showMap()?journalButton(guide,"Térkép megnyitása",waypoint==null):null;
+        Button recipes=entry.recipe()==null?null
+            :journalButton(guide,data.items[entry.recipe().item].name+" receptje",waypoint==null);
+        if(!engine.seen.isEmpty())content.addView(label("A sziget feljegyzései",18,0xffefcf94));
         for(int i=0;i<data.events.length;i++)if(engine.seen.get(i)){
-            content.addView(label(data.events[i].title,19,Color.rgb(239,211,158)));
+            content.addView(label(data.events[i].title,16,0xffefcf94));
             content.addView(label(data.events[i].text,14,Color.LTGRAY));
         }
-        if(engine.visitedCove()||engine.afloat()||engine.findObject(GameEngine.RAFT_ITEM)>=0){
-            content.addView(label(DriftwoodCove.NAME,19,0xffefcf94));
-            String clue=engine.inCove()
-                ?"Az északi sziklafal alatt uszadékot vetett partra a víz. A déli bója mutatja a visszautat."
-                :"A törött tutaj helyétől délkeletre narancsszínű bója jelöli az átjárót. A bójánál válaszd az Átkelés gombot.";
-            content.addView(label(clue,16,Color.WHITE));
-        }
-        int knife=engine.findObject(76);
-        Button findKnife=null;
-        if(engine.inventory[76]==0&&knife>=0){
-            content.addView(label("Első eszköz: a kés",19,0xffefcf94));content.addView(icon(76,72));
-            content.addView(label("A kezdőparton egy láda mellett hever. A part mentén haladva éred el.",16,Color.WHITE));
-            findKnife=new Button(this);findKnife.setText("Út a késhez");content.addView(findKnife);
-        }
         AlertDialog journal=sheet("Napló",content);
-        if(findKnife!=null)findKnife.setOnClickListener(v->{boolean found=engine.navigate(knife%180,knife/180);if(found)engine.selected=knife;journal.dismiss();gameView.screen=GameView.WORLD;gameView.lastFrame=0;gameView.invalidate();});
+        if(waypoint!=null)waypoint.setOnClickListener(v->{
+            int tile=entry.waypoint().tile();
+            if(engine.navigate(tile%180,tile/180))engine.selected=tile;
+            journal.dismiss();
+        });
+        if(map!=null)map.setOnClickListener(v->{
+            gameView.screen=GameView.MAP;
+            journal.dismiss();
+        });
+        if(recipes!=null)recipes.setOnClickListener(v->{
+            journal.dismiss();
+            recipeDetails(entry.recipe(),false);
+        });
+    }
+    private Button journalButton(LinearLayout guide,String title,boolean primary){
+        Button button=new Button(this);
+        button.setText(title);button.setAllCaps(false);
+        button.setTextColor(primary?0xff102e2e:0xffefcf94);
+        android.graphics.drawable.GradientDrawable surface=panel(primary?0xffedc37e:0xff193b38);
+        if(!primary)surface.setStroke(dp(1),0xff58776a);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x33466d59),surface,null));
+        LinearLayout.LayoutParams position=new LinearLayout.LayoutParams(-1,dp(48));
+        position.topMargin=dp(6);
+        guide.addView(button,position);
+        return button;
     }
     public void pauseMenu(){
         openDialogs++;paused=true;engine.stop();gameView.resetInput();

@@ -24,6 +24,12 @@ A helyi játék és mentés internet nélkül is használható. A Drive elérés
 2. Az öbölben kormányozz északra, majd a homokos partnál válaszd a **Kikötés** gombot. Az északi sziklafal alatt vitorlavászon és két szög hever. Felszedés után a rakomány nálad marad, a lelőhely kiürül.
 3. Az öböl térképén a **Tutaj** jelölő visszavezet a kikötőhelyedhez. Szállj fel, kormányozz a déli bójához, és válaszd ismét az **Átkelés** gombot. A szigeti bójától a roncs helye északnyugatra van.
 
+## Napló
+
+A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat.
+
+Az Uszadék-öbölben a napló az ott maradt készletet számolja. A gyűjtést később is folytathatod. Ha összeszedted a készletet és visszakötöttél a szigeten, a naplóban útba ejtheted a sátrat vagy megnyithatod a térképet a következő úti célhoz.
+
 ## Minijátékok
 
 | Játék | Bal oldali érintőkar | Jobb oldali gomb |

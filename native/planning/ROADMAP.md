@@ -55,7 +55,7 @@ A #4 követi az összes munkacsomagot. Az első kódolási lépés az N10 a 0.7.
 
 1. **Használható tábor és tutaj.** A meglévő szigeten legyen egy használható tárolóhely és egy rövid, végigjátszható tutajépítés, vízre szállással, kikötéssel és biztonságos visszatéréssel.
 2. **Egy új, saját öböl.** A 0.7.9-ben az Uszadék-öböl külön pálya, ahová tutajjal lehet átkelni és ahonnan ugyanazzal a tutajjal lehet visszatérni. A partra vetett vitorlavászon és két szög egyszer szedhető fel. A mentés mindkét terület változásait megőrzi. [Irányítás](../docs/CONTROLS.md#uszadék-öböl)
-3. **Hosszabb kaland.** A napló egymásra épülő célokkal kapcsolja össze a tábort, az öblöt és a következő útvonalakat. Új helyszínhez tartozzon saját felfedeznivaló, jutalom vagy akadály.
+3. **Hosszabb kaland.** A 0.7.10-es napló az aktuális játékállásból vezeti végig a kezdőpart, a tábor, a tutaj és az öböl útvonalát. Visszatérés után a térkép vagy a sátorhoz vezető út megnyitható. A későbbi helyszínekhez saját felfedeznivaló, jutalom vagy akadály tartozik majd.
 4. **Változó körülmények.** Árapály, időjárás, állatmozgás és részletesebb túlélés fokozatosan kerüljön a már végigjátszható útvonalra.
 
 A 0.7.6 rátelepítési és mentéspróbája, a kéttelefonos Drive-ellenőrzés és az aláírókulcs GitHub Actions-beállítása párhuzamosan követhető. [Telefonos próba és kiadás](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/15)
@@ -257,6 +257,8 @@ Előfeltételek: [N03](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 **P1 · [#14](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/14) · Kiinduló állapot: részben kész.**
 
 A fő felületek és tárgynevek magyarok. Több eredeti tárgyleírás és bevezető szöveg angol; a napló elsősorban a bevezető eseményeket mutatja.
+
+**0.7.10:** a napló a működő kezdőparti és öbölbeli útvonal aktuális lépését mutatja. A receptfeltételek a készítés szabályaiból jönnek. A gyűjtés és az átkelés útmutatása a meglévő mentés tárgy- és területállapotából áll helyre. [Irányítás](../docs/CONTROLS.md#napló)
 
 Hátralévő munka:
 

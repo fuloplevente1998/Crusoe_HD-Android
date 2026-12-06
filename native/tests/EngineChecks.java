@@ -133,6 +133,11 @@ public final class EngineChecks {
             GameEngine resumed=new GameEngine(data);
             resumed.load(saved);
             check(!resumed.afloat()&&resumed.x==game.x&&resumed.y==game.y,"Save resumes on the bridge in walking mode");
+            int moored=84*180+80;
+            resumed.objects[moored]=95;
+            approach(resumed,moored);
+            check((int)resumed.x==79&&(int)resumed.y==84,"Approaching a raft under the bridge leads to the dry bank");
+            resumed.objects[moored]=0;
             approach(resumed,wreck);
             check(resumed.missing(data.recipe(94)).contains("Eszköz:"),"Reaching the wreck still requires the original tools");
             approach(resumed,beach);
