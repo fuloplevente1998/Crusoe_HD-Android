@@ -12,6 +12,7 @@ public final class GameEngine {
     private static final int SAVE_V3 = 0x43535633; // CSV3
     private static final int SAVE_V4 = 0x43535634; // CSV4
     static final int RAFT_ITEM = 94;
+    static final int TENT_ITEM = 9;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
     public final GameData data;
     public final int[] inventory=new int[120];
@@ -371,7 +372,7 @@ public final class GameEngine {
     }
     public boolean contextAvailable(int context){
         if(context<0)return true;
-        if((context==9||context==10)&&inventory[context]>0)return true;
+        if(context==10&&inventory[context]>0)return true;
         for(int yy=Math.max(0,(int)y-2);yy<=Math.min(179,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(179,(int)x+2);xx++){
             int i=yy*180+xx;if(objectAt(i)==context&&near(i,2.1f))return true;
         }
@@ -400,15 +401,11 @@ public final class GameEngine {
         GameData.Recipe r=data.recipe(id);if(r==null)return "Ehhez nincs recept.";
         String need=missing(r);if(!need.isEmpty())return "Hiányzik: "+need;
         int buildAt=-1;
-        if(id==9||id==10||id==19||id==RAFT_ITEM||id==15||id==16||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
+        if(id==TENT_ITEM||id==10||id==19||id==RAFT_ITEM||id==15||id==16||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
             if(id==19||id==RAFT_ITEM){
                 for(int i=0;i<objects.length;i++)if(objectAt(i)==r.context&&near(i,2.1f)){buildAt=i;break;}
             }else{
-                for(int yy=Math.max(0,(int)y-1);yy<=Math.min(179,(int)y+1);yy++)for(int xx=Math.max(0,(int)x-1);xx<=Math.min(179,(int)x+1);xx++){
-                    if(xx==(int)x&&yy==(int)y)continue;
-                    boolean buildingSite=inCove()?DriftwoodCove.buildingSite(xx,yy):!IslandTrail.reservedForTrail(xx,yy);
-                    if(buildingSite&&passable(xx,yy))buildAt=yy*180+xx;
-                }
+                buildAt=nearbyBuildingSite();
             }
             if(buildAt<0)return "Nincs szabad építési hely a közelben.";
         }
@@ -416,6 +413,55 @@ public final class GameEngine {
         if(buildAt>=0)currentObjects()[buildAt]=(byte)(id+1);else inventory[id]++;
         if(id==RAFT_ITEM)selected=buildAt;
         return "Elkészült: "+data.items[id].name;
+    }
+
+    private int nearbyBuildingSite(){
+        int site=-1;
+        int col=(int)x,row=(int)y;
+        for(int yy=Math.max(0,row-1);yy<=Math.min(area.size-1,row+1);yy++){
+            for(int xx=Math.max(0,col-1);xx<=Math.min(area.size-1,col+1);xx++){
+                if(xx==col&&yy==row)continue;
+                boolean suitable=inCove()?DriftwoodCove.buildingSite(xx,yy):!IslandTrail.reservedForTrail(xx,yy);
+                if(suitable&&passable(xx,yy))site=yy*180+xx;
+            }
+        }
+        return site;
+    }
+
+    boolean canPackTent(int tile){
+        return !isDead()&&!afloat&&tile>=0&&tile<objects.length
+            &&near(tile,1.8f)&&objectAt(tile)==TENT_ITEM;
+    }
+
+    boolean packTent(int tile,SaveCommit save)throws IOException {
+        if(!canPackTent(tile))return false;
+        moveTent(tile,true,save);
+        return true;
+    }
+
+    boolean placeTent(SaveCommit save)throws IOException {
+        if(isDead()||afloat||inventory[TENT_ITEM]<=0)return false;
+        int tile=nearbyBuildingSite();
+        if(tile<0)return false;
+        moveTent(tile,false,save);
+        return true;
+    }
+
+    private void moveTent(int tile,boolean packing,SaveCommit save)throws IOException {
+        byte[] placed=currentObjects();
+        byte previous=placed[tile];
+        int amount=inventory[TENT_ITEM],previousSelection=selected;
+        placed[tile]=packing?0:(byte)(TENT_ITEM+1);
+        inventory[TENT_ITEM]+=packing?1:-1;
+        selected=packing?-1:tile;
+        try {
+            save.commit();
+        }catch(IOException e){
+            placed[tile]=previous;
+            inventory[TENT_ITEM]=amount;
+            selected=previousSelection;
+            throw e;
+        }
     }
     public String eat(int id){
         String need=consumptionRequirement(id);if(!need.isEmpty())return need;

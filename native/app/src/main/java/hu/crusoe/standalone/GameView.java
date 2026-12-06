@@ -12,6 +12,7 @@ public final class GameView extends View {
     static final int INTERACT=-1;
     static final int RAFT=-2;
     static final int SEA_PASSAGE=-3;
+    static final int PACK_TENT=-4;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_RIGHT=696,ACTION_WIDTH=142,ACTION_HEIGHT=66,ACTION_GAP=9;
     private static final float TILE=48;
@@ -42,8 +43,8 @@ public final class GameView extends View {
     private WorldAction pressedAction;
     private final ArrayList<WorldAction> worldActions=new ArrayList<>(5);
     private float saveSeconds;
-    private final Typeface serif=Typeface.create("serif",Typeface.BOLD);
-    private final Typeface sans=Typeface.create("sans-serif-medium",Typeface.NORMAL);
+    private final Typeface serif=GamePanels.HEADING;
+    private final Typeface body=GamePanels.BODY;
 
     public GameView(GameActivity activity){
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
@@ -86,8 +87,8 @@ public final class GameView extends View {
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
     public void resetInput(){joyPointer=tapPointer=hookPointer=-1;joyX=joyY=0;pressedAction=null;}
-    private void text(Canvas c,String s,float x,float y,float size,int color){p.setShader(null);p.setColor(color);p.setTypeface(sans);p.setTextSize(size);c.drawText(s,x,y,p);}
-    private void centered(Canvas c,String s,float x,float y,float size,int color){p.setTypeface(sans);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
+    private void text(Canvas c,String s,float x,float y,float size,int color){p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
+    private void centered(Canvas c,String s,float x,float y,float size,int color){p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
     private void box(Canvas c,float l,float t,float r,float b,float radius,int color){p.setShader(null);p.setColor(color);dest.set(l,t,r,b);c.drawRoundRect(dest,radius,radius,p);}
     private void sprite(Canvas c,Bitmap atlas,int cell,float x,float y,float width,float height){
         sprite(c,atlas,cell,x,y,width,height,255);
@@ -190,7 +191,10 @@ public final class GameView extends View {
                     &&decoration==0&&id<0)sprite(c,objects,1,px,py,65,60);
                 if(id>=0){
                     float size=sizeFor(id);
-                    if(e.selected==i){p.setColor(0x88fff0b7);c.drawOval(px-25,py-17,px+25,py+4,p);}
+                    if(e.selected==i){
+                        float radius=Math.min(25,size*.48f);
+                        p.setColor(0x88fff0b7);c.drawOval(px-radius,py-radius*.68f,px+radius,py+4,p);
+                    }
                     itemArt.draw(c,id,px,py,size,size);
                     if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=activity.data.items[id].name;float half=id==76?38:110;
                         box(c,px-half,py-size-31,px+half,py-size-1,10,0xdd102e2e);centered(c,name,px,py-size-10,17,GOLD);}
@@ -232,10 +236,13 @@ public final class GameView extends View {
         case 42->8;case 43->9;case 44->10;case 46->11;case 47->12;case 48,49->13;
         case 51,52,53,62,63->14;case 61->15;default->-1;
     };}
-    private float sizeFor(int id){
+    static float sizeFor(int id){
         if(id==76)return 94;
-        if(id>=64&&id<=75||id==90)return 72;
-        if(id==0||id>=24&&id<=33||id>=77&&id<=80||id==86||id==89||id==96||id==97)return 82;
+        if(id==0||id>=24&&id<=28)return 38; // Fruit and small crops.
+        if(id>=30&&id<=33)return 30; // Mushrooms.
+        if(id>=64&&id<=75||id==90)return 39; // Shells, eggs and other small finds.
+        if(id==1)return 43;
+        if(id==29||id>=77&&id<=80||id==86||id==89||id==96||id==97)return 82;
         if(id==18||id==19)return 285;if(id==9||id==10)return 195;if(id==17)return 122;if(id==38)return 145;
         if(id==84||id==94||id==93)return 150;if(id==6)return 115;if(id==16)return 120;
         if(id>=40&&id<=63)return 64;return 58;
@@ -252,7 +259,13 @@ public final class GameView extends View {
         for(int i=0;i<4;i++){float x=36+i*168;text(c,labels[i],x,117,14,0xffced9ca);box(c,x,129,x+145,138,4,0xff2d5049);box(c,x,129,x+145*values[i]/100f,138,4,colors[i]);}
         int target=e.afloat()?-1:e.interactionTarget();
         if(e.coconutPalm(e.selected))target=e.selected;
-        if(target>=0){String name=e.coconutPalm(target)?"Kókuszpálma":activity.data.items[e.objectAt(target)].name;box(c,234,h-324,694,h-275,12,0xd9102e2e);centered(c,name,464,h-292,20,WHITE);}
+        if(target>=0){
+            String name=e.coconutPalm(target)?"Kókuszpálma":activity.data.items[e.objectAt(target)].name;
+            p.setTypeface(body);p.setTextSize(20);
+            float width=p.measureText(name)+36;
+            box(c,694-width,h-320,694,h-278,15,0xe7102e2e);
+            centered(c,name,694-width/2,h-292,20,WHITE);
+        }
         String warning=e.survivalWarning();if(!warning.isEmpty())text(c,warning,36,156,14,GOLD);
         if(e.notice!=null&&!e.notice.isEmpty()){
             box(c,22,178,698,253,13,0xc9102e2e);wrapped(c,e.notice,38,205,644,22,WHITE,2);
@@ -268,10 +281,14 @@ public final class GameView extends View {
                 case INTERACT->e.near(action.target(),1.8f);
                 case RAFT->e.raftRequirement(action.target()).isEmpty();
                 case SEA_PASSAGE->e.atSeaPassage();
+                case PACK_TENT->e.canPackTent(action.target());
                 default->e.harvestRequirement(action.tool(),action.target()).isEmpty();
             };
-            box(c,left,top,left+ACTION_WIDTH,top+ACTION_HEIGHT,14,available?GOLD:0xee21453f);
-            centered(c,action.label(),left+ACTION_WIDTH/2,top+40,19,available?INK:WHITE);
+            box(c,left+3,top+6,left+ACTION_WIDTH-3,top+ACTION_HEIGHT-6,25,available?0xf5102e2e:0xe621453f);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(available?2.5f:1.5f);
+            box(c,left+3,top+6,left+ACTION_WIDTH-3,top+ACTION_HEIGHT-6,25,available?GOLD:0xff769083);
+            p.setStyle(Paint.Style.FILL);
+            centered(c,action.label(),left+ACTION_WIDTH/2,top+40,19,WHITE);
         }
         box(c,0,h-78,720,h,0,INK);
         String[] nav={"TARISZNYA","KÉSZÍTÉS","TÉRKÉP","NAPLÓ"};
@@ -304,6 +321,7 @@ public final class GameView extends View {
         if(engine.nearWater(5))worldActions.add(new WorldAction(HarvestGame.ROD,-1,"Horgászat"));
         if(engine.nearWater(4))worldActions.add(new WorldAction(HarvestGame.NET,-1,"Hálózás"));
         if(!selectedPalm&&palm>=0)worldActions.add(new WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
+        if(!selectedPalm&&engine.canPackTent(target))worldActions.add(new WorldAction(PACK_TENT,target,"Sátor bontása"));
     }
 
     private float actionLeft(int index){
@@ -323,7 +341,7 @@ public final class GameView extends View {
         return null;
     }
     private void wrapped(Canvas c,String text,float x,float y,float width,float size,int color,int maxLines){
-        p.setTextSize(size);String line="";int lines=0;
+        p.setTypeface(body);p.setTextSize(size);String line="";int lines=0;
         for(String word:text.split(" ")){
             String candidate=line.isEmpty()?word:line+" "+word;
             if(p.measureText(candidate)>width&&!line.isEmpty()){text(c,line,x,y,size,color);y+=size+6;lines++;line=word;if(lines>=maxLines)return;}else line=candidate;
@@ -371,7 +389,7 @@ public final class GameView extends View {
             int i=e.findObject(id);if(i<0||i==mapFocus)continue;
             float px=mapPosition(i%180,left,side,size),py=mapPosition(i/180,top,side,size);
             p.setColor(GOLD);c.drawCircle(px,py,6,p);
-            p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(sans);
+            p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
             String name=activity.data.items[id].name;
             float labelX=mapLabelLeft(px,p.measureText(name),left+side);
             text(c,name,labelX,py-9,MAP_LABEL_SIZE,WHITE);
@@ -385,7 +403,7 @@ public final class GameView extends View {
         if(mapFocus>=0){
             float markerX=mapPosition(mapFocus%180,left,side,size),markerY=mapPosition(mapFocus/180,top,side,size);
             String name=activity.data.items[e.objectAt(mapFocus)].name;
-            p.setTypeface(sans);p.setTextSize(MAP_LABEL_SIZE);
+            p.setTypeface(body);p.setTextSize(MAP_LABEL_SIZE);
             float width=p.measureText(name),labelX=mapLabelLeft(markerX,width,left+side);
             box(c,labelX-4,markerY-31,labelX+width+4,markerY-4,5,INK);
             p.setColor(INK);c.drawCircle(markerX,markerY,14,p);
@@ -428,7 +446,7 @@ public final class GameView extends View {
 
     private double mapMarkerDistance(int tile,float x,float y,float left,float side,int size){
         float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,130,side,size);
-        p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(sans);
+        p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
         float width=p.measureText(activity.data.items[activity.engine.objectAt(tile)].name);
         float labelX=mapLabelLeft(px,width,left+side);
         double distance=Math.hypot(x-px,y-py);

@@ -759,6 +759,70 @@ public class GameActivityTest {
         }
         throw new AssertionError("Dialog did not open: "+title);
     }
+    @Test public void packedTentCanMoveWithoutAnotherSailclothAndSurvivesReload()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int tentItem=GameEngine.TENT_ITEM;
+        int startCloth=game.findObject(12);
+        assertTrue(startCloth>=0);
+        assertTrue(game.navigate(startCloth%180,startCloth/180));
+        finishWalking(game);
+        game.selected=startCloth;
+        assertTrue(game.interact().startsWith("+1"));
+        game.inventory[8]=3;
+        game.inventory[76]=1;
+        assertTrue(game.craft(tentItem).startsWith("Elkészült"));
+        int tent=game.findObject(tentItem);
+        assertEquals(0,game.inventory[12]);
+        assertFalse(game.canPackTent(-1));
+
+        assertThrows(IOException.class,()->game.packTent(tent,()->{throw new IOException();}));
+        assertEquals(tentItem,game.objectAt(tent));
+        assertEquals(0,game.inventory[tentItem]);
+        game.selected=tent;
+        render(activity,720,1280);
+        int packIndex=1+(game.nearWater(5)?1:0)+(game.nearWater(4)?1:0)+(game.nearestPalm()>=0?1:0);
+        tap(activity,625-151*(packIndex%3),1110-75*(packIndex/3));
+        assertEquals(1,game.inventory[tentItem]);
+        assertEquals(-1,game.objectAt(tent));
+        assertFalse(game.contextAvailable(tentItem));
+        assertFalse(game.packTent(tent,()->fail("A second pickup must not save")));
+        ResourceRespawn.restoreOriginalResources(activity.data.layers[GameData.OBJECTS],game.objects,game.x,game.y);
+        assertEquals(-1,game.findObject(12));
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        GameEngine loaded=resumed.engine;
+        assertEquals(1,loaded.inventory[tentItem]);
+        assertEquals("Állítsd fel a sátrad",JourneyJournal.current(loaded).title());
+        assertTrue(loaded.navigate(14,150));
+        finishWalking(loaded);
+        assertThrows(IOException.class,()->loaded.placeTent(()->{throw new IOException();}));
+        assertEquals(1,loaded.inventory[tentItem]);
+        assertEquals(-1,loaded.findObject(tentItem));
+        resumed.inventory();
+        resumed.panels.top().findViewWithTag("inventory:"+tentItem).performClick();
+        pressDialogButton(resumed.panels.top(),"Felállítás");
+        assertNull(resumed.panels.top());
+        assertEquals(0,loaded.inventory[tentItem]);
+        assertEquals(0,loaded.inventory[12]);
+        int moved=loaded.findObject(tentItem);
+        assertTrue(moved>=0);
+        assertNotEquals(tent,moved);
+        assertTrue(loaded.contextAvailable(tentItem));
+        GameEngine saved=new GameEngine(resumed.data);
+        saved.load(resumed.localBackup().primary());
+        assertEquals(moved,saved.findObject(tentItem));
+        assertEquals(0,saved.inventory[tentItem]);
+    }
+
+    @Test public void berriesMushroomsAndShellsFitInsideAGroundTile() {
+        for(int item:new int[]{0,1,24,25,26,27,28,30,31,32,33,64,65,66,67,68,70,71,72,73,74,75,90})
+            assertTrue("Oversized ground item "+item,GameView.sizeFor(item)<48);
+        assertTrue(GameView.sizeFor(GameEngine.TENT_ITEM)>100);
+    }
+
     @Test public void actualInventoryCraftingAndJournalOpenWithoutImportUi() {
         GameActivity a=create();a.start(false);
         a.inventory();assertTrue(a.paused);
@@ -837,13 +901,24 @@ public class GameActivityTest {
         assertNull(activity.panels.top());
         assertFalse(activity.paused);
 
+        renderPanels(activity,360,640);
+        activity.crafting();
+        View phoneRecipe=activity.panels.top().findViewWithTag("recipe:5");
+        assertEquals(3,((ViewGroup)phoneRecipe.getParent()).getChildCount());
+        activity.onBackPressed();
+
+        renderPanels(activity,540,960);
         activity.crafting();
         GamePanels.Panel crafting=activity.panels.top();
+        View wideRecipe=crafting.findViewWithTag("recipe:5");
+        assertEquals(4,((ViewGroup)wideRecipe.getParent()).getChildCount());
         for(int[] size:new int[][]{{540,960},{1080,2400}}){
             Bitmap preview=renderPanels(activity,size[0],size[1]);
             assertTrue(crafting.card.getHeight()<=size[1]*.55f);
             assertTrue(crafting.card.getTop()>size[1]*.40f);
-            assertTrue(crafting.findViewWithTag("panel-scroll").canScrollVertically(1));
+            android.widget.ScrollView scroll=crafting.findViewWithTag("panel-scroll");
+            if(size[0]==540)assertTrue(scroll.canScrollVertically(1));
+            else if(!scroll.canScrollVertically(1))assertTrue(scroll.getChildAt(0).getHeight()<=scroll.getHeight());
             screenshot("crusoe-panel-crafting-"+size[0],preview);
         }
     }

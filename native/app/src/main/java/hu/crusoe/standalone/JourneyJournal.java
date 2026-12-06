@@ -31,7 +31,10 @@ final class JourneyJournal {
         if(game.inventory[KNIFE]==0&&knife>=0)return new Entry("Keresd meg a kést",
             "A kezdőparton egy láda mellett hever. A kés kell a sátorhoz és a lián begyűjtéséhez.",
             waypoint("Út a késhez",knife),null,false);
-        if(game.findObject(TENT)<0&&game.inventory[TENT]==0){
+        if(game.findObject(TENT)<0){
+            if(game.inventory[TENT]>0)return new Entry("Állítsd fel a sátrad",
+                "A sátrad a tarisznyában van. Szabad talaj mellett válaszd a Felállítás gombot a sátor adatlapján.",
+                null,null,false);
             int sailcloth=game.inventory[SAILCLOTH]==0?game.findObject(SAILCLOTH):-1;
             return new Entry("Állíts sátrat",
                 "Készíts sátrat ágakból és vitorlavászonból. A sátornál kötelet és deszkát készíthetsz a tutajhoz.",

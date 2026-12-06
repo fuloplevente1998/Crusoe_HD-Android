@@ -25,6 +25,12 @@ A javításhoz szükséges tárgyakkal előkészített natív motorpróba a ronc
 
 Az indulási ponttal négy irányban összefüggő szabad vízmezőkből és a járható kikötőhelyekből végzett bejárás nem ért a horgony, az iránytű vagy a kalózhajóroncs melletti gyalogos mezőig. A bozótvágó felszedése után innen sem talált gyalogutat a motor. A próba az aktuális natív terepen futott. Az eredeti akadályok nyitásának sorrendje továbbra is kérdés.
 
+## A sátor és a vitorlavászon
+
+A világadatokban a sátor (9) elkészíthető építmény, a felvételi mezője külön műveletet jelez. Ez nem igazolja, hogy a Java ME-változatban az épített sátor bontható volt. A kezdőparton egy vitorlavászon (12) található a (20, 159) mezőn. Az Uszadék-öböl egy további, egyszer felszedhető darabja natív kiegészítés.
+
+A natív tábor költöztethető. A bontás a sátrat a készletbe, a felállítás szabad száraz mezőre helyezi, és mindkét eset azonnal menthető. A mozgatás ugyanazt a tárgyazonosítót és a meglévő mentés mezőit használja. Az eredeti tereptárgyak, a vitorlavászon újratermelődése és a sátor receptje változatlan.
+
 ## Folytatás
 
 1. Telefonon kipróbálni a **Készítés → Tutaj → Fűrész → Térképen** útvonalat. A Napló receptgombja ugyanazt a receptpanelt nyitja meg.
