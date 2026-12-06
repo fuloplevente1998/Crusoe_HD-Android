@@ -51,6 +51,15 @@ A natív 0.7.1 utáni felületi fejlesztés követelményei és elfogadási pró
 
 A #4 követi az összes munkacsomagot. Az első kódolási lépés az N10 a 0.7.2-es natív ágon. A kiadási és telefonos ellenőrzés minden kipróbálható részhez kapcsolódik. A #2-es GameCanvas-renderelő külön fejlesztési ág.
 
+### Javasolt sorrend a játékmenet bővítéséhez
+
+1. **Használható tábor és tutaj.** A meglévő szigeten legyen egy használható tárolóhely és egy rövid, végigjátszható tutajépítés, vízre szállással, kikötéssel és biztonságos visszatéréssel.
+2. **Egy új, saját öböl.** Legyen külön azonosítója és mentett állapota. A játékos tutajjal eljut oda, talál egy hasznos alapanyagot vagy nyomot, majd visszatér. A két terület változásai mentés után is megmaradnak.
+3. **Hosszabb kaland.** A napló egymásra épülő célokkal kapcsolja össze a tábort, az öblöt és a következő útvonalakat. Új helyszínhez tartozzon saját felfedeznivaló, jutalom vagy akadály.
+4. **Változó körülmények.** Árapály, időjárás, állatmozgás és részletesebb túlélés fokozatosan kerüljön a már végigjátszható útvonalra.
+
+A 0.7.6 rátelepítési és mentéspróbája, a kéttelefonos Drive-ellenőrzés és az aláírókulcs GitHub Actions-beállítása párhuzamosan követhető. [Telefonos próba és kiadás](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/15)
+
 ## Mikor tekinthető teljesnek?
 
 - A kötelező eredeti útvonal a kezdőparttól az igazolt befejezésig telepített APK-ban, csalás vagy előre feltöltött készlet nélkül végigjátszható.
