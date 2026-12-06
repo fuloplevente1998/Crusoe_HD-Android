@@ -18,6 +18,8 @@ Helyi ellenőrzési alap: **13 Android/Skia felületi teszt és 307 motorfeltét
 
 ## Prioritásos feladatlista
 
+A natív 0.7.1 utáni felületi fejlesztés követelményei és elfogadási próbái: [Főmenü, mentésszinkron és játék közbeni panelek](INTERFACE_AND_SYNC.md).
+
 **P0:** az előrehaladást vagy adatbiztonságot megalapozó/blokkoló munka. **P1:** az eredeti részletes viselkedéséhez és a kész kiadáshoz szükséges további fejlesztés. A prioritás nem határidő és nem becsült elkészültségi százalék.
 
 **0.7.0 fejlesztés:** N04 halál/fogyasztás/pihenési előnézet és N10 élő mentési másolat részben elkészült; [túlélési állapot](SURVIVAL.md). Az N04 teljes eredeti időzítése, betegségei, morálja és alvásképlete még nyitott.
