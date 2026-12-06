@@ -1,5 +1,7 @@
 # Crusoe – saját motoros Android-játék
 
+**0.7.2-native-alpha:** Beállítások külön hang- és rezgéskapcsolóval, fájlalapú Google Drive-mentésszinkron, tömör játékon belüli panelek és helyzetfüggő alsó műveletgombok. [Kezelés és szinkron](docs/CONTROLS.md).
+
 **0.7.1-native-alpha:** a mentés-helyreállítást tartalmazó kiadás külön Android-csomagként indul. Az új alkalmazás neve **Robinson Crusoe – Új kaland**. A korábbi telepítés és mentése továbbra is használható. [Aláírás és fordítás](docs/ANDROID_UPDATES.md).
 
 **0.7.0-native-alpha:** önálló Android-alkalmazás saját játéklogikával és Canvas-alapú rajzolással. Közvetlenül a játék főmenüje indul, nincs Java ME-kompatibilitás, emulátor, JAR-import, WebView vagy távoli tartalom. Android 8.0+ szükséges.

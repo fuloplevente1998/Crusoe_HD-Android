@@ -1,6 +1,8 @@
 package hu.crusoe.standalone;
 
 import android.app.*;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.view.*;
@@ -18,6 +20,9 @@ public final class GameActivity extends Activity {
     private boolean foreground=true;
     private File saveFile;
     private File checkpointFile;
+    private SharedPreferences settings;
+    private SaveSync saveSync;
+    private android.media.ToneGenerator feedbackTone;
     private final ArrayList<AlertDialog> sheets=new ArrayList<>();
 
     @Override public void onCreate(Bundle state){
@@ -26,9 +31,73 @@ public final class GameActivity extends Activity {
         catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
         try {data=new GameData(getAssets().open("world.pack"));}
         catch(IOException e){throw new IllegalStateException("A játék adatai nem tölthetők be",e);}
-        saveFile=new File(getFilesDir(),"island-v1.save");
-        checkpointFile=new File(getFilesDir(),"island-checkpoint-v1.save");
+        try{useSaveDirectory(SaveBackup.activeDirectory(getFilesDir()));}
+        catch(IOException e){throw new IllegalStateException("A mentés helye nem tölthető be",e);}
+        settings=getSharedPreferences("game-settings",MODE_PRIVATE);
+        saveSync=new SaveSync(this,settings);
         engine=new GameEngine(data);gameView=new GameView(this);setContentView(gameView);
+    }
+    void useSaveDirectory(File directory){
+        saveFile=new File(directory,SaveBackup.PRIMARY);
+        checkpointFile=new File(directory,SaveBackup.CHECKPOINT);
+    }
+
+    SaveBackup.Snapshot localBackup()throws IOException {
+        return SaveBackup.readLocal(saveFile.getParentFile(),data);
+    }
+
+    void feedback(){
+        if(settings.getBoolean("vibration",true)){
+            gameView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        }
+        if(!settings.getBoolean("sound",true))return;
+        try{
+            if(feedbackTone==null)feedbackTone=new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC,22);
+            feedbackTone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP,42);
+        }catch(RuntimeException ignored){
+            // Some Android devices cannot allocate an audio output here.
+        }
+    }
+
+    void settings(){
+        LinearLayout content=list();
+        content.addView(settingSwitch("Hang","sound"));
+        content.addView(settingSwitch("Rezgés","vibration"));
+        content.addView(label("Szinkron és mentés",20,0xffefcf94));
+        content.addView(label(saveSync.status(),15,Color.LTGRAY));
+        AlertDialog dialog=sheet("Beállítások",content);
+        settingButton(content,"Mentésfájl kiválasztása",()->{dialog.dismiss();saveSync.pickDocument(false);});
+        if(hasSave()){
+            settingButton(content,"Új mentésfájl",()->{dialog.dismiss();saveSync.pickDocument(true);});
+        }
+        if(saveSync.connected()){
+            settingButton(content,"Szinkronizálás",()->{dialog.dismiss();saveSync.synchronize();});
+            settingButton(content,"Kapcsolat bontása",()->{dialog.dismiss();saveSync.disconnect();settings();});
+        }
+    }
+
+    private Switch settingSwitch(String title,String key){
+        Switch control=new Switch(this);
+        control.setText(title);control.setTextColor(Color.WHITE);control.setTextSize(17);
+        control.setMinHeight(dp(48));control.setChecked(settings.getBoolean(key,true));
+        control.setOnCheckedChangeListener((button,enabled)->{
+            settings.edit().putBoolean(key,enabled).apply();
+            feedback();
+        });
+        return control;
+    }
+
+    private void settingButton(LinearLayout content,String title,Runnable action){
+        Button button=new Button(this);
+        button.setText(title);button.setAllCaps(false);button.setOnClickListener(v->action.run());
+        content.addView(button);
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode!=SaveSync.OPEN_BACKUP&&requestCode!=SaveSync.CREATE_BACKUP)return;
+        if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)saveSync.acceptDocument(data);
+        else settings();
     }
     public boolean hasSave(){return saveFile.isFile()||hasCheckpoint();}
     public boolean hasCheckpoint(){return checkpointFile.isFile();}
@@ -91,10 +160,40 @@ public final class GameActivity extends Activity {
     private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(6),0,dp(6));return t;}
     private AlertDialog sheet(String title,LinearLayout content){
         openDialogs++;paused=true;engine.stop();gameView.resetInput();
-        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xff102e2e);scroll.addView(content);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(scroll).setNegativeButton("Vissza",null).create();
+        LinearLayout card=new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(panel(0xff102e2e));
+        TextView heading=label(title,21,0xffefcf94);
+        heading.setPadding(dp(18),dp(12),dp(18),dp(6));
+        card.addView(heading);
+        ScrollView scroll=new ScrollView(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                int height=gameView.getHeight();
+                if(height<=0)height=getResources().getDisplayMetrics().heightPixels;
+                int maxHeight=Math.round(height*.40f);
+                if(MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED){
+                    maxHeight=Math.min(maxHeight,MeasureSpec.getSize(heightSpec));
+                }
+                super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(maxHeight,MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.addView(content);
+        card.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setCustomTitle(new View(this)).setView(card).create();
+        Button close=new Button(this,null,android.R.attr.borderlessButtonStyle);
+        close.setText("Vissza");close.setAllCaps(false);close.setTextColor(0xffefcf94);
+        LinearLayout.LayoutParams closePosition=new LinearLayout.LayoutParams(-2,-2);
+        closePosition.gravity=Gravity.END;closePosition.setMarginEnd(dp(10));
+        card.addView(close,closePosition);
+        close.setOnClickListener(v->dialog.dismiss());
         sheets.add(dialog);
-        dialog.setOnDismissListener(d->{sheets.remove(dialog);openDialogs=Math.max(0,openDialogs-1);paused=!foreground||openDialogs>0;gameView.lastFrame=0;gameView.invalidate();});dialog.show();return dialog;
+        dialog.setOnDismissListener(d->{sheets.remove(dialog);openDialogs=Math.max(0,openDialogs-1);paused=!foreground||openDialogs>0;gameView.lastFrame=0;gameView.invalidate();});
+        dialog.show();
+        Window window=dialog.getWindow();
+        window.setBackgroundDrawableResource(android.R.color.transparent);
+        window.setDimAmount(.28f);
+        window.setLayout(Math.min(dp(540),getResources().getDisplayMetrics().widthPixels-dp(28)),-2);
+        return dialog;
     }
     private android.graphics.drawable.GradientDrawable panel(int color){
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(13));return d;
@@ -107,7 +206,7 @@ public final class GameActivity extends Activity {
     private LinearLayout itemCard(int id,String subtitle,boolean ready){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(dp(8),dp(8),dp(8),dp(10));card.setBackground(panel(ready?0xff294f43:0xff193b38));
-        card.addView(icon(id,78));TextView title=label(data.items[id].name,16,0xfff5e9cf);title.setGravity(Gravity.CENTER);title.setMinLines(2);card.addView(title);
+        card.addView(icon(id,56));TextView title=label(data.items[id].name,15,0xfff5e9cf);title.setGravity(Gravity.CENTER);card.addView(title);
         TextView status=label(subtitle,13,ready?0xffb7d2a1:0xffd0ab88);status.setGravity(Gravity.CENTER);card.addView(status);
         card.setClickable(true);card.setFocusable(true);return card;
     }
@@ -127,7 +226,7 @@ public final class GameActivity extends Activity {
             card.setContentDescription(data.items[id].name+", "+engine.inventory[id]+" darab");
             card.setOnClickListener(v->itemDetails(item,card));cards.add(card);
         }
-        if(cards.isEmpty()){content.addView(label("Még üres a tarisznyád.",20,Color.WHITE));content.addView(label("Sétálj a tárgyhoz, majd nyisd meg a Művelet menüt. A kés a parton lévő láda mellett hever.",16,Color.LTGRAY));}
+        if(cards.isEmpty()){content.addView(label("Még üres a tarisznyád.",20,Color.WHITE));content.addView(label("Sétálj egy tárgyhoz, majd koppints a Felvétel gombra. A kés a parton lévő láda mellett hever.",16,Color.LTGRAY));}
         else addCards(content,cards);
         sheet("Tarisznya",content);
     }
@@ -147,33 +246,52 @@ public final class GameActivity extends Activity {
         }
         sheet(data.items[id].name,content);
     }
-    public void actions(){
-        LinearLayout content=list();
-        Button collect=new Button(this);collect.setText("Közeli tárgy használata / felvétele");content.addView(collect);
-        int target=engine.selected>=0&&engine.objects[engine.selected]!=0?engine.selected:engine.nearest();
-        final int animal=target;
-        content.addView(label("Eszköz használata",20,Color.rgb(239,211,158)));
-        AlertDialog dialog=sheet("Művelet",content);
-        collect.setOnClickListener(v->{
-            if(engine.restTarget()){
-                new AlertDialog.Builder(this).setTitle("Pihenés a táborban").setMessage(engine.restPreview())
-                    .setPositiveButton("Pihenés",(d,w)->{String result=engine.interact();engine.say(result);dialog.dismiss();save();checkGameOver();})
-                    .setNegativeButton("Mégsem",null).show();
-            }else{String result=engine.interact();engine.say(result);message(result);dialog.dismiss();save();checkGameOver();}
-        });
-        for(int tool:new int[]{14,83,81,HarvestGame.COCONUT}){
-            final int targetTile=tool==HarvestGame.COCONUT?engine.nearestPalm():animal;
-            String need=engine.harvestRequirement(tool,targetTile);
-            Button use=new Button(this);use.setText(tool==HarvestGame.COCONUT?"Kókusz leverése · kő":data.items[tool].name);use.setEnabled(need.isEmpty());content.addView(use);
-            if(!need.isEmpty())content.addView(label(need,14,Color.LTGRAY));
-            else content.addView(label(tool==14?"1 giliszta · mozgasd a horgot az érintőkarral, akaszd meg a halat, majd húzd fel.":tool==83?"1 burgonya · 10 hal, legfeljebb 5 merítés.":tool==HarvestGame.COCONUT?"1 kő · 10 dobásból 5 kókusz. Két találat kell egy kókuszhoz.":"1 nyílcsomag · 10 lövés. Érintőkar: szög és erő.",14,Color.LTGRAY));
-            use.setOnClickListener(v->{String error=engine.startHarvest(tool,targetTile,System.nanoTime());
-                if(!error.isEmpty()){message(error);return;}
-                dialog.dismiss();gameView.screen=GameView.HARVEST;gameView.lastFrame=0;gameView.resetInput();save();gameView.invalidate();
-            });
+    void performWorldAction(GameView.WorldAction action){
+        engine.stop();
+        gameView.resetInput();
+        if(action.tool()!=GameView.INTERACT){
+            String error=engine.startHarvest(action.tool(),action.target(),System.nanoTime());
+            if(!error.isEmpty()){message(error);return;}
+            gameView.screen=GameView.HARVEST;
+            gameView.lastFrame=0;
+            save();
+            gameView.invalidate();
+            return;
         }
-        content.addView(label("A csalit, követ vagy nyílcsomagot az induláskor használod el. Kilépéskor a minijáték megszakad.",14,Color.LTGRAY));
+        if(engine.interactionTarget()!=action.target())return;
+        int item=engine.objectAt(action.target());
+        if((item==18||item==84)&&engine.near(action.target(),1.8f)){
+            crafting();
+            return;
+        }
+        if(!engine.restTarget()){
+            interact();
+            return;
+        }
+        paused=true;
+        openDialogs++;
+        AlertDialog confirm=new AlertDialog.Builder(this).setTitle("Pihenés a táborban")
+            .setMessage(engine.restPreview()).setPositiveButton("Pihenés",(d,w)->{
+                if(engine.interactionTarget()==action.target()&&engine.restTarget())interact();
+            }).setNegativeButton("Mégsem",null).create();
+        confirm.setOnDismissListener(d->{
+            openDialogs--;
+            paused=!foreground||openDialogs>0;
+            gameView.lastFrame=0;
+            gameView.invalidate();
+        });
+        confirm.show();
     }
+
+    private void interact(){
+        String result=engine.interact();
+        engine.say(result);
+        message(result);
+        save();
+        checkGameOver();
+        gameView.invalidate();
+    }
+
     public void crafting(){showCrafting(false);}
     private AlertDialog currentCraft;
     private void showCrafting(boolean readyOnly){
@@ -248,4 +366,9 @@ public final class GameActivity extends Activity {
         if(engine.harvest!=null&&engine.harvest.finished){engine.say(engine.finishHarvest());gameView.screen=GameView.WORLD;}
         save();}
     @Override protected void onResume(){super.onResume();foreground=true;paused=openDialogs>0;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
+    @Override protected void onDestroy(){
+        if(saveSync!=null)saveSync.close();
+        if(feedbackTone!=null)feedbackTone.release();
+        super.onDestroy();
+    }
 }

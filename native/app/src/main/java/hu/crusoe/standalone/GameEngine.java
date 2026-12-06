@@ -148,7 +148,7 @@ public final class GameEngine {
     }
     public String interact(){
         if(isDead())return DEAD_MESSAGE;
-        int index=selected>=0&&objects[selected]!=0?selected:nearest();
+        int index=interactionTarget();
         if(index<0)return "Nincs elérhető tárgy a közelben.";
         if(!near(index,1.8f))return "Menj közelebb: "+data.items[objectAt(index)].name;
         int id=objectAt(index);
@@ -156,19 +156,22 @@ public final class GameEngine {
         if(id==18||id==84)return "Itt építhetsz: "+data.items[id==18?19:94].name+". Nyisd meg a Készítés menüt.";
         if(id==19||id==94)return "A hajózás ebben a próbaváltozatban még nem érhető el.";
         GameData.Item item=data.items[id];
-        if(item.attributes[2]>0)return "Ehhez használd: "+data.items[item.attributes[2]].name+". Nyisd meg a Művelet menüt.";
+        if(item.attributes[2]>0)return "Ehhez használd: "+data.items[item.attributes[2]].name+".";
         int tool=item.attributes[0];
         if(tool<0)return "Ehhez külön művelet kell, amely ebben a próbaváltozatban még nem érhető el.";
         if(tool>0&&inventory[tool]==0)return "Szükséges eszköz: "+data.items[tool].name;
         objects[index]=0;inventory[id]++;energy=Math.max(0,energy+Math.min(0,item.attributes[6]));
         selected=-1;return "+1 "+item.name;
     }
+    int interactionTarget(){
+        return selected>=0&&objects[selected]!=0?selected:nearest();
+    }
     private String rest(int index){
         advanceTime(8);energy=100;
         food=Math.max(0,food-8);water=Math.max(0,water-12);return "Megpihentél a táborban. Az erőd helyreállt.";
     }
     public boolean restTarget(){
-        int index=selected>=0&&objects[selected]!=0?selected:nearest();
+        int index=interactionTarget();
         if(index<0||!near(index,1.8f))return false;
         int id=objectAt(index);return id==17||id==9||id==10;
     }
@@ -322,7 +325,11 @@ public final class GameEngine {
         Files.move(temp.toPath(),file.toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
     }
     public void load(File file)throws IOException {
-        byte[] bytes=Files.readAllBytes(file.toPath());if(bytes.length<100||bytes.length>100000)throw new IOException("Invalid save size");
+        if(Files.size(file.toPath())>100000)throw new IOException("Invalid save size");
+        load(Files.readAllBytes(file.toPath()));
+    }
+    void load(byte[] bytes)throws IOException {
+        if(bytes.length<100||bytes.length>100000)throw new IOException("Invalid save size");
         int length=bytes.length-8;CRC32 crc=new CRC32();crc.update(bytes,0,length);
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));

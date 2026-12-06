@@ -126,6 +126,101 @@ public class GameActivityTest {
     private CharSequence latestDialogTitle(){
         return Shadows.shadowOf(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()).getTitle();
     }
+    @Test public void titleSettingsRememberSoundAndVibrationAndOpenDocumentPicker(){
+        GameActivity a=create();render(a,720,1280);tap(a,360,1000);
+        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        View content=dialog.getWindow().getDecorView();
+        android.widget.Switch sound=(android.widget.Switch)button(content,"Hang");
+        android.widget.Switch vibration=(android.widget.Switch)button(content,"Rezgés");
+        assertTrue(sound.isChecked());assertTrue(vibration.isChecked());
+        sound.setChecked(false);assertFalse(sound.isChecked());assertTrue(vibration.isChecked());
+        vibration.setChecked(false);dialog.dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        a.settings();dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        content=dialog.getWindow().getDecorView();
+        assertFalse(((android.widget.Switch)button(content,"Hang")).isChecked());
+        assertFalse(((android.widget.Switch)button(content,"Rezgés")).isChecked());
+        button(content,"Mentésfájl kiválasztása").performClick();
+        android.content.Intent intent=Shadows.shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,intent.getAction());
+        assertTrue(intent.hasCategory(android.content.Intent.CATEGORY_OPENABLE));
+    }
+
+    @Test public void backupRoundTripKeepsLivingCheckpointAndRejectsBrokenSnapshot()throws Exception {
+        GameActivity a=create();a.start(false);
+        a.engine.food=64;a.save();
+        a.engine.health=0;a.checkGameOver();a.returnToTitle();
+        SaveBackup.Snapshot original=a.localBackup();
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        original.writeTo(bytes);
+        SaveBackup.Snapshot restored=SaveBackup.readFrom(new ByteArrayInputStream(bytes.toByteArray()),a.data);
+        assertTrue(original.sameSaves(restored));
+        File directory=SaveBackup.restore(a.getFilesDir(),restored,a.data);
+        a.useSaveDirectory(directory);
+        assertEquals(directory,SaveBackup.activeDirectory(a.getFilesDir()));
+        assertTrue(restored.sameSaves(a.localBackup()));
+
+        assertThrows(IOException.class,()->SaveBackup.restore(a.getFilesDir(),
+            new SaveBackup.Snapshot(original.savedAt(),original.primary(),original.primary()),a.data));
+        assertThrows(IOException.class,()->SaveBackup.readFrom(new ByteArrayInputStream(
+            Arrays.copyOf(bytes.toByteArray(),bytes.size()-3)),a.data));
+        assertEquals(directory,SaveBackup.activeDirectory(a.getFilesDir()));
+        assertTrue(restored.sameSaves(a.localBackup()));
+        a.start(true);assertEquals(GameView.DEAD,a.gameView.screen);
+        a.restoreCheckpoint();assertEquals(64,a.engine.food,0);assertFalse(a.engine.isDead());
+    }
+
+    @Test public void documentSyncLetsPlayerCancelUploadAndRestoreDifferentSaves()throws Exception {
+        GameActivity a=create();a.start(false);
+        a.engine.food=64;a.returnToTitle();
+        SaveBackup.Snapshot local=a.localBackup();
+        GameEngine other=new GameEngine(a.data);other.food=35;
+        File otherFile=new File(a.getCacheDir(),"other.save");other.save(otherFile);
+        byte[] otherSave=Files.readAllBytes(otherFile.toPath());
+        SaveBackup.Snapshot remote=new SaveBackup.Snapshot(1700000000000L,otherSave,otherSave);
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();remote.writeTo(bytes);
+        java.util.concurrent.atomic.AtomicReference<byte[]> stored=
+            new java.util.concurrent.atomic.AtomicReference<>(bytes.toByteArray());
+        android.net.Uri uri=android.net.Uri.parse("content://example.test/backup");
+        org.robolectric.shadows.ShadowContentResolver resolver=Shadows.shadowOf(a.getContentResolver());
+        resolver.registerInputStreamSupplier(uri,()->new ByteArrayInputStream(stored.get()));
+        resolver.registerOutputStreamSupplier(uri,()->new ByteArrayOutputStream(){
+            @Override public void close(){stored.set(toByteArray());}
+        });
+        android.content.Intent result=new android.content.Intent().setData(uri)
+            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                |android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        a.onActivityResult(SaveSync.OPEN_BACKUP,android.app.Activity.RESULT_OK,result);
+        android.app.AlertDialog choice=waitForDialog("Melyik mentést tartod meg?");
+        choice.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+        assertTrue(local.sameSaves(a.localBackup()));
+        assertArrayEquals(bytes.toByteArray(),stored.get());
+
+        android.app.AlertDialog settings=waitForDialog("Beállítások");
+        button(settings.getWindow().getDecorView(),"Szinkronizálás").performClick();
+        choice=waitForDialog("Melyik mentést tartod meg?");
+        choice.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick();
+        settings=waitForDialog("Beállítások");
+        assertTrue(local.sameSaves(SaveBackup.readFrom(new ByteArrayInputStream(stored.get()),a.data)));
+
+        stored.set(bytes.toByteArray());
+        button(settings.getWindow().getDecorView(),"Szinkronizálás").performClick();
+        choice=waitForDialog("Melyik mentést tartod meg?");
+        choice.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        waitForDialog("Beállítások");
+        a.start(true);
+        assertEquals(35,a.engine.food,0);
+    }
+
+    private android.app.AlertDialog waitForDialog(String title)throws InterruptedException {
+        for(int attempt=0;attempt<400;attempt++){
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+            if(dialog!=null&&dialog.isShowing()&&(title.equals(Shadows.shadowOf(dialog).getTitle())
+                || containsText(dialog.getWindow().getDecorView(),title)))return dialog;
+            Thread.sleep(10);
+        }
+        throw new AssertionError("Dialog did not open: "+title);
+    }
     @Test public void actualInventoryCraftingAndJournalOpenWithoutImportUi() {
         GameActivity a=create();a.start(false);
         a.inventory();assertTrue(a.paused);
@@ -197,12 +292,14 @@ public class GameActivityTest {
     }
     @Test public void nativeBackpackAndCraftingShowIconsAndCraftFromRecipeDetails()throws Exception {
         GameActivity a=create();a.start(false);a.engine.inventory[76]=1;a.engine.inventory[3]=1;a.engine.inventory[8]=1;a.engine.inventory[6]=1;a.engine.inventory[67]=2;
+        render(a,720,1280);
         a.inventory();android.app.AlertDialog bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
         View content=bag.getWindow().getDecorView();assertFalse(containsWebView(content));assertNotNull(content.findViewWithTag("icon:67"));
         screenshot("native-backpack",dialogImage(bag));bag.dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();
         a.crafting();android.app.AlertDialog recipes=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
         content=recipes.getWindow().getDecorView();assertFalse(containsWebView(content));assertNotNull(content.findViewWithTag("icon:5"));
-        screenshot("native-crafting",dialogImage(recipes));content.findViewWithTag("recipe:5").performClick();
+        Bitmap compact=dialogImage(recipes);assertTrue(compact.getHeight()<850);
+        screenshot("native-crafting",compact);content.findViewWithTag("recipe:5").performClick();
         android.app.AlertDialog detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();content=detail.getWindow().getDecorView();
         assertNotNull(content.findViewWithTag("icon:3"));assertNotNull(content.findViewWithTag("icon:8"));assertNotNull(content.findViewWithTag("icon:6"));
         android.widget.Button create=button(content,"Elkészítés");assertNotNull(create);assertTrue(create.isEnabled());screenshot("native-recipe",dialogImage(detail));create.performClick();
@@ -210,9 +307,10 @@ public class GameActivityTest {
         org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
     }
     @Test public void coconutActionUsesTwoFingerStickAndFireWithoutReleaseShots()throws Exception {
-        GameActivity a=create();a.start(false);a.engine.inventory[3]=2;render(a,720,1280);
-        tap(a,580,1110);android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        android.widget.Button use=button(dialog.getWindow().getDecorView(),"Kókusz leverése · kő");assertNotNull(use);assertTrue(use.isEnabled());use.performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
+        int palm=a.engine.nearestPalm();assertTrue(palm>=0);a.engine.selected=palm;
+        render(a,720,1280);
+        tap(a,620,1110);
         assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(1,a.engine.inventory[3]);render(a,720,1280);HarvestGame g=a.engine.harvest;
         assertEquals(HarvestGame.COCONUT,g.tool);float angle=g.angle,power=g.power;
         multi(a,MotionEvent.ACTION_DOWN,new int[]{7},new float[]{87},new float[]{1086});tick(a,5);
@@ -239,13 +337,11 @@ public class GameActivityTest {
         assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);assertEquals(0,a.engine.inventory[90]);
         tap(a,500,1110);assertEquals(GameView.WORLD,a.gameView.screen);a.start(true);assertEquals(1,a.engine.inventory[reward]);
     }
-    @Test public void actionSheetLaunchesRodAndTouchCatchesReelsSavesExactlyOneFish()throws Exception {
+    @Test public void contextualRodButtonCatchesReelsSavesExactlyOneFish()throws Exception {
         GameActivity a=create();a.start(false);shore(a.engine,5);
+        Arrays.fill(a.engine.objects,(byte)0);
         a.engine.inventory[14]=1;a.engine.inventory[90]=2;render(a,720,1280);
-        touch(a,MotionEvent.ACTION_DOWN,580,1110);touch(a,MotionEvent.ACTION_UP,580,1110);
-        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        android.widget.Button use=button(dialog.getWindow().getDecorView(),a.data.items[14].name);
-        assertNotNull(use);assertTrue(use.isEnabled());use.performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        tap(a,620,1110);
         assertFalse(a.paused);assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(1,a.engine.inventory[90]);
         render(a,720,1280);HarvestGame g=a.engine.harvest;int reward=g.reward;
         screenshot("native-fishing",render(a,720,1280));
@@ -321,13 +417,12 @@ public class GameActivityTest {
         GameActivity a=create();a.start(false);GameEngine e=a.engine;
         int camp=(int)e.y*180+(int)e.x+1;e.objects[camp]=18;e.selected=camp;
         e.food=7;e.water=11;e.energy=23;e.hour=23;e.day=2;
-        a.actions();android.app.AlertDialog action=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-        android.widget.Button collect=button(action.getWindow().getDecorView(),"Közeli tárgy használata / felvétele");collect.performClick();
+        render(a,720,1280);tap(a,620,1110);
         android.app.AlertDialog confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
         assertTrue(containsText(confirm.getWindow().getDecorView(),"egyél és igyál"));screenshot("native-rest-preview",dialogImage(confirm));
         confirm.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(23,e.hour,0);assertEquals(7,e.food,0);assertEquals(11,e.water,0);assertEquals(23,e.energy,0);
-        collect.performClick();confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        tap(a,620,1110);confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
         confirm.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(7,e.hour,0);assertEquals(3,e.day);assertEquals(100,e.energy,0);assertEquals(0,e.food,0);assertEquals(0,e.water,0);
     }
