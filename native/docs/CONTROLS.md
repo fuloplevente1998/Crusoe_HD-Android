@@ -1,0 +1,52 @@
+# Irányítás és mentésszinkron
+
+A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
+
+## Mentés Google Drive-ra
+
+1. A **Beállítások** menüben válaszd az **Új mentésfájl** lehetőséget. Az Android fájlválasztójában válaszd ki a Google Drive-ot, és mentsd el a fájlt. A Drive-fiókot az Android fájlválasztója kezeli.
+2. Másik készüléken a **Mentésfájl kiválasztása** gombbal nyisd meg ugyanezt a fájlt, majd hagyd jóvá a visszaállítást. Ha van eltérő helyi mentésed, a játék mindkét változat idejét megmutatja.
+3. Később a **Szinkronizálás** gombbal hasonlíthatod össze a helyi és a Drive-mentést. Eltérés esetén kiválaszthatod, melyik változatot tartod meg.
+
+A helyi játék és mentés internet nélkül is használható. A Drive eléréséhez a Google Drive-nak meg kell jelennie az Android fájlválasztójában.
+
+## Tutajozás
+
+1. A kezdőparton szedd fel a kést és a vitorlavásznat. Készíts fejszét a farönkökhöz és sátrat a kötelekhez és a deszkákhoz.
+2. A **Térképen** érintsd meg a **Törött tutaj**, a **Fűrész**, a **Gyalú** vagy a **Kalapács** arany jelölőjét, hogy odasétálj. A nyugati gyaloghíd a gyalúhoz, a középső a roncshoz vezet. A deszkákhoz kell a gyalú. A lián és a többi megújuló alapanyag lelőhelye hajnali 04:00-kor töltődik újra. A sátorban pihenéssel előreléptetheted az időt.
+3. A **Törött tutaj** mellett válaszd az **Építés** gombot, majd a **Tutaj** receptet. A recept az anyagok mellett fűrészt és kalapácsot kér. A szerszámok megmaradnak.
+4. A víz szélén válaszd a **Felszállás** gombot. Az érintőkar a vízen kormányozza a tutajt.
+5. Szabad partszakasz mellett a **Kikötés** gombbal lépj a partra. A tutaj a víz szélén marad, és újra használható. A játék menti a tutajon levést és az aktuális pozíciót.
+
+## Uszadék-öböl
+
+1. A megjavított tutajjal indulj a roncs helyétől délkeletre. A **Térképen** narancsszínű pont mutatja a tengeri átjáró bójáját. A bója közelében válaszd az **Átkelés** gombot.
+2. Az öbölben kormányozz északra, majd a homokos partnál válaszd a **Kikötés** gombot. Az északi sziklafal alatt vitorlavászon és két szög hever. Felszedés után a rakomány nálad marad, a lelőhely kiürül.
+3. Az öböl térképén a **Tutaj** jelölő visszavezet a kikötőhelyedhez. Szállj fel, kormányozz a déli bójához, és válaszd ismét az **Átkelés** gombot. A szigeti bójától a roncs helye északnyugatra van.
+
+## Napló
+
+A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat.
+
+Az Uszadék-öbölben a napló az ott maradt készletet számolja. A gyűjtést később is folytathatod. Ha összeszedted a készletet és visszakötöttél a szigeten, a naplóban útba ejtheted a sátrat vagy megnyithatod a térképet a következő úti célhoz.
+
+## Minijátékok
+
+| Játék | Bal oldali érintőkar | Jobb oldali gomb |
+| --- | --- | --- |
+| Vadászat | Bal/jobbra: szög. Fel/le: erő, így a röppálya és távolság. | Lövés |
+| Kókuszdobálás | Bal/jobbra: szög. Fel/le: erő. | Dobás |
+| Horgászat | A horog mozgatása két irányban. | Megakasztás, amikor a horog a halon van |
+| Hálózás | Nincs szükség célzásra. | Merítés |
+
+A kar tartásával folyamatosan állítasz, elengedéskor megmarad a célzás. A kart egy ujjal tarthatod, a gombot közben másik ujjal nyomhatod meg. A kar felengedése nem lő. A játék háttérbe küldése megszakítja az aktív érintést.
+
+Horgászatnál kapás után felfelé mozgasd a kart, amíg a hal a felszínhez ér. A horog közvetlen húzása is működik.
+
+Kókusz leveréséhez állj egy kókuszpálma mellé, és koppints a **Kókusz** gombra. Egy körhöz egy kő kell. Tíz dobásból legalább öt kókuszt kell leverni, kókuszonként két találattal. Az első találat után 11 másodpercig remeg a kókusz. Ezen belül kell a második találat. A sikeres kör jutalma egy kókusz a tarisznyában.
+
+![Kókuszdobálás](previews/coconut-joystick.png)
+
+[Horgászat](previews/fishing-joystick.png) · [Vadászat](previews/hunting-joystick.png)
+
+A képek Android/Skia felületi tesztből készültek, irányítás-ellenőrzéshez előkészített helyzetekben. A minijátékok még fejlesztés alatt állnak; a pontos eredeti viselkedéshez viszonyított eltérések: [MINIGAMES.md](../planning/MINIGAMES.md).

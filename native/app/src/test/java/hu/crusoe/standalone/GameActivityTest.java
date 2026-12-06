@@ -1,0 +1,1031 @@
+package hu.crusoe.standalone;
+
+import static org.junit.Assert.*;
+import android.app.Application;
+import android.os.Looper;
+import android.graphics.*;
+import android.view.*;
+import java.io.*;
+import java.nio.file.Files;
+import java.util.Arrays;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=35,application=Application.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class GameActivityTest {
+    private GameActivity create(){return Robolectric.buildActivity(GameActivity.class).setup().get();}
+    private Bitmap render(GameActivity a,int width,int height){
+        GameView v=a.gameView;
+        v.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+        v.layout(0,0,width,height);
+        Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);v.draw(new Canvas(bitmap));return bitmap;
+    }
+    private void screenshot(String name,Bitmap bitmap)throws Exception {
+        File dir=new File(System.getProperty("crusoe.artifacts", "build/verification"));dir.mkdirs();
+        try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
+    }
+    @Test public void launcherOpensOwnTitleAndTouchStartsGame()throws Exception {
+        GameActivity a=create();
+        assertEquals(GameView.TITLE,a.gameView.screen);
+        Bitmap title=render(a,720,1280);screenshot("native-title",title);
+        assertTrue(title.getPixel(360,1080)!=0);
+        long now=android.os.SystemClock.uptimeMillis();
+        a.gameView.onTouchEvent(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,360,1070,0));
+        a.gameView.onTouchEvent(MotionEvent.obtain(now,now+20,MotionEvent.ACTION_UP,360,1070,0));
+        assertEquals(GameView.WORLD,a.gameView.screen);
+        assertEquals(45,a.data.recipes.length);
+        screenshot("native-game",render(a,720,1280));
+    }
+    @Test public void portraitAtTwoPhysicalResolutionsRendersAndMapShowsOriginalIsland()throws Exception {
+        GameActivity a=create();a.start(false);
+        Bitmap full=render(a,1080,2400);screenshot("native-game-1080x2400",full);
+        assertEquals(0xff102e2e,full.getPixel(500,2395));
+        a.gameView.screen=GameView.MAP;screenshot("native-map",render(a,720,1280));
+        assertEquals(32400,a.data.layers[0].length);
+    }
+    @Test public void joystickTouchMovesPlayerWithoutDesktopOrJavaMeRuntime()throws Exception {
+        GameActivity a=create();a.start(false);render(a,720,1280);
+        GameEngine e=a.engine;
+        // Find two adjacent free tiles and use a real pointer gesture.
+        outer:for(int y=1;y<179;y++)for(int x=1;x<177;x++)if(e.passable(x,y)&&e.passable(x+1,y)){e.x=x+.5f;e.y=y+.5f;break outer;}
+        float before=e.x;
+        long now=android.os.SystemClock.uptimeMillis();
+        a.gameView.onTouchEvent(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,164,1119,0));
+        for(int n=0;n<8;n++){a.gameView.lastFrame=System.nanoTime()-50_000_000;render(a,720,1280);}
+        a.gameView.onTouchEvent(MotionEvent.obtain(now,now+500,MotionEvent.ACTION_UP,164,1119,0));
+        assertTrue(e.x>before+.2);
+        assertFalse(a.getPackageManager().getPackageInfo(a.getPackageName(),0).requestedPermissions!=null);
+    }
+    @Test public void mapTapRouteSurvivesReturningToGameAndStartsWalking() {
+        GameActivity a=create();a.start(false);GameEngine e=a.engine;
+        outer:for(int yy=1;yy<179;yy++)for(int xx=1;xx<177;xx++)if(e.passable(xx,yy)&&e.passable(xx+1,yy)){e.x=xx+.5f;e.y=yy+.5f;break outer;}
+        float before=e.x;int tx=(int)e.x+1,ty=(int)e.y;
+        a.gameView.screen=GameView.MAP;render(a,720,1280);
+        float mx=24+(tx+.5f)/180*672,my=130+(ty+.5f)/180*672;
+        long now=android.os.SystemClock.uptimeMillis();
+        a.gameView.onTouchEvent(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,mx,my,0));
+        a.gameView.onTouchEvent(MotionEvent.obtain(now,now+20,MotionEvent.ACTION_UP,mx,my,0));
+        assertEquals(GameView.WORLD,a.gameView.screen);assertFalse(e.route.isEmpty());
+        render(a,720,1280); // First frame has delta=0 after leaving the map.
+        assertFalse(e.route.isEmpty());
+        for(int n=0;n<8;n++){a.gameView.lastFrame=System.nanoTime()-50_000_000;render(a,720,1280);}
+        assertTrue(e.x>before+.2);
+    }
+    @Test public void nativeSaveLoadsThroughContinueAction()throws Exception {
+        GameActivity a=create();a.start(false);
+        a.engine.inventory[76]=1;a.engine.food=63;a.engine.direction=2;
+        int target=a.engine.findObject(8);assertTrue(target>=0);
+        a.engine.selected=target;a.engine.route.add(target);assertTrue(a.save());
+
+        GameActivity restarted=create();
+        assertTrue(restarted.hasSave());restarted.start(true);
+        assertEquals(1,restarted.engine.inventory[76]);assertEquals(63,restarted.engine.food,.001);
+        assertEquals(2,restarted.engine.direction);assertEquals(target,restarted.engine.selected);
+        assertTrue(restarted.engine.route.isEmpty());
+    }
+    @Test public void continueOffersRecoveryWithoutOverwritingCorruptSaveUntilConfirmed()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.engine.food=63;
+        activity.returnToTitle();
+        File primary=activeSave(activity,SaveBackup.PRIMARY);
+        byte[] corrupt={1,2,3};
+        Files.write(primary.toPath(),corrupt);
+
+        activity.start(true);
+        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(GameView.TITLE,activity.gameView.screen);
+        assertArrayEquals(corrupt,Files.readAllBytes(primary.toPath()));
+
+        activity.start(true);
+        dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        GameEngine reloaded=new GameEngine(activity.data);
+        reloaded.load(activeSave(activity,SaveBackup.PRIMARY));
+        assertEquals(63,reloaded.food,.001);
+    }
+
+    @Test public void checkpointAloneEnablesContinueAndProtectsAgainstRestart()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.returnToTitle();
+        File primary=activeSave(activity,SaveBackup.PRIMARY);
+        Files.delete(primary.toPath());
+        assertTrue(activity.hasSave());
+        render(activity,720,1280);
+
+        tap(activity,360,1070);
+        assertEquals("Új kaland",latestDialogTitle());
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();
+        tap(activity,360,1164);
+        assertEquals("Mentés helyreállítása",latestDialogTitle());
+        assertFalse(primary.exists());
+    }
+
+    private CharSequence latestDialogTitle(){
+        return Shadows.shadowOf(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()).getTitle();
+    }
+
+    private File activeSave(GameActivity activity,String name)throws IOException {
+        return new File(SaveBackup.activeDirectory(activity.getFilesDir()),name);
+    }
+
+    // Fixture written against the 0.7.5 layout, independently of the current writer.
+    private byte[] writeV1(GameEngine game)throws IOException {
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        DataOutputStream out=new DataOutputStream(bytes);
+        out.writeInt(0x43535631);
+        out.writeUTF(game.data.sourceHash);
+        out.writeFloat(game.x);out.writeFloat(game.y);out.writeFloat(game.hour);
+        out.writeInt(game.day);
+        out.writeFloat(game.health);out.writeFloat(game.food);
+        out.writeFloat(game.water);out.writeFloat(game.energy);
+        for(int amount:game.inventory)out.writeInt(amount);
+        out.write(game.objects);
+        long[] events=game.seen.toLongArray();
+        out.writeLong(events.length==0?0:events[0]);
+        java.util.zip.CRC32 crc=new java.util.zip.CRC32();
+        crc.update(bytes.toByteArray());
+        out.writeLong(crc.getValue());
+        return bytes.toByteArray();
+    }
+
+    private File blockNextCheckpoint(GameActivity activity)throws IOException {
+        File root=activity.getFilesDir();
+        File active=SaveBackup.activeDirectory(root);
+        File next=new File(root,active.getName().equals("save-slot-0")?"save-slot-1":"save-slot-0");
+        Files.createDirectories(next.toPath());
+        File checkpoint=new File(next,SaveBackup.CHECKPOINT);
+        Files.deleteIfExists(checkpoint.toPath());
+        Files.createDirectory(checkpoint.toPath());
+        return checkpoint;
+    }
+
+    @Test public void interruptedPairWriteKeepsTheLegacySaveAndRetriesFromTheSameState()throws Exception {
+        GameActivity activity=create();
+        File legacy=new File(activity.getFilesDir(),SaveBackup.PRIMARY);
+        activity.engine.food=64;
+        Files.write(legacy.toPath(),writeV1(activity.engine));
+        byte[] previous=Files.readAllBytes(legacy.toPath());
+        File blocked=blockNextCheckpoint(activity);
+
+        activity.start(true);
+        assertEquals(64,activity.engine.food,0);
+        activity.engine.food=32;
+        assertFalse(activity.save());
+        assertEquals(activity.getFilesDir(),SaveBackup.activeDirectory(activity.getFilesDir()));
+        assertArrayEquals(previous,Files.readAllBytes(legacy.toPath()));
+        assertArrayEquals(previous,activity.localBackup().primary());
+        assertNull(activity.localBackup().checkpoint());
+        activity.returnToTitle();
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+
+        Files.delete(blocked.toPath());
+        assertTrue(activity.save());
+        assertArrayEquals(previous,Files.readAllBytes(legacy.toPath()));
+        assertArrayEquals(activity.localBackup().primary(),activity.localBackup().checkpoint());
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(32,restarted.engine.food,0);
+    }
+
+    @Test public void failedMinigameStartKeepsBaitUntilTheNewSaveCanBeCommitted()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        shore(activity.engine,5);
+        Arrays.fill(activity.engine.objects,(byte)0);
+        activity.engine.inventory[14]=1;
+        activity.engine.inventory[90]=2;
+        assertTrue(activity.save());
+        SaveBackup.Snapshot before=activity.localBackup();
+        File blocked=blockNextCheckpoint(activity);
+        render(activity,720,1280);
+
+        tap(activity,620,1110);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertNull(activity.engine.harvest);
+        assertEquals(2,activity.engine.inventory[90]);
+        assertTrue(before.sameSaves(activity.localBackup()));
+
+        Files.delete(blocked.toPath());
+        tap(activity,620,1110);
+        assertEquals(GameView.HARVEST,activity.gameView.screen);
+        assertEquals(1,activity.engine.inventory[90]);
+        GameEngine persisted=new GameEngine(activity.data);
+        persisted.load(activity.localBackup().primary());
+        assertEquals(1,persisted.inventory[90]);
+    }
+    @Test public void titleSettingsRememberSoundAndVibrationAndOpenDocumentPicker(){
+        GameActivity a=create();render(a,720,1280);tap(a,360,1000);
+        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        View content=dialog.getWindow().getDecorView();
+        android.widget.Switch sound=(android.widget.Switch)button(content,"Hang");
+        android.widget.Switch vibration=(android.widget.Switch)button(content,"Rezgés");
+        assertTrue(sound.isChecked());assertTrue(vibration.isChecked());
+        sound.setChecked(false);assertFalse(sound.isChecked());assertTrue(vibration.isChecked());
+        vibration.setChecked(false);dialog.dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        a.settings();dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        content=dialog.getWindow().getDecorView();
+        assertFalse(((android.widget.Switch)button(content,"Hang")).isChecked());
+        assertFalse(((android.widget.Switch)button(content,"Rezgés")).isChecked());
+        button(content,"Mentésfájl kiválasztása").performClick();
+        android.content.Intent intent=Shadows.shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,intent.getAction());
+        assertTrue(intent.hasCategory(android.content.Intent.CATEGORY_OPENABLE));
+    }
+
+    @Test public void backupRoundTripKeepsLivingCheckpointAndRejectsBrokenSnapshot()throws Exception {
+        GameActivity a=create();a.start(false);
+        a.engine.food=64;a.save();
+        a.engine.health=0;a.checkGameOver();a.returnToTitle();
+        SaveBackup.Snapshot original=a.localBackup();
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        original.writeTo(bytes);
+        SaveBackup.Snapshot restored=SaveBackup.readFrom(new ByteArrayInputStream(bytes.toByteArray()),a.data);
+        assertTrue(original.sameSaves(restored));
+        File directory=SaveBackup.restore(a.getFilesDir(),restored,a.data);
+        a.useSaveDirectory(directory);
+        assertEquals(directory,SaveBackup.activeDirectory(a.getFilesDir()));
+        assertTrue(restored.sameSaves(a.localBackup()));
+
+        assertThrows(IOException.class,()->SaveBackup.restore(a.getFilesDir(),
+            new SaveBackup.Snapshot(original.savedAt(),original.primary(),original.primary()),a.data));
+        assertThrows(IOException.class,()->SaveBackup.readFrom(new ByteArrayInputStream(
+            Arrays.copyOf(bytes.toByteArray(),bytes.size()-3)),a.data));
+        assertEquals(directory,SaveBackup.activeDirectory(a.getFilesDir()));
+        assertTrue(restored.sameSaves(a.localBackup()));
+        a.start(true);assertEquals(GameView.DEAD,a.gameView.screen);
+        a.restoreCheckpoint();assertEquals(64,a.engine.food,0);assertFalse(a.engine.isDead());
+    }
+
+    @Test public void continueSavesPreviouslyBackedUpV1GameWithCurrentDefaults()throws Exception {
+        GameActivity activity=create();
+        GameEngine archived=new GameEngine(activity.data);
+        archived.day=9;
+        archived.food=62;
+        archived.inventory[8]=7;
+        archived.seen.set(3);
+        byte[] oldSave=writeV1(archived);
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        new SaveBackup.Snapshot(1700000000000L,oldSave,oldSave).writeTo(bytes);
+        SaveBackup.Snapshot imported=SaveBackup.readFrom(new ByteArrayInputStream(bytes.toByteArray()),activity.data);
+        SaveBackup.restore(activity.getFilesDir(),imported,activity.data);
+
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(GameView.WORLD,restarted.gameView.screen);
+        assertEquals(9,restarted.engine.day);
+        assertEquals(62,restarted.engine.food,0);
+        assertEquals(7,restarted.engine.inventory[8]);
+        assertTrue(restarted.engine.seen.get(3));
+        assertEquals(0,restarted.engine.direction);
+        assertEquals(-1,restarted.engine.selected);
+        SaveBackup.Snapshot migrated=restarted.localBackup();
+        assertEquals(0x43535634,new DataInputStream(new ByteArrayInputStream(migrated.primary())).readInt());
+        assertArrayEquals(migrated.primary(),migrated.checkpoint());
+    }
+
+    @Test public void continuePublishesPendingResultWrittenByV1BeforeMigrating()throws Exception {
+        GameActivity activity=create();
+        GameEngine previous=new GameEngine(activity.data);
+        File root=activity.getFilesDir();
+        byte[] oldSave=writeV1(previous);
+        Files.write(new File(root,SaveBackup.PRIMARY).toPath(),oldSave);
+        Files.write(new File(root,SaveBackup.CHECKPOINT).toPath(),oldSave);
+        previous.inventory[42]=1;
+        int target=previous.findObject(42);assertTrue(target>=0);
+        previous.objects[target]=0;
+        byte[] oldResult=writeV1(previous);
+        File pending=new File(root,SaveBackup.PENDING_HARVEST);
+        try(OutputStream output=new FileOutputStream(pending)){
+            new SaveBackup.Snapshot(1700000000000L,oldResult,oldResult).writeTo(output);
+        }
+
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(GameView.WORLD,restarted.gameView.screen);
+        assertEquals(1,restarted.engine.inventory[42]);
+        assertEquals(-1,restarted.engine.objectAt(target));
+        assertFalse(pending.exists());
+        assertEquals(0x43535634,new DataInputStream(
+            new ByteArrayInputStream(restarted.localBackup().primary())).readInt());
+        restarted.start(true);
+        assertEquals(1,restarted.engine.inventory[42]);
+    }
+
+    @Test public void repairedRaftCanLaunchSailReloadDockAndBoardAgain()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        GameData.Recipe recipe=activity.data.recipe(GameEngine.RAFT_ITEM);
+        int wreck=game.findObject(recipe.context);
+        assertTrue(wreck>=0);
+        int shore=wreck-180;
+        assertEquals(7.5f,game.x,0);
+        assertEquals(147.5f,game.y,0);
+        render(activity,720,1280);
+        tap(activity,450,1248);
+        assertEquals(GameView.MAP,activity.gameView.screen);
+        screenshot("native-wreck-map",render(activity,720,1280));
+        tap(activity,24+(wreck%180+.5f)/180*672+45,130+(wreck/180+.5f)/180*672-15);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertEquals(wreck,game.selected);
+        assertTrue(game.route.contains(84*180+82));
+        boolean bridgeShown=false;
+        for(int frame=0;frame<3000&&!game.route.isEmpty();frame++){
+            game.update(.1f,0,0);
+            if(!bridgeShown&&(int)game.x==82&&(int)game.y==84){
+                activity.gameView.centerCamera();
+                screenshot("native-footbridge",render(activity,720,1280));
+                bridgeShown=true;
+            }
+        }
+        assertTrue(bridgeShown);
+        assertTrue(game.route.isEmpty());
+        assertEquals(shore,(int)game.y*180+(int)game.x);
+        activity.gameView.centerCamera();
+        assertFalse(game.missing(recipe).isEmpty());
+        for(int[] part:recipe.ingredients)game.inventory[part[0]]+=part[1];
+        assertFalse(game.missing(recipe).isEmpty());
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]+=tool[1];
+        assertTrue(game.missing(recipe).isEmpty());
+
+        render(activity,720,1280);
+        tap(activity,620,1110);
+        android.app.AlertDialog crafting=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        crafting.getWindow().getDecorView().findViewWithTag("recipe:94").performClick();
+        android.app.AlertDialog details=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        button(details.getWindow().getDecorView(),"Elkészítés").performClick();
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(GameEngine.RAFT_ITEM,game.objectAt(wreck));
+        assertEquals(wreck,game.selected);
+        for(int[] part:recipe.ingredients)assertEquals(0,game.inventory[part[0]]);
+        for(int[] tool:recipe.tools)assertEquals(tool[1],game.inventory[tool[0]]);
+
+        File blocked=blockNextCheckpoint(activity);
+        render(activity,720,1280);
+        tap(activity,620,1110);
+        assertFalse(game.afloat());
+        assertEquals(GameEngine.RAFT_ITEM,game.objectAt(wreck));
+        assertEquals(shore,(int)game.y*180+(int)game.x);
+        Files.delete(blocked.toPath());
+
+        tap(activity,620,1110);
+        assertTrue(game.afloat());
+        assertEquals(-1,game.findObject(GameEngine.RAFT_ITEM));
+        assertFalse(game.navigate(shore%180,shore/180));
+        for(int i=0;i<8;i++)game.update(.1f,0,-1);
+        assertEquals(wreck,(int)game.y*180+(int)game.x); // Steering cannot replace docking.
+        // Move along the water with the normal joystick.
+        render(activity,720,1280);
+        touch(activity,MotionEvent.ACTION_DOWN,43,1119);
+        tick(activity,8);
+        touch(activity,MotionEvent.ACTION_UP,43,1119);
+        int water=(int)game.y*180+(int)game.x;
+        assertEquals(wreck-1,water);
+        assertTrue(activity.save());
+        screenshot("native-raft",render(activity,720,1280));
+
+        GameActivity restarted=create();
+        restarted.start(true);
+        GameEngine loaded=restarted.engine;
+        assertTrue(loaded.afloat());
+        assertEquals(water,(int)loaded.y*180+(int)loaded.x);
+        render(restarted,720,1280);
+        tap(restarted,620,1110);
+        assertFalse(loaded.afloat());
+        assertEquals(water-180,(int)loaded.y*180+(int)loaded.x);
+        assertEquals(water,loaded.findObject(GameEngine.RAFT_ITEM));
+
+        tap(restarted,620,1110);
+        assertTrue(loaded.afloat());
+        assertEquals(-1,loaded.findObject(GameEngine.RAFT_ITEM));
+    }
+
+    @Test public void driftwoodCoveRoundTripPersistsBothAreas()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int wreck=game.findObject(84);
+        game.x=wreck%180+.5f;game.y=wreck/180-.5f;
+        GameData.Recipe recipe=activity.data.recipe(GameEngine.RAFT_ITEM);
+        for(int[] part:recipe.ingredients)game.inventory[part[0]]=part[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]=tool[1];
+        assertTrue(game.craft(GameEngine.RAFT_ITEM).startsWith("Elkészült"));
+        assertFalse(game.atSeaPassage());
+        activity.gameView.centerCamera();
+        render(activity,720,1280);
+        tap(activity,620,1110);
+        assertTrue(game.afloat());
+        steer(activity,180,1119,21);
+        steer(activity,112,1187,13);
+        assertTrue(game.atSeaPassage());
+        byte[] islandAfterLaunch=game.objects.clone();
+
+        File blocked=blockNextCheckpoint(activity);
+        float islandX=game.x,islandY=game.y;
+        tap(activity,620,1110);
+        assertFalse(game.inCove());
+        assertFalse(game.visitedCove());
+        assertTrue(game.afloat());
+        assertEquals(islandX,game.x,0);assertEquals(islandY,game.y,0);
+        assertTrue(game.notice.contains("menteni"));
+        Files.delete(blocked.toPath());
+
+        tap(activity,620,1110);
+        assertTrue(game.inCove());
+        assertTrue(game.visitedCove());
+        assertTrue(game.afloat());
+        assertEquals("Köss ki az Uszadék-öbölben",JourneyJournal.current(game).title());
+        assertEquals(12.5f,game.x,0);assertEquals(19.5f,game.y,0);
+        steer(activity,112,1050,29);
+        assertTrue(game.landingTile()>=0);
+        assertFalse(game.atSeaPassage());
+        tap(activity,620,1110);
+        assertFalse(game.afloat());
+        int moored=game.findObject(GameEngine.RAFT_ITEM);
+        assertTrue(moored>=0);
+        int sailcloth=game.findObject(12);
+        assertTrue(sailcloth>=0);
+        assertFalse(game.atSeaPassage());
+
+        render(activity,720,1280);
+        tap(activity,450,1248);
+        assertEquals(GameView.MAP,activity.gameView.screen);
+        screenshot("native-driftwood-cove-map",render(activity,720,1280));
+        tap(activity,24+(sailcloth%180+.5f)/24*672,130+(sailcloth/180+.5f)/24*672);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertEquals(sailcloth,game.selected);
+        finishWalking(game);
+        assertTrue(game.near(sailcloth,1.8f));
+        activity.gameView.centerCamera();
+        screenshot("native-driftwood-cove",render(activity,720,1280));
+        tap(activity,620,1110);
+        assertEquals(1,game.inventory[12]);
+        assertEquals(-1,game.findObject(12));
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        GameEngine cove=resumed.engine;
+        assertTrue(cove.inCove());
+        assertFalse(cove.afloat());
+        assertEquals(1,cove.inventory[12]);
+        assertEquals(-1,cove.findObject(12));
+        assertEquals(moored,cove.findObject(GameEngine.RAFT_ITEM));
+        assertArrayEquals(islandAfterLaunch,cove.objects);
+        cove.hour=3.999f;
+        cove.update(.1f,0,0);
+        assertTrue(cove.hour>=4);
+        assertEquals(-1,cove.findObject(12));
+        assertEquals(13,cove.objectAt(5*180+14));
+        assertEquals(13,cove.objectAt(6*180+13));
+        assertTrue(JourneyJournal.current(cove).guidance().contains("2 darab"));
+
+        render(resumed,720,1280);
+        tap(resumed,450,1248);
+        tap(resumed,24+(moored%180+.5f)/24*672,130+(moored/180+.5f)/24*672);
+        finishWalking(cove);
+        assertEquals(moored,cove.selected);
+        assertTrue(cove.raftRequirement(moored).isEmpty());
+        tap(resumed,620,1110);
+        assertTrue(cove.afloat());
+        steer(resumed,112,1187,27);
+        assertTrue(cove.atSeaPassage());
+        tap(resumed,620,1110);
+        assertFalse(cove.inCove());
+        assertTrue(cove.visitedCove());
+        assertArrayEquals(islandAfterLaunch,cove.objects);
+        assertEquals("Kelj át az Uszadék-öbölbe",JourneyJournal.current(cove).title());
+
+        GameActivity backOnIsland=create();
+        backOnIsland.start(true);
+        GameEngine island=backOnIsland.engine;
+        assertFalse(island.inCove());
+        assertTrue(island.visitedCove());
+        assertTrue(island.afloat());
+        assertEquals(1,island.inventory[12]);
+        render(backOnIsland,720,1280);
+        tap(backOnIsland,620,1110);
+        assertTrue(island.inCove());
+        assertEquals(-1,island.findObject(12)); // The island save retains the cove's empty salvage site.
+        steer(backOnIsland,112,1050,29);
+        tap(backOnIsland,620,1110);
+        assertFalse(island.afloat());
+        for(int remaining=2;remaining>0;remaining--){
+            android.app.AlertDialog guide=openJourneyJournal(backOnIsland);
+            assertTrue(containsText(guide.getWindow().getDecorView(),remaining+" darab"));
+            pressDialogButton(guide,"Út a készlethez");
+            finishWalking(island);
+            assertEquals(13,island.objectAt(island.selected));
+            tap(backOnIsland,620,1110);
+        }
+        assertEquals(2,island.inventory[13]);
+        android.app.AlertDialog returnGuide=openJourneyJournal(backOnIsland);
+        assertTrue(containsText(returnGuide.getWindow().getDecorView(),"Térj vissza a szigetre"));
+        pressDialogButton(returnGuide,"Út a tutajhoz");
+        finishWalking(island);
+        tap(backOnIsland,620,1110);
+        assertTrue(island.afloat());
+        steer(backOnIsland,112,1187,27);
+        tap(backOnIsland,620,1110);
+        assertFalse(island.inCove());
+        assertEquals("Köss ki a szigeten",JourneyJournal.current(island).title());
+        steer(backOnIsland,44,1119,21);
+        steer(backOnIsland,112,1050,14);
+        assertTrue(island.landingTile()>=0);
+        tap(backOnIsland,620,1110);
+        assertFalse(island.afloat());
+        assertEquals(wreck,island.findObject(GameEngine.RAFT_ITEM));
+        GameActivity landed=create();
+        landed.start(true);
+        android.app.AlertDialog complete=openJourneyJournal(landed);
+        assertTrue(containsText(complete.getWindow().getDecorView(),"Visszaértél az Uszadék-öbölből"));
+        pressDialogButton(complete,"Térkép megnyitása");
+        assertEquals(GameView.MAP,landed.gameView.screen);
+    }
+
+    @Test public void documentSyncLetsPlayerCancelUploadAndRestoreDifferentSaves()throws Exception {
+        GameActivity a=create();a.start(false);
+        a.engine.food=64;a.returnToTitle();
+        SaveBackup.Snapshot local=a.localBackup();
+        GameEngine other=new GameEngine(a.data);other.food=35;
+        File otherFile=new File(a.getCacheDir(),"other.save");other.save(otherFile);
+        byte[] otherSave=Files.readAllBytes(otherFile.toPath());
+        SaveBackup.Snapshot remote=new SaveBackup.Snapshot(1700000000000L,otherSave,otherSave);
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();remote.writeTo(bytes);
+        java.util.concurrent.atomic.AtomicReference<byte[]> stored=
+            new java.util.concurrent.atomic.AtomicReference<>(bytes.toByteArray());
+        android.net.Uri uri=android.net.Uri.parse("content://example.test/backup");
+        org.robolectric.shadows.ShadowContentResolver resolver=Shadows.shadowOf(a.getContentResolver());
+        resolver.registerInputStreamSupplier(uri,()->new ByteArrayInputStream(stored.get()));
+        resolver.registerOutputStreamSupplier(uri,()->new ByteArrayOutputStream(){
+            @Override public void close(){stored.set(toByteArray());}
+        });
+        android.content.Intent result=new android.content.Intent().setData(uri)
+            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                |android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        a.onActivityResult(SaveSync.OPEN_BACKUP,android.app.Activity.RESULT_OK,result);
+        android.app.AlertDialog choice=waitForDialog("Melyik mentést tartod meg?");
+        choice.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+        assertTrue(local.sameSaves(a.localBackup()));
+        assertArrayEquals(bytes.toByteArray(),stored.get());
+
+        android.app.AlertDialog settings=waitForDialog("Beállítások");
+        button(settings.getWindow().getDecorView(),"Szinkronizálás").performClick();
+        choice=waitForDialog("Melyik mentést tartod meg?");
+        choice.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick();
+        settings=waitForDialog("Beállítások");
+        assertTrue(local.sameSaves(SaveBackup.readFrom(new ByteArrayInputStream(stored.get()),a.data)));
+
+        stored.set(bytes.toByteArray());
+        button(settings.getWindow().getDecorView(),"Szinkronizálás").performClick();
+        choice=waitForDialog("Melyik mentést tartod meg?");
+        choice.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        waitForDialog("Beállítások");
+        a.start(true);
+        assertEquals(35,a.engine.food,0);
+    }
+
+    private android.app.AlertDialog waitForDialog(String title)throws InterruptedException {
+        for(int attempt=0;attempt<400;attempt++){
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+            if(dialog!=null&&dialog.isShowing()&&(title.equals(Shadows.shadowOf(dialog).getTitle())
+                || containsText(dialog.getWindow().getDecorView(),title)))return dialog;
+            Thread.sleep(10);
+        }
+        throw new AssertionError("Dialog did not open: "+title);
+    }
+    @Test public void actualInventoryCraftingAndJournalOpenWithoutImportUi() {
+        GameActivity a=create();a.start(false);
+        a.inventory();assertTrue(a.paused);
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
+        a.crafting();assertTrue(a.paused);
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        a.journal();assertTrue(a.paused);
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
+    }
+    private void touch(GameActivity a,int action,float x,float y){
+        long now=android.os.SystemClock.uptimeMillis();MotionEvent event=MotionEvent.obtain(now,now,action,x,y,0);
+        a.gameView.onTouchEvent(event);event.recycle();
+    }
+    private void tap(GameActivity a,float x,float y){touch(a,MotionEvent.ACTION_DOWN,x,y);touch(a,MotionEvent.ACTION_UP,x,y);}
+    private void tick(GameActivity a,int count){for(int n=0;n<count;n++){a.gameView.lastFrame=System.nanoTime()-50_000_000;render(a,720,1280);}}
+    private void steer(GameActivity a,float x,float y,int frames){
+        touch(a,MotionEvent.ACTION_DOWN,x,y);
+        tick(a,frames);
+        touch(a,MotionEvent.ACTION_UP,x,y);
+    }
+    private void finishWalking(GameEngine game){
+        for(int frame=0;frame<1000&&!game.route.isEmpty();frame++)game.update(.1f,0,0);
+        assertTrue(game.route.isEmpty());
+    }
+    private void multi(GameActivity a,int action,int[] ids,float[] xs,float[] ys){
+        MotionEvent.PointerProperties[] properties=new MotionEvent.PointerProperties[ids.length];MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[ids.length];
+        for(int i=0;i<ids.length;i++){properties[i]=new MotionEvent.PointerProperties();properties[i].id=ids[i];properties[i].toolType=MotionEvent.TOOL_TYPE_FINGER;coords[i]=new MotionEvent.PointerCoords();coords[i].x=xs[i];coords[i].y=ys[i];coords[i].pressure=1;coords[i].size=1;}
+        long now=android.os.SystemClock.uptimeMillis();MotionEvent event=MotionEvent.obtain(now,now,action,ids.length,properties,coords,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);a.gameView.onTouchEvent(event);event.recycle();
+    }
+    private android.widget.Button button(android.view.View view,String text){
+        if(view instanceof android.widget.Button b&&text.equals(b.getText().toString()))return b;
+        if(view instanceof android.view.ViewGroup group)for(int i=0;i<group.getChildCount();i++){android.widget.Button found=button(group.getChildAt(i),text);if(found!=null)return found;}
+        return null;
+    }
+    private void shore(GameEngine e,int terrain){
+        for(int yy=1;yy<179;yy++)for(int xx=1;xx<179;xx++)if(e.passable(xx,yy)){
+            e.x=xx+.5f;e.y=yy+.5f;if(e.nearWater(terrain))return;
+        }throw new AssertionError("Missing original shore");
+    }
+    private Bitmap dialogImage(android.app.AlertDialog dialog){
+        View view=dialog.getWindow().getDecorView();
+        view.measure(View.MeasureSpec.makeMeasureSpec(720,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1150,View.MeasureSpec.AT_MOST));
+        int height=view.getMeasuredHeight();view.layout(0,0,720,height);
+        Bitmap image=Bitmap.createBitmap(720,height,Bitmap.Config.ARGB_8888);view.draw(new Canvas(image));return image;
+    }
+    private boolean containsWebView(View view){
+        if(view instanceof android.webkit.WebView)return true;
+        if(view instanceof android.view.ViewGroup group)for(int i=0;i<group.getChildCount();i++)if(containsWebView(group.getChildAt(i)))return true;
+        return false;
+    }
+    @Test public void originalKnifeIsBesideOriginalCrateAndCanBeFoundFromJournal()throws Exception {
+        GameActivity a=create();a.start(false);GameEngine e=a.engine;
+        assertEquals(7.5f,e.x,0);assertEquals(147.5f,e.y,0);
+        int knife=e.findObject(76);assertEquals(165*180+11,knife);
+        assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255);
+        a.journal();android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        android.widget.Button find=button(dialog.getWindow().getDecorView(),"Út a késhez");assertNotNull(find);find.performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(a.paused);assertFalse(e.route.isEmpty());assertEquals(knife,e.selected);
+        int limit=20000;while(!e.route.isEmpty()&&limit-->0)e.update(.05f,0,0);assertTrue(limit>0);assertTrue(e.near(knife,1.8f));
+        a.gameView.centerCamera();screenshot("native-knife-crate",render(a,720,1280));
+        e.interact();assertEquals(1,e.inventory[76]);assertEquals(-1,e.objectAt(knife));
+        assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255); // Picking up the knife leaves its neighboring crate.
+    }
+    @Test public void journeyJournalShowsCurrentCampAndRaftRequirements()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        game.objects[game.findObject(76)]=0;
+        game.inventory[76]=1;
+        render(activity,720,1280);
+        android.app.AlertDialog camp=openJourneyJournal(activity);
+        assertTrue(containsText(camp.getWindow().getDecorView(),"Állíts sátrat"));
+        assertTrue(containsText(camp.getWindow().getDecorView(),"3 × Ág"));
+        assertTrue(containsText(camp.getWindow().getDecorView(),"1 × Vitorlavászon"));
+        screenshot("native-journey-journal",dialogImage(camp));
+        pressDialogButton(camp,"Út a vitorlavászonhoz");
+        finishWalking(game);
+        assertEquals(12,game.objectAt(game.selected));
+        tap(activity,620,1110);
+        assertEquals(1,game.inventory[12]);
+
+        game.inventory[8]=3;
+        camp=openJourneyJournal(activity);
+        assertTrue(containsText(camp.getWindow().getDecorView(),"A recept feltételei teljesülnek."));
+        pressDialogButton(camp,"Sátor receptje");
+        android.app.AlertDialog recipe=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        pressDialogButton(recipe,"Elkészítés");
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(game.findObject(9)>=0);
+
+        android.app.AlertDialog raft=openJourneyJournal(activity);
+        assertTrue(containsText(raft.getWindow().getDecorView(),"Javítsd meg a törött tutajt"));
+        assertTrue(containsText(raft.getWindow().getDecorView(),"Eszköz: Fűrész"));
+        assertTrue(containsText(raft.getWindow().getDecorView(),"Hely: Törött tutaj"));
+        pressDialogButton(raft,"Út a törött tutajhoz");
+        finishWalking(game);
+        assertEquals(84,game.objectAt(game.selected));
+        raft=openJourneyJournal(activity);
+        assertFalse(containsText(raft.getWindow().getDecorView(),"Hely: Törött tutaj"));
+        assertTrue(containsText(raft.getWindow().getDecorView(),"Eszköz: Kalapács"));
+    }
+
+    private android.app.AlertDialog openJourneyJournal(GameActivity activity){
+        render(activity,720,1280);
+        tap(activity,630,1248);
+        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(dialog.isShowing());
+        return dialog;
+    }
+    private void pressDialogButton(android.app.AlertDialog dialog,String text){
+        android.widget.Button action=button(dialog.getWindow().getDecorView(),text);
+        assertNotNull(text,action);
+        assertTrue(text,action.performClick());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+    @Test public void shellsFoodAndKnifeHaveDifferentActualRenderedIcons()throws Exception {
+        GameActivity a=create();int[] ids={1,64,65,66,67,68,70,71,72,73,74,75,76,77,0,24,25,26,27,28,30,31,32,33};
+        java.util.ArrayList<Bitmap> icons=new java.util.ArrayList<>();
+        Bitmap gallery=Bitmap.createBitmap(720,((ids.length+3)/4)*190,Bitmap.Config.ARGB_8888);Canvas sheet=new Canvas(gallery);sheet.drawColor(0xff102e2e);
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(0xfff2dfb9);p.setTextSize(17);
+        for(int n=0;n<ids.length;n++){
+            Bitmap icon=Bitmap.createBitmap(128,128,Bitmap.Config.ARGB_8888);a.gameView.itemArt.draw(new Canvas(icon),ids[n],64,128,128,128);
+            int opaque=0;for(int y=0;y<128;y++)for(int x=0;x<128;x++)if(Color.alpha(icon.getPixel(x,y))>128)opaque++;
+            assertTrue("Empty icon for "+ids[n],opaque>250);
+            for(Bitmap previous:icons)assertFalse("Two different items share the same rendered icon: "+ids[n],icon.sameAs(previous));icons.add(icon);
+            sheet.drawBitmap(icon,n%4*180+26,n/4*190+10,null);
+            String name=a.data.items[ids[n]].name;sheet.drawText(name,n%4*180+9,n/4*190+166,p);
+        }
+        screenshot("native-item-icons",gallery);
+    }
+    @Test public void nativeBackpackAndCraftingShowIconsAndCraftFromRecipeDetails()throws Exception {
+        GameActivity a=create();a.start(false);a.engine.inventory[76]=1;a.engine.inventory[3]=1;a.engine.inventory[8]=1;a.engine.inventory[6]=1;a.engine.inventory[67]=2;
+        render(a,720,1280);
+        a.inventory();android.app.AlertDialog bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        View content=bag.getWindow().getDecorView();assertFalse(containsWebView(content));assertNotNull(content.findViewWithTag("icon:67"));
+        screenshot("native-backpack",dialogImage(bag));bag.dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        a.crafting();android.app.AlertDialog recipes=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        content=recipes.getWindow().getDecorView();assertFalse(containsWebView(content));assertNotNull(content.findViewWithTag("icon:5"));
+        Bitmap compact=dialogImage(recipes);assertTrue(compact.getHeight()<850);
+        screenshot("native-crafting",compact);content.findViewWithTag("recipe:5").performClick();
+        android.app.AlertDialog detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();content=detail.getWindow().getDecorView();
+        assertNotNull(content.findViewWithTag("icon:3"));assertNotNull(content.findViewWithTag("icon:8"));assertNotNull(content.findViewWithTag("icon:6"));
+        android.widget.Button create=button(content,"Elkészítés");assertNotNull(create);assertTrue(create.isEnabled());screenshot("native-recipe",dialogImage(detail));create.performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,a.engine.inventory[5]);assertEquals(1,a.engine.inventory[76]);assertEquals(0,a.engine.inventory[3]);
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
+    }
+    @Test public void coconutActionUsesTwoFingerStickAndFireWithoutReleaseShots()throws Exception {
+        GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
+        int palm=a.engine.nearestPalm();assertTrue(palm>=0);a.engine.selected=palm;
+        render(a,720,1280);
+        tap(a,620,1110);
+        assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(1,a.engine.inventory[3]);render(a,720,1280);HarvestGame g=a.engine.harvest;
+        assertEquals(HarvestGame.COCONUT,g.tool);float angle=g.angle,power=g.power;
+        multi(a,MotionEvent.ACTION_DOWN,new int[]{7},new float[]{87},new float[]{1086});tick(a,5);
+        assertTrue(g.angle<angle);assertTrue(g.power>power);assertEquals(0,g.attempts);
+        screenshot("native-coconut-joystick",render(a,720,1280));
+        multi(a,MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new int[]{7,12},new float[]{87,500},new float[]{1086,1110});
+        multi(a,MotionEvent.ACTION_POINTER_UP|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new int[]{7,12},new float[]{87,500},new float[]{1086,1110});
+        assertTrue(g.flying);assertEquals(1,g.attempts);
+        multi(a,MotionEvent.ACTION_UP,new int[]{7},new float[]{87},new float[]{1086});assertEquals(1,g.attempts);
+        while(g.flying&&!g.finished)g.update(.1f);
+        angle=g.angle;power=g.power;tick(a,3);assertEquals(angle,g.angle,0);assertEquals(power,g.power,0);
+        touch(a,MotionEvent.ACTION_DOWN,500,1110);touch(a,MotionEvent.ACTION_CANCEL,500,1110);touch(a,MotionEvent.ACTION_UP,500,1110);assertEquals(1,g.attempts);
+        touch(a,MotionEvent.ACTION_DOWN,186,1127);a.onPause();a.onResume();tick(a,3);assertEquals(angle,g.angle,0);
+        a.onBackPressed();assertEquals(GameView.WORLD,a.gameView.screen);assertEquals(1,a.engine.inventory[3]);
+    }
+    @Test public void rodJoystickMovesHooksAndReelsWithSeparateButton()throws Exception {
+        GameActivity a=create();a.start(false);shore(a.engine,5);a.engine.inventory[14]=1;a.engine.inventory[90]=1;
+        assertEquals("",a.engine.startHarvest(14,-1,42));a.gameView.screen=GameView.HARVEST;render(a,720,1280);HarvestGame g=a.engine.harvest;
+        float x=g.hookX,y=g.hookY;touch(a,MotionEvent.ACTION_DOWN,169,1168);tick(a,8);touch(a,MotionEvent.ACTION_UP,169,1168);
+        assertTrue(g.hookX>x+40);assertTrue(g.hookY>y+40);assertFalse(g.hooked);assertFalse(g.finished);
+        g.fishX[0]=g.hookX;g.fishY[0]=g.hookY;g.fishSpeed[0]=0;tap(a,500,1110);assertTrue(g.hooked);
+        screenshot("native-fishing-joystick",render(a,720,1280));int reward=g.reward;
+        touch(a,MotionEvent.ACTION_DOWN,128,1069);tick(a,20);touch(a,MotionEvent.ACTION_UP,128,1069);
+        assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);assertEquals(0,a.engine.inventory[90]);
+        tap(a,500,1110);assertEquals(GameView.WORLD,a.gameView.screen);a.start(true);assertEquals(1,a.engine.inventory[reward]);
+    }
+    @Test public void contextualRodButtonCatchesReelsSavesExactlyOneFish()throws Exception {
+        GameActivity a=create();a.start(false);shore(a.engine,5);
+        Arrays.fill(a.engine.objects,(byte)0);
+        a.engine.inventory[14]=1;a.engine.inventory[90]=2;render(a,720,1280);
+        tap(a,620,1110);
+        assertFalse(a.paused);assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(1,a.engine.inventory[90]);
+        render(a,720,1280);HarvestGame g=a.engine.harvest;int reward=g.reward;
+        screenshot("native-fishing",render(a,720,1280));
+        touch(a,MotionEvent.ACTION_DOWN,g.fishX[0],205+1.25f*g.fishY[0]);
+        touch(a,MotionEvent.ACTION_UP,g.fishX[0],205+1.25f*g.fishY[0]);assertTrue(g.hooked);
+        touch(a,MotionEvent.ACTION_DOWN,g.hookX,205+1.25f*g.hookY);
+        touch(a,MotionEvent.ACTION_MOVE,360,245);touch(a,MotionEvent.ACTION_UP,360,245);
+        GameEngine beforeNextFrame=new GameEngine(a.data);
+        beforeNextFrame.load(a.localBackup().primary());
+        assertEquals(1,beforeNextFrame.inventory[reward]);
+        render(a,720,1280);assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);
+        render(a,720,1280);assertEquals(1,a.engine.inventory[reward]);assertNull(a.engine.harvest);
+        tap(a,360,1110);assertEquals(GameView.WORLD,a.gameView.screen);
+        a.start(true);assertEquals(1,a.engine.inventory[reward]);assertEquals(1,a.engine.inventory[90]);
+    }
+
+    @Test public void completedHuntRetriesSaveWithoutDuplicatingTheReward()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int target=game.findObject(42);
+        assertTrue(target>=0);
+        game.x=target%180+.5f;
+        game.y=target/180+1.5f;
+        game.selected=target;
+        game.inventory[81]=1;
+        game.inventory[45]=2;
+        assertEquals("",game.startHarvest(81,target,29));
+        activity.gameView.screen=GameView.HARVEST;
+        assertTrue(activity.save());
+        SaveBackup.Snapshot before=activity.localBackup();
+        File blocked=blockNextCheckpoint(activity);
+
+        HarvestGame hunt=game.harvest;
+        hunt.finished=hunt.won=true;
+        render(activity,720,1280);
+        assertEquals(GameView.HARVEST,activity.gameView.screen);
+        assertSame(hunt,game.harvest);
+        assertEquals(42,game.objectAt(target));
+        assertEquals(target,game.selected);
+        assertEquals(0,game.inventory[42]);
+        tap(activity,500,1110);
+        assertTrue(before.sameSaves(activity.localBackup()));
+        assertEquals(0,game.inventory[42]);
+
+        Files.delete(blocked.toPath());
+        tap(activity,500,1110);
+        assertNull(game.harvest);
+        assertEquals(-1,game.objectAt(target));
+        assertEquals(1,game.inventory[42]);
+        assertEquals(1,game.inventory[45]);
+        activity.onPause();
+
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(1,restarted.engine.inventory[42]);
+        assertEquals(1,restarted.engine.inventory[45]);
+        assertEquals(-1,restarted.engine.objectAt(target));
+    }
+
+    @Test public void restartRecoversStagedHuntAndSkipsAnAlreadyPublishedResult()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int target=game.findObject(42);
+        assertTrue(target>=0);
+        game.x=target%180+.5f;
+        game.y=target/180+1.5f;
+        game.inventory[81]=1;
+        game.inventory[45]=2;
+        assertEquals("",game.startHarvest(81,target,29));
+        activity.gameView.screen=GameView.HARVEST;
+        assertTrue(activity.save());
+        SaveBackup.Snapshot before=activity.localBackup();
+        File blocked=blockNextCheckpoint(activity);
+        game.harvest.finished=game.harvest.won=true;
+        render(activity,720,1280);
+        assertTrue(before.sameSaves(activity.localBackup()));
+
+        File root=activity.getFilesDir();
+        File journal=new File(root,SaveBackup.PENDING_HARVEST);
+        byte[] staged=Files.readAllBytes(journal.toPath());
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(GameView.TITLE,restarted.gameView.screen);
+        assertTrue(journal.isFile());
+        assertTrue(before.sameSaves(restarted.localBackup()));
+
+        Files.delete(blocked.toPath());
+        restarted.start(true);
+        assertEquals(GameView.WORLD,restarted.gameView.screen);
+        assertEquals(1,restarted.engine.inventory[42]);
+        assertEquals(1,restarted.engine.inventory[45]);
+        assertEquals(-1,restarted.engine.objectAt(target));
+        assertFalse(journal.exists());
+
+        // Model a stop just after publication, before the journal was removed.
+        Files.write(journal.toPath(),staged);
+        File published=SaveBackup.activeDirectory(root);
+        assertEquals(published,SaveBackup.recoverPendingHarvest(root,activity.data));
+        assertFalse(journal.exists());
+        GameActivity reopened=create();
+        reopened.start(true);
+        assertEquals(1,reopened.engine.inventory[42]);
+        assertEquals(1,reopened.engine.inventory[45]);
+        assertEquals(-1,reopened.engine.objectAt(target));
+    }
+
+    @Test public void corruptPendingResultIsQuarantinedAndLeavesThePreviousSavePlayable()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.engine.food=64;
+        activity.returnToTitle();
+        SaveBackup.Snapshot before=activity.localBackup();
+        File root=activity.getFilesDir();
+        File journal=new File(root,SaveBackup.PENDING_HARVEST);
+        byte[] invalid={0x43,0x53,0x42,0x31,1};
+        Files.write(journal.toPath(),invalid);
+
+        activity.start(true);
+        assertEquals(GameView.TITLE,activity.gameView.screen);
+        assertTrue(before.sameSaves(activity.localBackup()));
+        assertFalse(journal.exists());
+        File[] rejected=root.listFiles((directory,name)->name.startsWith("invalid-harvest-"));
+        assertNotNull(rejected);
+        assertEquals(1,rejected.length);
+        assertArrayEquals(invalid,Files.readAllBytes(rejected[0].toPath()));
+
+        activity.start(true);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertEquals(64,activity.engine.food,0);
+    }
+    @Test public void netAndHuntingRenderAndBackCancelsWithoutRefundOrWorldMovement()throws Exception {
+        GameActivity a=create();a.start(false);shore(a.engine,4);
+        a.engine.inventory[83]=1;a.engine.inventory[26]=1;
+        assertEquals("",a.engine.startHarvest(83,-1,42));a.gameView.screen=GameView.HARVEST;
+        screenshot("native-net",render(a,720,1280));float x=a.engine.x,y=a.engine.y;
+        tap(a,360,1110);assertTrue(a.engine.harvest.dropping);
+        a.paused=true;float time=a.engine.harvest.elapsed;
+        a.gameView.lastFrame=System.nanoTime()-90_000_000;render(a,720,1280);
+        assertEquals(time,a.engine.harvest.elapsed,0);a.paused=false;
+        a.onBackPressed();assertEquals(GameView.WORLD,a.gameView.screen);assertNull(a.engine.harvest);assertEquals(0,a.engine.inventory[26]);
+        assertEquals(x,a.engine.x,0);assertEquals(y,a.engine.y,0);
+        int target=a.engine.findObject(4);a.engine.x=target%180+.5f;a.engine.y=target/180+1.5f;
+        a.engine.inventory[81]=1;a.engine.inventory[45]=1;
+        assertEquals("",a.engine.startHarvest(81,target,9));a.gameView.screen=GameView.HARVEST;
+        screenshot("native-hunting",render(a,720,1280));
+        float beforeAngle=a.engine.harvest.angle;touch(a,MotionEvent.ACTION_DOWN,186,1127);tick(a,6);touch(a,MotionEvent.ACTION_UP,186,1127);assertTrue(a.engine.harvest.angle>beforeAngle);
+        tap(a,500,1110);assertTrue(a.engine.harvest.flying);assertEquals(1,a.engine.harvest.attempts);
+        a.onBackPressed();assertNull(a.engine.harvest);assertEquals(4,a.engine.objectAt(target));
+    }
+    private boolean containsText(View view,String text){
+        if(view instanceof android.widget.TextView t&&t.getText().toString().contains(text))return true;
+        if(view instanceof android.view.ViewGroup group)for(int i=0;i<group.getChildCount();i++)if(containsText(group.getChildAt(i),text))return true;
+        return false;
+    }
+    @Test public void lethalFoodClosesSheetsPersistsDeathAndRestoresLastLivingCheckpoint()throws Exception {
+        GameActivity a=create();a.start(false);GameEngine e=a.engine;
+        e.health=40;e.food=52;e.water=61;e.inventory[31]=1;e.inventory[16]=1;e.inventory[76]=1;a.save();
+        byte[] before=Files.readAllBytes(activeSave(a,SaveBackup.CHECKPOINT).toPath());
+        a.inventory();android.app.AlertDialog bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        bag.getWindow().getDecorView().findViewWithTag("inventory:31").performClick();
+        android.app.AlertDialog detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();View content=detail.getWindow().getDecorView();
+        assertTrue(containsText(content,"Élet -50"));assertTrue(containsText(content,"életet vesz el"));
+        screenshot("native-food-warning",dialogImage(detail));
+        button(content,"Fogyasztás").performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(GameView.DEAD,a.gameView.screen);assertFalse(bag.isShowing());assertFalse(detail.isShowing());
+        assertTrue(e.isDead());assertEquals(0,e.inventory[31]);assertArrayEquals(before,Files.readAllBytes(activeSave(a,SaveBackup.CHECKPOINT).toPath()));
+        screenshot("native-death",render(a,720,1280));screenshot("native-death-1080x2400",render(a,1080,2400));
+        a.onPause();assertArrayEquals(before,Files.readAllBytes(activeSave(a,SaveBackup.CHECKPOINT).toPath()));
+        GameActivity resumed=create();resumed.start(true);assertEquals(GameView.DEAD,resumed.gameView.screen);
+        assertEquals(0,resumed.engine.inventory[31]);render(resumed,720,1280);
+        tap(resumed,360,780);assertEquals(GameView.WORLD,resumed.gameView.screen);
+        assertEquals(40,resumed.engine.health,0);assertEquals(1,resumed.engine.inventory[31]);assertEquals(1,resumed.engine.inventory[76]);
+        resumed.start(true);assertEquals(40,resumed.engine.health,0);assertFalse(resumed.engine.isDead());
+    }
+    @Test public void foodPreviewShowsOriginalValuesAndDisablesMissingTool()throws Exception {
+        GameActivity a=create();a.start(false);Arrays.fill(a.engine.objects,(byte)0);
+        a.engine.inventory[1]=1;a.engine.food=40;a.engine.water=50;a.engine.health=70;
+        a.inventory();android.app.AlertDialog bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        bag.getWindow().getDecorView().findViewWithTag("inventory:1").performClick();
+        android.app.AlertDialog detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();View content=detail.getWindow().getDecorView();
+        assertTrue(containsText(content,"Víz +25"));assertFalse(button(content,"Fogyasztás").isEnabled());
+        detail.dismiss();bag.dismiss();a.engine.inventory[3]=1;
+        a.inventory();bag=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        bag.getWindow().getDecorView().findViewWithTag("inventory:1").performClick();
+        detail=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();content=detail.getWindow().getDecorView();
+        assertTrue(button(content,"Fogyasztás").isEnabled());button(content,"Fogyasztás").performClick();
+        assertEquals(43,a.engine.food,0);assertEquals(75,a.engine.water,0);assertEquals(78,a.engine.health,0);
+        assertEquals(1,a.engine.inventory[3]);assertEquals(0,a.engine.inventory[1]);assertFalse(button(content,"Fogyasztás").isEnabled());
+    }
+    @Test public void restRequiresConfirmationAndWarnsBeforeSuppliesRunOut()throws Exception {
+        GameActivity a=create();a.start(false);GameEngine e=a.engine;
+        int camp=(int)e.y*180+(int)e.x+1;e.objects[camp]=18;e.selected=camp;
+        e.food=7;e.water=11;e.energy=23;e.hour=23;e.day=2;
+        render(a,720,1280);tap(a,620,1110);
+        android.app.AlertDialog confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(containsText(confirm.getWindow().getDecorView(),"egyél és igyál"));screenshot("native-rest-preview",dialogImage(confirm));
+        confirm.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(23,e.hour,0);assertEquals(7,e.food,0);assertEquals(11,e.water,0);assertEquals(23,e.energy,0);
+        tap(a,620,1110);confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        confirm.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(7,e.hour,0);assertEquals(3,e.day);assertEquals(100,e.energy,0);assertEquals(0,e.food,0);assertEquals(0,e.water,0);
+    }
+    @Test public void corruptCheckpointAndCancelledRestartPreserveCurrentSave()throws Exception {
+        GameActivity a=create();a.start(false);a.engine.inventory[76]=1;a.engine.health=0;a.checkGameOver();
+        File current=activeSave(a,SaveBackup.PRIMARY),checkpoint=activeSave(a,SaveBackup.CHECKPOINT);
+        byte[] before=Files.readAllBytes(current.toPath());Files.write(checkpoint.toPath(),new byte[]{1,2,3});
+        a.restoreCheckpoint();assertTrue(a.engine.isDead());assertEquals(GameView.DEAD,a.gameView.screen);
+        assertArrayEquals(before,Files.readAllBytes(current.toPath()));
+        render(a,720,1280);tap(a,360,880);
+        android.app.AlertDialog confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        confirm.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(a.engine.isDead());assertEquals(1,a.engine.inventory[76]);assertArrayEquals(before,Files.readAllBytes(current.toPath()));
+        a.confirmNewGame();confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        confirm.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(a.engine.isDead());assertEquals(0,a.engine.inventory[76]);
+        a.engine.health=0;a.checkGameOver();a.restoreCheckpoint();
+        assertFalse(a.engine.isDead());assertEquals(0,a.engine.inventory[76]);
+    }
+
+    @Test public void lethalHuntingFailureShowsDeathWithoutDuplicatingAnimalOrAmmunition()throws Exception {
+        GameActivity a=create();a.start(false);GameEngine e=a.engine;
+        int target=e.findObject(42);assertTrue(target>=0);e.x=target%180+.5f;e.y=target/180+1.5f;
+        e.health=40;e.inventory[81]=1;e.inventory[45]=1;
+        assertEquals("",e.startHarvest(81,target,29));a.gameView.screen=GameView.HARVEST;a.save();
+        SaveBackup.Snapshot before=a.localBackup();
+        File blocked=blockNextCheckpoint(a);
+        e.harvest.finished=true;e.harvest.won=false;render(a,720,1280);
+        assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(40,e.health,0);
+        assertNotNull(e.harvest);assertTrue(before.sameSaves(a.localBackup()));
+        Files.delete(blocked.toPath());
+        a.onPause();
+        assertEquals(GameView.DEAD,a.gameView.screen);assertTrue(e.isDead());assertNull(e.harvest);
+        assertEquals(42,e.objectAt(target));assertEquals(0,e.inventory[45]);assertEquals(0,e.inventory[42]);
+        assertArrayEquals(before.checkpoint(),a.localBackup().checkpoint());
+        a.restoreCheckpoint();assertFalse(a.engine.isDead());assertEquals(40,a.engine.health,0);
+        assertEquals(0,a.engine.inventory[45]);assertEquals(42,a.engine.objectAt(target));
+    }
+
+}

@@ -1,0 +1,19 @@
+name: N12 resources and native update APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/n12-stone-regrowth-softlock
+    paths:
+      - native/**
+      - .github/workflows/native-stone-test.yml
+      - .github/workflows/native-update.yml
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    uses: ./.github/workflows/native-update.yml
+    secrets: inherit

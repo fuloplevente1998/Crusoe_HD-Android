@@ -1,0 +1,16 @@
+.gradle/
+build/
+**/build/
+local.properties
+artifacts/
+app/src/main/assets/world.pack
+*.apk
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.jks
+*.keystore
+__pycache__/
+
+private/
+CRUSOE_SIGNING_KEYSTORE_B64.txt
+*signing-backup*.zip
