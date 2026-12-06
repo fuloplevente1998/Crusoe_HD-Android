@@ -3,7 +3,9 @@
 Indulás az [AGENTS.md](AGENTS.md) alapján.
 
 - A natív játékvonal alapja a `codex/native-interface-sync` ág, benne a 0.7.6-as mentés és felület. [Közös nyitott PR #23](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/23)
-- A `codex/native-raft-travel` ág a 0.7.7-es tutajozás. A meglévő törött tutaj receptje a helyén épít tutajt. Felszállás után az érintőkar kormányoz, kikötéskor a tutaj a víz szélén marad. A v3 mentés megőrzi a tutajon levést. [Irányítás](native/docs/CONTROLS.md)
-- A 0.7.7 helyben aláírt APK-ja és a 0.7.6 csomagja azonos csomagnévvel és aláíróval ellenőrzött. A 31 Android-teszt és a 413 motor-ellenőrzés átment, beleértve a sikertelen felszállásmentést és az újranyitás utáni kikötést.
-- A roncs a jelenlegi gyalogos útkereséssel a kezdőpartról még nem közelíthető meg. A javítási és tutajozási teszt a roncs mellett kezdődik. A következő játékmeneti lépés a roncs felé vezető játszható útvonal, majd az első új, saját terület. [Roadmap](native/planning/ROADMAP.md)
-- Valódi telefonos frissítési és Drive-próba hátravan. A `hu.crusoe.standalone.fresh` telepítés frissítéséhez a megőrzött **Új kaland** kulcs szükséges. A GitHubos aláíró titkok beállítása külön követett feladat. [Kiadási útmutató](native/docs/ANDROID_UPDATES.md)
+- A `codex/native-wreck-route` ág a 0.7.8-as útvonal. A kezdőpartról gyalog elérhető a törött tutaj, valamint a fűrész, a gyalú és a kalapács eredeti lelőhelye. A két gyaloghíd és a megnyitott ösvények a pálya állandó részei. A mentés a meglévő `CSV3` formátumban tárolja a pozíciót és a tutajon levést. [Irányítás](native/docs/CONTROLS.md) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11)
+- A motor az üres tarisznyás kezdéstől a helyben javított tutajig ellenőrzött, a sátorban pihenéssel kivárt hajnali lián-utánpótlással és hídon mentett állás folytatásával együtt. Az Androidos tutajpróba a kezdőpartról, a térképen kijelölt roncs felé indul.
+- Helyi ellenőrzésen 31 Android-teszt, 518 motor-, 61 erőforrás- és 22 túlélési ellenőrzés ment át.
+- Az ág alapja a 0.7.7-es `9947f07`, amelyben a tutaj felszállása, kormányzása, kikötése és visszatöltése készült el. A 0.7.7 és a 0.7.6 korábban aláírt APK-jának csomagneve és aláírója egyezett. [PR #28](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/28)
+- Következő játékmeneti lépés az első saját öböl, tutajjal elérhető kikötőhellyel, oda-vissza úttal és mentett világállapottal. [Roadmap](native/planning/ROADMAP.md)
+- A 0.7.8-as aláírt frissítő APK, a fizikai telefonos útvonal- és rátelepítési próba, valamint a Drive-próba hátravan. A `hu.crusoe.standalone.fresh` telepítéshez a megőrzött **Új kaland** kulcstárat és jelszavát privátban kell átvinni. [Kiadási útmutató](native/docs/ANDROID_UPDATES.md)

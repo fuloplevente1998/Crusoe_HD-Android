@@ -44,10 +44,13 @@ public final class GameEngine {
     }
     public boolean passable(int tx,int ty){
         if(tx<0||ty<0||tx>=180||ty>=180)return false;
-        if(waterTile(tx,ty))return false;
         int i=ty*180+tx,r=data.layers[4][i]&255;
+        if(waterTile(tx,ty)){
+            // A moored raft below a footbridge shares the cell with the deck above it.
+            return IslandTrail.hasFootbridge(tx,ty)&&(objects[i]==0||objectAt(i)==RAFT_ITEM);
+        }
         boolean rock=r>=50||r==0||r==10||r==11||r==12||r==18||r==20||r==22||r==23||r==24||r==30||r==31||r==32||r==38||r>=41&&r<=47;
-        return rock&&data.layers[2][i]==0&&objects[i]==0;
+        return (rock||IslandTrail.isCleared(tx,ty))&&data.layers[2][i]==0&&objects[i]==0;
     }
 
     private boolean waterTile(int tx,int ty){
@@ -70,7 +73,7 @@ public final class GameEngine {
         for(int offset=0;offset<4;offset++){
             int side=(direction+offset)%4;
             int tx=xTile+STEP_X[side],ty=yTile+STEP_Y[side];
-            if(passable(tx,ty))return ty*180+tx;
+            if(passable(tx,ty)&&!waterTile(tx,ty))return ty*180+tx;
         }
         return -1;
     }
@@ -78,7 +81,7 @@ public final class GameEngine {
     private int launchTile(int raft){
         if(raft<0||raft>=objects.length||objectAt(raft)!=RAFT_ITEM||!near(raft,1.8f))return -1;
         int xTile=(int)x,yTile=(int)y,rx=raft%180,ry=raft/180;
-        if(!passable(xTile,yTile))return -1;
+        if(!passable(xTile,yTile)||waterTile(xTile,yTile))return -1;
         if(waterTile(rx,ry)){
             return Math.abs(xTile-rx)+Math.abs(yTile-ry)==1?raft:-1;
         }
@@ -304,7 +307,7 @@ public final class GameEngine {
             }else{
                 for(int yy=Math.max(0,(int)y-1);yy<=Math.min(179,(int)y+1);yy++)for(int xx=Math.max(0,(int)x-1);xx<=Math.min(179,(int)x+1);xx++){
                     if(xx==(int)x&&yy==(int)y)continue;
-                    if(passable(xx,yy))buildAt=yy*180+xx;
+                    if(passable(xx,yy)&&!IslandTrail.reservedForTrail(xx,yy))buildAt=yy*180+xx;
                 }
             }
             if(buildAt<0)return "Nincs szabad építési hely a közelben.";

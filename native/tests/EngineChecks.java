@@ -86,6 +86,80 @@ public final class EngineChecks {
         for(int tile:candidates)if(e.navigate(tile%180,tile/180))return tile;
         throw new AssertionError("No reachable original item: "+item);
     }
+    static void collect(GameEngine e,int item,int count){
+        for(int i=0;i<count;i++){
+            int tile=reachable(e,item),before=e.inventory[item];
+            approach(e,tile);
+            e.selected=tile;
+            String result=e.interact();
+            check(e.inventory[item]==before+1,"Collect "+data.items[item].name+": "+result);
+        }
+    }
+    static void make(GameEngine e,int item,int count){
+        for(int i=0;i<count;i++){
+            String result=e.craft(item);
+            check(result.startsWith("Elkészült"),"Craft "+data.items[item].name+": "+result);
+        }
+    }
+    static void wreckRouteChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int beach=(int)game.y*180+(int)game.x;
+        int bridge=84*180+82;
+        int wreck=game.findObject(84);
+        check(beach==147*180+7&&Arrays.stream(game.inventory).sum()==0,"Route begins at the original beach with an empty bag");
+        check(game.passable(82,84)&&!game.passable(82,83),"Only the footbridge opens the central river to walkers");
+        approach(game,bridge);
+        File saved=Files.createTempFile("crusoe-footbridge-",".dat").toFile();
+        try {
+            game.save(saved);
+            GameEngine resumed=new GameEngine(data);
+            resumed.load(saved);
+            check(!resumed.afloat()&&resumed.x==game.x&&resumed.y==game.y,"Save resumes on the bridge in walking mode");
+            approach(resumed,wreck);
+            check(resumed.missing(data.recipe(94)).contains("Eszköz:"),"Reaching the wreck still requires the original tools");
+            approach(resumed,beach);
+            game=resumed;
+        } finally {
+            Files.deleteIfExists(saved.toPath());
+        }
+
+        collect(game,76,1); // Knife
+        collect(game,3,1);  // Stone
+        collect(game,8,4);  // Branches for the axe and tent
+        collect(game,6,1);
+        make(game,5,1);
+        collect(game,12,1); // Sailcloth
+        make(game,9,1);
+        int tent=game.findObject(9);
+
+        collect(game,78,1); // Saw
+        collect(game,89,1); // Plane
+        collect(game,77,1); // Hammer
+        collect(game,11,11);
+        collect(game,13,5);
+        collect(game,35,3);
+        collect(game,39,4);
+        collect(game,6,5);
+        collect(game,8,5);  // Branches for the ropes
+        make(game,36,6);
+
+        approach(game,tent);
+        make(game,37,5);
+        make(game,91,2);
+        game.selected=tent;
+        int day=game.day;
+        while(game.day==day||game.hour<4){
+            check(game.interact().startsWith("Megpihentél"),"Wait for the vines' normal dawn regrowth at the tent");
+        }
+        collect(game,6,5);
+        approach(game,tent);
+        make(game,91,3);
+        check(game.missing(data.recipe(94)).contains("Hely:"),"Full supplies still require the broken raft");
+        approach(game,wreck);
+        make(game,94,1);
+        check(game.objectAt(wreck)==94&&game.inventory[77]==1&&game.inventory[78]==1,
+                "Collected materials repair the raft in place and the two tools remain");
+    }
     static void shore(GameEngine e,int terrain){
         for(int y=1;y<179;y++)for(int x=1;x<179;x++)if(e.passable(x,y)){
             e.x=x+.5f;e.y=y+.5f;if(e.nearWater(terrain))return;
@@ -371,6 +445,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();System.out.println("Engine checks passed: "+passed);
+        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();wreckRouteChecks();
+        System.out.println("Engine checks passed: "+passed);
     }
 }

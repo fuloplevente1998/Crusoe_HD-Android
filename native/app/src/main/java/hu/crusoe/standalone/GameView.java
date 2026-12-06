@@ -14,7 +14,10 @@ public final class GameView extends View {
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_RIGHT=696,ACTION_WIDTH=142,ACTION_HEIGHT=66,ACTION_GAP=9;
     private static final float TILE=48;
+    private static final int MAP_LABEL_SIZE=16;
     private static final int INK=0xff102e2e,GOLD=0xffedc37e,WHITE=0xfff6efd9;
+    private static final int DECK=0xffa57548, DECK_EDGE=0xff634830;
+    private static final int[] MAP_LANDMARKS={17,18,84,89,78,77};
     private static final int[] PALETTE={0xffe6d798,0xff6e9d41,0xffb77d4a,0xff777b3b,0xff78d8c2,0xff33bcd3,0xff1789bf,0xff73715a,0xffb5a26c,0xff3e732b,0xff8a603b,0xff2c502a,0xff237b85,0xff1a607a,0xff10436c,0xff4b4030};
     public final GameActivity activity;
     public final ItemArt itemArt;
@@ -134,6 +137,7 @@ public final class GameView extends View {
         for(int yy=top;yy<=bottom;yy++)for(int xx=left;xx<=right;xx++){
             int cell=activity.data.tile(0,xx,yy)&15;
             c.drawRect(xx*TILE,yy*TILE,(xx+1)*TILE,(yy+1)*TILE,terrainPaints[cell]);
+            if(IslandTrail.hasFootbridge(xx,yy))drawFootbridgeTile(c,xx*TILE,yy*TILE);
         }
         c.restore();
         // A single Y-ordered pass draws only visible tiles and the player.
@@ -155,7 +159,8 @@ public final class GameView extends View {
                     sprite(c,objects,cell,px,py,size,height,coversPlayer?90:255);
                 }
                 int rock=activity.data.layers[4][i]&255;
-                if(rock>0&&rock<50&&!e.passable(xx,yy)&&decoration==0&&e.objects[i]==0)sprite(c,objects,1,px,py,65,60);
+                if(rock>0&&rock<50&&!e.passable(xx,yy)&&!IslandTrail.hasFootbridge(xx,yy)
+                    &&decoration==0&&e.objects[i]==0)sprite(c,objects,1,px,py,65,60);
                 int id=e.objectAt(i);
                 if(id>=0){
                     float size=sizeFor(id);
@@ -172,6 +177,15 @@ public final class GameView extends View {
         if(!e.route.isEmpty()){
             int target=e.route.peekLast();float px=ox+(target%180+.5f)*TILE,py=oy+(target/180+.5f)*TILE;
             p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(px,py,12,p);p.setStyle(Paint.Style.FILL);
+        }
+    }
+    private void drawFootbridgeTile(Canvas canvas,float left,float top){
+        p.setColor(DECK_EDGE);
+        canvas.drawRect(left,top+2,left+TILE,top+TILE-2,p);
+        for(int plank=0;plank<4;plank++){
+            float board=left+plank*TILE/4;
+            p.setColor(plank%2==0?DECK:0xffb68655);
+            canvas.drawRect(board+1,top+6,board+TILE/4,top+TILE-6,p);
         }
     }
     private void drawPlayer(Canvas c,float ox,float oy){
@@ -279,16 +293,55 @@ public final class GameView extends View {
         }
         if(lines<maxLines)text(c,line,x,y,size,color);
     }
+    private float mapSide(){return Math.min(672,logicalHeight-265);}
+    private static float mapPosition(int tile,float origin,float side){return origin+(tile+.5f)*side/180;}
+    private static float mapLabelLeft(float markerX,float labelWidth,float mapRight){
+        return markerX+10+labelWidth>mapRight?markerX-10-labelWidth:markerX+10;
+    }
     private void drawMap(Canvas c){
-        c.drawColor(INK);float side=Math.min(672,logicalHeight-265),left=(720-side)/2,top=130;
+        c.drawColor(INK);float side=mapSide(),left=(720-side)/2,top=130;
         text(c,"A SZIGET",28,61,30,GOLD);text(c,"VISSZA",580,60,20,WHITE);
         dest.set(left,top,left+side,top+side);p.setColor(Color.WHITE);c.drawBitmap(map,null,dest,p);
         GameEngine e=activity.engine;
-        for(int id:new int[]{17,18,84}){int i=e.findObject(id);if(i<0)continue;float px=left+(i%180+.5f)/180*side,py=top+(i/180+.5f)/180*side;
-            p.setColor(GOLD);c.drawCircle(px,py,6,p);text(c,activity.data.items[id].name,Math.min(left+side-170,px+10),py-9,16,WHITE);
+        p.setColor(DECK_EDGE);p.setStrokeWidth(3);
+        for(IslandTrail.Footbridge bridge:IslandTrail.FOOTBRIDGES){
+            float py=mapPosition(bridge.row(),top,side);
+            c.drawLine(mapPosition(bridge.westBank(),left,side),py,mapPosition(bridge.eastBank(),left,side),py,p);
+        }
+        for(int id:MAP_LANDMARKS){
+            int i=e.findObject(id);if(i<0)continue;
+            float px=mapPosition(i%180,left,side),py=mapPosition(i/180,top,side);
+            p.setColor(GOLD);c.drawCircle(px,py,6,p);
+            p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(sans);
+            String name=activity.data.items[id].name;
+            float labelX=mapLabelLeft(px,p.measureText(name),left+side);
+            text(c,name,labelX,py-9,MAP_LABEL_SIZE,WHITE);
         }
         float px=left+e.x/180*side,py=top+e.y/180*side;p.setColor(WHITE);c.drawCircle(px,py,7,p);p.setColor(0xffcf785b);c.drawCircle(px,py,4,p);
-        wrapped(c,"A fehér pont Robinson helye. Bökj a térképre: ha van szabad út, elindulsz a kiválasztott hely felé.",28,top+side+47,660,21,WHITE,3);
+        wrapped(c,"A fehér pont Robinson helye. Érints meg egy térképpontot vagy egy arany jelölőt, hogy odasétálj.",28,top+side+47,660,21,WHITE,3);
+    }
+    private void navigateFromMap(float x,float y){
+        float side=mapSide(),left=(720-side)/2,top=130;
+        if(y<=top||y>=top+side||x<=left||x>=left+side)return;
+        GameEngine engine=activity.engine;
+        int marker=-1;
+        double closest=Double.POSITIVE_INFINITY;
+        p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(sans);
+        for(int id:MAP_LANDMARKS){
+            int tile=engine.findObject(id);
+            if(tile<0)continue;
+            float px=mapPosition(tile%180,left,side),py=mapPosition(tile/180,top,side);
+            float labelWidth=p.measureText(activity.data.items[id].name);
+            float labelX=mapLabelLeft(px,labelWidth,left+side);
+            boolean tappedLabel=x>=labelX&&x<=labelX+labelWidth&&y>=py-29&&y<=py-5;
+            double distance=Math.hypot(x-px,y-py);
+            if((tappedLabel||distance<18)&&distance<closest){marker=tile;closest=distance;}
+        }
+        if(marker>=0){
+            if(engine.navigate(marker%180,marker/180))engine.selected=marker;
+        }else{
+            engine.navigate((int)((x-left)/side*180),(int)((y-top)/side*180));
+        }
     }
     private void drawHarvest(Canvas c){
         HarvestGame active=activity.engine.harvest;
@@ -470,8 +523,7 @@ public final class GameView extends View {
                     else if(x>=40&&x<=680&&y>=first&&y<=first+78){if(activity.hasSave())activity.confirmNewGame();else activity.start(false);}
                     else if(x>=40&&x<=680&&y>=first+94&&y<=first+166&&activity.hasSave())activity.start(true);
                 }else{
-                    float side=Math.min(672,logicalHeight-265),left=(720-side)/2;
-                    if(y>130&&y<130+side&&x>left&&x<left+side){int tx=(int)((x-left)/side*180),ty=(int)((y-130)/side*180);activity.engine.navigate(tx,ty);}
+                    navigateFromMap(x,y);
                     screen=WORLD;lastFrame=0;
                 }invalidate();
             }return true;
