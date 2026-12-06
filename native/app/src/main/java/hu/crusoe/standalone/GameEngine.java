@@ -9,6 +9,9 @@ import java.util.zip.CRC32;
 public final class GameEngine {
     private static final int SAVE_V1 = 0x43535631; // CSV1
     private static final int SAVE_V2 = 0x43535632; // CSV2
+    private static final int SAVE_V3 = 0x43535633; // CSV3
+    static final int RAFT_ITEM = 94;
+    private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
     public final GameData data;
     public final int[] inventory=new int[120];
     public final byte[] objects;
@@ -17,6 +20,7 @@ public final class GameEngine {
     public float x,y,hour=8,health=100,food=100,water=100,energy=100,animation;
     public int day=1,direction=0,selected=-1;
     public boolean walking;
+    private boolean afloat;
     public HarvestGame harvest;
     public String notice="A hullámok partra sodortak. Keresd meg a roncsból szétszóródott felszerelést.";
     public int noticeRevision;
@@ -40,10 +44,87 @@ public final class GameEngine {
     }
     public boolean passable(int tx,int ty){
         if(tx<0||ty<0||tx>=180||ty>=180)return false;
-        int t=data.tile(0,tx,ty);if(t==5||t==6||t==12||t==13||t==14)return false;
+        if(waterTile(tx,ty))return false;
         int i=ty*180+tx,r=data.layers[4][i]&255;
         boolean rock=r>=50||r==0||r==10||r==11||r==12||r==18||r==20||r==22||r==23||r==24||r==30||r==31||r==32||r==38||r>=41&&r<=47;
         return rock&&data.layers[2][i]==0&&objects[i]==0;
+    }
+
+    private boolean waterTile(int tx,int ty){
+        if(tx<0||ty<0||tx>=180||ty>=180)return false;
+        return switch(data.tile(GameData.TERRAIN,tx,ty)){case 5,6,12,13,14->true;default->false;};
+    }
+
+    public boolean afloat(){return afloat;}
+
+    private boolean canMoveTo(float nextX,float nextY){
+        if(nextX<0||nextY<0||nextX>=180||nextY>=180)return false;
+        int tx=(int)nextX,ty=(int)nextY;
+        if(!afloat)return passable(tx,ty);
+        return waterTile(tx,ty)&&objects[ty*180+tx]==0;
+    }
+
+    int landingTile(){
+        if(!afloat)return -1;
+        int xTile=(int)x,yTile=(int)y;
+        for(int offset=0;offset<4;offset++){
+            int side=(direction+offset)%4;
+            int tx=xTile+STEP_X[side],ty=yTile+STEP_Y[side];
+            if(passable(tx,ty))return ty*180+tx;
+        }
+        return -1;
+    }
+
+    private int launchTile(int raft){
+        if(raft<0||raft>=objects.length||objectAt(raft)!=RAFT_ITEM||!near(raft,1.8f))return -1;
+        int xTile=(int)x,yTile=(int)y,rx=raft%180,ry=raft/180;
+        if(!passable(xTile,yTile))return -1;
+        if(waterTile(rx,ry)){
+            return Math.abs(xTile-rx)+Math.abs(yTile-ry)==1?raft:-1;
+        }
+        return waterBesidePlayer();
+    }
+
+    private int waterBesidePlayer(){
+        int xTile=(int)x,yTile=(int)y;
+        for(int side=0;side<4;side++){
+            int tx=xTile+STEP_X[side],ty=yTile+STEP_Y[side];
+            if(waterTile(tx,ty)&&objects[ty*180+tx]==0)return ty*180+tx;
+        }
+        return -1;
+    }
+
+    String raftRequirement(int raft){
+        if(isDead())return DEAD_MESSAGE;
+        if(afloat)return landingTile()<0?"Kormányozz szabad partszakasz mellé.":"";
+        return launchTile(raft)<0?"A tutaj mellett, a víz szélén tudsz felszállni.":"";
+    }
+
+    String useRaft(int raft,SaveCommit save)throws IOException {
+        String requirement=raftRequirement(raft);
+        if(!requirement.isEmpty())return requirement;
+        boolean wasAfloat=afloat;
+        int destination=wasAfloat?landingTile():launchTile(raft);
+        int boatTile=wasAfloat?(int)y*180+(int)x:raft;
+        byte previousBoat=objects[boatTile];
+        float previousX=x,previousY=y;
+        int previousSelection=selected;
+
+        objects[boatTile]=wasAfloat?(byte)(RAFT_ITEM+1):0;
+        afloat=!wasAfloat;
+        x=destination%180+.5f;y=destination/180+.5f;
+        selected=wasAfloat?boatTile:-1;
+        stop();
+        try {
+            save.commit();
+        } catch(IOException e) {
+            objects[boatTile]=previousBoat;
+            afloat=wasAfloat;
+            x=previousX;y=previousY;selected=previousSelection;
+            throw e;
+        }
+        return wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
+            :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
     }
     private void advanceTime(float hours){
         if(hours<=0)return;
@@ -98,8 +179,8 @@ public final class GameEngine {
         if(length>.01){
             float step=Math.min(length,(energy>0?2.8f:1.4f)*dt);
             dx=dx/length*step;dy=dy/length*step;
-            if(passable((int)(x+dx),(int)y)){x+=dx;walking|=dx!=0;}
-            if(passable((int)x,(int)(y+dy))){y+=dy;walking|=dy!=0;}
+            if(canMoveTo(x+dx,y)){x+=dx;walking|=dx!=0;}
+            if(canMoveTo(x,y+dy)){y+=dy;walking|=dy!=0;}
             if(!walking)route.clear();
             if(Math.abs(dx)>Math.abs(dy))direction=dx<0?1:2;else direction=dy<0?3:0;
         }
@@ -109,7 +190,7 @@ public final class GameEngine {
         energy=Math.max(0,energy-dt*(walking?.025f:.005f));
         if(food<=0||water<=0)health=Math.max(0,health-dt*.05f);
         if(isDead()){stop();harvest=null;return;}
-        visit();
+        if(!afloat)visit();
     }
     private void visit(){
         int code=data.tile(4,(int)x,(int)y);
@@ -119,6 +200,7 @@ public final class GameEngine {
     }
     public boolean navigate(int tx,int ty){
         if(isDead()){stop();return false;}
+        if(afloat){say("A tutajt az érintőkarral irányítsd.");return false;}
         route.clear();if(tx<0||ty<0||tx>=180||ty>=180)return false;
         boolean[] goals=new boolean[32400];int target=ty*180+tx;
         if(passable(tx,ty))goals[target]=true;
@@ -150,13 +232,15 @@ public final class GameEngine {
     }
     public String interact(){
         if(isDead())return DEAD_MESSAGE;
+        if(afloat)return "Szállj partra a tárgy használatához.";
         int index=interactionTarget();
         if(index<0)return "Nincs elérhető tárgy a közelben.";
         if(!near(index,1.8f))return "Menj közelebb: "+data.items[objectAt(index)].name;
         int id=objectAt(index);
         if(id==17||id==9||id==10)return rest(index);
         if(id==18||id==84)return "Itt építhetsz: "+data.items[id==18?19:94].name+". Nyisd meg a Készítés menüt.";
-        if(id==19||id==94)return "A hajózás ebben a próbaváltozatban még nem érhető el.";
+        if(id==19)return "A kalózhajó még nem indulhat útnak.";
+        if(id==RAFT_ITEM)return "A Felszállás gombbal használhatod a tutajt.";
         GameData.Item item=data.items[id];
         if(item.attributes[2]>0)return "Ehhez használd: "+data.items[item.attributes[2]].name+".";
         int tool=item.attributes[0];
@@ -201,6 +285,7 @@ public final class GameEngine {
     public int toolAmount(int id){return id>=0&&id<inventory.length?availableTool(id):0;}
     public String missing(GameData.Recipe recipe){
         if(isDead())return DEAD_MESSAGE;
+        if(afloat)return "Szállj partra a készítéshez.";
         ArrayList<String> parts=new ArrayList<>();
         if(!contextAvailable(recipe.context))parts.add("Hely: "+data.items[recipe.context].name);
         // Reserve consumables even when an ingredient also serves as a tool.
@@ -213,8 +298,8 @@ public final class GameEngine {
         GameData.Recipe r=data.recipe(id);if(r==null)return "Ehhez nincs recept.";
         String need=missing(r);if(!need.isEmpty())return "Hiányzik: "+need;
         int buildAt=-1;
-        if(id==9||id==10||id==19||id==94||id==15||id==16||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
-            if(id==19||id==94){
+        if(id==9||id==10||id==19||id==RAFT_ITEM||id==15||id==16||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
+            if(id==19||id==RAFT_ITEM){
                 for(int i=0;i<objects.length;i++)if(objectAt(i)==r.context&&near(i,2.1f)){buildAt=i;break;}
             }else{
                 for(int yy=Math.max(0,(int)y-1);yy<=Math.min(179,(int)y+1);yy++)for(int xx=Math.max(0,(int)x-1);xx<=Math.min(179,(int)x+1);xx++){
@@ -226,6 +311,7 @@ public final class GameEngine {
         }
         for(int[] p:r.ingredients)inventory[p[0]]-=p[1];
         if(buildAt>=0)objects[buildAt]=(byte)(id+1);else inventory[id]++;
+        if(id==RAFT_ITEM)selected=buildAt;
         return "Elkészült: "+data.items[id].name;
     }
     public String eat(int id){
@@ -277,6 +363,7 @@ public final class GameEngine {
     private int harvestConsumable(int tool){return tool==14?90:tool==83?26:tool==81?45:3;}
     public String harvestRequirement(int tool,int target){
         if(isDead())return DEAD_MESSAGE;
+        if(afloat)return "Szállj partra az eszköz használatához.";
         if(harvest!=null)return "Már folyamatban van egy művelet.";
         if(tool!=14&&tool!=83&&tool!=81&&tool!=HarvestGame.COCONUT)return "Ez nem használható ebben a minijátékban.";
         if(inventory[tool]<=0)return "Szükséges eszköz: "+data.items[tool].name;
@@ -321,11 +408,11 @@ public final class GameEngine {
         return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
     }
     @FunctionalInterface
-    interface HarvestSave {
+    interface SaveCommit {
         void commit() throws IOException;
     }
 
-    String finishHarvestAndSave(HarvestSave save) throws IOException {
+    String finishHarvestAndSave(SaveCommit save) throws IOException {
         HarvestGame game=harvest;
         if(game==null||!game.finished)throw new IllegalStateException("No finished minigame");
         float previousHealth=health;
@@ -354,7 +441,7 @@ public final class GameEngine {
         if(direction<0||direction>3)throw new IOException("Invalid character direction");
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         DataOutputStream out=new DataOutputStream(bytes);
-        out.writeInt(SAVE_V2);
+        out.writeInt(SAVE_V3);
         out.writeUTF(data.sourceHash);
         out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
         out.writeInt(day);
@@ -365,6 +452,7 @@ public final class GameEngine {
         out.writeLong(flags.length==0?0:flags[0]);
         out.writeByte(direction);
         out.writeInt(savedSelection(selected,objects));
+        out.writeBoolean(afloat);
         byte[] payload=bytes.toByteArray();
         CRC32 crc=new CRC32();
         crc.update(payload);
@@ -392,22 +480,26 @@ public final class GameEngine {
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));
         int version=in.readInt();
-        if((version!=SAVE_V1&&version!=SAVE_V2)||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
+        if((version!=SAVE_V1&&version!=SAVE_V2&&version!=SAVE_V3)||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
         float nx=in.readFloat(),ny=in.readFloat(),nh=in.readFloat();int nd=in.readInt();
         float[] stats=new float[4];for(int i=0;i<4;i++){stats[i]=in.readFloat();if(!Float.isFinite(stats[i])||stats[i]<0||stats[i]>100)throw new IOException("Invalid stats");}
         int[] inv=new int[120];for(int i=0;i<120;i++){inv[i]=in.readInt();if(inv[i]<0||inv[i]>1000000)throw new IOException("Invalid item amount");}
         byte[] world=new byte[objects.length];in.readFully(world);long flags=in.readLong();
-        int facing=version==SAVE_V2?in.readUnsignedByte():0;
-        int target=version==SAVE_V2?in.readInt():-1;
+        int facing=version!=SAVE_V1?in.readUnsignedByte():0;
+        int target=version!=SAVE_V1?in.readInt():-1;
+        int boatState=version==SAVE_V3?in.readUnsignedByte():0;
         if(facing>3||target<-1||target>=world.length)throw new IOException("Invalid saved direction or target");
         if(!Float.isFinite(nx)||!Float.isFinite(ny)||!Float.isFinite(nh)||nx<0||ny<0||nx>=180||ny>=180||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
+        if(boatState>1||boatState==1&&(!waterTile((int)nx,(int)ny)||world[(int)ny*180+(int)nx]!=0)){
+            throw new IOException("Invalid saved raft state");
+        }
         if(in.read()!=-1)throw new IOException("Unexpected trailing save data");
         for(byte b:world)if((b&255)>120)throw new IOException("Invalid world item");
         // Apply only after the complete save passed validation.
         x=nx;y=ny;hour=nh;day=nd;health=stats[0];food=stats[1];water=stats[2];energy=stats[3];
         System.arraycopy(inv,0,inventory,0,120);System.arraycopy(world,0,objects,0,32400);
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
-        direction=facing;selected=savedSelection(target,world);harvest=null;stop();
+        direction=facing;selected=savedSelection(target,world);afloat=boatState==1;harvest=null;stop();
         // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations.
         int recovery=-1;

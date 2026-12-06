@@ -10,6 +10,7 @@ import java.util.*;
 public final class GameView extends View {
     public static final int TITLE=0,WORLD=1,MAP=2,HARVEST=3,DEAD=4;
     static final int INTERACT=-1;
+    static final int RAFT=-2;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_RIGHT=696,ACTION_WIDTH=142,ACTION_HEIGHT=66,ACTION_GAP=9;
     private static final float TILE=48;
@@ -174,8 +175,10 @@ public final class GameView extends View {
         }
     }
     private void drawPlayer(Canvas c,float ox,float oy){
-        GameEngine e=activity.engine;int frame=e.walking?((int)e.animation)%4:0;
-        sprite(c,robinson,e.direction*4+frame,ox+e.x*TILE,oy+e.y*TILE+4,106,106);
+        GameEngine e=activity.engine;int frame=e.walking&&!e.afloat()?((int)e.animation)%4:0;
+        float px=ox+e.x*TILE,py=oy+e.y*TILE;
+        if(e.afloat())itemArt.draw(c,GameEngine.RAFT_ITEM,px,py+27,123,123);
+        sprite(c,robinson,e.direction*4+frame,px,py+4,106,106);
     }
     private int faunaFor(int id){return switch(id){
         case 40->0;case 56->1;case 57->2;case 58->3;case 2->4;case 59->5;case 4->6;case 41->7;
@@ -193,12 +196,12 @@ public final class GameView extends View {
     private void drawHUD(Canvas c){
         GameEngine e=activity.engine;float h=logicalHeight;
         box(c,16,14,704,163,20,0xef102e2e);
-        String zone=e.y>120?"DÉLI PART":e.x>115?"KELETI RENGETEG":"A SZIGET BELSEJE";
+        String zone=e.afloat()?"TUTAJON":e.y>120?"DÉLI PART":e.x>115?"KELETI RENGETEG":"A SZIGET BELSEJE";
         text(c,zone,36,47,17,GOLD);text(c,e.day+". nap  ·  "+String.format(java.util.Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60)),36,82,24,WHITE);
         box(c,626,29,684,89,16,0xff33544b);centered(c,"Ⅱ",655,67,25,WHITE);
         String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
         for(int i=0;i<4;i++){float x=36+i*168;text(c,labels[i],x,117,14,0xffced9ca);box(c,x,129,x+145,138,4,0xff2d5049);box(c,x,129,x+145*values[i]/100f,138,4,colors[i]);}
-        int target=e.interactionTarget();
+        int target=e.afloat()?-1:e.interactionTarget();
         if(e.coconutPalm(e.selected))target=e.selected;
         if(target>=0){String name=e.coconutPalm(target)?"Kókuszpálma":activity.data.items[e.objectAt(target)].name;box(c,234,h-324,694,h-275,12,0xd9102e2e);centered(c,name,464,h-292,20,WHITE);}
         String warning=e.survivalWarning();if(!warning.isEmpty())text(c,warning,36,156,14,GOLD);
@@ -212,8 +215,11 @@ public final class GameView extends View {
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
             float left=actionLeft(i),top=actionTop(i);
-            boolean available=action.tool()==INTERACT?e.near(action.target(),1.8f)
-                :e.harvestRequirement(action.tool(),action.target()).isEmpty();
+            boolean available=switch(action.tool()){
+                case INTERACT->e.near(action.target(),1.8f);
+                case RAFT->e.raftRequirement(action.target()).isEmpty();
+                default->e.harvestRequirement(action.tool(),action.target()).isEmpty();
+            };
             box(c,left,top,left+ACTION_WIDTH,top+ACTION_HEIGHT,14,available?GOLD:0xee21453f);
             centered(c,action.label(),left+ACTION_WIDTH/2,top+40,19,available?INK:WHITE);
         }
@@ -225,6 +231,10 @@ public final class GameView extends View {
     private void updateWorldActions(){
         GameEngine engine=activity.engine;
         worldActions.clear();
+        if(engine.afloat()){
+            if(engine.landingTile()>=0)worldActions.add(new WorldAction(RAFT,-1,"Kikötés"));
+            return;
+        }
         int target=engine.interactionTarget();
         int palm=engine.nearestPalm();
         boolean selectedPalm=engine.coconutPalm(engine.selected);
@@ -232,10 +242,11 @@ public final class GameView extends View {
         if(target>=0&&(!selectedPalm||engine.selected==target)){
             int item=engine.objectAt(target);
             int tool=activity.data.items[item].attributes[2];
-            if(tool==HarvestGame.BOW)worldActions.add(new WorldAction(tool,target,"Vadászat"));
+            if(item==GameEngine.RAFT_ITEM)worldActions.add(new WorldAction(RAFT,target,"Felszállás"));
+            else if(tool==HarvestGame.BOW)worldActions.add(new WorldAction(tool,target,"Vadászat"));
             else{
                 String label=item==17||item==9||item==10?"Pihenés"
-                    :item==18||item==84?"Építés":tool>0||item==19||item==94?"Használat":"Felvétel";
+                    :item==18||item==84?"Építés":tool>0||item==19?"Használat":"Felvétel";
                 worldActions.add(new WorldAction(INTERACT,target,label));
             }
         }
@@ -492,6 +503,7 @@ public final class GameView extends View {
         GameEngine e=activity.engine;float h=logicalHeight;
         if(y>h-78){e.stop();int tab=Math.min(3,(int)(x/180));if(tab==0)activity.inventory();else if(tab==1)activity.crafting();else if(tab==2){screen=MAP;resetInput();}else activity.journal();return;}
         if(x>620&&y<100){activity.pauseMenu();return;}
+        if(e.afloat())return;
         if(y<260)return;
         float ox=360-cameraX,oy=h*.49f-cameraY;int tx=(int)Math.floor((x-ox)/TILE),ty=(int)Math.floor((y-oy)/TILE);
         if(tx<0||tx>=180||ty<0||ty>=180)return;

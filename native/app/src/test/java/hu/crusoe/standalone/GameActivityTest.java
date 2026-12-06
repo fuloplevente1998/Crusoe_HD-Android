@@ -266,7 +266,7 @@ public class GameActivityTest {
         a.restoreCheckpoint();assertEquals(64,a.engine.food,0);assertFalse(a.engine.isDead());
     }
 
-    @Test public void continueSavesPreviouslyBackedUpV1GameWithV2Defaults()throws Exception {
+    @Test public void continueSavesPreviouslyBackedUpV1GameWithCurrentDefaults()throws Exception {
         GameActivity activity=create();
         GameEngine archived=new GameEngine(activity.data);
         archived.day=9;
@@ -289,7 +289,7 @@ public class GameActivityTest {
         assertEquals(0,restarted.engine.direction);
         assertEquals(-1,restarted.engine.selected);
         SaveBackup.Snapshot migrated=restarted.localBackup();
-        assertEquals(0x43535632,new DataInputStream(new ByteArrayInputStream(migrated.primary())).readInt());
+        assertEquals(0x43535633,new DataInputStream(new ByteArrayInputStream(migrated.primary())).readInt());
         assertArrayEquals(migrated.primary(),migrated.checkpoint());
     }
 
@@ -315,10 +315,81 @@ public class GameActivityTest {
         assertEquals(1,restarted.engine.inventory[42]);
         assertEquals(-1,restarted.engine.objectAt(target));
         assertFalse(pending.exists());
-        assertEquals(0x43535632,new DataInputStream(
+        assertEquals(0x43535633,new DataInputStream(
             new ByteArrayInputStream(restarted.localBackup().primary())).readInt());
         restarted.start(true);
         assertEquals(1,restarted.engine.inventory[42]);
+    }
+
+    @Test public void repairedRaftCanLaunchSailReloadDockAndBoardAgain()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        GameData.Recipe recipe=activity.data.recipe(GameEngine.RAFT_ITEM);
+        int wreck=game.findObject(recipe.context);
+        assertTrue(wreck>=0);
+        int shore=wreck-180;
+        assertTrue(game.passable(shore%180,shore/180));
+        game.x=shore%180+.5f;
+        game.y=shore/180+.5f;
+        game.selected=wreck;
+        assertFalse(game.missing(recipe).isEmpty());
+        for(int[] part:recipe.ingredients)game.inventory[part[0]]+=part[1];
+        assertFalse(game.missing(recipe).isEmpty());
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]+=tool[1];
+        assertTrue(game.missing(recipe).isEmpty());
+
+        render(activity,720,1280);
+        tap(activity,620,1110);
+        android.app.AlertDialog crafting=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        crafting.getWindow().getDecorView().findViewWithTag("recipe:94").performClick();
+        android.app.AlertDialog details=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        button(details.getWindow().getDecorView(),"Elkészítés").performClick();
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(GameEngine.RAFT_ITEM,game.objectAt(wreck));
+        assertEquals(wreck,game.selected);
+        for(int[] part:recipe.ingredients)assertEquals(0,game.inventory[part[0]]);
+        for(int[] tool:recipe.tools)assertEquals(tool[1],game.inventory[tool[0]]);
+
+        File blocked=blockNextCheckpoint(activity);
+        render(activity,720,1280);
+        tap(activity,620,1110);
+        assertFalse(game.afloat());
+        assertEquals(GameEngine.RAFT_ITEM,game.objectAt(wreck));
+        assertEquals(shore,(int)game.y*180+(int)game.x);
+        Files.delete(blocked.toPath());
+
+        tap(activity,620,1110);
+        assertTrue(game.afloat());
+        assertEquals(-1,game.findObject(GameEngine.RAFT_ITEM));
+        assertFalse(game.navigate(shore%180,shore/180));
+        for(int i=0;i<8;i++)game.update(.1f,0,-1);
+        assertEquals(wreck,(int)game.y*180+(int)game.x); // Steering cannot replace docking.
+        // Move along the water with the normal joystick.
+        render(activity,720,1280);
+        touch(activity,MotionEvent.ACTION_DOWN,43,1119);
+        tick(activity,8);
+        touch(activity,MotionEvent.ACTION_UP,43,1119);
+        int water=(int)game.y*180+(int)game.x;
+        assertEquals(wreck-1,water);
+        assertTrue(activity.save());
+        screenshot("native-raft",render(activity,720,1280));
+
+        GameActivity restarted=create();
+        restarted.start(true);
+        GameEngine loaded=restarted.engine;
+        assertTrue(loaded.afloat());
+        assertEquals(water,(int)loaded.y*180+(int)loaded.x);
+        render(restarted,720,1280);
+        tap(restarted,620,1110);
+        assertFalse(loaded.afloat());
+        assertEquals(water-180,(int)loaded.y*180+(int)loaded.x);
+        assertEquals(water,loaded.findObject(GameEngine.RAFT_ITEM));
+
+        tap(restarted,620,1110);
+        assertTrue(loaded.afloat());
+        assertEquals(-1,loaded.findObject(GameEngine.RAFT_ITEM));
     }
 
     @Test public void documentSyncLetsPlayerCancelUploadAndRestoreDifferentSaves()throws Exception {

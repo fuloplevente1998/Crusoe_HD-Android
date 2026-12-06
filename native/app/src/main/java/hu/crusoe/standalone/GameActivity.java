@@ -281,6 +281,19 @@ public final class GameActivity extends Activity {
     void performWorldAction(GameView.WorldAction action){
         engine.stop();
         gameView.resetInput();
+        if(action.tool()==GameView.RAFT){
+            boolean wasAfloat=engine.afloat();
+            try{
+                String result=engine.useRaft(action.target(),
+                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                engine.say(result);
+                if(engine.afloat()!=wasAfloat)gameView.centerCamera();
+            }catch(IOException e){
+                engine.say("A tutaj állapotát nem sikerült menteni. Próbáld újra.");
+            }
+            gameView.invalidate();
+            return;
+        }
         if(action.tool()!=GameView.INTERACT){
             String error=engine.startHarvest(action.tool(),action.target(),System.nanoTime());
             if(!error.isEmpty()){message(error);return;}
@@ -347,7 +360,7 @@ public final class GameActivity extends Activity {
         }
         if(cards.isEmpty())content.addView(label("Még nincs elég alapanyagod vagy eszközöd. Az összes receptnél láthatod, mire van szükséged.",16,Color.WHITE));
         else addCards(content,cards);
-        currentCraft=sheet("Készítés · 45 recept",content);
+        currentCraft=sheet("Készítés · "+data.recipes.length+" recept",content);
         toggle.setOnClickListener(v->{currentCraft.dismiss();showCrafting(!readyOnly);});
     }
     private void requirement(LinearLayout content,int id,int need,int have,String kind){
