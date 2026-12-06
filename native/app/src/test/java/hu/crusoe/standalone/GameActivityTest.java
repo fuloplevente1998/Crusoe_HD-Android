@@ -289,7 +289,7 @@ public class GameActivityTest {
         assertEquals(0,restarted.engine.direction);
         assertEquals(-1,restarted.engine.selected);
         SaveBackup.Snapshot migrated=restarted.localBackup();
-        assertEquals(0x43535634,new DataInputStream(new ByteArrayInputStream(migrated.primary())).readInt());
+        assertEquals(0x43535635,new DataInputStream(new ByteArrayInputStream(migrated.primary())).readInt());
         assertArrayEquals(migrated.primary(),migrated.checkpoint());
     }
 
@@ -315,7 +315,7 @@ public class GameActivityTest {
         assertEquals(1,restarted.engine.inventory[42]);
         assertEquals(-1,restarted.engine.objectAt(target));
         assertFalse(pending.exists());
-        assertEquals(0x43535634,new DataInputStream(
+        assertEquals(0x43535635,new DataInputStream(
             new ByteArrayInputStream(restarted.localBackup().primary())).readInt());
         restarted.start(true);
         assertEquals(1,restarted.engine.inventory[42]);
@@ -1044,6 +1044,105 @@ public class GameActivityTest {
         touch(a,MotionEvent.ACTION_DOWN,186,1127);a.onPause();a.onResume();tick(a,3);assertEquals(angle,g.angle,0);
         a.onBackPressed();assertEquals(GameView.WORLD,a.gameView.screen);assertEquals(1,a.engine.inventory[3]);
     }
+    @Test public void strawShoesCanBeEquippedSwappedAndTakenOffAcrossRestarts()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int straw=109,hide=107;
+        game.inventory[straw]=1;
+        game.inventory[hide]=1;
+        activity.inventory();
+        activity.panels.top().findViewWithTag("inventory:"+straw).performClick();
+        pressDialogButton(activity.panels.top(),"Felveszem");
+        assertTrue(game.isWorn(straw));
+        assertEquals(0,game.inventory[straw]);
+        assertTrue(containsText(activity.panels.top().findViewWithTag("inventory:"+straw),"Viselve"));
+
+        assertThrows(IOException.class,()->game.toggleClothing(hide,()->{throw new IOException();}));
+        assertTrue(game.isWorn(straw));
+        assertEquals(1,game.inventory[hide]);
+        activity.panels.top().findViewWithTag("inventory:"+hide).performClick();
+        pressDialogButton(activity.panels.top(),"Felveszem");
+        assertFalse(game.isWorn(straw));
+        assertEquals(1,game.inventory[straw]);
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        assertTrue(resumed.engine.isWorn(hide));
+        assertEquals(0,resumed.engine.inventory[hide]);
+        resumed.inventory();
+        resumed.panels.top().findViewWithTag("inventory:"+hide).performClick();
+        pressDialogButton(resumed.panels.top(),"Leveszem");
+        assertFalse(resumed.engine.isWorn(hide));
+        assertEquals(1,resumed.engine.inventory[hide]);
+        assertEquals(1,resumed.engine.inventory[straw]);
+    }
+
+    @Test public void bambooShowsMacheteLocationAndCanBeCutWithIt(){
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int bamboo=game.findObject(GameEngine.BAMBOO_ITEM);
+        int machete=game.findObject(GameEngine.MACHETE_ITEM);
+        game.x=bamboo%180+.5f;
+        game.y=bamboo/180+1.5f;
+        game.selected=bamboo;
+        render(activity,720,1280);
+        tap(activity,620,1110);
+        assertEquals(GameView.MAP,activity.gameView.screen);
+        Bitmap map=render(activity,720,1280);
+        int px=Math.round(24+(machete%180+.5f)*672/180);
+        int py=Math.round(130+(machete/180+.5f)*672/180);
+        assertEquals(0xffedc37e,map.getPixel(px,py+8));
+        assertEquals(0,game.inventory[GameEngine.BAMBOO_ITEM]);
+
+        activity.onBackPressed();
+        game.objects[machete]=0;
+        game.inventory[GameEngine.MACHETE_ITEM]=1;
+        tap(activity,620,1110);
+        assertEquals(1,game.inventory[GameEngine.BAMBOO_ITEM]);
+        assertEquals(1,game.inventory[GameEngine.MACHETE_ITEM]);
+        assertEquals(-1,game.objectAt(bamboo));
+    }
+
+    @Test public void predictedDescendingBirdShotEarnsExactlyOneSavedReward()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int bird=51,target=game.findObject(bird);
+        game.x=target%180+.5f;
+        game.y=target/180+1.5f;
+        game.selected=target;
+        game.inventory[81]=1;
+        game.inventory[45]=1;
+        render(activity,720,1280);
+        tap(activity,620,1110);
+        HarvestGame hunt=game.harvest;
+        assertNotNull(hunt);
+        render(activity,720,1280);
+        float flight=-1;
+        search:for(int angle=15;angle<=85;angle+=5)for(int power=40;power<=100;power+=5){
+            hunt.aim(angle,power);
+            for(float t=.08f;t<2.8f;t+=.04f)if(hunt.bowPreview(t).hit()){
+                flight=t;
+                break search;
+            }
+        }
+        assertTrue(flight>0);
+        assertTrue(hunt.bowPreview(flight).descending());
+        tap(activity,500,1110);
+        assertTrue(hunt.flying);
+        for(int frame=0;frame<100&&hunt.flying&&!hunt.finished;frame++)hunt.update(.05f);
+        render(activity,720,1280);
+        assertTrue(hunt.won);
+        assertEquals(1,game.inventory[bird]);
+        assertEquals(-1,game.objectAt(target));
+        GameEngine saved=new GameEngine(activity.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(1,saved.inventory[bird]);
+        assertEquals(0,saved.inventory[45]);
+    }
+
     @Test public void rodJoystickMovesHooksAndReelsWithSeparateButton()throws Exception {
         GameActivity a=create();a.start(false);shore(a.engine,5);a.engine.inventory[14]=1;a.engine.inventory[90]=1;
         assertEquals("",a.engine.startHarvest(14,-1,42));a.gameView.screen=GameView.HARVEST;render(a,720,1280);HarvestGame g=a.engine.harvest;
@@ -1063,6 +1162,9 @@ public class GameActivityTest {
         assertFalse(a.paused);assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(1,a.engine.inventory[90]);
         render(a,720,1280);HarvestGame g=a.engine.harvest;int reward=g.reward;
         screenshot("native-fishing",render(a,720,1280));
+        tap(a,500,1110);
+        assertFalse(g.finished);assertFalse(g.hooked);
+        assertEquals(1,a.engine.inventory[90]);
         touch(a,MotionEvent.ACTION_DOWN,g.fishX[0],205+1.25f*g.fishY[0]);
         touch(a,MotionEvent.ACTION_UP,g.fishX[0],205+1.25f*g.fishY[0]);assertTrue(g.hooked);
         touch(a,MotionEvent.ACTION_DOWN,g.hookX,205+1.25f*g.hookY);

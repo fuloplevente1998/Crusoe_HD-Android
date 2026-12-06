@@ -5,6 +5,8 @@ import java.util.Random;
 /** Independent touch-game simulation. Coordinates are 720 x 640 logical units. */
 public final class HarvestGame {
     public static final int COCONUT=3, ROD=14, NET=83, BOW=81;
+    private static final float GRAVITY=600, LAUNCH_X=54, LAUNCH_Y=580;
+    static final float ARROW_TIP=25;
     public final int tool,targetTile,targetItem,reward;
     public final float[] fishX=new float[7],fishY=new float[7],fishSpeed=new float[7];
     public final boolean[] caught=new boolean[7];
@@ -15,6 +17,8 @@ public final class HarvestGame {
     private final boolean[] hitThisShot=new boolean[6];
     public int attempts,total;
     public boolean hooked,dropping,flying,finished,won;
+    boolean missedHook;
+    record ShotPoint(float x,float y,boolean descending,boolean hit) {}
     private final Random random;
     private final int[] species={40,56,57,58};
 
@@ -47,17 +51,16 @@ public final class HarvestGame {
     public void action(){
         if(finished)return;
         if(tool==ROD){
-            if(hooked)return;
+            if(hooked){moveHook(hookX,hookY-95);return;}
             // The rod has one fish, as in the original hook-and-reel game.
-            if(Math.abs(hookX-fishX[0])<42&&Math.abs(hookY-fishY[0])<32)hooked=true;
-            else finished=true;
+            hooked=Math.abs(hookX-fishX[0])<42&&Math.abs(hookY-fishY[0])<32;
+            missedHook=!hooked;
         }else if(tool==NET){
             if(dropping)return;attempts++;netY=-40;dropping=true;
         }else if(isBallistic()&&!flying&&attempts<10&&!(tool==COCONUT&&total>=5)){
-            attempts++;flying=true;arrowX=54;arrowY=580;
+            attempts++;flying=true;arrowX=LAUNCH_X;arrowY=LAUNCH_Y;
             java.util.Arrays.fill(hitThisShot,false);
-            double radians=Math.toRadians(angle);float speed=330+power*5;
-            arrowVX=(float)Math.cos(radians)*speed;arrowVY=-(float)Math.sin(radians)*speed;
+            arrowVX=horizontalVelocity();arrowVY=verticalVelocity();
         }
     }
     public void aim(float degrees,float strength){
@@ -70,14 +73,35 @@ public final class HarvestGame {
         float remaining=Math.min(delta,.1f);
         while(remaining>0&&!finished){float dt=Math.min(.01f,remaining);remaining-=dt;step(dt);}
     }
+
+    private float horizontalVelocity(){return (float)Math.cos(Math.toRadians(angle))*(330+power*5);}
+    private float verticalVelocity(){return -(float)Math.sin(Math.toRadians(angle))*(330+power*5);}
+    private static float targetX(float time){return 460+(float)Math.sin(time*.7)*95;}
+    static float tipOffset(float axis,float vx,float vy){return axis*ARROW_TIP/(float)Math.hypot(vx,vy);}
+
+    private boolean bowHit(float x,float y,float vx,float vy,float targetX){
+        if(vy<=0)return false;
+        float dx=(x+tipOffset(vx,vx,vy)-targetX)/52;
+        float dy=(y+tipOffset(vy,vx,vy)-animalY)/40;
+        return dx*dx+dy*dy<=1;
+    }
+
+    ShotPoint bowPreview(float seconds){
+        float vx=horizontalVelocity(),vy=verticalVelocity()+GRAVITY*seconds;
+        float x=LAUNCH_X+vx*seconds;
+        float y=LAUNCH_Y+(verticalVelocity()+GRAVITY*seconds/2)*seconds;
+        return new ShotPoint(x+tipOffset(vx,vx,vy),y+tipOffset(vy,vx,vy),vy>0,
+            bowHit(x,y,vx,vy,targetX(elapsed+seconds)));
+    }
     private void step(float dt){
         elapsed+=dt;
         if(isBallistic()){
-            if(tool==BOW)animalX=460+(float)Math.sin(elapsed*.7)*95;
+            if(tool==BOW)animalX=targetX(elapsed);
             else updateCoconuts(dt);
             if(flying){
-                arrowVY+=600*dt;arrowX+=arrowVX*dt;arrowY+=arrowVY*dt;
-                if(tool==BOW&&arrowVY>0&&Math.abs(arrowX-animalX)<42&&Math.abs(arrowY-animalY)<35){finished=won=true;}
+                arrowVY+=GRAVITY*dt;arrowX+=arrowVX*dt;
+                arrowY+=(tool==BOW?arrowVY-GRAVITY*dt/2:arrowVY)*dt;
+                if(tool==BOW&&bowHit(arrowX,arrowY,arrowVX,arrowVY,animalX)){finished=won=true;}
                 else if(tool==COCONUT)for(int i=0;i<6;i++){
                     if(coconutHits[i]<2&&!hitThisShot[i]&&Math.hypot(arrowX-coconutX[i],arrowY-coconutY[i])<23){
                         hitThisShot[i]=true;coconutAge[i]=0;if(++coconutHits[i]==2)total++;

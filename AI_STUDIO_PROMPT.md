@@ -2,6 +2,8 @@
 
 Dolgozz a `fuloplevente1998/Crusoe_HD-Android` tároló legfrissebb `main` ágából. A cél a meglévő natív Android-játék továbbfejlesztése a teljes, jelenleg nyitott #4–#16 feladatlista alapján. Az első körben mérd fel a listát, majd kezdd el megvalósítani az első bizonyítható és ellenőrizhető részfeladatot. Haladj tovább a következő önálló elemmel, ha a körülmények megengedik. Magyarul add át az eredményeket.
 
+Az előző átadás óta megvalósított változásokat a [rövid kézátadás](HANDOFF.md#ai-studio-rövid-átadó) foglalja össze.
+
 ## Indulás és források
 
 1. Rögzítsd a `main` kiinduló commitját. Olvasd el az `AGENTS.md`, `HANDOFF.md`, `native/docs/AGENT_WORKFLOW.md`, `native/docs/CODEMAP.md`, `native/planning/ROADMAP.md` és `native/planning/ORIGINAL_AUDIT_0_8.md` fájlokat. A munkacsomagtól függően olvasd el az `INTERFACE_AND_SYNC.md`, `RESPAWN_N12.md`, `SURVIVAL.md`, `MINIGAMES.md`, `gameplay-requirements.json`, `native/docs/CONTROLS.md` és `native/docs/ANDROID_UPDATES.md` fájlokat.
@@ -15,7 +17,7 @@ Dolgozz a `fuloplevente1998/Crusoe_HD-Android` tároló legfrissebb `main` ágá
 - A fűrész felszedhető. A **Készítés → Tutaj → Fűrész → Térképen** útvonal csak kiemeli a lelőhelyet. A kiemelt jelölő érintése indítja a gyaloglást. A horgony, az iránytű, a bozótvágó és a kalózhajóroncs jelölője megjelenik. Sikertelen útkereséskor a térkép nyitva marad, és visszajelzést ad.
 - A bozótvágó felvétele tutajjal és kikötéssel igazolt natív motorpróbában, előkészített tutajanyagokkal. Ugyanez a próba a három másik célhoz nem igazolt utat. A kalózhajó receptjének teljesülése előkészített készlettel önmagában nem igazolja a teljes beszerzési láncot vagy a befejezést.
 - Őrizd meg a 45 meglévő recept összetevőit, eszközeit és helyfeltételeit, a tárgyazonosítókat és a bevált beszerzési sorrendet. A játékos ugyanazokat az eszközöket a játékból szerezze meg. A végigjátszási próba üres tarisznyával induljon.
-- Őrizd meg a `CSV1`–`CSV4` régi natív mentések támogatását, a sérült mentés helyreállítását és az élő mentést. Új tartós állapotnál írd le a verziót, alapértékeket és migrációt. A mentés és a jutalmak kezelése legyen megismételhető készlet- vagy jutalomduplázás nélkül.
+- Őrizd meg a `CSV1`–`CSV4` régi natív mentések támogatását, a `CSV5` felszerelési helyeit, a sérült mentés helyreállítását és az élő mentést. Új tartós állapotnál írd le a verziót, alapértékeket és migrációt. A mentés és a jutalmak kezelése legyen megismételhető készlet- vagy jutalomduplázás nélkül.
 - Őrizd meg a natív főmenüt, a külön kapcsolható hangot és rezgést, a helyi mentést, az Android fájlválasztóján át működő Drive-szinkront és az eltérésnél felkínált választást. A Tarisznya, a Készítés és a Napló kompakt és görgethető. A helyzetfüggő akciógombok alul jelenjenek meg, kis méretben, rövid magyar szöveggel, háttérsáv nélkül.
 - A játék saját ablakai, megerősítései és szövegdobozai a [jóváhagyott Crusoe-felületet](native/docs/interface/GAME_PANELS.md) használják. A tárhely és a Google Drive fájljai az Android dokumentumválasztójában érhetők el.
 - Az aktuális telepítési csomag `hu.crusoe.standalone.fresh`. A 0.8 közvetlenül telepíthető, aláírt fájlneve `Crusoe.apk`. Frissítéshez a meglévő **Új kaland** kulcs és megfelelő verziókód kell. A régi `hu.crusoe.standalone` egy külön csomag, a régi app mentésének ellenőrzéséhez külön teszteset kell. Az aláírókulcs, a jelszó és a felhasználói mentés maradjon a jóváhagyott privát környezetben.
@@ -42,7 +44,7 @@ Ha elkészült az igazolt fő játékmenet és a mentési alap, külön munkacso
 
 ## Munkamenet és átadás
 
-- Kis, végig ellenőrizhető változtatásokban dolgozz. Az első jelentésben adj egy rövid állapottáblát mind a 13 hibajegyről, jelöld az első megvalósítható tételt, majd végezd el a munkát. A 0.8-as ismert helyi alaphoz 36 Android-teszt, 525 motor-, 61 erőforrás- és 22 túlélési ellenőrzés tartozik.
+- Kis, végig ellenőrizhető változtatásokban dolgozz. Az első jelentésben adj egy rövid állapottáblát mind a 13 hibajegyről, jelöld az első megvalósítható tételt, majd végezd el a munkát. A 0.8-as ismert helyi alaphoz 42 Android-teszt, 528 motor-, 61 erőforrás- és 22 túlélési ellenőrzés tartozik.
 - A `native` mappából szükség szerint futtasd a `python3 scripts/restore_world.py`, `bash scripts/test_engine.sh`, `./gradlew --no-daemon --console=plain testDebugUnitTest` parancsokat. Az aláírt APK és AAB ellenőrzéséhez kövesd a `bash scripts/build_update.sh` munkamenetet JDK 21, Android SDK és a meglévő aláírási beállítások mellett. Futtasd a `git diff --check` ellenőrzést. Tesztnek csak a valóban lefuttatott próbát jelöld, annak darabszámával vagy eredményével.
 - Frissítsd a `HANDOFF.md`-t a módosított fájlokkal, eredményekkel, nyitott tételekkel és a konkrét következő lépéssel. Ha jogosult vagy GitHubon írni, kövesd a repo munkarendjét. Adj meg commitot, PR-t és futásazonosítót, amikor rendelkezésre állnak. A későbbi `main` összevonás a tulajdonos döntése.
 - Ha az AI Studio ebben a körben csak forrást olvas, a módosítást add alkalmazható unified diffként, a kiinduló SHA-val és az érintett fájlokkal. Írd mellé a pontos tesztparancsokat és a még ellenőrizendő pontokat. A fizikai készüléket vagy hiányzó archívumot igénylő feladatokat tartsd nyitva.

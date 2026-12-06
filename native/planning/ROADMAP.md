@@ -296,6 +296,9 @@ A `CSV1` mentésből az irány alapértéke 0, kijelölt célpont nincs. Az els�
 
 **0.7.9 – v4 mentés.** A `CSV4` a v3 mezői után és a CRC32 előtt egy bájton tárolja az aktív területet (0 a sziget, 1 az Uszadék-öböl), egy bájton az öböl meglátogatását, majd soronként az öböl 24 × 24 tárgymezőjét. A pozíció, a kijelölt tárgy és a tutaj állapota az aktív területhez tartozik. A sziget tárgyai a korábbi mezőben maradnak. A bójánál végzett átkelés mentési hiba esetén visszaáll a kiinduló területre.
 
+**0.8 – v5 mentés.** A `CSV5` a v4 területadatai után négy bájton tárolja a viselt ruhadarabokat. A sorrend fej, törzs, lábbeli és nadrág. A nulla üres helyet, az egytől kezdődő érték a tárgyazonosító plusz egyet jelenti. A `CSV1`–`CSV4` állások üres felszerelési helyekkel és a teljes eddigi tarisznyával tölthetők be. A felvétel, csere és levétel mentési hibánál visszaáll. A vizuális viselet, az eredeti egyedi védelmi és időjárási hatások külön feladatok.
+
+
 A `CSV1` és `CSV2` a szigeten, szárazföldi módban folytatódik, a `CSV3` a tutajon levést is megtartja. Mindhárom formátumból új, még fel nem fedezett öböl nyílik a teljes készlettel. Az új mentések v4-be íródnak. A Drive fájl külső `CSB1` formátuma továbbra is ugyanaz. A v4 játékálláshoz legalább a 0.7.9 szükséges.
 
 **0.7.11 – öbölbeli árapály.** A fázist a már tárolt játékóra adja. Az apály idején gázlón elmentett gyalogos pozíció visszatöltéskor ugyanazzal a fázissal együtt áll helyre. Az ilyen álláshoz legalább a 0.7.11 szükséges.

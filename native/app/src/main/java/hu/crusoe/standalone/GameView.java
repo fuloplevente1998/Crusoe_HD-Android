@@ -13,6 +13,7 @@ public final class GameView extends View {
     static final int RAFT=-2;
     static final int SEA_PASSAGE=-3;
     static final int PACK_TENT=-4;
+    static final int BAMBOO_TOOL_MAP=-5;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_RIGHT=696,ACTION_WIDTH=142,ACTION_HEIGHT=66,ACTION_GAP=9;
     private static final float TILE=48;
@@ -282,6 +283,7 @@ public final class GameView extends View {
                 case RAFT->e.raftRequirement(action.target()).isEmpty();
                 case SEA_PASSAGE->e.atSeaPassage();
                 case PACK_TENT->e.canPackTent(action.target());
+                case BAMBOO_TOOL_MAP->e.findObject(GameEngine.MACHETE_ITEM)>=0;
                 default->e.harvestRequirement(action.tool(),action.target()).isEmpty();
             };
             box(c,left+3,top+6,left+ACTION_WIDTH-3,top+ACTION_HEIGHT-6,25,available?0xf5102e2e:0xe621453f);
@@ -312,6 +314,11 @@ public final class GameView extends View {
             int tool=activity.data.items[item].attributes[2];
             if(item==GameEngine.RAFT_ITEM)worldActions.add(new WorldAction(RAFT,target,"Felszállás"));
             else if(tool==HarvestGame.BOW)worldActions.add(new WorldAction(tool,target,"Vadászat"));
+            else if(item==GameEngine.BAMBOO_ITEM){
+                boolean canCut=engine.inventory[GameEngine.MACHETE_ITEM]>0;
+                worldActions.add(new WorldAction(canCut?INTERACT:BAMBOO_TOOL_MAP,target,
+                    canCut?"Levágás":"Bozótvágó"));
+            }
             else{
                 String label=item==17||item==9||item==10?"Pihenés"
                     :item==18||item==84?"Építés":tool>0||item==19?"Használat":"Felvétel";
@@ -465,7 +472,7 @@ public final class GameView extends View {
         boolean coconut=g.tool==HarvestGame.COCONUT,ballistic=g.isBallistic(),net=g.tool==HarvestGame.NET;
         c.drawColor(INK);text(c,coconut?"KÓKUSZDOBÁLÁS":ballistic?"VADÁSZAT":net?"HALÁSZAT HÁLÓVAL":"HORGÁSZAT",30,60,28,GOLD);
         text(c,"VISSZA",588,60,20,WHITE);
-        String help=coconut?"Érintőkar: szög és erő. Két találat / kókusz. Cél: 5 kókusz, legfeljebb 10 dobás.":ballistic?"Érintőkar: szög és erő. A lefelé tartó nyíllal találd el az állatot. 10 lövésed van.":net?"Bökj a Merítés gombra. Fogj 10 halat legfeljebb 5 merítéssel!":"Érintőkar: horogmozgatás. A halnál nyomd meg a Megakasztás gombot, majd húzd fel a felszínre.";
+        String help=coconut?"Érintőkar: szög és erő. Két találat / kókusz. Cél: 5 kókusz, legfeljebb 10 dobás.":ballistic?"Érintőkar: szög és erő. A lefelé tartó nyíl talál. Az arany karika várható találatot jelez.":net?"Bökj a Merítés gombra. Fogj 10 halat legfeljebb 5 merítéssel!":"Vezesd a horgot a halhoz, majd válaszd a Megakasztást. Kapás után húzd a felszínre.";
         wrapped(c,help,30,106,655,22,WHITE,3);
         harvestTop=205;harvestScale=Math.max(320,Math.min(1040,logicalHeight-480))/640f;
         c.save();c.translate(0,harvestTop);c.scale(1,harvestScale);c.clipRect(20,0,700,640);
@@ -473,7 +480,21 @@ public final class GameView extends View {
         if(ballistic){
             for(int i=0;i<(coconut?3:5);i++)sprite(c,objects,0,coconut?260+i*180:70+i*150,coconut?625:310,coconut?260:180,coconut?540:260);
             box(c,20,584,700,640,0,0xff786441);
-            if(!g.flying&&!g.finished){
+            if(!coconut&&!g.flying&&!g.finished){
+                boolean marked=false;
+                for(float t=.08f;t<2.8f;t+=.04f){
+                    HarvestGame.ShotPoint point=g.bowPreview(t);
+                    if(point.x()>700||point.y()>640)break;
+                    if(!marked&&point.hit()){
+                        marked=true;p.setColor(GOLD);
+                        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
+                        c.drawCircle(point.x(),point.y(),12,p);p.setStyle(Paint.Style.FILL);
+                    }else{
+                        p.setColor(point.descending()?0xbbf6efd9:0x55f6efd9);
+                        c.drawCircle(point.x(),point.y(),point.descending()?3:2,p);
+                    }
+                }
+            }else if(coconut&&!g.flying&&!g.finished){
                 float reach=130+g.power*4;
                 p.setColor(0x30edc37e);dest.set(54-reach,580-reach,54+reach,580+reach);c.drawArc(dest,-g.angle-12,24,true,p);
                 double angle=Math.toRadians(g.angle);float speed=330+g.power*5;
@@ -486,14 +507,14 @@ public final class GameView extends View {
                     itemArt.draw(c,1,x,y+25,50,50);
                     if(g.coconutHits[i]==1){p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);c.drawCircle(x,y,27,p);p.setStyle(Paint.Style.FILL);centered(c,"1/2",x,y-34,17,WHITE);}
                 }
-            }else itemArt.draw(c,g.targetItem,g.animalX,g.animalY+35,135,120);
+            }else itemArt.draw(c,g.targetItem,g.animalX,g.animalY+57,135,120);
             sprite(c,robinson,8,54,625,106,106);
             if(!coconut){p.setColor(GOLD);p.setStrokeWidth(4);p.setStyle(Paint.Style.STROKE);c.drawArc(52,542,92,613,-70,140,false,p);c.drawLine(76,547,76,607,p);p.setStyle(Paint.Style.FILL);}
             float ax=g.flying?g.arrowX:54,ay=g.flying?g.arrowY:580;
             if(coconut){p.setColor(0xffb5b4a4);c.drawCircle(ax,ay,8,p);p.setColor(0xffe2d7ba);c.drawCircle(ax-2,ay-2,3,p);}
             else{
                 float vx=g.flying?g.arrowVX:(float)Math.cos(Math.toRadians(g.angle))*60,vy=g.flying?g.arrowVY:-(float)Math.sin(Math.toRadians(g.angle))*60;
-                float length=(float)Math.hypot(vx,vy);vx=vx/length*25;vy=vy/length*25;
+                float len=(float)Math.hypot(vx,vy);vx=vx/len*HarvestGame.ARROW_TIP;vy=vy/len*HarvestGame.ARROW_TIP;
                 p.setColor(WHITE);p.setStrokeWidth(3);c.drawLine(ax-vx,ay-vy,ax+vx,ay+vy,p);c.drawCircle(ax+vx,ay+vy,4,p);
             }
         }else{
@@ -514,7 +535,7 @@ public final class GameView extends View {
             }
         }
         c.restore();
-        String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Mozgasd felfelé az érintőkart!":"Vezesd a horgot a halhoz.";
+        String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.missedHook?"A horog mellément. Próbáld újra.":"Vezesd a horgot a halhoz.";
         centered(c,status,360,logicalHeight-258,21,WHITE);
         if(net){
             box(c,30,logicalHeight-210,690,logicalHeight-122,18,GOLD);centered(c,g.finished?finishedHarvestButton():g.dropping?"MERÍTÉS…":"MERÍTÉS",360,logicalHeight-157,25,INK);
@@ -527,7 +548,7 @@ public final class GameView extends View {
             centered(c,button,497,logicalHeight-157,23,INK);
             centered(c,ballistic?"↔ szög · ↕ erő":"↔ ↕ horog",128,logicalHeight-48,19,0xffb9cdbb);
         }
-        centered(c,coconut?g.total+" / 5 kókusz · egy kókuszhoz két találat kell":net?"Egy burgonya egy teljes halászathoz.":ballistic?"Az érintőkar elengedése megtartja a célzást.":"A felszínhez húzott hal a tarisznyába kerül.",420,logicalHeight-83,16,0xffb9cdbb);
+        centered(c,coconut?g.total+" / 5 kókusz · egy kókuszhoz két találat kell":net?"Egy burgonya egy teljes halászathoz.":ballistic?g.attempts>0&&!g.flying&&!g.finished?"Mellément. Állíts a szögön vagy az erőn.":"Az érintőkar elengedése megtartja a célzást.":"A felszínhez húzott hal a tarisznyába kerül.",420,logicalHeight-83,16,0xffb9cdbb);
         if(g.finished){
             box(c,35,harvestTop+160,685,harvestTop+340,20,0xf2102e2e);
             String title=harvestSaveFailed?"MENTÉSRE VÁR":g.won?"SIKERES FOGÁS":"PRÓBÁLD ÚJRA";

@@ -20,12 +20,18 @@ public final class EngineChecks {
             byte[] valid=Files.readAllBytes(file.toPath());
             GameEngine restored=new GameEngine(data);
             restored.load(file);
-            check(restored.direction==3&&restored.selected==engine.selected,"V4 preserves facing and the selected object");
+            check(restored.direction==3&&restored.selected==engine.selected,"V5 preserves facing and the selected object");
 
-            int coveBytes=2+24*24;
-            int facingOffset=valid.length-Long.BYTES-coveBytes-Integer.BYTES-2;
+            int coveBytes=2+24*24, clothingBytes=4;
+            int facingOffset=valid.length-Long.BYTES-clothingBytes-coveBytes-Integer.BYTES-2;
+            byte[] legacyV4=Arrays.copyOf(valid,valid.length-clothingBytes);
+            ByteBuffer.wrap(legacyV4).putInt(0x43535634);
+            withSaveChecksum(legacyV4);
+            Files.write(file.toPath(),legacyV4);
+            restored.load(file);
+            check(restored.direction==3&&restored.selected==engine.selected,"V4 remains readable without equipped items");
             int raftOffset=facingOffset+1+Integer.BYTES;
-            byte[] legacyV2=Arrays.copyOf(valid,valid.length-coveBytes-1);
+            byte[] legacyV2=Arrays.copyOf(valid,valid.length-clothingBytes-coveBytes-1);
             ByteBuffer.wrap(legacyV2).putInt(0x43535632);
             withSaveChecksum(legacyV2);
             Files.write(file.toPath(),legacyV2);
@@ -33,7 +39,7 @@ public final class EngineChecks {
             check(restored.direction==3&&restored.selected==engine.selected&&!restored.afloat(),
                 "V2 save retains its target and defaults to no active raft");
 
-            byte[] legacyV3=Arrays.copyOf(valid,valid.length-coveBytes);
+            byte[] legacyV3=Arrays.copyOf(valid,valid.length-clothingBytes-coveBytes);
             int positionOffset=Integer.BYTES+Short.BYTES+data.sourceHash.length();
             ByteBuffer.wrap(legacyV3).putInt(0x43535633).putFloat(positionOffset,97.5f).putFloat(positionOffset+Float.BYTES,96.5f);
             legacyV3[raftOffset]=1;
@@ -44,7 +50,7 @@ public final class EngineChecks {
                 "V3 restores a sailing raft on the original island");
 
             byte[] unknownVersion=valid.clone();
-            ByteBuffer.wrap(unknownVersion).putInt(0x43535635);
+            ByteBuffer.wrap(unknownVersion).putInt(0x43535636);
             byte[] invalidFacing=valid.clone();
             invalidFacing[facingOffset]=4;
             byte[] invalidTarget=valid.clone();
@@ -57,7 +63,9 @@ public final class EngineChecks {
             unseenCove[raftOffset+1]=1;
             byte[] invalidCoveItem=valid.clone();
             invalidCoveItem[raftOffset+3]=(byte)121;
-            for(byte[] malformed:new byte[][]{unknownVersion,invalidFacing,invalidTarget,raftOnLand,invalidArea,unseenCove,invalidCoveItem}){
+            byte[] invalidClothing=valid.clone();
+            invalidClothing[valid.length-Long.BYTES-clothingBytes]=(byte)110; // A shoe in the hat slot.
+            for(byte[] malformed:new byte[][]{unknownVersion,invalidFacing,invalidTarget,raftOnLand,invalidArea,unseenCove,invalidCoveItem,invalidClothing}){
                 withSaveChecksum(malformed);
                 Files.write(file.toPath(),malformed);
                 try {
@@ -199,6 +207,8 @@ public final class EngineChecks {
         check(!e.startHarvest(14,-1,2).isEmpty()&&e.inventory[90]==1,"Repeated start cannot spend extra bait or replace the active game");
         HarvestGame g=e.harvest;int reward=g.reward;
         check(reward==40||reward==56||reward==57||reward==58,"Rod chooses only an original deep-water fish");
+        g.moveHook(40,590);g.action();
+        check(!g.hooked&&!g.finished&&e.inventory[90]==1,"A missed hook leaves the current bait session open");
         g.moveHook(g.fishX[0],g.fishY[0]);g.action();
         check(g.hooked&&!g.finished&&e.inventory[reward]==0,"Hooking a fish requires reeling before any reward");
         g.moveHook(360,40);e.finishHarvest();

@@ -6,7 +6,7 @@ Saját Java-szimuláció és Android Canvas-felület, eredeti végrehajtható k�
 
 A vadászat, kókuszdobálás és horgászat közös, folyamatos érintőkart használ. Az oldalirány a szöget, a fel/le irány az erőt változtatja a ballisztikus játékokban; horgászatkor két tengelyen a horgot mozgatja. A külön akciógomb másik ujjal is megnyomható. Elengedéskor a kar középállásba tér, de a beállított szög és erő megmarad. A kar elengedése nem lő és nem akasztja meg magától a horgot.
 
-Az érintésmegszakítás, menüváltás és háttérbe küldés elengedi az aktív vezérlést. Visszatéréskor új érintés kell a folytatáshoz. A még repülő lövedék iránya utólag nem változtatható. A szög 10–85°, az erő 40–100%; a kezdőérték 70° és 40%. A rajzolt célzási tartomány és a rövid röppályajelző követi az értékeket. A fizika és az érzékenység új megvalósítás, nem igazoltan azonos az eredetivel.
+Az érintésmegszakítás, menüváltás és háttérbe küldés elengedi az aktív vezérlést. Visszatéréskor új érintés kell a folytatáshoz. A még repülő lövedék iránya utólag nem változtatható. A szög 10–85°, az erő 40–100%; a kezdőérték 70° és 40%. A vadászat röppályajelzője a lefelé tartó szakaszt is kirajzolja. Az arany karika előre jelzi, ha a nyíl hegye az állat várható helyzetét eléri. A horgászat egy mellément megakasztástól folytatódik a kör eredeti 45 másodperces natív időkeretén belül. A fizika és az érzékenység új megvalósítás, nem igazoltan azonos az eredetivel.
 
 ## Az eredetiben ellenőrzött, használt szabályok
 
@@ -32,4 +32,4 @@ A tiszta Java-motorvizsgálat valódi lövedékröptetésekkel éri el az öt k�
 
 Az Android/Skia-tesztek valódi, külön ujjazonosítókkal küldött kétujjas eseményekkel tartják a kart és adják le a lövést; elengedés, ACTION_CANCEL és háttérből visszatérés után is ellenőrzik a viselkedést. A horgászati érintőkar és külön megakasztásgomb teljes fogási, felhúzási és mentési folyamata is lefut.
 
-A helyi ellenőrzés a változatlan 0.3.1-es és a GitHubon rögzített 0.5.0-s motorral készített mentéseket is betölti. Ezek helyi, eredeti világadatokat tartalmazó tesztbemenetek. A mentési formátum/fájlnév, az Android csomagnév és az aláíró változatlan.
+A helyi ellenőrzés a változatlan 0.3.1-es és a GitHubon rögzített 0.5.0-s motorral készített mentéseket is betölti. Ezek helyi, eredeti világadatokat tartalmazó tesztbemenetek. A minijátékok állapota továbbra is az eddigi jutalom- és mentési útvonalon halad. A 0.8 ruházata külön mentési mezőket használ.
