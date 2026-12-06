@@ -1,5 +1,7 @@
 # Crusoe – saját motoros Android-játék
 
+**0.7.5-native-alpha:** a **Folytatás** újraindítás után befejezi a lemezre már kiírt minijáték-eredmény mentését. A sikeresen jóváírt jutalom egyszer kerül a tarisznyába.
+
 **0.7.4-native-alpha:** a befejezett minijáték eredménye mentés után jelenik meg. Ha a kiírás sikertelen, az eredmény ugyanazon a képernyőn újramenthető, dupla jutalom nélkül.
 
 **0.7.3-native-alpha:** a fő mentés és az utolsó élő mentés együtt frissül. Ha a mentés megszakad, a korábbi mentéspár használható marad. [Munkacsomagok és mentési terv](planning/ROADMAP.md#n10).

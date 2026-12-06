@@ -43,7 +43,7 @@ public final class GameActivity extends Activity {
     }
 
     SaveBackup.Snapshot localBackup()throws IOException {
-        return SaveBackup.readLocal(saveFile.getParentFile(),data);
+        return SaveBackup.readLocal(SaveBackup.activeDirectory(getFilesDir()),data);
     }
 
     void feedback(){
@@ -102,6 +102,12 @@ public final class GameActivity extends Activity {
     public boolean hasSave(){return saveFile.isFile()||hasCheckpoint();}
     public boolean hasCheckpoint(){return checkpointFile.isFile();}
     public void start(boolean resume){
+        try {
+            useSaveDirectory(SaveBackup.recoverPendingHarvest(getFilesDir(),data));
+        } catch(IOException e) {
+            message("A függő minijáték-eredmény helyreállítása nem sikerült. Ellenőrizd a tárhelyet, majd próbáld újra.");
+            return;
+        }
         GameEngine next=new GameEngine(data);
         if(resume){
             try{
@@ -156,7 +162,7 @@ public final class GameActivity extends Activity {
 
     String settleHarvest() throws IOException {
         String result=engine.finishHarvestAndSave(
-            ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+            ()->useSaveDirectory(SaveBackup.saveHarvestResult(getFilesDir(),engine)));
         engine.say(result);
         checkGameOver(true);
         return result;

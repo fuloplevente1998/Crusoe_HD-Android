@@ -471,6 +471,79 @@ public class GameActivityTest {
         assertEquals(1,restarted.engine.inventory[45]);
         assertEquals(-1,restarted.engine.objectAt(target));
     }
+
+    @Test public void restartRecoversStagedHuntAndSkipsAnAlreadyPublishedResult()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int target=game.findObject(42);
+        assertTrue(target>=0);
+        game.x=target%180+.5f;
+        game.y=target/180+1.5f;
+        game.inventory[81]=1;
+        game.inventory[45]=2;
+        assertEquals("",game.startHarvest(81,target,29));
+        activity.gameView.screen=GameView.HARVEST;
+        assertTrue(activity.save());
+        SaveBackup.Snapshot before=activity.localBackup();
+        File blocked=blockNextCheckpoint(activity);
+        game.harvest.finished=game.harvest.won=true;
+        render(activity,720,1280);
+        assertTrue(before.sameSaves(activity.localBackup()));
+
+        File root=activity.getFilesDir();
+        File journal=new File(root,SaveBackup.PENDING_HARVEST);
+        byte[] staged=Files.readAllBytes(journal.toPath());
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(GameView.TITLE,restarted.gameView.screen);
+        assertTrue(journal.isFile());
+        assertTrue(before.sameSaves(restarted.localBackup()));
+
+        Files.delete(blocked.toPath());
+        restarted.start(true);
+        assertEquals(GameView.WORLD,restarted.gameView.screen);
+        assertEquals(1,restarted.engine.inventory[42]);
+        assertEquals(1,restarted.engine.inventory[45]);
+        assertEquals(-1,restarted.engine.objectAt(target));
+        assertFalse(journal.exists());
+
+        // Model a stop just after publication, before the journal was removed.
+        Files.write(journal.toPath(),staged);
+        File published=SaveBackup.activeDirectory(root);
+        assertEquals(published,SaveBackup.recoverPendingHarvest(root,activity.data));
+        assertFalse(journal.exists());
+        GameActivity reopened=create();
+        reopened.start(true);
+        assertEquals(1,reopened.engine.inventory[42]);
+        assertEquals(1,reopened.engine.inventory[45]);
+        assertEquals(-1,reopened.engine.objectAt(target));
+    }
+
+    @Test public void corruptPendingResultIsQuarantinedAndLeavesThePreviousSavePlayable()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.engine.food=64;
+        activity.returnToTitle();
+        SaveBackup.Snapshot before=activity.localBackup();
+        File root=activity.getFilesDir();
+        File journal=new File(root,SaveBackup.PENDING_HARVEST);
+        byte[] invalid={0x43,0x53,0x42,0x31,1};
+        Files.write(journal.toPath(),invalid);
+
+        activity.start(true);
+        assertEquals(GameView.TITLE,activity.gameView.screen);
+        assertTrue(before.sameSaves(activity.localBackup()));
+        assertFalse(journal.exists());
+        File[] rejected=root.listFiles((directory,name)->name.startsWith("invalid-harvest-"));
+        assertNotNull(rejected);
+        assertEquals(1,rejected.length);
+        assertArrayEquals(invalid,Files.readAllBytes(rejected[0].toPath()));
+
+        activity.start(true);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertEquals(64,activity.engine.food,0);
+    }
     @Test public void netAndHuntingRenderAndBackCancelsWithoutRefundOrWorldMovement()throws Exception {
         GameActivity a=create();a.start(false);shore(a.engine,4);
         a.engine.inventory[83]=1;a.engine.inventory[26]=1;

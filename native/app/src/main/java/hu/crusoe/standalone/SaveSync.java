@@ -103,6 +103,7 @@ final class SaveSync {
         Uri uri = document();
         if (uri == null) return;
         run("Mentések ellenőrzése…", () -> {
+            SaveBackup.recoverPendingHarvest(activity.getFilesDir(), activity.data);
             SaveBackup.Snapshot remote = read(uri);
             SaveBackup.Snapshot local;
             boolean localDamaged;
