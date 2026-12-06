@@ -86,6 +86,7 @@ public final class GameActivity extends Activity {
     private Switch settingSwitch(String title,String key){
         Switch control=new Switch(this);
         control.setText(title);control.setTextColor(GamePanels.IVORY);control.setTextSize(17);
+        control.setTypeface(GamePanels.BODY);
         control.setMinHeight(dp(48));
         int[][] states={{android.R.attr.state_checked},{}};
         control.setThumbTintList(new ColorStateList(states,new int[]{0xffffe2a8,0xffabc0b4}));
@@ -197,7 +198,7 @@ public final class GameActivity extends Activity {
     public void message(String text){panels.showNotice(text);}
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
-    private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(6),0,dp(6));return t;}
+    private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
 
     void panelVisibilityChanged(boolean showing){
         paused=!foreground||showing;
@@ -248,16 +249,24 @@ public final class GameActivity extends Activity {
     }
     private LinearLayout itemCard(int id,String subtitle,boolean ready){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(dp(8),dp(8),dp(8),dp(10));card.setBackground(panel(ready?0xff294f43:0xff193b38));
-        card.addView(icon(id,56));TextView title=label(data.items[id].name,15,0xfff5e9cf);title.setGravity(Gravity.CENTER);card.addView(title);
-        TextView status=label(subtitle,13,ready?0xffb7d2a1:0xffd0ab88);status.setGravity(Gravity.CENTER);card.addView(status);
+        card.setPadding(dp(4),dp(4),dp(4),dp(5));card.setBackground(panel(ready?0xff294f43:0xff193b38));
+        card.addView(icon(id,40));
+        TextView title=label(data.items[id].name,14,GamePanels.IVORY);
+        title.setPadding(0,0,0,0);title.setGravity(Gravity.CENTER);card.addView(title);
+        TextView status=label(subtitle,12,ready?0xffb7d2a1:0xffd0ab88);
+        status.setPadding(0,dp(1),0,0);status.setGravity(Gravity.CENTER);card.addView(status);
         card.setClickable(true);card.setFocusable(true);return card;
     }
     private void addCards(LinearLayout list,java.util.List<LinearLayout> cards){
-        for(int i=0;i<cards.size();i+=2){
+        int width=panels.getWidth();
+        if(width==0)width=getResources().getDisplayMetrics().widthPixels;
+        int insideWidth=Math.min(dp(520),width-dp(24))-dp(34);
+        float fontScale=getResources().getConfiguration().fontScale;
+        int columns=Math.min(4,Math.max(2,insideWidth/dp(94*Math.max(1,fontScale))));
+        for(int i=0;i<cards.size();i+=columns){
             LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
-            for(int n=0;n<2;n++){
-                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);params.setMargins(dp(4),dp(5),dp(4),dp(5));
+            for(int n=0;n<columns;n++){
+                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);params.setMargins(dp(3),dp(3),dp(3),dp(3));
                 if(i+n<cards.size())row.addView(cards.get(i+n),params);else row.addView(new View(this),params);
             }list.addView(row,new LinearLayout.LayoutParams(-1,-2));
         }
@@ -274,9 +283,22 @@ public final class GameActivity extends Activity {
         panel("Tarisznya",content,true);
     }
     private void itemDetails(int id,LinearLayout card){
-        LinearLayout content=list();content.addView(icon(id,106));
-        TextView count=label("Nálad: "+engine.inventory[id],19,0xffefcf94);content.addView(count);
+        LinearLayout content=list();
+        LinearLayout overview=new LinearLayout(this);overview.setGravity(Gravity.CENTER_VERTICAL);
+        overview.addView(icon(id,62));
+        TextView count=label("Nálad: "+engine.inventory[id],17,GamePanels.GOLD);
+        overview.addView(count);content.addView(overview);
         content.addView(label(data.items[id].description,16,Color.LTGRAY));
+        if(id==GameEngine.TENT_ITEM){
+            sheetButton(content,"Felállítás",true).setOnClickListener(v->{
+                try {
+                    if(engine.placeTent(()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
+                        panels.dismissAll();
+                        engine.say("Felállítottad a sátrat.");
+                    }else message("A sátor felállításához keress szabad, száraz helyet.");
+                }catch(IOException e){message("A sátor felállítását nem sikerült menteni. Próbáld újra.");}
+            });
+        }
         if(data.items[id].attributes[1]>=0){
             content.addView(label(engine.consumptionEffects(id),17,data.items[id].attributes[6]<0?0xffe5a18a:0xffb7d2a1));
             int tool=data.items[id].attributes[1];
@@ -313,6 +335,14 @@ public final class GameActivity extends Activity {
             }catch(IOException e){
                 engine.say("A tutaj állapotát nem sikerült menteni. Próbáld újra.");
             }
+            gameView.invalidate();
+            return;
+        }
+        if(action.tool()==GameView.PACK_TENT){
+            try{
+                if(engine.packTent(action.target(),()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine))))
+                    engine.say("A sátor a tarisznyában van.");
+            }catch(IOException e){engine.say("A sátor bontását nem sikerült menteni. Próbáld újra.");}
             gameView.invalidate();
             return;
         }
@@ -366,7 +396,7 @@ public final class GameActivity extends Activity {
         ArrayList<LinearLayout> cards=new ArrayList<>();
         for(GameData.Recipe r:recipes){
             boolean ready=engine.missing(r).isEmpty();if(readyOnly&&!ready)continue;
-            LinearLayout card=itemCard(r.item,ready?"Elkészíthető":"Hiányzó hozzávalók",ready);card.setTag("recipe:"+r.item);
+            LinearLayout card=itemCard(r.item,ready?"Elkészíthető":"Hiányos",ready);card.setTag("recipe:"+r.item);
             card.setContentDescription(data.items[r.item].name+", "+(ready?"elkészíthető":"hozzávalók hiányoznak"));
             card.setOnClickListener(v->recipeDetails(r,readyOnly));cards.add(card);
         }

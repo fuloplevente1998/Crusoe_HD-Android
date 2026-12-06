@@ -17,6 +17,8 @@ import android.widget.TextView;
 final class GamePanels extends FrameLayout {
     static final int GOLD = 0xffedc37e;
     static final int IVORY = 0xfff5e9cf;
+    static final Typeface BODY = Typeface.create("serif", Typeface.NORMAL);
+    static final Typeface HEADING = Typeface.create("serif", Typeface.BOLD);
     private static final int INK = 0xff102e2e;
     private static final int EDGE = 0xffa98453;
     private static final int DISABLED = 0xff304743;
@@ -39,6 +41,7 @@ final class GamePanels extends FrameLayout {
         notice.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         notice.setTextColor(IVORY);
         notice.setTextSize(15);
+        notice.setTypeface(BODY);
         notice.setPadding(dp(14), dp(10), dp(14), dp(10));
         notice.setBackground(surface(INK, 12, EDGE));
         LayoutParams position = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
@@ -92,7 +95,7 @@ final class GamePanels extends FrameLayout {
         Button button = new Button(activity);
         button.setText(text);
         button.setAllCaps(false);
-        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        button.setTypeface(HEADING);
         button.setTextSize(15);
         button.setMinHeight(dp(48));
         button.setPadding(dp(12), dp(6), dp(12), dp(6));
@@ -100,8 +103,8 @@ final class GamePanels extends FrameLayout {
             new int[][]{{-android.R.attr.state_enabled}, {}},
             new int[]{0xffa6b6ad, primary ? INK : IVORY}));
         android.graphics.drawable.StateListDrawable background = new android.graphics.drawable.StateListDrawable();
-        background.addState(new int[]{-android.R.attr.state_enabled}, surface(DISABLED, 12, 0xff59716a));
-        background.addState(new int[]{}, surface(primary ? GOLD : 0xff193b38, 12, EDGE));
+        background.addState(new int[]{-android.R.attr.state_enabled}, surface(DISABLED, 14, 0xff59716a));
+        background.addState(new int[]{}, surface(primary ? GOLD : 0xff193b38, 14, GOLD));
         button.setBackgroundTintList(null);
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x447f6e4a), background, null));
         return button;
@@ -150,7 +153,7 @@ final class GamePanels extends FrameLayout {
             heading.setText(title);
             heading.setTextColor(IVORY);
             heading.setTextSize(23);
-            heading.setTypeface(Typeface.create("serif", Typeface.BOLD));
+            heading.setTypeface(HEADING);
             if (android.os.Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
             header.addView(heading, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
             if (onCancel != null) {

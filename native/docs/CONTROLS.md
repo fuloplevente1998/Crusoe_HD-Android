@@ -16,6 +16,12 @@ Ha a **Készítés** panelen egy szerszám hiányzik, és az aktuális térképe
 
 A fő sziget térképe jelöli a **Horgony**, az **Iránytű**, a **Bozótvágó** és a **Kalózhajóroncs** helyét. Ha nincs gyalogút a kiválasztott célhoz, a térkép nyitva marad, és a jelölő kiemelve látszik. Az okot a térkép alatti szöveg mutatja. Másik cél választásához érints meg egy új pontot. A **Vissza** gombbal bezárhatod a térképet.
 
+## Tábor költöztetése
+
+Állj a felállított sátor mellé, és válaszd a **Sátor bontása** gombot. A sátor egyben a tarisznyába kerül. Az új táborhelyen nyisd meg a **Tarisznya → Sátor** adatlapot, és válaszd a **Felállítás** gombot. Szabad, száraz szomszédos mezőre kerül. A művelethez nem kell új vitorlavászon, és a sátorhoz kötött receptekhez fel kell állítani.
+
+A fő szigeten a kezdőparton található egy vitorlavászon. Az Uszadék-öböl északi készletében később még egy felszedhető. Ezek egyszeri lelőhelyek.
+
 ## Tutajozás
 
 1. A kezdőparton szedd fel a kést és a vitorlavásznat. Készíts fejszét a farönkökhöz és sátrat a kötelekhez és a deszkákhoz.
