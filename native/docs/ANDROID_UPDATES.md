@@ -21,7 +21,7 @@ A repó tulajdonosa a `native/scripts/configure_github_signing.sh` szkripttel is
 
 Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamatot válaszd, majd a **Run workflow** menüben add meg a kiadandó verzió ágát. A 0.8 előkészítéséhez válaszd a `codex/native-cove-tide` ágat. A sikeres build az eredeti csomagnévvel és aláírással készíti el a kiadási APK-t.
 
-A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP tartalmazza a **`Crusoe-Native-Update.apk`** frissítőt, a **`Crusoe-Native-Play.aab`** Play-csomagot, a `SHA256SUMS` és a `verification.json` fájlt. Ehhez GitHub-bejelentkezés kell. A Fresh APK azonos aláíróval és magasabb verziókóddal frissíti a telepített **Új kaland** alkalmazást. A hiányzó titokkal futtatott build a tesztek után leáll.
+A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP tartalmazza a **`Crusoe.apk`** frissítőt, a **`Crusoe-Native-Play.aab`** Play-csomagot, a `SHA256SUMS` és a `verification.json` fájlt. Ehhez GitHub-bejelentkezés kell. A Fresh APK azonos aláíróval és magasabb verziókóddal frissíti a telepített **Új kaland** alkalmazást. A hiányzó titokkal futtatott build a tesztek után leáll.
 
 Az N12 workflow is ugyanezt a közös natív buildet használja. A kulcs csak megbízható ágról indított push vagy kézi futásban használható; nincs `pull_request_target` trigger, forkból érkező PR nem kapja meg. A repóba írási joggal rendelkező személyek és módosított workflow-k hozzáférhetnek az Actions-titokhoz, ezért a branch-védelmeket ehhez igazítsd.
 
@@ -57,7 +57,7 @@ A verziónév most `0.8`. Kivételesen explicit kód is megadható `-PcrusoeVers
 Egy későbbi Fresh APK független ellenőrzése a 0.7.1-es Fresh kiadáshoz képest:
 
 ```bash
-python3 scripts/verify_update_apk.py artifacts/update/Crusoe-Native-Update.apk \
+python3 scripts/verify_update_apk.py artifacts/update/Crusoe.apk \
   --previous /private/Crusoe-Native-0.7.1-Fresh.apk
 ```
 

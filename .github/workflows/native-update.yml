@@ -62,10 +62,10 @@ jobs:
           mkdir -p artifacts/update
           python3 scripts/verify_update_apk.py app/build/outputs/apk/release/app-release.apk \
             --require-release --bundle app/build/outputs/bundle/release/app-release.aab --output artifacts/update/verification.json
-          cp app/build/outputs/apk/release/app-release.apk artifacts/update/Crusoe-Native-Update.apk
+          cp app/build/outputs/apk/release/app-release.apk artifacts/update/Crusoe.apk
           cp app/build/outputs/bundle/release/app-release.aab artifacts/update/Crusoe-Native-Play.aab
           cd artifacts/update
-          sha256sum Crusoe-Native-Update.apk Crusoe-Native-Play.aab > SHA256SUMS
+          sha256sum Crusoe.apk Crusoe-Native-Play.aab > SHA256SUMS
       - name: Upload verified update only
         uses: actions/upload-artifact@v4
         with:
