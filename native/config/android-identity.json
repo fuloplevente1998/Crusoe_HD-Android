@@ -1,6 +1,6 @@
 {
-  "application_id": "hu.crusoe.standalone",
-  "certificate_sha256": "ce51e3426040b1497c65fd230f875e602d4766143ba3f505475e0996599b40c1",
+  "application_id": "hu.crusoe.standalone.fresh",
+  "certificate_sha256": "96fc530388c9eb6601894940c2aad1d40565497ad9d2755255d8fa258b411321",
   "minimum_version_code": 8,
   "version_epoch_utc": "2020-01-01T00:00:00Z",
   "minimum_sdk": 26,

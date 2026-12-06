@@ -3,7 +3,9 @@ name: Native Android update (shared)
 on:
   workflow_call:
     secrets:
-      CRUSOE_SIGNING_KEYSTORE_B64:
+      CRUSOE_FRESH_SIGNING_KEYSTORE_B64:
+        required: false
+      CRUSOE_FRESH_SIGNING_STORE_PASSWORD:
         required: false
 
 permissions:
@@ -35,11 +37,12 @@ jobs:
           ./gradlew --no-daemon --console=plain testDebugUnitTest
       - name: Restore existing native signing key
         env:
-          CRUSOE_SIGNING_KEYSTORE_B64: ${{ secrets.CRUSOE_SIGNING_KEYSTORE_B64 }}
+          CRUSOE_FRESH_SIGNING_KEYSTORE_B64: ${{ secrets.CRUSOE_FRESH_SIGNING_KEYSTORE_B64 }}
+          CRUSOE_SIGNING_STORE_PASSWORD: ${{ secrets.CRUSOE_FRESH_SIGNING_STORE_PASSWORD }}
         shell: bash
         run: |
-          if [[ -z "$CRUSOE_SIGNING_KEYSTORE_B64" ]]; then
-            echo '::error::Set repository Actions secret CRUSOE_SIGNING_KEYSTORE_B64 with the existing native key. See native/docs/ANDROID_UPDATES.md. No replacement key or separate test app will be produced.'
+          if [[ -z "$CRUSOE_FRESH_SIGNING_KEYSTORE_B64" || -z "$CRUSOE_SIGNING_STORE_PASSWORD" ]]; then
+            echo '::error::Set repository Actions secrets CRUSOE_FRESH_SIGNING_KEYSTORE_B64 and CRUSOE_FRESH_SIGNING_STORE_PASSWORD for the Fresh package. See native/docs/ANDROID_UPDATES.md.'
             exit 1
           fi
           umask 077
@@ -47,10 +50,12 @@ jobs:
           python3 - <<'PY'
           import base64, os
           from pathlib import Path
-          encoded = ''.join(os.environ['CRUSOE_SIGNING_KEYSTORE_B64'].split())
-          Path('native/private/signing/native-debug.keystore').write_bytes(base64.b64decode(encoded, validate=True))
+          encoded = ''.join(os.environ['CRUSOE_FRESH_SIGNING_KEYSTORE_B64'].split())
+          Path('native/private/signing/native-fresh.p12').write_bytes(base64.b64decode(encoded, validate=True))
           PY
-      - name: Build and verify same-package same-signer APK
+      - name: Build and verify Fresh APK
+        env:
+          CRUSOE_SIGNING_STORE_PASSWORD: ${{ secrets.CRUSOE_FRESH_SIGNING_STORE_PASSWORD }}
         working-directory: native
         run: |
           ./gradlew --no-daemon --console=plain verifyUpdateSigningIdentity assembleDebug
@@ -68,4 +73,4 @@ jobs:
           retention-days: 14
       - name: Remove runner copy of signing key
         if: always()
-        run: rm -f native/private/signing/native-debug.keystore
+        run: rm -f native/private/signing/native-fresh.p12
