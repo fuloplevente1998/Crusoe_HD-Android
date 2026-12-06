@@ -7,6 +7,8 @@ import java.util.zip.CRC32;
 
 /** Original native game rules; no Java ME classes, bytecode loader or VM. */
 public final class GameEngine {
+    private static final int SAVE_V1 = 0x43535631; // CSV1
+    private static final int SAVE_V2 = 0x43535632; // CSV2
     public final GameData data;
     public final int[] inventory=new int[120];
     public final byte[] objects;
@@ -318,15 +320,61 @@ public final class GameEngine {
         }
         return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
     }
+    @FunctionalInterface
+    interface HarvestSave {
+        void commit() throws IOException;
+    }
+
+    String finishHarvestAndSave(HarvestSave save) throws IOException {
+        HarvestGame game=harvest;
+        if(game==null||!game.finished)throw new IllegalStateException("No finished minigame");
+        float previousHealth=health;
+        int previousSelection=selected;
+        int reward=game.won?game.reward:-1;
+        int previousAmount=reward>=0?inventory[reward]:0;
+        int target=game.won&&game.tool==HarvestGame.BOW?game.targetTile:-1;
+        byte previousObject=target>=0?objects[target]:0;
+
+        String result=finishHarvest();
+        try {
+            save.commit();
+        } catch(IOException e) {
+            harvest=game;
+            health=previousHealth;
+            selected=previousSelection;
+            if(reward>=0)inventory[reward]=previousAmount;
+            if(target>=0)objects[target]=previousObject;
+            throw e;
+        }
+        return result;
+    }
+
     public void cancelHarvest(){harvest=null;stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
     byte[] encodeSave()throws IOException {
-        ByteArrayOutputStream bytes=new ByteArrayOutputStream();DataOutputStream out=new DataOutputStream(bytes);
-        out.writeInt(0x43535631);out.writeUTF(data.sourceHash);out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
-        out.writeInt(day);for(float v:new float[]{health,food,water,energy})out.writeFloat(v);
-        for(int q:inventory)out.writeInt(q);out.write(objects);out.writeLong(seen.toLongArray().length==0?0:seen.toLongArray()[0]);out.flush();
-        byte[] payload=bytes.toByteArray();CRC32 crc=new CRC32();crc.update(payload);
+        if(direction<0||direction>3)throw new IOException("Invalid character direction");
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        DataOutputStream out=new DataOutputStream(bytes);
+        out.writeInt(SAVE_V2);
+        out.writeUTF(data.sourceHash);
+        out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
+        out.writeInt(day);
+        for(float value:new float[]{health,food,water,energy})out.writeFloat(value);
+        for(int amount:inventory)out.writeInt(amount);
+        out.write(objects);
+        long[] flags=seen.toLongArray();
+        out.writeLong(flags.length==0?0:flags[0]);
+        out.writeByte(direction);
+        out.writeInt(savedSelection(selected,objects));
+        byte[] payload=bytes.toByteArray();
+        CRC32 crc=new CRC32();
+        crc.update(payload);
         out.writeLong(crc.getValue());
         return bytes.toByteArray();
+    }
+
+    private int savedSelection(int tile,byte[] world){
+        if(tile<0||tile>=world.length)return -1;
+        return world[tile]!=0||coconutPalm(tile)?tile:-1;
     }
 
     public void save(File file)throws IOException {
@@ -343,18 +391,24 @@ public final class GameEngine {
         int length=bytes.length-8;CRC32 crc=new CRC32();crc.update(bytes,0,length);
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));
-        if(in.readInt()!=0x43535631||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
+        int version=in.readInt();
+        if((version!=SAVE_V1&&version!=SAVE_V2)||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
         float nx=in.readFloat(),ny=in.readFloat(),nh=in.readFloat();int nd=in.readInt();
         float[] stats=new float[4];for(int i=0;i<4;i++){stats[i]=in.readFloat();if(!Float.isFinite(stats[i])||stats[i]<0||stats[i]>100)throw new IOException("Invalid stats");}
         int[] inv=new int[120];for(int i=0;i<120;i++){inv[i]=in.readInt();if(inv[i]<0||inv[i]>1000000)throw new IOException("Invalid item amount");}
-        byte[] world=new byte[32400];in.readFully(world);long flags=in.readLong();
-        if(in.read()!=-1||!Float.isFinite(nx)||!Float.isFinite(ny)||!Float.isFinite(nh)||nx<0||ny<0||nx>=180||ny>=180||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
+        byte[] world=new byte[objects.length];in.readFully(world);long flags=in.readLong();
+        int facing=version==SAVE_V2?in.readUnsignedByte():0;
+        int target=version==SAVE_V2?in.readInt():-1;
+        if(facing>3||target<-1||target>=world.length)throw new IOException("Invalid saved direction or target");
+        if(!Float.isFinite(nx)||!Float.isFinite(ny)||!Float.isFinite(nh)||nx<0||ny<0||nx>=180||ny>=180||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
+        if(in.read()!=-1)throw new IOException("Unexpected trailing save data");
         for(byte b:world)if((b&255)>120)throw new IOException("Invalid world item");
         // Apply only after the complete save passed validation.
         x=nx;y=ny;hour=nh;day=nd;health=stats[0];food=stats[1];water=stats[2];energy=stats[3];
         System.arraycopy(inv,0,inventory,0,120);System.arraycopy(world,0,objects,0,32400);
-        seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));selected=-1;harvest=null;stop();
-        // Save-v1 compatibility: salvage exhausted worlds without replacing the save,
+        seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
+        direction=facing;selected=savedSelection(target,world);harvest=null;stop();
+        // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations.
         int recovery=-1;
         if(!isDead()&&inventory[ResourceRespawn.STONE_ITEM_ID]==0){

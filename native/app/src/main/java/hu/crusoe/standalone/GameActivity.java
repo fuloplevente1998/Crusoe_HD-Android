@@ -43,7 +43,7 @@ public final class GameActivity extends Activity {
     }
 
     SaveBackup.Snapshot localBackup()throws IOException {
-        return SaveBackup.readLocal(saveFile.getParentFile(),data);
+        return SaveBackup.readLocal(SaveBackup.activeDirectory(getFilesDir()),data);
     }
 
     void feedback(){
@@ -102,6 +102,12 @@ public final class GameActivity extends Activity {
     public boolean hasSave(){return saveFile.isFile()||hasCheckpoint();}
     public boolean hasCheckpoint(){return checkpointFile.isFile();}
     public void start(boolean resume){
+        try {
+            useSaveDirectory(SaveBackup.recoverPendingHarvest(getFilesDir(),data));
+        } catch(IOException e) {
+            message("A függő minijáték-eredmény helyreállítása nem sikerült. Ellenőrizd a tárhelyet, majd próbáld újra.");
+            return;
+        }
         GameEngine next=new GameEngine(data);
         if(resume){
             try{
@@ -141,11 +147,25 @@ public final class GameActivity extends Activity {
         }
     }
     public boolean checkGameOver(){
+        return checkGameOver(false);
+    }
+    private boolean checkGameOver(boolean alreadySaved){
         if(!engine.isDead())return false;
         if(gameView.screen==GameView.DEAD)return true;
         engine.stop();engine.harvest=null;gameView.resetInput();
         for(AlertDialog dialog:new ArrayList<>(sheets))dialog.dismiss();
-        gameView.screen=GameView.DEAD;gameView.lastFrame=0;save();gameView.invalidate();return true;
+        gameView.screen=GameView.DEAD;gameView.lastFrame=0;
+        if(!alreadySaved)save();
+        gameView.invalidate();
+        return true;
+    }
+
+    String settleHarvest() throws IOException {
+        String result=engine.finishHarvestAndSave(
+            ()->useSaveDirectory(SaveBackup.saveHarvestResult(getFilesDir(),engine)));
+        engine.say(result);
+        checkGameOver(true);
+        return result;
     }
     public void restoreCheckpoint(){
         GameEngine next=new GameEngine(data);
@@ -380,8 +400,7 @@ public final class GameActivity extends Activity {
     }
     @Override public void onBackPressed(){if(gameView.screen==GameView.DEAD){returnToTitle();}else if(gameView.screen==GameView.HARVEST){gameView.closeHarvest();}else if(gameView.screen==GameView.MAP){gameView.screen=GameView.WORLD;gameView.invalidate();}else if(gameView.screen==GameView.WORLD)pauseMenu();else super.onBackPressed();}
     @Override protected void onPause(){super.onPause();foreground=false;paused=true;gameView.resetInput();
-        if(engine.harvest!=null&&engine.harvest.finished){engine.say(engine.finishHarvest());gameView.screen=GameView.WORLD;}
-        save();}
+        if(!gameView.saveFinishedHarvestOnPause())save();}
     @Override protected void onResume(){super.onResume();foreground=true;paused=openDialogs>0;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
     @Override protected void onDestroy(){
         if(saveSync!=null)saveSync.close();

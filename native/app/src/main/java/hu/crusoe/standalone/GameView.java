@@ -25,6 +25,7 @@ public final class GameView extends View {
     private final Bitmap terrain,objects,robinson,title,map,fauna;
     private HarvestGame shownHarvest;
     private String harvestResult;
+    private boolean harvestSaveFailed;
     private float harvestTop,harvestScale;
     private int hookPointer=-1;
     private final Paint[] terrainPaints=new Paint[16];
@@ -86,7 +87,9 @@ public final class GameView extends View {
             float mix=1-(float)Math.exp(-dt*9);cameraX+=(activity.engine.x*TILE-cameraX)*mix;cameraY+=(activity.engine.y*TILE-cameraY)*mix;
             if(activity.checkGameOver())drawDeath(canvas);else{drawWorld(canvas);drawHUD(canvas);}
         }
-        canvas.restore();if((screen==WORLD||screen==HARVEST)&&!activity.paused)postInvalidateOnAnimation();
+        canvas.restore();
+        boolean harvestMoving=screen==HARVEST&&shownHarvest!=null&&!shownHarvest.finished;
+        if((screen==WORLD||harvestMoving)&&!activity.paused)postInvalidateOnAnimation();
     }
     private void drawDeath(Canvas c){
         drawWorld(c);box(c,0,0,720,logicalHeight,0,0xe8102425);
@@ -278,13 +281,13 @@ public final class GameView extends View {
     }
     private void drawHarvest(Canvas c){
         HarvestGame active=activity.engine.harvest;
-        if(active!=null&&active!=shownHarvest){shownHarvest=active;harvestResult=null;}
+        if(active!=null)rememberHarvest(active);
         HarvestGame g=shownHarvest;
         if(g==null){screen=WORLD;lastFrame=0;return;}
         long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
         if(!activity.paused){g.steer(joyX,joyY,dt);g.update(dt);}
-        if(g.finished&&harvestResult==null){resetInput();harvestResult=activity.engine.finishHarvest();activity.engine.say(harvestResult);activity.save();
-            if(activity.checkGameOver()){drawDeath(c);return;}}
+        if(g.finished&&active!=null&&!harvestSaveFailed)settleHarvest(active);
+        if(screen==DEAD){drawDeath(c);return;}
         boolean coconut=g.tool==HarvestGame.COCONUT,ballistic=g.isBallistic(),net=g.tool==HarvestGame.NET;
         c.drawColor(INK);text(c,coconut?"KÓKUSZDOBÁLÁS":ballistic?"VADÁSZAT":net?"HALÁSZAT HÁLÓVAL":"HORGÁSZAT",30,60,28,GOLD);
         text(c,"VISSZA",588,60,20,WHITE);
@@ -340,25 +343,71 @@ public final class GameView extends View {
         String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Mozgasd felfelé az érintőkart!":"Vezesd a horgot a halhoz.";
         centered(c,status,360,logicalHeight-258,21,WHITE);
         if(net){
-            box(c,30,logicalHeight-210,690,logicalHeight-122,18,GOLD);centered(c,g.finished?"VISSZA A SZIGETRE":g.dropping?"MERÍTÉS…":"MERÍTÉS",360,logicalHeight-157,25,INK);
+            box(c,30,logicalHeight-210,690,logicalHeight-122,18,GOLD);centered(c,g.finished?finishedHarvestButton():g.dropping?"MERÍTÉS…":"MERÍTÉS",360,logicalHeight-157,25,INK);
         }else{
             float jx=128,jy=logicalHeight-153;
             p.setColor(0xff274e47);c.drawCircle(jx,jy,76,p);p.setColor(0xff58776a);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(jx,jy,58,p);c.drawLine(jx-60,jy,jx+60,jy,p);c.drawLine(jx,jy-60,jx,jy+60,p);p.setStyle(Paint.Style.FILL);
             p.setColor(0xffe8d4a8);c.drawCircle(jx+joyX*34,jy+joyY*34,27,p);
             box(c,300,logicalHeight-210,694,logicalHeight-122,20,GOLD);
-            String button=g.finished?"VISSZA A SZIGETRE":coconut?(g.flying?"A KŐ REPÜL…":"DOBÁS"):ballistic?(g.flying?"A NYÍL REPÜL…":"LÖVÉS"):g.hooked?"HÚZD FEL!":"MEGAKASZTÁS";
+            String button=g.finished?finishedHarvestButton():coconut?(g.flying?"A KŐ REPÜL…":"DOBÁS"):ballistic?(g.flying?"A NYÍL REPÜL…":"LÖVÉS"):g.hooked?"HÚZD FEL!":"MEGAKASZTÁS";
             centered(c,button,497,logicalHeight-157,23,INK);
             centered(c,ballistic?"↔ szög · ↕ erő":"↔ ↕ horog",128,logicalHeight-48,19,0xffb9cdbb);
         }
         centered(c,coconut?g.total+" / 5 kókusz · egy kókuszhoz két találat kell":net?"Egy burgonya egy teljes halászathoz.":ballistic?"Az érintőkar elengedése megtartja a célzást.":"A felszínhez húzott hal a tarisznyába kerül.",420,logicalHeight-83,16,0xffb9cdbb);
-        if(g.finished){box(c,35,harvestTop+160,685,harvestTop+340,20,0xf2102e2e);centered(c,g.won?"SIKERES FOGÁS":"PRÓBÁLD ÚJRA",360,harvestTop+210,28,GOLD);wrapped(c,harvestResult,65,harvestTop+259,590,23,WHITE,3);}
-    }
-    public void closeHarvest(){
-        if(activity.engine.harvest!=null){
-            if(activity.engine.harvest.finished)activity.engine.say(activity.engine.finishHarvest());
-            else activity.engine.cancelHarvest();
+        if(g.finished){
+            box(c,35,harvestTop+160,685,harvestTop+340,20,0xf2102e2e);
+            String title=harvestSaveFailed?"MENTÉSRE VÁR":g.won?"SIKERES FOGÁS":"PRÓBÁLD ÚJRA";
+            centered(c,title,360,harvestTop+210,28,GOLD);
+            String detail=harvestSaveFailed
+                ?"Az eredmény mentése nem sikerült. Ellenőrizd a tárhelyet, majd próbáld újra."
+                :harvestResult;
+            wrapped(c,detail,65,harvestTop+259,590,23,WHITE,3);
         }
-        shownHarvest=null;harvestResult=null;screen=WORLD;lastFrame=0;resetInput();activity.save();invalidate();
+    }
+
+    private String finishedHarvestButton(){
+        return harvestSaveFailed?"MENTÉS ÚJRA":"VISSZA A SZIGETRE";
+    }
+
+    private void rememberHarvest(HarvestGame game){
+        if(game==shownHarvest)return;
+        shownHarvest=game;harvestResult=null;harvestSaveFailed=false;
+    }
+
+    private boolean settleHarvest(HarvestGame game){
+        rememberHarvest(game);
+        resetInput();
+        try {
+            harvestResult=activity.settleHarvest();
+            harvestSaveFailed=false;
+        } catch(IOException e) {
+            harvestSaveFailed=true;
+        }
+        invalidate();
+        return !harvestSaveFailed;
+    }
+
+    boolean saveFinishedHarvestOnPause(){
+        if(screen!=HARVEST)return false;
+        HarvestGame active=activity.engine.harvest;
+        if(active==null)return harvestResult!=null;
+        if(!active.finished)return false;
+        settleHarvest(active);
+        return true;
+    }
+
+    public void closeHarvest(){
+        HarvestGame active=activity.engine.harvest;
+        if(active!=null){
+            if(active.finished){
+                if(!settleHarvest(active)||screen==DEAD)return;
+            }else{
+                activity.engine.cancelHarvest();
+                activity.save();
+            }
+        }
+        shownHarvest=null;harvestResult=null;harvestSaveFailed=false;
+        screen=WORLD;lastFrame=0;resetInput();invalidate();
     }
     private boolean harvestTouch(MotionEvent event,int action,int index,int pointer,float x,float y){
         if(activity.paused)return true;
@@ -366,7 +415,14 @@ public final class GameView extends View {
         boolean down=action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN;
         boolean up=action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP;
         boolean actionArea=y>=logicalHeight-210&&y<=logicalHeight-122&&(g.tool==HarvestGame.NET?x>=30&&x<=690:x>=300&&x<=694);
-        if(g.finished){resetInput();if(up&&(actionArea||y<90&&x>570))closeHarvest();return true;}
+        if(g.finished){
+            resetInput();
+            if(up&&(actionArea||y<90&&x>570)){
+                if(actionArea&&activity.engine.harvest==g)settleHarvest(g);
+                else closeHarvest();
+            }
+            return true;
+        }
         float gy=(y-harvestTop)/harvestScale;
         if(down){
             if(g.tool!=HarvestGame.NET&&Math.hypot(x-128,y-(logicalHeight-153))<=98&&joyPointer<0){
@@ -381,6 +437,7 @@ public final class GameView extends View {
             else if(pointer==hookPointer){hookPointer=-1;g.action();activity.feedback();}
             else if(pointer==tapPointer){tapPointer=-1;if(Math.hypot(x-tapStartX,y-tapStartY)<45){if(y<90&&x>570)closeHarvest();else if(actionArea){g.action();activity.feedback();}}}
         }
+        if(g.finished&&activity.engine.harvest==g)settleHarvest(g);
         invalidate();return true;
     }
     @Override public boolean onTouchEvent(android.view.MotionEvent event){
