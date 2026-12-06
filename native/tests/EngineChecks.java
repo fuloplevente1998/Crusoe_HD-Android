@@ -20,19 +20,27 @@ public final class EngineChecks {
             byte[] valid=Files.readAllBytes(file.toPath());
             GameEngine restored=new GameEngine(data);
             restored.load(file);
-            check(restored.direction==3&&restored.selected==engine.selected,"V2 preserves facing and the selected object");
+            check(restored.direction==3&&restored.selected==engine.selected,"V3 preserves facing and the selected object");
 
-            int facingOffset=valid.length-Long.BYTES-Integer.BYTES-1;
+            int facingOffset=valid.length-Long.BYTES-Integer.BYTES-2;
+            byte[] legacyV2=Arrays.copyOf(valid,valid.length-1);
+            ByteBuffer.wrap(legacyV2).putInt(0x43535632);
+            withSaveChecksum(legacyV2);
+            Files.write(file.toPath(),legacyV2);
+            restored.load(file);
+            check(restored.direction==3&&restored.selected==engine.selected&&!restored.afloat(),
+                "V2 save retains its target and defaults to no active raft");
+
             byte[] unknownVersion=valid.clone();
-            ByteBuffer.wrap(unknownVersion).putInt(0x43535633);
+            ByteBuffer.wrap(unknownVersion).putInt(0x43535634);
             byte[] invalidFacing=valid.clone();
             invalidFacing[facingOffset]=4;
             byte[] invalidTarget=valid.clone();
             ByteBuffer.wrap(invalidTarget).putInt(facingOffset+1,engine.objects.length);
-            for(byte[] malformed:new byte[][]{unknownVersion,invalidFacing,invalidTarget}){
-                CRC32 checksum=new CRC32();
-                checksum.update(malformed,0,malformed.length-Long.BYTES);
-                ByteBuffer.wrap(malformed).putLong(malformed.length-Long.BYTES,checksum.getValue());
+            byte[] raftOnLand=valid.clone();
+            raftOnLand[raftOnLand.length-Long.BYTES-1]=1;
+            for(byte[] malformed:new byte[][]{unknownVersion,invalidFacing,invalidTarget,raftOnLand}){
+                withSaveChecksum(malformed);
                 Files.write(file.toPath(),malformed);
                 try {
                     restored.load(file);
@@ -49,17 +57,22 @@ public final class EngineChecks {
             engine.selected=palm;
             engine.save(file);
             restored.load(file);
-            check(restored.selected==palm,"V2 keeps a selected palm without a world object");
+            check(restored.selected==palm,"V3 keeps a selected palm without a world object");
 
             int empty=0;
             while(engine.objects[empty]!=0||engine.coconutPalm(empty))empty++;
             engine.selected=empty;
             engine.save(file);
             restored.load(file);
-            check(restored.selected==-1,"V2 drops a selection that no longer has a target");
+            check(restored.selected==-1,"V3 drops a selection that no longer has a target");
         } finally {
             Files.deleteIfExists(file.toPath());
         }
+    }
+    static void withSaveChecksum(byte[] bytes){
+        CRC32 checksum=new CRC32();
+        checksum.update(bytes,0,bytes.length-Long.BYTES);
+        ByteBuffer.wrap(bytes).putLong(bytes.length-Long.BYTES,checksum.getValue());
     }
     static void approach(GameEngine e,int tile){
         check(e.navigate(tile%180,tile/180),"A reachable route exists to tile "+tile);

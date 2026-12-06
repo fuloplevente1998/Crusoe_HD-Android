@@ -1,5 +1,7 @@
 # Crusoe – saját motoros Android-játék
 
+**0.7.7-native-alpha:** a meglévő törött tutaj receptjével javított tutaj vízre szállhat, kormányozható és kiköthet. A pozíció és a tutajon levés mentés után visszaáll. [Tutajozás](docs/CONTROLS.md#tutajozás)
+
 **0.7.6-native-alpha:** a v2 mentés tárolja a karakter irányát és a kijelölt tárgyat vagy pálmát. A korábbi v1 játékállások, Drive-mentések és függő minijáték-eredmények továbbra is betölthetők. [Mentések és migráció](planning/ROADMAP.md#n10)
 
 **0.7.5-native-alpha:** a **Folytatás** újraindítás után befejezi a lemezre már kiírt minijáték-eredmény mentését. A sikeresen jóváírt jutalom egyszer kerül a tarisznyába.

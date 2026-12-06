@@ -121,12 +121,14 @@ Előfeltételek: [N01](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 
 **P0 · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) · Kiinduló állapot: részben hiányzik.**
 
-Roncs/tutaj/hajó receptek léteznek; a hajó/tutaj használata még „nem érhető el” üzenetet ad. Az általános tárgyeltávolítás nem bizonyítja az összes speciális interakció helyességét.
+**0.7.7:** a törött tutaj a meglévő recepttel javítható. A megjavított tutajra a víz szélén fel lehet szállni, az érintőkarral irányítható, és szabad parti mezőnél ki lehet kötni. A `CSV3` mentés megőrzi a tutajon levést. A v1 és v2 mentés szárazföldi módban töltődik be.
+
+A tutajozási teszt a roncs mellett kezdődik. A kezdőpartról a hozzá vezető út, a kalózhajó használata és a játék befejezése még hátravan.
 
 Hátralévő munka:
 
 - Ellenőrizni és átültetni a szikla/óriásrönk és más akadályok, különleges eszközök és területnyitó műveletek tényleges szabályait, beleértve a fogyó eszközöket.
-- Megvalósítani a tutaj használatát, a vízi bejárhatóságot és az eredeti helyhez/állapothoz kötött közlekedést.
+- A tutaj használatát összekötni a kezdőpartról induló előrehaladással, és telefonon ellenőrizni a vízi bejárhatóságot, kikötést és mentést.
 - A kalózhajó helyreállítását az eredeti felszerelés- és állapotfeltételekhez, majd az igazolt menekülés/befejezéshez kötni.
 
 Akkor kész, ha:

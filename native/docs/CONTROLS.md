@@ -10,6 +10,14 @@ A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható
 
 A helyi játék és mentés internet nélkül is használható. A Drive eléréséhez a Google Drive-nak meg kell jelennie az Android fájlválasztójában.
 
+## Tutajozás
+
+1. A **Törött tutaj** mellett válaszd az **Építés** gombot, majd a **Tutaj** receptet. A meglévő recept kéri az anyagokat, a fűrészt és a kalapácsot. A szerszámok megmaradnak.
+2. A víz szélén válaszd a **Felszállás** gombot. Az érintőkar a vízen kormányozza a tutajt.
+3. Szabad partszakasz mellett a **Kikötés** gombbal lépj a partra. A tutaj a víz szélén marad, és újra használható. A játék menti a tutajon levést és az aktuális pozíciót.
+
+A 0.7.7-es teszt a roncs környezetében igazolja a teljes műveletsort. A kezdőpartról odavezető útvonal még fejlesztés alatt van.
+
 ## Minijátékok
 
 | Játék | Bal oldali érintőkar | Jobb oldali gomb |
