@@ -321,6 +321,73 @@ public class GameActivityTest {
         assertEquals(1,restarted.engine.inventory[42]);
     }
 
+    @Test public void missingSawOpensHighlightedMapAndStartsRouteOnlyWhenTapped(){
+        GameActivity activity=create();
+        activity.start(false);
+        render(activity,720,1280);
+        int saw=activity.engine.findObject(78);
+        assertTrue(saw>=0);
+        tap(activity,270,1248);
+        android.app.AlertDialog crafting=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        crafting.getWindow().getDecorView().findViewWithTag("recipe:94").performClick();
+        android.app.AlertDialog recipe=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        recipe.getWindow().getDecorView().findViewWithTag("tool-map:78").performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(recipe.isShowing());
+        assertFalse(crafting.isShowing());
+        assertEquals(GameView.MAP,activity.gameView.screen);
+        assertTrue(activity.engine.route.isEmpty());
+        assertEquals(0,activity.engine.inventory[78]);
+        float x=24+(saw%180+.5f)*672/180,y=130+(saw/180+.5f)*672/180;
+        Bitmap highlighted=render(activity,720,1280);
+        assertEquals(0xffedc37e,highlighted.getPixel(Math.round(x),Math.round(y+8)));
+        tap(activity,x,y);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertEquals(saw,activity.engine.selected);
+        assertFalse(activity.engine.route.isEmpty());
+
+        activity.engine.objects[saw]=0;
+        activity.engine.inventory[78]=1;
+        activity.crafting();
+        crafting=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        crafting.getWindow().getDecorView().findViewWithTag("recipe:94").performClick();
+        recipe=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertNull(recipe.getWindow().getDecorView().findViewWithTag("tool-map:78"));
+    }
+
+    @Test public void unreachableIslandLandmarksStayHighlightedAndMapAllowsAnotherDestination(){
+        GameActivity activity=create();
+        activity.start(false);
+        render(activity,720,1280);
+        tap(activity,450,1248);
+        GameEngine game=activity.engine;
+
+        for(int item:new int[]{79,80,96,18}){
+            int tile=game.findObject(item);
+            assertTrue(tile>=0);
+            float x=24+(tile%180+.5f)*672/180,y=130+(tile/180+.5f)*672/180;
+            Bitmap overview=render(activity,720,1280);
+            assertEquals(0xffedc37e,overview.getPixel(Math.round(x),Math.round(y)));
+
+            tap(activity,x,y);
+            assertEquals(GameView.MAP,activity.gameView.screen);
+            assertEquals("Innen nincs szabad út oda.",game.notice);
+            assertTrue(game.route.isEmpty());
+            Bitmap focused=render(activity,720,1280);
+            assertEquals(0xffedc37e,focused.getPixel(Math.round(x),Math.round(y+8)));
+        }
+
+        int saw=game.findObject(78);
+        tap(activity,24+(saw%180+.5f)*672/180,130+(saw/180+.5f)*672/180);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        assertEquals(saw,game.selected);
+        assertFalse(game.route.isEmpty());
+
+        activity.gameView.openMap(-1);
+        tap(activity,615,60);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+    }
+
     @Test public void repairedRaftCanLaunchSailReloadDockAndBoardAgain()throws Exception {
         GameActivity activity=create();
         activity.start(false);
@@ -605,6 +672,7 @@ public class GameActivityTest {
         int fordPixelX=24+west*28+10,fordPixelY=130+row*28+10;
         assertNotEquals(low.getPixel(fordPixelX,fordPixelY),high.getPixel(fordPixelX,fordPixelY));
         tapCoveTile(activity,west,row);
+        assertEquals(GameView.MAP,activity.gameView.screen);
         assertTrue(game.route.isEmpty());
         assertTrue(game.notice.contains("víz alatt"));
         assertTrue(game.navigate(west-1,row));
