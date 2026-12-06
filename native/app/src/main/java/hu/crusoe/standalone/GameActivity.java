@@ -74,6 +74,12 @@ public final class GameActivity extends Activity {
             settingButton(content,"Szinkronizálás",()->{dialog.dismiss();saveSync.synchronize();});
             settingButton(content,"Kapcsolat bontása",()->{dialog.dismiss();saveSync.disconnect();settings();});
         }
+        settingButton(content,"Adatvédelem",()->{
+            dialog.dismiss();
+            LinearLayout privacy=list();
+            privacy.addView(label(getString(R.string.privacy_text),16,Color.WHITE));
+            sheet("Adatvédelem",privacy);
+        });
     }
 
     private Switch settingSwitch(String title,String key){
