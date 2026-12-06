@@ -30,11 +30,25 @@ public final class GameActivity extends Activity {
         checkpointFile=new File(getFilesDir(),"island-checkpoint-v1.save");
         engine=new GameEngine(data);gameView=new GameView(this);setContentView(gameView);
     }
-    public boolean hasSave(){return saveFile.isFile();}
+    public boolean hasSave(){return saveFile.isFile()||hasCheckpoint();}
     public boolean hasCheckpoint(){return checkpointFile.isFile();}
     public void start(boolean resume){
         GameEngine next=new GameEngine(data);
-        if(resume)try{next.load(saveFile);}catch(IOException e){message("A mentés sérült vagy nem kompatibilis. Új játékot indíthatsz.");return;}
+        if(resume){
+            try{
+                next.load(saveFile);
+            }catch(IOException e){
+                if(hasCheckpoint()){
+                    new AlertDialog.Builder(this).setTitle("Mentés helyreállítása")
+                        .setMessage("A fő mentés nem tölthető be. Visszaállítod az utolsó élő mentést? Ez lecseréli a fő mentést.")
+                        .setPositiveButton("Visszaállítás",(d,w)->restoreCheckpoint())
+                        .setNegativeButton("Mégsem",null).show();
+                }else{
+                    message("A fő mentés nem tölthető be. Új kalandot indíthatsz.");
+                }
+                return;
+            }
+        }
         engine=next;gameView.screen=GameView.WORLD;gameView.centerCamera();paused=false;
         gameView.resetInput();
         if(!checkGameOver())save();
