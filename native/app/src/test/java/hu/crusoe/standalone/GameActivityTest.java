@@ -80,6 +80,52 @@ public class GameActivityTest {
         assertTrue(a.hasSave());a.engine.inventory[76]=0;a.start(true);
         assertEquals(1,a.engine.inventory[76]);assertEquals(63,a.engine.food,.001);
     }
+    @Test public void continueOffersRecoveryWithoutOverwritingCorruptSaveUntilConfirmed()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.engine.food=63;
+        activity.returnToTitle();
+        File primary=new File(activity.getFilesDir(),"island-v1.save");
+        byte[] corrupt={1,2,3};
+        Files.write(primary.toPath(),corrupt);
+
+        activity.start(true);
+        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(GameView.TITLE,activity.gameView.screen);
+        assertArrayEquals(corrupt,Files.readAllBytes(primary.toPath()));
+
+        activity.start(true);
+        dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+        GameEngine reloaded=new GameEngine(activity.data);
+        reloaded.load(primary);
+        assertEquals(63,reloaded.food,.001);
+    }
+
+    @Test public void checkpointAloneEnablesContinueAndProtectsAgainstRestart()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.returnToTitle();
+        File primary=new File(activity.getFilesDir(),"island-v1.save");
+        Files.delete(primary.toPath());
+        assertTrue(activity.hasSave());
+        render(activity,720,1280);
+
+        tap(activity,360,1070);
+        assertEquals("Új kaland",latestDialogTitle());
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().dismiss();
+        tap(activity,360,1164);
+        assertEquals("Mentés helyreállítása",latestDialogTitle());
+        assertFalse(primary.exists());
+    }
+
+    private CharSequence latestDialogTitle(){
+        return Shadows.shadowOf(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()).getTitle();
+    }
     @Test public void actualInventoryCraftingAndJournalOpenWithoutImportUi() {
         GameActivity a=create();a.start(false);
         a.inventory();assertTrue(a.paused);
