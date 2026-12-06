@@ -419,10 +419,57 @@ public class GameActivityTest {
         touch(a,MotionEvent.ACTION_UP,g.fishX[0],205+1.25f*g.fishY[0]);assertTrue(g.hooked);
         touch(a,MotionEvent.ACTION_DOWN,g.hookX,205+1.25f*g.hookY);
         touch(a,MotionEvent.ACTION_MOVE,360,245);touch(a,MotionEvent.ACTION_UP,360,245);
+        GameEngine beforeNextFrame=new GameEngine(a.data);
+        beforeNextFrame.load(a.localBackup().primary());
+        assertEquals(1,beforeNextFrame.inventory[reward]);
         render(a,720,1280);assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);
         render(a,720,1280);assertEquals(1,a.engine.inventory[reward]);assertNull(a.engine.harvest);
         tap(a,360,1110);assertEquals(GameView.WORLD,a.gameView.screen);
         a.start(true);assertEquals(1,a.engine.inventory[reward]);assertEquals(1,a.engine.inventory[90]);
+    }
+
+    @Test public void completedHuntRetriesSaveWithoutDuplicatingTheReward()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int target=game.findObject(42);
+        assertTrue(target>=0);
+        game.x=target%180+.5f;
+        game.y=target/180+1.5f;
+        game.selected=target;
+        game.inventory[81]=1;
+        game.inventory[45]=2;
+        assertEquals("",game.startHarvest(81,target,29));
+        activity.gameView.screen=GameView.HARVEST;
+        assertTrue(activity.save());
+        SaveBackup.Snapshot before=activity.localBackup();
+        File blocked=blockNextCheckpoint(activity);
+
+        HarvestGame hunt=game.harvest;
+        hunt.finished=hunt.won=true;
+        render(activity,720,1280);
+        assertEquals(GameView.HARVEST,activity.gameView.screen);
+        assertSame(hunt,game.harvest);
+        assertEquals(42,game.objectAt(target));
+        assertEquals(target,game.selected);
+        assertEquals(0,game.inventory[42]);
+        tap(activity,500,1110);
+        assertTrue(before.sameSaves(activity.localBackup()));
+        assertEquals(0,game.inventory[42]);
+
+        Files.delete(blocked.toPath());
+        tap(activity,500,1110);
+        assertNull(game.harvest);
+        assertEquals(-1,game.objectAt(target));
+        assertEquals(1,game.inventory[42]);
+        assertEquals(1,game.inventory[45]);
+        activity.onPause();
+
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(1,restarted.engine.inventory[42]);
+        assertEquals(1,restarted.engine.inventory[45]);
+        assertEquals(-1,restarted.engine.objectAt(target));
     }
     @Test public void netAndHuntingRenderAndBackCancelsWithoutRefundOrWorldMovement()throws Exception {
         GameActivity a=create();a.start(false);shore(a.engine,4);
@@ -518,9 +565,16 @@ public class GameActivityTest {
         int target=e.findObject(42);assertTrue(target>=0);e.x=target%180+.5f;e.y=target/180+1.5f;
         e.health=40;e.inventory[81]=1;e.inventory[45]=1;
         assertEquals("",e.startHarvest(81,target,29));a.gameView.screen=GameView.HARVEST;a.save();
+        SaveBackup.Snapshot before=a.localBackup();
+        File blocked=blockNextCheckpoint(a);
         e.harvest.finished=true;e.harvest.won=false;render(a,720,1280);
+        assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(40,e.health,0);
+        assertNotNull(e.harvest);assertTrue(before.sameSaves(a.localBackup()));
+        Files.delete(blocked.toPath());
+        a.onPause();
         assertEquals(GameView.DEAD,a.gameView.screen);assertTrue(e.isDead());assertNull(e.harvest);
         assertEquals(42,e.objectAt(target));assertEquals(0,e.inventory[45]);assertEquals(0,e.inventory[42]);
+        assertArrayEquals(before.checkpoint(),a.localBackup().checkpoint());
         a.restoreCheckpoint();assertFalse(a.engine.isDead());assertEquals(40,a.engine.health,0);
         assertEquals(0,a.engine.inventory[45]);assertEquals(42,a.engine.objectAt(target));
     }

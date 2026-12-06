@@ -318,6 +318,35 @@ public final class GameEngine {
         }
         return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
     }
+    @FunctionalInterface
+    interface HarvestSave {
+        void commit() throws IOException;
+    }
+
+    String finishHarvestAndSave(HarvestSave save) throws IOException {
+        HarvestGame game=harvest;
+        if(game==null||!game.finished)throw new IllegalStateException("No finished minigame");
+        float previousHealth=health;
+        int previousSelection=selected;
+        int reward=game.won?game.reward:-1;
+        int previousAmount=reward>=0?inventory[reward]:0;
+        int target=game.won&&game.tool==HarvestGame.BOW?game.targetTile:-1;
+        byte previousObject=target>=0?objects[target]:0;
+
+        String result=finishHarvest();
+        try {
+            save.commit();
+        } catch(IOException e) {
+            harvest=game;
+            health=previousHealth;
+            selected=previousSelection;
+            if(reward>=0)inventory[reward]=previousAmount;
+            if(target>=0)objects[target]=previousObject;
+            throw e;
+        }
+        return result;
+    }
+
     public void cancelHarvest(){harvest=null;stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
     byte[] encodeSave()throws IOException {
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();DataOutputStream out=new DataOutputStream(bytes);
