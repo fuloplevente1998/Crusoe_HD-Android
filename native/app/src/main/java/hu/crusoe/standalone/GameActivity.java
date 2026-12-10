@@ -447,29 +447,36 @@ public final class GameActivity extends Activity {
         content.addView(overview);
         content.addView(label("Alapanyagok · felhasználódnak",18,0xffefcf94));
         int[] consumed=new int[120];for(int[] pair:recipe.ingredients)consumed[pair[0]]+=pair[1];
-        for(int[] pair:recipe.ingredients)requirement(content,pair[0],pair[1],engine.inventory[pair[0]],"Nálad / szükséges");
+        for(int[] pair:recipe.ingredients){
+            int item=pair[0],have=engine.inventory[item];
+            LinearLayout row=requirement(content,item,pair[1],have,"Nálad / szükséges");
+            if(item==GameEngine.SAILCLOTH_ITEM&&have<pair[1]){
+                if(engine.findObject(item)>=0)addRecipeMapButton(row,item,"ingredient-map:");
+                content.addView(label("A kezdőparton 04:00-kor új vitorlavásznat sodor partra a víz.",14,GamePanels.GOLD));
+            }
+        }
         if(recipe.tools.length>0)content.addView(label("Eszközök · megmaradnak",18,0xffefcf94));
         for(int[] pair:recipe.tools){
             int tool=pair[0],have=engine.toolAmount(tool)-consumed[tool];
             LinearLayout row=requirement(content,tool,pair[1],have,"Elérhető / szükséges");
-            if(have<pair[1]&&engine.findObject(tool)>=0){
-                Button show=panels.button("Térképen",false);
-                row.addView(show,new LinearLayout.LayoutParams(-2,-2));
-                show.setContentDescription(data.items[tool].name+" a térképen");
-                show.setTag("tool-map:"+tool);
-                show.setOnClickListener(v->showToolOnMap(tool));
-            }
+            if(have<pair[1]&&engine.findObject(tool)>=0)addRecipeMapButton(row,tool,"tool-map:");
         }
         if(recipe.context>=0){content.addView(label("Készítés helye",18,0xffefcf94));requirement(content,recipe.context,1,engine.contextAvailable(recipe.context)?1:0,"Elérhető / szükséges");}
         Button create=sheetButton(content,"Elkészítés",true);create.setEnabled(ready);
         GamePanels.Panel detail=panel(data.items[recipe.item].name,content,true);
         create.setOnClickListener(v->{String result=engine.craft(recipe.item);engine.say(result);message(result);save();detail.dismiss();if(currentCraft!=null)currentCraft.dismiss();showCrafting(readyOnly);});
     }
-    private void showToolOnMap(int tool){
-        int tile=engine.findObject(tool);
-        if(tile<0){message("A szerszám már nincs ezen a térképen.");return;}
-        gameView.openMap(tile);
-        panels.dismissAll();
+    private void addRecipeMapButton(LinearLayout row,int item,String tagPrefix){
+        Button show=panels.button("Térképen",false);
+        row.addView(show,new LinearLayout.LayoutParams(-2,-2));
+        show.setContentDescription(data.items[item].name+" a térképen");
+        show.setTag(tagPrefix+item);
+        show.setOnClickListener(v->{
+            int tile=engine.findObject(item);
+            if(tile<0){message("A tárgy már nincs ezen a térképen.");return;}
+            gameView.openMap(tile);
+            panels.dismissAll();
+        });
     }
 
     public void journal(){

@@ -554,6 +554,62 @@ public final class EngineChecks {
     }
 
 
+    static void sailclothSupplyChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int cloth=12,beach=game.findObject(cloth);
+        check(beach==159*180+20,"The original beach has one sailcloth source");
+        approach(game,beach);
+        game.selected=beach;
+        check(game.interact().startsWith("+1")&&game.inventory[cloth]==1,"Collect the starting sailcloth");
+        game.inventory[8]=3;
+        game.inventory[76]=1;
+        check(game.craft(9).startsWith("Elkészült")&&game.inventory[cloth]==0,
+            "The original tent recipe uses the starting sailcloth");
+        File file=Files.createTempFile("crusoe-sailcloth-",".save").toFile();
+        try {
+            game.save(file);
+            GameEngine resumed=new GameEngine(data);
+            resumed.load(file);
+            check(resumed.findObject(cloth)==-1&&resumed.inventory[cloth]==0,
+                "Loading a depleted save waits for the next dawn");
+            for(int i=1;i<=4;i++){
+                resumed.hour=23.999f;
+                resumed.update(.1f,0,0);
+                check(resumed.findObject(cloth)==-1,"Midnight does not restore sailcloth");
+                resumed.hour=3.999f;
+                resumed.update(.1f,0,0);
+                check(resumed.findObject(cloth)==beach,"Dawn restores one sailcloth at the original beach");
+                approach(resumed,beach);
+                resumed.selected=beach;
+                check(resumed.interact().startsWith("+1")&&resumed.inventory[cloth]==i,
+                    "The beach can supply all four pieces after building a tent");
+            }
+            GameData.Recipe sail=data.recipe(54);
+            for(int[] part:sail.ingredients)if(part[0]!=cloth)resumed.inventory[part[0]]=part[1];
+            for(int[] tool:sail.tools)resumed.inventory[tool[0]]=tool[1];
+            check(resumed.craft(54).startsWith("Elkészült")&&resumed.inventory[54]==1&&resumed.inventory[cloth]==0,
+                "The unchanged Large Sail recipe uses four gathered sailcloth pieces");
+
+            resumed.objects[beach]=11; // A cabin built on the source by an older version.
+            resumed.save(file);
+            resumed.load(file);
+            resumed.hour=3.999f;
+            resumed.update(.1f,0,0);
+            int spare=resumed.findObject(cloth);
+            check(resumed.objectAt(beach)==10&&spare!=beach&&spare>=0,"An old cabin is preserved and the sailcloth appears nearby");
+            approach(resumed,spare);
+            resumed.save(file);
+            resumed.load(file);
+            resumed.objects[beach]=0;
+            resumed.hour=3.999f;
+            resumed.update(.1f,0,0);
+            check(resumed.objectAt(spare)==cloth&&resumed.objectAt(beach)==-1,
+                "A saved spare prevents a second sailcloth when the original tile becomes free");
+        } finally {
+            Files.deleteIfExists(file.toPath());
+        }
+    }
+
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -606,7 +662,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();wreckRouteChecks();progressionN01Checks();
+        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();wreckRouteChecks();progressionN01Checks();sailclothSupplyChecks();
         System.out.println("Engine checks passed: "+passed);
     }
 }

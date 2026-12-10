@@ -13,7 +13,7 @@ A 0.8-as motor bejárja az üres tarisznyás kezdőpartról a kés, a fűrész, 
 | Terület | Ellenőrzött natív állapot és hátralévő összevetés |
 | --- | --- |
 | Receptek és hozzáférés | Mind a 45 receptet külön, előkészített készlettel és helyszínnel ellenőrzi a motorpróba. Friss állásból a horgonyhoz, az iránytűhöz, a bozótvágóhoz és a kalózhajóroncshoz a gyalogos útkeresés nem talál utat. A bozótvágóhoz igazolt a tutajozás, a kikötés és a felvétel. A többi cél a szigeti vízi próbában leírt kikötésekkel és akadálybontással elérhető. [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
-| Kaland vége | A kalózhajó receptje betöltődik, és előkészített próbában megépíthető a roncsnál. A kész hajó használata jelenleg egy üzenetet ad. A Nagy vitorla négy vitorlavásznat kér. A natív világban két egyszeri lelőhely ismert, egy a fő szigeten és egy az Uszadék-öbölben. A teljes anyagellátás és az eredeti indulás feltételei nyitottak. [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
+| Kaland vége | A kalózhajó receptje betöltődik, és előkészített próbában megépíthető a roncsnál. A kész hajó használata jelenleg egy üzenetet ad. A Nagy vitorla négy vitorlavásznat kér. A kezdőparti lelőhely 04:00-kor pótlódik, és az Uszadék-öbölben egy további, egyszer felszedhető darab van. A hajó többi anyagának teljes beszerzési lánca és az eredeti indulás feltételei nyitottak. [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
 | Tábor, ruházat, felszerelés | A sátor és a kunyhó közelében lehet pihenni, a helyfüggő receptek ellenőrzöttek. A ruhák felvétele és cseréje menthető. A ruhák védelme, a tábori be- és kipakolás, valamint több építmény használata hiányzik. A szikla, óriásrönk és speciális eszközök eredeti műveleteit tételesen ellenőrizni kell. [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
 | Árapály és időjárás | Működik a saját Uszadék-öböl árapálya. A fő szigeten a terep bejárhatósága nem változik napszakkal. Az eredeti átkelők, időzítés és időjárási hatások igazolása hátravan. A természeti készletek 04:00-s újratermelődése működik, saját mentésvédő kivételekkel. [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7) · [Erőforrások](RESPAWN_N12.md) |
 | Túlélés | Fogyasztás, mérgezés, kritikus jelzés, halál és élő mentés visszatöltése működik. Az eredeti morál, betegség, részletes fogyás és alvásképlet a natív 0.8-ban nincs teljesen átültetve. [Korábbi forrásvizsgálat](SURVIVAL.md) |
@@ -34,13 +34,13 @@ Az AI Studio terepelemzésének kikötőhelyeit a jelenlegi motorban ugyanarról
 | Iránytű | (160, 20), északkelet | A (156, 19) és (156, 18) sziklatömb után elérhető a (119, 41) mező. |
 | Kalózhajóroncs | (159, 26), északkelet | A (156, 30) mezőn felvett osztriga után járható a parti út a (152, 30) roncshoz. |
 
-A natív motor a szikla eltávolításakor megtartja a puskaport és a rönk eltávolításakor megtartja a fűrészt. Az ellenőrzés ezt a natív szabályt és a meglévő recepteket használta. Az eredeti puskaporhasználat, a négy vitorlavászon biztos beszerzése és a végső kihajózás még igazolandó.
+A natív motor a szikla eltávolításakor megtartja a puskaport és a rönk eltávolításakor megtartja a fűrészt. Az ellenőrzés ezt a natív szabályt és a meglévő recepteket használta. Az eredeti puskaporhasználat és a végső kihajózás még igazolandó.
 
 ## A sátor és a vitorlavászon
 
-A világadatokban a sátor (9) elkészíthető építmény, a felvételi mezője külön műveletet jelez. Ez nem igazolja, hogy a Java ME-változatban az épített sátor bontható volt. A kezdőparton egy vitorlavászon (12) található a (20, 159) mezőn. Az Uszadék-öböl egy további, egyszer felszedhető darabja natív kiegészítés.
+A világadatokban a sátor (9) elkészíthető építmény, a felvételi mezője külön műveletet jelez. Ez nem igazolja, hogy a Java ME-változatban az épített sátor bontható volt. A kezdőparton egy vitorlavászon (12) található a (20, 159) mezőn. A térképkódja 13, amely nem szerepel az ismert Java ME betöltési kizárások között. A natív változatban a darab a 04:00-s frissítéskor pótlódik. Az Uszadék-öböl egy további, egyszer felszedhető darabja natív kiegészítés. A Java ME-változat teljes vászonbeszerzési folyamata további ellenőrzést igényel.
 
-A natív tábor költöztethető. A bontás a sátrat a készletbe, a felállítás szabad száraz mezőre helyezi, és mindkét eset azonnal menthető. A mozgatás ugyanazt a tárgyazonosítót és a meglévő mentés mezőit használja. Az eredeti tereptárgyak, a vitorlavászon újratermelődése és a sátor receptje változatlan.
+A natív tábor költöztethető. A bontás a sátrat a készletbe, a felállítás szabad száraz mezőre helyezi, és mindkét eset azonnal menthető. A mozgatás ugyanazt a tárgyazonosítót és a meglévő mentés mezőit használja. A sátor és a Nagy vitorla receptje a meglévő hozzávalókat kéri. A pótlás az eredeti lelőhelyet használja, régi mentésben foglalt mező esetén szabad szomszédot keres. A pályán egyszerre egy kezdőparti vászon várhat.
 
 ## Folytatás
 

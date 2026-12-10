@@ -17,6 +17,9 @@ public final class GameEngine {
     static final int MACHETE_ITEM = 96;
     static final int RAFT_ITEM = 94;
     static final int TENT_ITEM = 9;
+    static final int SAILCLOTH_ITEM = 12;
+    static final int LARGE_SAIL_ITEM = 54;
+    private static final int SAILCLOTH_SITE = 159 * 180 + 20;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
     public final GameData data;
     public final int[] inventory=new int[120];
@@ -213,8 +216,37 @@ public final class GameEngine {
         hour+=hours;
         while(hour>=24){hour-=24;day++;}
         if(inCove()&&!afloat&&DriftwoodCove.lowTide(previousHour)&&!coveLowTide())handleFloodedFord();
-        if(crossesFour)ResourceRespawn.restoreOriginalResources(
+        if(crossesFour){
+            ResourceRespawn.restoreOriginalResources(
                 data.layers[GameData.OBJECTS],objects,inCove()?-1:x,inCove()?-1:y);
+            restoreIslandSailcloth();
+        }
+    }
+
+    private void restoreIslandSailcloth(){
+        byte cloth=(byte)(SAILCLOTH_ITEM+1);
+        byte[] original=data.layers[GameData.OBJECTS];
+        if(original[SAILCLOTH_SITE]!=cloth)return;
+        // A spare copy may still be waiting on a neighboring tile from a previous dawn.
+        for(byte item:objects)if(item==cloth)return;
+        int playerTile=inCove()?-1:(int)y*180+(int)x;
+        if(objects[SAILCLOTH_SITE]==0&&playerTile!=SAILCLOTH_SITE){
+            objects[SAILCLOTH_SITE]=cloth;
+            return;
+        }
+
+        // Old saves may have a building on the original beach tile.
+        int col=SAILCLOTH_SITE%180,row=SAILCLOTH_SITE/180;
+        for(int yy=row-1;yy<=row+1;yy++){
+            for(int xx=col-1;xx<=col+1;xx++){
+                int tile=yy*180+xx;
+                if(tile!=playerTile&&original[tile]==0&&!IslandTrail.reservedForTrail(xx,yy)
+                    &&!waterTile(Area.ISLAND,xx,yy)&&passable(Area.ISLAND,objects,xx,yy,hour)){
+                    objects[tile]=cloth;
+                    return;
+                }
+            }
+        }
     }
     private void handleFloodedFord(){
         if(DriftwoodCove.ford((int)x,(int)y)){
@@ -455,7 +487,8 @@ public final class GameEngine {
         for(int yy=Math.max(0,row-1);yy<=Math.min(area.size-1,row+1);yy++){
             for(int xx=Math.max(0,col-1);xx<=Math.min(area.size-1,col+1);xx++){
                 if(xx==col&&yy==row)continue;
-                boolean suitable=inCove()?DriftwoodCove.buildingSite(xx,yy):!IslandTrail.reservedForTrail(xx,yy);
+                boolean suitable=inCove()?DriftwoodCove.buildingSite(xx,yy)
+                    :yy*180+xx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(xx,yy);
                 if(suitable&&passable(xx,yy))site=yy*180+xx;
             }
         }

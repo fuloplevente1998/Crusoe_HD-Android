@@ -643,6 +643,23 @@ public class GameActivityTest {
         explored.engine.inventory[92]=1;
         assertEquals("Gyűjtsd be a kalózhajó eszközeit",JourneyJournal.current(explored.engine).title());
         for(int item:new int[]{23,79,80})explored.engine.inventory[item]=1;
+        GamePanels.Panel sailGuide=openJourneyJournal(explored);
+        assertTrue(containsText(sailGuide,"Készíts nagy vitorlát"));
+        pressDialogButton(sailGuide,"Nagy vitorla receptje");
+        GamePanels.Panel sail=explored.panels.top();
+        assertTrue(containsText(sail,"04:00"));
+        View clothMarker=sail.findViewWithTag("ingredient-map:12");
+        assertNotNull(clothMarker);
+        assertTrue(clothMarker.performClick());
+        assertEquals(GameView.MAP,explored.gameView.screen);
+        Bitmap beachMap=render(explored,720,1280);
+        int cloth=explored.engine.findObject(12);
+        int markerX=Math.round(24+(cloth%180+.5f)*672/180);
+        int markerY=Math.round(130+(cloth/180+.5f)*672/180);
+        assertEquals(0xffedc37e,beachMap.getPixel(markerX,markerY+8));
+        explored.onBackPressed();
+
+        explored.engine.inventory[54]=1;
         assertEquals("Keresd fel a kalózhajóroncsot",JourneyJournal.current(explored.engine).title());
     }
 
@@ -814,8 +831,7 @@ public class GameActivityTest {
         assertEquals(-1,game.objectAt(tent));
         assertFalse(game.contextAvailable(tentItem));
         assertFalse(game.packTent(tent,()->fail("A second pickup must not save")));
-        ResourceRespawn.restoreOriginalResources(activity.data.layers[GameData.OBJECTS],game.objects,game.x,game.y);
-        assertEquals(-1,game.findObject(12));
+        assertEquals(-1,game.findObject(12)); // Packing does not produce another sailcloth before dawn.
 
         GameActivity resumed=create();
         resumed.start(true);

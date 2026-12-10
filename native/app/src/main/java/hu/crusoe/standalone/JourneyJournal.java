@@ -2,7 +2,7 @@ package hu.crusoe.standalone;
 
 /** Suggested next steps on the playable route, derived from the current save. */
 final class JourneyJournal {
-    private static final int TENT=9, SAILCLOTH=12, KNIFE=76, BROKEN_RAFT=84;
+    private static final int TENT=9, KNIFE=76, BROKEN_RAFT=84;
     private static final int PIRATE_SHIP=19, SEXTANT=22, ISLAND_MAP=23;
     private static final int ANCHOR=79, COMPASS=80, GUNPOWDER=92;
 
@@ -35,7 +35,7 @@ final class JourneyJournal {
             if(game.inventory[TENT]>0)return new Entry("Állítsd fel a sátrad",
                 "A sátrad a tarisznyában van. Szabad talaj mellett válaszd a Felállítás gombot a sátor adatlapján.",
                 null,null,false);
-            int sailcloth=game.inventory[SAILCLOTH]==0?game.findObject(SAILCLOTH):-1;
+            int sailcloth=game.inventory[GameEngine.SAILCLOTH_ITEM]==0?game.findObject(GameEngine.SAILCLOTH_ITEM):-1;
             return new Entry("Állíts sátrat",
                 "Készíts sátrat ágakból és vitorlavászonból. A sátornál kötelet és deszkát készíthetsz a tutajhoz.",
                 waypoint("Út a vitorlavászonhoz",sailcloth),game.data.recipe(TENT),false);
@@ -64,6 +64,11 @@ final class JourneyJournal {
             return new Entry("Gyűjtsd be a kalózhajó eszközeit",
                 "A horgonyhoz és az iránytűhöz puskapor kell. Az északnyugati óriásrönköt fűrésszel bontsd el a térképért. A szextáns a keleti parton van.",
                 null,recipe,true);
+        }
+        if(game.inventory[GameEngine.LARGE_SAIL_ITEM]==0){
+            return new Entry("Készíts nagy vitorlát",
+                "A kezdőparton hajnalban új vitorlavászon jelenik meg. A többi hozzávalót és eszközt a recept mutatja.",
+                null,game.data.recipe(GameEngine.LARGE_SAIL_ITEM),true);
         }
         return new Entry("Keresd fel a kalózhajóroncsot",
             "Az északkeleti öbölben köss ki. A parti ösvényen szedd fel az osztrigát, hogy megnyíljon az út a roncshoz.",

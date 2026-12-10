@@ -26,7 +26,7 @@ A gyűjthető bambusz mellett a **Bozótvágó** gomb kiemeli az eszköz lelőhe
 
 Állj a felállított sátor mellé, és válaszd a **Sátor bontása** gombot. A sátor egyben a tarisznyába kerül. Az új táborhelyen nyisd meg a **Tarisznya → Sátor** adatlapot, és válaszd a **Felállítás** gombot. Szabad, száraz szomszédos mezőre kerül. A művelethez nem kell új vitorlavászon, és a sátorhoz kötött receptekhez fel kell állítani.
 
-A fő szigeten a kezdőparton található egy vitorlavászon. Az Uszadék-öböl északi készletében később még egy felszedhető. Ezek egyszeri lelőhelyek.
+A kezdőparton naponta 04:00-kor partra sodródik egy vitorlavászon, ha az előzőt már felszedted. Meglévő építmény mellett szabad szomszédos mezőre kerülhet. Az Uszadék-öböl északi készletében még egy, egyszer felszedhető darab van. A sátor és a Nagy vitorla receptjéből a **Térképen** gomb mutatja az aktuális területen elérhető vászon lelőhelyét.
 
 ## Tutajozás
 

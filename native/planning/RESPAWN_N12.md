@@ -39,6 +39,8 @@ A `ResourceRespawnChecks` tesztek külön ellenőrzik a 36 típus összes eredet
 4. A játékbeli **04:00 átlépésekor az összes visszatérő természeti gyűjthető tárgy** visszakerül az eredeti, üres lelőhelyére. A játékos mezőjét, az építményeket és más objektumokkal foglalt helyeket nem módosítjuk. A 00:00-s napváltás önmagában nem frissíti a készleteket. A kőhiányos régi mentés betöltésekor alkalmazott azonnali, egyetlen kő-visszaállítás ettől függetlenül megmarad.
 5. Ha a játékos jelenlegi területén nincs biztonságosan elérhető üres, eredeti kőmező, nem jelenik meg új kő és nem adunk automatikusan készlettárgyat; ez külön hibajelzésként kezelendő.
 
+A fő szigeten a vitorlavászon külön utánpótlási szabályt kapott. A természetes erőforrásokkal együtt, 04:00-kor pótlódik egy darab, ha az előzőt már felszedték. Az eredeti mező a vászon számára fenntartott hely. Régi mentésben foglalt mező esetén a motor szabad szomszédos száraz területet keres, így a már felállított tábor megmarad. A fő szigeti vászon helye a meglévő tárgytérképben mentődik. Az uszadék-öbölbeli vászon egyszer gyűjthető.
+
 ## Mentés és visszafelé kompatibilitás
 
 A mentési fejléc, `sourceHash`, CRC, teljes `objects[]` mező, receptállapot és más adatok **nem módosulnak**. Nem szükséges új mentésverzió; a változás csak a már sikeresen ellenőrzött v1 állapot betöltése UTÁN történik. Egy visszaállított kő egyszer megjelenik az objektumtömbben és a következő mentéssel megőrződik. Az ismételt betöltés nem hoz létre második követ, ha már van megközelíthető.
