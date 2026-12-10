@@ -12,7 +12,7 @@ A #4 összesítő alatt 12 feladat nyitott. A lentebb szereplő 0.6.0-s kiindul�
 
 | Következő munka | Hátralévő eredmény | Hibajegyek |
 | --- | --- | --- |
-| 1. Kalózhajó és befejezés | A friss állásból induló motorpróba eljutott a hajó megépítéséig. Az eredeti indulás és győzelem igazolása, majd a telefonos végigjátszás hátravan. A vitorlavászon utánpótlása a #41, a műhelylánc útmutatója a következő javítás része. | [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
+| 1. Kalózhajó és befejezés | A friss állásból induló motorpróba eljutott a hajó megépítéséig és a mentett befejezésig. A JAR igazolja, hogy a hajóépítés önmagában elindítja a zárójelenetet. A telefonos végigjátszás hátravan. | [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
 | 2. Mentés és telefonos próba | A hideg indítás megszakított mentésből automatizáltan ellenőrzött. A rátelepítés, az alkalmazáskilövés, a régi kőhiányos állás, a Drive-visszatöltés és a teljesítmény fizikai próbája hátravan. | [#6](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6) · [#15](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/15) · [#16](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/16) |
 | 3. Világ, túlélés és tábor | A fősziget árapálya és időjárása, a részletes túlélési szabályok, a tárolás, a műhelyhasználat és a ruhák hatása. | [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7) · [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8) · [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) |
 | 4. Állatok, minijátékok és felület | Állatmozgás és veszélyek, további minijátékpontosítás, a viselt ruhák megjelenítése, animációk és a maradék angol szövegek magyarítása. | [#10](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/10) · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) · [#13](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/13) · [#14](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/14) |
@@ -142,7 +142,7 @@ Hátralévő munka:
 
 - Ellenőrizni és átültetni a szikla/óriásrönk és más akadályok, különleges eszközök és területnyitó műveletek tényleges szabályait, beleértve a fogyó eszközöket.
 - Telefonon ellenőrizni a kezdőparti útvonalat, a vízi bejárhatóságot, a kikötést és a mentést.
-- A kalózhajó helyreállítását az eredeti felszerelés- és állapotfeltételekhez, majd az igazolt menekülés/befejezéshez kötni.
+A kész hajó mentése megnyitja a natív összegzést, és a régi formátumból visszatöltve is megőrzi a befejezést. [Az eredeti befejezés auditja](ORIGINAL_AUDIT_0_8.md#a-java-me-befejezés)
 
 Akkor kész, ha:
 

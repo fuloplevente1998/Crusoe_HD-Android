@@ -143,7 +143,10 @@ public final class GameActivity extends Activity {
         panels.dismissAll();
         engine=next;gameView.screen=GameView.WORLD;gameView.centerCamera();paused=!foreground;
         gameView.resetInput();
-        if(!checkGameOver()&&resume)save();
+        if(!checkGameOver()&&resume){
+            if(engine.voyageCompleted())showVoyageSummary();
+            else save();
+        }
         gameView.invalidate();
     }
     public boolean save(){
@@ -186,6 +189,7 @@ public final class GameActivity extends Activity {
         }catch(IOException e){message("Az utolsó élő mentés nem tölthető be. A jelenlegi mentésedet nem módosítottam.");return;}
         engine=next;engine.say("Az utolsó élő mentést visszatöltöttem.");gameView.screen=GameView.WORLD;
         gameView.centerCamera();gameView.resetInput();paused=!foreground||panels.top()!=null;gameView.invalidate();
+        if(engine.voyageCompleted())showVoyageSummary();
     }
     public void confirmNewGame(){
         confirm("Új kaland","Újrakezded? Ez felülírja a mentett kalandot és az utolsó élő mentést is.",
@@ -196,6 +200,19 @@ public final class GameActivity extends Activity {
         gameView.resetInput();gameView.screen=GameView.TITLE;gameView.invalidate();
     }
     public void message(String text){panels.showNotice(text);}
+
+    private void showVoyageSummary(){
+        panels.dismissAll();
+        currentCraft=null;
+        LinearLayout content=list();
+        content.addView(label("A hajó elkészült. Robinson elhagyhatja a szigetet.",17,GamePanels.IVORY));
+        content.addView(label("Túlélt napok: "+engine.day,16,GamePanels.GOLD));
+        Button title=sheetButton(content,"Főmenü",true);
+        Button stay=sheetButton(content,"A szigeten maradok",false);
+        GamePanels.Panel summary=panel("Véget ért a kaland",content,false);
+        title.setOnClickListener(v->{summary.dismiss();returnToTitle();});
+        stay.setOnClickListener(v->summary.dismiss());
+    }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
     private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
@@ -380,6 +397,10 @@ public final class GameActivity extends Activity {
         }
         if(engine.interactionTarget()!=action.target())return;
         int item=engine.objectAt(action.target());
+        if(item==GameEngine.PIRATE_SHIP&&engine.near(action.target(),1.8f)){
+            showVoyageSummary();
+            return;
+        }
         if((item==18||item==84)&&engine.near(action.target(),1.8f)){
             crafting();
             return;
@@ -464,7 +485,25 @@ public final class GameActivity extends Activity {
         if(recipe.context>=0){content.addView(label("Készítés helye",18,0xffefcf94));requirement(content,recipe.context,1,engine.contextAvailable(recipe.context)?1:0,"Elérhető / szükséges");}
         Button create=sheetButton(content,"Elkészítés",true);create.setEnabled(ready);
         GamePanels.Panel detail=panel(data.items[recipe.item].name,content,true);
-        create.setOnClickListener(v->{String result=engine.craft(recipe.item);engine.say(result);message(result);save();detail.dismiss();if(currentCraft!=null)currentCraft.dismiss();showCrafting(readyOnly);});
+        create.setOnClickListener(v->{
+            String result;
+            try{
+                result=engine.craftAndSave(recipe.item,
+                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+            }catch(IOException e){
+                message("A készítést nem sikerült menteni. Próbáld újra.");
+                return;
+            }
+            engine.say(result);
+            if(recipe.item==GameEngine.PIRATE_SHIP&&engine.voyageCompleted()){
+                showVoyageSummary();
+                return;
+            }
+            message(result);
+            detail.dismiss();
+            if(currentCraft!=null)currentCraft.dismiss();
+            showCrafting(readyOnly);
+        });
     }
     private void addRecipeMapButton(LinearLayout row,int item,String tagPrefix){
         Button show=panels.button("Térképen",false);
