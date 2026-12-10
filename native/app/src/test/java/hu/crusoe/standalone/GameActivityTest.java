@@ -616,8 +616,34 @@ public class GameActivityTest {
         landed.start(true);
         GamePanels.Panel complete=openJourneyJournal(landed);
         assertTrue(containsText(complete,"Visszaértél az Uszadék-öbölből"));
+        assertTrue(containsText(complete,"A délkeleti parton puskapor vár."));
         pressDialogButton(complete,"Térkép megnyitása");
         assertEquals(GameView.MAP,landed.gameView.screen);
+        Bitmap overview=render(landed,720,1280);
+        for(int item:new int[]{92,22,23}){
+            int tile=landed.engine.findObject(item);
+            assertTrue(tile>=0);
+            int x=Math.round(24+(tile%180+.5f)*672/180);
+            int y=Math.round(130+(tile/180+.5f)*672/180);
+            assertEquals("Landmark "+item,0xffedc37e,overview.getPixel(x,y));
+        }
+
+        landed.onBackPressed();
+        landed.engine.inventory[22]=1; // Check the journal after the first navigation tool is found.
+        assertTrue(landed.save());
+        GameActivity explored=create();
+        explored.start(true);
+        GamePanels.Panel next=openJourneyJournal(explored);
+        assertTrue(containsText(next,"Szerezd meg a puskaport"));
+        pressDialogButton(next,"Kalózhajó receptje");
+        assertEquals("Kalózhajó",explored.panels.top().title);
+        assertNotNull(explored.panels.top().findViewWithTag("tool-map:79"));
+
+        explored.onBackPressed();
+        explored.engine.inventory[92]=1;
+        assertEquals("Gyűjtsd be a kalózhajó eszközeit",JourneyJournal.current(explored.engine).title());
+        for(int item:new int[]{23,79,80})explored.engine.inventory[item]=1;
+        assertEquals("Keresd fel a kalózhajóroncsot",JourneyJournal.current(explored.engine).title());
     }
 
     @Test public void coveTideReroutesWalkingAndRestoresTheSavedPhase()throws Exception {

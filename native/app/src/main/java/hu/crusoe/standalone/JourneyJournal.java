@@ -3,6 +3,8 @@ package hu.crusoe.standalone;
 /** Suggested next steps on the playable route, derived from the current save. */
 final class JourneyJournal {
     private static final int TENT=9, SAILCLOTH=12, KNIFE=76, BROKEN_RAFT=84;
+    private static final int PIRATE_SHIP=19, SEXTANT=22, ISLAND_MAP=23;
+    private static final int ANCHOR=79, COMPASS=80, GUNPOWDER=92;
 
     record Waypoint(String label,int tile) {}
     record Entry(String title,String guidance,Waypoint waypoint,GameData.Recipe recipe,boolean showMap) {}
@@ -15,9 +17,7 @@ final class JourneyJournal {
         if(game.visitedCove()&&remaining==0){
             if(game.afloat())return atSea("Köss ki a szigeten",
                 "A szigeti bójától északnyugatra van a roncs. A szabad partszakasz mellett válaszd a Kikötés gombot.");
-            return new Entry("Visszaértél az "+DriftwoodCove.NAME+"ből",
-                "Az öböl partra vetett készletét összegyűjtötted. A térképen kijelölheted a következő úti célodat.",
-                waypoint("Út a sátorhoz",game.findObject(TENT)),null,true);
+            return afterCove(game);
         }
         int raft=game.findObject(GameEngine.RAFT_ITEM);
         String reminder=game.visitedCove()?" Az öböl készletéből még "+remaining+" darab maradt.":"";
@@ -43,6 +43,31 @@ final class JourneyJournal {
         return new Entry("Javítsd meg a törött tutajt",
             "A kötelet és a deszkát a sátornál készítsd el. A deszkához gyalú, a javításhoz fűrész és kalapács kell. A szerszámok helyét a térkép mutatja.",
             waypoint("Út a törött tutajhoz",game.findObject(BROKEN_RAFT)),game.data.recipe(GameEngine.RAFT_ITEM),false);
+    }
+
+    private static Entry afterCove(GameEngine game){
+        int ship=game.findObject(PIRATE_SHIP);
+        if(ship>=0)return new Entry("Elkészült a kalózhajó",
+            "A hajó az északkeleti parton vár. A végső indulás még fejlesztés alatt van.",
+            waypoint("Út a kalózhajóhoz",ship),null,true);
+
+        GameData.Recipe recipe=game.data.recipe(PIRATE_SHIP);
+        boolean needsBlast=game.inventory[ANCHOR]==0||game.inventory[COMPASS]==0;
+        if(needsBlast&&game.inventory[GUNPOWDER]==0&&game.findObject(GUNPOWDER)>=0){
+            boolean explored=game.inventory[SEXTANT]>0||game.inventory[ISLAND_MAP]>0
+                ||game.inventory[ANCHOR]>0||game.inventory[COMPASS]>0;
+            return new Entry(explored?"Szerezd meg a puskaport":"Visszaértél az "+DriftwoodCove.NAME+"ből",
+                "A délkeleti parton puskapor vár. Tutajjal közelítsd meg. Ezzel nyithatod meg a horgony és az iránytű előtti utat.",
+                null,recipe,true);
+        }
+        if(needsBlast||game.inventory[SEXTANT]==0||game.inventory[ISLAND_MAP]==0){
+            return new Entry("Gyűjtsd be a kalózhajó eszközeit",
+                "A horgonyhoz és az iránytűhöz puskapor kell. Az északnyugati óriásrönköt fűrésszel bontsd el a térképért. A szextáns a keleti parton van.",
+                null,recipe,true);
+        }
+        return new Entry("Keresd fel a kalózhajóroncsot",
+            "Az északkeleti öbölben köss ki. A parti ösvényen szedd fel az osztrigát, hogy megnyíljon az út a roncshoz.",
+            null,recipe,true);
     }
 
     private static Entry inCove(GameEngine game,int remaining){

@@ -8,7 +8,9 @@ A `dc957f6` alap óta a játékon belüli ablakok megkapták a Crusoe saját fel
 
 A lábbeli és a többi ruha felvehető és cserélhető. A `CSV5` négy ruházati helyet ment, a `CSV1`–`CSV4` beolvasható. A bambuszhoz bozótvágó kell, a játék jelöli a lelőhelyét. A vadászat a lefelé tartó nyíl várható találatát jelzi. A horgászat mellément megakasztás után is folytatható. A kókuszdobálás meglévő szabályait regressziós próba fedi. [Mentés](native/planning/ROADMAP.md#n10) · [Minijátékok](native/planning/MINIGAMES.md)
 
-A következő próbák telefonon esedékesek. Nézd meg a működő madártalálatot, a bambuszgyűjtést és a viselt lábbeli visszatöltését. Nyitott maradt a ruha megjelenítése a karakteren, a ruhák igazolt védelmi hatása, valamint a horgony, az iránytű és a kalózhajóroncs útvonala. A teljes feladatlistát lásd az [AI Studio-promptban](AI_STUDIO_PROMPT.md).
+Az AI Studio északi útvonaljavaslatából átvettük a három térképjelölőt és az öböl utáni Napló-útmutatót. A hat kikötőhely és az akadálybontás a natív motorban igazolt. A Nagy vitorla négy vásznának beszerzése, az eredeti puskaporhasználat és a kihajózás nyitott. [Útvonalak](native/planning/ORIGINAL_AUDIT_0_8.md#szigeti-vízi-próba)
+
+A következő próbák telefonon esedékesek. Nézd meg a működő madártalálatot, a bambuszgyűjtést és a viselt lábbeli visszatöltését. Nyitott maradt a ruha megjelenítése a karakteren, a ruhák igazolt védelmi hatása, valamint a kalózhajó végső indulása. A teljes feladatlistát lásd az [AI Studio-promptban](AI_STUDIO_PROMPT.md).
 
 ## Korábbi fejlesztések és ellenőrzés
 
@@ -32,3 +34,4 @@ A következő próbák telefonon esedékesek. Nézd meg a működő madártalál
 - A szalma lábbeli és a többi ruhadarab felvehető és levehető a Tarisznyában. A `CSV5` négy viselési helyet tárol, a `CSV1`–`CSV4` továbbra is betölthető. A vizuális viselet és a ruhák eredeti védelmi hatásai nyitottak. [Kezelés](native/docs/CONTROLS.md#ruházat-és-bambusz) · [Mentés](native/planning/ROADMAP.md#n10)
 - A gyűjthető bambusz a bozótvágó lelőhelyét ajánlja, amíg az eszköz hiányzik. A levágás a meglévő szerszámfeltételt használja. A vadászat lefelé tartó röppályája és a várható találat látható, a horgászat egy mellément megakasztás után folytatódik ugyanazzal a csalival. [Minijátékok](native/planning/MINIGAMES.md)
 - Helyben 42 Android-teszt, 528 motor-, 61 erőforrás- és 22 túlélési ellenőrzés sikeres. Az aláírt 0.8-as APK verziókódja `218750493`. A fizikai készülékpróba hátravan.
+- Az északi útvonalakon 42 Android-teszt, 726 motor-, 61 erőforrás- és 22 túlélési ellenőrzés sikeres. A Napló és a jelölők a meglévő mentésállapotot használják. Telefonon az öbölből való visszatérés és az északi útvonalak próbálandók. [Ellenőrzött kikötőhelyek](native/planning/ORIGINAL_AUDIT_0_8.md#szigeti-vízi-próba)

@@ -21,7 +21,7 @@ public final class GameView extends View {
     private static final int INK=0xff102e2e,GOLD=0xffedc37e,WHITE=0xfff6efd9;
     private static final int DECK=0xffa57548, DECK_EDGE=0xff634830;
     private static final int BUOY=0xfff0a565;
-    private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,79,80,96,GameEngine.RAFT_ITEM};
+    private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,79,80,22,23,92,96,GameEngine.RAFT_ITEM};
     private static final int[] COVE_LANDMARKS={12,GameEngine.RAFT_ITEM};
     private static final int[] PALETTE={0xffe6d798,0xff6e9d41,0xffb77d4a,0xff777b3b,0xff78d8c2,0xff33bcd3,0xff1789bf,0xff73715a,0xffb5a26c,0xff3e732b,0xff8a603b,0xff2c502a,0xff237b85,0xff1a607a,0xff10436c,0xff4b4030};
     public final GameActivity activity;
