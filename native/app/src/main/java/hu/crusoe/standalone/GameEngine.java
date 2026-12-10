@@ -22,6 +22,8 @@ public final class GameEngine {
     static final int LARGE_SAIL_ITEM = 54;
     private static final int SAILCLOTH_SITE = 159 * 180 + 20;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
+    private static final int WILDLIFE_RANGE=2, WILDLIFE_VIEW=8;
+    private static final float WILDLIFE_INTERVAL=1.5f, WILDLIFE_GLIDE=.35f;
     public final GameData data;
     public final int[] inventory=new int[120];
     private final int[] clothing={-1,-1,-1,-1};
@@ -35,6 +37,9 @@ public final class GameEngine {
     private boolean afloat;
     private Area area=Area.ISLAND;
     private boolean visitedCove;
+    private final Map<Integer,Integer> wildlifeSteps=new HashMap<>();
+    private float wildlifeTimer;
+    private int wildlifeTurn;
     public HarvestGame harvest;
     public String notice="A hullámok partra sodortak. Keresd meg a roncsból szétszóródott felszerelést.";
     public int noticeRevision;
@@ -96,8 +101,9 @@ public final class GameEngine {
             return IslandTrail.hasFootbridge(tx,ty)&&(world[i]==0||(world[i]&255)==RAFT_ITEM+1);
         }
         boolean rock=r>=50||r==0||r==10||r==11||r==12||r==18||r==20||r==22||r==23||r==24||r==30||r==31||r==32||r==38||r>=41&&r<=47;
-        return (rock||map==Area.ISLAND&&IslandTrail.isCleared(tx,ty))
-            &&mapTile(map,GameData.DECOR,tx,ty)==0&&world[i]==0;
+        if(!(rock||map==Area.ISLAND&&IslandTrail.isCleared(tx,ty))||mapTile(map,GameData.DECOR,tx,ty)!=0)return false;
+        // A roaming animal can cross a trail without making it impassable.
+        return world[i]==0||map==Area.ISLAND&&world[i]!=data.layers[GameData.OBJECTS][i]&&isRoamingSpecies((world[i]&255)-1);
     }
 
     private boolean waterTile(int tx,int ty){
@@ -246,7 +252,7 @@ public final class GameEngine {
         for(int yy=row-1;yy<=row+1;yy++){
             for(int xx=col-1;xx<=col+1;xx++){
                 int tile=yy*180+xx;
-                if(tile!=playerTile&&original[tile]==0&&!IslandTrail.reservedForTrail(xx,yy)
+                if(tile!=playerTile&&original[tile]==0&&objects[tile]==0&&!IslandTrail.reservedForTrail(xx,yy)
                     &&!waterTile(Area.ISLAND,xx,yy)&&passable(Area.ISLAND,objects,xx,yy,hour)){
                     objects[tile]=cloth;
                     return;
@@ -323,8 +329,77 @@ public final class GameEngine {
         energy=Math.max(0,energy-dt*(walking?.025f:.005f));
         if(food<=0||water<=0)health=Math.max(0,health-dt*.05f);
         if(isDead()){stop();harvest=null;return;}
-        if(!afloat&&!inCove())visit();
+        if(!afloat&&!inCove()){
+            if(harvest==null)updateWildlife(dt);
+            visit();
+        }
     }
+
+    private void updateWildlife(float dt){
+        wildlifeTimer+=dt;
+        if(wildlifeTimer<WILDLIFE_INTERVAL)return;
+        wildlifeTimer-=WILDLIFE_INTERVAL;
+        wildlifeSteps.clear();
+        wildlifeTurn++;
+        int playerX=(int)x,playerY=(int)y;
+        for(int row=Math.max(0,playerY-WILDLIFE_VIEW);row<=Math.min(179,playerY+WILDLIFE_VIEW);row++){
+            for(int col=Math.max(0,playerX-WILDLIFE_VIEW);col<=Math.min(179,playerX+WILDLIFE_VIEW);col++){
+                int tile=row*180+col,item=objectAt(tile);
+                if(!isRoamingSpecies(item)||tile==selected
+                    ||wildlifeSteps.containsKey(tile))continue;
+                int home=wildlifeHome(col,row,item);
+                if(home<0||((home^wildlifeTurn)&1)==0)continue;
+                int firstDirection=(home+wildlifeTurn/2)&3;
+                for(int offset=0;offset<4;offset++){
+                    int direction=(firstDirection+offset)&3;
+                    int nextX=col+STEP_X[direction],nextY=row+STEP_Y[direction];
+                    if(nextX==playerX&&nextY==playerY||!passable(nextX,nextY)||waterTile(nextX,nextY))continue;
+                    int next=nextY*180+nextX;
+                    if(objects[next]!=0||next==selected||route.contains(next)||wildlifeSteps.containsValue(next)
+                        ||next!=home&&data.layers[GameData.OBJECTS][next]!=0
+                        ||wildlifeHome(nextX,nextY,item)!=home)continue;
+                    objects[next]=objects[tile];
+                    objects[tile]=0;
+                    wildlifeSteps.put(next,tile);
+                    break;
+                }
+            }
+        }
+    }
+
+    private boolean isRoamingSpecies(int item){
+        return item>=0&&item!=55&&data.items[item].attributes[2]==81;
+    }
+
+    // Derive the animal's home from the original layer so old saves need no extra fields.
+    private int wildlifeHome(int col,int row,int item){
+        byte[] seeds=data.layers[GameData.OBJECTS];
+        int home=-1,best=WILDLIFE_RANGE+1;
+        for(int yy=Math.max(0,row-WILDLIFE_RANGE);yy<=Math.min(179,row+WILDLIFE_RANGE);yy++){
+            for(int xx=Math.max(0,col-WILDLIFE_RANGE);xx<=Math.min(179,col+WILDLIFE_RANGE);xx++){
+                int distance=Math.abs(xx-col)+Math.abs(yy-row),tile=yy*180+xx;
+                if(distance<best&&(seeds[tile]&255)==item+1){
+                    home=tile;
+                    best=distance;
+                }
+            }
+        }
+        return home;
+    }
+
+    int wildlifeStepOrigin(int tile){
+        return inCove()||wildlifeTimer>=WILDLIFE_GLIDE?tile:wildlifeSteps.getOrDefault(tile,tile);
+    }
+    float wildlifeStepRemaining(){return Math.max(0,1-wildlifeTimer/WILDLIFE_GLIDE);}
+    int wildlifeTapTarget(int tile){
+        if(inCove()||wildlifeTimer>=WILDLIFE_GLIDE)return tile;
+        if(wildlifeStepRemaining()>.5f){
+            for(var step:wildlifeSteps.entrySet())if(step.getValue()==tile&&isRoamingSpecies(objectAt(step.getKey())))
+                return step.getKey();
+        }
+        return tile;
+    }
+
     private void visit(){
         int code=data.tile(4,(int)x,(int)y);
         for(int i=0;i<data.events.length;i++)if(data.events[i].code==code&&!seen.get(i)){
@@ -342,7 +417,7 @@ public final class GameEngine {
             return false;
         }
         boolean[] goals=new boolean[32400];
-        if(!mooredRaft&&passable(tx,ty))goals[target]=true;
+        if(!mooredRaft&&(selected!=target||objectAt(target)<0)&&passable(tx,ty))goals[target]=true;
         else{
             for(int side=0;side<4;side++){
                 int nx=tx+STEP_X[side],ny=ty+STEP_Y[side];
@@ -527,7 +602,7 @@ public final class GameEngine {
                 if(xx==col&&yy==row)continue;
                 boolean suitable=inCove()?DriftwoodCove.buildingSite(xx,yy)
                     :yy*180+xx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(xx,yy);
-                if(suitable&&passable(xx,yy))site=yy*180+xx;
+                if(suitable&&objectAt(yy*180+xx)<0&&passable(xx,yy))site=yy*180+xx;
             }
         }
         return site;
@@ -795,6 +870,7 @@ public final class GameEngine {
         area=loadedArea;visitedCove=loadedVisit;
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
+        wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;
         // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations.
         int recovery=-1;

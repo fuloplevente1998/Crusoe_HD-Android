@@ -191,6 +191,12 @@ public final class GameView extends View {
                 if(rock>0&&rock<50&&!e.passable(xx,yy)&&(e.inCove()||!IslandTrail.hasFootbridge(xx,yy))
                     &&decoration==0&&id<0)sprite(c,objects,1,px,py,65,60);
                 if(id>=0){
+                    int origin=e.wildlifeStepOrigin(i);
+                    if(origin!=i){
+                        float remaining=e.wildlifeStepRemaining();
+                        px+=(origin%180-xx)*TILE*remaining;
+                        py+=(origin/180-yy)*TILE*remaining;
+                    }
                     float size=sizeFor(id);
                     if(e.selected==i){
                         float radius=Math.min(25,size*.48f);
@@ -690,7 +696,9 @@ public final class GameView extends View {
         if(y<260)return;
         float ox=360-cameraX,oy=h*.49f-cameraY;int tx=(int)Math.floor((x-ox)/TILE),ty=(int)Math.floor((y-oy)/TILE);
         if(tx<0||tx>=e.mapSize()||ty<0||ty>=e.mapSize())return;
-        int tile=ty*180+tx;e.selected=e.objectAt(tile)>=0||e.coconutPalm(tile)?tile:-1;e.navigate(tx,ty);
+        int tile=e.wildlifeTapTarget(ty*180+tx);
+        e.selected=e.objectAt(tile)>=0||e.coconutPalm(tile)?tile:-1;
+        e.navigate(tile%180,tile/180);
     }
     @Override public boolean performClick(){super.performClick();activity.feedback();return true;}
 }

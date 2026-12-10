@@ -296,7 +296,7 @@ final class VoyageChecks {
         for(int tile=start;towardTarget[tile]!=tile;){
             tile=towardTarget[tile];
             int item=game.objectAt(tile);
-            if(item>=0)pick(tile%WIDTH,tile/WIDTH,item);
+            if(item>=0&&!game.passable(tile%WIDTH,tile/WIDTH))pick(tile%WIDTH,tile/WIDTH,item);
             if(!game.navigate(tile%WIDTH,tile/WIDTH))
                 throw new AssertionError("Cleared route remains blocked at "+tile);
             while(!game.route.isEmpty()&&!game.isDead())game.update(.1f,0,0);

@@ -1230,6 +1230,28 @@ public class GameActivityTest {
         assertEquals(-1,game.objectAt(bamboo));
     }
 
+    @Test public void tappingARoamingAnimalStartsTheHuntAtItsNewTile(){
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int home=15*180+43;
+        game.x=42.5f;game.y=15.5f;
+        game.inventory[81]=1;game.inventory[45]=1;
+        for(int frame=0;frame<40&&game.objectAt(home)==4;frame++)game.update(.1f,0,0);
+        int moved=game.wildlifeTapTarget(home);
+        assertNotEquals(home,moved);
+        assertEquals(4,game.objectAt(moved));
+        activity.gameView.centerCamera();
+        render(activity,720,1280);
+
+        tap(activity,408,627);
+        assertEquals(moved,game.selected);
+        tap(activity,620,1110);
+        assertNotNull(game.harvest);
+        assertEquals(moved,game.harvest.targetTile);
+        assertEquals(4,game.harvest.targetItem);
+    }
+
     @Test public void predictedDescendingBirdShotEarnsExactlyOneSavedReward()throws Exception {
         GameActivity activity=create();
         activity.start(false);

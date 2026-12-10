@@ -138,12 +138,12 @@ Előfeltételek: [N01](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 
 **0.7.8:** két állandó gyaloghíd és nyolc megnyitott ösvénymező köti össze a kezdőpartot, a roncsot és a szerszámok lelőhelyeit. Ezek a natív pálya kiegészítései. A térképen a roncs és a szükséges szerszámok megérinthető jelölőt kapnak. A motor ellenőrzi a gyűjtést és a javítást üres tarisznyától, az Android-próba pedig a kezdőpartról indulva a vízre szállást, visszatöltést és kikötést. A hídon mentett játékhoz elegendő a már tárolt pozíció és mozgásmód a `CSV3` mentésben.
 
+A kész hajó mentése megnyitja a natív összegzést, és a régi formátumból visszatöltve is megőrzi a befejezést. [Az eredeti befejezés auditja](ORIGINAL_AUDIT_0_8.md#a-java-me-befejezés)
+
 Hátralévő munka:
 
 - Ellenőrizni és átültetni a szikla/óriásrönk és más akadályok, különleges eszközök és területnyitó műveletek tényleges szabályait, beleértve a fogyó eszközöket.
 - Telefonon ellenőrizni a kezdőparti útvonalat, a vízi bejárhatóságot, a kikötést és a mentést.
-A kész hajó mentése megnyitja a natív összegzést, és a régi formátumból visszatöltve is megőrzi a befejezést. [Az eredeti befejezés auditja](ORIGINAL_AUDIT_0_8.md#a-java-me-befejezés)
-
 Akkor kész, ha:
 
 - [ ] Minden kötelező területnyitás és vízi útvonal játékból elérhető, tesztkészlet vagy teleport nélkül.
@@ -202,18 +202,18 @@ Előfeltételek: [N01](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 
 **P1 · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) · Kiinduló állapot: hiányzik / részben alapozott.**
 
-Az állatok a világban tárgycellák. Van egyállatos vadászati minijáték és néhány sikertelenségi sérülés, de nincs teljes szigetbeli állat-AI vagy ruházatfüggő védelem.
+A közeli szárazföldi és parti állatok a kezdőhelyük körül legfeljebb két lépésre mozognak. Új helyükön kijelölhetők és vadászhatók. A mozgás és az elejtés a meglévő mentésben megmarad. A Java ME-változat helyi mozgását és egyes állatok szigetbeli sebzését a feltöltött JAR igazolja. [Audit](ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten)
 
 Hátralévő munka:
 
-- Átültetni a bizonyított mozgás, élőhely, észlelés, menekülés/üldözés és támadás viselkedéseit.
+- Pontosítani az élőhelyeket, a vízi mozgást, valamint a fajonkénti észlelés és menekülés vagy üldözés viselkedését.
 - A veszélyes állatok sérülését, a ruházati védelmet és a túlélési/halálállapotot összekötni.
 - Az eredeti több közeli állatot kezelő vadászatot összehangolni a világban lévő egyedekkel.
 
 Akkor kész, ha:
 
 - [ ] Konkrét állatfajok eredetihez viszonyított viselkedése dokumentált és ellenőrizhető.
-- [ ] Állat nem megy érvénytelen terepre és nem ad többször zsákmányt ugyanazért az egyedért.
+- [x] A natív helyi mozgás érvényes terepen marad. Ugyanaz az állat egyszer ad zsákmányt.
 - [ ] Félbeszakítás, vadászat és mentés után is konzisztens a világban élő/eltávolított egyedek állapota.
 
 Előfeltételek: [N02](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7), [N04](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8), [N05](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9), [N07](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/10), [N10](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6)
