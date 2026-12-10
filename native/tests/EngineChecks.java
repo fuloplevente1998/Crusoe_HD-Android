@@ -1,4 +1,5 @@
-import hu.crusoe.standalone.*;
+package hu.crusoe.standalone;
+
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.file.*;
@@ -127,7 +128,7 @@ public final class EngineChecks {
             check(result.startsWith("Elkészült"),"Craft "+data.items[item].name+": "+result);
         }
     }
-    static void wreckRouteChecks()throws Exception {
+    static GameEngine wreckRouteChecks()throws Exception {
         GameEngine game=new GameEngine(data);
         int beach=(int)game.y*180+(int)game.x;
         int bridge=84*180+82;
@@ -142,10 +143,12 @@ public final class EngineChecks {
             resumed.load(saved);
             check(!resumed.afloat()&&resumed.x==game.x&&resumed.y==game.y,"Save resumes on the bridge in walking mode");
             int moored=84*180+80;
-            resumed.objects[moored]=95;
-            approach(resumed,moored);
-            check((int)resumed.x==79&&(int)resumed.y==84,"Approaching a raft under the bridge leads to the dry bank");
-            resumed.objects[moored]=0;
+            GameEngine bridgeFixture=new GameEngine(data);
+            bridgeFixture.load(saved);
+            bridgeFixture.objects[moored]=95;
+            approach(bridgeFixture,moored);
+            check((int)bridgeFixture.x==79&&(int)bridgeFixture.y==84,"Approaching a raft under the bridge leads to the dry bank");
+            approach(resumed,84*180+79);
             approach(resumed,wreck);
             check(resumed.missing(data.recipe(94)).contains("Eszköz:"),"Reaching the wreck still requires the original tools");
             approach(resumed,beach);
@@ -190,6 +193,7 @@ public final class EngineChecks {
         make(game,94,1);
         check(game.objectAt(wreck)==94&&game.inventory[77]==1&&game.inventory[78]==1,
                 "Collected materials repair the raft in place and the two tools remain");
+        return game;
     }
     static void shore(GameEngine e,int terrain){
         for(int y=1;y<179;y++)for(int x=1;x<179;x++)if(e.passable(x,y)){
@@ -662,7 +666,8 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();wreckRouteChecks();progressionN01Checks();sailclothSupplyChecks();
+        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
+        VoyageChecks.buildShip(wreckRouteChecks());
         System.out.println("Engine checks passed: "+passed);
     }
 }
