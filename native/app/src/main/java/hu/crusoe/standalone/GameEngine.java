@@ -17,6 +17,7 @@ public final class GameEngine {
     static final int MACHETE_ITEM = 96;
     static final int RAFT_ITEM = 94;
     static final int TENT_ITEM = 9;
+    static final int PIRATE_SHIP = 19;
     static final int SAILCLOTH_ITEM = 12;
     static final int LARGE_SAIL_ITEM = 54;
     private static final int SAILCLOTH_SITE = 159 * 180 + 20;
@@ -39,6 +40,11 @@ public final class GameEngine {
     public int noticeRevision;
     public static final String DEAD_MESSAGE="Ez a kaland véget ért. Töltsd vissza az utolsó mentést, vagy indíts új kalandot.";
     public boolean isDead(){return health<=0;}
+
+    boolean voyageCompleted(){
+        for(byte item:objects)if((item&255)==PIRATE_SHIP+1)return true;
+        return false;
+    }
 
     private enum Area {
         ISLAND(0,180,97,96),
@@ -379,7 +385,7 @@ public final class GameEngine {
         int id=objectAt(index);
         if(id==17||id==9||id==10)return rest(index);
         if(id==18||id==84)return "Itt építhetsz: "+data.items[id==18?19:94].name+". Nyisd meg a Készítés menüt.";
-        if(id==19)return "A kalózhajó még nem indulhat útnak.";
+        if(id==PIRATE_SHIP)return "A hajó elkészült. Megnyithatod a kaland összegzését.";
         if(id==RAFT_ITEM)return "A Felszállás gombbal használhatod a tutajt.";
         GameData.Item item=data.items[id];
         if(item.attributes[2]>0)return "Ehhez használd: "+data.items[item.attributes[2]].name+".";
@@ -477,20 +483,39 @@ public final class GameEngine {
         return String.join(", ",parts);
     }
     public String craft(int id){
+        try {
+            return craftAndSave(id,()->{});
+        }catch(IOException impossible){
+            throw new AssertionError(impossible);
+        }
+    }
+
+    String craftAndSave(int id,SaveCommit save)throws IOException {
         GameData.Recipe r=data.recipe(id);if(r==null)return "Ehhez nincs recept.";
         String need=missing(r);if(!need.isEmpty())return "Hiányzik: "+need;
         int buildAt=-1;
-        if(id==TENT_ITEM||id==10||id==19||id==RAFT_ITEM||id==15||id==16||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
-            if(id==19||id==RAFT_ITEM){
+        if(id==TENT_ITEM||id==10||id==PIRATE_SHIP||id==RAFT_ITEM||id==15||id==16||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
+            if(id==PIRATE_SHIP||id==RAFT_ITEM){
                 for(int i=0;i<objects.length;i++)if(objectAt(i)==r.context&&near(i,2.1f)){buildAt=i;break;}
             }else{
                 buildAt=nearbyBuildingSite();
             }
             if(buildAt<0)return "Nincs szabad építési hely a közelben.";
         }
+        byte[] placed=currentObjects();
+        int previousSelection=selected;
+        byte previousObject=buildAt>=0?placed[buildAt]:0;
         for(int[] p:r.ingredients)inventory[p[0]]-=p[1];
-        if(buildAt>=0)currentObjects()[buildAt]=(byte)(id+1);else inventory[id]++;
+        if(buildAt>=0)placed[buildAt]=(byte)(id+1);else inventory[id]++;
         if(id==RAFT_ITEM)selected=buildAt;
+        try {
+            save.commit();
+        }catch(IOException e){
+            if(buildAt>=0)placed[buildAt]=previousObject;else inventory[id]--;
+            for(int[] p:r.ingredients)inventory[p[0]]+=p[1];
+            selected=previousSelection;
+            throw e;
+        }
         return "Elkészült: "+data.items[id].name;
     }
 

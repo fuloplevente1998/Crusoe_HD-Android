@@ -3,7 +3,7 @@ package hu.crusoe.standalone;
 /** Suggested next steps on the playable route, derived from the current save. */
 final class JourneyJournal {
     private static final int TENT=9, KNIFE=76, BROKEN_RAFT=84;
-    private static final int PIRATE_SHIP=19, SEXTANT=22, ISLAND_MAP=23;
+    private static final int SEXTANT=22, ISLAND_MAP=23;
     private static final int ANCHOR=79, COMPASS=80, GUNPOWDER=92;
     private static final int CABIN=10, THREAD=116, LOOM=117, FABRIC=118;
 
@@ -13,6 +13,12 @@ final class JourneyJournal {
     private JourneyJournal() {}
 
     static Entry current(GameEngine game){
+        if(game.voyageCompleted()){
+            int ship=game.findObject(GameEngine.PIRATE_SHIP);
+            return new Entry("Sikeres expedíció",
+                "A hajó elkészült. A kaland összegzését a hajónál az Eredmény gombbal nyithatod meg.",
+                waypoint("Út a kalózhajóhoz",ship),null,true);
+        }
         int remaining=game.remainingCoveSalvage();
         if(game.inCove())return inCove(game,remaining);
         if(game.visitedCove()&&remaining==0){
@@ -47,12 +53,7 @@ final class JourneyJournal {
     }
 
     private static Entry afterCove(GameEngine game){
-        int ship=game.findObject(PIRATE_SHIP);
-        if(ship>=0)return new Entry("Elkészült a kalózhajó",
-            "A hajó az északkeleti parton vár. A végső indulás még fejlesztés alatt van.",
-            waypoint("Út a kalózhajóhoz",ship),null,true);
-
-        GameData.Recipe recipe=game.data.recipe(PIRATE_SHIP);
+        GameData.Recipe recipe=game.data.recipe(GameEngine.PIRATE_SHIP);
         boolean needsBlast=game.inventory[ANCHOR]==0||game.inventory[COMPASS]==0;
         if(needsBlast&&game.inventory[GUNPOWDER]==0&&game.findObject(GUNPOWDER)>=0){
             boolean explored=game.inventory[SEXTANT]>0||game.inventory[ISLAND_MAP]>0

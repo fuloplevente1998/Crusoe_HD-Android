@@ -1067,6 +1067,44 @@ public class GameActivityTest {
         assertTrue(containsText(raft,"Eszköz: Kalapács"));
     }
 
+    @Test public void buildingThePirateShipShowsTheEndingOnlyAfterSaving()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int wreck=game.findObject(18);
+        game.x=wreck%180+.5f;
+        game.y=wreck/180+.5f;
+        GameData.Recipe recipe=activity.data.recipe(GameEngine.PIRATE_SHIP);
+        for(int[] ingredient:recipe.ingredients)game.inventory[ingredient[0]]+=ingredient[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]+=tool[1];
+        int[] supplies=game.inventory.clone();
+        File blocked=blockNextCheckpoint(activity);
+
+        activity.crafting();
+        View card=activity.panels.top().findViewWithTag("recipe:19");
+        assertNotNull(card);
+        assertTrue(card.performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        pressDialogButton(detail,"Elkészítés");
+        assertFalse(game.voyageCompleted());
+        assertEquals(18,game.objectAt(wreck));
+        assertArrayEquals(supplies,game.inventory);
+        assertSame(detail,activity.panels.top());
+
+        Files.delete(blocked.toPath());
+        pressDialogButton(detail,"Elkészítés");
+        assertTrue(game.voyageCompleted());
+        assertTrue(containsText(activity.panels.top(),"Véget ért a kaland"));
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        assertTrue(resumed.engine.voyageCompleted());
+        assertEquals(GameEngine.PIRATE_SHIP,resumed.engine.objectAt(wreck));
+        assertTrue(containsText(resumed.panels.top(),"Véget ért a kaland"));
+        pressDialogButton(resumed.panels.top(),"A szigeten maradok");
+        assertFalse(resumed.paused);
+    }
+
     private GamePanels.Panel openJourneyJournal(GameActivity activity){
         render(activity,720,1280);
         tap(activity,630,1248);

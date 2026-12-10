@@ -34,7 +34,7 @@ Az AI Studio terepelemzésének kikötőhelyeit a jelenlegi motorban ugyanarról
 | Iránytű | (160, 20), északkelet | A (156, 19) és (156, 18) sziklatömb után elérhető a (119, 41) mező. |
 | Kalózhajóroncs | (159, 26), északkelet | A (156, 30) mezőn felvett osztriga után járható a parti út a (152, 30) roncshoz. |
 
-A natív motor a szikla eltávolításakor megtartja a puskaport és a rönk eltávolításakor megtartja a fűrészt. Az ellenőrzés ezt a natív szabályt és a meglévő recepteket használta. Az eredeti puskaporhasználat és a végső kihajózás még igazolandó.
+A natív motor a szikla eltávolításakor megtartja a puskaport és a rönk eltávolításakor megtartja a fűrészt. Az ellenőrzés ezt a natív szabályt és a meglévő recepteket használta. Az eredeti puskaporhasználat még igazolandó.
 
 ## A sátor és a vitorlavászon
 
@@ -46,7 +46,13 @@ A natív tábor költöztethető. A bontás a sátrat a készletbe, a felállít
 
 A nagy vitorlához négy vitorlavászon, egy szövet, egy pamutfonal, tű és olló kell. A szövet külön pamutfonalat fogyaszt és a kunyhó mellett felépített szövőszéket használja. A hajótest a vitorlán felül 3 óriásrönköt, 8 szöget, 5 kötelet, 6 botot és 5 mohát kér. A Napló a meglévő készlet és építmények alapján a következő receptet nyitja meg.
 
-Egy játékbeli időtől független bejárás az induló tutaj vízi körzetéből és az elérhető parti ösvényekből számolta a szárazföldi forrásokat. A feltételek szerint felszedhető akadályok után 13 szöget, 9 óriásrönköt és 51 mohát talált, a tű és az olló lelőhelye is megközelíthető volt. A szög és a moha a főszigeti 04:00-s utánpótlásban szerepel. A próba az elérhetőséget igazolja. A későbbi motoros végigjátszás üres tarisznyával a kezdőparton indult. A játékos a motor szokásos műveleteivel gyűjtött, evett, pihent, készített, kormányzott és kikötött. Megépítette a tutajt, a műhelyeket, a nagy vitorlát és a kalózhajót. A hajó és a felszerelés mentésből visszatöltve is megmaradt. A hajó használatakor jelenleg a „A kalózhajó még nem indulhat útnak.” üzenet jelenik meg. Az eredeti kihajózás és győzelem igazolása, valamint a telefonos végigjátszás továbbra is nyitott.
+Egy játékbeli időtől független bejárás az induló tutaj vízi körzetéből és az elérhető parti ösvényekből számolta a szárazföldi forrásokat. A feltételek szerint felszedhető akadályok után 13 szöget, 9 óriásrönköt és 51 mohát talált, a tű és az olló lelőhelye is megközelíthető volt. A szög és a moha a főszigeti 04:00-s utánpótlásban szerepel. A próba az elérhetőséget igazolja. A későbbi motoros végigjátszás üres tarisznyával a kezdőparton indult. A játékos a motor szokásos műveleteivel gyűjtött, evett, pihent, készített, kormányzott és kikötött. Megépítette a tutajt, a műhelyeket, a nagy vitorlát és a kalózhajót. A hajó és a felszerelés mentésből visszatöltve is megmaradt. A kalózhajó elkészítése lezárja a natív expedíciót.
+
+### A Java ME-befejezés
+
+A felhasználótól kapott Exkee/JAM MIDP 2.0-s példány eltérő SHA-256-ú (`acaa44ca31968fb3820e72f08c0e5c119eab42e9f6270696d4554f23b5fa758f`). Mind az öt 180 × 180-as térképrétege byte-ra egyezik a natív világcsomagéval. A `data.a.G()` 180–323. bytekód-eltolásán a 19-es recept elkészítése beállítja a befejezésjelzőt és nullázza az időzítőt. A `data.v.b()` 2884–2933. eltolása több mint nyolc másodperc után a záróképernyőre vált. A játékosnak ehhez elegendő a már meglévő receptet elkészíteni a roncsnál. Az ellenőrzés bytekód alapján történt.
+
+A natív változatban a sikeres mentés után azonnal megjelenik a Crusoe saját összegző panelje. Az összegzésből vissza lehet lépni a főmenübe vagy a szigetre. A megépült hajó mezője a meglévő mentésben jelzi a befejezést és onnan is újranyitja a panelt. Sikertelen mentésnél a roncs és a hozzávalók eredeti állapota visszaáll. A receptek és a mentésformátum változatlanok.
 
 ## Folytatás
 

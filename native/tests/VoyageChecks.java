@@ -38,6 +38,7 @@ final class VoyageChecks {
     }
 
     private void run()throws Exception {
+        check(!game.voyageCompleted(),"A new expedition starts without a completed voyage");
         stock(18);
         embark();
         landFor(game.findObject(92));
@@ -110,13 +111,12 @@ final class VoyageChecks {
         int wreck=game.findObject(18);
         walkTo(wreck);
         make(game,SHIP,1);
-        check(game.objectAt(wreck)==SHIP&&!game.isDead(),"The expedition builds the pirate ship with collected and crafted supplies");
+        check(game.objectAt(wreck)==SHIP&&!game.isDead()&&game.voyageCompleted(),
+            "The expedition completes by building the pirate ship with collected and crafted supplies");
         checkpoint();
-        check(game.objectAt(wreck)==SHIP&&!game.afloat()&&game.inventory[78]==1&&game.inventory[77]==1,
-            "The ship, player and original tools survive reloading the expedition");
-        game.selected=wreck;
-        check(game.interact().equals("A kalózhajó még nem indulhat útnak."),
-            "The voyage stops at the current departure placeholder");
+        check(game.objectAt(wreck)==SHIP&&game.voyageCompleted()&&!game.afloat()
+            &&game.inventory[78]==1&&game.inventory[77]==1,
+            "The completed expedition, player and original tools survive reloading");
     }
 
     private void visitPickup(int col,int row,int item)throws Exception {
