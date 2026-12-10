@@ -5,6 +5,7 @@ final class JourneyJournal {
     private static final int TENT=9, KNIFE=76, BROKEN_RAFT=84;
     private static final int PIRATE_SHIP=19, SEXTANT=22, ISLAND_MAP=23;
     private static final int ANCHOR=79, COMPASS=80, GUNPOWDER=92;
+    private static final int CABIN=10, THREAD=116, LOOM=117, FABRIC=118;
 
     record Waypoint(String label,int tile) {}
     record Entry(String title,String guidance,Waypoint waypoint,GameData.Recipe recipe,boolean showMap) {}
@@ -65,14 +66,34 @@ final class JourneyJournal {
                 "A horgonyhoz és az iránytűhöz puskapor kell. Az északnyugati óriásrönköt fűrésszel bontsd el a térképért. A szextáns a keleti parton van.",
                 null,recipe,true);
         }
-        if(game.inventory[GameEngine.LARGE_SAIL_ITEM]==0){
-            return new Entry("Készíts nagy vitorlát",
-                "A kezdőparton hajnalban új vitorlavászon jelenik meg. A többi hozzávalót és eszközt a recept mutatja.",
-                null,game.data.recipe(GameEngine.LARGE_SAIL_ITEM),true);
-        }
+        if(game.inventory[GameEngine.LARGE_SAIL_ITEM]==0)return sailPlan(game);
+        if(!game.hasRecipeIngredients(recipe))return new Entry("Gyűjts anyagot a hajótesthez",
+            "Készítsd elő a roncsnál szükséges anyagokat. A szög és a moha a fő sziget lelőhelyein hajnalban újra megjelenik.",
+            null,recipe,true);
         return new Entry("Keresd fel a kalózhajóroncsot",
             "Az északkeleti öbölben köss ki. A parti ösvényen szedd fel az osztrigát, hogy megnyíljon az út a roncshoz.",
             null,recipe,true);
+    }
+
+    private static Entry sailPlan(GameEngine game){
+        if(game.inventory[FABRIC]==0){
+            int cabin=game.findObject(CABIN);
+            if(cabin<0&&game.inventory[CABIN]==0)return new Entry("Építs kunyhót a szövéshez",
+                "A kunyhó receptjéhez a sátornál dolgozz. A szövőszékhez és a szövethez később a kunyhó kell.",
+                waypoint("Út a sátorhoz",game.findObject(TENT)),game.data.recipe(CABIN),true);
+            if(game.findObject(LOOM)<0&&game.inventory[LOOM]==0)return new Entry("Készíts szövőszéket",
+                "A szövőszéket a kunyhó mellett építheted meg.",
+                waypoint("Út a kunyhóhoz",cabin),game.data.recipe(LOOM),true);
+            if(game.inventory[THREAD]>0)return new Entry("Készíts szövetet",
+                "A szövetet a kunyhónál, a szövőszékkel készítheted el. A vitorlához még egy adag pamutfonal kell.",
+                waypoint("Út a kunyhóhoz",cabin),game.data.recipe(FABRIC),true);
+        }
+        if(game.inventory[THREAD]==0)return new Entry("Készíts pamutfonalat",
+            "A pamutfonalat a sátornál készítheted el.",
+            waypoint("Út a sátorhoz",game.findObject(TENT)),game.data.recipe(THREAD),true);
+        return new Entry("Készíts nagy vitorlát",
+            "A kezdőparton hajnalban új vitorlavászon jelenik meg. A többi hozzávalót és eszközt a recept mutatja.",
+            null,game.data.recipe(GameEngine.LARGE_SAIL_ITEM),true);
     }
 
     private static Entry inCove(GameEngine game,int remaining){

@@ -452,13 +452,26 @@ public final class GameEngine {
         return amount;
     }
     public int toolAmount(int id){return id>=0&&id<inventory.length?availableTool(id):0;}
+
+    private int[] ingredientAmounts(GameData.Recipe recipe){
+        int[] consumed=new int[inventory.length];
+        for(int[] part:recipe.ingredients)consumed[part[0]]+=part[1];
+        return consumed;
+    }
+
+    boolean hasRecipeIngredients(GameData.Recipe recipe){
+        int[] consumed=ingredientAmounts(recipe);
+        for(int id=0;id<inventory.length;id++)if(inventory[id]<consumed[id])return false;
+        return true;
+    }
+
     public String missing(GameData.Recipe recipe){
         if(isDead())return DEAD_MESSAGE;
         if(afloat)return "Szállj partra a készítéshez.";
         ArrayList<String> parts=new ArrayList<>();
         if(!contextAvailable(recipe.context))parts.add("Hely: "+data.items[recipe.context].name);
         // Reserve consumables even when an ingredient also serves as a tool.
-        int[] consumed=new int[120];for(int[] p:recipe.ingredients)consumed[p[0]]+=p[1];
+        int[] consumed=ingredientAmounts(recipe);
         for(int id=0;id<120;id++)if(inventory[id]<consumed[id])parts.add((consumed[id]-inventory[id])+" × "+data.items[id].name);
         for(int[] p:recipe.tools)if(availableTool(p[0])-consumed[p[0]]<p[1])parts.add("Eszköz: "+data.items[p[0]].name);
         return String.join(", ",parts);

@@ -6,6 +6,17 @@
 
 A cél az eredeti játékmenet minél hűbb átültetése saját Android-motorba, modern grafikával és natív érintéses felületekkel. A még nem igazolt eredeti viselkedés feltárandó, nem késznek állított szabály.
 
+## Aktuális sorrend a 0.8 után
+
+A #4 összesítő alatt 12 feladat nyitott. A lentebb szereplő 0.6.0-s kiinduló állapothoz képest elkészült az élő mentés, a kompakt felület, a ruhák felvétele és mentése, a költöztethető sátor, a tutajút, az öböl gázlója, az északi felszerelések útmutatója és a minijátékok első javítása.
+
+| Következő munka | Hátralévő eredmény | Hibajegyek |
+| --- | --- | --- |
+| 1. Kalózhajó és befejezés | Teljes anyaggyűjtés és építés friss állásból, majd az eredeti indulás és győzelem igazolása. A vitorlavászon utánpótlása a #41, a műhelylánc útmutatója a következő javítás része. | [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
+| 2. Mentés és telefonos próba | Frissítés meglévő mentésre, alkalmazáskilövés, kőhiányos régi állás, Drive-visszatöltés és készüléken mért teljesítmény. | [#6](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6) · [#15](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/15) · [#16](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/16) |
+| 3. Világ, túlélés és tábor | A fősziget árapálya és időjárása, a részletes túlélési szabályok, a tárolás, a műhelyhasználat és a ruhák hatása. | [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7) · [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8) · [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) |
+| 4. Állatok, minijátékok és felület | Állatmozgás és veszélyek, további minijátékpontosítás, a viselt ruhák megjelenítése, animációk és a maradék angol szövegek magyarítása. | [#10](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/10) · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) · [#13](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/13) · [#14](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/14) |
+
 ## Mi működik már?
 
 - Saját Android/Canvas-motor, natív menük, érintőkaros mozgás és útkeresés.
