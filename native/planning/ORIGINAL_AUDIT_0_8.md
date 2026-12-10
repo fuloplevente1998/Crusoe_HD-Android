@@ -12,9 +12,9 @@ A 0.8-as motor bejárja az üres tarisznyás kezdőpartról a kés, a fűrész, 
 
 | Terület | Ellenőrzött natív állapot és hátralévő összevetés |
 | --- | --- |
-| Receptek és hozzáférés | Mind a 45 receptet külön, előkészített készlettel és helyszínnel ellenőrzi a motorpróba. Friss állásból a horgonyhoz, az iránytűhöz, a bozótvágóhoz és a kalózhajóroncshoz a gyalogos útkeresés nem talál utat. A bozótvágóhoz igazolt a tutajozás, a kikötés és a felvétel. A másik három célhoz továbbra is nyitott a beszerzési útvonal. [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
-| Kaland vége | A kalózhajó receptje betöltődik, és előkészített próbában megépíthető a roncsnál. A kész hajó használata jelenleg egy üzenetet ad. Az eredeti indulás, győzelem és az ezekhez vezető feltételek feltárása nyitott. [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
-| Tábor, ruházat, felszerelés | A sátor és a kunyhó közelében lehet pihenni, a helyfüggő receptek ellenőrzöttek. A ruhák felvétele és védelme, a tábori be- és kipakolás, valamint több építmény használata hiányzik. A szikla, óriásrönk és speciális eszközök eredeti műveleteit tételesen ellenőrizni kell. [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
+| Receptek és hozzáférés | Mind a 45 receptet külön, előkészített készlettel és helyszínnel ellenőrzi a motorpróba. Friss állásból a horgonyhoz, az iránytűhöz, a bozótvágóhoz és a kalózhajóroncshoz a gyalogos útkeresés nem talál utat. A bozótvágóhoz igazolt a tutajozás, a kikötés és a felvétel. A többi cél a szigeti vízi próbában leírt kikötésekkel és akadálybontással elérhető. [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
+| Kaland vége | A kalózhajó receptje betöltődik, és előkészített próbában megépíthető a roncsnál. A kész hajó használata jelenleg egy üzenetet ad. A Nagy vitorla négy vitorlavásznat kér. A natív világban két egyszeri lelőhely ismert, egy a fő szigeten és egy az Uszadék-öbölben. A teljes anyagellátás és az eredeti indulás feltételei nyitottak. [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
+| Tábor, ruházat, felszerelés | A sátor és a kunyhó közelében lehet pihenni, a helyfüggő receptek ellenőrzöttek. A ruhák felvétele és cseréje menthető. A ruhák védelme, a tábori be- és kipakolás, valamint több építmény használata hiányzik. A szikla, óriásrönk és speciális eszközök eredeti műveleteit tételesen ellenőrizni kell. [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
 | Árapály és időjárás | Működik a saját Uszadék-öböl árapálya. A fő szigeten a terep bejárhatósága nem változik napszakkal. Az eredeti átkelők, időzítés és időjárási hatások igazolása hátravan. A természeti készletek 04:00-s újratermelődése működik, saját mentésvédő kivételekkel. [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7) · [Erőforrások](RESPAWN_N12.md) |
 | Túlélés | Fogyasztás, mérgezés, kritikus jelzés, halál és élő mentés visszatöltése működik. Az eredeti morál, betegség, részletes fogyás és alvásképlet a natív 0.8-ban nincs teljesen átültetve. [Korábbi forrásvizsgálat](SURVIVAL.md) |
 | Állatok és minijátékok | A vadászat, horgászat, hálózás és kókuszdobálás játszható. Hiányzik a szigetbeli állatmozgás, üldözés, többállatos vadászat és a ruházati védelem. A horgászat horogmozgása és a kókuszdobálás kőkopása is eltér a korábban ellenőrzött eredeti szabályoktól. [Korábbi forrásvizsgálat](MINIGAMES.md) · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) |
@@ -23,7 +23,18 @@ A 0.8-as motor bejárja az üres tarisznyás kezdőpartról a kés, a fűrész, 
 
 A javításhoz szükséges tárgyakkal előkészített natív motorpróba a roncsnál megépítette a tutajt, majd felszállt. A bozótvágó útvonala a (94, 94) indulási ponttól 184 vízi lépésen át vezetett a (98, 116) kikötéshez. A (98, 117) mezőn partra szállva a motor a (108, 172) lelőhelyhez gyalogolt, és az interakció a tarisznyába tette a bozótvágót. A koordináták nullától indulnak.
 
-Az indulási ponttal négy irányban összefüggő szabad vízmezőkből és a járható kikötőhelyekből végzett bejárás nem ért a horgony, az iránytű vagy a kalózhajóroncs melletti gyalogos mezőig. A bozótvágó felszedése után innen sem talált gyalogutat a motor. A próba az aktuális natív terepen futott. Az eredeti akadályok nyitásának sorrendje továbbra is kérdés.
+Az AI Studio terepelemzésének kikötőhelyeit a jelenlegi motorban ugyanarról az indulópontról, kormányzással és tényleges kikötéssel ellenőriztük. A szárazföldi motorpróba az adott kikötőhelyen állva ellenőrzi a gyaloglást, az akadály megszüntetését és a tárgy felvételét.
+
+| Cél | Kikötés | Gyalogos szakasz |
+| --- | --- | --- |
+| Puskapor | (172, 166), délkelet | A (172, 170) mezőn felszedhető. |
+| Szextáns | (165, 81), kelet | A (165, 76) mezőn felszedhető. |
+| Térkép | (48, 10), északnyugat | A (34, 68) mezőn álló óriásrönk fűrésszel eltávolítható. A térkép a (65, 48) mezőn fekszik. |
+| Horgony | (105, 6), észak | A (105, 23) sziklatömbhöz puskapor kell. A horgony a (106, 23) mezőn van. |
+| Iránytű | (160, 20), északkelet | A (156, 19) és (156, 18) sziklatömb után elérhető a (119, 41) mező. |
+| Kalózhajóroncs | (159, 26), északkelet | A (156, 30) mezőn felvett osztriga után járható a parti út a (152, 30) roncshoz. |
+
+A natív motor a szikla eltávolításakor megtartja a puskaport és a rönk eltávolításakor megtartja a fűrészt. Az ellenőrzés ezt a natív szabályt és a meglévő recepteket használta. Az eredeti puskaporhasználat, a négy vitorlavászon biztos beszerzése és a végső kihajózás még igazolandó.
 
 ## A sátor és a vitorlavászon
 
@@ -37,4 +48,4 @@ A natív tábor költöztethető. A bontás a sátrat a készletbe, a felállít
 2. Az eredeti példányon végigkövetni a horgony, az iránytű, az akadályok és a kalózhajóroncs útját. Minden lépéshez helyszínt, előfeltételt és játékbeli hatást kell rögzíteni. A natív hozzáférést üres tarisznyás indulásból is ellenőrizni kell.
 3. Az eredeti példányban ellenőrizni a ruházat és a tárolás működését, majd az árapály, túlélés és állatmozgás szabályait a kapcsolódó issue-k alapján.
 
-Az új ellenőrzésben a világadat visszaállítása és az egyedi lelőhelyek vizsgálata sikerült. Lefutott 525 motor-, 61 erőforrás- és 22 túlélési ellenőrzés. A gyalogos útkeresés friss natív világon futott. Fizikai telefonos próba és új Java ME-végigjátszás hátravan.
+A helyi ellenőrzésen 42 Android-teszt, 726 motor-, 61 erőforrás- és 22 túlélési próba futott le. A motorpróba ellenőrzi mind a 13 egyszeri esemény visszatöltését is. Fizikai telefonos próba és új Java ME-végigjátszás hátravan.

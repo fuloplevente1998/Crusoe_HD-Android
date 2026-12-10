@@ -426,6 +426,134 @@ public final class EngineChecks {
         }
     }
 
+    static void progressionN01Checks()throws Exception {
+        GameEngine start=new GameEngine(data);
+        check(start.seen.cardinality()==0,"Fresh game starts with no triggered tutorial events");
+        for(int id:new int[]{92,22,23,79,80,18}){
+            int tile=start.findObject(id);
+            check(tile>=0&&!start.navigate(tile%180,tile/180),"Spawn walk cannot directly reach item "+id);
+        }
+
+        // Verify all 13 once-only tutorial events trigger once on entry and persist across save/load.
+        GameEngine events=new GameEngine(data);
+        File eventSave=Files.createTempFile("crusoe-events-",".save").toFile();
+        try {
+            int[] startTiles=new int[data.events.length];
+            int[] eventTiles=new int[data.events.length];
+            for(int i=0;i<data.events.length;i++){
+                int code=data.events[i].code;
+                int beforeTile=-1,atTile=-1;
+                outer:for(int yy=1;yy<179;yy++)for(int xx=1;xx<179;xx++){
+                    if(data.tile(GameData.ROCKS,xx,yy)==code&&events.passable(xx,yy)){
+                        for(int[] d:new int[][]{{0,1},{-1,0},{1,0},{0,-1}}){
+                            int nx=xx+d[0],ny=yy+d[1];
+                            if(events.passable(nx,ny)&&data.tile(GameData.ROCKS,nx,ny)==0){
+                                beforeTile=ny*180+nx;atTile=yy*180+xx;break outer;
+                            }
+                        }
+                    }
+                }
+                check(beforeTile>=0&&atTile>=0,"Event "+code+" has an adjacent clear walkable entry tile");
+                startTiles[i]=beforeTile;eventTiles[i]=atTile;
+                events.seen.clear(i);
+                events.x=beforeTile%180+.5f;events.y=beforeTile/180+.5f;events.energy=100;events.food=100;events.water=100;
+                approach(events,atTile);
+                check(events.seen.get(i)&&events.notice.equals(data.events[i].title),
+                    "Event "+code+" triggers once with its title: "+data.events[i].title);
+                int revision=events.noticeRevision;
+                approach(events,beforeTile);
+                approach(events,atTile);
+                check(events.noticeRevision==revision,"Event "+code+" does not re-trigger on repeated entry");
+            }
+            events.save(eventSave);
+            GameEngine reloaded=new GameEngine(data);
+            reloaded.load(eventSave);
+            check(reloaded.seen.cardinality()==data.events.length,"Save/load preserves all 13 seen events");
+            int savedRevision=reloaded.noticeRevision;
+            for(int i=0;i<data.events.length;i++){
+                reloaded.x=startTiles[i]%180+.5f;reloaded.y=startTiles[i]/180+.5f;reloaded.energy=100;reloaded.food=100;reloaded.water=100;
+                approach(reloaded,eventTiles[i]);
+            }
+            check(reloaded.noticeRevision==savedRevision,"Reloaded events stay suppressed upon revisit");
+        } finally {
+            Files.deleteIfExists(eventSave.toPath());
+        }
+
+        // Verify obstacle access conditions on the original world (raft landings verified in GameActivityTest).
+        GameEngine g=new GameEngine(data);
+        g.objects[94*180+94]=0;
+
+        // 1. Gunpowder (92) from southeast raft landing (172,166).
+        g.x=172.5f;g.y=166.5f;
+        int powder=g.findObject(92);
+        check(powder==170*180+172,"Gunpowder is at its original southeast coordinate");
+        approach(g,powder);g.selected=powder;
+        check(g.interact().contains("Puskapor")&&g.inventory[92]==1&&g.objectAt(powder)==-1,"Gunpowder can be collected");
+
+        // 2. Sextant (22) from eastern raft landing (165,81).
+        g.x=165.5f;g.y=81.5f;
+        int sextant=g.findObject(22);
+        check(sextant==76*180+165,"Sextant is at its original eastern coordinate");
+        approach(g,sextant);g.selected=sextant;
+        check(g.interact().contains("Szextáns")&&g.inventory[22]==1&&g.objectAt(sextant)==-1,"Sextant can be collected");
+
+        // 3. Map (23) behind Giant Log (93) at (34,68), requiring Saw (78).
+        g.x=48.5f;g.y=10.5f;
+        int mapItem=g.findObject(23);
+        check(mapItem==48*180+65&&!g.navigate(65,48),"Map is blocked before clearing Giant Log (34,68)");
+        int giantLog=68*180+34;
+        check(g.objectAt(giantLog)==93,"Giant Log blocks the northwest pass");
+        approach(g,giantLog);g.selected=giantLog;
+        check(g.interact().contains("Szükséges eszköz: Fűrész")&&g.objectAt(giantLog)==93,"Giant Log refuses clearing without Saw");
+        g.inventory[78]=1;g.energy=100;g.food=100;g.water=100;g.selected=giantLog;
+        check(g.interact().contains("+1 Óriásrönk")&&g.inventory[93]==1&&g.inventory[78]==1&&g.objectAt(giantLog)==-1&&g.energy==80,
+            "Saw clears Giant Log, grants +1 Giant Log, retains Saw and costs 20 energy");
+        approach(g,mapItem);g.selected=mapItem;
+        check(g.interact().contains("Térkép")&&g.inventory[23]==1,"Map becomes reachable and collectible after clearing Giant Log");
+
+        // 4. Anchor (79) behind Rock (21) at (105,23), requiring Gunpowder (92).
+        g.x=105.5f;g.y=6.5f;
+        int anchor=g.findObject(79);
+        check(anchor==23*180+106&&!g.navigate(106,23),"Anchor is blocked behind Rock (105,23)");
+        int anchorRock=23*180+105;
+        check(g.objectAt(anchorRock)==21,"Rock blocks Anchor's corridor");
+        int hadPowder=g.inventory[92];g.inventory[92]=0;
+        approach(g,anchorRock);g.selected=anchorRock;
+        check(g.interact().contains("Szükséges eszköz: Puskapor")&&g.objectAt(anchorRock)==21,"Rock refuses clearing without Gunpowder");
+        g.inventory[92]=hadPowder;g.energy=100;g.food=100;g.water=100;g.selected=anchorRock;
+        check(g.interact().contains("+1 Sziklatömb")&&g.inventory[21]==1&&g.inventory[92]==1&&g.objectAt(anchorRock)==-1&&g.energy==80,
+            "Gunpowder clears Rock, grants +1 Rock, retains Gunpowder and costs 20 energy");
+        approach(g,anchor);g.selected=anchor;
+        check(g.interact().contains("Horgony")&&g.inventory[79]==1,"Anchor becomes reachable and collectible");
+
+        // 5. Compass (80) behind Rocks (21) at (156,19) and (156,18).
+        g.x=160.5f;g.y=20.5f;
+        int compass=g.findObject(80);
+        check(compass==41*180+119&&!g.navigate(119,41),"Compass is blocked before blasting both northern rocks");
+        int rockSouth=19*180+156,rockNorth=18*180+156;
+        approach(g,rockSouth);g.selected=rockSouth;
+        check(g.interact().contains("+1 Sziklatömb")&&g.objectAt(rockSouth)==-1,"First Compass-route rock clears");
+        check(!g.navigate(119,41),"Second rock still blocks Compass until cleared");
+        approach(g,rockNorth);g.selected=rockNorth;
+        check(g.interact().contains("+1 Sziklatömb")&&g.objectAt(rockNorth)==-1,"Second Compass-route rock clears");
+        approach(g,compass);g.selected=compass;
+        check(g.interact().contains("Iránytű")&&g.inventory[80]==1,"Compass becomes reachable and collectible");
+
+        // 6. Pirate Shipwreck (18) behind Oyster (66) at (156,30).
+        g.x=159.5f;g.y=26.5f;
+        int wreck18=g.findObject(18);
+        check(wreck18==30*180+152&&!g.navigate(152,30),"Pirate Shipwreck is blocked until Oyster (156,30) is picked up");
+        int oyster=30*180+156;
+        check(g.objectAt(oyster)==66,"Oyster occupies the coastal bottleneck to Pirate Shipwreck");
+        approach(g,oyster);g.selected=oyster;
+        check(g.interact().contains("Osztriga")&&g.inventory[66]==1&&g.objectAt(oyster)==-1,"Oyster clears without special tool");
+        approach(g,wreck18);
+        check((int)g.x==152&&(int)g.y==31,"Pirate Shipwreck approach lands directly beside (152,30)");
+        g.selected=wreck18;
+        check(g.interact().contains("Kalózhajó"),"Pirate Shipwreck offers Pirate Ship crafting prompt");
+    }
+
+
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -478,7 +606,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();wreckRouteChecks();
+        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();wreckRouteChecks();progressionN01Checks();
         System.out.println("Engine checks passed: "+passed);
     }
 }
