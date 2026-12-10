@@ -614,6 +614,59 @@ public final class EngineChecks {
         }
     }
 
+    private static void wildlifeChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int goat=4,home=15*180+43;
+        game.x=42.5f;game.y=15.5f;
+        for(int frame=0;frame<40&&game.objectAt(home)==goat;frame++)game.update(.1f,0,0);
+        int moved=goatNearHome(game,home,goat);
+        check(moved>=0&&moved!=home&&game.objectAt(home)==-1,"Nearby wildlife moves to a real unoccupied tile");
+        check(game.wildlifeStepOrigin(moved)==home&&game.wildlifeTapTarget(home)==moved,
+            "The moving sprite and a tap at the start of its step refer to the same animal");
+
+        File file=Files.createTempFile("crusoe-wildlife-",".save").toFile();
+        try {
+            game.save(file);
+            GameEngine resumed=new GameEngine(data);
+            resumed.load(file);
+            check(goatNearHome(resumed,home,goat)==moved,"A moved animal survives save and reload at its current tile");
+            for(int frame=0;frame<300;frame++)resumed.update(.1f,0,0);
+            int target=goatNearHome(resumed,home,goat);
+            check(target>=0,"The animal stays within two steps of its original home across reload");
+            resumed.selected=target;
+            for(int frame=0;frame<40;frame++)resumed.update(.1f,0,0);
+            check(goatNearHome(resumed,home,goat)==target,"Selecting wildlife holds the hunting target in place");
+
+            resumed.x=target%180+.5f;resumed.y=target/180-.5f;
+            resumed.inventory[81]=1;resumed.inventory[45]=1;
+            check(resumed.startHarvest(81,target,9).isEmpty(),"The hunt uses the animal's moved tile");
+            resumed.harvest.finished=resumed.harvest.won=true;
+            resumed.finishHarvest();
+            resumed.finishHarvest();
+            resumed.hour=3.999f;
+            resumed.update(.1f,0,0);
+            resumed.save(file);
+            game.load(file);
+            check(goatNearHome(game,home,goat)==-1&&game.inventory[goat]==1,
+                "A hunted animal yields one reward and stays gone after dawn and reload");
+        }finally{
+            Files.deleteIfExists(file.toPath());
+        }
+    }
+
+    private static int goatNearHome(GameEngine game,int home,int goat){
+        int result=-1;
+        for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++){
+            if(Math.abs(dx)+Math.abs(dy)>2)continue;
+            int tile=home+dy*180+dx;
+            if(game.objectAt(tile)==goat){
+                if(result>=0)throw new AssertionError("The roaming goat was duplicated");
+                result=tile;
+            }
+        }
+        return result;
+    }
+
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -668,6 +721,7 @@ public final class EngineChecks {
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
         file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
         VoyageChecks.buildShip(wreckRouteChecks());
+        wildlifeChecks();
         System.out.println("Engine checks passed: "+passed);
     }
 }
