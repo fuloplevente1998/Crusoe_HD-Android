@@ -50,7 +50,7 @@ Ha a dagály a kijelölt út közben érkezik, a játék a felső ösvényre ir�
 
 ## Napló
 
-Az Uszadék-öböl készletének összeszedése és a szigetre visszatérés után a Napló a kalózhajó kellékeihez ad útmutatást. A szigeti térképen a puskapor, a szextáns és a megtalálható térképtárgy külön jelölőt kapott.
+Az Uszadék-öböl készletének összeszedése és a szigetre visszatérés után a Napló a kalózhajó kellékeihez ad útmutatást. A navigációs eszközök után sorrendben megmutatja a vitorlához hiányzó műhelyt vagy anyagot, majd a hajótest hozzávalóit. A roncs felkeresését az anyagok begyűjtése után ajánlja. A szigeti térképen a puskapor, a szextáns és a megtalálható térképtárgy külön jelölőt kapott.
 
 A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat.
 

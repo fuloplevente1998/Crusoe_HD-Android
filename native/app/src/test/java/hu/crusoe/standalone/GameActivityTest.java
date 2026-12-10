@@ -643,6 +643,17 @@ public class GameActivityTest {
         explored.engine.inventory[92]=1;
         assertEquals("Gyűjtsd be a kalózhajó eszközeit",JourneyJournal.current(explored.engine).title());
         for(int item:new int[]{23,79,80})explored.engine.inventory[item]=1;
+        assertEquals(10,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[10]=1;
+        assertEquals(117,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[117]=1;
+        assertEquals(116,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[116]=1;
+        assertEquals(118,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[118]=1;
+        explored.engine.inventory[116]=0;
+        assertEquals(116,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[116]=1;
         GamePanels.Panel sailGuide=openJourneyJournal(explored);
         assertTrue(containsText(sailGuide,"Készíts nagy vitorlát"));
         pressDialogButton(sailGuide,"Nagy vitorla receptje");
@@ -660,6 +671,8 @@ public class GameActivityTest {
         explored.onBackPressed();
 
         explored.engine.inventory[54]=1;
+        assertEquals("Gyűjts anyagot a hajótesthez",JourneyJournal.current(explored.engine).title());
+        for(int[] part:explored.data.recipe(19).ingredients)explored.engine.inventory[part[0]]=part[1];
         assertEquals("Keresd fel a kalózhajóroncsot",JourneyJournal.current(explored.engine).title());
     }
 

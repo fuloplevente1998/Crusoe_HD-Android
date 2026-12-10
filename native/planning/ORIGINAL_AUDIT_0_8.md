@@ -42,6 +42,12 @@ A világadatokban a sátor (9) elkészíthető építmény, a felvételi mezője
 
 A natív tábor költöztethető. A bontás a sátrat a készletbe, a felállítás szabad száraz mezőre helyezi, és mindkét eset azonnal menthető. A mozgatás ugyanazt a tárgyazonosítót és a meglévő mentés mezőit használja. A sátor és a Nagy vitorla receptje a meglévő hozzávalókat kéri. A pótlás az eredeti lelőhelyet használja, régi mentésben foglalt mező esetén szabad szomszédot keres. A pályán egyszerre egy kezdőparti vászon várhat.
 
+## A kalózhajó műhelylánca
+
+A nagy vitorlához négy vitorlavászon, egy szövet, egy pamutfonal, tű és olló kell. A szövet külön pamutfonalat fogyaszt és a kunyhó mellett felépített szövőszéket használja. A hajótest a vitorlán felül 3 óriásrönköt, 8 szöget, 5 kötelet, 6 botot és 5 mohát kér. A Napló a meglévő készlet és építmények alapján a következő receptet nyitja meg.
+
+Egy játékbeli időtől független bejárás az induló tutaj vízi körzetéből és az elérhető parti ösvényekből számolta a szárazföldi forrásokat. A feltételek szerint felszedhető akadályok után 13 szöget, 9 óriásrönköt és 51 mohát talált, a tű és az olló lelőhelye is megközelíthető volt. A szög és a moha a főszigeti 04:00-s utánpótlásban szerepel. A próba az elérhetőséget igazolja. A teljes anyaggyűjtés, étel- és vízellátás, hajóépítés és a végső kihajózás együtt még végigjátszandó.
+
 ## Folytatás
 
 1. Telefonon kipróbálni a **Készítés → Tutaj → Fűrész → Térképen** útvonalat. A Napló receptgombja ugyanazt a receptpanelt nyitja meg.
