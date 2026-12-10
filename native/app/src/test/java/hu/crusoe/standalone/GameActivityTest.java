@@ -134,6 +134,38 @@ public class GameActivityTest {
         return activity.panels.top().title;
     }
 
+    @Test public void coldStartKeepsCommittedPairWhenNextPublicationWasInterrupted()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.engine.inventory[12]=1;
+        activity.engine.food=64;
+        assertTrue(activity.save());
+        File root=activity.getFilesDir();
+        SaveBackup.Snapshot before=activity.localBackup();
+        File current=SaveBackup.activeDirectory(root);
+        int slot=current.getName().endsWith("0")?1:0;
+        File staged=new File(root,"save-slot-"+slot);
+        assertTrue(staged.isDirectory()||staged.mkdir());
+        activity.engine.inventory[12]=4;
+        activity.engine.food=38;
+        byte[] unpublished=activity.engine.encodeSave();
+        Files.write(new File(staged,SaveBackup.PRIMARY).toPath(),unpublished);
+        Files.write(new File(staged,SaveBackup.CHECKPOINT).toPath(),unpublished);
+        // Power loss after the replacement pointer was written, before it was published.
+        Files.write(new File(root,"active-save-slot.new").toPath(),new byte[]{(byte)slot});
+
+        GameActivity restarted=create();
+        assertTrue(before.sameSaves(restarted.localBackup()));
+        restarted.start(true);
+        assertEquals(1,restarted.engine.inventory[12]);
+        assertEquals(64,restarted.engine.food,0);
+        restarted.engine.inventory[12]=2;
+        assertTrue(restarted.save());
+        GameActivity saved=create();
+        saved.start(true);
+        assertEquals(2,saved.engine.inventory[12]);
+    }
+
     private File activeSave(GameActivity activity,String name)throws IOException {
         return new File(SaveBackup.activeDirectory(activity.getFilesDir()),name);
     }

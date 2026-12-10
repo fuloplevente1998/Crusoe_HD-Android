@@ -1,0 +1,375 @@
+package hu.crusoe.standalone;
+
+import static hu.crusoe.standalone.EngineChecks.check;
+import static hu.crusoe.standalone.EngineChecks.make;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.function.IntPredicate;
+
+/** Continues the beach-to-raft game with player actions and carries its supplies through to the ship. */
+final class VoyageChecks {
+    private static final int WIDTH=180;
+    private static final int TENT=9, CABIN=10, CLOTH=12, RAFT=94, SHIP=19;
+
+    private static final int[] PROVISIONS={0,27,28,25,24,66,71,75};
+
+    static void buildShip(GameEngine game)throws Exception {
+        Path save=Files.createTempFile("crusoe-expedition-",".save");
+        try {
+            VoyageChecks voyage=new VoyageChecks(game,save);
+            voyage.run();
+        } finally {
+            Files.deleteIfExists(save);
+        }
+    }
+
+    private GameEngine game;
+    private final Path save;
+
+    private VoyageChecks(GameEngine game,Path save){
+        this.game=game;
+        this.save=save;
+    }
+
+    private void run()throws Exception {
+        stock(18);
+        embark();
+        landFor(game.findObject(92));
+        gather(92,1);
+        embark();
+        landFor(game.findObject(86));
+        gather(86,1);
+        embark();
+        landFor(game.findObject(22));
+        gather(22,1);
+        stock(18);
+
+        embark();
+        landAt(105,6);
+        pick(105,23,21);
+        gather(79,1);
+        visitPickup(108,21,93);
+        embark();
+        landAt(160,20);
+        pick(156,19,21);
+        pick(156,18,21);
+        gather(80,1);
+
+        embark();
+        int cotton=13*WIDTH+144;
+        int[] cottonRoute=pathsTo(cotton,true);
+        land(tile->cottonRoute[tile]>=0,"near the cotton");
+        followAndClear(cottonRoute);
+        pick(144,13,98);
+        gather(98,4);
+
+        embark();
+        landAt(48,10);
+        pick(34,68,93);
+        gather(23,1);
+        embark();
+        landFor(game.findObject(97));
+        gather(97,1);
+        for(int[] source:new int[][]{{106,10,70},{58,15,70},{17,6,65},{10,8,65},{33,10,65},{82,31,65}}){
+            visitPickup(source[0],source[1],source[2]);
+        }
+
+        int tent=game.findObject(TENT);
+        embark();
+        landFor(tent);
+        for(int[] source:new int[][]{{47,154},{64,156},{63,157}})visitPickup(source[0],source[1],93);
+        gatherRenewable(11,18);
+        gatherRenewable(6,28);
+        gatherRenewable(8,14);
+        gatherRenewable(13,12);
+        gatherRenewable(39,8);
+        gatherRenewable(CLOTH,4);
+
+        walkTo(tent);
+        make(game,36,14);
+        make(game,37,4);
+        make(game,91,14);
+        make(game,116,2);
+        make(game,CABIN,1);
+        int cabin=game.findObject(CABIN);
+        walkTo(cabin);
+        make(game,117,1);
+        make(game,118,1);
+        make(game,54,1);
+        stock(12);
+
+        embark();
+        landAt(159,26);
+        pick(156,30,66);
+        int wreck=game.findObject(18);
+        walkTo(wreck);
+        make(game,SHIP,1);
+        check(game.objectAt(wreck)==SHIP&&!game.isDead(),"The expedition builds the pirate ship with collected and crafted supplies");
+        checkpoint();
+        check(game.objectAt(wreck)==SHIP&&!game.afloat()&&game.inventory[78]==1&&game.inventory[77]==1,
+            "The ship, player and original tools survive reloading the expedition");
+        game.selected=wreck;
+        check(game.interact().equals("A kalózhajó még nem indulhat útnak."),
+            "The voyage stops at the current departure placeholder");
+    }
+
+    private void visitPickup(int col,int row,int item)throws Exception {
+        int target=row*WIDTH+col;
+        if(!game.navigate(col,row)){
+            embark();
+            int[] path=pathsTo(target,true);
+            land(tile->path[tile]>=0,"near "+game.data.items[item].name+" at ("+col+", "+row+")");
+            followAndClear(path);
+        }
+        pick(col,row,item);
+        eatIfNeeded();
+    }
+
+    private void gatherRenewable(int item,int amount){
+        int emptyDays=0;
+        while(game.inventory[item]<amount){
+            int tile=reachable(item);
+            if(tile>=0){
+                if(provisions()<4){
+                    stock(14);
+                    tile=reachable(item);
+                    check(tile>=0,"Return to supplies after collecting food");
+                }
+                pick(tile%WIDTH,tile/WIDTH,item);
+                eatIfNeeded();
+            }else{
+                if(++emptyDays>20)throw new AssertionError("Could not renew "+game.data.items[item].name);
+                int day=game.day;
+                int tent=game.findObject(TENT);
+                walkTo(tent);
+                do {
+                    stock(6);
+                    walkTo(tent);
+                    game.selected=tent;
+                    require(game.interact().startsWith("Megpihentél"),"Wait in the tent for dawn supplies");
+                }while(game.day==day||game.hour<4);
+            }
+        }
+    }
+
+    private int provisions(){
+        int amount=0;
+        for(int item:PROVISIONS)amount+=game.inventory[item];
+        return amount;
+    }
+
+    private void stock(int amount){
+        while(provisions()<amount){
+            int tile=-1,item=-1;
+            for(int food:PROVISIONS){
+                int candidate=reachable(food);
+                if(candidate>=0){
+                    tile=candidate;item=food;
+                    break;
+                }
+            }
+            if(tile<0)break;
+            pick(tile%WIDTH,tile/WIDTH,item);
+            eatIfNeeded();
+        }
+    }
+
+    private void eatIfNeeded(){
+        while(game.water<75||game.food<45||game.health<82){
+            int selected=-1;
+            double best=0;
+            for(int item:PROVISIONS){
+                if(game.inventory[item]==0||!game.consumptionRequirement(item).isEmpty())continue;
+                int[] attributes=game.data.items[item].attributes;
+                double benefit=Math.max(0,attributes[3])*(100-game.food)
+                    +Math.max(0,attributes[4])*(100-game.water)+Math.max(0,attributes[6])*(100-game.health);
+                if(benefit>best){best=benefit;selected=item;}
+            }
+            if(selected<0)break;
+            require(game.eat(selected).startsWith("Elfogyasztottad"),"Eat gathered food during the expedition");
+        }
+    }
+
+    private void gather(int item,int amount){
+        while(game.inventory[item]<amount){
+            int tile=reachable(item);
+            check(tile>=0,"Reach "+game.data.items[item].name+" from this landing");
+            pick(tile%WIDTH,tile/WIDTH,item);
+            eatIfNeeded();
+        }
+    }
+
+    private void walkTo(int tile){
+        for(int attempt=0;attempt<3;attempt++){
+            if(!game.navigate(tile%WIDTH,tile/WIDTH))break;
+            for(int frame=0;!game.route.isEmpty()&&frame<20000;frame++){
+                game.update(.1f,0,0);
+                if(frame%100==0)eatIfNeeded();
+            }
+            if(game.near(tile,1.8f)&&!game.isDead())return;
+        }
+        int[] path=pathsTo(tile,true);
+        int start=(int)game.y*WIDTH+(int)game.x;
+        if(!game.isDead()&&path[start]>=0){
+            followAndClear(path);
+            if(game.near(tile,1.8f))return;
+        }
+        throw new AssertionError("Cannot walk to ("+tile%WIDTH+", "+tile/WIDTH+") from "
+            +game.x+", "+game.y+" at day "+game.day+" "+game.hour
+            +" with health "+game.health+", water "+game.water+", food "+game.food);
+    }
+
+    private int reachable(int item){
+        ArrayList<Integer> candidates=new ArrayList<>();
+        for(int tile=0;tile<game.objects.length;tile++)if(game.objectAt(tile)==item)candidates.add(tile);
+        candidates.sort(Comparator.comparingDouble(tile->Math.hypot(tile%WIDTH+.5-game.x,tile/WIDTH+.5-game.y)));
+        for(int tile:candidates)if(game.navigate(tile%WIDTH,tile/WIDTH))return tile;
+        return -1;
+    }
+
+    private void pick(int col,int row,int item){
+        int tile=row*WIDTH+col;
+        require(game.objectAt(tile)==item,"Find "+game.data.items[item].name+" at its world tile");
+        walkTo(tile);
+        int before=game.inventory[item];
+        game.selected=tile;
+        String result=game.interact();
+        require(game.inventory[item]==before+1,"Collect "+game.data.items[item].name+": "+result);
+    }
+
+    private void embark()throws Exception {
+        int raft=game.findObject(RAFT);
+        walkTo(raft);
+        String result=game.useRaft(raft,()->game.save(save.toFile()));
+        check(game.afloat(),"Board the repaired raft: "+result);
+    }
+
+    private void landAt(int col,int row)throws Exception {
+        land(tile->tile==row*WIDTH+col, "("+col+", "+row+")");
+    }
+
+    private void landFor(int target)throws Exception {
+        int[] previous=pathsTo(target,false);
+        land(tile->previous[tile]>=0,"near "+game.data.items[game.objectAt(target)].name);
+    }
+
+    private int[] pathsTo(int target,boolean allowClearing){
+        GameEngine terrain=game;
+        if(allowClearing){
+            // Only the route planner sees removed obstacles. The live game still requires every pickup.
+            terrain=new GameEngine(game.data);
+            System.arraycopy(game.objects,0,terrain.objects,0,game.objects.length);
+            for(int tile=0;tile<terrain.objects.length;tile++){
+                int item=terrain.objectAt(tile);
+                if(tile==target||item<0)continue;
+                int[] attributes=game.data.items[item].attributes;
+                int tool=attributes[0];
+                if(attributes[2]<=0&&tool>=0&&(tool==0||game.inventory[tool]>0))terrain.objects[tile]=0;
+            }
+        }
+        int[] previous=new int[game.objects.length];
+        Arrays.fill(previous,-1);
+        ArrayDeque<Integer> search=new ArrayDeque<>();
+        for(int next:neighbors(target))if(terrain.passable(next%WIDTH,next/WIDTH)){
+            previous[next]=next;
+            search.add(next);
+        }
+        while(!search.isEmpty()){
+            int tile=search.remove();
+            for(int next:neighbors(tile))if(previous[next]<0&&terrain.passable(next%WIDTH,next/WIDTH)){
+                previous[next]=tile;
+                search.add(next);
+            }
+        }
+        return previous;
+    }
+
+    private void followAndClear(int[] towardTarget){
+        int start=(int)game.y*WIDTH+(int)game.x;
+        check(towardTarget[start]>=0,"Find an interaction path through collectible obstacles");
+        for(int tile=start;towardTarget[tile]!=tile;){
+            tile=towardTarget[tile];
+            int item=game.objectAt(tile);
+            if(item>=0)pick(tile%WIDTH,tile/WIDTH,item);
+            if(!game.navigate(tile%WIDTH,tile/WIDTH))
+                throw new AssertionError("Cleared route remains blocked at "+tile);
+            while(!game.route.isEmpty()&&!game.isDead())game.update(.1f,0,0);
+            eatIfNeeded();
+            require((int)game.x==tile%WIDTH&&(int)game.y==tile/WIDTH,"Walk across the cleared passage");
+        }
+    }
+
+    private void land(IntPredicate destination,String label)throws Exception {
+        int[] previous=new int[game.objects.length];
+        Arrays.fill(previous,-1);
+        int start=(int)game.y*WIDTH+(int)game.x;
+        previous[start]=start;
+        ArrayDeque<Integer> search=new ArrayDeque<>();
+        search.add(start);
+        int sea=-1,shore=-1;
+        sailing:while(!search.isEmpty()){
+            int tile=search.remove();
+            for(int next:neighbors(tile)){
+                if(!water(next)&&game.passable(next%WIDTH,next/WIDTH)&&destination.test(next)){
+                    sea=tile;shore=next;break sailing;
+                }
+                if(previous[next]<0&&water(next)&&game.objectAt(next)<0){
+                    previous[next]=tile;
+                    search.add(next);
+                }
+            }
+        }
+        check(shore>=0,"Find a connected water route to landing "+label);
+        ArrayDeque<Integer> voyage=new ArrayDeque<>();
+        for(int tile=sea;tile!=start;tile=previous[tile])voyage.addFirst(tile);
+        for(int tile:voyage){
+            steerTo(tile);
+            eatIfNeeded();
+        }
+        game.update(.025f,shore%WIDTH-sea%WIDTH,shore/WIDTH-sea/WIDTH);
+        check(game.landingTile()==shore,"The raft is next to the correct landing "+label);
+        game.useRaft(-1,()->game.save(save.toFile()));
+        check(!game.afloat(),"Disembark "+label);
+    }
+
+    private void steerTo(int tile){
+        for(int frame=0;frame<16;frame++){
+            float dx=tile%WIDTH+.5f-game.x,dy=tile/WIDTH+.5f-game.y;
+            float distance=(float)Math.hypot(dx,dy);
+            if(distance<.015f)return;
+            float speed=game.energy>0?2.8f:1.4f;
+            game.update(Math.min(.1f,distance/speed),dx/distance,dy/distance);
+        }
+        throw new AssertionError("Raft stops before water tile "+tile);
+    }
+
+    private boolean water(int tile){
+        return switch(game.mapTile(GameData.TERRAIN,tile%WIDTH,tile/WIDTH)){
+            case 5,6,12,13,14 -> true;
+            default -> false;
+        };
+    }
+
+    private int[] neighbors(int tile){
+        int col=tile%WIDTH,row=tile/WIDTH,size=game.mapSize();
+        return Arrays.stream(new int[]{col>0?tile-1:-1,col+1<size?tile+1:-1,
+            row>0?tile-WIDTH:-1,row+1<size?tile+WIDTH:-1}).filter(next->next>=0).toArray();
+    }
+
+    private static void require(boolean valid,String message){
+        if(!valid)throw new AssertionError(message);
+    }
+
+    private void checkpoint()throws IOException {
+        game.save(save.toFile());
+        GameEngine resumed=new GameEngine(game.data);
+        resumed.load(save.toFile());
+        game=resumed;
+    }
+}
