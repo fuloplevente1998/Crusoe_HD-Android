@@ -104,7 +104,8 @@ public final class EngineChecks {
     static void approach(GameEngine e,int tile){
         check(e.navigate(tile%180,tile/180),"A reachable route exists to tile "+tile);
         int limit=20000;while(!e.route.isEmpty()&&limit-->0)e.update(.05f,0,0);
-        check(limit>0&&e.near(tile,1.8f),"Following the route reaches an interaction position");
+        check(limit>0&&!e.isDead()&&e.near(tile,1.8f),
+            "Reach tile "+tile+" with "+e.health+" life. Last notice: "+e.notice);
     }
     static int reachable(GameEngine e,int item){
         ArrayList<Integer> candidates=new ArrayList<>();
@@ -120,6 +121,7 @@ public final class EngineChecks {
             e.selected=tile;
             String result=e.interact();
             check(e.inventory[item]==before+1,"Collect "+data.items[item].name+": "+result);
+            if(e.health<82)VoyageChecks.eatIfNeeded(e);
         }
     }
     static void make(GameEngine e,int item,int count){
@@ -165,6 +167,16 @@ public final class EngineChecks {
         collect(game,12,1); // Sailcloth
         make(game,9,1);
         int tent=game.findObject(9);
+        collect(game,7,6);  // Dry grass for the hat
+        collect(game,6,1);
+        make(game,112,1);
+        check(game.toggleClothing(112,()->{}),"Wear the crafted hat for the inland route");
+        collect(game,7,5);  // Dry grass for the loincloth
+        collect(game,6,1);
+        make(game,104,1);
+        check(game.toggleClothing(104,()->{}),"Wear the crafted loincloth for the inland route");
+        collect(game,75,8); // Eggs for the longer land routes
+        collect(game,66,3); // Oysters for healing after an encounter
 
         collect(game,78,1); // Saw
         collect(game,89,1); // Plane
@@ -667,6 +679,80 @@ public final class EngineChecks {
         return result;
     }
 
+    private static void animalProtectionChecks()throws Exception {
+        int[][] cases={{42,109,50},{43,99,50},{48,103,10},{49,112,20}};
+        for(int[] encounter:cases){
+            int animal=encounter[0],wearable=encounter[1],damage=encounter[2];
+            GameEngine game=new GameEngine(data);
+            int target=placeEncounter(game,animal);
+            game.inventory[wearable]=1;
+            int wrongWearable=wearable==109?99:109;
+            game.inventory[wrongWearable]=1;
+            check(game.toggleClothing(wrongWearable,()->{}),"Equip a different slot");
+            tick(game,9);
+            check(game.health==100,"Diagonal proximity needs a full second before the first hit");
+            tick(game,1);
+            check(game.health==100-damage&&game.notice.contains(data.items[animal].name),
+                "Only the matching worn clothing protects in the world");
+
+            check(game.toggleClothing(wearable,()->{}),"Equip matching protection");
+            game.health=100;
+            tick(game,10);
+            check(game.health==100-damage/2&&game.notice.contains(data.items[wearable].name),
+                "Continued contact repeats the hit with half damage and names the protection");
+
+            game.inventory[81]=1;game.inventory[45]=2;
+            check(game.startHarvest(81,target,29).isEmpty(),"Begin a real hunt against the same animal");
+            tick(game,20);
+            check(game.health==100-damage/2,"World attacks pause during a hunt");
+            game.harvest.finished=true;
+            check(game.finishHarvest().contains(data.items[wearable].name)&&game.health==100-damage,
+                "Failed hunting uses the same worn protection");
+
+            check(game.toggleClothing(wearable,()->{}),"Take off the matching clothing");
+            game.health=100;
+            check(game.startHarvest(81,target,29).isEmpty(),"Start another hunt");
+            game.harvest.finished=true;
+            game.finishHarvest();
+            check(game.health==100-damage&&game.objectAt(target)==animal,
+                "Failed hunting without protection keeps the target and uses full damage");
+        }
+
+        GameEngine game=new GameEngine(data);
+        placeEncounter(game,42);
+        float approachX=game.x;
+        tick(game,9);
+        game.x-=2;
+        tick(game,1);
+        game.x=approachX;
+        tick(game,9);
+        check(game.health==100,"Leaving contact starts a fresh attack interval");
+        game.inventory[109]=1;game.inventory[3]=1;
+        check(game.toggleClothing(109,()->{}),"Put on footwear before saving");
+        byte[] save=game.encodeSave();
+        game.load(save);
+        tick(game,9);
+        check(game.health==100&&game.isWorn(109),"Reload preserves clothing and clears partial contact");
+        tick(game,1);
+        check(game.health==75,"Reloaded footwear protects against a new attack");
+
+        GameEngine harmless=new GameEngine(data);
+        placeEncounter(harmless,55);
+        tick(harmless,20);
+        check(harmless.health==100,"The shark does not attack through the island land encounter");
+    }
+
+    private static int placeEncounter(GameEngine game,int animal){
+        Arrays.fill(game.objects,(byte)0);
+        int tile=((int)game.y+1)*180+(int)game.x+1;
+        game.objects[tile]=(byte)(animal+1);
+        return tile;
+    }
+
+    private static void tick(GameEngine game,int frames){
+        for(int frame=0;frame<frames;frame++)game.update(.1f,0,0);
+    }
+
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -720,8 +806,9 @@ public final class EngineChecks {
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
         file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
-        VoyageChecks.buildShip(wreckRouteChecks());
         wildlifeChecks();
+        animalProtectionChecks();
+        VoyageChecks.buildShip(wreckRouteChecks());
         System.out.println("Engine checks passed: "+passed);
     }
 }

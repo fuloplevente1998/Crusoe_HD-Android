@@ -309,6 +309,7 @@ public final class GameActivity extends Activity {
         content.addView(label(data.items[id].description,16,Color.LTGRAY));
         if(engine.isClothing(id)){
             boolean worn=engine.isWorn(id);
+            content.addView(label(engine.clothingProtection(id),16,Color.LTGRAY));
             if(worn)content.addView(label("Viselve",15,GamePanels.GOLD));
             sheetButton(content,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
                 try {

@@ -20,6 +20,17 @@ A fő sziget térképe jelöli a **Horgony**, az **Iránytű**, a **Bozótvágó
 
 A **Tarisznya → Szalma lábbeli → Felveszem** útvonalon felveheted a lábbelit. A **Viselve** felirat mutatja, mi van a karakteren. A **Leveszem** visszateszi a tárgyat a tarisznyába. Ugyanarra a testrészre felvett új ruhadarab lecseréli az előzőt. A játék menti a felszerelést.
 
+A főszigeten az aligátor, a jaguár, a zöld kígyó és az óriáskígyó már a pályán is támad. Ha nagyjából egy másodpercig közvetlenül melletted maradnak, akár átlósan is, megsebeznek. Lépj távolabb, mielőtt újra támadnak. A játék üzenete megadja az állatot, a sebzést és a védelmet adó ruhadarabot.
+
+| Támadó állat | Sebzés | Sebzés a megfelelő viselt ruhában |
+| --- | ---: | --- |
+| Aligátor | 50 | 25 lábbeliben |
+| Jaguár | 50 | 25 felsőben |
+| Zöld kígyó | 10 | 5 nadrágban |
+| Óriáskígyó (boa) | 20 | 10 fejfedőben |
+
+A ruhadarab adatlapján látszik, melyik állat ellen véd. A felszerelés ugyanezt a védelmet adja sikertelen vadászatkor. Ha elfogy az életerőd, a halálképernyőről visszatöltheted az **Utolsó élő mentést**.
+
 A gyűjthető bambusz mellett a **Bozótvágó** gomb kiemeli az eszköz lelőhelyét a térképen. A felszedett bozótvágóval a gomb **Levágás** feliratot kap. A vágás után az eszköz megmarad.
 
 ## Tábor költöztetése

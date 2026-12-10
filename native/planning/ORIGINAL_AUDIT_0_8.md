@@ -58,7 +58,15 @@ A natív változatban a sikeres mentés után azonnal megjelenik a Crusoe saját
 
 A Java ME-példány a sziget bejárásakor külön egyedeket frissít. A `data.g` a tárgykód alapján választ viselkedést, a `data.u.a()` és társai a kezdőpozícióhoz képest elmozdítják az egyedeket, egyes ágakban a játékos közelségére is reagálnak. A ragadozói ág a játékos felé célozza a mozgást, ha mindkét tengelyen két mezőn belül van és az egyed az élőhelyén maradhat (`data.d.a()`, 10–149. bytekód-eltolás). Ugyanebben a metódusban az alligátor, a jaguár, a zöld kígyó és a boa a szigeten is képes sebezni (2296–2507. eltolás). Az ág mindkét tengelyen legfeljebb egy mezőnyi távolságot, nagyjából egy másodpercnyi közelséget és az eredeti védelem ellenőrzését használja. Ez külön működik a sikertelen vadászat sérülésétől.
 
-A natív mozgás első lépésében a közeli szárazföldi és parti állatok a saját kezdőhelyüktől legfeljebb két lépésre járnak. Csak szabad, száraz mezőre mozdulnak, a játékos útvonala és az eredeti lerakóhelyek szabadon maradnak. A lépés animált. Érintéssel az egyed kijelölhető, a vadászat a tényleges pozícióját használja. A megváltozott pozíciót és az elejtést a meglévő mentés objektumrétege tárolja. A cápa mozgása, a fajonkénti reakciók és a szigetbeli támadás ruházati védelme a [#12 feladat](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) része.
+A natív mozgás első lépésében a közeli szárazföldi és parti állatok a saját kezdőhelyüktől legfeljebb két lépésre járnak. Csak szabad, száraz mezőre mozdulnak, a játékos útvonala és az eredeti lerakóhelyek szabadon maradnak. A lépés animált. Érintéssel az egyed kijelölhető, a vadászat a tényleges pozícióját használja. A megváltozott pozíciót és az elejtést a meglévő mentés objektumrétege tárolja.
+
+### Támadási időzítés és ruha
+
+A 360×640-es Java ME-példány SHA-256 értéke egyezik a világcsomag forrásazonosítójával. A `data.d` számlálója egyedenként méri a közelséget. A találat küszöbe 1000 ms, utána a számláló újraindul, és eltávolodáskor nullázódik (2286–2600. eltolás). A támadás ágát a tutajozás kihagyja. A védelem az aligátor sebzését 50-ről 25-re, a jaguárét 50-ről 25-re, a zöld kígyóét 10-ről 5-re, a boáét 20-ról 10-re csökkenti. A vadászati kudarc ágai ugyanezeket a párokat használják (`data.s`, 795–1177. eltolás). A képlet az életsáv maximumával skálázza a százalékos sebzést. A natív életérték eleve 0–100 közötti.
+
+A főszigeten a veszélyes állatok nagyjából másodpercenként támadnak, amíg a játékos mindkét tengelyen legfeljebb egy mezőre van. A számláló a mozgó állathoz tartozik, a távolodás és a visszatöltés új közelségi mérést indít. A natív játék a négy meglévő viseleti helyet használja, és ugyanazt a sebzéskezelést alkalmazza a vadászati kudarcra. Nulla életnél bármelyik ruházati állapotból a halálképernyő nyílik meg, ahonnan az utolsó élő mentés tölthető vissza.
+
+A cápa vízi mozgása, a fajonkénti reakciók és a többállatos vadászat a [#12 feladat](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) részei.
 
 ## Folytatás
 

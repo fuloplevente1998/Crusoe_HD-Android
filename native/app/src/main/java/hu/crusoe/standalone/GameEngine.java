@@ -24,6 +24,24 @@ public final class GameEngine {
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
     private static final int WILDLIFE_RANGE=2, WILDLIFE_VIEW=8;
     private static final float WILDLIFE_INTERVAL=1.5f, WILDLIFE_GLIDE=.35f;
+    private static final float ANIMAL_ATTACK_INTERVAL=1f;
+    private static final int HEADWEAR=0, TOP=1, FOOTWEAR=2, TROUSERS=3;
+
+    private enum AnimalThreat {
+        ALLIGATOR(42, FOOTWEAR, 50),
+        JAGUAR(43, TOP, 50),
+        GREEN_SNAKE(48, TROUSERS, 10),
+        BOA(49, HEADWEAR, 20);
+
+        final int item, protectionSlot, damage;
+
+        AnimalThreat(int item,int protectionSlot,int damage){
+            this.item=item;
+            this.protectionSlot=protectionSlot;
+            this.damage=damage;
+        }
+    }
+    private static final AnimalThreat[] ANIMAL_THREATS=AnimalThreat.values();
     public final GameData data;
     public final int[] inventory=new int[120];
     private final int[] clothing={-1,-1,-1,-1};
@@ -38,8 +56,10 @@ public final class GameEngine {
     private Area area=Area.ISLAND;
     private boolean visitedCove;
     private final Map<Integer,Integer> wildlifeSteps=new HashMap<>();
+    private final Map<Integer,Float> animalContact=new HashMap<>();
     private float wildlifeTimer;
     private int wildlifeTurn;
+    private String animalDeathNotice="";
     public HarvestGame harvest;
     public String notice="A hullámok partra sodortak. Keresd meg a roncsból szétszóródott felszerelést.";
     public int noticeRevision;
@@ -183,6 +203,7 @@ public final class GameEngine {
             x=previousX;y=previousY;selected=previousSelection;
             throw e;
         }
+        animalContact.clear();
         return wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
             :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
     }
@@ -332,7 +353,8 @@ public final class GameEngine {
         if(!afloat&&!inCove()){
             if(harvest==null)updateWildlife(dt);
             visit();
-        }
+            if(harvest==null)updateAnimalAttacks(dt);
+        }else animalContact.clear();
     }
 
     private void updateWildlife(float dt){
@@ -361,11 +383,56 @@ public final class GameEngine {
                     objects[next]=objects[tile];
                     objects[tile]=0;
                     wildlifeSteps.put(next,tile);
+                    Float contact=animalContact.remove(tile);
+                    if(contact!=null)animalContact.put(next,contact);
                     break;
                 }
             }
         }
     }
+
+    private void updateAnimalAttacks(float dt){
+        int playerX=(int)x,playerY=(int)y;
+        animalContact.keySet().removeIf(tile->Math.abs(tile%180-playerX)>1||Math.abs(tile/180-playerY)>1);
+        StringJoiner hits=null;
+        for(int row=Math.max(0,playerY-1);row<=Math.min(179,playerY+1)&&!isDead();row++){
+            for(int col=Math.max(0,playerX-1);col<=Math.min(179,playerX+1)&&!isDead();col++){
+                int tile=row*180+col;
+                AnimalThreat threat=animalThreat(objectAt(tile));
+                if(threat==null){
+                    animalContact.remove(tile);
+                    continue;
+                }
+                float contact=animalContact.getOrDefault(tile,0f)+dt;
+                if(contact+0.00001f<ANIMAL_ATTACK_INTERVAL){
+                    animalContact.put(tile,contact);
+                    continue;
+                }
+                animalContact.remove(tile);
+                if(hits==null)hits=new StringJoiner(" · ");
+                hits.add(takeAnimalHit(threat));
+            }
+        }
+        if(hits!=null)say(hits.toString());
+        if(isDead())stop();
+    }
+
+    private static AnimalThreat animalThreat(int item){
+        for(AnimalThreat threat:ANIMAL_THREATS)if(threat.item==item)return threat;
+        return null;
+    }
+
+    private String takeAnimalHit(AnimalThreat threat){
+        int worn=clothing[threat.protectionSlot];
+        int damage=worn<0?threat.damage:threat.damage/2;
+        health=clamp(health-damage);
+        String hit=data.items[threat.item].name+" támadt (−"+damage+" életpont).";
+        if(worn>=0)hit+=" Védelem · "+data.items[worn].name+".";
+        if(isDead())animalDeathNotice=hit;
+        return hit;
+    }
+
+    String animalDeathNotice(){return animalDeathNotice;}
 
     private boolean isRoamingSpecies(int item){
         return item>=0&&item!=55&&data.items[item].attributes[2]==81;
@@ -482,6 +549,17 @@ public final class GameEngine {
 
     boolean isWorn(int item){
         return isClothing(item)&&clothing[data.items[item].clothingSlot]==item;
+    }
+
+    String clothingProtection(int item){
+        if(isClothing(item)){
+            for(AnimalThreat threat:ANIMAL_THREATS){
+                if(threat.protectionSlot==data.items[item].clothingSlot){
+                    return data.items[threat.item].name+" támadásakor viselve felezi a sebzést.";
+                }
+            }
+        }
+        return "";
     }
 
     boolean toggleClothing(int item,SaveCommit save)throws IOException {
@@ -723,6 +801,7 @@ public final class GameEngine {
     public String finishHarvest(){
         if(isDead()){harvest=null;stop();return DEAD_MESSAGE;}
         HarvestGame game=harvest;if(game==null||!game.finished)return "A művelet még tart.";
+        animalContact.clear();
         harvest=null;
         if(game.won){
             if(game.tool==81){
@@ -732,9 +811,8 @@ public final class GameEngine {
             inventory[game.reward]++;return "Siker! +1 "+data.items[game.reward].name;
         }
         if(game.tool==81){
-            int damage=switch(game.targetItem){case 42,43->50;case 48->10;case 49->20;default->0;};
-            health=clamp(health-damage);
-            if(damage>0)return "Nem sikerült a vadászat. Az állat megsebesített: −"+damage+" élet.";
+            AnimalThreat threat=animalThreat(game.targetItem);
+            if(threat!=null)return "Nem sikerült a vadászat. "+takeAnimalHit(threat);
         }
         return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
     }
@@ -747,6 +825,7 @@ public final class GameEngine {
         HarvestGame game=harvest;
         if(game==null||!game.finished)throw new IllegalStateException("No finished minigame");
         float previousHealth=health;
+        String previousDeathNotice=animalDeathNotice;
         int previousSelection=selected;
         int reward=game.won?game.reward:-1;
         int previousAmount=reward>=0?inventory[reward]:0;
@@ -760,6 +839,7 @@ public final class GameEngine {
         } catch(IOException e) {
             harvest=game;
             health=previousHealth;
+            animalDeathNotice=previousDeathNotice;
             selected=previousSelection;
             if(reward>=0)inventory[reward]=previousAmount;
             if(target>=0)objects[target]=previousObject;
@@ -768,7 +848,7 @@ public final class GameEngine {
         return result;
     }
 
-    public void cancelHarvest(){harvest=null;stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
+    public void cancelHarvest(){harvest=null;animalContact.clear();stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
     byte[] encodeSave()throws IOException {
         if(direction<0||direction>3)throw new IOException("Invalid character direction");
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
@@ -871,6 +951,7 @@ public final class GameEngine {
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
         wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;
+        animalContact.clear();animalDeathNotice="";
         // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations.
         int recovery=-1;

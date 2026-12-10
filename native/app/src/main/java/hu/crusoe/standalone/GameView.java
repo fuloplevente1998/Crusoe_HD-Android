@@ -119,7 +119,9 @@ public final class GameView extends View {
         float top=logicalHeight*.28f;
         centered(c,"A KALAND VÉGET ÉRT",360,top,32,GOLD);
         wrapped(c,"Robinson életereje elfogyott. Visszatérhetsz az utolsó élő mentéshez, vagy új kalandot kezdhetsz.",64,top+62,592,24,WHITE,4);
-        centered(c,activity.engine.day+". nap · Nincs több életerőd.",360,top+190,19,0xffa6beb3);
+        String deathNotice=activity.engine.animalDeathNotice();
+        if(deathNotice.isEmpty())centered(c,activity.engine.day+". nap · Nincs több életerőd.",360,top+190,19,0xffa6beb3);
+        else wrapped(c,deathNotice,64,top+190,592,19,0xffa6beb3,2);
         float first=logicalHeight*.58f;
         box(c,40,first,680,first+76,17,activity.hasCheckpoint()?GOLD:0xff36524b);
         centered(c,"UTOLSÓ ÉLŐ MENTÉS",360,first+48,23,activity.hasCheckpoint()?INK:0xff83978e);
