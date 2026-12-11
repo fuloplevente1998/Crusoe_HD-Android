@@ -2,6 +2,11 @@ name: Native Android update (shared)
 
 on:
   workflow_call:
+    inputs:
+      build_label:
+        description: 'testN or rcN for testing, play for the stable version'
+        type: string
+        required: false
     secrets:
       CRUSOE_FRESH_SIGNING_KEYSTORE_B64:
         required: false
@@ -15,6 +20,8 @@ jobs:
   native-update:
     runs-on: ubuntu-24.04
     timeout-minutes: 80
+    env:
+      CRUSOE_BUILD_LABEL: ${{ inputs.build_label || format('test{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -69,7 +76,7 @@ jobs:
       - name: Upload verified update only
         uses: actions/upload-artifact@v4
         with:
-          name: crusoe-native-update-${{ github.run_id }}-${{ github.run_attempt }}
+          name: crusoe-native-update-${{ env.CRUSOE_BUILD_LABEL }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: native/artifacts/update/
           if-no-files-found: error
           retention-days: 14

@@ -1,6 +1,7 @@
 {
   "application_id": "hu.crusoe.standalone.fresh",
   "certificate_sha256": "96fc530388c9eb6601894940c2aad1d40565497ad9d2755255d8fa258b411321",
+  "release_version_name": "1.7.1",
   "minimum_version_code": 8,
   "version_epoch_utc": "2020-01-01T00:00:00Z",
   "minimum_sdk": 26,

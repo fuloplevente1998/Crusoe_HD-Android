@@ -19,7 +19,7 @@ A repó tulajdonosa a `native/scripts/configure_github_signing.sh` szkripttel is
 
 ## GitHub-build
 
-Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamatot válaszd, majd a **Run workflow** menüben add meg a kiadandó verzió ágát. A 0.8 előkészítéséhez válaszd a `codex/native-cove-tide` ágat. A sikeres build az eredeti csomagnévvel és aláírással készíti el a kiadási APK-t.
+Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A Play Console-ra szánt buildhez válaszd a `play` értéket. A build az eredeti csomagnévvel és aláírással készíti el az APK-t és az AAB-t.
 
 A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP tartalmazza a **`Crusoe.apk`** frissítőt, a **`Crusoe-Native-Play.aab`** Play-csomagot, a `SHA256SUMS` és a `verification.json` fájlt. Ehhez GitHub-bejelentkezés kell. A Fresh APK azonos aláíróval és magasabb verziókóddal frissíti a telepített **Új kaland** alkalmazást. A hiányzó titokkal futtatott build a tesztek után leáll.
 
@@ -38,6 +38,10 @@ export ANDROID_HOME=/path/to/android-sdk
 read -rs CRUSOE_SIGNING_STORE_PASSWORD
 export CRUSOE_SIGNING_STORE_PASSWORD
 bash scripts/build_update.sh
+# Egy adott tesztbuild vagy kiadásra jelölt build:
+CRUSOE_BUILD_LABEL=test2 bash scripts/build_update.sh
+# Playre szánt, utótag nélküli build:
+CRUSOE_BUILD_LABEL=play bash scripts/build_update.sh
 ```
 
 Az aláírt APK és AAB az `artifacts/update/` mappába kerül. A régi `build_android.sh` és `build_signed_update_codex.sh` is ezt a közös parancsot hívja. A kulcs aliasa `androiddebugkey`. A PKCS#12 kulcs és a kulcstár ugyanazt a jelszót használja. Új gépen a privát kulcstárat és a hozzá tartozó jelszót kell visszaállítani.
@@ -62,11 +66,15 @@ A 0.8 Android 16-ot (API 36) céloz. A Play Console-ba az AAB kerül. A közös 
 
 A már telepített, közvetlenül terjesztett **Új kaland** APK-val a Play által gyártott csomag akkor kompatibilis, ha a Play alkalmazás-aláíró tanúsítványa is egyezik az eredeti APK aláírójával. Első Play-regisztrációnál ehhez az eredeti kulcsot a Play Console titkosított importjával kell átadni. Meglévő Play-bejegyzésnél a két tanúsítvány a Play Console alkalmazásintegritási oldalán ellenőrizhető. [Play App Signing beállítása](https://support.google.com/googleplay/android-developer/answer/9842756)
 
-## Verziókód
+## Verziónév és verziókód
+
+A következő Play-build alapneve **`1.7.1`**. Teszteléskor ehhez kerül az utótag, például `1.7.1-test1`, `1.7.1-test2` vagy `1.7.1-rc1`. Helyben az alapértelmezett jelölés `test1`. A `CRUSOE_BUILD_LABEL` környezeti változóval vagy a Gradle `-PcrusoeBuildLabel=rc1` paraméterével választhatsz másik jelölést. A `play` érték az alapnevet adja utótag nélkül. A [verzióbeállításban](../config/android-identity.json) a `release_version_name` értéke csak a következő Play-kiadás előkészítésekor változik.
+
+A megjelenített név és a frissítési sorrend külön adat. Ha a Play Console-ban már `1.7.4` látható, az `1.7.1` nevű új csomaghoz is a Playen már használt legmagasabb kódnál nagyobb `versionCode` szükséges. A workflow létrehozza az artifactot. A feltöltés a Play Console-ban történik.
 
 Minden build a **2020-01-01 00:00:00 UTC óta eltelt másodpercek** számát kapja verziókódként. Ez helyben és Actionsben azonos szabály, a munkafolyamat futásszámától független. A később elkészült build nagyobb kódú, ha a gépek órája pontos; a másodpercen belüli buildek kódja azonos lehet. Egy korábban készült artifact újraletöltése nem lesz újabb verzió.
 
-A verziónév most `0.8`. Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval, de ilyenkor neked kell biztosítani, hogy nagyobb legyen a telefonra telepítettnél és kisebb 2 100 000 001-nél. Ne adj önkényesen nagy kódot, mert az későbbi frissítést akadályozhat. A Gradle minimum 8-at fogad el.
+Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval. A kód legyen nagyobb a telefonra telepített és a Playen már használt legmagasabb kódnál. A Gradle 8 és 2 100 000 000 közötti értéket fogad el.
 
 Egy későbbi Fresh APK független ellenőrzése a 0.7.1-es Fresh kiadáshoz képest:
 

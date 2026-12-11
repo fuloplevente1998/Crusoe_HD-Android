@@ -2,6 +2,17 @@ plugins { id 'com.android.application' }
 
 // One public identity contract for local and GitHub builds. Never generate a new key.
 def identity = new groovy.json.JsonSlurper().parse(rootProject.file('config/android-identity.json'))
+def releaseVersionName = identity.release_version_name as String
+if (!(releaseVersionName ==~ /[0-9]+\.[0-9]+(\.[0-9]+)?/)) {
+    throw new GradleException('Use a numeric release_version_name in config/android-identity.json.')
+}
+def buildLabel = providers.gradleProperty('crusoeBuildLabel')
+    .orElse(providers.environmentVariable('CRUSOE_BUILD_LABEL'))
+    .getOrElse('test1')
+if (buildLabel != 'play' && !(buildLabel ==~ /(?:test|rc)[1-9][0-9]*/)) {
+    throw new GradleException('Invalid Crusoe build label: use test1, rc1, or play.')
+}
+def selectedVersionName = buildLabel == 'play' ? releaseVersionName : "${releaseVersionName}-${buildLabel}"
 def codeOverride = providers.gradleProperty('crusoeVersionCode').orElse(providers.environmentVariable('CRUSOE_VERSION_CODE'))
 def epochSeconds = java.time.Instant.parse(identity.version_epoch_utc).epochSecond
 def selectedCode = codeOverride.isPresent() ? codeOverride.get().toLong() : java.time.Instant.now().epochSecond - epochSeconds
@@ -41,7 +52,7 @@ android {
         minSdk 26
         targetSdk identity.target_sdk
         versionCode selectedCode.toInteger()
-        versionName '0.8'
+        versionName selectedVersionName
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_21; targetCompatibility JavaVersion.VERSION_21 }
     signingConfigs { stable {

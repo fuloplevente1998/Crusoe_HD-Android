@@ -2,6 +2,11 @@ name: Native Android update APK
 
 on:
   workflow_dispatch:
+    inputs:
+      build_label:
+        description: 'testN, rcN, or play. Leave empty for automatic test numbering.'
+        type: string
+        required: false
   push:
     branches:
       - feat/native-*
@@ -18,4 +23,6 @@ permissions:
 jobs:
   update:
     uses: ./.github/workflows/native-update.yml
+    with:
+      build_label: ${{ inputs.build_label || '' }}
     secrets: inherit
