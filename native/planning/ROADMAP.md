@@ -180,13 +180,13 @@ Előfeltételek: [N01](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 
 **P1 · [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) · Kiinduló állapot: részben kész.**
 
-A 45 recept költség/eszköz/helyfeltétele külön ellenőrzött. Az építményelhelyezés szabad szomszédos cellát választ, több elkészült tárgy használati hatása, a ruhák felvétele és a tábori készletkezelés hiányos.
+A 45 recept költség/eszköz/helyfeltétele külön ellenőrzött. Az építményelhelyezés szabad szomszédos cellát választ. A felvehető ruha és a sebzésvédelme működik. A tábori tároló a zászlónál, sátornál és kunyhónál elérhető. [Tábori tároló](../docs/CONTROLS.md#tábori-tároló)
 
 Hátralévő munka:
 
 - Az eredeti építési helyek, táborfejlesztések, műhelyek és kész építmények tényleges használatát átültetni.
 - Ruházat felvétele/levétele, felszerelési helyek és a bizonyított védelmi/túlélési hatások.
-- Ház/tábor tároló, be- és kipakolás, kapacitás/súly vagy más korlátok az eredeti szabályai szerint.
+- Az eredeti készletsúly és tárolókapacitás szabályainak teljes ellenőrzése.
 
 Akkor kész, ha:
 
@@ -311,6 +311,8 @@ A `CSV1` mentésből az irány alapértéke 0, kijelölt célpont nincs. Az els�
 
 
 A `CSV1` és `CSV2` a szigeten, szárazföldi módban folytatódik, a `CSV3` a tutajon levést is megtartja. Mindhárom formátumból új, még fel nem fedezett öböl nyílik a teljes készlettel. Az új mentések v4-be íródnak. A Drive fájl külső `CSB1` formátuma továbbra is ugyanaz. A v4 játékálláshoz legalább a 0.7.9 szükséges.
+
+**Tábori tároló – v6 mentés.** A `CSV6` a négy viseleti bájt után tárgyazonosító szerint 120 darab 32 bites tárolt mennyiséget ad hozzá, majd a CRC32 következik. Érvényes mennyiség 0–1 000 000. A korábbi `CSV1`–`CSV5` üres tárolóval tölthető be. Az üres tárolót a játék továbbra is `CSV5` formában menti. A v6-os mentésekhez frissített app kell.
 
 **0.7.11 – öbölbeli árapály.** A fázist a már tárolt játékóra adja. Az apály idején gázlón elmentett gyalogos pozíció visszatöltéskor ugyanazzal a fázissal együtt áll helyre. Az ilyen álláshoz legalább a 0.7.11 szükséges.
 

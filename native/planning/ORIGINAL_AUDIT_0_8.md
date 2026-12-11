@@ -48,6 +48,8 @@ A nagy vitorlához négy vitorlavászon, egy szövet, egy pamutfonal, tű és ol
 
 Egy játékbeli időtől független bejárás az induló tutaj vízi körzetéből és az elérhető parti ösvényekből számolta a szárazföldi forrásokat. A feltételek szerint felszedhető akadályok után 13 szöget, 9 óriásrönköt és 51 mohát talált, a tű és az olló lelőhelye is megközelíthető volt. A szög és a moha a főszigeti 04:00-s utánpótlásban szerepel. A próba az elérhetőséget igazolja. A későbbi motoros végigjátszás üres tarisznyával a kezdőparton indult. A játékos a motor szokásos műveleteivel gyűjtött, evett, pihent, készített, kormányzott és kikötött. Megépítette a tutajt, a műhelyeket, a nagy vitorlát és a kalózhajót. A hajó és a felszerelés mentésből visszatöltve is megmaradt. A kalózhajó elkészítése lezárja a natív expedíciót.
 
+A JAR receptadataiban a 117-es Szövőszék a Szövet, a 34-es Szövőkeret a Szőnyeg eszközfeltétele. A 88-as Fazekaskorong és a 16-os Tűzrakóhely együtt kell a Fazékhoz, a Tűzrakóhely a Nyárs feltétele is. Ezeknek az építményeknek a natív térképi Készítés gombja a hozzájuk tartozó recepteket nyitja meg. A sátor és a kunyhó helyfeltétele ugyanúgy érvényes. [Műhelyek kezelése](../docs/CONTROLS.md#műhelyek-a-pályán)
+
 ### A Java ME-befejezés
 
 A felhasználótól kapott Exkee/JAM MIDP 2.0-s példány eltérő SHA-256-ú (`acaa44ca31968fb3820e72f08c0e5c119eab42e9f6270696d4554f23b5fa758f`). Mind az öt 180 × 180-as térképrétege byte-ra egyezik a natív világcsomagéval. A `data.a.G()` 180–323. bytekód-eltolásán a 19-es recept elkészítése beállítja a befejezésjelzőt és nullázza az időzítőt. A `data.v.b()` 2884–2933. eltolása több mint nyolc másodperc után a záróképernyőre vált. A játékosnak ehhez elegendő a már meglévő receptet elkészíteni a roncsnál. Az ellenőrzés bytekód alapján történt.
@@ -67,6 +69,12 @@ A 360×640-es Java ME-példány SHA-256 értéke egyezik a világcsomag forrása
 A főszigeten a veszélyes állatok nagyjából másodpercenként támadnak, amíg a játékos mindkét tengelyen legfeljebb egy mezőre van. A számláló a mozgó állathoz tartozik, a távolodás és a visszatöltés új közelségi mérést indít. A natív játék a négy meglévő viseleti helyet használja, és ugyanazt a sebzéskezelést alkalmazza a vadászati kudarcra. Nulla életnél bármelyik ruházati állapotból a halálképernyő nyílik meg, ahonnan az utolsó élő mentés tölthető vissza.
 
 A cápa vízi mozgása, a fajonkénti reakciók és a többállatos vadászat a [#12 feladat](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) részei.
+
+## Tábori tárolás
+
+A Java ME-példány a zászló (17), sátor (9) és kunyhó (10) műveleteinél ugyanazt a tábori menüt nyitja meg a `data.a.c(int)` és a `data.a.y()` ágában. A tárolóhoz tartozó lokalizációs bejegyzés a 66-os. A `data.ad.i()` az eredeti tárolt mennyiségből egy darabot vesz el, és az utolsó darabnál eltávolítja a készletlistából. A három hozzáférési hely ugyanahhoz a készlethez vezet. A súly- és kapacitásszabály teljes összevetése nyitott.
+
+A natív saját panelen a Tarisznya és az Elrakva fül mutatja a két készletet. Egy darab és a teljes készlet áthelyezése is választható. A megosztott tároló minden érintett építménynél használható. A ruhát a levétel után lehet elrakni. A natív készletszámlálók meglévő mentési határa tárgyanként egymillió. Az áthelyezés a két készletet együtt menti. [Kezelés](../docs/CONTROLS.md#tábori-tároló)
 
 ## Folytatás
 

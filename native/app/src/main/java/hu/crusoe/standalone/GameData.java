@@ -20,6 +20,11 @@ public final class GameData {
     public static final class Recipe {
         public int item, context;
         public int[][] ingredients, tools;
+
+        boolean usesTool(int itemId){
+            for(int[] tool:tools)if(tool[0]==itemId)return true;
+            return false;
+        }
     }
     public static final class Event { public String title, text; public int code; }
 

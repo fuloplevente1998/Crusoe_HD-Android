@@ -42,7 +42,7 @@ A kezdőparton naponta 04:00-kor partra sodródik egy vitorlavászon, ha az elő
 ## Tutajozás
 
 1. A kezdőparton szedd fel a kést és a vitorlavásznat. Készíts fejszét a farönkökhöz és sátrat a kötelekhez és a deszkákhoz.
-2. A **Térképen** érintsd meg a **Törött tutaj**, a **Fűrész**, a **Gyalú** vagy a **Kalapács** arany jelölőjét, hogy odasétálj. A nyugati gyaloghíd a gyalúhoz, a középső a roncshoz vezet. A deszkákhoz kell a gyalú. A lián és a többi megújuló alapanyag lelőhelye hajnali 04:00-kor töltődik újra. A sátorban pihenéssel előreléptetheted az időt.
+2. A **Térképen** érintsd meg a **Törött tutaj**, a **Fűrész**, a **Gyalú** vagy a **Kalapács** arany jelölőjét, hogy odasétálj. A nyugati gyaloghíd a gyalúhoz, a középső a roncshoz vezet. A deszkákhoz kell a gyalú. A lián és a többi megújuló alapanyag lelőhelye hajnali 04:00-kor töltődik újra. A sátornál a **Hosszú pihenés** előrelépteti az időt.
 3. A **Törött tutaj** mellett válaszd az **Építés** gombot, majd a **Tutaj** receptet. A recept az anyagok mellett fűrészt és kalapácsot kér. A szerszámok megmaradnak.
 4. A víz szélén válaszd a **Felszállás** gombot. Az érintőkar a vízen kormányozza a tutajt.
 5. Szabad partszakasz mellett a **Kikötés** gombbal lépj a partra. A tutaj a víz szélén marad, és újra használható. A játék menti a tutajon levést és az aktuális pozíciót.
@@ -87,3 +87,30 @@ Kókusz leveréséhez állj egy kókuszpálma mellé, és koppints a **Kókusz**
 [Horgászat](previews/fishing-joystick.png) · [Vadászat](previews/hunting-joystick.png)
 
 A képek Android/Skia felületi tesztből készültek, irányítás-ellenőrzéshez előkészített helyzetekben. A minijátékok még fejlesztés alatt állnak; a pontos eredeti viselkedéshez viszonyított eltérések: [MINIGAMES.md](../planning/MINIGAMES.md).
+
+## Pihenés a táborban
+
+A zászló, a sátor vagy a kunyhó mellett koppints a **Pihenés** gombra. A **Rövid pihenés** tíz másodperc után legfeljebb 30 életpontot tölt vissza és menti az állást. A visszaszámlálás alatt a sziget ideje áll. A **Mégsem** vagy az app háttérbe küldése megszakítja a pihenést. A **Hosszú pihenés** nyolc játékórát léptet, feltölti az erőt, és megmutatja a várható élelem- és vízfogyást.
+
+## Tábori tároló
+
+A zászló, a felállított sátor vagy a kunyhó mellett válaszd a **Tároló** műveletet. A **Tarisznya** fülről elrakhatsz, az **Elrakva** fülről kivehetsz egy darabot vagy az adott tárgy összes példányát. A tároló készlete közös a három helyszínen. Recepthez a tárolt alapanyagot vagy szerszámot előbb vedd ki. Viselt ruhát előbb le kell venni.
+
+Minden áthelyezés azonnal mentődik. Ha a mentés hibát jelez, az áthelyezés visszaáll és ugyanaz a művelet újrapróbálható.
+
+## Műhelyek a pályán
+
+Lépj a felépített műhely mellé, és válaszd a helyzetfüggő **Készítés** gombot. A panel a műhelyhez tartozó recepteket és a hiányzó feltételeket mutatja.
+
+| Hely | Receptek |
+| --- | --- |
+| Szövőszék | Szövet |
+| Szövőkeret | Szőnyeg |
+| Fazekaskorong | Fazék |
+| Tűzrakóhely | Nyárs, fazék |
+
+A fazékhoz a fazekaskorong és a tűzrakóhely is kell. A szövethez és a szőnyeghez a kunyhó, a fazékhoz és a nyárshoz a sátor is feltétel. A panel a meglévő recepteket használja. Az elkészült szövet a tarisznyába kerül, a megépített szövőszék a helyén marad.
+
+### Főzés a tűznél
+
+A tűzrakóhely mellett a **Főzés** gomb a tarisznyában lévő, tűzhöz kötött ételeket mutatja. Koppints egy ételre az élelem-, víz- és élethatás megtekintéséhez. Az **Elkészítés és fogyasztás** azonnal elfogyaszt egy adagot és menti az állást. A tűzrakóhelynél a **Készítés** gombbal továbbra is a nyárs és a fazék receptje nyílik meg.

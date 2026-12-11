@@ -3,9 +3,10 @@
 ## Mi változott a játékban?
 
 - A tarisznya fogyasztható tárgyainál látszik az élelem-, víz- és élethatás, a szükséges eszköz és az ártalmas hatás figyelmeztetése. Hiányzó eszközzel a Fogyasztás gomb inaktív. Az eszköz megmarad, egy tárgy fogy.
+- A tűzrakóhely saját Főzés panelje a tarisznyából szűri a tűzhöz kötött ételeket, és ugyanazokat a tápértékeket és figyelmeztetést mutatja. Az elkészítés és az elfogyasztás egy művelet. Mentési hibánál az adag és a három érintett túlélési érték visszaáll.
 - A felső állapotsáv legfeljebb 10%-os élet-, víz-, élelem- vagy erőértéknél figyelmeztet. A tárgyfelvétel és más művelet üzenetét nem takarja el.
 - Nullára csökkenő életnél a kaland megáll: nincs mozgás, időléptetés, evés, gyűjtés, készítés vagy minijáték-jutalom. A halálképernyőről az utolsó élő mentés, megerősített újrakezdés vagy a főmenü választható. A vadászati sérülés és a mérgező étel ugyanide vezet.
-- A tábori pihenés előtt megerősítés látható a nyolcórás időugrással, az élelem/víz várható változásával és készlethiány esetén külön figyelmeztetéssel. Mégsem esetén semmi nem változik.
+- A tábori hosszú pihenés előtt látszik a nyolcórás időugrás, a várható élelem- és vízfogyás, valamint készlethiány esetén a figyelmeztetés. A rövid pihenés tíz másodperc után 30 életpontot ad, legfeljebb 100-ig. A natív visszaszámlálás alatt a sziget ideje áll. Megszakításkor, az app háttérbe küldésekor és sikertelen mentéskor elmarad a gyógyulás.
 
 ## Az eredetiben ellenőrzött alapok
 
@@ -13,8 +14,15 @@ A helyi eredeti JAR ellenőrzőösszege a `gameplay-requirements.json` állomán
 
 - Az eredeti `data.y` tárgyadat-betöltője és `data.ad.g()` fogyasztási művelete külön élelem-, víz- és életértéket használ. A kivont tárgyadat élelem/víz oszlopában a **-1 „nincs hatás”**, nem egy pont levonása.
 - Példák a kivont adatokból: mangó +3 élelem, +15 víz, +8 élet; kókusz +3/+25/+8 és kőeszköz; vörös gomba -50 élet és tűzfeltétel. A natív motor a tárgyadat életmódosítóját egyszer alkalmazza. Az eredeti fogyasztási kód minden eszközfüggő ága és esetleges többszörös mellékhatása még nincs teljesen egyeztetve.
+- Az eredeti tárgyadat fogyasztási feltételként 16 tárgynál hivatkozik a tűzrakóhelyre (16). A nyársra (82) és a fazékra (87) ebben az oszlopban nincs hivatkozás. A panel szűrése a natív adatcsomag ugyanezen feltételoszlopát olvassa. A nyárs és a fazék esetleges további szerepéhez az eredeti használati ágakat még ellenőrizni kell.
 - Az eredeti `data.ad.b()` és a sérülést kezelő `b(int)` nulla életnél a halálállapotra vált; a natív motorban eddig nem volt működő halálállapot.
 - Az eredeti HUD (`data.aa`) a legfeljebb 10%-os főértékeket kiemeli. A natív változat ehhez szöveges, magyar figyelmeztetést ad.
+
+### Tábori pihenés és ágyak
+
+- A helyi eredeti JAR-ban a zászló (17), a sátor (9) és a kunyhó (10) közös interakciós ágat használ (`data.a.c(int)`, 18–59). A pihenés menü első ága pihenőállapotot indít, a második mentési menübe lép (`data.a.m()`, 51–132).
+- A rövid pihenés időzítője 10 000 ms átlépésekor 30 pontot tesz hozzá az élethez (`data.ad.d()`, 0–33). Az életet módosító rutin 100%-nál korlátoz (`data.ad.b(int)`, 0–61). Az eredeti állapot megszakításának egyik ágában időarányos gyógyulás szerepel (`data.d.a()`, 2538–2586). A natív Mégsem művelet a visszaszámlálás befejezéséig megszakítható és elveti az eredményt.
+- Az egy- és kétszemélyes ágy receptje a sátorhoz, illetve a kunyhóhoz kötött (15 és 85). A megvizsgált tábori és rövid pihenési ágakban nincs ágyfeltétel. Az ágyak esetleges hatása a morálra vagy a hosszabb alvásra, valamint az eredeti kimerülés időfüggő szabálya további ellenőrzést igényel.
 
 ## Mentés és visszatöltés
 
