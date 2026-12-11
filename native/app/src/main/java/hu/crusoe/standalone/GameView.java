@@ -23,7 +23,6 @@ public final class GameView extends View {
     private static final int BUOY=0xfff0a565;
     private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,79,80,22,23,92,96,GameEngine.RAFT_ITEM};
     private static final int[] COVE_LANDMARKS={12,GameEngine.RAFT_ITEM};
-    private static final int[] PLAYER_ART_ROW={2,1,0,1,2,3,4,3};
     private static final int[] PALETTE={0xffe6d798,0xff6e9d41,0xffb77d4a,0xff777b3b,0xff78d8c2,0xff33bcd3,0xff1789bf,0xff73715a,0xffb5a26c,0xff3e732b,0xff8a603b,0xff2c502a,0xff237b85,0xff1a607a,0xff10436c,0xff4b4030};
     public final GameActivity activity;
     public final ItemArt itemArt;
@@ -32,7 +31,8 @@ public final class GameView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF();
-    private final Bitmap terrain,objects,robinson,title,map,coveMap,coveLowTideMap,fauna;
+    private final Bitmap terrain,objects,title,map,coveMap,coveLowTideMap,fauna;
+    private final PlayerArt playerArt;
     private HarvestGame shownHarvest;
     private String harvestResult;
     private boolean harvestSaveFailed;
@@ -52,7 +52,8 @@ public final class GameView extends View {
 
     public GameView(GameActivity activity){
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
-        terrain=load("terrain.png");objects=load("objects.png");robinson=load("robinson.png");title=load("title.png");fauna=load("fauna.png");
+        terrain=load("terrain.png");objects=load("objects.png");title=load("title.png");fauna=load("fauna.png");
+        playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
         itemArt=new ItemArt(activity,objects,fauna);
         map=makeMap(false,false);
         coveMap=makeMap(true,false);
@@ -238,19 +239,10 @@ public final class GameView extends View {
         }
     }
     private void drawPlayer(Canvas c,float ox,float oy){
-        GameEngine e=activity.engine;int frame=e.walking&&!e.afloat()?(int)e.animation:8;
+        GameEngine e=activity.engine;
         float px=ox+e.x*TILE,py=oy+e.y*TILE;
         if(e.afloat())itemArt.draw(c,GameEngine.RAFT_ITEM,px,py+27,123,123);
-        playerSprite(c,e.playerFacing(),frame,px,py+4);
-    }
-    private void playerSprite(Canvas c,int facing,int frame,float x,float y){
-        int width=robinson.getWidth()/9,height=robinson.getHeight()/5,row=PLAYER_ART_ROW[facing];
-        source.set(frame*width,row*height,(frame+1)*width,(row+1)*height);
-        dest.set(x-53,y-106,x+53,y);
-        p.setColor(Color.WHITE);p.setShader(null);
-        if(facing>=3&&facing<=5){
-            c.save();c.scale(-1,1,x,y);c.drawBitmap(robinson,source,dest,p);c.restore();
-        }else c.drawBitmap(robinson,source,dest,p);
+        playerArt.walk(c,e,px,py+4);
     }
     private int faunaFor(int id){return switch(id){
         case 40->0;case 56->1;case 57->2;case 58->3;case 2->4;case 59->5;case 4->6;case 41->7;
@@ -498,8 +490,10 @@ public final class GameView extends View {
         c.save();c.translate(0,harvestTop);c.scale(1,harvestScale);c.clipRect(20,0,700,640);
         p.setShader(new LinearGradient(0,0,0,640,ballistic?0xff94b878:0xff56c5cc,ballistic?0xff234c39:0xff113f6b,Shader.TileMode.CLAMP));c.drawRect(20,0,700,640,p);p.setShader(null);
         if(ballistic){
+            // Move the entire bow scene together to leave room for the archer's rear arm.
+            if(!coconut)c.translate(40,-18);
             for(int i=0;i<(coconut?3:5);i++)sprite(c,objects,0,coconut?260+i*180:70+i*150,coconut?625:310,coconut?260:180,coconut?540:260);
-            box(c,20,584,700,640,0,0xff786441);
+            box(c,coconut?20:-20,584,700,coconut?640:658,0,0xff786441);
             if(!g.flying&&!g.finished){
                 boolean marked=false;
                 for(int sample=1;sample<140;sample++){
@@ -529,16 +523,26 @@ public final class GameView extends View {
                     }
                 }
             }else itemArt.draw(c,g.targetItem,g.animalX,g.animalY+57,135,120);
-            playerSprite(c,0,8,54,625);
-            if(!coconut){p.setColor(GOLD);p.setStrokeWidth(4);p.setStyle(Paint.Style.STROKE);c.drawArc(52,542,92,613,-70,140,false,p);c.drawLine(76,547,76,607,p);p.setStyle(Paint.Style.FILL);}
-            float ax=g.flying?g.arrowX:54,ay=g.flying?g.arrowY:580;
-            if(coconut){p.setColor(0xffb5b4a4);c.drawCircle(ax,ay,8,p);p.setColor(0xffe2d7ba);c.drawCircle(ax-2,ay-2,3,p);}
-            else{
-                float vx=g.flying?g.arrowVX:(float)Math.cos(Math.toRadians(g.angle))*60,vy=g.flying?g.arrowVY:-(float)Math.sin(Math.toRadians(g.angle))*60;
-                float len=(float)Math.hypot(vx,vy);vx=vx/len*HarvestGame.ARROW_TIP;vy=vy/len*HarvestGame.ARROW_TIP;
-                p.setColor(WHITE);p.setStrokeWidth(3);c.drawLine(ax-vx,ay-vy,ax+vx,ay+vy,p);c.drawCircle(ax+vx,ay+vy,4,p);
+            float ax=g.flying?g.arrowX:HarvestGame.LAUNCH_X,ay=g.flying?g.arrowY:HarvestGame.LAUNCH_Y;
+            if(coconut){
+                playerArt.idle(c,activity.engine,54,625);
+                p.setColor(0xffb5b4a4);c.drawCircle(ax,ay,8,p);p.setColor(0xffe2d7ba);c.drawCircle(ax-2,ay-2,3,p);
+            }else{
+                double radians=Math.toRadians(g.angle);
+                float handX=HarvestGame.LAUNCH_X+(float)Math.cos(radians)*28;
+                float handY=HarvestGame.LAUNCH_Y-(float)Math.sin(radians)*28;
+                playerArt.archer(c,activity.engine,handX,handY);
+                playerArt.bow(c,g.angle,!g.flying&&!g.finished);
+                if(g.flying||!g.finished){
+                    float angle=g.flying?(float)Math.toDegrees(Math.atan2(g.arrowVY,g.arrowVX)):-g.angle;
+                    playerArt.arrow(c,ax,ay,angle);
+                }
             }
         }else{
+            if(!net){
+                box(c,20,0,700,101,0,0xffad956a);
+                box(c,20,99,700,112,0,0xff79ad9a);
+            }
             p.setColor(0x447ce7dc);for(int i=0;i<9;i++)c.drawCircle(65+i*73,70+(i*83)%520,7,p);
             int count=net?7:1;
             for(int i=0;i<count;i++)if(!g.caught[i]){
@@ -547,12 +551,14 @@ public final class GameView extends View {
             }
             p.setColor(WHITE);p.setStrokeWidth(3);
             if(!net){
+                playerArt.angler(c,activity.engine,139,52);
+                playerArt.rod(c,139,52,g.hookX,g.hookY,g.hooked);
+                p.setColor(WHITE);
                 if(g.canHookFish()){
                     p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);
                     c.drawCircle(g.hookX,g.hookY,24,p);p.setStyle(Paint.Style.FILL);
                 }
-                c.drawLine(360,0,g.hookX,g.hookY,p);p.setStyle(Paint.Style.STROKE);c.drawArc(g.hookX-8,g.hookY-4,g.hookX+8,g.hookY+17,0,210,false,p);p.setStyle(Paint.Style.FILL);
-                text(c,g.hooked?"HÚZD FEL!":g.canHookFish()?"MOST AKASZD MEG!":"FELSZÍN",35,43,22,GOLD);
+                p.setStyle(Paint.Style.STROKE);c.drawArc(g.hookX-8,g.hookY-4,g.hookX+8,g.hookY+17,0,210,false,p);p.setStyle(Paint.Style.FILL);
                 centered(c,g.rodSecondsLeft()+" mp",638,43,22,g.rodSecondsLeft()<=10?0xffffaa8a:WHITE);
             }else{
                 float ny=g.dropping?g.netY:5;

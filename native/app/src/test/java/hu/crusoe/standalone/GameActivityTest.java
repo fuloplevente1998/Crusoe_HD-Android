@@ -1301,6 +1301,62 @@ public class GameActivityTest {
         assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);assertEquals(0,a.engine.inventory[90]);
         tap(a,500,1110);assertEquals(GameView.WORLD,a.gameView.screen);a.start(true);assertEquals(1,a.engine.inventory[reward]);
     }
+    @Test public void allEquippedSlotsChangeTheRenderedCharacter()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        activity.paused=true;
+        Arrays.fill(game.data.layers[GameData.DECOR],(byte)0);
+        Arrays.fill(game.objects,(byte)0);
+        Bitmap previous=render(activity,720,1280);
+        int[] clothes={113,100,103,109};
+        for(int item:clothes){
+            game.inventory[item]=1;
+            assertTrue(game.toggleClothing(item,()->{}));
+            activity.gameView.centerCamera();
+            Bitmap next=render(activity,720,1280);
+            assertRegionChanged(previous,next,300,510,120,128);
+            previous=next;
+        }
+        screenshot("native-visible-equipment",previous);
+        game.direction=1;
+        game.walking=true;game.animation=2;
+        Bitmap west=render(activity,720,1280);
+        assertTrue(game.toggleClothing(109,()->{}));
+        assertRegionChanged(west,render(activity,720,1280),315,607,90,24);
+    }
+
+    @Test public void minigameToolsRenderInDifferentOrientations()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        activity.gameView.screen=GameView.HARVEST;
+        activity.paused=true;
+        for(int item:new int[]{113,100,103,109}){
+            game.inventory[item]=1;
+            assertTrue(game.toggleClothing(item,()->{}));
+        }
+        game.harvest=new HarvestGame(HarvestGame.BOW,0,51,9);
+        game.harvest.aim(20,60);
+        Bitmap low=render(activity,720,1280);
+        game.harvest.aim(70,60);
+        Bitmap high=render(activity,720,1280);
+        assertRegionChanged(low,high,22,845,122,120);
+        screenshot("native-archer-aim",high);
+
+        game.harvest=new HarvestGame(HarvestGame.ROD,-1,-1,9);
+        game.harvest.moveHook(130,160);
+        Bitmap shortCast=render(activity,720,1280);
+        game.harvest.moveHook(550,290);
+        Bitmap longCast=render(activity,720,1280);
+        assertRegionChanged(shortCast,longCast,140,210,220,85);
+        screenshot("native-angler-rod",longCast);
+    }
+
+    private void assertRegionChanged(Bitmap a,Bitmap b,int x,int y,int width,int height){
+        assertFalse(Bitmap.createBitmap(a,x,y,width,height).sameAs(Bitmap.createBitmap(b,x,y,width,height)));
+    }
+
     @Test public void draggingTheHookDoesNotSetItOnRelease(){
         GameActivity activity=create();
         activity.start(false);shore(activity.engine,5);
