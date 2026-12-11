@@ -2,6 +2,17 @@
 
 Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](AI_STUDIO_PROMPT.md) a `main` ágból indul, és tartalmazza a teljes nyitott #4–#16 feladatlistát, a sorrendet és az ellenőrzési feltételeket.
 
+## Beolvasztás és következő feladatok
+
+A 2026. december 11-én ellenőrzött `main` alapja a [#40](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/40). A `codex/native-expedition-integration` ág egyesíti a [#41–#48 és #50–#53](https://github.com/fuloplevente1998/Crusoe_HD-Android/pulls) natív fejlesztéseit. Tartalmazza a vitorlavászon utánpótlását, a hajóépítési útmutatót és befejezést, a mozgó állatokat és a ruhavédelmet, a karakter- és minijáték-javításokat, valamint a tárolást, a műhelyeket, a főzést és a rövid pihenést. A későbbi 3D terv a [#49](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/49) PR-ban található.
+
+Az egyesített kódon 53 Android-teszt, 1125 motorellenőrzés, 61 erőforráspróba és 22 túlélési próba futott sikeresen. Az automatizált expedíciópróba eljutott a mentett kalózhajóig. A fizikai készülékpróba hátravan.
+
+1. **Kiadási próba.** Telefonon végigjátszani a kezdőparttól a kalózhajóig. Külön ellenőrizni a régi mentés frissítését, a folyamat megszakítása utáni visszatöltést, a tárolóval bővült mentést, a Drive-szinkront és a teljesítményt sűrű pályarészen. [#6](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6) · [#15](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/15) · [#16](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/16)
+2. **Túlélés és tábor.** Tisztázni az eredeti hosszú alvást és kimerülést, az ágyak, kész építmények és súly szabályait. Az eredeti hatás igazolása után átültetni a következő önálló műveletet. [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8) · [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9)
+3. **Felfedezés és haladás.** Végigellenőrizni a különleges tárgyhasználatot, a szikla és az óriásrönk feltételeit, az időjárást és az árapályt, valamint a hozzájuk tartozó naplójelzéseket. [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5) · [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11)
+4. **Irányítás és megjelenés.** Fajonkénti állatviselkedés, vadászat és horgászat részletszabályai, grafikai hozzárendelések, méretek és fennmaradt magyarítás. [#10](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/10) · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) · [#13](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/13) · [#14](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/14)
+
 ## Legújabb fejlesztések
 
 - A tábori panelen választható a Rövid pihenés. Tíz másodperc alatt 30 életpontot ad, maximum 100-ig. Az életérték a befejezés és sikeres mentés után változik. A következő feladat az eredeti hosszabb alvás, a kimerülés időzítése és az ágyak esetleges morálhatása. [Eredeti pihenés](native/planning/SURVIVAL.md#tábori-pihenés-és-ágyak) · [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8)
