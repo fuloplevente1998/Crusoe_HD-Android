@@ -8,6 +8,7 @@ import android.view.*;
 import java.io.*;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.*;
@@ -1728,9 +1729,53 @@ public class GameActivityTest {
         pressDialogButton(confirm,"Mégsem");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(23,e.hour,0);assertEquals(7,e.food,0);assertEquals(11,e.water,0);assertEquals(23,e.energy,0);
         tap(a,620,1110);confirm=a.panels.top();
-        pressDialogButton(confirm,"Pihenés");Shadows.shadowOf(Looper.getMainLooper()).idle();
+        pressDialogButton(confirm,"Hosszú pihenés");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(7,e.hour,0);assertEquals(3,e.day);assertEquals(100,e.energy,0);assertEquals(0,e.food,0);assertEquals(0,e.water,0);
     }
+
+    @Test public void shortRestWaitsForCompletionAndSavesOnlyAfterSuccess()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int camp=(int)game.y*180+(int)game.x+1;
+        game.objects[camp]=18;
+        game.selected=camp;
+        game.health=78;game.food=40;game.water=30;game.energy=20;game.hour=23;
+        assertTrue(activity.save());
+        render(activity,720,1280);
+        var clock=Shadows.shadowOf(Looper.getMainLooper());
+
+        tap(activity,620,1110);
+        assertTrue(containsText(activity.panels.top(),"Élet: 78 → 100"));
+        pressDialogButton(activity.panels.top(),"Rövid pihenés");
+        clock.idleFor(9,TimeUnit.SECONDS);
+        assertEquals(78,game.health,0);
+        pressDialogButton(activity.panels.top(),"Mégsem");
+        clock.idleFor(2,TimeUnit.SECONDS);
+        assertEquals(78,game.health,0);
+
+        File blocked=blockNextCheckpoint(activity);
+        tap(activity,620,1110);
+        pressDialogButton(activity.panels.top(),"Rövid pihenés");
+        clock.idleFor(10,TimeUnit.SECONDS);
+        assertNull(activity.panels.top());
+        assertEquals(78,game.health,0);
+
+        Files.delete(blocked.toPath());
+        tap(activity,620,1110);
+        pressDialogButton(activity.panels.top(),"Rövid pihenés");
+        clock.idleFor(10,TimeUnit.SECONDS);
+        assertNull(activity.panels.top());
+        GameEngine saved=new GameEngine(game.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(100,game.health,0);
+        assertEquals(100,saved.health,0);
+        assertEquals(40,saved.food,0);
+        assertEquals(30,saved.water,0);
+        assertEquals(20,saved.energy,0);
+        assertEquals(23,saved.hour,0);
+    }
+
     @Test public void corruptCheckpointAndCancelledRestartPreserveCurrentSave()throws Exception {
         GameActivity a=create();a.start(false);a.engine.inventory[76]=1;a.engine.health=0;a.checkGameOver();
         File current=activeSave(a,SaveBackup.PRIMARY),checkpoint=activeSave(a,SaveBackup.CHECKPOINT);

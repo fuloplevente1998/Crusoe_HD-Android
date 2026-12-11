@@ -612,18 +612,34 @@ public final class GameEngine {
         food=Math.max(0,food-8);water=Math.max(0,water-12);return "Megpihentél a táborban. Az erőd helyreállt.";
     }
     public boolean restTarget(){
-        int index=interactionTarget();
-        return isNearbyCamp(index);
+        return canUseCamp(interactionTarget());
     }
 
-    private boolean isNearbyCamp(int tile){
-        if(tile<0||tile>=objects.length||!near(tile,1.8f))return false;
+    float shortRestHealth(){
+        return clamp(health+30);
+    }
+
+    boolean shortRest(int tile,SaveCommit save)throws IOException {
+        if(!canUseCamp(tile))return false;
+        float previousHealth=health;
+        health=shortRestHealth();
+        try {
+            save.commit();
+        }catch(IOException e){
+            health=previousHealth;
+            throw e;
+        }
+        return true;
+    }
+
+    private boolean canUseCamp(int tile){
+        if(isDead()||afloat||harvest!=null||tile<0||tile>=objects.length||!near(tile,1.8f))return false;
         int item=objectAt(tile);
         return item==17||item==TENT_ITEM||item==10;
     }
 
     boolean canOpenCampStorage(int tile){
-        return !isDead()&&!afloat&&harvest==null&&isNearbyCamp(tile);
+        return canUseCamp(tile);
     }
 
     int campAmount(int item){return campStorage[item];}

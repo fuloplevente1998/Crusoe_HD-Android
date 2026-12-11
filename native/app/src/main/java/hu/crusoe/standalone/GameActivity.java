@@ -5,6 +5,7 @@ import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.CountDownTimer;
 import android.graphics.Color;
 import android.view.*;
 import android.widget.*;
@@ -12,12 +13,14 @@ import java.io.*;
 import java.util.*;
 
 public final class GameActivity extends Activity {
+    private static final long SHORT_REST_MILLIS=10_000;
     public GameData data;
     public GameEngine engine;
     public GameView gameView;
     public boolean paused;
     public String versionLabel="alpha";
     GamePanels panels;
+    private GamePanels.Panel shortRestPanel;
     private boolean foreground=true;
     private File saveFile;
     private File checkpointFile;
@@ -422,9 +425,49 @@ public final class GameActivity extends Activity {
             interact();
             return;
         }
-        confirm("Pihenés a táborban",engine.restPreview(),"Pihenés",()->{
-            if(engine.interactionTarget()==action.target()&&engine.restTarget())interact();
+        int tile=action.target();
+        String recovery="Rövid pihenés · 10 másodperc. Élet: "+Math.round(engine.health)
+            +" → "+Math.round(engine.shortRestHealth())+".";
+        choice("Pihenés a táborban",engine.restPreview()+"\n\n"+recovery,"Hosszú pihenés",()->{
+            if(engine.interactionTarget()==tile&&engine.restTarget())interact();
+        },()->{},"Rövid pihenés",()->startShortRest(tile));
+    }
+
+    private void startShortRest(int tile){
+        if(engine.interactionTarget()!=tile||!engine.restTarget())return;
+        GameEngine resting=engine;
+        LinearLayout content=list();
+        TextView remaining=label("10 mp",18,GamePanels.IVORY);
+        content.addView(remaining);
+        Button cancel=sheetButton(content,"Mégsem",false);
+        CountDownTimer timer=new CountDownTimer(SHORT_REST_MILLIS,1000){
+            @Override public void onTick(long millisLeft){
+                remaining.setText(((millisLeft+999)/1000)+" mp");
+            }
+
+            @Override public void onFinish(){
+                GamePanels.Panel rest=shortRestPanel;
+                shortRestPanel=null;
+                if(rest==null||!rest.isShowing())return;
+                rest.dismiss();
+                if(!foreground||engine!=resting)return;
+                try {
+                    if(resting.shortRest(tile,()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),resting)))){
+                        resting.say("Megpihentél. Élet: "+Math.round(resting.health)+".");
+                        gameView.invalidate();
+                    }
+                }catch(IOException e){
+                    message("A pihenést nem sikerült menteni. Próbáld újra.");
+                }
+            }
+        };
+        GamePanels.Panel rest=panels.show("Rövid pihenés",content,false,()->{
+            timer.cancel();
+            shortRestPanel=null;
         });
+        shortRestPanel=rest;
+        cancel.setOnClickListener(v->rest.cancel());
+        timer.start();
     }
 
     private void campStorage(int tile){
@@ -712,6 +755,7 @@ public final class GameActivity extends Activity {
         else super.onBackPressed();
     }
     @Override protected void onPause(){super.onPause();foreground=false;paused=true;gameView.resetInput();
+        if(shortRestPanel!=null)shortRestPanel.cancel();
         if(!gameView.saveFinishedHarvestOnPause())save();}
     @Override protected void onResume(){super.onResume();foreground=true;paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
     @Override protected void onDestroy(){
