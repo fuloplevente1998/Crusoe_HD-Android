@@ -52,6 +52,7 @@ public final class GameEngine {
     public float x,y,hour=8,health=100,food=100,water=100,energy=100,animation;
     public int day=1,direction=0,selected=-1;
     public boolean walking;
+    private int spriteFacing=-1;
     private boolean afloat;
     private Area area=Area.ISLAND;
     private boolean visitedCove;
@@ -65,6 +66,11 @@ public final class GameEngine {
     public int noticeRevision;
     public static final String DEAD_MESSAGE="Ez a kaland véget ért. Töltsd vissza az utolsó mentést, vagy indíts új kalandot.";
     public boolean isDead(){return health<=0;}
+
+    int playerFacing(){
+        if(spriteFacing>=0)return spriteFacing;
+        return switch(direction){case 0->2;case 1->4;case 2->0;default->6;};
+    }
 
     boolean voyageCompleted(){
         for(byte item:objects)if((item&255)==PIRATE_SHIP+1)return true;
@@ -222,18 +228,18 @@ public final class GameEngine {
             return "Az átjáró túloldala foglalt.";
         }
         float previousX=x,previousY=y;
-        int previousSelection=selected,previousDirection=direction;
+        int previousSelection=selected,previousDirection=direction,previousFacing=spriteFacing;
         boolean previouslyVisited=visitedCove;
         area=destination;
         visitedCove=true;
         x=area.passageX+.5f;y=area.passageY+.5f;
-        selected=-1;direction=inCove()?3:1;
+        selected=-1;direction=inCove()?3:1;spriteFacing=-1;
         stop();
         try {
             save.commit();
         } catch(IOException e) {
             area=previousArea;visitedCove=previouslyVisited;
-            x=previousX;y=previousY;selected=previousSelection;direction=previousDirection;
+            x=previousX;y=previousY;selected=previousSelection;direction=previousDirection;spriteFacing=previousFacing;
             throw e;
         }
         return inCove()?"Megérkeztél az Uszadék-öbölbe. Észak felé, a homokos partnál köthetsz ki."
@@ -324,10 +330,13 @@ public final class GameEngine {
 
     public void update(float delta,float joyX,float joyY){
         if(isDead()){stop();harvest=null;return;}
+        if(!Float.isFinite(delta))return;
         float dt=Math.max(0,Math.min(.1f,delta));walking=false;
         if(dt==0)return; // A fresh display frame must not cancel a pending route.
         float dx=joyX,dy=joyY;
-        if(Math.hypot(dx,dy)>.12){route.clear();}
+        float input=Float.isFinite(dx)&&Float.isFinite(dy)?(float)Math.hypot(dx,dy):0;
+        boolean manual=input>.12f;
+        if(manual){route.clear();}
         else if(!route.isEmpty()){
             while(!route.isEmpty()){
                 int next=route.peek();dx=next%180+.5f-x;dy=next/180+.5f-y;
@@ -337,14 +346,21 @@ public final class GameEngine {
         }else{dx=dy=0;}
         float length=(float)Math.hypot(dx,dy);
         if(length>.01){
-            float step=Math.min(length,(energy>0?2.8f:1.4f)*dt);
+            float speed=(energy>0?2.8f:1.4f)*dt;
+            float step=manual?speed*(Math.min(1,input)-.12f)/.88f:Math.min(length,speed);
             dx=dx/length*step;dy=dy/length*step;
-            if(canMoveTo(x+dx,y)){x+=dx;walking|=dx!=0;}
-            if(canMoveTo(x,y+dy)){y+=dy;walking|=dy!=0;}
-            if(!walking)route.clear();
+            float previousX=x,previousY=y;
+            if(canMoveTo(x+dx,y))x+=dx;
+            if(canMoveTo(x,y+dy))y+=dy;
+            float movedX=x-previousX,movedY=y-previousY;
+            walking=movedX!=0||movedY!=0;
+            if(walking){
+                animation=(animation+(float)Math.hypot(movedX,movedY)*8/1.3f)%8;
+                dx=movedX;dy=movedY;
+            }else route.clear();
             if(Math.abs(dx)>Math.abs(dy))direction=dx<0?1:2;else direction=dy<0?3:0;
+            spriteFacing=Math.floorMod((int)Math.round(Math.atan2(dy,dx)*4/Math.PI),8);
         }
-        if(walking)animation+=dt*9;
         advanceTime(dt/18f);
         food=Math.max(0,food-dt*.035f);water=Math.max(0,water-dt*.05f);
         energy=Math.max(0,energy-dt*(walking?.025f:.005f));
@@ -949,7 +965,7 @@ public final class GameEngine {
         System.arraycopy(cove,0,coveObjects,0,cove.length);
         area=loadedArea;visitedCove=loadedVisit;
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
-        direction=facing;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
+        direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
         wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;
         animalContact.clear();animalDeathNotice="";
         // Salvage exhausted worlds without replacing the save,

@@ -6,6 +6,7 @@ import java.util.Random;
 public final class HarvestGame {
     public static final int COCONUT=3, ROD=14, NET=83, BOW=81;
     private static final float GRAVITY=600, LAUNCH_X=54, LAUNCH_Y=580;
+    private static final float ROD_TIME=45, COCONUT_RESET=11;
     static final float ARROW_TIP=25;
     public final int tool,targetTile,targetItem,reward;
     public final float[] fishX=new float[7],fishY=new float[7],fishSpeed=new float[7];
@@ -48,12 +49,20 @@ public final class HarvestGame {
         hookX=Math.max(40,Math.min(680,x));hookY=Math.max(35,Math.min(595,y));
         if(hooked&&hookY<=65){finished=won=true;}
     }
+    boolean canHookFish(){
+        return tool==ROD&&!finished&&!hooked
+            &&Math.abs(hookX-fishX[0])<42&&Math.abs(hookY-fishY[0])<32;
+    }
+    int rodSecondsLeft(){return (int)Math.ceil(Math.max(0,ROD_TIME-elapsed));}
+    float coconutHitRemaining(int target){
+        return coconutHits[target]==1?Math.max(0,1-coconutAge[target]/COCONUT_RESET):0;
+    }
     public void action(){
         if(finished)return;
         if(tool==ROD){
             if(hooked){moveHook(hookX,hookY-95);return;}
             // The rod has one fish, as in the original hook-and-reel game.
-            hooked=Math.abs(hookX-fishX[0])<42&&Math.abs(hookY-fishY[0])<32;
+            hooked=canHookFish();
             missedHook=!hooked;
         }else if(tool==NET){
             if(dropping)return;attempts++;netY=-40;dropping=true;
@@ -93,6 +102,17 @@ public final class HarvestGame {
         return new ShotPoint(x+tipOffset(vx,vx,vy),y+tipOffset(vy,vx,vy),vy>0,
             bowHit(x,y,vx,vy,targetX(elapsed+seconds)));
     }
+    ShotPoint coconutPreview(float seconds){
+        float x=LAUNCH_X+horizontalVelocity()*seconds;
+        float y=LAUNCH_Y+(verticalVelocity()+GRAVITY*seconds/2)*seconds;
+        for(int i=0;i<coconutHits.length;i++){
+            if(coconutHits[i]<2&&coconutHit(x,y,i))return new ShotPoint(x,y,false,true);
+        }
+        return new ShotPoint(x,y,false,false);
+    }
+    private boolean coconutHit(float x,float y,int target){
+        return Math.hypot(x-coconutX[target],y-coconutY[target])<23;
+    }
     private void step(float dt){
         elapsed+=dt;
         if(isBallistic()){
@@ -100,10 +120,10 @@ public final class HarvestGame {
             else updateCoconuts(dt);
             if(flying){
                 arrowVY+=GRAVITY*dt;arrowX+=arrowVX*dt;
-                arrowY+=(tool==BOW?arrowVY-GRAVITY*dt/2:arrowVY)*dt;
+                arrowY+=(arrowVY-GRAVITY*dt/2)*dt;
                 if(tool==BOW&&bowHit(arrowX,arrowY,arrowVX,arrowVY,animalX)){finished=won=true;}
                 else if(tool==COCONUT)for(int i=0;i<6;i++){
-                    if(coconutHits[i]<2&&!hitThisShot[i]&&Math.hypot(arrowX-coconutX[i],arrowY-coconutY[i])<23){
+                    if(coconutHits[i]<2&&!hitThisShot[i]&&coconutHit(arrowX,arrowY,i)){
                         hitThisShot[i]=true;coconutAge[i]=0;if(++coconutHits[i]==2)total++;
                     }
                 }
@@ -117,7 +137,7 @@ public final class HarvestGame {
             if(fishX[i]<35){fishX[i]=35;fishSpeed[i]=Math.abs(fishSpeed[i]);}
             if(fishX[i]>685){fishX[i]=685;fishSpeed[i]=-Math.abs(fishSpeed[i]);}
         }
-        if(tool==ROD){if(elapsed>=45)finished=true;return;}
+        if(tool==ROD){if(elapsed>=ROD_TIME)finished=true;return;}
         if(dropping){
             netY+=190*dt;
             for(int i=0;i<7;i++)if(!caught[i]&&Math.abs(fishX[i]-360)<100&&Math.abs(fishY[i]-netY)<27){caught[i]=true;total++;}
@@ -129,7 +149,7 @@ public final class HarvestGame {
     private void updateCoconuts(float dt){
         boolean falling=false;
         for(int i=0;i<6;i++){
-            if(coconutHits[i]==1){coconutAge[i]+=dt;if(coconutAge[i]>11){coconutHits[i]=0;coconutAge[i]=0;}}
+            if(coconutHits[i]==1){coconutAge[i]+=dt;if(coconutAge[i]>COCONUT_RESET){coconutHits[i]=0;coconutAge[i]=0;}}
             if(coconutHits[i]==2){coconutFall[i]=Math.min(580-coconutY[i],coconutFall[i]+230*dt);if(coconutY[i]+coconutFall[i]<580)falling=true;}
         }
         if(total>=5&&!falling){finished=won=true;}
