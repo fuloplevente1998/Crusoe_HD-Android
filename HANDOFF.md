@@ -15,7 +15,7 @@ Az egyesített kódon 53 Android-teszt, 1125 motorellenőrzés, 61 erőforráspr
 
 ## Legújabb fejlesztések
 
-- A tesztbuild alapneve `1.7.1`, `-testN` vagy `-rcN` utótaggal. Az utótagot a helyi build vagy az Actions bemenete adja. Az utótag nélküli `1.7.1` a Playre szánt mód eredménye. A következő Play-kiadás előkészítésekor kell módosítani az alapverziót. [Verziónév és verziókód](native/docs/ANDROID_UPDATES.md#verziónév-és-verziókód)
+- A tesztbuild alapneve `0.8`, `-testN` vagy `-rcN` utótaggal. Az utótagot a helyi build vagy az Actions bemenete adja. Az utótag nélküli `0.8` a Playre szánt mód eredménye. A következő Play-kiadás előkészítésekor kell módosítani az alapverziót. [Verziónév és verziókód](native/docs/ANDROID_UPDATES.md#verziónév-és-verziókód)
 - A tábori panelen választható a Rövid pihenés. Tíz másodperc alatt 30 életpontot ad, maximum 100-ig. Az életérték a befejezés és sikeres mentés után változik. A következő feladat az eredeti hosszabb alvás, a kimerülés időzítése és az ágyak esetleges morálhatása. [Eredeti pihenés](native/planning/SURVIVAL.md#tábori-pihenés-és-ágyak) · [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8)
 - Helyben 53 Android-teszt, 1125 motorellenőrzés, 61 erőforráspróba és 22 túlélési próba futott sikeresen. Az új érintéses próba a visszaszámlálást, a megszakítást, a mentési hiba utáni állapotot és a sikeres visszatöltést ellenőrzi. Fizikai telefonon a visszaszámlálás és az app háttérbe küldése még próbálandó.
 - A tűzrakóhelyről megnyitható a Főzés panel. A tarisznyából a tűzhöz kötött ételeket mutatja, az elkészítés és fogyasztás azonnal mentődik. Mentési hibánál az adag és a túlélési értékek visszaállnak. [Főzés](native/docs/CONTROLS.md#főzés-a-tűznél)

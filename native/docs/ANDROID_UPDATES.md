@@ -68,9 +68,9 @@ A már telepített, közvetlenül terjesztett **Új kaland** APK-val a Play ált
 
 ## Verziónév és verziókód
 
-A következő Play-build alapneve **`1.7.1`**. Teszteléskor ehhez kerül az utótag, például `1.7.1-test1`, `1.7.1-test2` vagy `1.7.1-rc1`. Helyben az alapértelmezett jelölés `test1`. A `CRUSOE_BUILD_LABEL` környezeti változóval vagy a Gradle `-PcrusoeBuildLabel=rc1` paraméterével választhatsz másik jelölést. A `play` érték az alapnevet adja utótag nélkül. A [verzióbeállításban](../config/android-identity.json) a `release_version_name` értéke csak a következő Play-kiadás előkészítésekor változik.
+A Crusoe jelenlegi alapverziója **`0.8`**. Teszteléskor ehhez kerül az utótag, például `0.8-test1`, `0.8-test2` vagy `0.8-rc1`. Helyben az alapértelmezett jelölés `test1`. A `CRUSOE_BUILD_LABEL` környezeti változóval vagy a Gradle `-PcrusoeBuildLabel=rc1` paraméterével választhatsz másik jelölést. A `play` érték az alapnevet adja utótag nélkül. A [verzióbeállításban](../config/android-identity.json) a `release_version_name` értéke csak a következő Play-kiadás előkészítésekor változik.
 
-A megjelenített név és a frissítési sorrend külön adat. Ha a Play Console-ban már `1.7.4` látható, az `1.7.1` nevű új csomaghoz is a Playen már használt legmagasabb kódnál nagyobb `versionCode` szükséges. A workflow létrehozza az artifactot. A feltöltés a Play Console-ban történik.
+A megjelenített név és a frissítési sorrend külön adat. Új Play-csomaghoz a Crusoe alkalmazáshoz korábban használt legmagasabb kódnál nagyobb `versionCode` szükséges. A workflow létrehozza az artifactot. A feltöltés a Play Console-ban történik.
 
 Minden build a **2020-01-01 00:00:00 UTC óta eltelt másodpercek** számát kapja verziókódként. Ez helyben és Actionsben azonos szabály, a munkafolyamat futásszámától független. A később elkészült build nagyobb kódú, ha a gépek órája pontos; a másodpercen belüli buildek kódja azonos lehet. Egy korábban készült artifact újraletöltése nem lesz újabb verzió.
 
