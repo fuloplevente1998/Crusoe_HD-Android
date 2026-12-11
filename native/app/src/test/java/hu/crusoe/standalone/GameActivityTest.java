@@ -669,12 +669,17 @@ public class GameActivityTest {
         assertEquals("Köss ki a szigeten",JourneyJournal.current(island).title());
         steer(backOnIsland,44,1119,21);
         steer(backOnIsland,112,1050,14);
-        assertTrue(island.landingTile()>=0);
+        int shore=island.landingTile();
+        int mooring=(int)island.y*180+(int)island.x;
+        assertTrue(shore>=0);
+        assertTrue(island.near(wreck,2f));
         tap(backOnIsland,620,1110);
         assertFalse(island.afloat());
-        assertEquals(wreck,island.findObject(GameEngine.RAFT_ITEM));
+        assertEquals(mooring,island.findObject(GameEngine.RAFT_ITEM));
+        assertEquals(shore,(int)island.y*180+(int)island.x);
         GameActivity landed=create();
         landed.start(true);
+        assertEquals(mooring,landed.engine.findObject(GameEngine.RAFT_ITEM));
         GamePanels.Panel complete=openJourneyJournal(landed);
         assertTrue(containsText(complete,"Visszaértél az Uszadék-öbölből"));
         assertTrue(containsText(complete,"A délkeleti parton puskapor vár."));
@@ -1182,6 +1187,59 @@ public class GameActivityTest {
             screenshot("crusoe-panel-crafting-"+size[0],preview);
         }
     }
+    @Test public void shortRecipeAndFoodFitOnOneScreenAndLongRecipeKeepsItsActionVisible()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        game.inventory[76]=1;
+        game.inventory[31]=1;
+        int fire=(int)game.y*180+(int)game.x+1;
+        game.objects[fire]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+
+        for(int[] size:new int[][]{{360,640},{720,960},{1080,2400}}){
+            renderPanels(activity,size[0],size[1]);
+            activity.crafting();
+            assertTrue(activity.panels.top().findViewWithTag("recipe:82").performClick());
+            GamePanels.Panel recipe=activity.panels.top();
+            Bitmap recipeImage=renderPanels(activity,size[0],size[1]);
+            assertVisibleDetailAction(recipe,"Elkészítés",false);
+            assertTrue(containsText(recipe,"Készítés helye"));
+            if(size[0]==720)screenshot("native-recipe-spit-single-screen",recipeImage);
+            activity.panels.dismissAll();
+
+            activity.inventory();
+            assertTrue(activity.panels.top().findViewWithTag("inventory:31").performClick());
+            GamePanels.Panel food=activity.panels.top();
+            renderPanels(activity,size[0],size[1]);
+            assertVisibleDetailAction(food,"Fogyasztás",false);
+            activity.panels.dismissAll();
+        }
+
+        activity.crafting();
+        assertTrue(activity.panels.top().findViewWithTag("recipe:19").performClick());
+        GamePanels.Panel ship=activity.panels.top();
+        renderPanels(activity,360,540);
+        assertVisibleDetailAction(ship,"Elkészítés",true);
+    }
+
+    private void assertVisibleDetailAction(GamePanels.Panel detail,String text,boolean scrolls){
+        android.widget.ScrollView scroll=detail.findViewWithTag("panel-scroll");
+        android.widget.Button action=button(detail,text);
+        assertNotNull(action);
+        assertTrue(action.getHeight()>0);
+        Rect bounds=new Rect(0,0,action.getWidth(),action.getHeight());
+        detail.card.offsetDescendantRectToMyCoords(action,bounds);
+        assertTrue(bounds.top>=scroll.getBottom());
+        assertTrue(bounds.bottom<=detail.card.getHeight());
+        assertEquals(scrolls,scroll.canScrollVertically(1));
+        if(scrolls){
+            scroll.fullScroll(View.FOCUS_DOWN);
+            Rect after=new Rect(0,0,action.getWidth(),action.getHeight());
+            detail.card.offsetDescendantRectToMyCoords(action,after);
+            assertEquals(bounds,after);
+        }
+    }
+
     @Test public void hungarianJournalAndItemDetailsScrollAtTwoPortraitAspects()throws Exception {
         GameActivity activity=create();activity.start(false);
         for(int i=0;i<activity.data.events.length;i++)activity.engine.seen.set(i);

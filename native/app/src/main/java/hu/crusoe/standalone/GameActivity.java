@@ -270,6 +270,18 @@ public final class GameActivity extends Activity {
         return panels.show(title,content,bottom,()->{});
     }
 
+    private GamePanels.Panel detailPanel(String title,LinearLayout content,LinearLayout actions){
+        engine.stop();
+        gameView.resetInput();
+        return panels.show(title,content,actions.getChildCount()==0?null:actions,true,()->{});
+    }
+
+    private LinearLayout detailActions(){
+        LinearLayout actions=list();
+        actions.setPadding(dp(14),0,dp(14),dp(10));
+        return actions;
+    }
+
     private void confirm(String title,String message,String action,Runnable accepted){
         choice(title,message,action,accepted,()->{},null,null);
     }
@@ -343,6 +355,7 @@ public final class GameActivity extends Activity {
     }
     private void itemDetails(int id,LinearLayout card){
         LinearLayout content=list();
+        LinearLayout actions=detailActions();
         LinearLayout overview=new LinearLayout(this);overview.setGravity(Gravity.CENTER_VERTICAL);
         overview.addView(icon(id,62));
         TextView count=label("Nálad: "+engine.inventory[id],17,GamePanels.GOLD);
@@ -352,7 +365,7 @@ public final class GameActivity extends Activity {
             boolean worn=engine.isWorn(id);
             content.addView(label(engine.clothingProtection(id),16,Color.LTGRAY));
             if(worn)content.addView(label("Viselve",15,GamePanels.GOLD));
-            sheetButton(content,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
+            sheetButton(actions,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
                 try {
                     if(engine.toggleClothing(id,()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
                         panels.dismissAll();inventory();
@@ -361,7 +374,7 @@ public final class GameActivity extends Activity {
             });
         }
         if(id==GameEngine.TENT_ITEM){
-            sheetButton(content,"Felállítás",true).setOnClickListener(v->{
+            sheetButton(actions,"Felállítás",true).setOnClickListener(v->{
                 try {
                     if(engine.placeTent(()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
                         panels.dismissAll();
@@ -379,7 +392,7 @@ public final class GameActivity extends Activity {
             if(data.items[id].attributes[6]<0)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
             String need=engine.consumptionRequirement(id);
             if(!need.isEmpty())content.addView(label(need,15,0xffe5a18a));
-            Button eat=sheetButton(content,"Fogyasztás",true);eat.setEnabled(need.isEmpty());
+            Button eat=sheetButton(actions,"Fogyasztás",true);eat.setEnabled(need.isEmpty());
             eat.setOnClickListener(v->{
                 String result;
                 try{
@@ -397,7 +410,7 @@ public final class GameActivity extends Activity {
                 checkGameOver(true);
             });
         }
-        panel(data.items[id].name,content,true);
+        detailPanel(data.items[id].name,content,actions);
     }
     void performWorldAction(GameView.WorldAction action){
         engine.stop();
@@ -573,12 +586,13 @@ public final class GameActivity extends Activity {
 
     private void campfireFoodDetails(int tile,int id,LinearLayout listing){
         LinearLayout content=list();
+        LinearLayout actions=detailActions();
         content.addView(icon(id,58));
         boolean harmful=data.items[id].attributes[6]<0;
         content.addView(label(engine.consumptionPreview(id),17,harmful?0xffe5a18a:0xffb7d2a1));
         if(harmful)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
-        Button eat=sheetButton(content,"Elkészítés és fogyasztás",true);
-        GamePanels.Panel detail=panel(data.items[id].name,content,true);
+        Button eat=sheetButton(actions,"Elkészítés és fogyasztás",true);
+        GamePanels.Panel detail=detailPanel(data.items[id].name,content,actions);
         eat.setOnClickListener(v->{
             try{
                 String result=engine.cookAndEat(tile,id,
@@ -614,11 +628,12 @@ public final class GameActivity extends Activity {
 
     private void campItem(int tile,int item,boolean take,Runnable refresh){
         LinearLayout content=list();
+        LinearLayout actions=detailActions();
         content.addView(icon(item,58));
         TextView amounts=label("",15,GamePanels.IVORY);
         content.addView(amounts);
-        Button one=sheetButton(content,take?"Kiveszek egyet":"Elrakok egyet",true);
-        Button all=sheetButton(content,take?"Mindent kiveszek":"Mindent elrakok",false);
+        Button one=sheetButton(actions,take?"Kiveszek egyet":"Elrakok egyet",true);
+        Button all=sheetButton(actions,take?"Mindent kiveszek":"Mindent elrakok",false);
         Runnable sync=()->{
             int limit=engine.campTransferLimit(tile,item,take);
             amounts.setText("Tarisznya · "+engine.inventory[item]+"    Tároló · "+engine.campAmount(item));
@@ -629,7 +644,7 @@ public final class GameActivity extends Activity {
         one.setOnClickListener(v->moveCampItems(tile,item,1,take,refresh,sync));
         all.setOnClickListener(v->moveCampItems(tile,item,take?engine.campAmount(item):engine.inventory[item],take,refresh,sync));
         sync.run();
-        panel(data.items[item].name,content,true);
+        detailPanel(data.items[item].name,content,actions);
     }
 
     private void moveCampItems(int tile,int item,int count,boolean take,Runnable refresh,Runnable sync){
@@ -696,11 +711,12 @@ public final class GameActivity extends Activity {
     }
     private void recipeDetails(GameData.Recipe recipe,boolean readyOnly,int workshop){
         LinearLayout content=list();
+        LinearLayout actions=detailActions();
         String missing=engine.missing(recipe);
         boolean ready=missing.isEmpty();
         LinearLayout overview=new LinearLayout(this);
         overview.setGravity(Gravity.CENTER_VERTICAL);
-        overview.addView(icon(recipe.item,64));
+        overview.addView(icon(recipe.item,52));
         TextView status=label(ready?"Elkészíthető":"Hiányzik · "+missing,14,ready?0xffb7d2a1:GamePanels.GOLD);
         status.setPadding(dp(8),dp(6),dp(8),dp(6));
         status.setBackground(panels.surface(0xff24453b,10,0xff6a6147));
@@ -723,8 +739,8 @@ public final class GameActivity extends Activity {
             if(have<pair[1]&&engine.findObject(tool)>=0)addRecipeMapButton(row,tool,"tool-map:");
         }
         if(recipe.context>=0){content.addView(label("Készítés helye",18,0xffefcf94));requirement(content,recipe.context,1,engine.contextAvailable(recipe.context)?1:0,"Elérhető / szükséges");}
-        Button create=sheetButton(content,"Elkészítés",true);create.setEnabled(ready);
-        GamePanels.Panel detail=panel(data.items[recipe.item].name,content,true);
+        Button create=sheetButton(actions,"Elkészítés",true);create.setEnabled(ready);
+        GamePanels.Panel detail=detailPanel(data.items[recipe.item].name,content,actions);
         create.setOnClickListener(v->{
             String result;
             try{
