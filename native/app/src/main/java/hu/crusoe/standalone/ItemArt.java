@@ -32,7 +32,8 @@ public final class ItemArt {
             .95f,.35f,0,0,18, .3f,.72f,.1f,0,6, .1f,.2f,.35f,0,0, 0,0,0,1,0});
     }
     public ItemArt(Context context,Bitmap objects,Bitmap fauna){
-        atlases=new Bitmap[]{objects,fauna,load(context,"shore"),load(context,"gear"),load(context,"supplies")};
+        atlases=new Bitmap[]{objects,fauna,load(context,"shore"),load(context,"gear"),load(context,"supplies"),
+            load(context,"broken-raft")};
     }
     private static Bitmap load(Context context,String name){
         try(InputStream in=context.getAssets().open("art/"+name+".png")){
@@ -40,15 +41,27 @@ public final class ItemArt {
             Bitmap bitmap=BitmapFactory.decodeStream(in,null,options);if(bitmap==null)throw new IOException("Invalid image");return bitmap;
         }catch(IOException e){throw new IllegalStateException("Cannot load item art: "+name,e);}
     }
+    static float brokenRaftWaterline(float bottom,float height){return bottom-height*.22f;}
+
     public void draw(Canvas canvas,int id,float x,float bottom,float width,float height){
         if(id<0||id>=120)return;
         int sheet=ItemArtMap.SHEET[id];
         if(sheet>=0){
-            Bitmap atlas=atlases[sheet];int cell=ItemArtMap.CELL[id];
-            source.set(cell%4*atlas.getWidth()/4,cell/4*atlas.getHeight()/4,(cell%4+1)*atlas.getWidth()/4,(cell/4+1)*atlas.getHeight()/4);
-            if(sheet==0&&id==16)source.top+=source.height()/7; // Exclude a neighboring atlas cell's leaf tips.
-            if(sheet==1&&cell==2)source.bottom-=source.height()/9; // Keep the next row's goat horns out of the yellow-fish sprite.
-            target.set(x-width/2,bottom-height,x+width/2,bottom);paint.setColor(Color.WHITE);paint.setShader(null);paint.setStyle(Paint.Style.FILL);
+            Bitmap atlas=atlases[sheet];
+            if(sheet==ItemArtMap.BROKEN_RAFT_SHEET){
+                source.set(0,0,atlas.getWidth(),atlas.getHeight());
+                float drawWidth=width*.78f;
+                float drawHeight=drawWidth*atlas.getHeight()/atlas.getWidth();
+                float waterline=brokenRaftWaterline(bottom,height);
+                target.set(x-drawWidth/2,waterline-drawHeight,x+drawWidth/2,waterline);
+            }else{
+                int cell=ItemArtMap.CELL[id];
+                source.set(cell%4*atlas.getWidth()/4,cell/4*atlas.getHeight()/4,(cell%4+1)*atlas.getWidth()/4,(cell/4+1)*atlas.getHeight()/4);
+                if(sheet==0&&id==16)source.top+=source.height()/7; // Exclude a neighboring atlas cell's leaf tips.
+                if(sheet==1&&cell==2)source.bottom-=source.height()/9; // Keep the next row's goat horns out of the yellow-fish sprite.
+                target.set(x-width/2,bottom-height,x+width/2,bottom);
+            }
+            paint.setColor(Color.WHITE);paint.setShader(null);paint.setStyle(Paint.Style.FILL);
             paint.setColorFilter(TINTS[ItemArtMap.TINT[id]]);
             canvas.drawBitmap(atlas,source,target,paint);
             paint.setColorFilter(null);
@@ -75,10 +88,10 @@ public final class ItemArt {
         switch(id){
             case 10:rect(c,23,40,77,84,wood);for(int i=0;i<5;i++)line(c,24,45+i*7,76,45+i*7,light,2);Path roof=new Path();roof.moveTo(13,43);roof.lineTo(50,16);roof.lineTo(87,43);roof.close();paint.setColor(0xff704b2e);c.drawPath(roof,paint);rect(c,42,53,59,84,0xff3c3326);break;
             case 45:for(int i=0;i<3;i++){line(c,26+i*13,80,44+i*13,20,wood,3);line(c,44+i*13,20,37+i*13,31,steel,5);line(c,27+i*13,75,19+i*13,68,cloth,4);}break;
-            case 84:case 94:
-                for(int i=0;i<(id==94?5:3);i++)line(c,20+i*14,73,30+i*12,47,wood,10);
+            case 94:
+                for(int i=0;i<5;i++)line(c,20+i*14,73,30+i*12,47,wood,10);
                 line(c,22,58,82,58,light,3);line(c,22,69,82,69,light,3);
-                if(id==94){line(c,54,62,54,13,wood,4);Path sail=new Path();sail.moveTo(57,17);sail.lineTo(82,42);sail.lineTo(57,42);sail.close();paint.setColor(cloth);c.drawPath(sail,paint);}break;
+                line(c,54,62,54,13,wood,4);Path sail=new Path();sail.moveTo(57,17);sail.lineTo(82,42);sail.lineTo(57,42);sail.close();paint.setColor(cloth);c.drawPath(sail,paint);break;
             case 14:line(c,22,86,66,16,wood,5);line(c,66,16,86,70,steel,1.5f);line(c,86,70,79,79,steel,3);break;
             case 15:case 85:
                 line(c,15,40,15,85,wood,7);line(c,85,40,85,85,wood,7);rect(c,15,45,85,72,wood);rect(c,20,40,80,60,cloth);rect(c,23,39,41,50,steel);if(id==85)rect(c,50,39,72,50,steel);break;

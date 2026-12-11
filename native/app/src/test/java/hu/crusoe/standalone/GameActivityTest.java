@@ -480,6 +480,7 @@ public class GameActivityTest {
         assertTrue(game.route.isEmpty());
         assertEquals(shore,(int)game.y*180+(int)game.x);
         activity.gameView.centerCamera();
+        screenshot("native-broken-raft",render(activity,720,1280));
         assertFalse(game.missing(recipe).isEmpty());
         for(int[] part:recipe.ingredients)game.inventory[part[0]]+=part[1];
         assertFalse(game.missing(recipe).isEmpty());

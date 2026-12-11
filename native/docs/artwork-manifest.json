@@ -3,6 +3,14 @@
   "origin": "Generated project artwork; not extracted original game images",
   "files": [
     {
+      "path": "app/src/main/assets/art/broken-raft.png",
+      "role": "Törött tutaj, külön festett tárgykép",
+      "width": 384,
+      "height": 228,
+      "bytes": 86271,
+      "sha256": "6c36d7efbb518b00869f17123e5f239229a0ecb4299d7513969b46e0494e8ef7"
+    },
+    {
       "path": "app/src/main/assets/art/objects.png",
       "role": "16 környezeti tárgy",
       "width": 1254,

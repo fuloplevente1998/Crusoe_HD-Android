@@ -14,6 +14,8 @@ A már működő, magyar nyelvű Android-játékot folytasd a `fuloplevente1998/
 
 A #57, #58 és #59 egymásra épülő, nyitott piszkozat PR. Jegyezd fel, hogy az aktuális `main` melyik commitot tartalmazza. Ha csak a `main` olvasható, a #59 állapotára szükség van a folytatáshoz. A #59-es paneljavítás a következő Android-buildhez tartozik.
 
+A törött tutaj (84) már külön, festett tárgyképet kapott a [`codex/native-broken-raft-art` ágon](https://github.com/fuloplevente1998/Crusoe_HD-Android/tree/codex/native-broken-raft-art), amely a #59-re épül. A [rajz](native/app/src/main/assets/art/broken-raft.png) a két híd faanyagához is használható vizuális referenciaként. A kész, használható tutaj (94) grafikája későbbi egységesítési feladat.
+
 ## 2. Mi működik és mi maradt ellenőrizendő?
 
 - **Játék.** Üres tarisznyás kezdőpart, 120 tárgyazonosító, 45 recept, helyzetfüggő alsó műveletgombok, szerszámjelölők, Napló, mozgó és támadó állatok, látható ruházat. Működik a sátor, tábori tároló, műhely, főzés és rövid pihenés. A mentett kalózhajóig tartó expedíciót automatizált próba végigjárja. A fősziget 180 × 180 mezős, az Uszadék-öböl 24 × 24. A tutaj, a kikötés és az öböl oda-vissza járható.

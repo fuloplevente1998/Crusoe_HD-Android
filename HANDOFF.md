@@ -4,6 +4,8 @@ Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](
 
 ## Aktuális átadás
 
+A törött tutaj új, festett rönk- és kötélrajzot kapott a `codex/native-broken-raft-art` ágon. A pályán és a receptnél ugyanaz a kép jelenik meg. A híd látványjavítása a következő grafikai feladat. [Tárgygrafika](native/docs/ARTWORK.md)
+
 A [Claude-átadó](CLAUDE_CRUSOE_FEJLESZTES.md) tartalmazza a jelenlegi GitHub- és buildállapotot, a Play Console-csomag állását és a két fahíd grafikai újrarajzolásának elfogadási feltételeit. A kiadott tesztbuild a `0.8-test2`. A következő fejlesztés alapja a [#59](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/59), amelynek kódján 68 Android-teszt futott sikeresen.
 
 ## A Muse eredeti leadási jegyzetei
