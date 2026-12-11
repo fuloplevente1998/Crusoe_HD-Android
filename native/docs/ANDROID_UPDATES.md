@@ -72,9 +72,9 @@ A Crusoe jelenlegi alapverziója **`0.8`**. Teszteléskor ehhez kerül az utóta
 
 A megjelenített név és a frissítési sorrend külön adat. Új Play-csomaghoz a Crusoe alkalmazáshoz korábban használt legmagasabb kódnál nagyobb `versionCode` szükséges. A workflow létrehozza az artifactot. A feltöltés a Play Console-ban történik.
 
-Minden build a **2020-01-01 00:00:00 UTC óta eltelt másodpercek** számát kapja verziókódként. Ez helyben és Actionsben azonos szabály, a munkafolyamat futásszámától független. A később elkészült build nagyobb kódú, ha a gépek órája pontos; a másodpercen belüli buildek kódja azonos lehet. Egy korábban készült artifact újraletöltése nem lesz újabb verzió.
+Minden build verziókódja pontosan **eggyel nagyobb** a [verzióbeállítás](../config/android-identity.json) `last_uploaded_version_code` értékénél (jelenleg `219169707`, a `0.8-test2` kódja, így a következő build `219169708`). Új feltöltés után ezt az értéket kézzel kell az éppen feltöltött kódra állítani, így a következő build ismét +1. A szabály helyben és Actionsben azonos, az órától és a futásszámtól független.
 
-Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval. A kód legyen nagyobb a telefonra telepített és a Playen már használt legmagasabb kódnál. A Gradle 8 és 2 100 000 000 közötti értéket fogad el.
+Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval. A kód legyen nagyobb a telefonra telepített és a Playen már használt legmagasabb kódnál. A Gradle legalább `last_uploaded_version_code + 1` és legfeljebb 2 100 000 000 értéket fogad el.
 
 Egy későbbi Fresh APK független ellenőrzése a 0.7.1-es Fresh kiadáshoz képest:
 
