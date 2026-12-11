@@ -2,6 +2,8 @@
 
 Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](AI_STUDIO_PROMPT.md) a `main` ágból indul, és tartalmazza a teljes nyitott #4–#16 feladatlistát, a sorrendet és az ellenőrzési feltételeket.
 
+A későbbi 3D bővítés két kameranézete, mockupjai és kivitelezési sorrendje a [Crusoe 3D tervben](native/docs/CRUSOE_3D_PLAN.md) vannak.
+
 ## Legújabb fejlesztések
 
 - A fejfedő, felső, nadrág és lábbeli megjelenik az összes térképi pózon, valamint az új íjász- és horgászpózon. Az íj a célzási szöget, a repülő nyíl a röppályát követi. A horgászbot a horoghoz igazodik, kapáskor hajlik. A meglévő mentés adja a viseletet. Telefonon a menet közbeni illesztés és a bot követése még próbálandó. [Karakteratlasz](native/docs/ARTWORK.md) · [Minijátékok](native/planning/MINIGAMES.md)
