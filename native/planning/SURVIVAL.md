@@ -3,6 +3,7 @@
 ## Mi változott a játékban?
 
 - A tarisznya fogyasztható tárgyainál látszik az élelem-, víz- és élethatás, a szükséges eszköz és az ártalmas hatás figyelmeztetése. Hiányzó eszközzel a Fogyasztás gomb inaktív. Az eszköz megmarad, egy tárgy fogy.
+- A tűzrakóhely saját Főzés panelje a tarisznyából szűri a tűzhöz kötött ételeket, és ugyanazokat a tápértékeket és figyelmeztetést mutatja. Az elkészítés és az elfogyasztás egy művelet. Mentési hibánál az adag és a három érintett túlélési érték visszaáll.
 - A felső állapotsáv legfeljebb 10%-os élet-, víz-, élelem- vagy erőértéknél figyelmeztet. A tárgyfelvétel és más művelet üzenetét nem takarja el.
 - Nullára csökkenő életnél a kaland megáll: nincs mozgás, időléptetés, evés, gyűjtés, készítés vagy minijáték-jutalom. A halálképernyőről az utolsó élő mentés, megerősített újrakezdés vagy a főmenü választható. A vadászati sérülés és a mérgező étel ugyanide vezet.
 - A tábori pihenés előtt megerősítés látható a nyolcórás időugrással, az élelem/víz várható változásával és készlethiány esetén külön figyelmeztetéssel. Mégsem esetén semmi nem változik.
@@ -13,6 +14,7 @@ A helyi eredeti JAR ellenőrzőösszege a `gameplay-requirements.json` állomán
 
 - Az eredeti `data.y` tárgyadat-betöltője és `data.ad.g()` fogyasztási művelete külön élelem-, víz- és életértéket használ. A kivont tárgyadat élelem/víz oszlopában a **-1 „nincs hatás”**, nem egy pont levonása.
 - Példák a kivont adatokból: mangó +3 élelem, +15 víz, +8 élet; kókusz +3/+25/+8 és kőeszköz; vörös gomba -50 élet és tűzfeltétel. A natív motor a tárgyadat életmódosítóját egyszer alkalmazza. Az eredeti fogyasztási kód minden eszközfüggő ága és esetleges többszörös mellékhatása még nincs teljesen egyeztetve.
+- Az eredeti tárgyadat fogyasztási feltételként 16 tárgynál hivatkozik a tűzrakóhelyre (16). A nyársra (82) és a fazékra (87) ebben az oszlopban nincs hivatkozás. A panel szűrése a natív adatcsomag ugyanezen feltételoszlopát olvassa. A nyárs és a fazék esetleges további szerepéhez az eredeti használati ágakat még ellenőrizni kell.
 - Az eredeti `data.ad.b()` és a sérülést kezelő `b(int)` nulla életnél a halálállapotra vált; a natív motorban eddig nem volt működő halálállapot.
 - Az eredeti HUD (`data.aa`) a legfeljebb 10%-os főértékeket kiemeli. A natív változat ehhez szöveges, magyar figyelmeztetést ad.
 

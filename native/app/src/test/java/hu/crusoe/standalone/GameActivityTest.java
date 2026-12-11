@@ -1110,6 +1110,67 @@ public class GameActivityTest {
         assertEquals(117,saved.objectAt(workshop));
     }
 
+    @Test public void campfireCookingFiltersFoodAndRetriesWithoutConsumingTwice()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int fire=GameEngine.CAMPFIRE_ITEM, shell=65, mango=0, mushroom=31;
+        game.inventory[GameEngine.TENT_ITEM]=1;
+        assertTrue(game.placeTent(()->{}));
+        GameData.Recipe recipe=game.data.recipe(fire);
+        for(int[] part:recipe.ingredients)game.inventory[part[0]]=part[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]+=tool[1];
+        String built=game.craft(fire);
+        assertTrue(built,built.startsWith("Elkészült"));
+        int tile=game.findObject(fire);
+        assertTrue(game.canCookAt(tile));
+        game.selected=tile;
+        game.inventory[shell]=1;
+        game.inventory[mango]=1;
+        game.inventory[mushroom]=1;
+        game.food=50;game.water=50;game.health=50;
+        assertTrue(activity.save());
+        File blocked=blockNextCheckpoint(activity);
+        render(activity,720,1280);
+
+        tap(activity,625,1110);
+        assertEquals(game.data.items[fire].name,activity.panels.top().title);
+        assertNotNull(activity.panels.top().findViewWithTag("recipe:82"));
+        activity.panels.top().dismiss();
+
+        int index=1+(game.nearWater(5)?1:0)+(game.nearWater(4)?1:0)+(game.nearestPalm()>=0?1:0);
+        tap(activity,625-151*(index%3),1110-75*(index/3));
+        GamePanels.Panel cooking=activity.panels.top();
+        assertEquals("Főzés a tűznél",cooking.title);
+        assertNull(cooking.findViewWithTag("camp-food:"+mango));
+        assertTrue(cooking.findViewWithTag("camp-food:"+mushroom).performClick());
+        assertTrue(containsText(activity.panels.top(),"Vigyázat: ez a tárgy életet vesz el!"));
+        activity.panels.top().dismiss();
+        assertTrue(cooking.findViewWithTag("camp-food:"+shell).performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        assertTrue(containsText(detail,"Élelem +4 · Víz +5 · Élet +10"));
+        pressDialogButton(detail,"Elkészítés és fogyasztás");
+        assertTrue(detail.isShowing());
+        assertEquals(1,game.inventory[shell]);
+        assertEquals(50,game.food,0);
+        assertEquals(50,game.water,0);
+        assertEquals(50,game.health,0);
+
+        Files.delete(blocked.toPath());
+        pressDialogButton(detail,"Elkészítés és fogyasztás");
+        assertSame(cooking,activity.panels.top());
+        assertNull(cooking.findViewWithTag("camp-food:"+shell));
+        assertEquals(fire,game.objectAt(tile));
+        GameEngine saved=new GameEngine(game.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(0,saved.inventory[shell]);
+        assertEquals(1,saved.inventory[mango]);
+        assertEquals(54,saved.food,0);
+        assertEquals(55,saved.water,0);
+        assertEquals(60,saved.health,0);
+        assertEquals(fire,saved.objectAt(tile));
+    }
+
     @Test public void journeyJournalShowsCurrentCampAndRaftRequirements()throws Exception {
         GameActivity activity=create();
         activity.start(false);

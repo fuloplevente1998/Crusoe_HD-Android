@@ -19,6 +19,7 @@ public final class GameEngine {
     static final int MACHETE_ITEM = 96;
     static final int RAFT_ITEM = 94;
     static final int TENT_ITEM = 9;
+    static final int CAMPFIRE_ITEM = 16;
     static final int PIRATE_SHIP = 19;
     static final int SAILCLOTH_ITEM = 12;
     static final int LARGE_SAIL_ITEM = 54;
@@ -562,7 +563,7 @@ public final class GameEngine {
     }
 
     static boolean isWorkshop(int item){
-        return item==16||item==34||item==88||item==117;
+        return item==CAMPFIRE_ITEM||item==34||item==88||item==117;
     }
 
     boolean isClothing(int item){
@@ -706,7 +707,7 @@ public final class GameEngine {
         GameData.Recipe r=data.recipe(id);if(r==null)return "Ehhez nincs recept.";
         String need=missing(r);if(!need.isEmpty())return "Hiányzik: "+need;
         int buildAt=-1;
-        if(id==TENT_ITEM||id==10||id==PIRATE_SHIP||id==RAFT_ITEM||id==15||id==16||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
+        if(id==TENT_ITEM||id==10||id==PIRATE_SHIP||id==RAFT_ITEM||id==15||id==CAMPFIRE_ITEM||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
             if(id==PIRATE_SHIP||id==RAFT_ITEM){
                 for(int i=0;i<objects.length;i++)if(objectAt(i)==r.context&&near(i,2.1f)){buildAt=i;break;}
             }else{
@@ -781,11 +782,44 @@ public final class GameEngine {
         }
     }
     public String eat(int id){
+        try{
+            return eatAndSave(id,()->{});
+        }catch(IOException impossible){
+            throw new AssertionError(impossible);
+        }
+    }
+
+    boolean canCookAt(int tile){
+        return !isDead()&&!afloat&&harvest==null&&tile>=0&&tile<currentObjects().length
+            &&near(tile,1.8f)&&objectAt(tile)==CAMPFIRE_ITEM;
+    }
+
+    boolean isCampfireFood(int item){
+        return item>=0&&item<data.items.length&&data.items[item].attributes[1]==CAMPFIRE_ITEM;
+    }
+
+    String cookAndEat(int tile,int item,SaveCommit save)throws IOException {
+        if(!canCookAt(tile))return "Menj vissza a tűzrakóhelyhez.";
+        if(!isCampfireFood(item))return "Ezt az ételt itt nem kell elkészíteni.";
+        return eatAndSave(item,save);
+    }
+
+    private String eatAndSave(int id,SaveCommit save)throws IOException {
         String need=consumptionRequirement(id);if(!need.isEmpty())return need;
+        float previousFood=food,previousWater=water,previousHealth=health;
         GameData.Item item=data.items[id];inventory[id]--;
         // -1 in the original nutrition columns means no effect, not -1 point.
         food=clamp(food+nutritionEffect(item.attributes[3]));water=clamp(water+nutritionEffect(item.attributes[4]));
         health=clamp(health+item.attributes[6]);
+        try{
+            save.commit();
+        }catch(IOException e){
+            inventory[id]++;
+            food=previousFood;
+            water=previousWater;
+            health=previousHealth;
+            throw e;
+        }
         if(isDead()){stop();harvest=null;}
         return "Elfogyasztottad: "+item.name+(isDead()?". Az életerőd elfogyott.":"");
     }
