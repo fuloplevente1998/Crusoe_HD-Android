@@ -52,6 +52,12 @@ public final class GameData {
         events=new Event[count];
         for(int i=0;i<count;i++){Event e=new Event();e.title=in.readUTF();e.text=in.readUTF();e.code=in.readInt();events[i]=e;}
         if(in.read()!=-1)throw new IOException("Unexpected trailing world data");
+        // The pinned pack carries English descriptions and tutorial texts;
+        // the player only ever sees the Hungarian replacement. Item names in
+        // the pack are already Hungarian, so they stay the single name used
+        // on the map, in the backpack, in recipes and in the journal.
+        for(int i=0;i<items.length;i++)items[i].description=HungarianTexts.DESCRIPTIONS[i];
+        for(int i=0;i<events.length;i++)events[i].text=HungarianTexts.EVENT_TEXTS[i];
     }
     private static int[][] readPairs(DataInputStream in)throws IOException {
         int n=in.readInt();if(n<0||n>16)throw new IOException("Invalid recipe group");

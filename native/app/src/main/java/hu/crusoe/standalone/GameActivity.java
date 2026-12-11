@@ -47,7 +47,7 @@ public final class GameActivity extends Activity {
     }
 
     SaveBackup.Snapshot localBackup()throws IOException {
-        return SaveBackup.readLocal(SaveBackup.activeDirectory(getFilesDir()),data);
+        return SaveBackup.readRecoverableLocal(getFilesDir(),data);
     }
 
     void feedback(){
@@ -112,7 +112,18 @@ public final class GameActivity extends Activity {
         if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)saveSync.acceptDocument(data);
         else settings();
     }
-    public boolean hasSave(){return saveFile.isFile()||hasCheckpoint();}
+    public boolean hasSave(){
+        if(saveFile.isFile()||hasCheckpoint())return true;
+        // A damaged pointer or active pair must not hide the previous
+        // pair still stored in the other slot.
+        File root=getFilesDir();
+        for(String directory:new String[]{"save-slot-0","save-slot-1",""}){
+            File dir=directory.isEmpty()?root:new File(root,directory);
+            if(new File(dir,SaveBackup.PRIMARY).isFile()
+                    ||new File(dir,SaveBackup.CHECKPOINT).isFile())return true;
+        }
+        return false;
+    }
     public boolean hasCheckpoint(){return checkpointFile.isFile();}
     public void start(boolean resume){
         try {
@@ -126,12 +137,20 @@ public final class GameActivity extends Activity {
             try{
                 next.load(saveFile);
             }catch(IOException e){
-                if(hasCheckpoint()){
+                if(checkpointLoadable()){
                     confirm("Mentés helyreállítása",
                         "A fő mentés nem tölthető be. Visszaállítod az utolsó élő mentést? Ez lecseréli a fő mentést.",
                         "Visszaállítás",this::restoreCheckpoint);
                 }else{
-                    message("A fő mentés nem tölthető be. Új kalandot indíthatsz.");
+                    SaveBackup.Snapshot fallback=
+                        SaveBackup.fallbackSnapshot(getFilesDir(),data);
+                    if(fallback!=null){
+                        confirm("Mentés helyreállítása",
+                            "A jelenlegi mentés nem tölthető be, de egy korábbi érvényes mentés megvan. Visszaállítod? Ez lecseréli a jelenlegi mentést.",
+                            "Visszaállítás",()->restoreFallback(fallback));
+                    }else{
+                        message("A fő mentés nem tölthető be. Új kalandot indíthatsz.");
+                    }
                 }
                 return;
             }
@@ -182,6 +201,25 @@ public final class GameActivity extends Activity {
         engine.say(result);
         checkGameOver(true);
         return result;
+    }
+    private boolean checkpointLoadable(){
+        if(!hasCheckpoint())return false;
+        GameEngine probe=new GameEngine(data);
+        try{
+            probe.load(checkpointFile);
+            return !probe.isDead();
+        }catch(IOException e){
+            return false;
+        }
+    }
+    private void restoreFallback(SaveBackup.Snapshot fallback){
+        try{
+            useSaveDirectory(SaveBackup.restore(getFilesDir(),fallback,data));
+        }catch(IOException e){
+            message("A korábbi mentés visszaállítása nem sikerült. A jelenlegi mentésedet nem módosítottam.");
+            return;
+        }
+        start(true);
     }
     public void restoreCheckpoint(){
         GameEngine next=new GameEngine(data);
@@ -333,14 +371,31 @@ public final class GameActivity extends Activity {
             });
         }
         if(data.items[id].attributes[1]>=0){
-            content.addView(label(engine.consumptionEffects(id),17,data.items[id].attributes[6]<0?0xffe5a18a:0xffb7d2a1));
+            content.addView(label(engine.consumptionPreview(id),17,data.items[id].attributes[6]<0?0xffe5a18a:0xffb7d2a1));
             int tool=data.items[id].attributes[1];
-            if(tool>0)content.addView(label("Szükséges: "+data.items[tool].name+" · az eszköz megmarad.",15,Color.LTGRAY));
+            if(tool>0)content.addView(label(tool==GameEngine.CAMPFIRE_ITEM
+                ?"Szükséges: "+data.items[tool].name+" a közelben · a tűz megmarad."
+                :"Szükséges: "+data.items[tool].name+" · az eszköz megmarad.",15,Color.LTGRAY));
             if(data.items[id].attributes[6]<0)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
             String need=engine.consumptionRequirement(id);
             if(!need.isEmpty())content.addView(label(need,15,0xffe5a18a));
             Button eat=sheetButton(content,"Fogyasztás",true);eat.setEnabled(need.isEmpty());
-            eat.setOnClickListener(v->{String result=engine.eat(id);engine.say(result);message(result);save();count.setText("Nálad: "+engine.inventory[id]);eat.setEnabled(engine.consumptionRequirement(id).isEmpty());((TextView)card.getChildAt(2)).setText("Nálad: "+engine.inventory[id]);if(engine.inventory[id]==0)card.setVisibility(View.GONE);checkGameOver();});
+            eat.setOnClickListener(v->{
+                String result;
+                try{
+                    result=engine.eatAndSave(id,
+                        ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                }catch(IOException e){
+                    message("Az étkezést nem sikerült menteni. Próbáld újra.");
+                    return;
+                }
+                engine.say(result);message(result);
+                count.setText("Nálad: "+engine.inventory[id]);
+                eat.setEnabled(engine.consumptionRequirement(id).isEmpty());
+                ((TextView)card.getChildAt(2)).setText("Nálad: "+engine.inventory[id]);
+                if(engine.inventory[id]==0)card.setVisibility(View.GONE);
+                checkGameOver(true);
+            });
         }
         panel(data.items[id].name,content,true);
     }
@@ -426,10 +481,17 @@ public final class GameActivity extends Activity {
             return;
         }
         int tile=action.target();
-        String recovery="Rövid pihenés · 10 másodperc. Élet: "+Math.round(engine.health)
-            +" → "+Math.round(engine.shortRestHealth())+".";
+        String recovery=engine.shortRestPreview();
         choice("Pihenés a táborban",engine.restPreview()+"\n\n"+recovery,"Hosszú pihenés",()->{
-            if(engine.interactionTarget()==tile&&engine.restTarget())interact();
+            if(engine.interactionTarget()!=tile||!engine.restTarget())return;
+            try{
+                String result=engine.longRest(tile,
+                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                engine.say(result);message(result);
+            }catch(IOException e){
+                message("A pihenést nem sikerült menteni. Próbáld újra.");
+            }
+            gameView.invalidate();
         },()->{},"Rövid pihenés",()->startShortRest(tile));
     }
 
@@ -513,7 +575,7 @@ public final class GameActivity extends Activity {
         LinearLayout content=list();
         content.addView(icon(id,58));
         boolean harmful=data.items[id].attributes[6]<0;
-        content.addView(label(engine.consumptionEffects(id),17,harmful?0xffe5a18a:0xffb7d2a1));
+        content.addView(label(engine.consumptionPreview(id),17,harmful?0xffe5a18a:0xffb7d2a1));
         if(harmful)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
         Button eat=sheetButton(content,"Elkészítés és fogyasztás",true);
         GamePanels.Panel detail=panel(data.items[id].name,content,true);
@@ -582,11 +644,18 @@ public final class GameActivity extends Activity {
     }
 
     private void interact(){
-        String result=engine.interact();
+        String result;
+        try{
+            result=engine.interact(
+                ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+        }catch(IOException e){
+            message("A műveletet nem sikerült menteni. Próbáld újra.");
+            gameView.invalidate();
+            return;
+        }
         engine.say(result);
         message(result);
-        save();
-        checkGameOver();
+        checkGameOver(true);
         gameView.invalidate();
     }
 
@@ -716,8 +785,14 @@ public final class GameActivity extends Activity {
         GamePanels.Panel journal=panel("Napló",content,true);
         if(waypoint!=null)waypoint.setOnClickListener(v->{
             int tile=entry.waypoint().tile();
-            if(engine.navigate(tile%180,tile/180))engine.selected=tile;
-            journal.dismiss();
+            if(engine.navigate(tile%180,tile/180)){
+                engine.selected=tile;
+                journal.dismiss();
+            }else{
+                // Keep the journal open and say what is missing, instead of
+                // closing silently on an unreachable waypoint.
+                message(engine.notice);
+            }
         });
         if(map!=null)map.setOnClickListener(v->{
             gameView.openMap(-1);
@@ -759,6 +834,7 @@ public final class GameActivity extends Activity {
         if(!gameView.saveFinishedHarvestOnPause())save();}
     @Override protected void onResume(){super.onResume();foreground=true;paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
     @Override protected void onDestroy(){
+        if(shortRestPanel!=null)shortRestPanel.cancel();
         if(saveSync!=null)saveSync.close();
         if(feedbackTone!=null)feedbackTone.release();
         super.onDestroy();

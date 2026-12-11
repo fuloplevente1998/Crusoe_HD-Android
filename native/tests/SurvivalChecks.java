@@ -68,6 +68,40 @@ public final class SurvivalChecks {
         check(warning.survivalWarning().startsWith("Veszélyesen kevés élet"),"Critical life warning takes priority");
         warning.water=11;warning.food=7;
         check(warning.restPreview().contains("egyél és igyál"),"Rest preview warns when supplies run out during sleep");
+        GameEngine preview=new GameEngine(data);
+        preview.food=preview.water=preview.health=99;preview.inventory[0]=1;
+        check(preview.consumptionPreview(0).contains("Élelem +3")
+                &&preview.consumptionPreview(0).contains("Élelem 99 → 100")
+                &&preview.consumptionPreview(0).contains("Víz 99 → 100")
+                &&preview.consumptionPreview(0).contains("Élet 99 → 100"),
+            "Food preview shows the clamped result, not only the raw effect");
+        preview.health=40;preview.inventory[31]=1;
+        check(preview.consumptionPreview(31).contains("Élet -50")
+                &&preview.consumptionPreview(31).contains("Élet 40 → 0"),
+            "Poison preview shows the lethal clamped result");
+        GameEngine thresholds=new GameEngine(data);
+        thresholds.health=11;thresholds.water=10;thresholds.food=10;thresholds.energy=10;
+        check(thresholds.survivalWarning().startsWith("Kevés a víz"),
+            "Water warning triggers at exactly ten");
+        thresholds.water=11;
+        check(thresholds.survivalWarning().startsWith("Kevés az élelem"),
+            "Food warning triggers at exactly ten");
+        thresholds.food=11;
+        check(thresholds.survivalWarning().startsWith("Kimerültél"),
+            "Energy warning triggers at exactly ten");
+        thresholds.energy=11;
+        check(thresholds.survivalWarning().isEmpty(),
+            "No survival warning above the ten-point thresholds");
+        GameEngine decay=new GameEngine(data);
+        decay.food=50;decay.water=50;decay.energy=50;decay.health=50;
+        decay.update(.1f,0,0);
+        check(Math.abs(decay.food-49.9965f)<.0001&&Math.abs(decay.water-49.995f)<.0001
+                &&Math.abs(decay.energy-49.9995f)<.0001&&decay.health==50,
+            "Idle survival decay uses the documented native rates");
+        decay.food=0;decay.water=0;decay.health=50;
+        decay.update(.1f,0,0);
+        check(Math.abs(decay.health-49.995f)<.0001,
+            "Empty food and water together do not double starvation damage");
         System.out.println("Survival checks passed: "+passed);
     }
 }

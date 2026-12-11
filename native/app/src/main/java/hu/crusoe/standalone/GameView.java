@@ -260,6 +260,14 @@ public final class GameView extends View {
         if(id==29||id>=77&&id<=80||id==86||id==89||id==96||id==97)return 82;
         if(id==18||id==19)return 285;if(id==9||id==10)return 195;if(id==17)return 122;if(id==38)return 145;
         if(id==84||id==94||id==93)return 150;if(id==6)return 115;if(id==16)return 120;
+        // Items sharing one atlas cell stay tellable apart by size as well
+        // as by tint: a collectible stone is not the blocking rock, a log is
+        // not the giant log, a sailcloth is not the finished large sail, and
+        // the five birds and two snakes differ in body size.
+        if(id==3)return 40;if(id==21)return 96;if(id==11)return 78;
+        if(id==12)return 56;if(id==54)return 94;
+        if(id==48)return 56;if(id==49)return 78;
+        if(id==51)return 60;if(id==52)return 54;if(id==53)return 78;if(id==62)return 58;if(id==63)return 66;
         if(id>=40&&id<=63)return 64;return 58;
     }
     private void drawHUD(Canvas c){
@@ -283,7 +291,9 @@ public final class GameView extends View {
         }
         String warning=e.survivalWarning();if(!warning.isEmpty())text(c,warning,36,156,14,GOLD);
         if(e.notice!=null&&!e.notice.isEmpty()){
-            box(c,22,178,698,253,13,0xc9102e2e);wrapped(c,e.notice,38,205,644,22,WHITE,2);
+            // Long Hungarian notices get a third line instead of truncating.
+            int lines=e.notice.length()>104?3:2;
+            box(c,22,178,698,178+19+lines*28,13,0xc9102e2e);wrapped(c,e.notice,38,205,644,22,WHITE,lines);
         }
         // Joystick uses its own pointer; a second finger can press the action button.
         float jx=112,jy=h-161;box(c,27,jy-82,197,jy+82,70,0x55102e2e);p.setColor(0x88ebd4a1);c.drawCircle(jx,jy,58,p);
@@ -430,7 +440,7 @@ public final class GameView extends View {
         p.setColor(BUOY);c.drawCircle(buoyX,buoyY,5,p);
         text(c,e.inCove()?"Átjáró a szigetre":"Átjáró az öbölbe",buoyX+11,buoyY+19,MAP_LABEL_SIZE,WHITE);
         float px=left+e.x/size*side,py=top+e.y/size*side;p.setColor(WHITE);c.drawCircle(px,py,7,p);p.setColor(0xffcf785b);c.drawCircle(px,py,4,p);
-        if(mapFocus>=0){
+        if(mapFocus>=0&&e.objectAt(mapFocus)>=0){
             float markerX=mapPosition(mapFocus%180,left,side,size),markerY=mapPosition(mapFocus/180,top,side,size);
             String name=activity.data.items[e.objectAt(mapFocus)].name;
             p.setTypeface(body);p.setTextSize(MAP_LABEL_SIZE);
@@ -452,6 +462,12 @@ public final class GameView extends View {
         int marker=mapMarkerAt(engine,x,y,left,side,size);
         int tx=marker>=0?marker%180:(int)((x-left)/side*size);
         int ty=marker>=0?marker/180:(int)((y-top)/side*size);
+        if(marker<0&&mapFocus==ty*180+tx&&engine.objectAt(mapFocus)<0){
+            mapFocus=-1;
+            mapNotice="A kijelölt tárgy már nincs ezen a helyen.";
+            invalidate();
+            return;
+        }
         if(engine.navigate(tx,ty)){
             if(marker>=0)engine.selected=marker;
             closeMap();
@@ -475,6 +491,7 @@ public final class GameView extends View {
     }
 
     private double mapMarkerDistance(int tile,float x,float y,float left,float side,int size){
+        if(activity.engine.objectAt(tile)<0)return Double.POSITIVE_INFINITY;
         float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,130,side,size);
         p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
         float width=p.measureText(activity.data.items[activity.engine.objectAt(tile)].name);
