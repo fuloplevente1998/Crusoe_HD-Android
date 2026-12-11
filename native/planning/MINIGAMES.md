@@ -8,6 +8,10 @@ A vadászat, kókuszdobálás és horgászat közös, folyamatos érintőkart ha
 
 Az érintésmegszakítás, menüváltás és háttérbe küldés elengedi az aktív vezérlést. Visszatéréskor új érintés kell a folytatáshoz. A még repülő lövedék iránya utólag nem változtatható. A szög 10–85°, az erő 40–100%; a kezdőérték 70° és 40%. A vadászat röppályajelzője a lefelé tartó szakaszt is kirajzolja. Az arany karika előre jelzi, ha a nyíl hegye az állat várható helyzetét eléri. A horgászat egy mellément megakasztástól folytatódik a kör eredeti 45 másodperces natív időkeretén belül. A fizika és az érzékenység új megvalósítás, nem igazoltan azonos az eredetivel.
 
+A vadászat sűrűbb időpontokban keresi a lefelé tartó nyíl várható találatát. A kókuszdobás a tényleges kőpályához tartozó céljelzést és az első találatból hátralévő időt mutatja. Horgászatnál arany jelzés mutatja a megakasztható helyzetet, és látható a 45 másodperces körből hátralévő idő. A horog elhúzása csak pozicionál. Megakasztáshoz külön gomb vagy rövid koppintás használható, felhúzáshoz a gomb, az érintőkar vagy a felszínre húzott horog.
+
+A vadászat és a horgászat külön karakterpózt használ. A karakteren ugyanaz az öltözet jelenik meg, mint a szigeten. A vadászíj és az induló nyíl a beállított szöggel fordul, repülés közben a nyíl iránya a sebességvektort követi. A horgászbot a horog irányába mozdul, kapáskor hajlik, és a zsinór a bot hegyétől fut a horogig.
+
 ## Az eredetiben ellenőrzött, használt szabályok
 
 - Horgászbot: 14-es eszköz, 90-es giliszta, szomszédos 5-ös terepkód. A lehetséges fogások 40, 56, 57, 58. A horog megakasztása után a halat a felszínre kell húzni. Az érintőkar mellett a közvetlen horoghúzás is használható.
@@ -21,7 +25,7 @@ Az érintésmegszakítás, menüváltás és háttérbe küldés elengedi az akt
 - A lövedékfizika, célméretek, elrendezés és sebességek új megvalósítások. Az eredeti célzás minden lövés utáni visszaállítása helyett itt megmarad a beállítás. A bot 45 másodperces korláttal működik, az eredeti teljes menekülési/horogmozgási modell nincs átültetve.
 - A kókuszjáték hat célpontot használ. Az eredeti öt–hét kókuszt választott változó pálmaelrendezésből. A natív változat minden közeli 18-as dekorációs pálmánál indítható; az eredetiben a pálma véletlen belső képkockája (8) is feltétel volt. Ez a belső dekorációállapot még nincs átültetve.
 - Most egy kő fogy egy teljes kókuszos kör indításakor. Az eredeti kő-újrahasználati/kopási számlálója és az eredmény utáni automatikus következő minijáték-indítás nincs átültetve. A pálma nem tűnik el, a kör újraindítható új kővel.
-- A háló hét halból álló egyszerűsített hullámokat használ. Egyszerre egy állat vadászható; a környező állatok közös vadászata, menekülése/üldözése és a ruházat védelme még hiányzik.
+- A háló hét halból álló egyszerűsített hullámokat használ. Egyszerre egy állat vadászható. A vadászati kudarc ugyanazt a ruházati védelmet használja, mint a szigeti támadás. A többállatos vadászat és a célzott menekülés vagy üldözés hátravan. [Szigeti állatok](ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten)
 - A minijáték közben a világ ideje és túlélési értékei szünetelnek. Az eredeti összes erőnléti és morálhatása még nincs átültetve.
 - A csali, kő vagy nyílcsomag indításkor fogy el. Megszakítás vagy folyamatújraindítás sem adja vissza. Folyamaton belüli háttérbe helyezés szüneteltet; folyamatkilövés után a szigetre tér vissza a játék az elhasznált készlettel. A lezárt jutalom mentődik.
 - A grafika és az animáció fejlesztés alatt áll; több faj még közös képet használ.

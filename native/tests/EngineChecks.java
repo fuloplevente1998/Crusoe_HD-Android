@@ -1,4 +1,5 @@
-import hu.crusoe.standalone.*;
+package hu.crusoe.standalone;
+
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.file.*;
@@ -50,7 +51,7 @@ public final class EngineChecks {
                 "V3 restores a sailing raft on the original island");
 
             byte[] unknownVersion=valid.clone();
-            ByteBuffer.wrap(unknownVersion).putInt(0x43535636);
+            ByteBuffer.wrap(unknownVersion).putInt(0x43535637);
             byte[] invalidFacing=valid.clone();
             invalidFacing[facingOffset]=4;
             byte[] invalidTarget=valid.clone();
@@ -100,10 +101,57 @@ public final class EngineChecks {
         checksum.update(bytes,0,bytes.length-Long.BYTES);
         ByteBuffer.wrap(bytes).putLong(bytes.length-Long.BYTES,checksum.getValue());
     }
+
+    private static void campStorageChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int rope=13,flag=game.findObject(17);
+        game.inventory[rope]=3;
+        game.inventory[109]=1;
+        game.x=0;game.y=0;
+        check(game.toggleClothing(109,()->{}),"Camp storage fixture has equipped shoes");
+        check(!game.transferCampItems(flag,rope,1,false,()->{}),"Camp storage requires a nearby camp");
+        game.x=flag%180+.5f;game.y=flag/180+1.5f;
+        byte[] empty=game.encodeSave();
+        check(ByteBuffer.wrap(empty).getInt()==0x43535635,"An empty camp still saves as CSV5");
+        check(!game.transferCampItems(flag,109,1,false,()->{}),"A worn item cannot be stored from the backpack");
+        check(!game.transferCampItems(flag,rope,4,false,()->{}),"Storage rejects a quantity larger than the backpack");
+        try {
+            game.transferCampItems(flag,rope,2,false,()->{throw new IOException("test write failure");});
+            throw new AssertionError("A storage save failure must be propagated");
+        }catch(IOException expected){
+            check(game.inventory[rope]==3&&game.campAmount(rope)==0,"Storage rolls both sides back on a save failure");
+        }
+        check(game.transferCampItems(flag,rope,2,false,()->{})
+            &&game.inventory[rope]==1&&game.campAmount(rope)==2,"A stored stack is removed from the backpack");
+        byte[] saved=game.encodeSave();
+        check(ByteBuffer.wrap(saved).getInt()==0x43535636,"A nonempty camp uses CSV6");
+
+        GameEngine restored=new GameEngine(data);
+        restored.load(saved);
+        check(restored.inventory[rope]==1&&restored.campAmount(rope)==2&&restored.isWorn(109),
+            "CSV6 keeps the backpack, storage and worn gear distinct");
+        byte[] malformed=saved.clone();
+        ByteBuffer.wrap(malformed).putInt(malformed.length-Long.BYTES-(120-rope)*Integer.BYTES,-1);
+        withSaveChecksum(malformed);
+        try {
+            restored.load(malformed);
+            throw new AssertionError("A negative camp stack was accepted");
+        }catch(IOException expected){
+            check(restored.inventory[rope]==1&&restored.campAmount(rope)==2,"Malformed CSV6 cannot change live inventory or camp storage");
+        }
+        int cabin=flag+1;
+        restored.objects[cabin]=11;
+        check(restored.transferCampItems(cabin,rope,2,true,()->{})
+            &&restored.inventory[rope]==3&&restored.campAmount(rope)==0,"A cabin can retrieve items placed at the flag");
+        restored.load(saved);
+        restored.load(empty);
+        check(restored.campAmount(rope)==0&&restored.inventory[rope]==3,"CSV5 loads an empty camp without losing the backpack");
+    }
     static void approach(GameEngine e,int tile){
         check(e.navigate(tile%180,tile/180),"A reachable route exists to tile "+tile);
         int limit=20000;while(!e.route.isEmpty()&&limit-->0)e.update(.05f,0,0);
-        check(limit>0&&e.near(tile,1.8f),"Following the route reaches an interaction position");
+        check(limit>0&&!e.isDead()&&e.near(tile,1.8f),
+            "Reach tile "+tile+" with "+e.health+" life. Last notice: "+e.notice);
     }
     static int reachable(GameEngine e,int item){
         ArrayList<Integer> candidates=new ArrayList<>();
@@ -119,6 +167,7 @@ public final class EngineChecks {
             e.selected=tile;
             String result=e.interact();
             check(e.inventory[item]==before+1,"Collect "+data.items[item].name+": "+result);
+            if(e.health<82)VoyageChecks.eatIfNeeded(e);
         }
     }
     static void make(GameEngine e,int item,int count){
@@ -127,7 +176,7 @@ public final class EngineChecks {
             check(result.startsWith("Elkészült"),"Craft "+data.items[item].name+": "+result);
         }
     }
-    static void wreckRouteChecks()throws Exception {
+    static GameEngine wreckRouteChecks()throws Exception {
         GameEngine game=new GameEngine(data);
         int beach=(int)game.y*180+(int)game.x;
         int bridge=84*180+82;
@@ -142,10 +191,12 @@ public final class EngineChecks {
             resumed.load(saved);
             check(!resumed.afloat()&&resumed.x==game.x&&resumed.y==game.y,"Save resumes on the bridge in walking mode");
             int moored=84*180+80;
-            resumed.objects[moored]=95;
-            approach(resumed,moored);
-            check((int)resumed.x==79&&(int)resumed.y==84,"Approaching a raft under the bridge leads to the dry bank");
-            resumed.objects[moored]=0;
+            GameEngine bridgeFixture=new GameEngine(data);
+            bridgeFixture.load(saved);
+            bridgeFixture.objects[moored]=95;
+            approach(bridgeFixture,moored);
+            check((int)bridgeFixture.x==79&&(int)bridgeFixture.y==84,"Approaching a raft under the bridge leads to the dry bank");
+            approach(resumed,84*180+79);
             approach(resumed,wreck);
             check(resumed.missing(data.recipe(94)).contains("Eszköz:"),"Reaching the wreck still requires the original tools");
             approach(resumed,beach);
@@ -162,6 +213,16 @@ public final class EngineChecks {
         collect(game,12,1); // Sailcloth
         make(game,9,1);
         int tent=game.findObject(9);
+        collect(game,7,6);  // Dry grass for the hat
+        collect(game,6,1);
+        make(game,112,1);
+        check(game.toggleClothing(112,()->{}),"Wear the crafted hat for the inland route");
+        collect(game,7,5);  // Dry grass for the loincloth
+        collect(game,6,1);
+        make(game,104,1);
+        check(game.toggleClothing(104,()->{}),"Wear the crafted loincloth for the inland route");
+        collect(game,75,8); // Eggs for the longer land routes
+        collect(game,66,3); // Oysters for healing after an encounter
 
         collect(game,78,1); // Saw
         collect(game,89,1); // Plane
@@ -190,6 +251,7 @@ public final class EngineChecks {
         make(game,94,1);
         check(game.objectAt(wreck)==94&&game.inventory[77]==1&&game.inventory[78]==1,
                 "Collected materials repair the raft in place and the two tools remain");
+        return game;
     }
     static void shore(GameEngine e,int terrain){
         for(int y=1;y<179;y++)for(int x=1;x<179;x++)if(e.passable(x,y)){
@@ -279,6 +341,30 @@ public final class EngineChecks {
         while(game.flying&&!game.finished&&limit-->0)game.update(.05f);
         check(limit>0,"Coconut projectile completes a legal flight");
     }
+    private static void characterMovementChecks(){
+        GameEngine game=new GameEngine(data);
+        outer:for(int y=1;y<179;y++)for(int x=1;x<179;x++){
+            if(game.passable(x,y)&&game.passable(x+1,y)&&game.passable(x,y+1)&&game.passable(x+1,y+1)){
+                game.x=x+.5f;game.y=y+.5f;break outer;
+            }
+        }
+        float startX=game.x,startY=game.y;
+        game.update(.1f,.1f,0);
+        check(game.x==startX&&!game.walking,"Joystick movement stays still inside the dead zone");
+        game.update(.1f,.5f,0);
+        float slow=game.x-startX,slowFrame=game.animation;
+        game.x=startX;game.animation=0;
+        game.update(.1f,1,0);
+        check(slow>0&&game.x-startX>slow&&game.animation>slowFrame,
+            "Partial joystick travel walks and animates slower than full travel");
+        game.x=startX;game.y=startY;
+        game.update(.1f,1,1);
+        check(game.playerFacing()==1&&Math.abs(Math.hypot(game.x-startX,game.y-startY)-.28)<.001,
+            "Diagonal walking has its own facing and the same top speed");
+        game.update(.1f,0,0);
+        check(!game.walking&&game.playerFacing()==1,"Releasing the joystick holds the last facing while idle");
+    }
+
     static void joystickAndCoconuts()throws Exception {
         HarvestGame bow=new HarvestGame(81,0,4,7);float angle=bow.angle,power=bow.power;
         bow.steer(1,-1,.1f);check(bow.angle>angle&&bow.power>power,"Diagonal stick input changes both angle and power continuously");
@@ -289,6 +375,10 @@ public final class EngineChecks {
         bow.action();bow.steer(-1,1,.1f);check(bow.angle==85&&bow.power==100,"In-flight shot keeps its launch aim");
         HarvestGame rod=new HarvestGame(14,-1,-1,7);float hx=rod.hookX,hy=rod.hookY;
         rod.steer(1,1,.1f);check(rod.hookX>hx&&rod.hookY>hy,"Fishing stick moves the hook on both axes");
+        rod.moveHook(rod.fishX[0],rod.fishY[0]);
+        check(rod.canHookFish()&&rod.rodSecondsLeft()==45,"The fishing cue uses the actual hookable area and round clock");
+        for(int frame=0;frame<100;frame++)rod.update(.1f);
+        check(rod.rodSecondsLeft()==35,"Fishing countdown follows active simulation time");
         GameEngine e=new GameEngine(data);int palm=e.nearestPalm();check(palm>=0&&e.coconutPalm(palm),"Original coconut-palm decoration is reachable from the starting beach");
         check(!e.startHarvest(3,palm,7).isEmpty()&&e.harvest==null,"Coconut game cannot start without a stone");
         e.inventory[3]=2;check(!e.startHarvest(3,-1,7).isEmpty()&&e.inventory[3]==2,"Invalid palm does not consume a stone");
@@ -304,6 +394,7 @@ public final class EngineChecks {
         e.finishHarvest();check(e.inventory[1]==1&&e.inventory[3]==1&&e.coconutPalm(palm),"Coconut win grants the original single reward and preserves the palm");
         e.finishHarvest();check(e.inventory[1]==1,"Coconut result cannot award twice");
         game=new HarvestGame(3,palm,1,7);throwAt(game,0);
+        check(game.coconutHitRemaining(0)>0&&game.coconutHitRemaining(0)<1,"A coconut's first hit exposes the remaining time");
         for(int t=0;t<130;t++)game.update(.1f);
         check(game.coconutHits[0]==0,"Unconfirmed first hit resets after the original eleven-second interval");
         game=new HarvestGame(3,palm,1,7);game.aim(85,40);
@@ -554,6 +645,189 @@ public final class EngineChecks {
     }
 
 
+    static void sailclothSupplyChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int cloth=12,beach=game.findObject(cloth);
+        check(beach==159*180+20,"The original beach has one sailcloth source");
+        approach(game,beach);
+        game.selected=beach;
+        check(game.interact().startsWith("+1")&&game.inventory[cloth]==1,"Collect the starting sailcloth");
+        game.inventory[8]=3;
+        game.inventory[76]=1;
+        check(game.craft(9).startsWith("Elkészült")&&game.inventory[cloth]==0,
+            "The original tent recipe uses the starting sailcloth");
+        File file=Files.createTempFile("crusoe-sailcloth-",".save").toFile();
+        try {
+            game.save(file);
+            GameEngine resumed=new GameEngine(data);
+            resumed.load(file);
+            check(resumed.findObject(cloth)==-1&&resumed.inventory[cloth]==0,
+                "Loading a depleted save waits for the next dawn");
+            for(int i=1;i<=4;i++){
+                resumed.hour=23.999f;
+                resumed.update(.1f,0,0);
+                check(resumed.findObject(cloth)==-1,"Midnight does not restore sailcloth");
+                resumed.hour=3.999f;
+                resumed.update(.1f,0,0);
+                check(resumed.findObject(cloth)==beach,"Dawn restores one sailcloth at the original beach");
+                approach(resumed,beach);
+                resumed.selected=beach;
+                check(resumed.interact().startsWith("+1")&&resumed.inventory[cloth]==i,
+                    "The beach can supply all four pieces after building a tent");
+            }
+            GameData.Recipe sail=data.recipe(54);
+            for(int[] part:sail.ingredients)if(part[0]!=cloth)resumed.inventory[part[0]]=part[1];
+            for(int[] tool:sail.tools)resumed.inventory[tool[0]]=tool[1];
+            check(resumed.craft(54).startsWith("Elkészült")&&resumed.inventory[54]==1&&resumed.inventory[cloth]==0,
+                "The unchanged Large Sail recipe uses four gathered sailcloth pieces");
+
+            resumed.objects[beach]=11; // A cabin built on the source by an older version.
+            resumed.save(file);
+            resumed.load(file);
+            resumed.hour=3.999f;
+            resumed.update(.1f,0,0);
+            int spare=resumed.findObject(cloth);
+            check(resumed.objectAt(beach)==10&&spare!=beach&&spare>=0,"An old cabin is preserved and the sailcloth appears nearby");
+            approach(resumed,spare);
+            resumed.save(file);
+            resumed.load(file);
+            resumed.objects[beach]=0;
+            resumed.hour=3.999f;
+            resumed.update(.1f,0,0);
+            check(resumed.objectAt(spare)==cloth&&resumed.objectAt(beach)==-1,
+                "A saved spare prevents a second sailcloth when the original tile becomes free");
+        } finally {
+            Files.deleteIfExists(file.toPath());
+        }
+    }
+
+    private static void wildlifeChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int goat=4,home=15*180+43;
+        game.x=42.5f;game.y=15.5f;
+        for(int frame=0;frame<40&&game.objectAt(home)==goat;frame++)game.update(.1f,0,0);
+        int moved=goatNearHome(game,home,goat);
+        check(moved>=0&&moved!=home&&game.objectAt(home)==-1,"Nearby wildlife moves to a real unoccupied tile");
+        check(game.wildlifeStepOrigin(moved)==home&&game.wildlifeTapTarget(home)==moved,
+            "The moving sprite and a tap at the start of its step refer to the same animal");
+
+        File file=Files.createTempFile("crusoe-wildlife-",".save").toFile();
+        try {
+            game.save(file);
+            GameEngine resumed=new GameEngine(data);
+            resumed.load(file);
+            check(goatNearHome(resumed,home,goat)==moved,"A moved animal survives save and reload at its current tile");
+            for(int frame=0;frame<300;frame++)resumed.update(.1f,0,0);
+            int target=goatNearHome(resumed,home,goat);
+            check(target>=0,"The animal stays within two steps of its original home across reload");
+            resumed.selected=target;
+            for(int frame=0;frame<40;frame++)resumed.update(.1f,0,0);
+            check(goatNearHome(resumed,home,goat)==target,"Selecting wildlife holds the hunting target in place");
+
+            resumed.x=target%180+.5f;resumed.y=target/180-.5f;
+            resumed.inventory[81]=1;resumed.inventory[45]=1;
+            check(resumed.startHarvest(81,target,9).isEmpty(),"The hunt uses the animal's moved tile");
+            resumed.harvest.finished=resumed.harvest.won=true;
+            resumed.finishHarvest();
+            resumed.finishHarvest();
+            resumed.hour=3.999f;
+            resumed.update(.1f,0,0);
+            resumed.save(file);
+            game.load(file);
+            check(goatNearHome(game,home,goat)==-1&&game.inventory[goat]==1,
+                "A hunted animal yields one reward and stays gone after dawn and reload");
+        }finally{
+            Files.deleteIfExists(file.toPath());
+        }
+    }
+
+    private static int goatNearHome(GameEngine game,int home,int goat){
+        int result=-1;
+        for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++){
+            if(Math.abs(dx)+Math.abs(dy)>2)continue;
+            int tile=home+dy*180+dx;
+            if(game.objectAt(tile)==goat){
+                if(result>=0)throw new AssertionError("The roaming goat was duplicated");
+                result=tile;
+            }
+        }
+        return result;
+    }
+
+    private static void animalProtectionChecks()throws Exception {
+        int[][] cases={{42,109,50},{43,99,50},{48,103,10},{49,112,20}};
+        for(int[] encounter:cases){
+            int animal=encounter[0],wearable=encounter[1],damage=encounter[2];
+            GameEngine game=new GameEngine(data);
+            int target=placeEncounter(game,animal);
+            game.inventory[wearable]=1;
+            int wrongWearable=wearable==109?99:109;
+            game.inventory[wrongWearable]=1;
+            check(game.toggleClothing(wrongWearable,()->{}),"Equip a different slot");
+            tick(game,9);
+            check(game.health==100,"Diagonal proximity needs a full second before the first hit");
+            tick(game,1);
+            check(game.health==100-damage&&game.notice.contains(data.items[animal].name),
+                "Only the matching worn clothing protects in the world");
+
+            check(game.toggleClothing(wearable,()->{}),"Equip matching protection");
+            game.health=100;
+            tick(game,10);
+            check(game.health==100-damage/2&&game.notice.contains(data.items[wearable].name),
+                "Continued contact repeats the hit with half damage and names the protection");
+
+            game.inventory[81]=1;game.inventory[45]=2;
+            check(game.startHarvest(81,target,29).isEmpty(),"Begin a real hunt against the same animal");
+            tick(game,20);
+            check(game.health==100-damage/2,"World attacks pause during a hunt");
+            game.harvest.finished=true;
+            check(game.finishHarvest().contains(data.items[wearable].name)&&game.health==100-damage,
+                "Failed hunting uses the same worn protection");
+
+            check(game.toggleClothing(wearable,()->{}),"Take off the matching clothing");
+            game.health=100;
+            check(game.startHarvest(81,target,29).isEmpty(),"Start another hunt");
+            game.harvest.finished=true;
+            game.finishHarvest();
+            check(game.health==100-damage&&game.objectAt(target)==animal,
+                "Failed hunting without protection keeps the target and uses full damage");
+        }
+
+        GameEngine game=new GameEngine(data);
+        placeEncounter(game,42);
+        float approachX=game.x;
+        tick(game,9);
+        game.x-=2;
+        tick(game,1);
+        game.x=approachX;
+        tick(game,9);
+        check(game.health==100,"Leaving contact starts a fresh attack interval");
+        game.inventory[109]=1;game.inventory[3]=1;
+        check(game.toggleClothing(109,()->{}),"Put on footwear before saving");
+        byte[] save=game.encodeSave();
+        game.load(save);
+        tick(game,9);
+        check(game.health==100&&game.isWorn(109),"Reload preserves clothing and clears partial contact");
+        tick(game,1);
+        check(game.health==75,"Reloaded footwear protects against a new attack");
+
+        GameEngine harmless=new GameEngine(data);
+        placeEncounter(harmless,55);
+        tick(harmless,20);
+        check(harmless.health==100,"The shark does not attack through the island land encounter");
+    }
+
+    private static int placeEncounter(GameEngine game,int animal){
+        Arrays.fill(game.objects,(byte)0);
+        int tile=((int)game.y+1)*180+(int)game.x+1;
+        game.objects[tile]=(byte)(animal+1);
+        return tile;
+    }
+
+    private static void tick(GameEngine game,int frames){
+        for(int frame=0;frame<frames;frame++)game.update(.1f,0,0);
+    }
+
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -606,7 +880,10 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();wreckRouteChecks();progressionN01Checks();
+        file.delete();saveVersionChecks();campStorageChecks();stoneRespawnChecks();harvestChecks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
+        wildlifeChecks();
+        animalProtectionChecks();
+        VoyageChecks.buildShip(wreckRouteChecks());
         System.out.println("Engine checks passed: "+passed);
     }
 }

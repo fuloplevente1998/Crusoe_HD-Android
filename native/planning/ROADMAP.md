@@ -6,6 +6,17 @@
 
 A cél az eredeti játékmenet minél hűbb átültetése saját Android-motorba, modern grafikával és natív érintéses felületekkel. A még nem igazolt eredeti viselkedés feltárandó, nem késznek állított szabály.
 
+## Aktuális sorrend a 0.8 után
+
+A #4 összesítő alatt 12 feladat nyitott. A lentebb szereplő 0.6.0-s kiinduló állapothoz képest elkészült az élő mentés, a kompakt felület, a ruhák felvétele és mentése, a költöztethető sátor, a tutajút, az öböl gázlója, az északi felszerelések útmutatója és a minijátékok első javítása.
+
+| Következő munka | Hátralévő eredmény | Hibajegyek |
+| --- | --- | --- |
+| 1. Kalózhajó és befejezés | A friss állásból induló motorpróba eljutott a hajó megépítéséig és a mentett befejezésig. A JAR igazolja, hogy a hajóépítés önmagában elindítja a zárójelenetet. A telefonos végigjátszás hátravan. | [#5](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/5) · [#11](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/11) |
+| 2. Mentés és telefonos próba | A hideg indítás megszakított mentésből automatizáltan ellenőrzött. A rátelepítés, az alkalmazáskilövés, a régi kőhiányos állás, a Drive-visszatöltés és a teljesítmény fizikai próbája hátravan. | [#6](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6) · [#15](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/15) · [#16](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/16) |
+| 3. Világ, túlélés és tábor | A fősziget árapálya és időjárása, a részletes túlélési szabályok, a tárolás, a műhelyhasználat és a ruhák hatása. | [#7](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7) · [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8) · [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) |
+| 4. Állatok, minijátékok és felület | Állatmozgás és veszélyek, további minijátékpontosítás, a viselt ruhák megjelenítése, animációk és a maradék angol szövegek magyarítása. | [#10](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/10) · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) · [#13](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/13) · [#14](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/14) |
+
 ## Mi működik már?
 
 - Saját Android/Canvas-motor, natív menük, érintőkaros mozgás és útkeresés.
@@ -127,12 +138,12 @@ Előfeltételek: [N01](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 
 **0.7.8:** két állandó gyaloghíd és nyolc megnyitott ösvénymező köti össze a kezdőpartot, a roncsot és a szerszámok lelőhelyeit. Ezek a natív pálya kiegészítései. A térképen a roncs és a szükséges szerszámok megérinthető jelölőt kapnak. A motor ellenőrzi a gyűjtést és a javítást üres tarisznyától, az Android-próba pedig a kezdőpartról indulva a vízre szállást, visszatöltést és kikötést. A hídon mentett játékhoz elegendő a már tárolt pozíció és mozgásmód a `CSV3` mentésben.
 
+A kész hajó mentése megnyitja a natív összegzést, és a régi formátumból visszatöltve is megőrzi a befejezést. [Az eredeti befejezés auditja](ORIGINAL_AUDIT_0_8.md#a-java-me-befejezés)
+
 Hátralévő munka:
 
 - Ellenőrizni és átültetni a szikla/óriásrönk és más akadályok, különleges eszközök és területnyitó műveletek tényleges szabályait, beleértve a fogyó eszközöket.
 - Telefonon ellenőrizni a kezdőparti útvonalat, a vízi bejárhatóságot, a kikötést és a mentést.
-- A kalózhajó helyreállítását az eredeti felszerelés- és állapotfeltételekhez, majd az igazolt menekülés/befejezéshez kötni.
-
 Akkor kész, ha:
 
 - [ ] Minden kötelező területnyitás és vízi útvonal játékból elérhető, tesztkészlet vagy teleport nélkül.
@@ -169,13 +180,13 @@ Előfeltételek: [N01](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 
 **P1 · [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) · Kiinduló állapot: részben kész.**
 
-A 45 recept költség/eszköz/helyfeltétele külön ellenőrzött. Az építményelhelyezés szabad szomszédos cellát választ, több elkészült tárgy használati hatása, a ruhák felvétele és a tábori készletkezelés hiányos.
+A 45 recept költség/eszköz/helyfeltétele külön ellenőrzött. Az építményelhelyezés szabad szomszédos cellát választ. A felvehető ruha és a sebzésvédelme működik. A tábori tároló a zászlónál, sátornál és kunyhónál elérhető. [Tábori tároló](../docs/CONTROLS.md#tábori-tároló)
 
 Hátralévő munka:
 
 - Az eredeti építési helyek, táborfejlesztések, műhelyek és kész építmények tényleges használatát átültetni.
 - Ruházat felvétele/levétele, felszerelési helyek és a bizonyított védelmi/túlélési hatások.
-- Ház/tábor tároló, be- és kipakolás, kapacitás/súly vagy más korlátok az eredeti szabályai szerint.
+- Az eredeti készletsúly és tárolókapacitás szabályainak teljes ellenőrzése.
 
 Akkor kész, ha:
 
@@ -191,18 +202,18 @@ Előfeltételek: [N01](https://github.com/fuloplevente1998/Crusoe_HD-Android/iss
 
 **P1 · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) · Kiinduló állapot: hiányzik / részben alapozott.**
 
-Az állatok a világban tárgycellák. Van egyállatos vadászati minijáték és néhány sikertelenségi sérülés, de nincs teljes szigetbeli állat-AI vagy ruházatfüggő védelem.
+A közeli szárazföldi és parti állatok a kezdőhelyük körül legfeljebb két lépésre mozognak. Új helyükön kijelölhetők és vadászhatók. A mozgás és az elejtés a meglévő mentésben megmarad. A Java ME-változat helyi mozgását és egyes állatok szigetbeli sebzését a feltöltött JAR igazolja. [Audit](ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten)
 
 Hátralévő munka:
 
-- Átültetni a bizonyított mozgás, élőhely, észlelés, menekülés/üldözés és támadás viselkedéseit.
+- Pontosítani az élőhelyeket, a vízi mozgást, valamint a fajonkénti észlelés és menekülés vagy üldözés viselkedését.
 - A veszélyes állatok sérülését, a ruházati védelmet és a túlélési/halálállapotot összekötni.
 - Az eredeti több közeli állatot kezelő vadászatot összehangolni a világban lévő egyedekkel.
 
 Akkor kész, ha:
 
 - [ ] Konkrét állatfajok eredetihez viszonyított viselkedése dokumentált és ellenőrizhető.
-- [ ] Állat nem megy érvénytelen terepre és nem ad többször zsákmányt ugyanazért az egyedért.
+- [x] A natív helyi mozgás érvényes terepen marad. Ugyanaz az állat egyszer ad zsákmányt.
 - [ ] Félbeszakítás, vadászat és mentés után is konzisztens a világban élő/eltávolított egyedek állapota.
 
 Előfeltételek: [N02](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/7), [N04](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8), [N05](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9), [N07](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/10), [N10](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/6)
@@ -300,6 +311,8 @@ A `CSV1` mentésből az irány alapértéke 0, kijelölt célpont nincs. Az els�
 
 
 A `CSV1` és `CSV2` a szigeten, szárazföldi módban folytatódik, a `CSV3` a tutajon levést is megtartja. Mindhárom formátumból új, még fel nem fedezett öböl nyílik a teljes készlettel. Az új mentések v4-be íródnak. A Drive fájl külső `CSB1` formátuma továbbra is ugyanaz. A v4 játékálláshoz legalább a 0.7.9 szükséges.
+
+**Tábori tároló – v6 mentés.** A `CSV6` a négy viseleti bájt után tárgyazonosító szerint 120 darab 32 bites tárolt mennyiséget ad hozzá, majd a CRC32 következik. Érvényes mennyiség 0–1 000 000. A korábbi `CSV1`–`CSV5` üres tárolóval tölthető be. Az üres tárolót a játék továbbra is `CSV5` formában menti. A v6-os mentésekhez frissített app kell.
 
 **0.7.11 – öbölbeli árapály.** A fázist a már tárolt játékóra adja. Az apály idején gázlón elmentett gyalogos pozíció visszatöltéskor ugyanazzal a fázissal együtt áll helyre. Az ilyen álláshoz legalább a 0.7.11 szükséges.
 

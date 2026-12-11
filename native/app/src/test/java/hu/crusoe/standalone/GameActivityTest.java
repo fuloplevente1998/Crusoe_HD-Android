@@ -8,6 +8,7 @@ import android.view.*;
 import java.io.*;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.*;
@@ -132,6 +133,38 @@ public class GameActivityTest {
 
     private CharSequence latestPanelTitle(GameActivity activity){
         return activity.panels.top().title;
+    }
+
+    @Test public void coldStartKeepsCommittedPairWhenNextPublicationWasInterrupted()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.engine.inventory[12]=1;
+        activity.engine.food=64;
+        assertTrue(activity.save());
+        File root=activity.getFilesDir();
+        SaveBackup.Snapshot before=activity.localBackup();
+        File current=SaveBackup.activeDirectory(root);
+        int slot=current.getName().endsWith("0")?1:0;
+        File staged=new File(root,"save-slot-"+slot);
+        assertTrue(staged.isDirectory()||staged.mkdir());
+        activity.engine.inventory[12]=4;
+        activity.engine.food=38;
+        byte[] unpublished=activity.engine.encodeSave();
+        Files.write(new File(staged,SaveBackup.PRIMARY).toPath(),unpublished);
+        Files.write(new File(staged,SaveBackup.CHECKPOINT).toPath(),unpublished);
+        // Power loss after the replacement pointer was written, before it was published.
+        Files.write(new File(root,"active-save-slot.new").toPath(),new byte[]{(byte)slot});
+
+        GameActivity restarted=create();
+        assertTrue(before.sameSaves(restarted.localBackup()));
+        restarted.start(true);
+        assertEquals(1,restarted.engine.inventory[12]);
+        assertEquals(64,restarted.engine.food,0);
+        restarted.engine.inventory[12]=2;
+        assertTrue(restarted.save());
+        GameActivity saved=create();
+        saved.start(true);
+        assertEquals(2,saved.engine.inventory[12]);
     }
 
     private File activeSave(GameActivity activity,String name)throws IOException {
@@ -643,6 +676,36 @@ public class GameActivityTest {
         explored.engine.inventory[92]=1;
         assertEquals("Gyűjtsd be a kalózhajó eszközeit",JourneyJournal.current(explored.engine).title());
         for(int item:new int[]{23,79,80})explored.engine.inventory[item]=1;
+        assertEquals(10,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[10]=1;
+        assertEquals(117,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[117]=1;
+        assertEquals(116,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[116]=1;
+        assertEquals(118,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[118]=1;
+        explored.engine.inventory[116]=0;
+        assertEquals(116,JourneyJournal.current(explored.engine).recipe().item);
+        explored.engine.inventory[116]=1;
+        GamePanels.Panel sailGuide=openJourneyJournal(explored);
+        assertTrue(containsText(sailGuide,"Készíts nagy vitorlát"));
+        pressDialogButton(sailGuide,"Nagy vitorla receptje");
+        GamePanels.Panel sail=explored.panels.top();
+        assertTrue(containsText(sail,"04:00"));
+        View clothMarker=sail.findViewWithTag("ingredient-map:12");
+        assertNotNull(clothMarker);
+        assertTrue(clothMarker.performClick());
+        assertEquals(GameView.MAP,explored.gameView.screen);
+        Bitmap beachMap=render(explored,720,1280);
+        int cloth=explored.engine.findObject(12);
+        int markerX=Math.round(24+(cloth%180+.5f)*672/180);
+        int markerY=Math.round(130+(cloth/180+.5f)*672/180);
+        assertEquals(0xffedc37e,beachMap.getPixel(markerX,markerY+8));
+        explored.onBackPressed();
+
+        explored.engine.inventory[54]=1;
+        assertEquals("Gyűjts anyagot a hajótesthez",JourneyJournal.current(explored.engine).title());
+        for(int[] part:explored.data.recipe(19).ingredients)explored.engine.inventory[part[0]]=part[1];
         assertEquals("Keresd fel a kalózhajóroncsot",JourneyJournal.current(explored.engine).title());
     }
 
@@ -814,8 +877,7 @@ public class GameActivityTest {
         assertEquals(-1,game.objectAt(tent));
         assertFalse(game.contextAvailable(tentItem));
         assertFalse(game.packTent(tent,()->fail("A second pickup must not save")));
-        ResourceRespawn.restoreOriginalResources(activity.data.layers[GameData.OBJECTS],game.objects,game.x,game.y);
-        assertEquals(-1,game.findObject(12));
+        assertEquals(-1,game.findObject(12)); // Packing does not produce another sailcloth before dawn.
 
         GameActivity resumed=create();
         resumed.start(true);
@@ -966,6 +1028,150 @@ public class GameActivityTest {
         e.interact();assertEquals(1,e.inventory[76]);assertEquals(-1,e.objectAt(knife));
         assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255); // Picking up the knife leaves its neighboring crate.
     }
+    @Test public void campStorageRetriesFailedWritesAndRestoresAfterRestart()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int rope=13,flag=game.findObject(17);
+        game.x=flag%180+.5f;game.y=flag/180+1.5f;
+        game.selected=flag;
+        game.inventory[rope]=3;
+        File blocked=blockNextCheckpoint(activity);
+        render(activity,720,1280);
+
+        int storageIndex=1+(game.nearWater(5)?1:0)+(game.nearWater(4)?1:0)+(game.nearestPalm()>=0?1:0);
+        float storageX=625-151*(storageIndex%3),storageY=1110-75*(storageIndex/3);
+        tap(activity,storageX,storageY);
+        GamePanels.Panel storage=activity.panels.top();
+        assertTrue(containsText(storage,"Tábori tároló"));
+        assertTrue(storage.findViewWithTag("camp-item:13").performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        pressDialogButton(detail,"Elrakok egyet");
+        assertEquals(3,game.inventory[rope]);
+        assertEquals(0,game.campAmount(rope));
+
+        Files.delete(blocked.toPath());
+        pressDialogButton(detail,"Elrakok egyet");
+        assertEquals(2,game.inventory[rope]);
+        assertEquals(1,game.campAmount(rope));
+        pressDialogButton(detail,"Mindent elrakok");
+        assertEquals(0,game.inventory[rope]);
+        assertEquals(3,game.campAmount(rope));
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        assertEquals(3,resumed.engine.campAmount(rope));
+        assertEquals(0,resumed.engine.inventory[rope]);
+        render(resumed,720,1280);
+        tap(resumed,storageX,storageY);
+        storage=resumed.panels.top();
+        pressDialogButton(storage,"Elrakva");
+        assertTrue(storage.findViewWithTag("camp-item:13").performClick());
+        pressDialogButton(resumed.panels.top(),"Mindent kiveszek");
+        assertEquals(0,resumed.engine.campAmount(rope));
+        assertEquals(3,resumed.engine.inventory[rope]);
+    }
+
+    @Test public void loomOpensItsRecipeAndCraftsFabricThroughTheExistingRules()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        game.objects[147*180+8]=11; // Cabin next to the starting tile.
+        GameData.Recipe loom=game.data.recipe(117);
+        for(int[] part:loom.ingredients)game.inventory[part[0]]=part[1];
+        for(int[] tool:loom.tools)game.inventory[tool[0]]=tool[1];
+        assertTrue(game.craft(117).startsWith("Elkészült"));
+        int workshop=game.findObject(117);
+        assertTrue(workshop>=0);
+        game.selected=workshop;
+        render(activity,720,1280);
+
+        tap(activity,625,1110);
+        GamePanels.Panel panel=activity.panels.top();
+        assertEquals(game.data.items[117].name,panel.title);
+        assertNull(panel.findViewWithTag("recipe:5"));
+        assertTrue(panel.findViewWithTag("recipe:118").performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        assertFalse(button(detail,"Elkészítés").isEnabled());
+        detail.dismiss();
+
+        GameData.Recipe fabric=game.data.recipe(118);
+        for(int[] item:fabric.ingredients)game.inventory[item[0]]=item[1];
+        pressDialogButton(panel,"Csak az elkészíthetők");
+        panel=activity.panels.top();
+        assertTrue(panel.findViewWithTag("recipe:118").performClick());
+        pressDialogButton(activity.panels.top(),"Elkészítés");
+        assertEquals(game.data.items[117].name,activity.panels.top().title);
+        assertEquals(1,game.inventory[118]);
+        assertEquals(117,game.objectAt(workshop));
+        for(int[] ingredient:fabric.ingredients)assertEquals(0,game.inventory[ingredient[0]]);
+        GameEngine saved=new GameEngine(game.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(1,saved.inventory[118]);
+        assertEquals(117,saved.objectAt(workshop));
+    }
+
+    @Test public void campfireCookingFiltersFoodAndRetriesWithoutConsumingTwice()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int fire=GameEngine.CAMPFIRE_ITEM, shell=65, mango=0, mushroom=31;
+        game.inventory[GameEngine.TENT_ITEM]=1;
+        assertTrue(game.placeTent(()->{}));
+        GameData.Recipe recipe=game.data.recipe(fire);
+        for(int[] part:recipe.ingredients)game.inventory[part[0]]=part[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]+=tool[1];
+        String built=game.craft(fire);
+        assertTrue(built,built.startsWith("Elkészült"));
+        int tile=game.findObject(fire);
+        assertTrue(game.canCookAt(tile));
+        game.selected=tile;
+        game.inventory[shell]=1;
+        game.inventory[mango]=1;
+        game.inventory[mushroom]=1;
+        game.food=50;game.water=50;game.health=50;
+        assertTrue(activity.save());
+        File blocked=blockNextCheckpoint(activity);
+        render(activity,720,1280);
+
+        tap(activity,625,1110);
+        assertEquals(game.data.items[fire].name,activity.panels.top().title);
+        assertNotNull(activity.panels.top().findViewWithTag("recipe:82"));
+        activity.panels.top().dismiss();
+
+        int index=1+(game.nearWater(5)?1:0)+(game.nearWater(4)?1:0)+(game.nearestPalm()>=0?1:0);
+        tap(activity,625-151*(index%3),1110-75*(index/3));
+        GamePanels.Panel cooking=activity.panels.top();
+        assertEquals("Főzés a tűznél",cooking.title);
+        assertNull(cooking.findViewWithTag("camp-food:"+mango));
+        assertTrue(cooking.findViewWithTag("camp-food:"+mushroom).performClick());
+        assertTrue(containsText(activity.panels.top(),"Vigyázat: ez a tárgy életet vesz el!"));
+        activity.panels.top().dismiss();
+        assertTrue(cooking.findViewWithTag("camp-food:"+shell).performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        assertTrue(containsText(detail,"Élelem +4 · Víz +5 · Élet +10"));
+        pressDialogButton(detail,"Elkészítés és fogyasztás");
+        assertTrue(detail.isShowing());
+        assertEquals(1,game.inventory[shell]);
+        assertEquals(50,game.food,0);
+        assertEquals(50,game.water,0);
+        assertEquals(50,game.health,0);
+
+        Files.delete(blocked.toPath());
+        pressDialogButton(detail,"Elkészítés és fogyasztás");
+        assertSame(cooking,activity.panels.top());
+        assertNull(cooking.findViewWithTag("camp-food:"+shell));
+        assertEquals(fire,game.objectAt(tile));
+        GameEngine saved=new GameEngine(game.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(0,saved.inventory[shell]);
+        assertEquals(1,saved.inventory[mango]);
+        assertEquals(54,saved.food,0);
+        assertEquals(55,saved.water,0);
+        assertEquals(60,saved.health,0);
+        assertEquals(fire,saved.objectAt(tile));
+    }
+
     @Test public void journeyJournalShowsCurrentCampAndRaftRequirements()throws Exception {
         GameActivity activity=create();
         activity.start(false);
@@ -1004,6 +1210,44 @@ public class GameActivityTest {
         raft=openJourneyJournal(activity);
         assertFalse(containsText(raft,"Hely: Törött tutaj"));
         assertTrue(containsText(raft,"Eszköz: Kalapács"));
+    }
+
+    @Test public void buildingThePirateShipShowsTheEndingOnlyAfterSaving()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int wreck=game.findObject(18);
+        game.x=wreck%180+.5f;
+        game.y=wreck/180+.5f;
+        GameData.Recipe recipe=activity.data.recipe(GameEngine.PIRATE_SHIP);
+        for(int[] ingredient:recipe.ingredients)game.inventory[ingredient[0]]+=ingredient[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]+=tool[1];
+        int[] supplies=game.inventory.clone();
+        File blocked=blockNextCheckpoint(activity);
+
+        activity.crafting();
+        View card=activity.panels.top().findViewWithTag("recipe:19");
+        assertNotNull(card);
+        assertTrue(card.performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        pressDialogButton(detail,"Elkészítés");
+        assertFalse(game.voyageCompleted());
+        assertEquals(18,game.objectAt(wreck));
+        assertArrayEquals(supplies,game.inventory);
+        assertSame(detail,activity.panels.top());
+
+        Files.delete(blocked.toPath());
+        pressDialogButton(detail,"Elkészítés");
+        assertTrue(game.voyageCompleted());
+        assertTrue(containsText(activity.panels.top(),"Véget ért a kaland"));
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        assertTrue(resumed.engine.voyageCompleted());
+        assertEquals(GameEngine.PIRATE_SHIP,resumed.engine.objectAt(wreck));
+        assertTrue(containsText(resumed.panels.top(),"Véget ért a kaland"));
+        pressDialogButton(resumed.panels.top(),"A szigeten maradok");
+        assertFalse(resumed.paused);
     }
 
     private GamePanels.Panel openJourneyJournal(GameActivity activity){
@@ -1131,6 +1375,28 @@ public class GameActivityTest {
         assertEquals(-1,game.objectAt(bamboo));
     }
 
+    @Test public void tappingARoamingAnimalStartsTheHuntAtItsNewTile(){
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int home=15*180+43;
+        game.x=42.5f;game.y=15.5f;
+        game.inventory[81]=1;game.inventory[45]=1;
+        for(int frame=0;frame<40&&game.objectAt(home)==4;frame++)game.update(.1f,0,0);
+        int moved=game.wildlifeTapTarget(home);
+        assertNotEquals(home,moved);
+        assertEquals(4,game.objectAt(moved));
+        activity.gameView.centerCamera();
+        render(activity,720,1280);
+
+        tap(activity,408,627);
+        assertEquals(moved,game.selected);
+        tap(activity,620,1110);
+        assertNotNull(game.harvest);
+        assertEquals(moved,game.harvest.targetTile);
+        assertEquals(4,game.harvest.targetItem);
+    }
+
     @Test public void predictedDescendingBirdShotEarnsExactlyOneSavedReward()throws Exception {
         GameActivity activity=create();
         activity.start(false);
@@ -1180,6 +1446,80 @@ public class GameActivityTest {
         assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);assertEquals(0,a.engine.inventory[90]);
         tap(a,500,1110);assertEquals(GameView.WORLD,a.gameView.screen);a.start(true);assertEquals(1,a.engine.inventory[reward]);
     }
+    @Test public void allEquippedSlotsChangeTheRenderedCharacter()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        activity.paused=true;
+        Arrays.fill(game.data.layers[GameData.DECOR],(byte)0);
+        Arrays.fill(game.objects,(byte)0);
+        Bitmap previous=render(activity,720,1280);
+        int[] clothes={113,100,103,109};
+        for(int item:clothes){
+            game.inventory[item]=1;
+            assertTrue(game.toggleClothing(item,()->{}));
+            activity.gameView.centerCamera();
+            Bitmap next=render(activity,720,1280);
+            assertRegionChanged(previous,next,300,510,120,128);
+            previous=next;
+        }
+        screenshot("native-visible-equipment",previous);
+        game.direction=1;
+        game.walking=true;game.animation=2;
+        Bitmap west=render(activity,720,1280);
+        assertTrue(game.toggleClothing(109,()->{}));
+        assertRegionChanged(west,render(activity,720,1280),315,607,90,24);
+    }
+
+    @Test public void minigameToolsRenderInDifferentOrientations()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        activity.gameView.screen=GameView.HARVEST;
+        activity.paused=true;
+        for(int item:new int[]{113,100,103,109}){
+            game.inventory[item]=1;
+            assertTrue(game.toggleClothing(item,()->{}));
+        }
+        game.harvest=new HarvestGame(HarvestGame.BOW,0,51,9);
+        game.harvest.aim(20,60);
+        Bitmap low=render(activity,720,1280);
+        game.harvest.aim(70,60);
+        Bitmap high=render(activity,720,1280);
+        assertRegionChanged(low,high,22,845,122,120);
+        screenshot("native-archer-aim",high);
+
+        game.harvest=new HarvestGame(HarvestGame.ROD,-1,-1,9);
+        game.harvest.moveHook(130,160);
+        Bitmap shortCast=render(activity,720,1280);
+        game.harvest.moveHook(550,290);
+        Bitmap longCast=render(activity,720,1280);
+        assertRegionChanged(shortCast,longCast,140,210,220,85);
+        screenshot("native-angler-rod",longCast);
+    }
+
+    private void assertRegionChanged(Bitmap a,Bitmap b,int x,int y,int width,int height){
+        assertFalse(Bitmap.createBitmap(a,x,y,width,height).sameAs(Bitmap.createBitmap(b,x,y,width,height)));
+    }
+
+    @Test public void draggingTheHookDoesNotSetItOnRelease(){
+        GameActivity activity=create();
+        activity.start(false);shore(activity.engine,5);
+        activity.engine.inventory[14]=1;activity.engine.inventory[90]=1;
+        assertEquals("",activity.engine.startHarvest(14,-1,42));
+        activity.gameView.screen=GameView.HARVEST;
+        render(activity,720,1280);
+        HarvestGame game=activity.engine.harvest;
+        game.fishX[0]=360;game.fishY[0]=130;game.fishSpeed[0]=0;
+        touch(activity,MotionEvent.ACTION_DOWN,300,367.5f);
+        touch(activity,MotionEvent.ACTION_MOVE,360,367.5f);
+        touch(activity,MotionEvent.ACTION_UP,360,367.5f);
+        assertTrue(game.canHookFish());
+        assertFalse(game.hooked);
+        tap(activity,500,1110);
+        assertTrue(game.hooked);
+    }
+
     @Test public void contextualRodButtonCatchesReelsSavesExactlyOneFish()throws Exception {
         GameActivity a=create();a.start(false);shore(a.engine,5);
         Arrays.fill(a.engine.objects,(byte)0);
@@ -1389,9 +1729,53 @@ public class GameActivityTest {
         pressDialogButton(confirm,"Mégsem");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(23,e.hour,0);assertEquals(7,e.food,0);assertEquals(11,e.water,0);assertEquals(23,e.energy,0);
         tap(a,620,1110);confirm=a.panels.top();
-        pressDialogButton(confirm,"Pihenés");Shadows.shadowOf(Looper.getMainLooper()).idle();
+        pressDialogButton(confirm,"Hosszú pihenés");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(7,e.hour,0);assertEquals(3,e.day);assertEquals(100,e.energy,0);assertEquals(0,e.food,0);assertEquals(0,e.water,0);
     }
+
+    @Test public void shortRestWaitsForCompletionAndSavesOnlyAfterSuccess()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int camp=(int)game.y*180+(int)game.x+1;
+        game.objects[camp]=18;
+        game.selected=camp;
+        game.health=78;game.food=40;game.water=30;game.energy=20;game.hour=23;
+        assertTrue(activity.save());
+        render(activity,720,1280);
+        var clock=Shadows.shadowOf(Looper.getMainLooper());
+
+        tap(activity,620,1110);
+        assertTrue(containsText(activity.panels.top(),"Élet: 78 → 100"));
+        pressDialogButton(activity.panels.top(),"Rövid pihenés");
+        clock.idleFor(9,TimeUnit.SECONDS);
+        assertEquals(78,game.health,0);
+        pressDialogButton(activity.panels.top(),"Mégsem");
+        clock.idleFor(2,TimeUnit.SECONDS);
+        assertEquals(78,game.health,0);
+
+        File blocked=blockNextCheckpoint(activity);
+        tap(activity,620,1110);
+        pressDialogButton(activity.panels.top(),"Rövid pihenés");
+        clock.idleFor(10,TimeUnit.SECONDS);
+        assertNull(activity.panels.top());
+        assertEquals(78,game.health,0);
+
+        Files.delete(blocked.toPath());
+        tap(activity,620,1110);
+        pressDialogButton(activity.panels.top(),"Rövid pihenés");
+        clock.idleFor(10,TimeUnit.SECONDS);
+        assertNull(activity.panels.top());
+        GameEngine saved=new GameEngine(game.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(100,game.health,0);
+        assertEquals(100,saved.health,0);
+        assertEquals(40,saved.food,0);
+        assertEquals(30,saved.water,0);
+        assertEquals(20,saved.energy,0);
+        assertEquals(23,saved.hour,0);
+    }
+
     @Test public void corruptCheckpointAndCancelledRestartPreserveCurrentSave()throws Exception {
         GameActivity a=create();a.start(false);a.engine.inventory[76]=1;a.engine.health=0;a.checkGameOver();
         File current=activeSave(a,SaveBackup.PRIMARY),checkpoint=activeSave(a,SaveBackup.CHECKPOINT);
@@ -1418,6 +1802,7 @@ public class GameActivityTest {
         File blocked=blockNextCheckpoint(a);
         e.harvest.finished=true;e.harvest.won=false;render(a,720,1280);
         assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(40,e.health,0);
+        assertTrue(e.animalDeathNotice().isEmpty());
         assertNotNull(e.harvest);assertTrue(before.sameSaves(a.localBackup()));
         Files.delete(blocked.toPath());
         a.onPause();
@@ -1426,6 +1811,46 @@ public class GameActivityTest {
         assertArrayEquals(before.checkpoint(),a.localBackup().checkpoint());
         a.restoreCheckpoint();assertFalse(a.engine.isDead());assertEquals(40,a.engine.health,0);
         assertEquals(0,a.engine.inventory[45]);assertEquals(42,a.engine.objectAt(target));
+    }
+
+    @Test public void islandAnimalAttackUsesWornFootwearAndRestoresLastLivingSave()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int target=((int)game.y+1)*180+(int)game.x+1;
+        game.objects[target]=(byte)(42+1);
+        game.inventory[109]=1;game.health=40;
+        render(activity,720,1280);
+        tap(activity,90,1248);
+        activity.panels.top().findViewWithTag("inventory:109").performClick();
+        GamePanels.Panel clothing=activity.panels.top();
+        assertTrue(containsText(clothing,"Aligátor támadásakor viselve felezi a sebzést."));
+        button(clothing,"Felveszem").performClick();
+        assertTrue(game.isWorn(109));
+        activity.onBackPressed();
+        assertFalse(activity.paused);
+
+        byte[] checkpoint=activity.localBackup().checkpoint();
+        for(int frame=0;frame<10;frame++)game.update(.1f,0,0);
+        assertEquals(15,game.health,0);
+        assertTrue(game.notice.contains("Aligátor")&&game.notice.contains("Szalma lábbeli"));
+        for(int frame=0;frame<10;frame++)game.update(.1f,0,0);
+        render(activity,720,1280);
+        assertEquals(GameView.DEAD,activity.gameView.screen);
+        assertTrue(game.animalDeathNotice().contains("Aligátor"));
+        assertArrayEquals(checkpoint,activity.localBackup().checkpoint());
+
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(GameView.DEAD,restarted.gameView.screen);
+        render(restarted,720,1280);
+        tap(restarted,360,780);
+        assertEquals(GameView.WORLD,restarted.gameView.screen);
+        assertEquals(40,restarted.engine.health,0);
+        assertTrue(restarted.engine.isWorn(109));
+        assertEquals(42,restarted.engine.objectAt(target));
+        for(int frame=0;frame<9;frame++)restarted.engine.update(.1f,0,0);
+        assertEquals(40,restarted.engine.health,0);
     }
 
 }

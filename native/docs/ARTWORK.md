@@ -5,7 +5,8 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | Fájl | Szerep | Méret |
 | --- | --- | --- |
 | [objects.png](../app/src/main/assets/art/objects.png) | 16 környezeti tárgy | 1254 × 1254 |
-| [robinson.png](../app/src/main/assets/art/robinson.png) | 16 járásképkocka, négy irány | 1254 × 1254 |
+| [robinson.png](../app/src/main/assets/art/robinson.png) | Nyolcirányú járás, álló póz, külön íjász- és horgászpóz | 1584 × 1056 |
+| [robinson-clothing.png](../app/src/main/assets/art/robinson-clothing.png) | Színezhető fejfedő, felső, lábbeli, hosszú és rövid alsóruha | 1584 × 1584 |
 | [title.png](../app/src/main/assets/art/title.png) | Főmenü illusztrációja | 1672 × 941 |
 | [terrain.png](../app/src/main/assets/art/terrain.png) | 16 tereptextúra | 1254 × 1254 |
 | [fauna.png](../app/src/main/assets/art/fauna.png) | 16 hal- és állatrajz | 1448 × 1086 |
@@ -14,6 +15,10 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | [supplies.png](../app/src/main/assets/art/supplies.png) | 16 alapanyag- és eszközikon | 1254 × 1254 |
 
 A fájlok SHA-256 ellenőrzőösszege: [artwork-manifest.json](artwork-manifest.json).
+
+A karakteratlasz öt rajzolt nézetéből a három nyugati irány vízszintes tükrözéssel készül. Az egy sorban lévő nyolc járásképkockát a megtett út lépteti, az utolsó oszlop a külön álló póz. A mentés továbbra is a négy alapirányt tárolja.
+
+A hatodik sorban külön áll az íjász és a horgász. A [ruházati atlasz előállítója](../scripts/build_clothing_atlas.py) a pózokhoz igazítja az öt réteget. A motor négy mentett viseleti helye választja ki a vásznon megjelenő réteget, a tárgyazonosító pedig az anyag színét. Járáskor a cipő a lépés adott képkockájához igazodik. A három tükrözött nyugati irány a megfelelő ruharétegeket is tükrözi.
 
 ## Előnézetek a natív rajzolóból
 

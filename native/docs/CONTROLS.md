@@ -20,18 +20,29 @@ A fő sziget térképe jelöli a **Horgony**, az **Iránytű**, a **Bozótvágó
 
 A **Tarisznya → Szalma lábbeli → Felveszem** útvonalon felveheted a lábbelit. A **Viselve** felirat mutatja, mi van a karakteren. A **Leveszem** visszateszi a tárgyat a tarisznyába. Ugyanarra a testrészre felvett új ruhadarab lecseréli az előzőt. A játék menti a felszerelést.
 
+A főszigeten az aligátor, a jaguár, a zöld kígyó és az óriáskígyó már a pályán is támad. Ha nagyjából egy másodpercig közvetlenül melletted maradnak, akár átlósan is, megsebeznek. Lépj távolabb, mielőtt újra támadnak. A játék üzenete megadja az állatot, a sebzést és a védelmet adó ruhadarabot.
+
+| Támadó állat | Sebzés | Sebzés a megfelelő viselt ruhában |
+| --- | ---: | --- |
+| Aligátor | 50 | 25 lábbeliben |
+| Jaguár | 50 | 25 felsőben |
+| Zöld kígyó | 10 | 5 nadrágban |
+| Óriáskígyó (boa) | 20 | 10 fejfedőben |
+
+A ruhadarab adatlapján látszik, melyik állat ellen véd. A felszerelés ugyanezt a védelmet adja sikertelen vadászatkor. Ha elfogy az életerőd, a halálképernyőről visszatöltheted az **Utolsó élő mentést**.
+
 A gyűjthető bambusz mellett a **Bozótvágó** gomb kiemeli az eszköz lelőhelyét a térképen. A felszedett bozótvágóval a gomb **Levágás** feliratot kap. A vágás után az eszköz megmarad.
 
 ## Tábor költöztetése
 
 Állj a felállított sátor mellé, és válaszd a **Sátor bontása** gombot. A sátor egyben a tarisznyába kerül. Az új táborhelyen nyisd meg a **Tarisznya → Sátor** adatlapot, és válaszd a **Felállítás** gombot. Szabad, száraz szomszédos mezőre kerül. A művelethez nem kell új vitorlavászon, és a sátorhoz kötött receptekhez fel kell állítani.
 
-A fő szigeten a kezdőparton található egy vitorlavászon. Az Uszadék-öböl északi készletében később még egy felszedhető. Ezek egyszeri lelőhelyek.
+A kezdőparton naponta 04:00-kor partra sodródik egy vitorlavászon, ha az előzőt már felszedted. Meglévő építmény mellett szabad szomszédos mezőre kerülhet. Az Uszadék-öböl északi készletében még egy, egyszer felszedhető darab van. A sátor és a Nagy vitorla receptjéből a **Térképen** gomb mutatja az aktuális területen elérhető vászon lelőhelyét.
 
 ## Tutajozás
 
 1. A kezdőparton szedd fel a kést és a vitorlavásznat. Készíts fejszét a farönkökhöz és sátrat a kötelekhez és a deszkákhoz.
-2. A **Térképen** érintsd meg a **Törött tutaj**, a **Fűrész**, a **Gyalú** vagy a **Kalapács** arany jelölőjét, hogy odasétálj. A nyugati gyaloghíd a gyalúhoz, a középső a roncshoz vezet. A deszkákhoz kell a gyalú. A lián és a többi megújuló alapanyag lelőhelye hajnali 04:00-kor töltődik újra. A sátorban pihenéssel előreléptetheted az időt.
+2. A **Térképen** érintsd meg a **Törött tutaj**, a **Fűrész**, a **Gyalú** vagy a **Kalapács** arany jelölőjét, hogy odasétálj. A nyugati gyaloghíd a gyalúhoz, a középső a roncshoz vezet. A deszkákhoz kell a gyalú. A lián és a többi megújuló alapanyag lelőhelye hajnali 04:00-kor töltődik újra. A sátornál a **Hosszú pihenés** előrelépteti az időt.
 3. A **Törött tutaj** mellett válaszd az **Építés** gombot, majd a **Tutaj** receptet. A recept az anyagok mellett fűrészt és kalapácsot kér. A szerszámok megmaradnak.
 4. A víz szélén válaszd a **Felszállás** gombot. Az érintőkar a vízen kormányozza a tutajt.
 5. Szabad partszakasz mellett a **Kikötés** gombbal lépj a partra. A tutaj a víz szélén marad, és újra használható. A játék menti a tutajon levést és az aktuális pozíciót.
@@ -50,7 +61,7 @@ Ha a dagály a kijelölt út közben érkezik, a játék a felső ösvényre ir�
 
 ## Napló
 
-Az Uszadék-öböl készletének összeszedése és a szigetre visszatérés után a Napló a kalózhajó kellékeihez ad útmutatást. A szigeti térképen a puskapor, a szextáns és a megtalálható térképtárgy külön jelölőt kapott.
+Az Uszadék-öböl készletének összeszedése és a szigetre visszatérés után a Napló a kalózhajó kellékeihez ad útmutatást. A navigációs eszközök után sorrendben megmutatja a vitorlához hiányzó műhelyt vagy anyagot, majd a hajótest hozzávalóit. A roncs felkeresését az anyagok begyűjtése után ajánlja. A szigeti térképen a puskapor, a szextáns és a megtalálható térképtárgy külön jelölőt kapott.
 
 A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat.
 
@@ -76,3 +87,30 @@ Kókusz leveréséhez állj egy kókuszpálma mellé, és koppints a **Kókusz**
 [Horgászat](previews/fishing-joystick.png) · [Vadászat](previews/hunting-joystick.png)
 
 A képek Android/Skia felületi tesztből készültek, irányítás-ellenőrzéshez előkészített helyzetekben. A minijátékok még fejlesztés alatt állnak; a pontos eredeti viselkedéshez viszonyított eltérések: [MINIGAMES.md](../planning/MINIGAMES.md).
+
+## Pihenés a táborban
+
+A zászló, a sátor vagy a kunyhó mellett koppints a **Pihenés** gombra. A **Rövid pihenés** tíz másodperc után legfeljebb 30 életpontot tölt vissza és menti az állást. A visszaszámlálás alatt a sziget ideje áll. A **Mégsem** vagy az app háttérbe küldése megszakítja a pihenést. A **Hosszú pihenés** nyolc játékórát léptet, feltölti az erőt, és megmutatja a várható élelem- és vízfogyást.
+
+## Tábori tároló
+
+A zászló, a felállított sátor vagy a kunyhó mellett válaszd a **Tároló** műveletet. A **Tarisznya** fülről elrakhatsz, az **Elrakva** fülről kivehetsz egy darabot vagy az adott tárgy összes példányát. A tároló készlete közös a három helyszínen. Recepthez a tárolt alapanyagot vagy szerszámot előbb vedd ki. Viselt ruhát előbb le kell venni.
+
+Minden áthelyezés azonnal mentődik. Ha a mentés hibát jelez, az áthelyezés visszaáll és ugyanaz a művelet újrapróbálható.
+
+## Műhelyek a pályán
+
+Lépj a felépített műhely mellé, és válaszd a helyzetfüggő **Készítés** gombot. A panel a műhelyhez tartozó recepteket és a hiányzó feltételeket mutatja.
+
+| Hely | Receptek |
+| --- | --- |
+| Szövőszék | Szövet |
+| Szövőkeret | Szőnyeg |
+| Fazekaskorong | Fazék |
+| Tűzrakóhely | Nyárs, fazék |
+
+A fazékhoz a fazekaskorong és a tűzrakóhely is kell. A szövethez és a szőnyeghez a kunyhó, a fazékhoz és a nyárshoz a sátor is feltétel. A panel a meglévő recepteket használja. Az elkészült szövet a tarisznyába kerül, a megépített szövőszék a helyén marad.
+
+### Főzés a tűznél
+
+A tűzrakóhely mellett a **Főzés** gomb a tarisznyában lévő, tűzhöz kötött ételeket mutatja. Koppints egy ételre az élelem-, víz- és élethatás megtekintéséhez. Az **Elkészítés és fogyasztás** azonnal elfogyaszt egy adagot és menti az állást. A tűzrakóhelynél a **Készítés** gombbal továbbra is a nyárs és a fazék receptje nyílik meg.

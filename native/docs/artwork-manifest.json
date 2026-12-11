@@ -12,11 +12,19 @@
     },
     {
       "path": "app/src/main/assets/art/robinson.png",
-      "role": "16 járásképkocka, négy irány",
-      "width": 1254,
-      "height": 1254,
-      "bytes": 1215843,
-      "sha256": "c7feda949d0b2eddc336bf867028adc6e32965efec6c1b7fcd0f51bb2f814b59"
+      "role": "Járás, álló póz, íjászat és horgászat",
+      "width": 1584,
+      "height": 1056,
+      "bytes": 1004879,
+      "sha256": "a83e5fe39ce6abcfd3ddd76262fb713b1293f39178676533d254a158097e1b1c"
+    },
+    {
+      "path": "app/src/main/assets/art/robinson-clothing.png",
+      "role": "Színezhető viseleti rétegek a karakterpózokhoz",
+      "width": 1584,
+      "height": 1584,
+      "bytes": 337627,
+      "sha256": "3982edc61bb81836de605a7cd0c498e22a8431204e631e231818b1b4e81e4851"
     },
     {
       "path": "app/src/main/assets/art/title.png",

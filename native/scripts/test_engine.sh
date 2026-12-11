@@ -10,7 +10,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/IslandTrail.java \
   app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java \
   app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java \
-  app/src/main/java/hu/crusoe/standalone/HarvestGame.java tests/EngineChecks.java tests/SurvivalChecks.java
+  app/src/main/java/hu/crusoe/standalone/HarvestGame.java tests/EngineChecks.java tests/VoyageChecks.java tests/SurvivalChecks.java
 bash scripts/test_respawn.sh
-"$TASK_JAVA" -ea -cp build/engine-tests EngineChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.EngineChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests SurvivalChecks app/src/main/assets/world.pack

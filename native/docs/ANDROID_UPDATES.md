@@ -42,6 +42,20 @@ bash scripts/build_update.sh
 
 Az aláírt APK és AAB az `artifacts/update/` mappába kerül. A régi `build_android.sh` és `build_signed_update_codex.sh` is ezt a közös parancsot hívja. A kulcs aliasa `androiddebugkey`. A PKCS#12 kulcs és a kulcstár ugyanazt a jelszót használja. Új gépen a privát kulcstárat és a hozzá tartozó jelszót kell visszaállítani.
 
+## Fizikai mentés- és teljesítménypróba
+
+A jegyzőkönyvbe kerüljön a készülék típusa, az Android-verzió, az alkalmazás verziókódja, a build commitja és az APK SHA-256 értéke. A próbához használj mentésmásolatot és tesztelésre szánt Drive-fájlt.
+
+| Próba | Elfogadási feltétel |
+| --- | --- |
+| Rátelepítés az Új kaland meglévő verziójára | A friss telepítés után a Folytatás a korábbi helyen nyit, ugyanazzal a tarisznyával és építményekkel. A három adatot telepítés előtt és után is jegyezd fel. |
+| Folyamatkilövés és hideg indítás | Egy sikeres mentés után állítsd le az alkalmazás folyamatát, majd indítsd újra. Hajóval és szárazföldön is a mentett hely, mozgásmód és állapot térjen vissza. A megszakított mentés érvényes korábbi állásból folytatódjon. |
+| Régi, kőhiányos állás | Az eredeti mentés másolatából, új játék indítása nélkül legyen elérhető egy kő. Újabb betöltéskor ugyanaz a lelőhely maradjon a pályán, amíg fel nem veszik. |
+| Drive két telefonon | Az egyik készülékről feltöltött tesztmentés a másikon visszatölthető. Eltérő helyi állásnál jelenjen meg a választás. A Mégsem és a visszaállítás külön próbában ellenőrzendő. |
+| Teljesítmény | Azonos naplózott útvonalon mérd a képkockaidőt és a memóriát séta, tutajozás és egy minijáték alatt. Rögzítsd a mérési időtartamot, a képkockaidő mediánját és p95 értékét, valamint a memóriahasználatot. |
+
+A tesztkészülék csatlakozását az `adb devices -l` mutatja. A hideg indítás előtt az alkalmazást kézzel zárd be kényszerítetten, vagy használd az `adb shell am force-stop hu.crusoe.standalone.fresh` parancsot. A teljesítményadat lekérhető az `adb shell dumpsys gfxinfo hu.crusoe.standalone.fresh framestats` és az `adb shell dumpsys meminfo hu.crusoe.standalone.fresh` parancsokkal.
+
 ## Play Console
 
 A 0.8 Android 16-ot (API 36) céloz. A Play Console-ba az AAB kerül. A közös build az eredeti **Új kaland** kulccsal írja alá az APK-t és az AAB-t. Az AAB csak akkor tölthető fel közvetlenül, ha a Play Console-ban regisztrált feltöltési tanúsítvány egyezik az AAB aláírójával. Ha a két tanúsítvány különbözik, az AAB-hoz a Playben regisztrált feltöltési kulcsot kell használni. [Google Play cél-API](https://support.google.com/googleplay/android-developer/answer/11926878) · [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)

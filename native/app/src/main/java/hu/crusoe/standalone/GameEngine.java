@@ -12,14 +12,42 @@ public final class GameEngine {
     private static final int SAVE_V3 = 0x43535633; // CSV3
     private static final int SAVE_V4 = 0x43535634; // CSV4
     private static final int SAVE_V5 = 0x43535635; // CSV5
+    private static final int SAVE_V6 = 0x43535636; // CSV6
+    private static final int MAX_ITEM_AMOUNT = 1_000_000;
     private static final int CLOTHING_SLOTS = 4;
     static final int BAMBOO_ITEM = 38;
     static final int MACHETE_ITEM = 96;
     static final int RAFT_ITEM = 94;
     static final int TENT_ITEM = 9;
+    static final int CAMPFIRE_ITEM = 16;
+    static final int PIRATE_SHIP = 19;
+    static final int SAILCLOTH_ITEM = 12;
+    static final int LARGE_SAIL_ITEM = 54;
+    private static final int SAILCLOTH_SITE = 159 * 180 + 20;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
+    private static final int WILDLIFE_RANGE=2, WILDLIFE_VIEW=8;
+    private static final float WILDLIFE_INTERVAL=1.5f, WILDLIFE_GLIDE=.35f;
+    private static final float ANIMAL_ATTACK_INTERVAL=1f;
+    private static final int HEADWEAR=0, TOP=1, FOOTWEAR=2, TROUSERS=3;
+
+    private enum AnimalThreat {
+        ALLIGATOR(42, FOOTWEAR, 50),
+        JAGUAR(43, TOP, 50),
+        GREEN_SNAKE(48, TROUSERS, 10),
+        BOA(49, HEADWEAR, 20);
+
+        final int item, protectionSlot, damage;
+
+        AnimalThreat(int item,int protectionSlot,int damage){
+            this.item=item;
+            this.protectionSlot=protectionSlot;
+            this.damage=damage;
+        }
+    }
+    private static final AnimalThreat[] ANIMAL_THREATS=AnimalThreat.values();
     public final GameData data;
     public final int[] inventory=new int[120];
+    private final int[] campStorage=new int[inventory.length];
     private final int[] clothing={-1,-1,-1,-1};
     public final byte[] objects;
     private final byte[] coveObjects=DriftwoodCove.initialObjects();
@@ -28,14 +56,30 @@ public final class GameEngine {
     public float x,y,hour=8,health=100,food=100,water=100,energy=100,animation;
     public int day=1,direction=0,selected=-1;
     public boolean walking;
+    private int spriteFacing=-1;
     private boolean afloat;
     private Area area=Area.ISLAND;
     private boolean visitedCove;
+    private final Map<Integer,Integer> wildlifeSteps=new HashMap<>();
+    private final Map<Integer,Float> animalContact=new HashMap<>();
+    private float wildlifeTimer;
+    private int wildlifeTurn;
+    private String animalDeathNotice="";
     public HarvestGame harvest;
     public String notice="A hullámok partra sodortak. Keresd meg a roncsból szétszóródott felszerelést.";
     public int noticeRevision;
     public static final String DEAD_MESSAGE="Ez a kaland véget ért. Töltsd vissza az utolsó mentést, vagy indíts új kalandot.";
     public boolean isDead(){return health<=0;}
+
+    int playerFacing(){
+        if(spriteFacing>=0)return spriteFacing;
+        return switch(direction){case 0->2;case 1->4;case 2->0;default->6;};
+    }
+
+    boolean voyageCompleted(){
+        for(byte item:objects)if((item&255)==PIRATE_SHIP+1)return true;
+        return false;
+    }
 
     private enum Area {
         ISLAND(0,180,97,96),
@@ -87,8 +131,9 @@ public final class GameEngine {
             return IslandTrail.hasFootbridge(tx,ty)&&(world[i]==0||(world[i]&255)==RAFT_ITEM+1);
         }
         boolean rock=r>=50||r==0||r==10||r==11||r==12||r==18||r==20||r==22||r==23||r==24||r==30||r==31||r==32||r==38||r>=41&&r<=47;
-        return (rock||map==Area.ISLAND&&IslandTrail.isCleared(tx,ty))
-            &&mapTile(map,GameData.DECOR,tx,ty)==0&&world[i]==0;
+        if(!(rock||map==Area.ISLAND&&IslandTrail.isCleared(tx,ty))||mapTile(map,GameData.DECOR,tx,ty)!=0)return false;
+        // A roaming animal can cross a trail without making it impassable.
+        return world[i]==0||map==Area.ISLAND&&world[i]!=data.layers[GameData.OBJECTS][i]&&isRoamingSpecies((world[i]&255)-1);
     }
 
     private boolean waterTile(int tx,int ty){
@@ -168,6 +213,7 @@ public final class GameEngine {
             x=previousX;y=previousY;selected=previousSelection;
             throw e;
         }
+        animalContact.clear();
         return wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
             :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
     }
@@ -186,18 +232,18 @@ public final class GameEngine {
             return "Az átjáró túloldala foglalt.";
         }
         float previousX=x,previousY=y;
-        int previousSelection=selected,previousDirection=direction;
+        int previousSelection=selected,previousDirection=direction,previousFacing=spriteFacing;
         boolean previouslyVisited=visitedCove;
         area=destination;
         visitedCove=true;
         x=area.passageX+.5f;y=area.passageY+.5f;
-        selected=-1;direction=inCove()?3:1;
+        selected=-1;direction=inCove()?3:1;spriteFacing=-1;
         stop();
         try {
             save.commit();
         } catch(IOException e) {
             area=previousArea;visitedCove=previouslyVisited;
-            x=previousX;y=previousY;selected=previousSelection;direction=previousDirection;
+            x=previousX;y=previousY;selected=previousSelection;direction=previousDirection;spriteFacing=previousFacing;
             throw e;
         }
         return inCove()?"Megérkeztél az Uszadék-öbölbe. Észak felé, a homokos partnál köthetsz ki."
@@ -213,8 +259,37 @@ public final class GameEngine {
         hour+=hours;
         while(hour>=24){hour-=24;day++;}
         if(inCove()&&!afloat&&DriftwoodCove.lowTide(previousHour)&&!coveLowTide())handleFloodedFord();
-        if(crossesFour)ResourceRespawn.restoreOriginalResources(
+        if(crossesFour){
+            ResourceRespawn.restoreOriginalResources(
                 data.layers[GameData.OBJECTS],objects,inCove()?-1:x,inCove()?-1:y);
+            restoreIslandSailcloth();
+        }
+    }
+
+    private void restoreIslandSailcloth(){
+        byte cloth=(byte)(SAILCLOTH_ITEM+1);
+        byte[] original=data.layers[GameData.OBJECTS];
+        if(original[SAILCLOTH_SITE]!=cloth)return;
+        // A spare copy may still be waiting on a neighboring tile from a previous dawn.
+        for(byte item:objects)if(item==cloth)return;
+        int playerTile=inCove()?-1:(int)y*180+(int)x;
+        if(objects[SAILCLOTH_SITE]==0&&playerTile!=SAILCLOTH_SITE){
+            objects[SAILCLOTH_SITE]=cloth;
+            return;
+        }
+
+        // Old saves may have a building on the original beach tile.
+        int col=SAILCLOTH_SITE%180,row=SAILCLOTH_SITE/180;
+        for(int yy=row-1;yy<=row+1;yy++){
+            for(int xx=col-1;xx<=col+1;xx++){
+                int tile=yy*180+xx;
+                if(tile!=playerTile&&original[tile]==0&&objects[tile]==0&&!IslandTrail.reservedForTrail(xx,yy)
+                    &&!waterTile(Area.ISLAND,xx,yy)&&passable(Area.ISLAND,objects,xx,yy,hour)){
+                    objects[tile]=cloth;
+                    return;
+                }
+            }
+        }
     }
     private void handleFloodedFord(){
         if(DriftwoodCove.ford((int)x,(int)y)){
@@ -259,10 +334,13 @@ public final class GameEngine {
 
     public void update(float delta,float joyX,float joyY){
         if(isDead()){stop();harvest=null;return;}
+        if(!Float.isFinite(delta))return;
         float dt=Math.max(0,Math.min(.1f,delta));walking=false;
         if(dt==0)return; // A fresh display frame must not cancel a pending route.
         float dx=joyX,dy=joyY;
-        if(Math.hypot(dx,dy)>.12){route.clear();}
+        float input=Float.isFinite(dx)&&Float.isFinite(dy)?(float)Math.hypot(dx,dy):0;
+        boolean manual=input>.12f;
+        if(manual){route.clear();}
         else if(!route.isEmpty()){
             while(!route.isEmpty()){
                 int next=route.peek();dx=next%180+.5f-x;dy=next/180+.5f-y;
@@ -272,21 +350,143 @@ public final class GameEngine {
         }else{dx=dy=0;}
         float length=(float)Math.hypot(dx,dy);
         if(length>.01){
-            float step=Math.min(length,(energy>0?2.8f:1.4f)*dt);
+            float speed=(energy>0?2.8f:1.4f)*dt;
+            float step=manual?speed*(Math.min(1,input)-.12f)/.88f:Math.min(length,speed);
             dx=dx/length*step;dy=dy/length*step;
-            if(canMoveTo(x+dx,y)){x+=dx;walking|=dx!=0;}
-            if(canMoveTo(x,y+dy)){y+=dy;walking|=dy!=0;}
-            if(!walking)route.clear();
+            float previousX=x,previousY=y;
+            if(canMoveTo(x+dx,y))x+=dx;
+            if(canMoveTo(x,y+dy))y+=dy;
+            float movedX=x-previousX,movedY=y-previousY;
+            walking=movedX!=0||movedY!=0;
+            if(walking){
+                animation=(animation+(float)Math.hypot(movedX,movedY)*8/1.3f)%8;
+                dx=movedX;dy=movedY;
+            }else route.clear();
             if(Math.abs(dx)>Math.abs(dy))direction=dx<0?1:2;else direction=dy<0?3:0;
+            spriteFacing=Math.floorMod((int)Math.round(Math.atan2(dy,dx)*4/Math.PI),8);
         }
-        if(walking)animation+=dt*9;
         advanceTime(dt/18f);
         food=Math.max(0,food-dt*.035f);water=Math.max(0,water-dt*.05f);
         energy=Math.max(0,energy-dt*(walking?.025f:.005f));
         if(food<=0||water<=0)health=Math.max(0,health-dt*.05f);
         if(isDead()){stop();harvest=null;return;}
-        if(!afloat&&!inCove())visit();
+        if(!afloat&&!inCove()){
+            if(harvest==null)updateWildlife(dt);
+            visit();
+            if(harvest==null)updateAnimalAttacks(dt);
+        }else animalContact.clear();
     }
+
+    private void updateWildlife(float dt){
+        wildlifeTimer+=dt;
+        if(wildlifeTimer<WILDLIFE_INTERVAL)return;
+        wildlifeTimer-=WILDLIFE_INTERVAL;
+        wildlifeSteps.clear();
+        wildlifeTurn++;
+        int playerX=(int)x,playerY=(int)y;
+        for(int row=Math.max(0,playerY-WILDLIFE_VIEW);row<=Math.min(179,playerY+WILDLIFE_VIEW);row++){
+            for(int col=Math.max(0,playerX-WILDLIFE_VIEW);col<=Math.min(179,playerX+WILDLIFE_VIEW);col++){
+                int tile=row*180+col,item=objectAt(tile);
+                if(!isRoamingSpecies(item)||tile==selected
+                    ||wildlifeSteps.containsKey(tile))continue;
+                int home=wildlifeHome(col,row,item);
+                if(home<0||((home^wildlifeTurn)&1)==0)continue;
+                int firstDirection=(home+wildlifeTurn/2)&3;
+                for(int offset=0;offset<4;offset++){
+                    int direction=(firstDirection+offset)&3;
+                    int nextX=col+STEP_X[direction],nextY=row+STEP_Y[direction];
+                    if(nextX==playerX&&nextY==playerY||!passable(nextX,nextY)||waterTile(nextX,nextY))continue;
+                    int next=nextY*180+nextX;
+                    if(objects[next]!=0||next==selected||route.contains(next)||wildlifeSteps.containsValue(next)
+                        ||next!=home&&data.layers[GameData.OBJECTS][next]!=0
+                        ||wildlifeHome(nextX,nextY,item)!=home)continue;
+                    objects[next]=objects[tile];
+                    objects[tile]=0;
+                    wildlifeSteps.put(next,tile);
+                    Float contact=animalContact.remove(tile);
+                    if(contact!=null)animalContact.put(next,contact);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void updateAnimalAttacks(float dt){
+        int playerX=(int)x,playerY=(int)y;
+        animalContact.keySet().removeIf(tile->Math.abs(tile%180-playerX)>1||Math.abs(tile/180-playerY)>1);
+        StringJoiner hits=null;
+        for(int row=Math.max(0,playerY-1);row<=Math.min(179,playerY+1)&&!isDead();row++){
+            for(int col=Math.max(0,playerX-1);col<=Math.min(179,playerX+1)&&!isDead();col++){
+                int tile=row*180+col;
+                AnimalThreat threat=animalThreat(objectAt(tile));
+                if(threat==null){
+                    animalContact.remove(tile);
+                    continue;
+                }
+                float contact=animalContact.getOrDefault(tile,0f)+dt;
+                if(contact+0.00001f<ANIMAL_ATTACK_INTERVAL){
+                    animalContact.put(tile,contact);
+                    continue;
+                }
+                animalContact.remove(tile);
+                if(hits==null)hits=new StringJoiner(" · ");
+                hits.add(takeAnimalHit(threat));
+            }
+        }
+        if(hits!=null)say(hits.toString());
+        if(isDead())stop();
+    }
+
+    private static AnimalThreat animalThreat(int item){
+        for(AnimalThreat threat:ANIMAL_THREATS)if(threat.item==item)return threat;
+        return null;
+    }
+
+    private String takeAnimalHit(AnimalThreat threat){
+        int worn=clothing[threat.protectionSlot];
+        int damage=worn<0?threat.damage:threat.damage/2;
+        health=clamp(health-damage);
+        String hit=data.items[threat.item].name+" támadt (−"+damage+" életpont).";
+        if(worn>=0)hit+=" Védelem · "+data.items[worn].name+".";
+        if(isDead())animalDeathNotice=hit;
+        return hit;
+    }
+
+    String animalDeathNotice(){return animalDeathNotice;}
+
+    private boolean isRoamingSpecies(int item){
+        return item>=0&&item!=55&&data.items[item].attributes[2]==81;
+    }
+
+    // Derive the animal's home from the original layer so old saves need no extra fields.
+    private int wildlifeHome(int col,int row,int item){
+        byte[] seeds=data.layers[GameData.OBJECTS];
+        int home=-1,best=WILDLIFE_RANGE+1;
+        for(int yy=Math.max(0,row-WILDLIFE_RANGE);yy<=Math.min(179,row+WILDLIFE_RANGE);yy++){
+            for(int xx=Math.max(0,col-WILDLIFE_RANGE);xx<=Math.min(179,col+WILDLIFE_RANGE);xx++){
+                int distance=Math.abs(xx-col)+Math.abs(yy-row),tile=yy*180+xx;
+                if(distance<best&&(seeds[tile]&255)==item+1){
+                    home=tile;
+                    best=distance;
+                }
+            }
+        }
+        return home;
+    }
+
+    int wildlifeStepOrigin(int tile){
+        return inCove()||wildlifeTimer>=WILDLIFE_GLIDE?tile:wildlifeSteps.getOrDefault(tile,tile);
+    }
+    float wildlifeStepRemaining(){return Math.max(0,1-wildlifeTimer/WILDLIFE_GLIDE);}
+    int wildlifeTapTarget(int tile){
+        if(inCove()||wildlifeTimer>=WILDLIFE_GLIDE)return tile;
+        if(wildlifeStepRemaining()>.5f){
+            for(var step:wildlifeSteps.entrySet())if(step.getValue()==tile&&isRoamingSpecies(objectAt(step.getKey())))
+                return step.getKey();
+        }
+        return tile;
+    }
+
     private void visit(){
         int code=data.tile(4,(int)x,(int)y);
         for(int i=0;i<data.events.length;i++)if(data.events[i].code==code&&!seen.get(i)){
@@ -304,7 +504,7 @@ public final class GameEngine {
             return false;
         }
         boolean[] goals=new boolean[32400];
-        if(!mooredRaft&&passable(tx,ty))goals[target]=true;
+        if(!mooredRaft&&(selected!=target||objectAt(target)<0)&&passable(tx,ty))goals[target]=true;
         else{
             for(int side=0;side<4;side++){
                 int nx=tx+STEP_X[side],ny=ty+STEP_Y[side];
@@ -347,7 +547,8 @@ public final class GameEngine {
         int id=objectAt(index);
         if(id==17||id==9||id==10)return rest(index);
         if(id==18||id==84)return "Itt építhetsz: "+data.items[id==18?19:94].name+". Nyisd meg a Készítés menüt.";
-        if(id==19)return "A kalózhajó még nem indulhat útnak.";
+        if(isWorkshop(id))return data.items[id].name+" · A Készítés gombbal nyithatod meg a helyhez tartozó recepteket.";
+        if(id==PIRATE_SHIP)return "A hajó elkészült. Megnyithatod a kaland összegzését.";
         if(id==RAFT_ITEM)return "A Felszállás gombbal használhatod a tutajt.";
         GameData.Item item=data.items[id];
         if(item.attributes[2]>0)return "Ehhez használd: "+data.items[item.attributes[2]].name+".";
@@ -361,6 +562,10 @@ public final class GameEngine {
         return selected>=0&&objectAt(selected)>=0?selected:nearest();
     }
 
+    static boolean isWorkshop(int item){
+        return item==CAMPFIRE_ITEM||item==34||item==88||item==117;
+    }
+
     boolean isClothing(int item){
         if(item<0||item>=data.items.length)return false;
         int slot=data.items[item].clothingSlot;
@@ -369,6 +574,19 @@ public final class GameEngine {
 
     boolean isWorn(int item){
         return isClothing(item)&&clothing[data.items[item].clothingSlot]==item;
+    }
+
+    int wornItem(int slot){return clothing[slot];}
+
+    String clothingProtection(int item){
+        if(isClothing(item)){
+            for(AnimalThreat threat:ANIMAL_THREATS){
+                if(threat.protectionSlot==data.items[item].clothingSlot){
+                    return data.items[threat.item].name+" támadásakor viselve felezi a sebzést.";
+                }
+            }
+        }
+        return "";
     }
 
     boolean toggleClothing(int item,SaveCommit save)throws IOException {
@@ -394,9 +612,58 @@ public final class GameEngine {
         food=Math.max(0,food-8);water=Math.max(0,water-12);return "Megpihentél a táborban. Az erőd helyreállt.";
     }
     public boolean restTarget(){
-        int index=interactionTarget();
-        if(index<0||!near(index,1.8f))return false;
-        int id=objectAt(index);return id==17||id==9||id==10;
+        return canUseCamp(interactionTarget());
+    }
+
+    float shortRestHealth(){
+        return clamp(health+30);
+    }
+
+    boolean shortRest(int tile,SaveCommit save)throws IOException {
+        if(!canUseCamp(tile))return false;
+        float previousHealth=health;
+        health=shortRestHealth();
+        try {
+            save.commit();
+        }catch(IOException e){
+            health=previousHealth;
+            throw e;
+        }
+        return true;
+    }
+
+    private boolean canUseCamp(int tile){
+        if(isDead()||afloat||harvest!=null||tile<0||tile>=objects.length||!near(tile,1.8f))return false;
+        int item=objectAt(tile);
+        return item==17||item==TENT_ITEM||item==10;
+    }
+
+    boolean canOpenCampStorage(int tile){
+        return canUseCamp(tile);
+    }
+
+    int campAmount(int item){return campStorage[item];}
+
+    int campTransferLimit(int tile,int item,boolean take){
+        if(item<0||item>=inventory.length||!canOpenCampStorage(tile))return 0;
+        int source=take?campStorage[item]:inventory[item];
+        int destination=take?inventory[item]:campStorage[item];
+        return Math.max(0,Math.min(source,MAX_ITEM_AMOUNT-destination));
+    }
+
+    boolean transferCampItems(int tile,int item,int count,boolean take,SaveCommit save)throws IOException {
+        if(count<=0||count>campTransferLimit(tile,item,take))return false;
+        int inventoryChange=take?count:-count;
+        inventory[item]+=inventoryChange;
+        campStorage[item]-=inventoryChange;
+        try {
+            save.commit();
+        }catch(IOException e){
+            inventory[item]-=inventoryChange;
+            campStorage[item]+=inventoryChange;
+            throw e;
+        }
+        return true;
     }
     public String restPreview(){
         return "8 óra telik el. Élelem: "+Math.round(food)+" → "+Math.round(Math.max(0,food-8))
@@ -420,32 +687,64 @@ public final class GameEngine {
         return amount;
     }
     public int toolAmount(int id){return id>=0&&id<inventory.length?availableTool(id):0;}
+
+    private int[] ingredientAmounts(GameData.Recipe recipe){
+        int[] consumed=new int[inventory.length];
+        for(int[] part:recipe.ingredients)consumed[part[0]]+=part[1];
+        return consumed;
+    }
+
+    boolean hasRecipeIngredients(GameData.Recipe recipe){
+        int[] consumed=ingredientAmounts(recipe);
+        for(int id=0;id<inventory.length;id++)if(inventory[id]<consumed[id])return false;
+        return true;
+    }
+
     public String missing(GameData.Recipe recipe){
         if(isDead())return DEAD_MESSAGE;
         if(afloat)return "Szállj partra a készítéshez.";
         ArrayList<String> parts=new ArrayList<>();
         if(!contextAvailable(recipe.context))parts.add("Hely: "+data.items[recipe.context].name);
         // Reserve consumables even when an ingredient also serves as a tool.
-        int[] consumed=new int[120];for(int[] p:recipe.ingredients)consumed[p[0]]+=p[1];
+        int[] consumed=ingredientAmounts(recipe);
         for(int id=0;id<120;id++)if(inventory[id]<consumed[id])parts.add((consumed[id]-inventory[id])+" × "+data.items[id].name);
         for(int[] p:recipe.tools)if(availableTool(p[0])-consumed[p[0]]<p[1])parts.add("Eszköz: "+data.items[p[0]].name);
         return String.join(", ",parts);
     }
     public String craft(int id){
+        try {
+            return craftAndSave(id,()->{});
+        }catch(IOException impossible){
+            throw new AssertionError(impossible);
+        }
+    }
+
+    String craftAndSave(int id,SaveCommit save)throws IOException {
         GameData.Recipe r=data.recipe(id);if(r==null)return "Ehhez nincs recept.";
         String need=missing(r);if(!need.isEmpty())return "Hiányzik: "+need;
         int buildAt=-1;
-        if(id==TENT_ITEM||id==10||id==19||id==RAFT_ITEM||id==15||id==16||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
-            if(id==19||id==RAFT_ITEM){
+        if(id==TENT_ITEM||id==10||id==PIRATE_SHIP||id==RAFT_ITEM||id==15||id==CAMPFIRE_ITEM||id==34||id==50||id==60||id==82||id==85||id==88||id==117){
+            if(id==PIRATE_SHIP||id==RAFT_ITEM){
                 for(int i=0;i<objects.length;i++)if(objectAt(i)==r.context&&near(i,2.1f)){buildAt=i;break;}
             }else{
                 buildAt=nearbyBuildingSite();
             }
             if(buildAt<0)return "Nincs szabad építési hely a közelben.";
         }
+        byte[] placed=currentObjects();
+        int previousSelection=selected;
+        byte previousObject=buildAt>=0?placed[buildAt]:0;
         for(int[] p:r.ingredients)inventory[p[0]]-=p[1];
-        if(buildAt>=0)currentObjects()[buildAt]=(byte)(id+1);else inventory[id]++;
+        if(buildAt>=0)placed[buildAt]=(byte)(id+1);else inventory[id]++;
         if(id==RAFT_ITEM)selected=buildAt;
+        try {
+            save.commit();
+        }catch(IOException e){
+            if(buildAt>=0)placed[buildAt]=previousObject;else inventory[id]--;
+            for(int[] p:r.ingredients)inventory[p[0]]+=p[1];
+            selected=previousSelection;
+            throw e;
+        }
         return "Elkészült: "+data.items[id].name;
     }
 
@@ -455,8 +754,9 @@ public final class GameEngine {
         for(int yy=Math.max(0,row-1);yy<=Math.min(area.size-1,row+1);yy++){
             for(int xx=Math.max(0,col-1);xx<=Math.min(area.size-1,col+1);xx++){
                 if(xx==col&&yy==row)continue;
-                boolean suitable=inCove()?DriftwoodCove.buildingSite(xx,yy):!IslandTrail.reservedForTrail(xx,yy);
-                if(suitable&&passable(xx,yy))site=yy*180+xx;
+                boolean suitable=inCove()?DriftwoodCove.buildingSite(xx,yy)
+                    :yy*180+xx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(xx,yy);
+                if(suitable&&objectAt(yy*180+xx)<0&&passable(xx,yy))site=yy*180+xx;
             }
         }
         return site;
@@ -498,11 +798,44 @@ public final class GameEngine {
         }
     }
     public String eat(int id){
+        try{
+            return eatAndSave(id,()->{});
+        }catch(IOException impossible){
+            throw new AssertionError(impossible);
+        }
+    }
+
+    boolean canCookAt(int tile){
+        return !isDead()&&!afloat&&harvest==null&&tile>=0&&tile<currentObjects().length
+            &&near(tile,1.8f)&&objectAt(tile)==CAMPFIRE_ITEM;
+    }
+
+    boolean isCampfireFood(int item){
+        return item>=0&&item<data.items.length&&data.items[item].attributes[1]==CAMPFIRE_ITEM;
+    }
+
+    String cookAndEat(int tile,int item,SaveCommit save)throws IOException {
+        if(!canCookAt(tile))return "Menj vissza a tűzrakóhelyhez.";
+        if(!isCampfireFood(item))return "Ezt az ételt itt nem kell elkészíteni.";
+        return eatAndSave(item,save);
+    }
+
+    private String eatAndSave(int id,SaveCommit save)throws IOException {
         String need=consumptionRequirement(id);if(!need.isEmpty())return need;
+        float previousFood=food,previousWater=water,previousHealth=health;
         GameData.Item item=data.items[id];inventory[id]--;
         // -1 in the original nutrition columns means no effect, not -1 point.
         food=clamp(food+nutritionEffect(item.attributes[3]));water=clamp(water+nutritionEffect(item.attributes[4]));
         health=clamp(health+item.attributes[6]);
+        try{
+            save.commit();
+        }catch(IOException e){
+            inventory[id]++;
+            food=previousFood;
+            water=previousWater;
+            health=previousHealth;
+            throw e;
+        }
         if(isDead()){stop();harvest=null;}
         return "Elfogyasztottad: "+item.name+(isDead()?". Az életerőd elfogyott.":"");
     }
@@ -577,6 +910,7 @@ public final class GameEngine {
     public String finishHarvest(){
         if(isDead()){harvest=null;stop();return DEAD_MESSAGE;}
         HarvestGame game=harvest;if(game==null||!game.finished)return "A művelet még tart.";
+        animalContact.clear();
         harvest=null;
         if(game.won){
             if(game.tool==81){
@@ -586,9 +920,8 @@ public final class GameEngine {
             inventory[game.reward]++;return "Siker! +1 "+data.items[game.reward].name;
         }
         if(game.tool==81){
-            int damage=switch(game.targetItem){case 42,43->50;case 48->10;case 49->20;default->0;};
-            health=clamp(health-damage);
-            if(damage>0)return "Nem sikerült a vadászat. Az állat megsebesített: −"+damage+" élet.";
+            AnimalThreat threat=animalThreat(game.targetItem);
+            if(threat!=null)return "Nem sikerült a vadászat. "+takeAnimalHit(threat);
         }
         return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
     }
@@ -601,6 +934,7 @@ public final class GameEngine {
         HarvestGame game=harvest;
         if(game==null||!game.finished)throw new IllegalStateException("No finished minigame");
         float previousHealth=health;
+        String previousDeathNotice=animalDeathNotice;
         int previousSelection=selected;
         int reward=game.won?game.reward:-1;
         int previousAmount=reward>=0?inventory[reward]:0;
@@ -614,6 +948,7 @@ public final class GameEngine {
         } catch(IOException e) {
             harvest=game;
             health=previousHealth;
+            animalDeathNotice=previousDeathNotice;
             selected=previousSelection;
             if(reward>=0)inventory[reward]=previousAmount;
             if(target>=0)objects[target]=previousObject;
@@ -622,12 +957,14 @@ public final class GameEngine {
         return result;
     }
 
-    public void cancelHarvest(){harvest=null;stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
+    public void cancelHarvest(){harvest=null;animalContact.clear();stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
     byte[] encodeSave()throws IOException {
         if(direction<0||direction>3)throw new IOException("Invalid character direction");
+        boolean hasStorage=false;
+        for(int amount:campStorage)if(amount>0){hasStorage=true;break;}
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         DataOutputStream out=new DataOutputStream(bytes);
-        out.writeInt(SAVE_V5);
+        out.writeInt(hasStorage?SAVE_V6:SAVE_V5);
         out.writeUTF(data.sourceHash);
         out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
         out.writeInt(day);
@@ -643,6 +980,7 @@ public final class GameEngine {
         out.writeBoolean(visitedCove);
         for(int row=0;row<DriftwoodCove.SIZE;row++)out.write(coveObjects,row*180,DriftwoodCove.SIZE);
         for(int item:clothing)out.writeByte(item+1);
+        if(hasStorage)for(int amount:campStorage)out.writeInt(amount);
         byte[] payload=bytes.toByteArray();
         CRC32 crc=new CRC32();
         crc.update(payload);
@@ -670,10 +1008,10 @@ public final class GameEngine {
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));
         int version=in.readInt();
-        if(version<SAVE_V1||version>SAVE_V5||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
+        if(version<SAVE_V1||version>SAVE_V6||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
         float nx=in.readFloat(),ny=in.readFloat(),nh=in.readFloat();int nd=in.readInt();
         float[] stats=new float[4];for(int i=0;i<4;i++){stats[i]=in.readFloat();if(!Float.isFinite(stats[i])||stats[i]<0||stats[i]>100)throw new IOException("Invalid stats");}
-        int[] inv=new int[120];for(int i=0;i<120;i++){inv[i]=in.readInt();if(inv[i]<0||inv[i]>1000000)throw new IOException("Invalid item amount");}
+        int[] inv=readItemAmounts(in);
         byte[] world=new byte[objects.length];in.readFully(world);long flags=in.readLong();
         int facing=version!=SAVE_V1?in.readUnsignedByte():0;
         int target=version!=SAVE_V1?in.readInt():-1;
@@ -706,6 +1044,7 @@ public final class GameEngine {
                 worn[slot]=item;
             }
         }
+        int[] stored=version>=SAVE_V6?readItemAmounts(in):new int[campStorage.length];
         if(facing>3||target<-1||target>=world.length)throw new IOException("Invalid saved direction or target");
         if(!loadedArea.contains(nx,ny)||!Float.isFinite(nh)||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
         byte[] activeWorld=loadedArea==Area.COVE?cove:world;
@@ -719,11 +1058,14 @@ public final class GameEngine {
         // Apply only after the complete save passed validation.
         x=nx;y=ny;hour=nh;day=nd;health=stats[0];food=stats[1];water=stats[2];energy=stats[3];
         System.arraycopy(inv,0,inventory,0,120);System.arraycopy(world,0,objects,0,32400);
+        System.arraycopy(stored,0,campStorage,0,campStorage.length);
         System.arraycopy(worn,0,clothing,0,clothing.length);
         System.arraycopy(cove,0,coveObjects,0,cove.length);
         area=loadedArea;visitedCove=loadedVisit;
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
-        direction=facing;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
+        direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
+        wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;
+        animalContact.clear();animalDeathNotice="";
         // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations.
         int recovery=-1;
@@ -734,5 +1076,14 @@ public final class GameEngine {
             say("A mentést betöltöttem. A kimerült kőlelőhelyek egyikén új kő jelent meg: "
                     +(recovery%180+1)+", "+(recovery/180+1)+".");
         }else say("A mentést betöltöttem.");
+    }
+
+    private int[] readItemAmounts(DataInputStream in)throws IOException {
+        int[] amounts=new int[inventory.length];
+        for(int item=0;item<amounts.length;item++){
+            amounts[item]=in.readInt();
+            if(amounts[item]<0||amounts[item]>MAX_ITEM_AMOUNT)throw new IOException("Invalid item amount");
+        }
+        return amounts;
     }
 }
