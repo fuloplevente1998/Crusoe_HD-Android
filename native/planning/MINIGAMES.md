@@ -8,6 +8,8 @@ A vadászat, kókuszdobálás és horgászat közös, folyamatos érintőkart ha
 
 Az érintésmegszakítás, menüváltás és háttérbe küldés elengedi az aktív vezérlést. Visszatéréskor új érintés kell a folytatáshoz. A még repülő lövedék iránya utólag nem változtatható. A szög 10–85°, az erő 40–100%; a kezdőérték 70° és 40%. A vadászat röppályajelzője a lefelé tartó szakaszt is kirajzolja. Az arany karika előre jelzi, ha a nyíl hegye az állat várható helyzetét eléri. A horgászat egy mellément megakasztástól folytatódik a kör eredeti 45 másodperces natív időkeretén belül. A fizika és az érzékenység új megvalósítás, nem igazoltan azonos az eredetivel.
 
+A vadászat sűrűbb időpontokban keresi a lefelé tartó nyíl várható találatát. A kókuszdobás a tényleges kőpályához tartozó céljelzést és az első találatból hátralévő időt mutatja. Horgászatnál arany jelzés mutatja a megakasztható helyzetet, és látható a 45 másodperces körből hátralévő idő. A horog elhúzása csak pozicionál. Megakasztáshoz külön gomb vagy rövid koppintás használható, felhúzáshoz a gomb, az érintőkar vagy a felszínre húzott horog.
+
 ## Az eredetiben ellenőrzött, használt szabályok
 
 - Horgászbot: 14-es eszköz, 90-es giliszta, szomszédos 5-ös terepkód. A lehetséges fogások 40, 56, 57, 58. A horog megakasztása után a halat a felszínre kell húzni. Az érintőkar mellett a közvetlen horoghúzás is használható.

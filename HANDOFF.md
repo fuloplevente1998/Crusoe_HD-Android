@@ -3,6 +3,10 @@
 Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](AI_STUDIO_PROMPT.md) a `main` ágból indul, és tartalmazza a teljes nyitott #4–#16 feladatlistát, a sorrendet és az ellenőrzési feltételeket.
 
 ## Legújabb fejlesztések
+- A karakter nyolc irányban jár, irányonként nyolc járásfázissal és külön álló pózzal. A helyi érintőkar finomabb elmozdítása lassúbb mozgást ad. A képkockát a megtett út lépteti. [Karakteratlasz](native/docs/ARTWORK.md)
+- A vadászat és a kókuszdobás pontosabb röppályajelzést kapott. Horgászatnál arany jel mutatja, mikor akasztható meg a hal, a játékidő látszik, és a horog húzása elengedéskor csak a helyét módosítja. [Minijátékok](native/planning/MINIGAMES.md)
+- A Muse-átadó először a teljes tárgykatalógust és a teljes 3D pályavázat kéri, majd a játékmenetet, két váltható kamerával. A tábori tárolás a következő natív fejlesztések között marad. [Muse-prompt](MUSE_PROMPT.md)
+
 
 - A főszigeti aligátor, jaguár, zöld kígyó és boa támadása, valamint a megfelelő viselt ruha sebzésfelezése bekerült a `codex/native-wildlife-protection` ágba. Ugyanez a védelem működik sikertelen vadászatkor. A tarisznyában látható a ruhadarab hatása, a halálból az utolsó élő mentés tölthető vissza. [Szabályok és eredeti ellenőrzés](native/planning/ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten) · [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12)
 - Helyben 46 Android-teszt, 1106 motorellenőrzés, 61 erőforráspróba és 22 túlélési próba futott sikeresen. A teljes hajóépítési próba a kezdőparton üres tarisznyával indul, és készített ruhával, gyűjtött élelemmel, közeli kikötésekkel és gyalogos kerülőkkel jut el a mentett hajóig. A fizikai telefonpróba hátravan.

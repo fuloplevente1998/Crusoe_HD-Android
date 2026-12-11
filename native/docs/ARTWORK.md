@@ -5,7 +5,7 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | Fájl | Szerep | Méret |
 | --- | --- | --- |
 | [objects.png](../app/src/main/assets/art/objects.png) | 16 környezeti tárgy | 1254 × 1254 |
-| [robinson.png](../app/src/main/assets/art/robinson.png) | 16 járásképkocka, négy irány | 1254 × 1254 |
+| [robinson.png](../app/src/main/assets/art/robinson.png) | Nyolc járásfázis és álló póz, nyolc megjelenített irány | 1584 × 880 |
 | [title.png](../app/src/main/assets/art/title.png) | Főmenü illusztrációja | 1672 × 941 |
 | [terrain.png](../app/src/main/assets/art/terrain.png) | 16 tereptextúra | 1254 × 1254 |
 | [fauna.png](../app/src/main/assets/art/fauna.png) | 16 hal- és állatrajz | 1448 × 1086 |
@@ -14,6 +14,8 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | [supplies.png](../app/src/main/assets/art/supplies.png) | 16 alapanyag- és eszközikon | 1254 × 1254 |
 
 A fájlok SHA-256 ellenőrzőösszege: [artwork-manifest.json](artwork-manifest.json).
+
+A karakteratlasz öt rajzolt nézetéből a három nyugati irány vízszintes tükrözéssel készül. Az egy sorban lévő nyolc járásképkockát a megtett út lépteti, az utolsó oszlop a külön álló póz. A mentés továbbra is a négy alapirányt tárolja.
 
 ## Előnézetek a natív rajzolóból
 

@@ -295,6 +295,30 @@ public final class EngineChecks {
         while(game.flying&&!game.finished&&limit-->0)game.update(.05f);
         check(limit>0,"Coconut projectile completes a legal flight");
     }
+    private static void characterMovementChecks(){
+        GameEngine game=new GameEngine(data);
+        outer:for(int y=1;y<179;y++)for(int x=1;x<179;x++){
+            if(game.passable(x,y)&&game.passable(x+1,y)&&game.passable(x,y+1)&&game.passable(x+1,y+1)){
+                game.x=x+.5f;game.y=y+.5f;break outer;
+            }
+        }
+        float startX=game.x,startY=game.y;
+        game.update(.1f,.1f,0);
+        check(game.x==startX&&!game.walking,"Joystick movement stays still inside the dead zone");
+        game.update(.1f,.5f,0);
+        float slow=game.x-startX,slowFrame=game.animation;
+        game.x=startX;game.animation=0;
+        game.update(.1f,1,0);
+        check(slow>0&&game.x-startX>slow&&game.animation>slowFrame,
+            "Partial joystick travel walks and animates slower than full travel");
+        game.x=startX;game.y=startY;
+        game.update(.1f,1,1);
+        check(game.playerFacing()==1&&Math.abs(Math.hypot(game.x-startX,game.y-startY)-.28)<.001,
+            "Diagonal walking has its own facing and the same top speed");
+        game.update(.1f,0,0);
+        check(!game.walking&&game.playerFacing()==1,"Releasing the joystick holds the last facing while idle");
+    }
+
     static void joystickAndCoconuts()throws Exception {
         HarvestGame bow=new HarvestGame(81,0,4,7);float angle=bow.angle,power=bow.power;
         bow.steer(1,-1,.1f);check(bow.angle>angle&&bow.power>power,"Diagonal stick input changes both angle and power continuously");
@@ -305,6 +329,10 @@ public final class EngineChecks {
         bow.action();bow.steer(-1,1,.1f);check(bow.angle==85&&bow.power==100,"In-flight shot keeps its launch aim");
         HarvestGame rod=new HarvestGame(14,-1,-1,7);float hx=rod.hookX,hy=rod.hookY;
         rod.steer(1,1,.1f);check(rod.hookX>hx&&rod.hookY>hy,"Fishing stick moves the hook on both axes");
+        rod.moveHook(rod.fishX[0],rod.fishY[0]);
+        check(rod.canHookFish()&&rod.rodSecondsLeft()==45,"The fishing cue uses the actual hookable area and round clock");
+        for(int frame=0;frame<100;frame++)rod.update(.1f);
+        check(rod.rodSecondsLeft()==35,"Fishing countdown follows active simulation time");
         GameEngine e=new GameEngine(data);int palm=e.nearestPalm();check(palm>=0&&e.coconutPalm(palm),"Original coconut-palm decoration is reachable from the starting beach");
         check(!e.startHarvest(3,palm,7).isEmpty()&&e.harvest==null,"Coconut game cannot start without a stone");
         e.inventory[3]=2;check(!e.startHarvest(3,-1,7).isEmpty()&&e.inventory[3]==2,"Invalid palm does not consume a stone");
@@ -320,6 +348,7 @@ public final class EngineChecks {
         e.finishHarvest();check(e.inventory[1]==1&&e.inventory[3]==1&&e.coconutPalm(palm),"Coconut win grants the original single reward and preserves the palm");
         e.finishHarvest();check(e.inventory[1]==1,"Coconut result cannot award twice");
         game=new HarvestGame(3,palm,1,7);throwAt(game,0);
+        check(game.coconutHitRemaining(0)>0&&game.coconutHitRemaining(0)<1,"A coconut's first hit exposes the remaining time");
         for(int t=0;t<130;t++)game.update(.1f);
         check(game.coconutHits[0]==0,"Unconfirmed first hit resets after the original eleven-second interval");
         game=new HarvestGame(3,palm,1,7);game.aim(85,40);
@@ -805,7 +834,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
+        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
         wildlifeChecks();
         animalProtectionChecks();
         VoyageChecks.buildShip(wreckRouteChecks());

@@ -12,11 +12,11 @@
     },
     {
       "path": "app/src/main/assets/art/robinson.png",
-      "role": "16 járásképkocka, négy irány",
-      "width": 1254,
-      "height": 1254,
-      "bytes": 1215843,
-      "sha256": "c7feda949d0b2eddc336bf867028adc6e32965efec6c1b7fcd0f51bb2f814b59"
+      "role": "Nyolc járásfázis és álló póz, nyolc megjelenített irány",
+      "width": 1584,
+      "height": 880,
+      "bytes": 958851,
+      "sha256": "2c71b4f70ed433c9c194067be50f2acb5d060e549484f63d479d14a5eb93fbca"
     },
     {
       "path": "app/src/main/assets/art/title.png",

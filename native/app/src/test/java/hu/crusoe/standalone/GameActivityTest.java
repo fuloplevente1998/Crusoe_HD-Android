@@ -1301,6 +1301,24 @@ public class GameActivityTest {
         assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);assertEquals(0,a.engine.inventory[90]);
         tap(a,500,1110);assertEquals(GameView.WORLD,a.gameView.screen);a.start(true);assertEquals(1,a.engine.inventory[reward]);
     }
+    @Test public void draggingTheHookDoesNotSetItOnRelease(){
+        GameActivity activity=create();
+        activity.start(false);shore(activity.engine,5);
+        activity.engine.inventory[14]=1;activity.engine.inventory[90]=1;
+        assertEquals("",activity.engine.startHarvest(14,-1,42));
+        activity.gameView.screen=GameView.HARVEST;
+        render(activity,720,1280);
+        HarvestGame game=activity.engine.harvest;
+        game.fishX[0]=360;game.fishY[0]=130;game.fishSpeed[0]=0;
+        touch(activity,MotionEvent.ACTION_DOWN,300,367.5f);
+        touch(activity,MotionEvent.ACTION_MOVE,360,367.5f);
+        touch(activity,MotionEvent.ACTION_UP,360,367.5f);
+        assertTrue(game.canHookFish());
+        assertFalse(game.hooked);
+        tap(activity,500,1110);
+        assertTrue(game.hooked);
+    }
+
     @Test public void contextualRodButtonCatchesReelsSavesExactlyOneFish()throws Exception {
         GameActivity a=create();a.start(false);shore(a.engine,5);
         Arrays.fill(a.engine.objects,(byte)0);
