@@ -25,6 +25,8 @@ A két gyalogos híd (`IslandTrail.FOOTBRIDGES`) nem külön képfájl, hanem a 
 
 ## Előnézetek a natív rajzolóból
 
+Gyalogos hidak, balra a régi, jobbra az új rajz (nyugati és középső híd, fedélzetről és partról, 720 × 1280 és 720 × 1600): ![Híd 9:16](previews/footbridge-before-after-720x1280.png) ![Híd 9:20](previews/footbridge-before-after-720x1600.png)
+
 ![Tarisznya](previews/backpack.png)
 
 ![Recept](previews/recipe.png)
