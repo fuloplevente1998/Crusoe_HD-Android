@@ -10,6 +10,8 @@ Az érintésmegszakítás, menüváltás és háttérbe küldés elengedi az akt
 
 A vadászat sűrűbb időpontokban keresi a lefelé tartó nyíl várható találatát. A kókuszdobás a tényleges kőpályához tartozó céljelzést és az első találatból hátralévő időt mutatja. Horgászatnál arany jelzés mutatja a megakasztható helyzetet, és látható a 45 másodperces körből hátralévő idő. A horog elhúzása csak pozicionál. Megakasztáshoz külön gomb vagy rövid koppintás használható, felhúzáshoz a gomb, az érintőkar vagy a felszínre húzott horog.
 
+A vadászat és a horgászat külön karakterpózt használ. A karakteren ugyanaz az öltözet jelenik meg, mint a szigeten. A vadászíj és az induló nyíl a beállított szöggel fordul, repülés közben a nyíl iránya a sebességvektort követi. A horgászbot a horog irányába mozdul, kapáskor hajlik, és a zsinór a bot hegyétől fut a horogig.
+
 ## Az eredetiben ellenőrzött, használt szabályok
 
 - Horgászbot: 14-es eszköz, 90-es giliszta, szomszédos 5-ös terepkód. A lehetséges fogások 40, 56, 57, 58. A horog megakasztása után a halat a felszínre kell húzni. Az érintőkar mellett a közvetlen horoghúzás is használható.

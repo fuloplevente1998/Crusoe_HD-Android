@@ -3,6 +3,8 @@
 Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](AI_STUDIO_PROMPT.md) a `main` ágból indul, és tartalmazza a teljes nyitott #4–#16 feladatlistát, a sorrendet és az ellenőrzési feltételeket.
 
 ## Legújabb fejlesztések
+
+- A fejfedő, felső, nadrág és lábbeli megjelenik az összes térképi pózon, valamint az új íjász- és horgászpózon. Az íj a célzási szöget, a repülő nyíl a röppályát követi. A horgászbot a horoghoz igazodik, kapáskor hajlik. A meglévő mentés adja a viseletet. Telefonon a menet közbeni illesztés és a bot követése még próbálandó. [Karakteratlasz](native/docs/ARTWORK.md) · [Minijátékok](native/planning/MINIGAMES.md)
 - A karakter nyolc irányban jár, irányonként nyolc járásfázissal és külön álló pózzal. A helyi érintőkar finomabb elmozdítása lassúbb mozgást ad. A képkockát a megtett út lépteti. [Karakteratlasz](native/docs/ARTWORK.md)
 - A vadászat és a kókuszdobás pontosabb röppályajelzést kapott. Horgászatnál arany jel mutatja, mikor akasztható meg a hal, a játékidő látszik, és a horog húzása elengedéskor csak a helyét módosítja. [Minijátékok](native/planning/MINIGAMES.md)
 - A Muse-átadó először a teljes tárgykatalógust és a teljes 3D pályavázat kéri, majd a játékmenetet, két váltható kamerával. A tábori tárolás a következő natív fejlesztések között marad. [Muse-prompt](MUSE_PROMPT.md)
@@ -22,7 +24,7 @@ A lábbeli és a többi ruha felvehető és cserélhető. A `CSV5` négy ruháza
 
 Az AI Studio északi útvonaljavaslatából átvettük a három térképjelölőt és az öböl utáni Napló-útmutatót. A hat kikötőhely és az akadálybontás a natív motorban igazolt. A Nagy vitorla négy vászna a kezdőparti 04:00-s utánpótlással beszerezhető. Az eredeti puskaporhasználat nyitott. [Útvonalak](native/planning/ORIGINAL_AUDIT_0_8.md#szigeti-vízi-próba)
 
-A következő próbák telefonon esedékesek. Nézd meg a madártalálatot, a bambuszgyűjtést, a felvett lábbeli védelmét és az élő mentés visszatöltését állattámadás után. A ruha megjelenítése a karakteren és a fizikai telefonos végigjátszás hátravan. A teljes feladatlistát lásd az [AI Studio-promptban](AI_STUDIO_PROMPT.md).
+A következő próbák telefonon esedékesek. Nézd meg a madártalálatot, a bambuszgyűjtést, a felvett lábbeli védelmét és az élő mentés visszatöltését állattámadás után. A viselet és a minijátékok új pózainak fizikai telefonos próbája, valamint a telefonos végigjátszás hátravan. A teljes feladatlistát lásd az [AI Studio-promptban](AI_STUDIO_PROMPT.md).
 
 ## Korábbi fejlesztések és ellenőrzés
 

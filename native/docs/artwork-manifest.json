@@ -12,11 +12,19 @@
     },
     {
       "path": "app/src/main/assets/art/robinson.png",
-      "role": "Nyolc járásfázis és álló póz, nyolc megjelenített irány",
+      "role": "Járás, álló póz, íjászat és horgászat",
       "width": 1584,
-      "height": 880,
-      "bytes": 958851,
-      "sha256": "2c71b4f70ed433c9c194067be50f2acb5d060e549484f63d479d14a5eb93fbca"
+      "height": 1056,
+      "bytes": 1004879,
+      "sha256": "a83e5fe39ce6abcfd3ddd76262fb713b1293f39178676533d254a158097e1b1c"
+    },
+    {
+      "path": "app/src/main/assets/art/robinson-clothing.png",
+      "role": "Színezhető viseleti rétegek a karakterpózokhoz",
+      "width": 1584,
+      "height": 1584,
+      "bytes": 337627,
+      "sha256": "3982edc61bb81836de605a7cd0c498e22a8431204e631e231818b1b4e81e4851"
     },
     {
       "path": "app/src/main/assets/art/title.png",

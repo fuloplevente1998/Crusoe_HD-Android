@@ -567,6 +567,8 @@ public final class GameEngine {
         return isClothing(item)&&clothing[data.items[item].clothingSlot]==item;
     }
 
+    int wornItem(int slot){return clothing[slot];}
+
     String clothingProtection(int item){
         if(isClothing(item)){
             for(AnimalThreat threat:ANIMAL_THREATS){

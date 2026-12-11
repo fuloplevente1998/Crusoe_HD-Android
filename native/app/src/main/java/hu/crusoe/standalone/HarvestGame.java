@@ -5,7 +5,8 @@ import java.util.Random;
 /** Independent touch-game simulation. Coordinates are 720 x 640 logical units. */
 public final class HarvestGame {
     public static final int COCONUT=3, ROD=14, NET=83, BOW=81;
-    private static final float GRAVITY=600, LAUNCH_X=54, LAUNCH_Y=580;
+    private static final float GRAVITY=600;
+    static final float LAUNCH_X=54, LAUNCH_Y=580;
     private static final float ROD_TIME=45, COCONUT_RESET=11;
     static final float ARROW_TIP=25;
     public final int tool,targetTile,targetItem,reward;
