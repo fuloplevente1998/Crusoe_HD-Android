@@ -93,3 +93,16 @@ A képek Android/Skia felületi tesztből készültek, irányítás-ellenőrzés
 A zászló, a felállított sátor vagy a kunyhó mellett válaszd a **Tároló** műveletet. A **Tarisznya** fülről elrakhatsz, az **Elrakva** fülről kivehetsz egy darabot vagy az adott tárgy összes példányát. A tároló készlete közös a három helyszínen. Recepthez a tárolt alapanyagot vagy szerszámot előbb vedd ki. Viselt ruhát előbb le kell venni.
 
 Minden áthelyezés azonnal mentődik. Ha a mentés hibát jelez, az áthelyezés visszaáll és ugyanaz a művelet újrapróbálható.
+
+## Műhelyek a pályán
+
+Lépj a felépített műhely mellé, és válaszd a helyzetfüggő **Készítés** gombot. A panel a műhelyhez tartozó recepteket és a hiányzó feltételeket mutatja.
+
+| Hely | Receptek |
+| --- | --- |
+| Szövőszék | Szövet |
+| Szövőkeret | Szőnyeg |
+| Fazekaskorong | Fazék |
+| Tűzrakóhely | Nyárs, fazék |
+
+A fazékhoz a fazekaskorong és a tűzrakóhely is kell. A szövethez és a szőnyeghez a kunyhó, a fazékhoz és a nyárshoz a sátor is feltétel. A panel a meglévő recepteket használja. Az elkészült szövet a tarisznyába kerül, a megépített szövőszék a helyén marad.

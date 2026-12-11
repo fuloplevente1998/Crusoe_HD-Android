@@ -546,6 +546,7 @@ public final class GameEngine {
         int id=objectAt(index);
         if(id==17||id==9||id==10)return rest(index);
         if(id==18||id==84)return "Itt építhetsz: "+data.items[id==18?19:94].name+". Nyisd meg a Készítés menüt.";
+        if(isWorkshop(id))return data.items[id].name+" · A Készítés gombbal nyithatod meg a helyhez tartozó recepteket.";
         if(id==PIRATE_SHIP)return "A hajó elkészült. Megnyithatod a kaland összegzését.";
         if(id==RAFT_ITEM)return "A Felszállás gombbal használhatod a tutajt.";
         GameData.Item item=data.items[id];
@@ -558,6 +559,10 @@ public final class GameEngine {
     }
     int interactionTarget(){
         return selected>=0&&objectAt(selected)>=0?selected:nearest();
+    }
+
+    static boolean isWorkshop(int item){
+        return item==16||item==34||item==88||item==117;
     }
 
     boolean isClothing(int item){

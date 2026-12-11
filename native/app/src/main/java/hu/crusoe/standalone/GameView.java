@@ -335,7 +335,8 @@ public final class GameView extends View {
             }
             else{
                 String label=item==17||item==9||item==10?"Pihenés"
-                    :item==18||item==84?"Építés":item==GameEngine.PIRATE_SHIP?"Eredmény":tool>0?"Használat":"Felvétel";
+                    :item==18||item==84?"Építés":GameEngine.isWorkshop(item)?"Készítés"
+                    :item==GameEngine.PIRATE_SHIP?"Eredmény":tool>0?"Használat":"Felvétel";
                 worldActions.add(new WorldAction(INTERACT,target,label));
             }
         }

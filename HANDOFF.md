@@ -3,6 +3,8 @@
 Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](AI_STUDIO_PROMPT.md) a `main` ágból indul, és tartalmazza a teljes nyitott #4–#16 feladatlistát, a sorrendet és az ellenőrzési feltételeket.
 
 ## Legújabb fejlesztések
+
+- A Szövőszék, Szövőkeret, Fazekaskorong és Tűzrakóhely a pályáról nyitja a kapcsolódó recepteket. Az elkészíthető szűrő ugyanebben a műhelyben marad, és a hiányzó feltételek láthatók. A következő műhelymunka az elkészült tábori építmények használatának és a túlélési hatásoknak az auditja. [Műhelyek](native/docs/CONTROLS.md#műhelyek-a-pályán)
 - A zászló, sátor és kunyhó mellett megnyitható közös tároló. Egy darab vagy egy teljes tárgykészlet mozgatható. A mentés sikertelenségekor mindkét készlet visszaáll. A v6 mentés tárolja a nem üres készletet, a v1–v5 üres tárolóval tölthető. A következő natív feladat a műhelyek használata és az eredeti súlyszabály auditja. [Tároló](native/docs/CONTROLS.md#tábori-tároló) · [Mentés](native/planning/ROADMAP.md#n10)
 
 
