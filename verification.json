@@ -1,0 +1,11 @@
+{
+  "application_id": "hu.crusoe.standalone.fresh",
+  "version_code": 219110843,
+  "version_name": "0.8",
+  "certificate_sha256": "96fc530388c9eb6601894940c2aad1d40565497ad9d2755255d8fa258b411321",
+  "world_sha256": "324279ccfdb618d769572f1233d64c99a71725f5cf138acc84a7e1c0231bc6ce",
+  "apk_sha256": "abc6f3a4ee9a075c038d2e48d53dbaf17d5afefe7bdf8188abdb9bbac32c46ee",
+  "apk_bytes": 18719696,
+  "previous_version_code": 219109178,
+  "same_package_and_signer": true
+}
