@@ -578,7 +578,7 @@ public final class GameView extends View {
             }
         }
         c.restore();
-        String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.canHookFish()?"Most akaszd meg!":g.missedHook?"A horog mellément. Próbáld újra.":engine.fishingSpotName().isEmpty()?"Vezesd a horgot a halhoz.":engine.fishingSpotName()+" – vezesd a horgot a halhoz.";
+        String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.canHookFish()?"Most akaszd meg!":g.missedHook?"A horog mellément. Próbáld újra.":activity.engine.fishingSpotName().isEmpty()?"Vezesd a horgot a halhoz.":activity.engine.fishingSpotName()+" – vezesd a horgot a halhoz.";
         centered(c,status,360,logicalHeight-258,21,WHITE);
         if(net){
             box(c,30,logicalHeight-210,690,logicalHeight-122,18,GOLD);centered(c,g.finished?finishedHarvestButton():g.dropping?"MERÍTÉS…":"MERÍTÉS",360,logicalHeight-157,25,INK);
