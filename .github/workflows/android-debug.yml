@@ -9,6 +9,7 @@ on:
         required: false
   push:
     branches:
+      - main
       - feat/native-*
       - fix/native-update-signing
       - develop
@@ -26,3 +27,26 @@ jobs:
     with:
       build_label: ${{ inputs.build_label || '' }}
     secrets: inherit
+
+  release:
+    needs: update
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.build_label != 'play')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.update.outputs.artifact_name }}
+          path: verified
+      - name: Check signed build artifacts
+        working-directory: verified
+        run: sha256sum -c SHA256SUMS
+      - name: Publish verified Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ needs.update.outputs.label }}
+        run: python3 native/scripts/publish_release.py verified/Crusoe.apk "$LABEL" --publish

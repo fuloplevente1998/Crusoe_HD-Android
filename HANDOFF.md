@@ -1,5 +1,9 @@
 # Crusoe Native – aktuális kézátadás
 
+## GitHub-kiadások
+
+A [0.8-test3](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases/tag/native-v0.8-test3) előzetes kiadás letöltése SHA-256 alapján ellenőrizve. A következő kiadáshoz készíts magyar verziójegyzetet az [Android-frissítések](native/docs/ANDROID_UPDATES.md#github-releases) szerint. Az Actions aláíró titkait a repó kezelőjének ellenőriznie kell. A test3 helyi aláírt APK-ból került fel.
+
 ## 0.8-test3 · táborparti horgászat
 
 A #60 és #63 egyesítése megtartja a CSV7 olvasását. A 2c67ef8 önálló buildje csak CSV6-ig olvas, ezért test2-ről a test3 ajánlott. A test3 aláírt APK verziókódja 219189228. Sikeres 68 Android-, 1257 motor-, 61 erőforrás- és 36 túlélési próba. Telefonon ellenőrizendő a test2 mentés folytatása és a csillag megjelenése a tábor közelében gazdaggá váló horgászhelyen.
