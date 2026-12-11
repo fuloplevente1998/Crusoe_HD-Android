@@ -68,6 +68,26 @@ public final class SurvivalChecks {
         check(warning.survivalWarning().startsWith("Veszélyesen kevés élet"),"Critical life warning takes priority");
         warning.water=11;warning.food=7;
         check(warning.restPreview().contains("egyél és igyál"),"Rest preview warns when supplies run out during sleep");
+        // Fishing spots and camp use.
+        GameEngine fish=new GameEngine(data);Arrays.fill(fish.objects,(byte)0);
+        boolean placed=false;
+        for(int yy=1;yy<179&&!placed;yy++)for(int xx=1;xx<179&&!placed;xx++){
+            fish.x=xx+.5f;fish.y=yy+.5f;
+            if(fish.nearWater(5)){placed=true;}
+        }
+        check(placed,"A deep-water shore exists for fishing");
+        int base=fish.fishingSpotQuality();
+        check(base>=0&&base==fish.fishingSpotQuality(),"Fishing spot quality is deterministic");
+        check(fish.fishingSpotName().endsWith("horgászhely")&&!fish.nearOwnCamp(),"Spot is named and has no camp bonus without a camp");
+        int flag=(int)fish.y*180+(int)fish.x+1;
+        int under=fish.objects[flag];
+        fish.objects[flag]=18; // Flag (item 17).
+        check(fish.nearOwnCamp()&&fish.fishingSpotQuality()==Math.min(2,base+1),"A nearby camp improves the spot by one tier");
+        check(fish.fishingSpotName().startsWith("Táborparti"),"Camp-side spot is labelled");
+        fish.objects[flag]=(byte)under;
+        Random rnd=new Random(5);int[] poor=new int[100],rich=new int[100];
+        for(int i=0;i<4000;i++){poor[HarvestGame.rodCatchForTest(0,rnd)]++;rich[HarvestGame.rodCatchForTest(2,rnd)]++;}
+        check(poor[40]>rich[40]*3&&rich[58]>poor[58]*3,"Poor spots give mostly brown fish, rich spots more puffer fish");
         System.out.println("Survival checks passed: "+passed);
     }
 }

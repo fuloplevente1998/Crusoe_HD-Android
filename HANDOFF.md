@@ -15,6 +15,7 @@ Az egyesített kódon 53 Android-teszt, 1125 motorellenőrzés, 61 erőforráspr
 
 ## Legújabb fejlesztések
 
+- Horgászhelyek: a mély víz melletti part szegényes, átlagos vagy gazdag horgászhely, a minőség a koordinátából adódik (nincs mentésváltozás). A saját tábor (zászló, sátor, kunyhó) 8 mezőn belül egy fokozatot javít rajta. A gomb és az állapotsor jelzi a minőséget. Helyi motor- és túlélési próbák lefutottak (28 túlélési ellenőrzés), telefonos próba nyitott. [Minijátékok](native/planning/MINIGAMES.md#horgászhelyek-és-táborparti-horgászat)
 - A tábori panelen választható a Rövid pihenés. Tíz másodperc alatt 30 életpontot ad, maximum 100-ig. Az életérték a befejezés és sikeres mentés után változik. A következő feladat az eredeti hosszabb alvás, a kimerülés időzítése és az ágyak esetleges morálhatása. [Eredeti pihenés](native/planning/SURVIVAL.md#tábori-pihenés-és-ágyak) · [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8)
 - Helyben 53 Android-teszt, 1125 motorellenőrzés, 61 erőforráspróba és 22 túlélési próba futott sikeresen. Az új érintéses próba a visszaszámlálást, a megszakítást, a mentési hiba utáni állapotot és a sikeres visszatöltést ellenőrzi. Fizikai telefonon a visszaszámlálás és az app háttérbe küldése még próbálandó.
 - A tűzrakóhelyről megnyitható a Főzés panel. A tarisznyából a tűzhöz kötött ételeket mutatja, az elkészítés és fogyasztás azonnal mentődik. Mentési hibánál az adag és a túlélési értékek visszaállnak. [Főzés](native/docs/CONTROLS.md#főzés-a-tűznél)
