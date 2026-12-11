@@ -3,6 +3,8 @@
 Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](AI_STUDIO_PROMPT.md) a `main` ágból indul, és tartalmazza a teljes nyitott #4–#16 feladatlistát, a sorrendet és az ellenőrzési feltételeket.
 
 ## Legújabb fejlesztések
+- A zászló, sátor és kunyhó mellett megnyitható közös tároló. Egy darab vagy egy teljes tárgykészlet mozgatható. A mentés sikertelenségekor mindkét készlet visszaáll. A v6 mentés tárolja a nem üres készletet, a v1–v5 üres tárolóval tölthető. A következő natív feladat a műhelyek használata és az eredeti súlyszabály auditja. [Tároló](native/docs/CONTROLS.md#tábori-tároló) · [Mentés](native/planning/ROADMAP.md#n10)
+
 
 - A fejfedő, felső, nadrág és lábbeli megjelenik az összes térképi pózon, valamint az új íjász- és horgászpózon. Az íj a célzási szöget, a repülő nyíl a röppályát követi. A horgászbot a horoghoz igazodik, kapáskor hajlik. A meglévő mentés adja a viseletet. Telefonon a menet közbeni illesztés és a bot követése még próbálandó. [Karakteratlasz](native/docs/ARTWORK.md) · [Minijátékok](native/planning/MINIGAMES.md)
 - A karakter nyolc irányban jár, irányonként nyolc járásfázissal és külön álló pózzal. A helyi érintőkar finomabb elmozdítása lassúbb mozgást ad. A képkockát a megtett út lépteti. [Karakteratlasz](native/docs/ARTWORK.md)

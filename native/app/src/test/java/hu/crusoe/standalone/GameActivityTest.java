@@ -1027,6 +1027,50 @@ public class GameActivityTest {
         e.interact();assertEquals(1,e.inventory[76]);assertEquals(-1,e.objectAt(knife));
         assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255); // Picking up the knife leaves its neighboring crate.
     }
+    @Test public void campStorageRetriesFailedWritesAndRestoresAfterRestart()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int rope=13,flag=game.findObject(17);
+        game.x=flag%180+.5f;game.y=flag/180+1.5f;
+        game.selected=flag;
+        game.inventory[rope]=3;
+        File blocked=blockNextCheckpoint(activity);
+        render(activity,720,1280);
+
+        int storageIndex=1+(game.nearWater(5)?1:0)+(game.nearWater(4)?1:0)+(game.nearestPalm()>=0?1:0);
+        float storageX=625-151*(storageIndex%3),storageY=1110-75*(storageIndex/3);
+        tap(activity,storageX,storageY);
+        GamePanels.Panel storage=activity.panels.top();
+        assertTrue(containsText(storage,"Tábori tároló"));
+        assertTrue(storage.findViewWithTag("camp-item:13").performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        pressDialogButton(detail,"Elrakok egyet");
+        assertEquals(3,game.inventory[rope]);
+        assertEquals(0,game.campAmount(rope));
+
+        Files.delete(blocked.toPath());
+        pressDialogButton(detail,"Elrakok egyet");
+        assertEquals(2,game.inventory[rope]);
+        assertEquals(1,game.campAmount(rope));
+        pressDialogButton(detail,"Mindent elrakok");
+        assertEquals(0,game.inventory[rope]);
+        assertEquals(3,game.campAmount(rope));
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        assertEquals(3,resumed.engine.campAmount(rope));
+        assertEquals(0,resumed.engine.inventory[rope]);
+        render(resumed,720,1280);
+        tap(resumed,storageX,storageY);
+        storage=resumed.panels.top();
+        pressDialogButton(storage,"Elrakva");
+        assertTrue(storage.findViewWithTag("camp-item:13").performClick());
+        pressDialogButton(resumed.panels.top(),"Mindent kiveszek");
+        assertEquals(0,resumed.engine.campAmount(rope));
+        assertEquals(3,resumed.engine.inventory[rope]);
+    }
+
     @Test public void journeyJournalShowsCurrentCampAndRaftRequirements()throws Exception {
         GameActivity activity=create();
         activity.start(false);

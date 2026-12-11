@@ -87,3 +87,9 @@ Kókusz leveréséhez állj egy kókuszpálma mellé, és koppints a **Kókusz**
 [Horgászat](previews/fishing-joystick.png) · [Vadászat](previews/hunting-joystick.png)
 
 A képek Android/Skia felületi tesztből készültek, irányítás-ellenőrzéshez előkészített helyzetekben. A minijátékok még fejlesztés alatt állnak; a pontos eredeti viselkedéshez viszonyított eltérések: [MINIGAMES.md](../planning/MINIGAMES.md).
+
+## Tábori tároló
+
+A zászló, a felállított sátor vagy a kunyhó mellett válaszd a **Tároló** műveletet. A **Tarisznya** fülről elrakhatsz, az **Elrakva** fülről kivehetsz egy darabot vagy az adott tárgy összes példányát. A tároló készlete közös a három helyszínen. Recepthez a tárolt alapanyagot vagy szerszámot előbb vedd ki. Viselt ruhát előbb le kell venni.
+
+Minden áthelyezés azonnal mentődik. Ha a mentés hibát jelez, az áthelyezés visszaáll és ugyanaz a művelet újrapróbálható.
