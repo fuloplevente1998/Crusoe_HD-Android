@@ -3,6 +3,11 @@ name: Footbridge screenshots
 # Unsigned, secret-free render of both footbridges for before/after review. Not a release build.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'claude/*footbridge*'
+    paths:
+      - .github/workflows/footbridge-screenshots.yml
 
 permissions:
   contents: read
