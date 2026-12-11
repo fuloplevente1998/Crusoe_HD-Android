@@ -15,13 +15,13 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | [gear.png](../app/src/main/assets/art/gear.png) | 16 szerszám- és felszerelésikon | 1254 × 1254 |
 | [supplies.png](../app/src/main/assets/art/supplies.png) | 16 alapanyag- és eszközikon | 1254 × 1254 |
 
-**Gyalogos hidak.** A két fahíd (nyugati `(11…15, 90)`, középső `(79…85, 84)`) nem külön képfájl, hanem a `GameView.drawFootbridge` rajzolja a tereprétegre, a terep után, hogy a vége a homokra is ráérjen. Elemei: vízre és homokra vetett árnyék, két farönk-tartógerenda, 9–13 pixel széles, soronként más tónusú, rostozott és kopott deszkák (a változat a híd sorából és oszlopából számolt, ezért kép és kép között stabil), szegfejek és nedves, kopott foltok. A járható sáv a mezők közepén futó 36 pixeles csík. A térképen a hidat a `drawMap` háromrétegű vonala jelzi (árnyék, `DECK_EDGE` perem, `DECK` belső). A tutaj, farönk és láda faanyagának tónusa adta a palettát.
-
 A fájlok SHA-256 ellenőrzőösszege: [artwork-manifest.json](artwork-manifest.json).
 
 A karakteratlasz öt rajzolt nézetéből a három nyugati irány vízszintes tükrözéssel készül. Az egy sorban lévő nyolc járásképkockát a megtett út lépteti, az utolsó oszlop a külön álló póz. A mentés továbbra is a négy alapirányt tárolja.
 
 A hatodik sorban külön áll az íjász és a horgász. A [ruházati atlasz előállítója](../scripts/build_clothing_atlas.py) a pózokhoz igazítja az öt réteget. A motor négy mentett viseleti helye választja ki a vásznon megjelenő réteget, a tárgyazonosító pedig az anyag színét. Járáskor a cipő a lépés adott képkockájához igazodik. A három tükrözött nyugati irány a megfelelő ruharétegeket is tükrözi.
+
+A két gyalogos híd (`IslandTrail.FOOTBRIDGES`) nem külön képfájl, hanem a `GameView.drawFootbridgeTile` rajzolja a törött tutaj fapalettájával: hat deszka csempénként, a csempe helyzetéből számolt tónussal, erezettel és szegpárral, oldalgerendákkal, a vízre vetülő árnyékkal. A két végén homokrámpa és cölöp köti a parthoz. A térképen a hidat a `drawMap` háromrétegű vonala jelzi (vízárnyék, `DECK_EDGE` perem, `DECK` belső). Mivel nincs új atlasz, az `artwork-manifest.json` nem változik.
 
 ## Előnézetek a natív rajzolóból
 
