@@ -147,9 +147,23 @@ public final class EngineChecks {
         restored.load(empty);
         check(restored.campAmount(rope)==0&&restored.inventory[rope]==3,"CSV5 loads an empty camp without losing the backpack");
     }
-    static void approach(GameEngine e,int tile){
-        check(e.navigate(tile%180,tile/180),"A reachable route exists to tile "+tile);
-        int limit=20000;while(!e.route.isEmpty()&&limit-->0)e.update(.05f,0,0);
+    // A roaming animal may step onto the planned route, stop the walker, or briefly
+    // close the only path. Wait a moment and re-plan instead of failing the walkthrough.
+    static final int APPROACH_REPLANS=60;
+    static void approach(GameEngine e,int tile){approach(e,tile,null);}
+    // The optional hook runs before each walking frame so a test can move an animal mid-walk.
+    static void approach(GameEngine e,int tile,java.util.function.Consumer<GameEngine> beforeFrame){
+        int limit=20000;
+        boolean planned=false;
+        for(int attempt=0;attempt<APPROACH_REPLANS&&limit>0&&!e.isDead();attempt++){
+            if(planned&&e.near(tile,1.8f))break;
+            if(e.navigate(tile%180,tile/180))planned=true;
+            else for(int wait=0;wait<20&&limit>0;wait++,limit--)e.update(.05f,0,0); // let animals move on
+            while(!e.route.isEmpty()&&limit-->0){
+                if(beforeFrame!=null)beforeFrame.accept(e);
+                e.update(.05f,0,0);
+            }
+        }
         check(limit>0&&!e.isDead()&&e.near(tile,1.8f),
             "Reach tile "+tile+" with "+e.health+" life. Last notice: "+e.notice);
     }
@@ -175,6 +189,32 @@ public final class EngineChecks {
             String result=e.craft(item);
             check(result.startsWith("Elkészült"),"Craft "+data.items[item].name+": "+result);
         }
+    }
+    static void walkerAnimalBlockChecks(){
+        GameEngine game=new GameEngine(data);
+        int goal=84*180+82;
+        byte[] seeds=data.layers[GameData.OBJECTS];
+        int[] blocked={-1};
+        byte[] oldSeed={0};
+        try {
+            approach(game,goal,e->{
+                if(blocked[0]>=0||e.route.size()<6)return;
+                // A resting animal on its home tile is solid and sits just ahead of the walker.
+                Integer[] ahead=e.route.toArray(new Integer[0]);
+                blocked[0]=ahead[2];
+                oldSeed[0]=seeds[blocked[0]];
+                seeds[blocked[0]]=(byte)(blockingAnimal(e)+1);
+                e.objects[blocked[0]]=seeds[blocked[0]];
+            });
+            check(blocked[0]>=0,"An animal was placed on the planned route during the walk");
+            check(game.near(goal,1.8f),"Walker re-plans around an animal that moved into its path");
+        } finally {
+            if(blocked[0]>=0)seeds[blocked[0]]=oldSeed[0];
+        }
+    }
+    static int blockingAnimal(GameEngine e){
+        for(int i=0;i<data.items.length;i++)if(i!=55&&data.items[i].attributes[2]==81)return i;
+        throw new AssertionError("No roaming species");
     }
     static GameEngine wreckRouteChecks()throws Exception {
         GameEngine game=new GameEngine(data);
@@ -883,6 +923,7 @@ public final class EngineChecks {
         file.delete();saveVersionChecks();campStorageChecks();stoneRespawnChecks();harvestChecks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
         wildlifeChecks();
         animalProtectionChecks();
+        walkerAnimalBlockChecks();
         VoyageChecks.buildShip(wreckRouteChecks());
         System.out.println("Engine checks passed: "+passed);
     }
