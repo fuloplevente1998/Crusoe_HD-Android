@@ -1,0 +1,3488 @@
+{
+  "items": [
+    {
+      "id": 0,
+      "name_hu": "Mangó",
+      "name_en": "Mango",
+      "attributes": [
+        0,
+        0,
+        -1,
+        3,
+        15,
+        0,
+        8,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 8
+    },
+    {
+      "id": 1,
+      "name_hu": "Kókusz",
+      "name_en": "Coconut",
+      "attributes": [
+        0,
+        3,
+        -1,
+        3,
+        25,
+        0,
+        8,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 11
+    },
+    {
+      "id": 2,
+      "name_hu": "Szürke hal",
+      "name_en": "Gray fish",
+      "attributes": [
+        -1,
+        0,
+        83,
+        15,
+        -1,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 3,
+      "name_hu": "Kő",
+      "name_en": "Stone",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 54
+    },
+    {
+      "id": 4,
+      "name_hu": "Vadkecske",
+      "name_en": "Wild goat",
+      "attributes": [
+        -1,
+        0,
+        81,
+        100,
+        -1,
+        0,
+        25,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 21
+    },
+    {
+      "id": 5,
+      "name_hu": "Fejsze",
+      "name_en": "Axe",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -10,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 6,
+      "name_hu": "Lián",
+      "name_en": "Vine",
+      "attributes": [
+        76,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 32
+    },
+    {
+      "id": 7,
+      "name_hu": "Száraz fű",
+      "name_en": "Dry grass",
+      "attributes": [
+        76,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -1,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 119
+    },
+    {
+      "id": 8,
+      "name_hu": "Ág",
+      "name_en": "Branch",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 150
+    },
+    {
+      "id": 9,
+      "name_hu": "Sátor",
+      "name_en": "Tent",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5,
+        -20,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 2,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 10,
+      "name_hu": "Kunyhó",
+      "name_en": "Cabin",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        10,
+        -30,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 3,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 11,
+      "name_hu": "Farönk",
+      "name_en": "Log",
+      "attributes": [
+        5,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 82
+    },
+    {
+      "id": 12,
+      "name_hu": "Vitorlavászon",
+      "name_en": "Sail",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 13,
+      "name_hu": "Szög",
+      "name_en": "Nail",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 13
+    },
+    {
+      "id": 14,
+      "name_hu": "Horgászbot",
+      "name_en": "Fishing rod",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -5,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 15,
+      "name_hu": "Egyszemélyes ágy",
+      "name_en": "Single bed",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5,
+        -10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 3,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 16,
+      "name_hu": "Tűzrakóhely",
+      "name_en": "Fire",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 17,
+      "name_hu": "Zászló",
+      "name_en": "Flag",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 2,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 18,
+      "name_hu": "Kalózhajóroncs",
+      "name_en": "Pirate shipwreck",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 2,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 19,
+      "name_hu": "Kalózhajó",
+      "name_en": "Pirate ship",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 4,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 20,
+      "name_hu": "Agyag",
+      "name_en": "Clay",
+      "attributes": [
+        76,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 16
+    },
+    {
+      "id": 21,
+      "name_hu": "Sziklatömb",
+      "name_en": "Rock",
+      "attributes": [
+        92,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -20,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 27
+    },
+    {
+      "id": 22,
+      "name_hu": "Szextáns",
+      "name_en": "Sextant",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 23,
+      "name_hu": "Térkép",
+      "name_en": "Map",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 24,
+      "name_hu": "Banán",
+      "name_en": "Banana",
+      "attributes": [
+        0,
+        0,
+        -1,
+        6,
+        3,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 13
+    },
+    {
+      "id": 25,
+      "name_hu": "Papaja",
+      "name_en": "Papaya",
+      "attributes": [
+        0,
+        0,
+        -1,
+        3,
+        3,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 15
+    },
+    {
+      "id": 26,
+      "name_hu": "Burgonya",
+      "name_en": "Potato",
+      "attributes": [
+        76,
+        0,
+        -1,
+        5,
+        -1,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 7
+    },
+    {
+      "id": 27,
+      "name_hu": "Ananász",
+      "name_en": "Pineapple",
+      "attributes": [
+        76,
+        76,
+        -1,
+        5,
+        25,
+        0,
+        8,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 21
+    },
+    {
+      "id": 28,
+      "name_hu": "Piros bogyó",
+      "name_en": "Red berry",
+      "attributes": [
+        0,
+        0,
+        -1,
+        2,
+        5,
+        0,
+        3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 43
+    },
+    {
+      "id": 29,
+      "name_hu": "Nyersbőr",
+      "name_en": "Hide",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 30,
+      "name_hu": "Fehér gomba",
+      "name_en": "White mushroom",
+      "attributes": [
+        0,
+        16,
+        -1,
+        3,
+        -1,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 7
+    },
+    {
+      "id": 31,
+      "name_hu": "Piros gomba",
+      "name_en": "Red mushroom",
+      "attributes": [
+        0,
+        16,
+        -1,
+        -1,
+        -1,
+        0,
+        -50,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 11
+    },
+    {
+      "id": 32,
+      "name_hu": "Krémszínű gomba",
+      "name_en": "Cream mushroom",
+      "attributes": [
+        0,
+        16,
+        -1,
+        3,
+        -1,
+        0,
+        6,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 10
+    },
+    {
+      "id": 33,
+      "name_hu": "Narancssárga gomba",
+      "name_en": "Orange mushroom",
+      "attributes": [
+        0,
+        16,
+        -1,
+        3,
+        -1,
+        0,
+        7,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 11
+    },
+    {
+      "id": 34,
+      "name_hu": "Szövőkeret",
+      "name_en": "Rug machine",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5,
+        -20,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 35,
+      "name_hu": "Fagyökér",
+      "name_en": "Tree root",
+      "attributes": [
+        76,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 28
+    },
+    {
+      "id": 36,
+      "name_hu": "Bot",
+      "name_en": "Stick",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -4,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 37,
+      "name_hu": "Deszka",
+      "name_en": "Plank",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -4,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 38,
+      "name_hu": "Bambusz",
+      "name_en": "Bamboo",
+      "attributes": [
+        96,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -20,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 38
+    },
+    {
+      "id": 39,
+      "name_hu": "Moha",
+      "name_en": "Moss",
+      "attributes": [
+        76,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 54
+    },
+    {
+      "id": 40,
+      "name_hu": "Barna hal",
+      "name_en": "Brown fish",
+      "attributes": [
+        -1,
+        0,
+        14,
+        20,
+        -1,
+        0,
+        30,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 41,
+      "name_hu": "Rák",
+      "name_en": "Crab",
+      "attributes": [
+        -1,
+        16,
+        81,
+        20,
+        -1,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 4
+    },
+    {
+      "id": 42,
+      "name_hu": "Aligátor",
+      "name_en": "Alligator",
+      "attributes": [
+        -1,
+        0,
+        81,
+        100,
+        -1,
+        0,
+        30,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 20
+    },
+    {
+      "id": 43,
+      "name_hu": "Jaguár",
+      "name_en": "Jaguar",
+      "attributes": [
+        -1,
+        0,
+        81,
+        100,
+        -1,
+        0,
+        30,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 6
+    },
+    {
+      "id": 44,
+      "name_hu": "Pekari",
+      "name_en": "Peccary",
+      "attributes": [
+        -1,
+        0,
+        81,
+        80,
+        -1,
+        0,
+        50,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 9
+    },
+    {
+      "id": 45,
+      "name_hu": "Nyílvessző",
+      "name_en": "Arrow",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 46,
+      "name_hu": "Tarajos sül",
+      "name_en": "Porcupine",
+      "attributes": [
+        -1,
+        0,
+        81,
+        10,
+        -1,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 3
+    },
+    {
+      "id": 47,
+      "name_hu": "Teknős",
+      "name_en": "Turtle",
+      "attributes": [
+        -1,
+        16,
+        81,
+        10,
+        -1,
+        0,
+        50,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 7
+    },
+    {
+      "id": 48,
+      "name_hu": "Zöld kígyó",
+      "name_en": "Green snake",
+      "attributes": [
+        -1,
+        16,
+        81,
+        20,
+        -1,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 41
+    },
+    {
+      "id": 49,
+      "name_hu": "Óriáskígyó",
+      "name_en": "Boa",
+      "attributes": [
+        -1,
+        16,
+        81,
+        30,
+        -1,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 40
+    },
+    {
+      "id": 50,
+      "name_hu": "Hordó",
+      "name_en": "Barrel",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5,
+        -10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 5,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 51,
+      "name_hu": "Zöld papagáj",
+      "name_en": "Green parrot",
+      "attributes": [
+        -1,
+        0,
+        81,
+        5,
+        -1,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 21
+    },
+    {
+      "id": 52,
+      "name_hu": "Sirály",
+      "name_en": "Seagull",
+      "attributes": [
+        -1,
+        0,
+        81,
+        5,
+        -1,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 72
+    },
+    {
+      "id": 53,
+      "name_hu": "Pelikán",
+      "name_en": "Pelican",
+      "attributes": [
+        -1,
+        0,
+        81,
+        10,
+        -1,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 19
+    },
+    {
+      "id": 54,
+      "name_hu": "Nagy vitorla",
+      "name_en": "Large sail",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 55,
+      "name_hu": "Cápa",
+      "name_en": "Shark",
+      "attributes": [
+        -1,
+        0,
+        81,
+        100,
+        -1,
+        0,
+        100,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 9
+    },
+    {
+      "id": 56,
+      "name_hu": "Kék hal",
+      "name_en": "Blue fish",
+      "attributes": [
+        -1,
+        0,
+        14,
+        25,
+        -1,
+        0,
+        25,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 57,
+      "name_hu": "Sárga hal",
+      "name_en": "Yellow fish",
+      "attributes": [
+        -1,
+        0,
+        14,
+        30,
+        -1,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 58,
+      "name_hu": "Gömbhal",
+      "name_en": "Puffer fish",
+      "attributes": [
+        -1,
+        0,
+        14,
+        20,
+        -1,
+        0,
+        50,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 59,
+      "name_hu": "Aranyhal",
+      "name_en": "Goldfish",
+      "attributes": [
+        -1,
+        0,
+        83,
+        20,
+        -1,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 60,
+      "name_hu": "Szőnyeg",
+      "name_en": "Rug",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5,
+        -10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 5,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 61,
+      "name_hu": "Zöld leguán",
+      "name_en": "Green iguana",
+      "attributes": [
+        -1,
+        0,
+        81,
+        30,
+        -1,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 7
+    },
+    {
+      "id": 62,
+      "name_hu": "Tukán",
+      "name_en": "Toucan",
+      "attributes": [
+        -1,
+        0,
+        81,
+        5,
+        -1,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 31
+    },
+    {
+      "id": 63,
+      "name_hu": "Vörös íbisz",
+      "name_en": "Red ibis",
+      "attributes": [
+        -1,
+        0,
+        81,
+        5,
+        -1,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 16
+    },
+    {
+      "id": 64,
+      "name_hu": "Spirálcsiga",
+      "name_en": "Spiral",
+      "attributes": [
+        0,
+        16,
+        -1,
+        3,
+        5,
+        0,
+        5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 14
+    },
+    {
+      "id": 65,
+      "name_hu": "Tengeri csiga",
+      "name_en": "Whelk",
+      "attributes": [
+        0,
+        16,
+        -1,
+        4,
+        5,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 18
+    },
+    {
+      "id": 66,
+      "name_hu": "Osztriga",
+      "name_en": "Oyster",
+      "attributes": [
+        0,
+        76,
+        -1,
+        5,
+        5,
+        0,
+        30,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 15
+    },
+    {
+      "id": 67,
+      "name_hu": "Kagyló",
+      "name_en": "Clam",
+      "attributes": [
+        0,
+        16,
+        -1,
+        4,
+        5,
+        0,
+        7,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 9
+    },
+    {
+      "id": 68,
+      "name_hu": "Kürtcsiga",
+      "name_en": "Conch",
+      "attributes": [
+        0,
+        16,
+        -1,
+        4,
+        5,
+        0,
+        20,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 7
+    },
+    {
+      "id": 69,
+      "name_hu": "Szőrme",
+      "name_en": "Fur",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 70,
+      "name_hu": "Tengeri csigaház",
+      "name_en": "Sea snail",
+      "attributes": [
+        0,
+        16,
+        -1,
+        4,
+        5,
+        0,
+        25,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 6
+    },
+    {
+      "id": 71,
+      "name_hu": "Feketekagyló",
+      "name_en": "Mussel",
+      "attributes": [
+        76,
+        0,
+        -1,
+        5,
+        5,
+        0,
+        15,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 5
+    },
+    {
+      "id": 72,
+      "name_hu": "Fésűkagyló",
+      "name_en": "Scallop",
+      "attributes": [
+        0,
+        16,
+        -1,
+        6,
+        5,
+        0,
+        20,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 8
+    },
+    {
+      "id": 73,
+      "name_hu": "Tengeri csillag",
+      "name_en": "Starfish",
+      "attributes": [
+        0,
+        16,
+        -1,
+        4,
+        5,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 6
+    },
+    {
+      "id": 74,
+      "name_hu": "Tengeri sün",
+      "name_en": "Sea urchin",
+      "attributes": [
+        0,
+        16,
+        -1,
+        3,
+        5,
+        0,
+        15,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 13
+    },
+    {
+      "id": 75,
+      "name_hu": "Tojás",
+      "name_en": "Egg",
+      "attributes": [
+        0,
+        0,
+        -1,
+        5,
+        5,
+        0,
+        10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 43
+    },
+    {
+      "id": 76,
+      "name_hu": "Kés",
+      "name_en": "Knife",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -2,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 77,
+      "name_hu": "Kalapács",
+      "name_en": "Hammer",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -8,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 78,
+      "name_hu": "Fűrész",
+      "name_en": "Saw",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -8,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 79,
+      "name_hu": "Horgony",
+      "name_en": "Anchor",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 80,
+      "name_hu": "Iránytű",
+      "name_en": "Compass",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 81,
+      "name_hu": "Íj",
+      "name_en": "Bow",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -10,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 82,
+      "name_hu": "Nyárs",
+      "name_en": "Roasting spit",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 83,
+      "name_hu": "Háló",
+      "name_en": "Net",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -10,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 84,
+      "name_hu": "Törött tutaj",
+      "name_en": "Broken raft",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 2,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 85,
+      "name_hu": "Kétszemélyes ágy",
+      "name_en": "Double bed",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5,
+        -10,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 5,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 86,
+      "name_hu": "Tű",
+      "name_en": "Needle",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 87,
+      "name_hu": "Fazék",
+      "name_en": "Pot",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -2,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 88,
+      "name_hu": "Fazekaskorong",
+      "name_en": "Potter's wheel",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -20,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 89,
+      "name_hu": "Gyalú",
+      "name_en": "Plane",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 90,
+      "name_hu": "Giliszta",
+      "name_en": "Worms",
+      "attributes": [
+        76,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 50
+    },
+    {
+      "id": 91,
+      "name_hu": "Kötél",
+      "name_en": "Rope",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 92,
+      "name_hu": "Puskapor",
+      "name_en": "Gunpowder",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -30,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 93,
+      "name_hu": "Óriásrönk",
+      "name_en": "Giant log",
+      "attributes": [
+        78,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -20,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 9
+    },
+    {
+      "id": 94,
+      "name_hu": "Tutaj",
+      "name_en": "Raft",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        10,
+        -30,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 6,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 95,
+      "name_hu": "Helykitöltő",
+      "name_en": "dummi",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 2,
+      "starting_island_placements": 13
+    },
+    {
+      "id": 96,
+      "name_hu": "Bozótvágó",
+      "name_en": "Machete",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -5,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 97,
+      "name_hu": "Olló",
+      "name_en": "Scissors",
+      "attributes": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -2,
+        1
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 1
+    },
+    {
+      "id": 98,
+      "name_hu": "Gyapot",
+      "name_en": "Cotton",
+      "attributes": [
+        76,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -3,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 51
+    },
+    {
+      "id": 99,
+      "name_hu": "Póló",
+      "name_en": "T-shirt",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        1,
+        -15,
+        0
+      ],
+      "clothing_slot": 1,
+      "category_code": 7,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 100,
+      "name_hu": "Kalózkabát",
+      "name_en": "Pirate's jacket",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        4,
+        -30,
+        0
+      ],
+      "clothing_slot": 1,
+      "category_code": 7,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 101,
+      "name_hu": "Gyapjúkabát",
+      "name_en": "Wool jacket",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        2,
+        -10,
+        0
+      ],
+      "clothing_slot": 1,
+      "category_code": 7,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 102,
+      "name_hu": "Bőrkabát",
+      "name_en": "Hide jacket",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        3,
+        -20,
+        0
+      ],
+      "clothing_slot": 1,
+      "category_code": 7,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 103,
+      "name_hu": "Pamutnadrág",
+      "name_en": "Cotton pants",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        4,
+        -20,
+        0
+      ],
+      "clothing_slot": 3,
+      "category_code": 8,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 104,
+      "name_hu": "Ágyékkötő",
+      "name_en": "Loincloth",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        1,
+        -10,
+        0
+      ],
+      "clothing_slot": 3,
+      "category_code": 8,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 105,
+      "name_hu": "Szőrmenadrág",
+      "name_en": "Fur pants",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        2,
+        -15,
+        0
+      ],
+      "clothing_slot": 3,
+      "category_code": 8,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 106,
+      "name_hu": "Gyapjúnadrág",
+      "name_en": "Wool pants",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        3,
+        -30,
+        0
+      ],
+      "clothing_slot": 3,
+      "category_code": 8,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 107,
+      "name_hu": "Bőrcipő",
+      "name_en": "Hide shoe",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        3,
+        -20,
+        0
+      ],
+      "clothing_slot": 2,
+      "category_code": 9,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 108,
+      "name_hu": "Pamutcipő",
+      "name_en": "Cotton shoe",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        4,
+        -30,
+        0
+      ],
+      "clothing_slot": 2,
+      "category_code": 9,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 109,
+      "name_hu": "Szalma lábbeli",
+      "name_en": "Straw shoe",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        1,
+        -10,
+        0
+      ],
+      "clothing_slot": 2,
+      "category_code": 9,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 110,
+      "name_hu": "Szőrmecipő",
+      "name_en": "Fur shoe",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        2,
+        -15,
+        0
+      ],
+      "clothing_slot": 2,
+      "category_code": 9,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 111,
+      "name_hu": "Bőrsapka",
+      "name_en": "Hide hat",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        4,
+        -30,
+        0
+      ],
+      "clothing_slot": 0,
+      "category_code": 10,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 112,
+      "name_hu": "Kalap",
+      "name_en": "Hat",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        1,
+        -10,
+        0
+      ],
+      "clothing_slot": 0,
+      "category_code": 10,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 113,
+      "name_hu": "Szalmakalap",
+      "name_en": "Straw hat",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        3,
+        -20,
+        0
+      ],
+      "clothing_slot": 0,
+      "category_code": 10,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 114,
+      "name_hu": "Szőrmesapka",
+      "name_en": "Fur hat",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        2,
+        -15,
+        0
+      ],
+      "clothing_slot": 0,
+      "category_code": 10,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 115,
+      "name_hu": "Gyapjúfonal",
+      "name_en": "Wool thread",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 116,
+      "name_hu": "Pamutfonal",
+      "name_en": "Cotton thread",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 117,
+      "name_hu": "Szövőszék",
+      "name_en": "Weaving machine",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5,
+        -30,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 1,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 118,
+      "name_hu": "Szövet",
+      "name_en": "Fabric",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    },
+    {
+      "id": 119,
+      "name_hu": "Gyapjú",
+      "name_en": "Wool",
+      "attributes": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        -5,
+        0
+      ],
+      "clothing_slot": -1,
+      "category_code": 0,
+      "starting_island_placements": 0
+    }
+  ],
+  "recipes": [
+    {
+      "item_id": 5,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 3,
+          "quantity": 1
+        },
+        {
+          "item_id": 8,
+          "quantity": 1
+        },
+        {
+          "item_id": 6,
+          "quantity": 1
+        }
+      ],
+      "tools": []
+    },
+    {
+      "item_id": 9,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 8,
+          "quantity": 3
+        },
+        {
+          "item_id": 12,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 10,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 36,
+          "quantity": 4
+        },
+        {
+          "item_id": 91,
+          "quantity": 5
+        },
+        {
+          "item_id": 93,
+          "quantity": 2
+        },
+        {
+          "item_id": 13,
+          "quantity": 4
+        },
+        {
+          "item_id": 39,
+          "quantity": 3
+        },
+        {
+          "item_id": 21,
+          "quantity": 2
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 5,
+          "quantity": 1
+        },
+        {
+          "item_id": 77,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 14,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 6,
+          "quantity": 1
+        },
+        {
+          "item_id": 38,
+          "quantity": 1
+        },
+        {
+          "item_id": 13,
+          "quantity": 1
+        }
+      ],
+      "tools": []
+    },
+    {
+      "item_id": 15,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 7,
+          "quantity": 8
+        },
+        {
+          "item_id": 8,
+          "quantity": 4
+        },
+        {
+          "item_id": 3,
+          "quantity": 8
+        }
+      ],
+      "tools": []
+    },
+    {
+      "item_id": 16,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 7,
+          "quantity": 3
+        },
+        {
+          "item_id": 8,
+          "quantity": 2
+        },
+        {
+          "item_id": 3,
+          "quantity": 2
+        }
+      ],
+      "tools": []
+    },
+    {
+      "item_id": 19,
+      "context_id": 18,
+      "ingredients": [
+        {
+          "item_id": 54,
+          "quantity": 1
+        },
+        {
+          "item_id": 93,
+          "quantity": 3
+        },
+        {
+          "item_id": 13,
+          "quantity": 8
+        },
+        {
+          "item_id": 91,
+          "quantity": 5
+        },
+        {
+          "item_id": 36,
+          "quantity": 6
+        },
+        {
+          "item_id": 39,
+          "quantity": 5
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 78,
+          "quantity": 1
+        },
+        {
+          "item_id": 77,
+          "quantity": 1
+        },
+        {
+          "item_id": 80,
+          "quantity": 1
+        },
+        {
+          "item_id": 23,
+          "quantity": 1
+        },
+        {
+          "item_id": 22,
+          "quantity": 1
+        },
+        {
+          "item_id": 79,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 29,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 44,
+          "quantity": 1
+        },
+        {
+          "item_id": 68,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 34,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 38,
+          "quantity": 1
+        },
+        {
+          "item_id": 37,
+          "quantity": 2
+        },
+        {
+          "item_id": 91,
+          "quantity": 4
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 78,
+          "quantity": 1
+        },
+        {
+          "item_id": 77,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 36,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 11,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 37,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 11,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 89,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 45,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 8,
+          "quantity": 5
+        },
+        {
+          "item_id": 3,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        },
+        {
+          "item_id": 81,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 50,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 37,
+          "quantity": 4
+        },
+        {
+          "item_id": 91,
+          "quantity": 2
+        },
+        {
+          "item_id": 20,
+          "quantity": 2
+        },
+        {
+          "item_id": 35,
+          "quantity": 2
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 5,
+          "quantity": 1
+        },
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 54,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 12,
+          "quantity": 4
+        },
+        {
+          "item_id": 118,
+          "quantity": 1
+        },
+        {
+          "item_id": 116,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 60,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 119,
+          "quantity": 3
+        },
+        {
+          "item_id": 64,
+          "quantity": 4
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 34,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 69,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 4,
+          "quantity": 1
+        },
+        {
+          "item_id": 68,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 81,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 36,
+          "quantity": 1
+        },
+        {
+          "item_id": 91,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 82,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 36,
+          "quantity": 3
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        },
+        {
+          "item_id": 16,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 83,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 91,
+          "quantity": 4
+        },
+        {
+          "item_id": 3,
+          "quantity": 4
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 85,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 37,
+          "quantity": 4
+        },
+        {
+          "item_id": 38,
+          "quantity": 1
+        },
+        {
+          "item_id": 35,
+          "quantity": 3
+        },
+        {
+          "item_id": 39,
+          "quantity": 6
+        },
+        {
+          "item_id": 21,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 78,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 87,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 20,
+          "quantity": 5
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 88,
+          "quantity": 1
+        },
+        {
+          "item_id": 16,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 88,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 36,
+          "quantity": 1
+        },
+        {
+          "item_id": 38,
+          "quantity": 1
+        },
+        {
+          "item_id": 91,
+          "quantity": 2
+        },
+        {
+          "item_id": 37,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 5,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 91,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 6,
+          "quantity": 2
+        },
+        {
+          "item_id": 8,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 94,
+      "context_id": 84,
+      "ingredients": [
+        {
+          "item_id": 36,
+          "quantity": 6
+        },
+        {
+          "item_id": 91,
+          "quantity": 5
+        },
+        {
+          "item_id": 37,
+          "quantity": 5
+        },
+        {
+          "item_id": 13,
+          "quantity": 5
+        },
+        {
+          "item_id": 35,
+          "quantity": 3
+        },
+        {
+          "item_id": 39,
+          "quantity": 4
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 78,
+          "quantity": 1
+        },
+        {
+          "item_id": 77,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 99,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 12,
+          "quantity": 2
+        },
+        {
+          "item_id": 116,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 100,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 118,
+          "quantity": 1
+        },
+        {
+          "item_id": 116,
+          "quantity": 2
+        },
+        {
+          "item_id": 65,
+          "quantity": 8
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 101,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 69,
+          "quantity": 1
+        },
+        {
+          "item_id": 115,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 102,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 29,
+          "quantity": 1
+        },
+        {
+          "item_id": 115,
+          "quantity": 1
+        },
+        {
+          "item_id": 64,
+          "quantity": 6
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 103,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 118,
+          "quantity": 1
+        },
+        {
+          "item_id": 116,
+          "quantity": 2
+        },
+        {
+          "item_id": 64,
+          "quantity": 2
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 104,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 7,
+          "quantity": 5
+        },
+        {
+          "item_id": 6,
+          "quantity": 1
+        }
+      ],
+      "tools": []
+    },
+    {
+      "item_id": 105,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 69,
+          "quantity": 1
+        },
+        {
+          "item_id": 115,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 106,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 29,
+          "quantity": 2
+        },
+        {
+          "item_id": 115,
+          "quantity": 1
+        },
+        {
+          "item_id": 64,
+          "quantity": 1
+        },
+        {
+          "item_id": 91,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 107,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 29,
+          "quantity": 2
+        },
+        {
+          "item_id": 115,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 108,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 29,
+          "quantity": 1
+        },
+        {
+          "item_id": 118,
+          "quantity": 1
+        },
+        {
+          "item_id": 116,
+          "quantity": 1
+        },
+        {
+          "item_id": 64,
+          "quantity": 2
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 109,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 7,
+          "quantity": 4
+        },
+        {
+          "item_id": 6,
+          "quantity": 2
+        }
+      ],
+      "tools": []
+    },
+    {
+      "item_id": 110,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 69,
+          "quantity": 1
+        },
+        {
+          "item_id": 115,
+          "quantity": 2
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 111,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 29,
+          "quantity": 1
+        },
+        {
+          "item_id": 115,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 112,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 7,
+          "quantity": 6
+        },
+        {
+          "item_id": 6,
+          "quantity": 1
+        }
+      ],
+      "tools": []
+    },
+    {
+      "item_id": 113,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 7,
+          "quantity": 8
+        },
+        {
+          "item_id": 35,
+          "quantity": 5
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 114,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 69,
+          "quantity": 1
+        },
+        {
+          "item_id": 115,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 86,
+          "quantity": 1
+        },
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 115,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 119,
+          "quantity": 1
+        },
+        {
+          "item_id": 36,
+          "quantity": 1
+        },
+        {
+          "item_id": 72,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 116,
+      "context_id": 9,
+      "ingredients": [
+        {
+          "item_id": 98,
+          "quantity": 2
+        },
+        {
+          "item_id": 37,
+          "quantity": 1
+        },
+        {
+          "item_id": 70,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 76,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 117,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 36,
+          "quantity": 4
+        },
+        {
+          "item_id": 37,
+          "quantity": 2
+        },
+        {
+          "item_id": 91,
+          "quantity": 4
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 78,
+          "quantity": 1
+        },
+        {
+          "item_id": 77,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 118,
+      "context_id": 10,
+      "ingredients": [
+        {
+          "item_id": 116,
+          "quantity": 1
+        },
+        {
+          "item_id": 65,
+          "quantity": 4
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 117,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "item_id": 119,
+      "context_id": -1,
+      "ingredients": [
+        {
+          "item_id": 4,
+          "quantity": 1
+        }
+      ],
+      "tools": [
+        {
+          "item_id": 97,
+          "quantity": 1
+        }
+      ]
+    }
+  ],
+  "main_island": {
+    "width": 180,
+    "height": 180,
+    "layer_code_counts": {
+      "terrain": {
+        "0": 2398,
+        "1": 1962,
+        "2": 973,
+        "3": 1149,
+        "4": 2102,
+        "5": 2315,
+        "6": 4832,
+        "7": 3014,
+        "8": 1745,
+        "9": 3801,
+        "10": 1963,
+        "11": 2977,
+        "12": 64,
+        "13": 83,
+        "14": 2337,
+        "15": 685
+      },
+      "borders": {
+        "0": 24015,
+        "1": 313,
+        "2": 531,
+        "3": 308,
+        "4": 327,
+        "5": 263,
+        "6": 231,
+        "7": 217,
+        "8": 612,
+        "9": 564,
+        "10": 1726,
+        "11": 422,
+        "12": 948,
+        "13": 1,
+        "15": 334,
+        "16": 85,
+        "17": 313,
+        "18": 243,
+        "19": 232,
+        "20": 269,
+        "21": 228,
+        "22": 218
+      },
+      "decor": {
+        "0": 30032,
+        "1": 197,
+        "5": 134,
+        "11": 2,
+        "12": 3,
+        "13": 80,
+        "18": 251,
+        "21": 78,
+        "22": 72,
+        "28": 70,
+        "29": 118,
+        "30": 124,
+        "31": 129,
+        "32": 99,
+        "33": 46,
+        "34": 121,
+        "35": 270,
+        "36": 120,
+        "37": 123,
+        "38": 72,
+        "41": 52,
+        "44": 35,
+        "48": 1,
+        "49": 82,
+        "52": 2,
+        "53": 5,
+        "54": 2,
+        "55": 3,
+        "56": 4,
+        "57": 3,
+        "58": 5,
+        "59": 5,
+        "60": 6,
+        "61": 7,
+        "62": 5,
+        "63": 9,
+        "64": 5,
+        "65": 9,
+        "66": 4,
+        "67": 6,
+        "68": 8,
+        "69": 1
+      },
+      "objects": {
+        "0": 31021,
+        "1": 8,
+        "2": 11,
+        "4": 54,
+        "5": 21,
+        "7": 32,
+        "8": 119,
+        "9": 150,
+        "12": 82,
+        "13": 1,
+        "14": 13,
+        "18": 1,
+        "19": 1,
+        "21": 16,
+        "22": 27,
+        "23": 1,
+        "24": 1,
+        "25": 13,
+        "26": 15,
+        "27": 7,
+        "28": 21,
+        "29": 43,
+        "31": 7,
+        "32": 11,
+        "33": 10,
+        "34": 11,
+        "36": 28,
+        "39": 38,
+        "40": 54,
+        "42": 4,
+        "43": 20,
+        "44": 6,
+        "45": 9,
+        "47": 3,
+        "48": 7,
+        "49": 41,
+        "50": 40,
+        "52": 21,
+        "53": 72,
+        "54": 19,
+        "56": 9,
+        "62": 7,
+        "63": 31,
+        "64": 16,
+        "65": 14,
+        "66": 18,
+        "67": 15,
+        "68": 9,
+        "69": 7,
+        "71": 6,
+        "72": 5,
+        "73": 8,
+        "74": 6,
+        "75": 13,
+        "76": 43,
+        "77": 1,
+        "78": 1,
+        "79": 1,
+        "80": 1,
+        "81": 1,
+        "85": 1,
+        "87": 1,
+        "90": 1,
+        "91": 50,
+        "93": 1,
+        "94": 9,
+        "96": 13,
+        "97": 1,
+        "98": 1,
+        "99": 51
+      },
+      "rocks": {
+        "0": 25206,
+        "1": 212,
+        "2": 170,
+        "3": 177,
+        "4": 153,
+        "5": 230,
+        "6": 169,
+        "7": 132,
+        "8": 133,
+        "9": 12,
+        "10": 205,
+        "11": 416,
+        "12": 223,
+        "13": 64,
+        "14": 110,
+        "15": 177,
+        "16": 162,
+        "17": 73,
+        "18": 351,
+        "19": 47,
+        "20": 399,
+        "21": 80,
+        "22": 4,
+        "23": 142,
+        "24": 144,
+        "25": 165,
+        "26": 191,
+        "27": 196,
+        "28": 111,
+        "29": 170,
+        "30": 14,
+        "31": 175,
+        "32": 155,
+        "33": 119,
+        "34": 87,
+        "35": 113,
+        "36": 104,
+        "37": 124,
+        "38": 14,
+        "39": 129,
+        "40": 160,
+        "41": 190,
+        "42": 170,
+        "43": 150,
+        "44": 159,
+        "45": 179,
+        "46": 14,
+        "47": 54,
+        "48": 77,
+        "50": 6,
+        "51": 12,
+        "52": 12,
+        "53": 10,
+        "54": 8,
+        "55": 20,
+        "56": 12,
+        "57": 63,
+        "58": 7,
+        "59": 8,
+        "60": 6,
+        "61": 15,
+        "62": 10
+      }
+    }
+  },
+  "driftwood_cove": {
+    "width": 24,
+    "height": 24,
+    "layout_source": "native/app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java"
+  }
+}
