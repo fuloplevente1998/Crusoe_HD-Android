@@ -1071,6 +1071,45 @@ public class GameActivityTest {
         assertEquals(3,resumed.engine.inventory[rope]);
     }
 
+    @Test public void loomOpensItsRecipeAndCraftsFabricThroughTheExistingRules()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        game.objects[147*180+8]=11; // Cabin next to the starting tile.
+        GameData.Recipe loom=game.data.recipe(117);
+        for(int[] part:loom.ingredients)game.inventory[part[0]]=part[1];
+        for(int[] tool:loom.tools)game.inventory[tool[0]]=tool[1];
+        assertTrue(game.craft(117).startsWith("Elkészült"));
+        int workshop=game.findObject(117);
+        assertTrue(workshop>=0);
+        game.selected=workshop;
+        render(activity,720,1280);
+
+        tap(activity,625,1110);
+        GamePanels.Panel panel=activity.panels.top();
+        assertEquals(game.data.items[117].name,panel.title);
+        assertNull(panel.findViewWithTag("recipe:5"));
+        assertTrue(panel.findViewWithTag("recipe:118").performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        assertFalse(button(detail,"Elkészítés").isEnabled());
+        detail.dismiss();
+
+        GameData.Recipe fabric=game.data.recipe(118);
+        for(int[] item:fabric.ingredients)game.inventory[item[0]]=item[1];
+        pressDialogButton(panel,"Csak az elkészíthetők");
+        panel=activity.panels.top();
+        assertTrue(panel.findViewWithTag("recipe:118").performClick());
+        pressDialogButton(activity.panels.top(),"Elkészítés");
+        assertEquals(game.data.items[117].name,activity.panels.top().title);
+        assertEquals(1,game.inventory[118]);
+        assertEquals(117,game.objectAt(workshop));
+        for(int[] ingredient:fabric.ingredients)assertEquals(0,game.inventory[ingredient[0]]);
+        GameEngine saved=new GameEngine(game.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(1,saved.inventory[118]);
+        assertEquals(117,saved.objectAt(workshop));
+    }
+
     @Test public void journeyJournalShowsCurrentCampAndRaftRequirements()throws Exception {
         GameActivity activity=create();
         activity.start(false);

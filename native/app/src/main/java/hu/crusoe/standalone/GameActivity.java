@@ -410,6 +410,10 @@ public final class GameActivity extends Activity {
             crafting();
             return;
         }
+        if(GameEngine.isWorkshop(item)&&engine.near(action.target(),1.8f)){
+            showCrafting(false,item);
+            return;
+        }
         if(!engine.restTarget()){
             interact();
             return;
@@ -494,26 +498,30 @@ public final class GameActivity extends Activity {
         gameView.invalidate();
     }
 
-    public void crafting(){showCrafting(false);}
+    public void crafting(){showCrafting(false,-1);}
     private GamePanels.Panel currentCraft;
-    private void showCrafting(boolean readyOnly){
+    private void showCrafting(boolean readyOnly,int workshop){
         LinearLayout content=list();int readyCount=0;
-        for(GameData.Recipe recipe:data.recipes)if(engine.missing(recipe).isEmpty())readyCount++;
-        content.addView(label("Elkészíthető: "+readyCount+" / "+data.recipes.length,18,0xffefcf94));
+        ArrayList<GameData.Recipe> recipes=new ArrayList<>();
+        for(GameData.Recipe recipe:data.recipes){
+            if(workshop>=0&&!recipe.usesTool(workshop))continue;
+            recipes.add(recipe);
+            if(engine.missing(recipe).isEmpty())readyCount++;
+        }
+        content.addView(label("Elkészíthető: "+readyCount+" / "+recipes.size(),18,0xffefcf94));
         Button toggle=sheetButton(content,readyOnly?"Összes recept":"Csak az elkészíthetők",false);
-        ArrayList<GameData.Recipe> recipes=new ArrayList<>(Arrays.asList(data.recipes));
         recipes.sort(Comparator.comparingInt(r->engine.missing(r).isEmpty()?0:1));
         ArrayList<LinearLayout> cards=new ArrayList<>();
         for(GameData.Recipe r:recipes){
             boolean ready=engine.missing(r).isEmpty();if(readyOnly&&!ready)continue;
             LinearLayout card=itemCard(r.item,ready?"Elkészíthető":"Hiányos",ready);card.setTag("recipe:"+r.item);
             card.setContentDescription(data.items[r.item].name+", "+(ready?"elkészíthető":"hozzávalók hiányoznak"));
-            card.setOnClickListener(v->recipeDetails(r,readyOnly));cards.add(card);
+            card.setOnClickListener(v->recipeDetails(r,readyOnly,workshop));cards.add(card);
         }
         if(cards.isEmpty())content.addView(label("Még nincs elég alapanyagod vagy eszközöd. Az összes receptnél láthatod, mire van szükséged.",16,Color.WHITE));
         else addCards(content,cards);
-        currentCraft=panel("Készítés",content,true);
-        toggle.setOnClickListener(v->{currentCraft.dismiss();showCrafting(!readyOnly);});
+        currentCraft=panel(workshop<0?"Készítés":data.items[workshop].name,content,true);
+        toggle.setOnClickListener(v->{currentCraft.dismiss();showCrafting(!readyOnly,workshop);});
     }
     private LinearLayout requirement(LinearLayout content,int id,int need,int have,String kind){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),dp(2),dp(4),dp(2));
@@ -525,7 +533,7 @@ public final class GameActivity extends Activity {
         row.addView(description,new LinearLayout.LayoutParams(0,-2,1));content.addView(row);
         return row;
     }
-    private void recipeDetails(GameData.Recipe recipe,boolean readyOnly){
+    private void recipeDetails(GameData.Recipe recipe,boolean readyOnly,int workshop){
         LinearLayout content=list();
         String missing=engine.missing(recipe);
         boolean ready=missing.isEmpty();
@@ -573,7 +581,7 @@ public final class GameActivity extends Activity {
             message(result);
             detail.dismiss();
             if(currentCraft!=null)currentCraft.dismiss();
-            showCrafting(readyOnly);
+            showCrafting(readyOnly,workshop);
         });
     }
     private void addRecipeMapButton(LinearLayout row,int item,String tagPrefix){
@@ -625,7 +633,7 @@ public final class GameActivity extends Activity {
         });
         if(recipes!=null)recipes.setOnClickListener(v->{
             journal.dismiss();
-            recipeDetails(entry.recipe(),false);
+            recipeDetails(entry.recipe(),false,-1);
         });
     }
     private Button sheetButton(LinearLayout content,String title,boolean primary){
