@@ -1099,6 +1099,34 @@ public final class GameEngine {
             double d=Math.hypot(xx+.5-x,yy+.5-y);if(d<distance){distance=d;best=tile;}
         }return best;
     }
+    static final int CAMP_FISHING_RADIUS=8;
+    /** Quality of the deep-water spot beside the player: 0 poor, 1 average, 2 rich; -1 without one. */
+    public int fishingSpotQuality(){
+        int tx=(int)x,ty=(int)y,tile=-1;
+        for(int[] d:new int[][]{{0,-1},{-1,0},{1,0},{0,1}}){
+            int xx=tx+d[0],yy=ty+d[1];
+            if(area.contains(xx,yy)&&mapTile(GameData.TERRAIN,xx,yy)==5){tile=yy*180+xx;break;}
+        }
+        if(tile<0)return -1;
+        int quality=Math.floorMod(tile*2654435761L>>>7,3)==0?0:Math.floorMod(tile*40503L>>>3,3)==0?2:1;
+        return nearOwnCamp()?Math.min(2,quality+1):quality;
+    }
+    public boolean nearOwnCamp(){
+        byte[] objs=currentObjects();
+        for(int yy=Math.max(0,(int)y-CAMP_FISHING_RADIUS);yy<=Math.min(179,(int)y+CAMP_FISHING_RADIUS);yy++)
+            for(int xx=Math.max(0,(int)x-CAMP_FISHING_RADIUS);xx<=Math.min(179,(int)x+CAMP_FISHING_RADIUS);xx++){
+                int tile=yy*180+xx;
+                if(tile>=objs.length)continue;
+                int item=(objs[tile]&255)-1;
+                if((item==17||item==TENT_ITEM||item==10)&&Math.hypot(xx+.5-x,yy+.5-y)<=CAMP_FISHING_RADIUS)return true;
+            }
+        return false;
+    }
+    public String fishingSpotName(){
+        int q=fishingSpotQuality();
+        if(q<0)return "";
+        return (nearOwnCamp()?"Táborparti ":"")+(q==0?"szegényes":q==1?"átlagos":"gazdag")+" horgászhely";
+    }
     private int harvestConsumable(int tool){return tool==14?90:tool==83?26:tool==81?45:3;}
     public String harvestRequirement(int tool,int target){
         if(isDead())return DEAD_MESSAGE;
@@ -1121,7 +1149,7 @@ public final class GameEngine {
         String missing=harvestRequirement(tool,target);if(!missing.isEmpty())return missing;
         int item=tool==81?objectAt(target):tool==HarvestGame.COCONUT?1:-1;
         inventory[harvestConsumable(tool)]--; // Reserve once, also on cancellation/restart.
-        stop();harvest=new HarvestGame(tool,target,item,seed);return "";
+        stop();harvest=new HarvestGame(tool,target,item,seed,tool==14?fishingSpotQuality():1);return "";
     }
     /** The caller can undo a reservation if it could not save the start. */
     void rollbackHarvestStart(){

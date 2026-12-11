@@ -24,11 +24,21 @@ public final class HarvestGame {
     private final Random random;
     private final int[] species={40,56,57,58};
 
-    public HarvestGame(int tool,int tile,int item,long seed){
+    public HarvestGame(int tool,int tile,int item,long seed){this(tool,tile,item,seed,1);}
+    /** Spot quality 0 = poor, 1 = average, 2 = rich; only the rod uses it. */
+    public HarvestGame(int tool,int tile,int item,long seed,int spotQuality){
         this.tool=tool;targetTile=tile;targetItem=item;random=new Random(seed);
-        reward=tool==ROD?species[random.nextInt(4)]:tool==NET?new int[]{59,60,2}[random.nextInt(3)]:tool==COCONUT?1:item;
+        reward=tool==ROD?rodCatch(spotQuality,random):tool==NET?new int[]{59,60,2}[random.nextInt(3)]:tool==COCONUT?1:item;
         resetFish();
         for(int i=0;i<6;i++){coconutX[i]=240+i*70+random.nextFloat()*12-6;coconutY[i]=180+(i%2)*45+random.nextFloat()*24;}
+    }
+    /** Catch tables: brown 40, blue 56, yellow 57 and puffer 58. Average keeps the original even odds. */
+    public static int rodCatchForTest(int quality,Random random){return rodCatch(quality,random);}
+    static int rodCatch(int quality,Random random){
+        int roll=random.nextInt(100);
+        if(quality<=0)return roll<60?40:roll<85?56:roll<95?57:58;
+        if(quality>=2)return roll<10?40:roll<35?56:roll<65?57:58;
+        return new int[]{40,56,57,58}[roll%4];
     }
     public boolean isBallistic(){return tool==BOW||tool==COCONUT;}
     /** Continuous original-style directional input; releasing the stick retains the aim. */

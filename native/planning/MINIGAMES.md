@@ -37,3 +37,7 @@ A tiszta Java-motorvizsgálat valódi lövedékröptetésekkel éri el az öt k�
 Az Android/Skia-tesztek valódi, külön ujjazonosítókkal küldött kétujjas eseményekkel tartják a kart és adják le a lövést; elengedés, ACTION_CANCEL és háttérből visszatérés után is ellenőrzik a viselkedést. A horgászati érintőkar és külön megakasztásgomb teljes fogási, felhúzási és mentési folyamata is lefut.
 
 A helyi ellenőrzés a változatlan 0.3.1-es és a GitHubon rögzített 0.5.0-s motorral készített mentéseket is betölti. Ezek helyi, eredeti világadatokat tartalmazó tesztbemenetek. A minijátékok állapota továbbra is az eddigi jutalom- és mentési útvonalon halad. A 0.8 ruházata külön mentési mezőket használ.
+
+## Horgászhelyek és táborparti horgászat
+
+A mély víz melletti parti mező horgászhelyként három minőségű lehet: szegényes, átlagos vagy gazdag. A minőség a szomszédos mély vizű mező koordinátájából determinisztikusan adódik, ezért nem kerül a mentésbe. A szegényes hely főleg barna halat ad (60%), a gazdag hely a kék, sárga és gömbhalat (25/30/35%). Az átlagos hely az eddigi egyenlő esélyt tartja. Ha a játékos zászlója, sátra vagy kunyhója 8 mezőn belül van, a hely egy fokozatot javul, és „Táborparti" előtagot kap. A gazdag hely gombja csillagot kap, a minijáték állapotsora kiírja a hely nevét. Az arányok és a 8 mezős sugár új natív megvalósítás, nem igazoltan az eredeti szabálya. A tesztek: `SurvivalChecks`.
