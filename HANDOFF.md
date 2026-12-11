@@ -4,7 +4,7 @@ Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](
 
 ## Beolvasztás és következő feladatok
 
-A 2026. december 11-én ellenőrzött `main` alapja a [#40](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/40). A `codex/native-expedition-integration` ág egyesíti a [#41–#48 és #50–#53](https://github.com/fuloplevente1998/Crusoe_HD-Android/pulls) natív fejlesztéseit. Tartalmazza a vitorlavászon utánpótlását, a hajóépítési útmutatót és befejezést, a mozgó állatokat és a ruhavédelmet, a karakter- és minijáték-javításokat, valamint a tárolást, a műhelyeket, a főzést és a rövid pihenést. A későbbi 3D terv a [#49](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/49) PR-ban található.
+A 2026. december 11-én ellenőrzött `main` alapja a [#40](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/40). A `codex/native-expedition-integration` ág egyesíti a [#41–#48 és #50–#53](https://github.com/fuloplevente1998/Crusoe_HD-Android/pulls) natív fejlesztéseit. Tartalmazza a vitorlavászon utánpótlását, a hajóépítési útmutatót és befejezést, a mozgó állatokat és a ruhavédelmet, a karakter- és minijáték-javításokat, valamint a tárolást, a műhelyeket, a főzést és a rövid pihenést. A későbbi 3D bővítés két kameranézete, látványtervei és kivitelezési sorrendje a [Crusoe 3D tervben](native/docs/CRUSOE_3D_PLAN.md) található.
 
 Az egyesített kódon 53 Android-teszt, 1125 motorellenőrzés, 61 erőforráspróba és 22 túlélési próba futott sikeresen. Az automatizált expedíciópróba eljutott a mentett kalózhajóig. A fizikai készülékpróba hátravan.
 
