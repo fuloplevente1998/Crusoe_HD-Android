@@ -106,6 +106,7 @@ final class JourneyJournal {
                 waypoint("Út a készlethez",game.nextCoveSalvage()),null,false);
         }
         String guidance="A déli bójánál válaszd az Átkelés gombot, hogy visszatérj a szigetre.";
+        if(game.coveKeepsakeAvailable()&&!game.afloat())guidance+=" Ha van kedved kitérni: a keleti füves sáv végén, a sziklák között csigaház hever. Apálykor a gázlón át rövidebb az út, dagálykor északról kerülheted meg.";
         if(game.afloat())return atSea("Térj vissza a szigetre",guidance);
         return new Entry("Térj vissza a szigetre","Szállj vissza a tutajra. "+guidance,
             waypoint("Út a tutajhoz",game.findObject(GameEngine.RAFT_ITEM)),null,false);

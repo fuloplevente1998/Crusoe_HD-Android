@@ -104,6 +104,7 @@ public final class GameEngine {
     boolean coveLowTide(){return inCove()&&DriftwoodCove.lowTide(hour);}
     int remainingCoveSalvage(){return DriftwoodCove.remainingSalvage(coveObjects);}
     int nextCoveSalvage(){return DriftwoodCove.nextSalvage(coveObjects);}
+    boolean coveKeepsakeAvailable(){return DriftwoodCove.keepsakeAvailable(coveObjects);}
     int mapSize(){return area.size;}
     int passageTile(){return area.passageY*180+area.passageX;}
     private byte[] currentObjects(){return inCove()?coveObjects:objects;}
