@@ -30,6 +30,8 @@ A változtatásoknál őrizd meg a 45 receptet, a meglévő natív mentések (`C
 
 Motorpróba a `native` mappából: `bash scripts/test_engine.sh`. Android-próba ugyanonnan: `./gradlew testDebugUnitTest`. A teszteredmény mellé írd oda, hogy a fizikai telefonpróba megtörtént-e.
 
+A fenti két teszt aláírókulcs nélkül fut. Az `assembleDebug` és a kiadási build a stabil **Új kaland** kulcsot ellenőrzi. Amíg a feladat fejlesztés és tesztelés, ezeket a csomagolási parancsokat hagyd ki. Ha később telepített példányra ráfrissítő APK kell, az eredeti `native-fresh.p12` kell a jelszavával, vagy a már dokumentált GitHub Actions-titkokból kell összeállítani a csomagot. [Aláírás és kiadás](native/docs/ANDROID_UPDATES.md)
+
 ## Bemásolható Work indítóüzenet
 
 Folytasd a `fuloplevente1998/Crusoe_HD-Android` repóban a `codex/native-wildlife-protection` ágról. Olvasd el a WORK_HANDOFF.md-t, majd folytasd a tábor, a főszigeti világ és a túlélés ellenőrzésével. A kész kód, teszteredmények és a hátralévő feladatok kerüljenek GitHubra.
