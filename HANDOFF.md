@@ -2,7 +2,13 @@
 
 Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](AI_STUDIO_PROMPT.md) a `main` ágból indul, és tartalmazza a teljes nyitott #4–#16 feladatlistát, a sorrendet és az ellenőrzési feltételeket.
 
-## Leadás: 1–5. lépés (#4–#14), a 6. lépés (#15) helyi része kész
+## Aktuális átadás
+
+A [Claude-átadó](CLAUDE_CRUSOE_FEJLESZTES.md) tartalmazza a jelenlegi GitHub- és buildállapotot, a Play Console-csomag állását és a két fahíd grafikai újrarajzolásának elfogadási feltételeit. A kiadott tesztbuild a `0.8-test2`. A következő fejlesztés alapja a [#59](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/59), amelynek kódján 68 Android-teszt futott sikeresen.
+
+## A Muse eredeti leadási jegyzetei
+
+Az alábbi jegyzetek a patch átvétele előtti állapotot rögzítik.
 
 - **Kiinduló commit:** `5761ffb143d5c09b2c63d9c7a151bde9b589dfd2` (`main`, „Clarify keyless Muse testing and stable APK signing (#56)”). Az 1–5. lépés javításai erre épülnek, commit/push nélkül, egyetlen csomagban leadva (unified diff + PR-szöveg). A #54 fejlesztései már a kiinduló kódban voltak.
 - **Megőrzött működés:** 120 tárgyazonosító, 45 recept hozzávalói/eszközei/helyfeltételei, `CSV1`–`CSV6` olvasás (új `CSV7` csak nullaköves helyreállítás után íródik), külső `CSB1` Drive-csomag, üres tarisznyás indulás, kezdőparttól a mentett kalózhajóig tartó expedíció, alkalmazásazonosító `hu.crusoe.standalone.fresh`, magyar felület. A `world.pack` változatlan: 181 172 bájt, SHA-256 `324279ccfdb618d769572f1233d64c99a71725f5cf138acc84a7e1c0231bc6ce`.
