@@ -750,14 +750,34 @@ public final class GameEngine {
         }
     }
 
+    // Native camp upgrades. The original flag still grants an eight-hour rest.
+    int restMinutes(int tile){
+        if(contextAvailable(SINGLE_BED_ITEM)||contextAvailable(DOUBLE_BED_ITEM))return 2;
+        return objectAt(tile)==10?3:5;
+    }
+    private float restHours(int tile){
+        return objectAt(tile)==17?LONG_REST_HOURS:(hour<6?6-hour:30-hour);
+    }
+    private float restedHealth(int tile){
+        if(restMinutes(tile)<5)return 100;
+        return objectAt(tile)==TENT_ITEM?clamp(health+70):health;
+    }
+    String campPreview(int tile){
+        String delay="Hosszú pihenés · "+restMinutes(tile)+" perc. ";
+        if(objectAt(tile)==17)return delay+restPreview().replace("Élet: változatlan","Élet: "+statText(health)+" → "+statText(restedHealth(tile)));
+        return delay+"Ébredés "+(hour<6?"ma":"holnap")+" 06:00-kor. Élet: "+statText(health)+" → "+statText(restedHealth(tile))
+            +". Erő: 100. Élelem: "+statText(food)+" → "+statText(longRestFood())+", víz: "+statText(water)+" → "+statText(longRestWater())
+            +"."+(longRestFood()<=0||longRestWater()<=0?" Pihenés előtt egyél és igyál!":"");
+    }
+
     float longRestFood(){return Math.max(0,food-LONG_REST_FOOD);}
     float longRestWater(){return Math.max(0,water-LONG_REST_WATER);}
 
     /**
-     * Long rest as one saved operation: the eight hours, the 04:00 resource
+     * Long rest as one saved operation: the time jump, the 04:00 resource
      * refresh they may cross, and the survival changes are either all kept
      * (successful save) or all rolled back, so a failed save cannot be
-     * retried into a second eight-hour jump.
+     * retried into a second time jump.
      */
     String longRest(int tile,SaveCommit save)throws IOException {
         if(!canUseCamp(tile))return "Menj vissza a táborhoz a pihenéshez.";
@@ -770,7 +790,8 @@ public final class GameEngine {
         ArrayDeque<Integer> previousRoute=new ArrayDeque<>(route);
         byte[] previousObjects=objects.clone();
         byte[] previousCoveObjects=coveObjects.clone();
-        advanceTime(LONG_REST_HOURS);energy=100;
+        float recovery=restedHealth(tile);
+        advanceTime(restHours(tile));energy=100;health=recovery;
         food=longRestFood();water=longRestWater();
         try {
             save.commit();

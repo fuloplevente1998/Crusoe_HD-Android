@@ -1,5 +1,9 @@
 # Crusoe Native – aktuális kézátadás
 
+## 0.8-test4 · alvás és AdMob-próba
+
+Az [AdMob-útmutató](native/docs/ADMOB.md) szerint készült tesztazonosítós APK verziókódja 219190620. A normál build offline. A helyi időzítés a mentés lenyomatához kötött. Eredmény 69 Android-teszt szimulált jutalmazással, 1259 motorellenőrzés, 61 erőforráspróba és 36 túlélési próba. A test3 aláírásával és csomagnevével egyező kiadás. Telefonon az UMP, a teszthirdetés, a megszakítás, az újraindítás és a jutalom ellenőrzése hátravan. A Play-kiadás előtt frissítendők az adatkezelési nyilatkozatok.
+
 ## GitHub-kiadások
 
 A [0.8-test3](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases/tag/native-v0.8-test3) előzetes kiadás letöltése SHA-256 alapján ellenőrizve. A következő kiadáshoz készíts magyar verziójegyzetet az [Android-frissítések](native/docs/ANDROID_UPDATES.md#github-releases) szerint. Az Actions aláíró titkait a repó kezelőjének ellenőriznie kell. A test3 helyi aláírt APK-ból került fel.

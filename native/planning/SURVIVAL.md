@@ -48,3 +48,9 @@ Az élő mentéshez visszalépés a natív változat játékossegítő funkciój
 `bash scripts/test_engine.sh` a 2. lépés után: 61 erőforráspróba, 1172 motorellenőrzés és 30 túlélési próba, mind zöld helyben (JDK 21). A túlélési próbák az eredeti ételadat, eszközmegőrzés, mérgezés, nulla élet, clampelt előnézet, figyelmeztetési küszöbök és fogyási ütemek mellett a pihenés/főzés/evés/felvétel mentési hibájának visszaállítását is ellenőrzik. Az Android-tesztek száma 62; ezek a hibrid munkarend szerint GitHub Actionsben futnak, helyben nem.
 
 Az Android/Skia vizsgálatokban tényleges tarisznya- és fogyasztásgomb, mérgezés után bezáruló menük, két felbontású halálképernyő, app-újralétrehozás utáni halál, érintéses élőmentés-visszatöltés, pihenés megerősítése/megszakítása, sérült másolat, megszakított és megerősített újrakezdés, valamint halálos vadászati kudarc szerepel. Fizikai telefonon ezeket még ellenőrizni kell.
+
+### 0.8-test4 – új natív alvásszabályok
+
+A rövid pihenés marad 10 másodperc és +30 élet. A hosszú pihenés zászlónál 5 perc és 8 játékóra. Sátorban 5 perc és +70 élet, kunyhóban 3 perc és teljes élet. Az elérhető, lerakott ágy 2 percre csökkenti a várakozást és teljes életet ad. Sátorban és kunyhóban a következő 06:00 az ébredés, zászlónál marad a nyolc óra. Az erő 100, a költség minden esetben 8 élelem és 12 víz. A 04:00-s megújulást a világóra végzi. Ezek új játékszabályok, a JAR-ra vonatkozó korábbi megfigyeléseket nem módosítják.
+
+A helyi night-rest beállítás az aktív mentés SHA-256 lenyomatát, a tábor mezőjét és a befejezés idejét tárolja. A CSV és CSB formátum változatlan. A visszaszámlálás készülékhez kötött, a Drive csak a mentett játékállást viszi át. Megszakításkor nincs jóváírás. Mentési hibánál az időugrás is visszaáll, a befejezés újrapróbálható. [Opció teszthirdetéssel](../docs/ADMOB.md)

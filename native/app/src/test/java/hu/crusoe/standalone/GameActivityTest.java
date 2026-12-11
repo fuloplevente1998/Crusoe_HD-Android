@@ -2038,6 +2038,53 @@ public class GameActivityTest {
         assertEquals(43,a.engine.food,0);assertEquals(75,a.engine.water,0);assertEquals(78,a.engine.health,0);
         assertEquals(1,a.engine.inventory[3]);assertEquals(0,a.engine.inventory[1]);assertFalse(button(content,"Fogyasztás").isEnabled());
     }
+    @Test public void nightRestPersistsCancelsAndOnlyPaysOnce()throws Exception {
+        GameActivity a=create();a.start(false);
+        GameEngine e=a.engine;
+        int tile=(int)e.y*180+(int)e.x+1;
+        e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;
+        e.food=60;e.water=60;e.energy=10;
+        render(a,720,1280);tap(a,620,1110);
+        assertTrue(containsText(a.panels.top(),"5 perc"));
+        pressDialogButton(a.panels.top(),"Hosszú pihenés");
+        assertTrue(containsText(a.panels.top(),"05:00"));
+        screenshot("native-night-rest",dialogImage(a.panels.top()));
+        a.onPause();a.onDestroy();
+        GameActivity b=create();b.start(true);
+        assertTrue(containsText(b.panels.top(),"Felébredés"));
+        pressDialogButton(b.panels.top(),"Felébredés jutalom nélkül");
+        assertEquals(20,b.engine.health,0);
+        assertEquals(22,b.engine.hour,0);
+        b.ads=new RestAds(){
+            int attempts;
+            @Override boolean enabled(){return true;}
+            @Override void request(GameActivity activity,java.util.function.BooleanSupplier ready,Runnable reward,Runnable done){
+                assertTrue(ready.getAsBoolean());
+                if(++attempts==2){
+                    activity.onPause();
+                    reward.run();reward.run();
+                    activity.onResume();
+                }
+                done.run();
+            }
+        };
+        b.engine.selected=tile;
+        render(b,720,1280);tap(b,620,1110);
+        pressDialogButton(b.panels.top(),"Hosszú pihenés");
+        pressDialogButton(b.panels.top(),"Reklám megtekintése és ébredés");
+        assertEquals(22,b.engine.hour,0);
+        pressDialogButton(b.panels.top(),"Reklám megtekintése és ébredés");
+        assertEquals(6,b.engine.hour,0);assertEquals(5,b.engine.day);
+        assertEquals(90,b.engine.health,0);assertEquals(100,b.engine.energy,0);
+        assertEquals(52,b.engine.food,0);assertEquals(48,b.engine.water,0);
+        GameActivity c=create();c.start(true);
+        assertNull(c.panels.top());assertEquals(5,c.engine.day);assertEquals(52,c.engine.food,0);
+        c.engine.objects[tile]=11;
+        assertEquals(3,c.engine.restMinutes(tile));
+        c.engine.objects[tile+180]=16;
+        assertEquals(2,c.engine.restMinutes(tile));
+    }
+
     @Test public void restRequiresConfirmationAndWarnsBeforeSuppliesRunOut()throws Exception {
         GameActivity a=create();a.start(false);GameEngine e=a.engine;
         int camp=(int)e.y*180+(int)e.x+1;e.objects[camp]=18;e.selected=camp;
@@ -2048,7 +2095,9 @@ public class GameActivityTest {
         pressDialogButton(confirm,"Mégsem");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(23,e.hour,0);assertEquals(7,e.food,0);assertEquals(11,e.water,0);assertEquals(23,e.energy,0);
         tap(a,620,1110);confirm=a.panels.top();
-        pressDialogButton(confirm,"Hosszú pihenés");Shadows.shadowOf(Looper.getMainLooper()).idle();
+        pressDialogButton(confirm,"Hosszú pihenés");
+        assertEquals(23,e.hour,0);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(301,java.util.concurrent.TimeUnit.SECONDS);
         assertEquals(7,e.hour,0);assertEquals(3,e.day);assertEquals(100,e.energy,0);assertEquals(0,e.food,0);assertEquals(0,e.water,0);
     }
 
@@ -2117,6 +2166,11 @@ public class GameActivityTest {
         Files.delete(blocked.toPath());
         render(activity,720,1280);tap(activity,620,1110);
         pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+        File endBlocked=blockNextCheckpoint(activity);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(301,java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals(23,game.hour,0);
+        Files.delete(endBlocked.toPath());
+        pressDialogButton(activity.panels.top(),"Mentés újra");
         assertEquals(7,game.hour,0);assertEquals(3,game.day);
         assertEquals(12,game.food,0);assertEquals(18,game.water,0);
         assertEquals(100,game.energy,0);

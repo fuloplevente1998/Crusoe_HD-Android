@@ -78,10 +78,11 @@ public final class GameActivity extends Activity {
             settingButton(content,"Szinkronizálás",()->{dialog.dismiss();saveSync.synchronize();});
             settingButton(content,"Kapcsolat bontása",()->{dialog.dismiss();saveSync.disconnect();settings();});
         }
+        if(ads.enabled())settingButton(content,"Hirdetési adatvédelem",()->ads.privacy(this));
         settingButton(content,"Adatvédelem",()->{
             dialog.dismiss();
             LinearLayout privacy=list();
-            privacy.addView(label(getString(R.string.privacy_text),16,Color.WHITE));
+            privacy.addView(label(ads.enabled()?"A választható teszthirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.":getString(R.string.privacy_text),16,Color.WHITE));
             panel("Adatvédelem",privacy,false);
         });
     }
@@ -162,12 +163,14 @@ public final class GameActivity extends Activity {
                 return;
             }
         }
+        if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
+        if(!resume)restState().edit().clear().apply();
         panels.dismissAll();
         engine=next;gameView.screen=GameView.WORLD;gameView.centerCamera();paused=!foreground;
         gameView.resetInput();
         if(!checkGameOver()&&resume){
             if(engine.voyageCompleted())showVoyageSummary();
-            else save();
+            else if(!restoreNight())save();
         }
         gameView.invalidate();
     }
@@ -495,17 +498,125 @@ public final class GameActivity extends Activity {
         }
         int tile=action.target();
         String recovery=engine.shortRestPreview();
-        choice("Pihenés a táborban",engine.restPreview()+"\n\n"+recovery,"Hosszú pihenés",()->{
+        choice("Pihenés a táborban",engine.campPreview(tile)+"\n\n"+recovery,"Hosszú pihenés",()->{
             if(engine.interactionTarget()!=tile||!engine.restTarget())return;
-            try{
-                String result=engine.longRest(tile,
-                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
-                engine.say(result);message(result);
-            }catch(IOException e){
-                message("A pihenést nem sikerült menteni. Próbáld újra.");
+            if(!save()){message("A pihenést nem sikerült menteni. Próbáld újra.");return;}
+            long end=System.currentTimeMillis()+engine.restMinutes(tile)*60_000L;
+            String key=restKey();
+            if(key.isEmpty()||!restState().edit().clear().putString("save",key).putInt("tile",tile)
+                    .putLong("end",end).commit()){
+                message("A pihenés időzítését nem sikerült menteni.");return;
             }
-            gameView.invalidate();
+            new NightRest(tile,end).show();
         },()->{},"Rövid pihenés",()->startShortRest(tile));
+    }
+
+    RestAds ads=new RestAds();
+    private NightRest night;
+    private SharedPreferences restState(){return getSharedPreferences("night-rest",MODE_PRIVATE);}
+    private String restKey(){
+        try{
+            byte[] digest=java.security.MessageDigest.getInstance("SHA-256")
+                .digest(java.nio.file.Files.readAllBytes(saveFile.toPath()));
+            return android.util.Base64.encodeToString(digest,android.util.Base64.NO_WRAP);
+        }catch(IOException|java.security.NoSuchAlgorithmException e){return "";}
+    }
+    private boolean restoreNight(){
+        SharedPreferences state=restState();
+        int tile=state.getInt("tile",-1);
+        if(tile<0)return false;
+        if(!engine.canOpenCampStorage(tile)||!state.getString("save","missing").equals(restKey())){
+            state.edit().clear().apply();return false;
+        }
+        new NightRest(tile,state.getLong("end",0)).show();
+        return true;
+    }
+
+    final class NightRest {
+        final int tile;
+        final GameEngine sleeper=engine;
+        long end;
+        GamePanels.Panel panel;
+        TextView clock;
+        Button skip,wake;
+        boolean busy;
+        final Runnable update=this::tick;
+        NightRest(int tile,long deadline){
+            this.tile=tile;
+            // Keep the wall clock only for cold starts. During play, include deep sleep
+            // and ignore changes to the device clock.
+            long remaining=Math.max(0,Math.min(engine.restMinutes(tile)*60_000L,deadline-System.currentTimeMillis()));
+            end=android.os.SystemClock.elapsedRealtime()+remaining;
+        }
+        boolean active(){return night==this&&engine==sleeper&&panel.isShowing()&&!isDestroyed();}
+        void show(){
+            night=this;
+            LinearLayout content=list();
+            clock=label("",30,GamePanels.GOLD);
+            clock.setGravity(Gravity.CENTER);
+            LinearLayout status=new LinearLayout(GameActivity.this);
+            status.setGravity(Gravity.CENTER);
+            status.addView(icon(sleeper.objectAt(tile),68));
+            clock.setPadding(dp(18),0,0,0);
+            status.addView(clock);
+            content.addView(status);
+            content.addView(label("Robinson pihen. Az idő akkor is telik, ha bezárod a játékot.",16,GamePanels.IVORY));
+            if(ads.enabled()){
+                skip=sheetButton(content,"Reklám megtekintése és ébredés",true);
+                skip.setOnClickListener(v->requestAd());
+            }
+            wake=sheetButton(content,"Felébredés jutalom nélkül",false);
+            panel=panels.show("Hosszú pihenés",content,false,this::clear);
+            wake.setOnClickListener(v->panel.cancel());
+            tick();
+        }
+        void clear(){
+            clock.removeCallbacks(update);
+            night=null;
+            restState().edit().clear().commit();
+        }
+        void requestAd(){
+            if(!active()||busy||!foreground)return;
+            busy=true;
+            skip.setEnabled(false);
+            skip.setText("Reklám betöltése…");
+            ads.request(GameActivity.this,()->active()&&foreground&&android.os.SystemClock.elapsedRealtime()<end,
+                this::earned,()->{
+                    if(!active())return;
+                    busy=false;
+                    skip.setEnabled(true);
+                    skip.setText("Reklám megtekintése és ébredés");
+                    tick();
+                });
+        }
+        void earned(){
+            if(!active()||!busy||end==0)return;
+            end=0;
+            restState().edit().putLong("end",0).commit();
+            tick();
+        }
+        void tick(){
+            clock.removeCallbacks(update);
+            if(!active()||!foreground)return;
+            long left=end-android.os.SystemClock.elapsedRealtime();
+            if(left>0){
+                long seconds=(left+999)/1000;
+                clock.setText(String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60));
+                clock.postDelayed(update,Math.min(1000,left));
+                return;
+            }
+            try{
+                String result=sleeper.longRest(tile,
+                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),sleeper)));
+                clear();panel.dismiss();
+                sleeper.say(result);message(result);gameView.invalidate();
+            }catch(IOException e){
+                clock.setText("Mentési hiba");
+                if(skip!=null)skip.setVisibility(View.GONE);
+                wake.setText("Mentés újra");
+                wake.setOnClickListener(v->tick());
+            }
+        }
     }
 
     private void startShortRest(int tile){
@@ -847,10 +958,12 @@ public final class GameActivity extends Activity {
     }
     @Override protected void onPause(){super.onPause();foreground=false;paused=true;gameView.resetInput();
         if(shortRestPanel!=null)shortRestPanel.cancel();
-        if(!gameView.saveFinishedHarvestOnPause())save();}
-    @Override protected void onResume(){super.onResume();foreground=true;paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
+        if(night!=null)night.clock.removeCallbacks(night.update);
+        else if(!gameView.saveFinishedHarvestOnPause())save();}
+    @Override protected void onResume(){super.onResume();foreground=true;if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
     @Override protected void onDestroy(){
         if(shortRestPanel!=null)shortRestPanel.cancel();
+        if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
         if(saveSync!=null)saveSync.close();
         if(feedbackTone!=null)feedbackTone.release();
         super.onDestroy();
