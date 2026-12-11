@@ -348,6 +348,10 @@ public final class GameActivity extends Activity {
             if(engine.canOpenCampStorage(action.target()))campStorage(action.target());
             return;
         }
+        if(action.tool()==GameView.COOK){
+            if(engine.canCookAt(action.target()))campCooking(action.target());
+            return;
+        }
         if(action.tool()==GameView.SEA_PASSAGE){
             boolean wasInCove=engine.inCove();
             try{
@@ -438,6 +442,51 @@ public final class GameActivity extends Activity {
         stored.setOnClickListener(v->showCampItems(tile,true,listing,pack,stored));
         showCampItems(tile,false,listing,pack,stored);
         panel("Tábori tároló",content,true);
+    }
+
+    private void campCooking(int tile){
+        LinearLayout listing=list();
+        showCampfireFood(tile,listing);
+        panel("Főzés a tűznél",listing,true);
+    }
+
+    private void showCampfireFood(int tile,LinearLayout listing){
+        listing.removeAllViews();
+        ArrayList<LinearLayout> cards=new ArrayList<>();
+        for(int item=0;item<data.items.length;item++){
+            if(engine.inventory[item]<=0||!engine.isCampfireFood(item))continue;
+            int id=item;
+            LinearLayout card=itemCard(id,"× "+engine.inventory[id],true);
+            card.setTag("camp-food:"+id);
+            card.setOnClickListener(v->campfireFoodDetails(tile,id,listing));
+            cards.add(card);
+        }
+        if(cards.isEmpty()){
+            listing.addView(label("Nincs nálad tűzön elkészíthető étel.",16,GamePanels.IVORY));
+        }else addCards(listing,cards);
+    }
+
+    private void campfireFoodDetails(int tile,int id,LinearLayout listing){
+        LinearLayout content=list();
+        content.addView(icon(id,58));
+        boolean harmful=data.items[id].attributes[6]<0;
+        content.addView(label(engine.consumptionEffects(id),17,harmful?0xffe5a18a:0xffb7d2a1));
+        if(harmful)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
+        Button eat=sheetButton(content,"Elkészítés és fogyasztás",true);
+        GamePanels.Panel detail=panel(data.items[id].name,content,true);
+        eat.setOnClickListener(v->{
+            try{
+                String result=engine.cookAndEat(tile,id,
+                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                if(checkGameOver(true))return;
+                engine.say(result);
+                detail.dismiss();
+                showCampfireFood(tile,listing);
+                message(result);
+            }catch(IOException e){
+                message("Az étkezést nem sikerült menteni. Próbáld újra.");
+            }
+        });
     }
 
     private void showCampItems(int tile,boolean take,LinearLayout listing,Button pack,Button stored){

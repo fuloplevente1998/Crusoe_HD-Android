@@ -4,7 +4,9 @@ Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](
 
 ## Legújabb fejlesztések
 
-- A Szövőszék, Szövőkeret, Fazekaskorong és Tűzrakóhely a pályáról nyitja a kapcsolódó recepteket. Az elkészíthető szűrő ugyanebben a műhelyben marad, és a hiányzó feltételek láthatók. A következő műhelymunka az elkészült tábori építmények használatának és a túlélési hatásoknak az auditja. [Műhelyek](native/docs/CONTROLS.md#műhelyek-a-pályán)
+- A tűzrakóhelyről megnyitható a Főzés panel. A tarisznyából a tűzhöz kötött ételeket mutatja, az elkészítés és fogyasztás azonnal mentődik. Mentési hibánál az adag és a túlélési értékek visszaállnak. A következő munka az eredeti tábori pihenés, az ágyak és a kimerülés szabályainak ellenőrzése. [Főzés](native/docs/CONTROLS.md#főzés-a-tűznél) · [#8](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/8)
+- Helyben 52 Android-teszt, 1125 motorellenőrzés, 61 erőforráspróba és 22 túlélési próba futott sikeresen. Az új érintéses próba a két tűzrakóhely-gombot és a mentési hiba utáni sikeres újrapróbálkozást ellenőrzi. Fizikai telefonon a főzéspanel még próbálandó.
+- A Szövőszék, Szövőkeret, Fazekaskorong és Tűzrakóhely a pályáról nyitja a kapcsolódó recepteket. Az elkészíthető szűrő ugyanebben a műhelyben marad, és a hiányzó feltételek láthatók. [Műhelyek](native/docs/CONTROLS.md#műhelyek-a-pályán)
 - A zászló, sátor és kunyhó mellett megnyitható közös tároló. Egy darab vagy egy teljes tárgykészlet mozgatható. A mentés sikertelenségekor mindkét készlet visszaáll. A v6 mentés tárolja a nem üres készletet, a v1–v5 üres tárolóval tölthető. A következő natív feladat a műhelyek használata és az eredeti súlyszabály auditja. [Tároló](native/docs/CONTROLS.md#tábori-tároló) · [Mentés](native/planning/ROADMAP.md#n10)
 
 

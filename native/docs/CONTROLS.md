@@ -106,3 +106,7 @@ Lépj a felépített műhely mellé, és válaszd a helyzetfüggő **Készítés
 | Tűzrakóhely | Nyárs, fazék |
 
 A fazékhoz a fazekaskorong és a tűzrakóhely is kell. A szövethez és a szőnyeghez a kunyhó, a fazékhoz és a nyárshoz a sátor is feltétel. A panel a meglévő recepteket használja. Az elkészült szövet a tarisznyába kerül, a megépített szövőszék a helyén marad.
+
+### Főzés a tűznél
+
+A tűzrakóhely mellett a **Főzés** gomb a tarisznyában lévő, tűzhöz kötött ételeket mutatja. Koppints egy ételre az élelem-, víz- és élethatás megtekintéséhez. Az **Elkészítés és fogyasztás** azonnal elfogyaszt egy adagot és menti az állást. A tűzrakóhelynél a **Készítés** gombbal továbbra is a nyárs és a fazék receptje nyílik meg.
