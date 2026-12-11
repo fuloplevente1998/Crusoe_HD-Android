@@ -5,6 +5,7 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | Fájl | Szerep | Méret |
 | --- | --- | --- |
 | [objects.png](../app/src/main/assets/art/objects.png) | 16 környezeti tárgy | 1254 × 1254 |
+| [broken-raft.png](../app/src/main/assets/art/broken-raft.png) | A törött tutaj festett, átlátszó tárgyképe | 384 × 228 |
 | [robinson.png](../app/src/main/assets/art/robinson.png) | Nyolcirányú járás, álló póz, külön íjász- és horgászpóz | 1584 × 1056 |
 | [robinson-clothing.png](../app/src/main/assets/art/robinson-clothing.png) | Színezhető fejfedő, felső, lábbeli, hosszú és rövid alsóruha | 1584 × 1584 |
 | [title.png](../app/src/main/assets/art/title.png) | Főmenü illusztrációja | 1672 × 941 |

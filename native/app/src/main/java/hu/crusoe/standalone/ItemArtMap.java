@@ -6,9 +6,9 @@ package hu.crusoe.standalone;
  * ingredient rows all draw through this one mapping, so an item cannot look
  * like one thing on the map and another in a recipe.
  *
- * Sheets: 0 objects, 1 fauna, 2 shore, 3 gear, 4 supplies; each is a 4x4
- * atlas and {@link #CELL} is the cell inside it. Items without a sheet get a
- * dedicated Canvas drawing in ItemArt (clothing, beds, raft, workshops...).
+ * Sheets 0 through 4 are 4x4 atlases and {@link #CELL} selects a cell.
+ * The broken raft has a standalone bitmap. Items without a sheet get a
+ * dedicated Canvas drawing in ItemArt.
  *
  * A handful of atlas cells are shared by related items (the five birds, the
  * two snakes, stone/rock, log/giant log, sail/large sail). Those carry a
@@ -16,6 +16,7 @@ package hu.crusoe.standalone;
  * own picture identity in the world, backpack and recipes alike.
  */
 final class ItemArtMap {
+    static final int BROKEN_RAFT_SHEET = 5;
     static final int[] SHEET = new int[120], CELL = new int[120], TINT = new int[120];
 
     // Tint kinds, interpreted by ItemArt as color filters.
@@ -28,6 +29,7 @@ final class ItemArtMap {
         assign(2, new int[][]{{64,0},{65,1},{66,2},{67,3},{68,4},{70,5},{71,6},{72,7},{73,8},{74,9},{75,10},{90,11},{0,12},{24,13},{25,14},{27,15}});
         assign(3, new int[][]{{76,0},{5,1},{77,2},{78,3},{79,4},{80,5},{22,6},{23,7},{86,8},{89,9},{96,10},{97,11},{13,12},{12,13},{54,13},{92,14},{98,15}});
         assign(4, new int[][]{{26,0},{28,1},{30,2},{31,3},{32,4},{33,5},{20,6},{35,7},{39,8},{36,9},{37,10},{29,11},{69,12},{91,13},{81,14},{83,15}});
+        SHEET[84]=BROKEN_RAFT_SHEET;
         // Shared cells, told apart by tint (and by world size in GameView):
         TINT[52] = TINT_PALE;   // Seagull: pale grey-white, not parrot green.
         TINT[53] = TINT_WARM;   // Pelican: warm pale, drawn larger than the seagull.

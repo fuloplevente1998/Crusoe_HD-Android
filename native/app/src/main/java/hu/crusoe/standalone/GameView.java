@@ -208,11 +208,13 @@ public final class GameView extends View {
                     float size=sizeFor(id);
                     if(e.selected==i){
                         float radius=Math.min(25,size*.48f);
-                        p.setColor(0x88fff0b7);c.drawOval(px-radius,py-radius*.68f,px+radius,py+4,p);
+                        float markerY=id==84?ItemArt.brokenRaftWaterline(py,size):py;
+                        p.setColor(0x88fff0b7);c.drawOval(px-radius,markerY-radius*.68f,px+radius,markerY+4,p);
                     }
                     itemArt.draw(c,id,px,py,size,size);
                     if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=activity.data.items[id].name;float half=id==76?38:110;
-                        box(c,px-half,py-size-31,px+half,py-size-1,10,0xdd102e2e);centered(c,name,px,py-size-10,17,GOLD);}
+                        float labelBottom=py-(id==84?size*.73f:size);
+                        box(c,px-half,labelBottom-31,px+half,labelBottom-1,10,0xdd102e2e);centered(c,name,px,labelBottom-10,17,GOLD);}
                 }
                 if(i==e.passageTile())drawBuoy(c,px,py);
             }
