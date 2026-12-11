@@ -14,10 +14,10 @@ if (buildLabel != 'play' && !(buildLabel ==~ /(?:test|rc)[1-9][0-9]*/)) {
 }
 def selectedVersionName = buildLabel == 'play' ? releaseVersionName : "${releaseVersionName}-${buildLabel}"
 def codeOverride = providers.gradleProperty('crusoeVersionCode').orElse(providers.environmentVariable('CRUSOE_VERSION_CODE'))
-def epochSeconds = java.time.Instant.parse(identity.version_epoch_utc).epochSecond
-def selectedCode = codeOverride.isPresent() ? codeOverride.get().toLong() : java.time.Instant.now().epochSecond - epochSeconds
-if (selectedCode < identity.minimum_version_code || selectedCode > 2100000000L) {
-    throw new GradleException('Invalid Crusoe versionCode: use a newer UTC build or an explicit compatible crusoeVersionCode.')
+def lastUploadedCode = (identity.last_uploaded_version_code as Long)
+def selectedCode = codeOverride.isPresent() ? codeOverride.get().toLong() : lastUploadedCode + 1
+if (selectedCode < Math.max(identity.minimum_version_code as Long, lastUploadedCode + 1) || selectedCode > 2100000000L) {
+    throw new GradleException('Invalid Crusoe versionCode: the code must be at least last_uploaded_version_code + 1 or an explicit compatible crusoeVersionCode.')
 }
 def signingPath = providers.environmentVariable('CRUSOE_SIGNING_STORE_FILE').getOrElse('private/signing/native-fresh.p12')
 def stableKey = rootProject.file(signingPath)

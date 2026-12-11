@@ -21,7 +21,11 @@ A karakteratlasz öt rajzolt nézetéből a három nyugati irány vízszintes t�
 
 A hatodik sorban külön áll az íjász és a horgász. A [ruházati atlasz előállítója](../scripts/build_clothing_atlas.py) a pózokhoz igazítja az öt réteget. A motor négy mentett viseleti helye választja ki a vásznon megjelenő réteget, a tárgyazonosító pedig az anyag színét. Járáskor a cipő a lépés adott képkockájához igazodik. A három tükrözött nyugati irány a megfelelő ruharétegeket is tükrözi.
 
+A két gyalogos híd (`IslandTrail.FOOTBRIDGES`) nem külön képfájl, hanem a `GameView.drawFootbridgeTile` rajzolja a törött tutaj fapalettájával: hat deszka csempénként, a csempe helyzetéből számolt tónussal, erezettel és szegpárral, oldalgerendákkal, a vízre vetülő árnyékkal. A két végén homokrámpa és cölöp köti a parthoz. A térképen a hidat a `drawMap` háromrétegű vonala jelzi (vízárnyék, `DECK_EDGE` perem, `DECK` belső). Mivel nincs új atlasz, az `artwork-manifest.json` nem változik.
+
 ## Előnézetek a natív rajzolóból
+
+Gyalogos hidak, balra a régi, jobbra az új rajz (nyugati és középső híd, fedélzetről és partról, 720 × 1280 és 720 × 1600): ![Híd 9:16](previews/footbridge-before-after-720x1280.png) ![Híd 9:20](previews/footbridge-before-after-720x1600.png)
 
 ![Tarisznya](previews/backpack.png)
 

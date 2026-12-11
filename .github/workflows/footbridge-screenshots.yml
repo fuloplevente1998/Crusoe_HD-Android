@@ -1,0 +1,43 @@
+name: Footbridge screenshots
+
+# Unsigned, secret-free render of both footbridges for before/after review. Not a release build.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'claude/*footbridge*'
+    paths:
+      - .github/workflows/footbridge-screenshots.yml
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android build dependencies
+        run: sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Restore verified world data
+        working-directory: native
+        run: python3 scripts/restore_world.py
+      - name: Render footbridge screenshots
+        working-directory: native
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain testDebugUnitTest --tests 'hu.crusoe.standalone.FootbridgeShotsTest'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: footbridge-screenshots-${{ github.run_id }}
+          path: native/artifacts/footbridge-*.png
+          if-no-files-found: error
+          retention-days: 14

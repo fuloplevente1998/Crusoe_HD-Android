@@ -3,7 +3,7 @@
   "certificate_sha256": "96fc530388c9eb6601894940c2aad1d40565497ad9d2755255d8fa258b411321",
   "release_version_name": "0.8",
   "minimum_version_code": 8,
-  "version_epoch_utc": "2020-01-01T00:00:00Z",
+  "last_uploaded_version_code": 219169707,
   "minimum_sdk": 26,
   "target_sdk": 36,
   "world_sha256": "324279ccfdb618d769572f1233d64c99a71725f5cf138acc84a7e1c0231bc6ce"
