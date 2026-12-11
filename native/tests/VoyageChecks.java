@@ -10,6 +10,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.PriorityQueue;
 import java.util.function.IntPredicate;
 
 /** Continues the beach-to-raft game with player actions and carries its supplies through to the ship. */
@@ -56,6 +57,8 @@ final class VoyageChecks {
         pick(105,23,21);
         gather(79,1);
         visitPickup(108,21,93);
+        visitPickup(103,8,71);
+        visitPickup(106,13,71);
         embark();
         landAt(160,20);
         pick(156,19,21);
@@ -66,7 +69,7 @@ final class VoyageChecks {
         int cotton=13*WIDTH+144;
         int[] cottonRoute=pathsTo(cotton,true);
         land(tile->cottonRoute[tile]>=0,"near the cotton");
-        followAndClear(cottonRoute);
+        followAndClear(cotton,cottonRoute);
         pick(144,13,98);
         gather(98,4);
 
@@ -77,13 +80,21 @@ final class VoyageChecks {
         embark();
         landFor(game.findObject(97));
         gather(97,1);
-        for(int[] source:new int[][]{{106,10,70},{58,15,70},{17,6,65},{10,8,65},{33,10,65},{82,31,65}}){
-            visitPickup(source[0],source[1],source[2]);
+        for(int[] source:new int[][]{{106,10,70},{58,15,70},{17,6,65},{10,8,65},{33,10,65}}){
+            embark();
+            int target=source[1]*WIDTH+source[0];
+            int[] path=pathsTo(target,true);
+            landNear(target,path,6,"the coastal shell at ("+source[0]+", "+source[1]+")");
+            followAndClear(target,path);
+            pick(source[0],source[1],source[2]);
+            if(source[0]==17)visitPickup(22,12,66);
+            eatIfNeeded(game);
         }
 
         int tent=game.findObject(TENT);
         embark();
-        landFor(tent);
+        landNear(tent,pathsTo(tent,true),20,"the beach camp");
+        visitPickup(14,139,65);
         for(int[] source:new int[][]{{47,154},{64,156},{63,157}})visitPickup(source[0],source[1],93);
         gatherRenewable(11,18);
         gatherRenewable(6,28);
@@ -125,10 +136,10 @@ final class VoyageChecks {
             embark();
             int[] path=pathsTo(target,true);
             land(tile->path[tile]>=0,"near "+game.data.items[item].name+" at ("+col+", "+row+")");
-            followAndClear(path);
+            followAndClear(target,path);
         }
         pick(col,row,item);
-        eatIfNeeded();
+        eatIfNeeded(game);
     }
 
     private void gatherRenewable(int item,int amount){
@@ -142,7 +153,7 @@ final class VoyageChecks {
                     check(tile>=0,"Return to supplies after collecting food");
                 }
                 pick(tile%WIDTH,tile/WIDTH,item);
-                eatIfNeeded();
+                eatIfNeeded(game);
             }else{
                 if(++emptyDays>20)throw new AssertionError("Could not renew "+game.data.items[item].name);
                 int day=game.day;
@@ -176,11 +187,11 @@ final class VoyageChecks {
             }
             if(tile<0)break;
             pick(tile%WIDTH,tile/WIDTH,item);
-            eatIfNeeded();
+            eatIfNeeded(game);
         }
     }
 
-    private void eatIfNeeded(){
+    static void eatIfNeeded(GameEngine game){
         while(game.water<75||game.food<45||game.health<82){
             int selected=-1;
             double best=0;
@@ -201,24 +212,30 @@ final class VoyageChecks {
             int tile=reachable(item);
             check(tile>=0,"Reach "+game.data.items[item].name+" from this landing");
             pick(tile%WIDTH,tile/WIDTH,item);
-            eatIfNeeded();
+            eatIfNeeded(game);
         }
     }
 
     private void walkTo(int tile){
+        boolean[] danger=wildlifeDanger();
         for(int attempt=0;attempt<3;attempt++){
-            if(!game.navigate(tile%WIDTH,tile/WIDTH))break;
+            if(!game.navigate(tile%WIDTH,tile/WIDTH)||game.route.stream().anyMatch(step->danger[step]))break;
             for(int frame=0;!game.route.isEmpty()&&frame<20000;frame++){
+                float previousHealth=game.health;
                 game.update(.1f,0,0);
-                if(frame%100==0)eatIfNeeded();
+                if(game.health<previousHealth||frame%100==0)eatIfNeeded(game);
             }
             if(game.near(tile,1.8f)&&!game.isDead())return;
         }
-        int[] path=pathsTo(tile,true);
+        game.stop();
         int start=(int)game.y*WIDTH+(int)game.x;
-        if(!game.isDead()&&path[start]>=0){
-            followAndClear(path);
-            if(game.near(tile,1.8f))return;
+        if(!game.isDead()){
+            int[] path=pathsTo(tile,false);
+            if(path[start]<0)path=pathsTo(tile,true);
+            if(path[start]>=0){
+                followAndClear(tile,path);
+                if(game.near(tile,1.8f))return;
+            }
         }
         throw new AssertionError("Cannot walk to ("+tile%WIDTH+", "+tile/WIDTH+") from "
             +game.x+", "+game.y+" at day "+game.day+" "+game.hour
@@ -259,6 +276,11 @@ final class VoyageChecks {
         land(tile->previous[tile]>=0,"near "+game.data.items[game.objectAt(target)].name);
     }
 
+    private void landNear(int target,int[] path,int range,String label)throws Exception {
+        int col=target%WIDTH,row=target/WIDTH;
+        land(tile->path[tile]>=0&&Math.abs(tile%WIDTH-col)+Math.abs(tile/WIDTH-row)<=range,"near "+label);
+    }
+
     private int[] pathsTo(int target,boolean allowClearing){
         GameEngine terrain=game;
         if(allowClearing){
@@ -274,34 +296,65 @@ final class VoyageChecks {
             }
         }
         int[] previous=new int[game.objects.length];
+        int[] cost=new int[game.objects.length];
         Arrays.fill(previous,-1);
-        ArrayDeque<Integer> search=new ArrayDeque<>();
+        Arrays.fill(cost,Integer.MAX_VALUE);
+        boolean[] danger=wildlifeDanger();
+        record Step(int tile,int cost) {}
+        PriorityQueue<Step> search=new PriorityQueue<>(Comparator.comparingInt(Step::cost));
         for(int next:neighbors(target))if(terrain.passable(next%WIDTH,next/WIDTH)){
             previous[next]=next;
-            search.add(next);
+            cost[next]=danger[next]?20:0;
+            search.add(new Step(next,cost[next]));
         }
         while(!search.isEmpty()){
-            int tile=search.remove();
-            for(int next:neighbors(tile))if(previous[next]<0&&terrain.passable(next%WIDTH,next/WIDTH)){
-                previous[next]=tile;
-                search.add(next);
+            Step step=search.remove();
+            if(step.cost()!=cost[step.tile()])continue;
+            for(int next:neighbors(step.tile())){
+                int nextCost=step.cost()+1+(danger[next]?20:0);
+                if(nextCost>=cost[next]||!terrain.passable(next%WIDTH,next/WIDTH))continue;
+                previous[next]=step.tile();
+                cost[next]=nextCost;
+                search.add(new Step(next,nextCost));
             }
         }
         return previous;
     }
 
-    private void followAndClear(int[] towardTarget){
-        int start=(int)game.y*WIDTH+(int)game.x;
-        check(towardTarget[start]>=0,"Find an interaction path through collectible obstacles");
-        for(int tile=start;towardTarget[tile]!=tile;){
-            tile=towardTarget[tile];
+    private boolean[] wildlifeDanger(){
+        // The expedition can give visible predators a wide berth by choosing walking waypoints.
+        boolean[] danger=new boolean[game.objects.length];
+        for(int tile=0;tile<danger.length;tile++){
             int item=game.objectAt(tile);
-            if(item>=0&&!game.passable(tile%WIDTH,tile/WIDTH))pick(tile%WIDTH,tile/WIDTH,item);
-            if(!game.navigate(tile%WIDTH,tile/WIDTH))
-                throw new AssertionError("Cleared route remains blocked at "+tile);
-            while(!game.route.isEmpty()&&!game.isDead())game.update(.1f,0,0);
-            eatIfNeeded();
-            require((int)game.x==tile%WIDTH&&(int)game.y==tile/WIDTH,"Walk across the cleared passage");
+            if(item!=42&&item!=43&&item!=48&&item!=49)continue;
+            int col=tile%WIDTH,row=tile/WIDTH;
+            for(int yy=Math.max(0,row-3);yy<=Math.min(WIDTH-1,row+3);yy++){
+                for(int xx=Math.max(0,col-3);xx<=Math.min(WIDTH-1,col+3);xx++)danger[yy*WIDTH+xx]=true;
+            }
+        }
+        return danger;
+    }
+
+    private void followAndClear(int target,int[] towardTarget){
+        int position=(int)game.y*WIDTH+(int)game.x;
+        check(towardTarget[position]>=0,"Find an interaction path");
+        int reroutes=0;
+        while(towardTarget[position]!=position){
+            int tile=towardTarget[position];
+            int item=game.objectAt(tile);
+            if(item>=0&&!game.passable(tile%WIDTH,tile/WIDTH)){
+                if(game.data.items[item].attributes[2]==81){
+                    towardTarget=pathsTo(target,true);
+                    require(towardTarget[position]>=0&&++reroutes<=20,"Reroute around roaming wildlife");
+                    continue;
+                }
+                pick(tile%WIDTH,tile/WIDTH,item);
+            }
+            moveToTile(tile);
+            eatIfNeeded(game);
+            require(!game.isDead()&&(int)game.x==tile%WIDTH&&(int)game.y==tile/WIDTH,
+                "Cannot cross tile "+tile+" with "+game.health+" life. "+game.notice);
+            position=tile;
         }
     }
 
@@ -329,8 +382,8 @@ final class VoyageChecks {
         ArrayDeque<Integer> voyage=new ArrayDeque<>();
         for(int tile=sea;tile!=start;tile=previous[tile])voyage.addFirst(tile);
         for(int tile:voyage){
-            steerTo(tile);
-            eatIfNeeded();
+            moveToTile(tile);
+            eatIfNeeded(game);
         }
         game.update(.025f,shore%WIDTH-sea%WIDTH,shore/WIDTH-sea/WIDTH);
         check(game.landingTile()==shore,"The raft is next to the correct landing "+label);
@@ -338,15 +391,17 @@ final class VoyageChecks {
         check(!game.afloat(),"Disembark "+label);
     }
 
-    private void steerTo(int tile){
+    private void moveToTile(int tile){
         for(int frame=0;frame<16;frame++){
             float dx=tile%WIDTH+.5f-game.x,dy=tile/WIDTH+.5f-game.y;
             float distance=(float)Math.hypot(dx,dy);
             if(distance<.015f)return;
             float speed=game.energy>0?2.8f:1.4f;
+            float previousHealth=game.health;
             game.update(Math.min(.1f,distance/speed),dx/distance,dy/distance);
+            if(game.health<previousHealth)eatIfNeeded(game);
         }
-        throw new AssertionError("Raft stops before water tile "+tile);
+        throw new AssertionError("Stopped before tile "+tile+" with "+game.health+" life. "+game.notice);
     }
 
     private boolean water(int tile){

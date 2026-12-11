@@ -4,8 +4,10 @@ Indulás az [AGENTS.md](AGENTS.md) alapján. Az [AI Studio fejlesztési prompt](
 
 ## Legújabb fejlesztések
 
+- A főszigeti aligátor, jaguár, zöld kígyó és boa támadása, valamint a megfelelő viselt ruha sebzésfelezése bekerült a `codex/native-wildlife-protection` ágba. Ugyanez a védelem működik sikertelen vadászatkor. A tarisznyában látható a ruhadarab hatása, a halálból az utolsó élő mentés tölthető vissza. [Szabályok és eredeti ellenőrzés](native/planning/ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten) · [#9](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/9) · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12)
+- Helyben 46 Android-teszt, 1106 motorellenőrzés, 61 erőforráspróba és 22 túlélési próba futott sikeresen. A teljes hajóépítési próba a kezdőparton üres tarisznyával indul, és készített ruhával, gyűjtött élelemmel, közeli kikötésekkel és gyalogos kerülőkkel jut el a mentett hajóig. A fizikai telefonpróba hátravan.
 - A friss indulástól végigjátszható hajóépítés a sikeres mentés után megnyitja a játék összegzését. Az eredeti feltételt a JAR, a natív befejezést a motor- és Android-próba igazolja. [PR #44](https://github.com/fuloplevente1998/Crusoe_HD-Android/pull/44)
-- A szigeten a közeli szárazföldi és parti állatok a kezdőhelyüktől legfeljebb két lépésre mozognak. A kijelölés megtartja a vadászat célpontját. A meglévő mentés az állat helyét vagy az elejtését tárolja. A cápa, a fajonkénti viselkedés, a szigetbeli támadás és a védőruházat pontosítása következik. [Audit](native/planning/ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten) · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12)
+- A szigeten a közeli szárazföldi és parti állatok a kezdőhelyüktől legfeljebb két lépésre mozognak. A kijelölés megtartja a vadászat célpontját. A meglévő mentés az állat helyét vagy az elejtését tárolja. A cápa, a fajonkénti viselkedés és a többállatos vadászat következik. [Audit](native/planning/ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten) · [#12](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12)
 - A fizikai készülékpróba nyitott. A mentésmigráció, a kényszerleállítás, a Drive és a teljesítmény mellett érdemes kipróbálni a mozgó állat kijelölését is. [Próbalépések](native/docs/ANDROID_UPDATES.md#fizikai-mentés--és-teljesítménypróba)
 
 ## AI Studio rövid átadó
@@ -16,7 +18,7 @@ A lábbeli és a többi ruha felvehető és cserélhető. A `CSV5` négy ruháza
 
 Az AI Studio északi útvonaljavaslatából átvettük a három térképjelölőt és az öböl utáni Napló-útmutatót. A hat kikötőhely és az akadálybontás a natív motorban igazolt. A Nagy vitorla négy vászna a kezdőparti 04:00-s utánpótlással beszerezhető. Az eredeti puskaporhasználat nyitott. [Útvonalak](native/planning/ORIGINAL_AUDIT_0_8.md#szigeti-vízi-próba)
 
-A következő próbák telefonon esedékesek. Nézd meg a működő madártalálatot, a bambuszgyűjtést és a viselt lábbeli visszatöltését. Nyitott maradt a ruha megjelenítése a karakteren, a ruhák igazolt védelmi hatása, valamint a fizikai telefonos végigjátszás. A teljes feladatlistát lásd az [AI Studio-promptban](AI_STUDIO_PROMPT.md).
+A következő próbák telefonon esedékesek. Nézd meg a madártalálatot, a bambuszgyűjtést, a felvett lábbeli védelmét és az élő mentés visszatöltését állattámadás után. A ruha megjelenítése a karakteren és a fizikai telefonos végigjátszás hátravan. A teljes feladatlistát lásd az [AI Studio-promptban](AI_STUDIO_PROMPT.md).
 
 ## Korábbi fejlesztések és ellenőrzés
 

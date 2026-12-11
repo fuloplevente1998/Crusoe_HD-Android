@@ -1539,6 +1539,7 @@ public class GameActivityTest {
         File blocked=blockNextCheckpoint(a);
         e.harvest.finished=true;e.harvest.won=false;render(a,720,1280);
         assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(40,e.health,0);
+        assertTrue(e.animalDeathNotice().isEmpty());
         assertNotNull(e.harvest);assertTrue(before.sameSaves(a.localBackup()));
         Files.delete(blocked.toPath());
         a.onPause();
@@ -1547,6 +1548,46 @@ public class GameActivityTest {
         assertArrayEquals(before.checkpoint(),a.localBackup().checkpoint());
         a.restoreCheckpoint();assertFalse(a.engine.isDead());assertEquals(40,a.engine.health,0);
         assertEquals(0,a.engine.inventory[45]);assertEquals(42,a.engine.objectAt(target));
+    }
+
+    @Test public void islandAnimalAttackUsesWornFootwearAndRestoresLastLivingSave()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int target=((int)game.y+1)*180+(int)game.x+1;
+        game.objects[target]=(byte)(42+1);
+        game.inventory[109]=1;game.health=40;
+        render(activity,720,1280);
+        tap(activity,90,1248);
+        activity.panels.top().findViewWithTag("inventory:109").performClick();
+        GamePanels.Panel clothing=activity.panels.top();
+        assertTrue(containsText(clothing,"Aligátor támadásakor viselve felezi a sebzést."));
+        button(clothing,"Felveszem").performClick();
+        assertTrue(game.isWorn(109));
+        activity.onBackPressed();
+        assertFalse(activity.paused);
+
+        byte[] checkpoint=activity.localBackup().checkpoint();
+        for(int frame=0;frame<10;frame++)game.update(.1f,0,0);
+        assertEquals(15,game.health,0);
+        assertTrue(game.notice.contains("Aligátor")&&game.notice.contains("Szalma lábbeli"));
+        for(int frame=0;frame<10;frame++)game.update(.1f,0,0);
+        render(activity,720,1280);
+        assertEquals(GameView.DEAD,activity.gameView.screen);
+        assertTrue(game.animalDeathNotice().contains("Aligátor"));
+        assertArrayEquals(checkpoint,activity.localBackup().checkpoint());
+
+        GameActivity restarted=create();
+        restarted.start(true);
+        assertEquals(GameView.DEAD,restarted.gameView.screen);
+        render(restarted,720,1280);
+        tap(restarted,360,780);
+        assertEquals(GameView.WORLD,restarted.gameView.screen);
+        assertEquals(40,restarted.engine.health,0);
+        assertTrue(restarted.engine.isWorn(109));
+        assertEquals(42,restarted.engine.objectAt(target));
+        for(int frame=0;frame<9;frame++)restarted.engine.update(.1f,0,0);
+        assertEquals(40,restarted.engine.health,0);
     }
 
 }
