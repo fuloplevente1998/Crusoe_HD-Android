@@ -51,7 +51,7 @@ public final class EngineChecks {
                 "V3 restores a sailing raft on the original island");
 
             byte[] unknownVersion=valid.clone();
-            ByteBuffer.wrap(unknownVersion).putInt(0x43535636);
+            ByteBuffer.wrap(unknownVersion).putInt(0x43535637);
             byte[] invalidFacing=valid.clone();
             invalidFacing[facingOffset]=4;
             byte[] invalidTarget=valid.clone();
@@ -100,6 +100,52 @@ public final class EngineChecks {
         CRC32 checksum=new CRC32();
         checksum.update(bytes,0,bytes.length-Long.BYTES);
         ByteBuffer.wrap(bytes).putLong(bytes.length-Long.BYTES,checksum.getValue());
+    }
+
+    private static void campStorageChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int rope=13,flag=game.findObject(17);
+        game.inventory[rope]=3;
+        game.inventory[109]=1;
+        game.x=0;game.y=0;
+        check(game.toggleClothing(109,()->{}),"Camp storage fixture has equipped shoes");
+        check(!game.transferCampItems(flag,rope,1,false,()->{}),"Camp storage requires a nearby camp");
+        game.x=flag%180+.5f;game.y=flag/180+1.5f;
+        byte[] empty=game.encodeSave();
+        check(ByteBuffer.wrap(empty).getInt()==0x43535635,"An empty camp still saves as CSV5");
+        check(!game.transferCampItems(flag,109,1,false,()->{}),"A worn item cannot be stored from the backpack");
+        check(!game.transferCampItems(flag,rope,4,false,()->{}),"Storage rejects a quantity larger than the backpack");
+        try {
+            game.transferCampItems(flag,rope,2,false,()->{throw new IOException("test write failure");});
+            throw new AssertionError("A storage save failure must be propagated");
+        }catch(IOException expected){
+            check(game.inventory[rope]==3&&game.campAmount(rope)==0,"Storage rolls both sides back on a save failure");
+        }
+        check(game.transferCampItems(flag,rope,2,false,()->{})
+            &&game.inventory[rope]==1&&game.campAmount(rope)==2,"A stored stack is removed from the backpack");
+        byte[] saved=game.encodeSave();
+        check(ByteBuffer.wrap(saved).getInt()==0x43535636,"A nonempty camp uses CSV6");
+
+        GameEngine restored=new GameEngine(data);
+        restored.load(saved);
+        check(restored.inventory[rope]==1&&restored.campAmount(rope)==2&&restored.isWorn(109),
+            "CSV6 keeps the backpack, storage and worn gear distinct");
+        byte[] malformed=saved.clone();
+        ByteBuffer.wrap(malformed).putInt(malformed.length-Long.BYTES-(120-rope)*Integer.BYTES,-1);
+        withSaveChecksum(malformed);
+        try {
+            restored.load(malformed);
+            throw new AssertionError("A negative camp stack was accepted");
+        }catch(IOException expected){
+            check(restored.inventory[rope]==1&&restored.campAmount(rope)==2,"Malformed CSV6 cannot change live inventory or camp storage");
+        }
+        int cabin=flag+1;
+        restored.objects[cabin]=11;
+        check(restored.transferCampItems(cabin,rope,2,true,()->{})
+            &&restored.inventory[rope]==3&&restored.campAmount(rope)==0,"A cabin can retrieve items placed at the flag");
+        restored.load(saved);
+        restored.load(empty);
+        check(restored.campAmount(rope)==0&&restored.inventory[rope]==3,"CSV5 loads an empty camp without losing the backpack");
     }
     static void approach(GameEngine e,int tile){
         check(e.navigate(tile%180,tile/180),"A reachable route exists to tile "+tile);
@@ -834,7 +880,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();saveVersionChecks();stoneRespawnChecks();harvestChecks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
+        file.delete();saveVersionChecks();campStorageChecks();stoneRespawnChecks();harvestChecks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
         wildlifeChecks();
         animalProtectionChecks();
         VoyageChecks.buildShip(wreckRouteChecks());

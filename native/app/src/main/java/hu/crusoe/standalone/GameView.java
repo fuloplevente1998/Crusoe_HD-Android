@@ -14,6 +14,7 @@ public final class GameView extends View {
     static final int SEA_PASSAGE=-3;
     static final int PACK_TENT=-4;
     static final int BAMBOO_TOOL_MAP=-5;
+    static final int CAMP_STORAGE=-6;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_RIGHT=696,ACTION_WIDTH=142,ACTION_HEIGHT=66,ACTION_GAP=9;
     private static final float TILE=48;
@@ -295,6 +296,7 @@ public final class GameView extends View {
                 case RAFT->e.raftRequirement(action.target()).isEmpty();
                 case SEA_PASSAGE->e.atSeaPassage();
                 case PACK_TENT->e.canPackTent(action.target());
+                case CAMP_STORAGE->e.canOpenCampStorage(action.target());
                 case BAMBOO_TOOL_MAP->e.findObject(GameEngine.MACHETE_ITEM)>=0;
                 default->e.harvestRequirement(action.tool(),action.target()).isEmpty();
             };
@@ -341,6 +343,9 @@ public final class GameView extends View {
         if(engine.nearWater(4))worldActions.add(new WorldAction(HarvestGame.NET,-1,"Hálózás"));
         if(!selectedPalm&&palm>=0)worldActions.add(new WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
         if(!selectedPalm&&engine.canPackTent(target))worldActions.add(new WorldAction(PACK_TENT,target,"Sátor bontása"));
+        if((!selectedPalm||engine.selected==target)&&engine.canOpenCampStorage(target)){
+            worldActions.add(new WorldAction(CAMP_STORAGE,target,"Tároló"));
+        }
     }
 
     private float actionLeft(int index){

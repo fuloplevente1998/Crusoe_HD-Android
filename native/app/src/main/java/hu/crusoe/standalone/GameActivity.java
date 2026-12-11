@@ -344,6 +344,10 @@ public final class GameActivity extends Activity {
     void performWorldAction(GameView.WorldAction action){
         engine.stop();
         gameView.resetInput();
+        if(action.tool()==GameView.CAMP_STORAGE){
+            if(engine.canOpenCampStorage(action.target()))campStorage(action.target());
+            return;
+        }
         if(action.tool()==GameView.SEA_PASSAGE){
             boolean wasInCove=engine.inCove();
             try{
@@ -413,6 +417,72 @@ public final class GameActivity extends Activity {
         confirm("Pihenés a táborban",engine.restPreview(),"Pihenés",()->{
             if(engine.interactionTarget()==action.target()&&engine.restTarget())interact();
         });
+    }
+
+    private void campStorage(int tile){
+        LinearLayout content=list();
+        LinearLayout tabs=new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        Button pack=panels.button("Tarisznya",true);
+        Button stored=panels.button("Elrakva",false);
+        for(Button tab:new Button[]{pack,stored})tabs.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
+        content.addView(tabs);
+        LinearLayout listing=new LinearLayout(this);
+        listing.setOrientation(LinearLayout.VERTICAL);
+        content.addView(listing);
+        pack.setOnClickListener(v->showCampItems(tile,false,listing,pack,stored));
+        stored.setOnClickListener(v->showCampItems(tile,true,listing,pack,stored));
+        showCampItems(tile,false,listing,pack,stored);
+        panel("Tábori tároló",content,true);
+    }
+
+    private void showCampItems(int tile,boolean take,LinearLayout listing,Button pack,Button stored){
+        pack.setEnabled(take);stored.setEnabled(!take);
+        listing.removeAllViews();
+        ArrayList<LinearLayout> cards=new ArrayList<>();
+        for(int item=0;item<data.items.length;item++){
+            int amount=take?engine.campAmount(item):engine.inventory[item];
+            if(amount==0)continue;
+            int id=item;
+            LinearLayout card=itemCard(id,"× "+amount,true);
+            card.setTag("camp-item:"+id);
+            card.setOnClickListener(v->campItem(tile,id,take,()->showCampItems(tile,take,listing,pack,stored)));
+            cards.add(card);
+        }
+        if(cards.isEmpty()){
+            listing.addView(label(take?"A tároló üres.":"A tarisznya üres.",16,GamePanels.IVORY));
+        }else addCards(listing,cards);
+    }
+
+    private void campItem(int tile,int item,boolean take,Runnable refresh){
+        LinearLayout content=list();
+        content.addView(icon(item,58));
+        TextView amounts=label("",15,GamePanels.IVORY);
+        content.addView(amounts);
+        Button one=sheetButton(content,take?"Kiveszek egyet":"Elrakok egyet",true);
+        Button all=sheetButton(content,take?"Mindent kiveszek":"Mindent elrakok",false);
+        Runnable sync=()->{
+            int limit=engine.campTransferLimit(tile,item,take);
+            amounts.setText("Tarisznya · "+engine.inventory[item]+"    Tároló · "+engine.campAmount(item));
+            one.setEnabled(limit>0);
+            int source=take?engine.campAmount(item):engine.inventory[item];
+            all.setEnabled(limit>1&&limit==source);
+        };
+        one.setOnClickListener(v->moveCampItems(tile,item,1,take,refresh,sync));
+        all.setOnClickListener(v->moveCampItems(tile,item,take?engine.campAmount(item):engine.inventory[item],take,refresh,sync));
+        sync.run();
+        panel(data.items[item].name,content,true);
+    }
+
+    private void moveCampItems(int tile,int item,int count,boolean take,Runnable refresh,Runnable sync){
+        try {
+            if(engine.transferCampItems(tile,item,count,take,()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
+                refresh.run();
+                sync.run();
+            }
+        }catch(IOException e){
+            message("A tárolást nem sikerült menteni. Próbáld újra.");
+        }
     }
 
     private void interact(){

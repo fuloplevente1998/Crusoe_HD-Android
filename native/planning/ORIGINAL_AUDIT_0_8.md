@@ -68,6 +68,12 @@ A főszigeten a veszélyes állatok nagyjából másodpercenként támadnak, am�
 
 A cápa vízi mozgása, a fajonkénti reakciók és a többállatos vadászat a [#12 feladat](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/12) részei.
 
+## Tábori tárolás
+
+A Java ME-példány a zászló (17), sátor (9) és kunyhó (10) műveleteinél ugyanazt a tábori menüt nyitja meg a `data.a.c(int)` és a `data.a.y()` ágában. A tárolóhoz tartozó lokalizációs bejegyzés a 66-os. A `data.ad.i()` az eredeti tárolt mennyiségből egy darabot vesz el, és az utolsó darabnál eltávolítja a készletlistából. A három hozzáférési hely ugyanahhoz a készlethez vezet. A súly- és kapacitásszabály teljes összevetése nyitott.
+
+A natív saját panelen a Tarisznya és az Elrakva fül mutatja a két készletet. Egy darab és a teljes készlet áthelyezése is választható. A megosztott tároló minden érintett építménynél használható. A ruhát a levétel után lehet elrakni. A natív készletszámlálók meglévő mentési határa tárgyanként egymillió. Az áthelyezés a két készletet együtt menti. [Kezelés](../docs/CONTROLS.md#tábori-tároló)
+
 ## Folytatás
 
 1. Telefonon kipróbálni a **Készítés → Tutaj → Fűrész → Térképen** útvonalat. A Napló receptgombja ugyanazt a receptpanelt nyitja meg.

@@ -12,6 +12,8 @@ public final class GameEngine {
     private static final int SAVE_V3 = 0x43535633; // CSV3
     private static final int SAVE_V4 = 0x43535634; // CSV4
     private static final int SAVE_V5 = 0x43535635; // CSV5
+    private static final int SAVE_V6 = 0x43535636; // CSV6
+    private static final int MAX_ITEM_AMOUNT = 1_000_000;
     private static final int CLOTHING_SLOTS = 4;
     static final int BAMBOO_ITEM = 38;
     static final int MACHETE_ITEM = 96;
@@ -44,6 +46,7 @@ public final class GameEngine {
     private static final AnimalThreat[] ANIMAL_THREATS=AnimalThreat.values();
     public final GameData data;
     public final int[] inventory=new int[120];
+    private final int[] campStorage=new int[inventory.length];
     private final int[] clothing={-1,-1,-1,-1};
     public final byte[] objects;
     private final byte[] coveObjects=DriftwoodCove.initialObjects();
@@ -604,8 +607,41 @@ public final class GameEngine {
     }
     public boolean restTarget(){
         int index=interactionTarget();
-        if(index<0||!near(index,1.8f))return false;
-        int id=objectAt(index);return id==17||id==9||id==10;
+        return isNearbyCamp(index);
+    }
+
+    private boolean isNearbyCamp(int tile){
+        if(tile<0||tile>=objects.length||!near(tile,1.8f))return false;
+        int item=objectAt(tile);
+        return item==17||item==TENT_ITEM||item==10;
+    }
+
+    boolean canOpenCampStorage(int tile){
+        return !isDead()&&!afloat&&harvest==null&&isNearbyCamp(tile);
+    }
+
+    int campAmount(int item){return campStorage[item];}
+
+    int campTransferLimit(int tile,int item,boolean take){
+        if(item<0||item>=inventory.length||!canOpenCampStorage(tile))return 0;
+        int source=take?campStorage[item]:inventory[item];
+        int destination=take?inventory[item]:campStorage[item];
+        return Math.max(0,Math.min(source,MAX_ITEM_AMOUNT-destination));
+    }
+
+    boolean transferCampItems(int tile,int item,int count,boolean take,SaveCommit save)throws IOException {
+        if(count<=0||count>campTransferLimit(tile,item,take))return false;
+        int inventoryChange=take?count:-count;
+        inventory[item]+=inventoryChange;
+        campStorage[item]-=inventoryChange;
+        try {
+            save.commit();
+        }catch(IOException e){
+            inventory[item]-=inventoryChange;
+            campStorage[item]+=inventoryChange;
+            throw e;
+        }
+        return true;
     }
     public String restPreview(){
         return "8 óra telik el. Élelem: "+Math.round(food)+" → "+Math.round(Math.max(0,food-8))
@@ -869,9 +905,11 @@ public final class GameEngine {
     public void cancelHarvest(){harvest=null;animalContact.clear();stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
     byte[] encodeSave()throws IOException {
         if(direction<0||direction>3)throw new IOException("Invalid character direction");
+        boolean hasStorage=false;
+        for(int amount:campStorage)if(amount>0){hasStorage=true;break;}
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         DataOutputStream out=new DataOutputStream(bytes);
-        out.writeInt(SAVE_V5);
+        out.writeInt(hasStorage?SAVE_V6:SAVE_V5);
         out.writeUTF(data.sourceHash);
         out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
         out.writeInt(day);
@@ -887,6 +925,7 @@ public final class GameEngine {
         out.writeBoolean(visitedCove);
         for(int row=0;row<DriftwoodCove.SIZE;row++)out.write(coveObjects,row*180,DriftwoodCove.SIZE);
         for(int item:clothing)out.writeByte(item+1);
+        if(hasStorage)for(int amount:campStorage)out.writeInt(amount);
         byte[] payload=bytes.toByteArray();
         CRC32 crc=new CRC32();
         crc.update(payload);
@@ -914,10 +953,10 @@ public final class GameEngine {
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));
         int version=in.readInt();
-        if(version<SAVE_V1||version>SAVE_V5||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
+        if(version<SAVE_V1||version>SAVE_V6||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
         float nx=in.readFloat(),ny=in.readFloat(),nh=in.readFloat();int nd=in.readInt();
         float[] stats=new float[4];for(int i=0;i<4;i++){stats[i]=in.readFloat();if(!Float.isFinite(stats[i])||stats[i]<0||stats[i]>100)throw new IOException("Invalid stats");}
-        int[] inv=new int[120];for(int i=0;i<120;i++){inv[i]=in.readInt();if(inv[i]<0||inv[i]>1000000)throw new IOException("Invalid item amount");}
+        int[] inv=readItemAmounts(in);
         byte[] world=new byte[objects.length];in.readFully(world);long flags=in.readLong();
         int facing=version!=SAVE_V1?in.readUnsignedByte():0;
         int target=version!=SAVE_V1?in.readInt():-1;
@@ -950,6 +989,7 @@ public final class GameEngine {
                 worn[slot]=item;
             }
         }
+        int[] stored=version>=SAVE_V6?readItemAmounts(in):new int[campStorage.length];
         if(facing>3||target<-1||target>=world.length)throw new IOException("Invalid saved direction or target");
         if(!loadedArea.contains(nx,ny)||!Float.isFinite(nh)||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
         byte[] activeWorld=loadedArea==Area.COVE?cove:world;
@@ -963,6 +1003,7 @@ public final class GameEngine {
         // Apply only after the complete save passed validation.
         x=nx;y=ny;hour=nh;day=nd;health=stats[0];food=stats[1];water=stats[2];energy=stats[3];
         System.arraycopy(inv,0,inventory,0,120);System.arraycopy(world,0,objects,0,32400);
+        System.arraycopy(stored,0,campStorage,0,campStorage.length);
         System.arraycopy(worn,0,clothing,0,clothing.length);
         System.arraycopy(cove,0,coveObjects,0,cove.length);
         area=loadedArea;visitedCove=loadedVisit;
@@ -980,5 +1021,14 @@ public final class GameEngine {
             say("A mentést betöltöttem. A kimerült kőlelőhelyek egyikén új kő jelent meg: "
                     +(recovery%180+1)+", "+(recovery/180+1)+".");
         }else say("A mentést betöltöttem.");
+    }
+
+    private int[] readItemAmounts(DataInputStream in)throws IOException {
+        int[] amounts=new int[inventory.length];
+        for(int item=0;item<amounts.length;item++){
+            amounts[item]=in.readInt();
+            if(amounts[item]<0||amounts[item]>MAX_ITEM_AMOUNT)throw new IOException("Invalid item amount");
+        }
+        return amounts;
     }
 }
