@@ -12,6 +12,11 @@ final class JourneyJournal {
 
     private JourneyJournal() {}
 
+    /** Held or camp-stored: a stored special tool must not be re-collected. */
+    private static boolean has(GameEngine game,int item){
+        return game.inventory[item]>0||game.campAmount(item)>0;
+    }
+
     static Entry current(GameEngine game){
         if(game.voyageCompleted()){
             int ship=game.findObject(GameEngine.PIRATE_SHIP);
@@ -54,20 +59,20 @@ final class JourneyJournal {
 
     private static Entry afterCove(GameEngine game){
         GameData.Recipe recipe=game.data.recipe(GameEngine.PIRATE_SHIP);
-        boolean needsBlast=game.inventory[ANCHOR]==0||game.inventory[COMPASS]==0;
-        if(needsBlast&&game.inventory[GUNPOWDER]==0&&game.findObject(GUNPOWDER)>=0){
-            boolean explored=game.inventory[SEXTANT]>0||game.inventory[ISLAND_MAP]>0
-                ||game.inventory[ANCHOR]>0||game.inventory[COMPASS]>0;
+        boolean needsBlast=!has(game,ANCHOR)||!has(game,COMPASS);
+        if(needsBlast&&!has(game,GUNPOWDER)&&game.findObject(GUNPOWDER)>=0){
+            boolean explored=has(game,SEXTANT)||has(game,ISLAND_MAP)
+                ||has(game,ANCHOR)||has(game,COMPASS);
             return new Entry(explored?"Szerezd meg a puskaport":"Visszaértél az "+DriftwoodCove.NAME+"ből",
                 "A délkeleti parton puskapor vár. Tutajjal közelítsd meg. Ezzel nyithatod meg a horgony és az iránytű előtti utat.",
                 null,recipe,true);
         }
-        if(needsBlast||game.inventory[SEXTANT]==0||game.inventory[ISLAND_MAP]==0){
+        if(needsBlast||!has(game,SEXTANT)||!has(game,ISLAND_MAP)){
             return new Entry("Gyűjtsd be a kalózhajó eszközeit",
                 "A horgonyhoz és az iránytűhöz puskapor kell. Az északnyugati óriásrönköt fűrésszel bontsd el a térképért. A szextáns a keleti parton van.",
                 null,recipe,true);
         }
-        if(game.inventory[GameEngine.LARGE_SAIL_ITEM]==0)return sailPlan(game);
+        if(!has(game,GameEngine.LARGE_SAIL_ITEM))return sailPlan(game);
         if(!game.hasRecipeIngredients(recipe))return new Entry("Gyűjts anyagot a hajótesthez",
             "Készítsd elő a roncsnál szükséges anyagokat. A szög és a moha a fő sziget lelőhelyein hajnalban újra megjelenik.",
             null,recipe,true);
@@ -77,19 +82,19 @@ final class JourneyJournal {
     }
 
     private static Entry sailPlan(GameEngine game){
-        if(game.inventory[FABRIC]==0){
+        if(!has(game,FABRIC)){
             int cabin=game.findObject(CABIN);
-            if(cabin<0&&game.inventory[CABIN]==0)return new Entry("Építs kunyhót a szövéshez",
+            if(cabin<0&&!has(game,CABIN))return new Entry("Építs kunyhót a szövéshez",
                 "A kunyhó receptjéhez a sátornál dolgozz. A szövőszékhez és a szövethez később a kunyhó kell.",
                 waypoint("Út a sátorhoz",game.findObject(TENT)),game.data.recipe(CABIN),true);
-            if(game.findObject(LOOM)<0&&game.inventory[LOOM]==0)return new Entry("Készíts szövőszéket",
+            if(game.findObject(LOOM)<0&&!has(game,LOOM))return new Entry("Készíts szövőszéket",
                 "A szövőszéket a kunyhó mellett építheted meg.",
                 waypoint("Út a kunyhóhoz",cabin),game.data.recipe(LOOM),true);
-            if(game.inventory[THREAD]>0)return new Entry("Készíts szövetet",
+            if(has(game,THREAD))return new Entry("Készíts szövetet",
                 "A szövetet a kunyhónál, a szövőszékkel készítheted el. A vitorlához még egy adag pamutfonal kell.",
                 waypoint("Út a kunyhóhoz",cabin),game.data.recipe(FABRIC),true);
         }
-        if(game.inventory[THREAD]==0)return new Entry("Készíts pamutfonalat",
+        if(!has(game,THREAD))return new Entry("Készíts pamutfonalat",
             "A pamutfonalat a sátornál készítheted el.",
             waypoint("Út a sátorhoz",game.findObject(TENT)),game.data.recipe(THREAD),true);
         return new Entry("Készíts nagy vitorlát",

@@ -1,0 +1,54 @@
+package hu.crusoe.standalone;
+
+/**
+ * Which picture identifies each of the 120 items, independent of Android so
+ * the engine checks can audit it. The world, backpack, recipe cards and
+ * ingredient rows all draw through this one mapping, so an item cannot look
+ * like one thing on the map and another in a recipe.
+ *
+ * Sheets: 0 objects, 1 fauna, 2 shore, 3 gear, 4 supplies; each is a 4x4
+ * atlas and {@link #CELL} is the cell inside it. Items without a sheet get a
+ * dedicated Canvas drawing in ItemArt (clothing, beds, raft, workshops...).
+ *
+ * A handful of atlas cells are shared by related items (the five birds, the
+ * two snakes, stone/rock, log/giant log, sail/large sail). Those carry a
+ * distinct {@link #TINT} and a distinct world size, so every item keeps its
+ * own picture identity in the world, backpack and recipes alike.
+ */
+final class ItemArtMap {
+    static final int[] SHEET = new int[120], CELL = new int[120], TINT = new int[120];
+
+    // Tint kinds, interpreted by ItemArt as color filters.
+    static final int TINT_NONE = 0, TINT_PALE = 1, TINT_RED = 2, TINT_DARK = 3, TINT_BROWN = 4, TINT_WARM = 5;
+
+    static {
+        java.util.Arrays.fill(SHEET, -1);
+        assign(0, new int[][]{{1,14},{3,1},{6,3},{7,13},{8,2},{9,6},{11,12},{16,15},{17,11},{18,5},{19,7},{21,1},{38,8},{93,12}});
+        assign(1, new int[][]{{40,0},{56,1},{57,2},{58,3},{2,4},{59,5},{4,6},{41,7},{42,8},{43,9},{44,10},{46,11},{47,12},{48,13},{49,13},{51,14},{52,14},{53,14},{61,15},{62,14},{63,14}});
+        assign(2, new int[][]{{64,0},{65,1},{66,2},{67,3},{68,4},{70,5},{71,6},{72,7},{73,8},{74,9},{75,10},{90,11},{0,12},{24,13},{25,14},{27,15}});
+        assign(3, new int[][]{{76,0},{5,1},{77,2},{78,3},{79,4},{80,5},{22,6},{23,7},{86,8},{89,9},{96,10},{97,11},{13,12},{12,13},{54,13},{92,14},{98,15}});
+        assign(4, new int[][]{{26,0},{28,1},{30,2},{31,3},{32,4},{33,5},{20,6},{35,7},{39,8},{36,9},{37,10},{29,11},{69,12},{91,13},{81,14},{83,15}});
+        // Shared cells, told apart by tint (and by world size in GameView):
+        TINT[52] = TINT_PALE;   // Seagull: pale grey-white, not parrot green.
+        TINT[53] = TINT_WARM;   // Pelican: warm pale, drawn larger than the seagull.
+        TINT[3] = TINT_PALE;    // Collectible stone: pale, drawn small.
+        TINT[93] = TINT_DARK;   // Giant log: dark, drawn huge against the log.
+        TINT[54] = TINT_WARM;   // Finished large sail: warm canvas against the sailcloth.
+        TINT[62] = TINT_DARK;   // Toucan: dark body.
+        TINT[63] = TINT_RED;    // Red ibis: red shift.
+        TINT[49] = TINT_BROWN;  // Boa: brown-olive, drawn larger than the green snake.
+    }
+
+    private static void assign(int sheet, int[][] pairs) {
+        for (int[] pair : pairs) { SHEET[pair[0]] = sheet; CELL[pair[0]] = pair[1]; }
+    }
+
+    /** Identity of the picture an item is drawn with; equal keys look alike. */
+    static String artKey(int id) {
+        if (id < 0 || id >= 120) return "none";
+        if (SHEET[id] < 0) return "canvas:" + id;
+        return "sheet" + SHEET[id] + ":cell" + CELL[id] + ":tint" + TINT[id];
+    }
+
+    private ItemArtMap() {}
+}

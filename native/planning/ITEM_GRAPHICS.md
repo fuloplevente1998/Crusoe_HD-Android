@@ -18,6 +18,6 @@ A felületek továbbra is Android View/ScrollView/AlertDialog elemek, WebView n�
 
 ## Korlátok
 
-A grafika továbbra is fejlesztés alatt áll. Néhány állatfaj, építmény és növény közös rajzot használ; a dekorációk teljes eredeti alak- és mérethelyessége nincs igazolva. Az atlaszok és a Canvas-ikonok stílusa sem teljesen egységes. A napló eredeti bevezető szövegeinek egy része még angol. A térképrétegek pontossága nem jelenti a teljes történeti játékmenet kész állapotát.
+A grafika továbbra is fejlesztés alatt áll. A hozzárendelést az `ItemArtMap` rögzíti, motorpróba ellenőrzi, hogy minden tárgynak egyedi képazonosítója legyen. Közös alaprajzot használ színezéssel és világmérettel elkülönítve: a zöld papagáj/sirály/pelikán/tukán/vörös íbisz (51/52/53/62/63), a zöld kígyó/óriáskígyó (48/49), a kő/sziklatömb (3/21), a farönk/óriásrönk (11/93) és a vitorlavászon/nagy vitorla (12/54); valódi külön rajzhoz új grafikai asset kell. A dekorációk teljes eredeti alak- és mérethelyessége nincs igazolva, az atlaszok és a Canvas-ikonok stílusa sem teljesen egységes. A tárgyleírások és a Napló bevezető szövegei magyarok (`HungarianTexts`, betöltéskor cserélődnek, a `world.pack` változatlan). A térképrétegek pontossága nem jelenti a teljes történeti játékmenet kész állapotát.
 
 A kereskedelmi eredeti képei és visszafejtett forrása nem kerülnek a nyilvános projektbe. A generált atlaszok a projekt `app/src/main/assets/art/` mappájában nyilvánosan elérhetők.

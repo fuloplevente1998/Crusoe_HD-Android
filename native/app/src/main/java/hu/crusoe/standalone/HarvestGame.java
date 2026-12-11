@@ -55,6 +55,7 @@ public final class HarvestGame {
             &&Math.abs(hookX-fishX[0])<42&&Math.abs(hookY-fishY[0])<32;
     }
     int rodSecondsLeft(){return (int)Math.ceil(Math.max(0,ROD_TIME-elapsed));}
+    boolean rodTimeExpired(){return tool==ROD&&elapsed>=ROD_TIME;}
     float coconutHitRemaining(int target){
         return coconutHits[target]==1?Math.max(0,1-coconutAge[target]/COCONUT_RESET):0;
     }

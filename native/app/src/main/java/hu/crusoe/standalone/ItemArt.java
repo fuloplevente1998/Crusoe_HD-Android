@@ -11,17 +11,26 @@ public final class ItemArt {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF target=new RectF();
-    private static final int[] SHEET=new int[120],CELL=new int[120];
+    // The mapping itself lives in ItemArtMap so engine checks can audit it
+    // without Android; this class only renders it.
+    private static final ColorFilter[] TINTS=new ColorFilter[6];
     static {
-        java.util.Arrays.fill(SHEET,-1);
-        assign(0,new int[][]{{1,14},{3,1},{6,3},{7,13},{8,2},{9,6},{10,6},{11,12},{16,15},{17,11},{18,5},{19,7},{21,1},{35,12},{38,8},{84,12},{93,12},{94,7}});
-        assign(1,new int[][]{{40,0},{56,1},{57,2},{58,3},{2,4},{59,5},{4,6},{41,7},{42,8},{43,9},{44,10},{46,11},{47,12},{48,13},{49,13},{51,14},{52,14},{53,14},{61,15},{62,14},{63,14}});
-        assign(2,new int[][]{{64,0},{65,1},{66,2},{67,3},{68,4},{70,5},{71,6},{72,7},{73,8},{74,9},{75,10},{90,11},{0,12},{24,13},{25,14},{27,15}});
-        assign(3,new int[][]{{76,0},{5,1},{77,2},{78,3},{79,4},{80,5},{22,6},{23,7},{86,8},{89,9},{96,10},{97,11},{13,12},{12,13},{54,13},{92,14},{98,15}});
-        assign(4,new int[][]{{26,0},{28,1},{30,2},{31,3},{32,4},{33,5},{20,6},{35,7},{39,8},{36,9},{37,10},{29,11},{69,12},{91,13},{81,14},{45,14},{83,15}});
-        for(int id:new int[]{10,45,84,94})SHEET[id]=-1;
+        // Pale: mostly desaturated and brightened (seagull, pelican).
+        TINTS[ItemArtMap.TINT_PALE]=new ColorMatrixColorFilter(new float[]{
+            .32f,.32f,.32f,0,72, .32f,.32f,.32f,0,76, .32f,.32f,.32f,0,82, 0,0,0,1,0});
+        // Red shift (red ibis).
+        TINTS[ItemArtMap.TINT_RED]=new ColorMatrixColorFilter(new float[]{
+            1.35f,.25f,0,0,28, .1f,.42f,.1f,0,0, .1f,.1f,.4f,0,0, 0,0,0,1,0});
+        // Dark body (toucan).
+        TINTS[ItemArtMap.TINT_DARK]=new ColorMatrixColorFilter(new float[]{
+            .42f,.1f,.1f,0,6, .1f,.42f,.1f,0,6, .1f,.1f,.5f,0,14, 0,0,0,1,0});
+        // Warm pale (pelican against the seagull, finished large sail).
+        TINTS[ItemArtMap.TINT_WARM]=new ColorMatrixColorFilter(new float[]{
+            .38f,.3f,.2f,0,66, .3f,.34f,.2f,0,52, .2f,.24f,.3f,0,30, 0,0,0,1,0});
+        // Brown-olive (boa, against the green snake).
+        TINTS[ItemArtMap.TINT_BROWN]=new ColorMatrixColorFilter(new float[]{
+            .95f,.35f,0,0,18, .3f,.72f,.1f,0,6, .1f,.2f,.35f,0,0, 0,0,0,1,0});
     }
-    private static void assign(int sheet,int[][] pairs){for(int[] pair:pairs){SHEET[pair[0]]=sheet;CELL[pair[0]]=pair[1];}}
     public ItemArt(Context context,Bitmap objects,Bitmap fauna){
         atlases=new Bitmap[]{objects,fauna,load(context,"shore"),load(context,"gear"),load(context,"supplies")};
     }
@@ -33,14 +42,16 @@ public final class ItemArt {
     }
     public void draw(Canvas canvas,int id,float x,float bottom,float width,float height){
         if(id<0||id>=120)return;
-        int sheet=SHEET[id];
+        int sheet=ItemArtMap.SHEET[id];
         if(sheet>=0){
-            Bitmap atlas=atlases[sheet];int cell=CELL[id];
+            Bitmap atlas=atlases[sheet];int cell=ItemArtMap.CELL[id];
             source.set(cell%4*atlas.getWidth()/4,cell/4*atlas.getHeight()/4,(cell%4+1)*atlas.getWidth()/4,(cell/4+1)*atlas.getHeight()/4);
             if(sheet==0&&id==16)source.top+=source.height()/7; // Exclude a neighboring atlas cell's leaf tips.
             if(sheet==1&&cell==2)source.bottom-=source.height()/9; // Keep the next row's goat horns out of the yellow-fish sprite.
             target.set(x-width/2,bottom-height,x+width/2,bottom);paint.setColor(Color.WHITE);paint.setShader(null);paint.setStyle(Paint.Style.FILL);
+            paint.setColorFilter(TINTS[ItemArtMap.TINT[id]]);
             canvas.drawBitmap(atlas,source,target,paint);
+            paint.setColorFilter(null);
         }else{
             canvas.save();canvas.translate(x-width/2,bottom-height);canvas.scale(width/100,height/100);drawEquipment(canvas,id);canvas.restore();
         }

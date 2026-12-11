@@ -6,8 +6,11 @@ TASK_JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 mkdir -p build/engine-tests
 "$TASK_JAVAC" -encoding UTF-8 -d build/engine-tests \
   app/src/main/java/hu/crusoe/standalone/GameData.java \
+  app/src/main/java/hu/crusoe/standalone/HungarianTexts.java \
+  app/src/main/java/hu/crusoe/standalone/ItemArtMap.java \
   app/src/main/java/hu/crusoe/standalone/GameEngine.java \
   app/src/main/java/hu/crusoe/standalone/IslandTrail.java \
+  app/src/main/java/hu/crusoe/standalone/JourneyJournal.java \
   app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java \
   app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java \
   app/src/main/java/hu/crusoe/standalone/HarvestGame.java tests/EngineChecks.java tests/VoyageChecks.java tests/SurvivalChecks.java

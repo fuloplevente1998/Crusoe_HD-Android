@@ -61,15 +61,91 @@ final class SaveBackup {
         return Files.readAllBytes(file.toPath());
     }
 
+    /**
+     * Reads one save pair, salvaging whichever half is still valid: a
+     * damaged primary falls back to the living checkpoint (promoted to
+     * primary), and a damaged or dead checkpoint is dropped instead of
+     * condemning a valid primary. Throws only when files exist but
+     * neither half can be loaded.
+     */
     static Snapshot readLocal(File directory, GameData data) throws IOException {
         File main = new File(directory, PRIMARY);
         File living = new File(directory, CHECKPOINT);
-        byte[] primary = readLocalSave(main), checkpoint = readLocalSave(living);
-        if (primary == null && checkpoint == null) return null;
-        Snapshot snapshot = new Snapshot(Math.max(main.lastModified(), living.lastModified()),
-            primary == null ? checkpoint : primary, checkpoint);
-        validate(snapshot, data);
-        return snapshot;
+        byte[] primary = readQuietly(main), checkpoint = readQuietly(living);
+        if (primary == null && checkpoint == null) {
+            if (!main.isFile() && !living.isFile()) return null;
+            throw new IOException("Local save is unreadable");
+        }
+        boolean primaryValid = isLoadable(primary, data, false);
+        boolean checkpointValid = isLoadable(checkpoint, data, true);
+        if (primaryValid) {
+            long savedAt = checkpointValid
+                ? Math.max(main.lastModified(), living.lastModified()) : main.lastModified();
+            return new Snapshot(savedAt, primary, checkpointValid ? checkpoint : null);
+        }
+        if (checkpointValid) {
+            return new Snapshot(living.lastModified(), checkpoint, checkpoint);
+        }
+        throw new IOException("Local save is damaged");
+    }
+
+    private static byte[] readQuietly(File file) {
+        try {
+            return readLocalSave(file);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static boolean isLoadable(byte[] save, GameData data, boolean mustBeAlive) {
+        if (save == null) return false;
+        GameEngine reader = new GameEngine(data);
+        try {
+            reader.load(save);
+        } catch (IOException e) {
+            return false;
+        }
+        return !mustBeAlive || !reader.isDead();
+    }
+
+    /**
+     * The sync/restore candidate: the active pair when it can be read,
+     * otherwise the previous pair still sitting in the other slot (or the
+     * legacy files-directory pair), so one damaged pair cannot block
+     * recovery while a valid copy exists.
+     */
+    static Snapshot readRecoverableLocal(File root, GameData data) throws IOException {
+        File active = activeDirectory(root);
+        try {
+            Snapshot snapshot = readLocal(active, data);
+            if (snapshot != null) return snapshot;
+        } catch (IOException damaged) {
+            Snapshot fallback = fallbackSnapshot(root, data);
+            if (fallback != null) return fallback;
+            throw damaged;
+        }
+        return fallbackSnapshot(root, data);
+    }
+
+    /** A valid pair outside the active directory, or null when none exists. */
+    static Snapshot fallbackSnapshot(File root, GameData data) {
+        File active;
+        try {
+            active = activeDirectory(root);
+        } catch (IOException e) {
+            active = root;
+        }
+        for (File directory : new File[]{new File(root, "save-slot-0"),
+                new File(root, "save-slot-1"), root}) {
+            if (directory.equals(active)) continue;
+            try {
+                Snapshot snapshot = readLocal(directory, data);
+                if (snapshot != null) return snapshot;
+            } catch (IOException damaged) {
+                // Keep looking; another copy may still be valid.
+            }
+        }
+        return null;
     }
 
     private static void validate(Snapshot snapshot, GameData data) throws IOException {
@@ -89,28 +165,50 @@ final class SaveBackup {
     static File activeDirectory(File root) throws IOException {
         try {
             byte[] slot = pointer(root).readFully();
-            if (slot.length != 1 || (slot[0] != 0 && slot[0] != 1)) throw new IOException("Invalid save slot");
-            return new File(root, "save-slot-" + slot[0]);
+            if (slot.length == 1 && (slot[0] == 0 || slot[0] == 1)) {
+                return new File(root, "save-slot-" + slot[0]);
+            }
+            // A damaged pointer must not stop the game from starting:
+            // fall back to whichever slot still holds a save pair.
+            File salvaged = slotWithSave(root);
+            return salvaged != null ? salvaged : root;
         } catch (FileNotFoundException e) {
             return root; // Existing installations used the files directory directly.
         }
     }
 
+    private static File slotWithSave(File root) {
+        File best = null;
+        long bestModified = -1;
+        for (int slot = 0; slot <= 1; slot++) {
+            File directory = new File(root, "save-slot-" + slot);
+            for (String name : new String[]{PRIMARY, CHECKPOINT}) {
+                File save = new File(directory, name);
+                if (save.isFile() && save.lastModified() > bestModified) {
+                    best = directory;
+                    bestModified = save.lastModified();
+                }
+            }
+        }
+        return best;
+    }
+
     static synchronized File restore(File root, Snapshot snapshot, GameData data) throws IOException {
         requireNoPendingHarvest(root);
         validate(snapshot, data);
-        return commit(root, activeDirectory(root), snapshot);
+        return commit(root, activeDirectory(root), snapshot, data);
     }
 
     static synchronized File saveGame(File root, GameEngine engine) throws IOException {
         requireNoPendingHarvest(root);
         File current = activeDirectory(root);
-        return commit(root, current, capture(current, engine));
+        return commit(root, current, capture(current, engine), engine.data);
     }
 
     static synchronized File saveHarvestResult(File root, GameEngine engine) throws IOException {
         File current = activeDirectory(root);
         Snapshot result = capture(current, engine);
+        validate(result, engine.data);
         Snapshot pending = readPendingHarvest(root, engine.data);
         if (pending == null) {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -119,20 +217,20 @@ final class SaveBackup {
             pending = readPendingHarvest(root, engine.data);
         }
         if (!result.sameSaves(pending)) throw new IOException("Pending minigame result differs");
-        return publishPendingHarvest(root, current, pending);
+        return publishPendingHarvest(root, current, pending, engine.data);
     }
 
     static synchronized File recoverPendingHarvest(File root, GameData data) throws IOException {
         File current = activeDirectory(root);
         Snapshot pending = readPendingHarvest(root, data);
-        return pending == null ? current : publishPendingHarvest(root, current, pending);
+        return pending == null ? current : publishPendingHarvest(root, current, pending, data);
     }
 
-    private static File publishPendingHarvest(File root, File current, Snapshot pending) throws IOException {
+    private static File publishPendingHarvest(File root, File current, Snapshot pending, GameData data) throws IOException {
         // A restart between changing the slot and deleting the journal sees the same payload.
         if (!matches(new File(current, PRIMARY), pending.primary())
                 || !matches(new File(current, CHECKPOINT), pending.checkpoint())) {
-            current = commit(root, current, pending);
+            current = commit(root, current, pending, data);
         }
         Files.deleteIfExists(harvestJournal(root).getBaseFile().toPath());
         return current;
@@ -191,7 +289,10 @@ final class SaveBackup {
         return reader.isDead() ? null : bytes;
     }
 
-    private static File commit(File root, File current, Snapshot snapshot) throws IOException {
+    private static File commit(File root, File current, Snapshot snapshot, GameData data) throws IOException {
+        // Validate before touching the staged slot, so an unloadable
+        // snapshot can never replace the last valid pair.
+        validate(snapshot, data);
         int nextSlot = current.getName().equals("save-slot-0") ? 1 : 0;
         File next = new File(root, "save-slot-" + nextSlot);
         if (!next.isDirectory() && !next.mkdir()) throw new IOException("Could not stage backup");
