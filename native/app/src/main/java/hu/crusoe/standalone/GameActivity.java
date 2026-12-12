@@ -26,6 +26,7 @@ public final class GameActivity extends Activity {
     private File checkpointFile;
     private SharedPreferences settings;
     private SaveSync saveSync;
+    private DrivePanel drive;
     private android.media.ToneGenerator feedbackTone;
 
     @Override public void onCreate(Bundle state){
@@ -38,6 +39,7 @@ public final class GameActivity extends Activity {
         catch(IOException e){throw new IllegalStateException("A mentés helye nem tölthető be",e);}
         settings=getSharedPreferences("game-settings",MODE_PRIVATE);
         saveSync=new SaveSync(this,settings);
+        drive=new DrivePanel(this);
         engine=new GameEngine(data);gameView=new GameView(this);
         panels=new GamePanels(this,gameView);setContentView(panels);
     }
@@ -81,6 +83,7 @@ public final class GameActivity extends Activity {
         content.addView(sync);
         fileButton(sync,"Szinkronizálás",connected,()->{dialog.dismiss();saveSync.synchronize();});
         fileButton(sync,"Fájl leválasztása",connected,()->{dialog.dismiss();saveSync.disconnect();settings();});
+        settingButton(content,"Google Drive · Felhőmentés",()->{dialog.dismiss();drive.show();});
         if(ads.enabled())settingButton(content,"Hirdetési adatvédelem",()->ads.privacy(this));
         settingButton(content,"Adatvédelem",()->{
             dialog.dismiss();
@@ -117,12 +120,13 @@ public final class GameActivity extends Activity {
         row.addView(button,position);
     }
 
-    private void settingButton(LinearLayout content,String title,Runnable action){
+    void settingButton(LinearLayout content,String title,Runnable action){
         sheetButton(content,title,false).setOnClickListener(v->action.run());
     }
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==DrivePanel.CONSENT){drive.result(resultCode,data);return;}
         if(requestCode!=SaveSync.OPEN_BACKUP&&requestCode!=SaveSync.CREATE_BACKUP)return;
         if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)saveSync.acceptDocument(data);
         else settings();
@@ -192,6 +196,7 @@ public final class GameActivity extends Activity {
         if(gameView.screen==GameView.TITLE)return true;
         try{
             useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine));
+            DriveBackupJob.schedule(this,false);
             return true;
         }catch(IOException e){
             engine.say("A mentés nem sikerült. Ellenőrizd a szabad tárhelyet.");
@@ -272,8 +277,8 @@ public final class GameActivity extends Activity {
         stay.setOnClickListener(v->summary.dismiss());
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
-    private LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
-    private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
+    LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
+    TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
 
     void panelVisibilityChanged(boolean showing){
         paused=!foreground||showing;
@@ -989,6 +994,7 @@ public final class GameActivity extends Activity {
         if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
         if(gameView!=null)gameView.closeIsland();
         if(saveSync!=null)saveSync.close();
+        if(drive!=null)drive.close();
         if(feedbackTone!=null)feedbackTone.release();
         super.onDestroy();
     }

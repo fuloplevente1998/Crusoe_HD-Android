@@ -428,6 +428,75 @@ public class GameActivityTest {
         assertTrue(intent.hasCategory(android.content.Intent.CATEGORY_OPENABLE));
     }
 
+    @Test public void cloudDriveRequiresConsentAndStopsWhenUnlinked()throws Exception {
+        GameActivity a=create();
+        android.app.job.JobScheduler jobs=a.getSystemService(android.app.job.JobScheduler.class);
+        a.start(false);a.returnToTitle();
+        assertNull(jobs.getPendingJob(4071));
+        a.settings();
+        pressDialogButton(a.panels.top(),"Google Drive · Felhőmentés");
+        assertNotNull(button(a.panels.top(),"Bejelentkezés és automatikus mentés"));
+        a.panels.top().cancel();
+        a.panels.top().dismiss();
+        DriveBackupJob.link(a,new DriveStore.Profile("one","test@example.org"));
+        a.start(true);a.returnToTitle();
+        assertNotNull(jobs.getPendingJob(4071));
+        SaveBackup.Snapshot before=a.localBackup();
+        a.settings();
+        pressDialogButton(a.panels.top(),"Google Drive · Felhőmentés");
+        pressDialogButton(a.panels.top(),"Fiók leválasztása");
+        pressDialogButton(a.panels.top(),"Leválasztás");
+        assertNull(jobs.getPendingJob(4071));
+        assertFalse(DriveBackupJob.prefs(a).contains("email"));
+        assertTrue(before.sameSaves(a.localBackup()));
+    }
+
+    @Test public void cloudDriveRoundTripUsesPrivateFolderAndRejectsBrokenDownload()throws Exception {
+        GameActivity a=create();a.start(false);a.returnToTitle();
+        SaveBackup.Snapshot save=a.localBackup();
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        save.writeTo(out);
+        byte[] raw=out.toByteArray();
+        java.util.List<String> methods=new java.util.ArrayList<>();
+        DriveStore store=new DriveStore((method,url,type,body)->{
+            methods.add(method);
+            if(method.equals("POST")){
+                assertTrue(url.endsWith("uploadType=multipart"));
+                String content=new String(body,java.nio.charset.StandardCharsets.ISO_8859_1);
+                assertTrue(content.contains("appDataFolder"));
+                assertTrue(content.contains("crusoe-save-local"));
+                assertTrue(content.contains(new String(raw,java.nio.charset.StandardCharsets.ISO_8859_1)));
+            }else if(method.equals("PATCH")){
+                assertTrue(url.endsWith("/id1?uploadType=media"));
+                assertArrayEquals(raw,body);
+            }else if(url.contains("spaces=appDataFolder")){
+                return "{\"files\":[{\"name\":\"crusoe-save-local\",\"id\":\"id1\",\"modifiedTime\":\"2026-01-01T00:00:00Z\"}]}".getBytes();
+            }else if(url.endsWith("/id1?alt=media"))return raw;
+            return new byte[0];
+        });
+        store.upload(null,"local",save);
+        DriveStore.Copy own=DriveStore.ownCopy(store.copies(),"local");
+        assertNotNull(own);
+        store.upload(own,"local",save);
+        assertTrue(save.sameSaves(store.download(own,a.data)));
+        assertEquals(Arrays.asList("POST","GET","PATCH","GET"),methods);
+        DriveStore broken=new DriveStore((m,u,t,b)->new byte[]{42});
+        assertThrows(IOException.class,()->broken.download(own,a.data));
+    }
+
+    @Test public void cloudDriveRefusesOtherAccountsAndInstallations()throws Exception {
+        org.json.JSONObject user=new org.json.JSONObject().put("sub","one")
+                .put("email_verified",true).put("email","test@example.org");
+        assertEquals("one",DriveStore.verify(user,"").sub());
+        assertThrows(IOException.class,()->DriveStore.verify(user,"two"));
+        user.put("email_verified",false);
+        assertThrows(IOException.class,()->DriveStore.verify(user,"one"));
+        DriveStore.Copy other=new DriveStore.Copy("abc",DriveStore.PREFIX+"other","2026-01-01T00:00:00Z");
+        assertNull(DriveStore.ownCopy(Arrays.asList(other),"here"));
+        assertSame(other,DriveStore.ownCopy(Arrays.asList(other),"other"));
+        assertThrows(IOException.class,()->new DriveStore("fake").upload(other,"here",null));
+    }
+
     @Test public void saveFileControlsStayInPlaceAndDetachKeepsLocalSave()throws Exception {
         GameActivity a=create();
         a.settings();

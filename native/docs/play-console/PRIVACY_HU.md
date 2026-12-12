@@ -6,6 +6,8 @@ Mentésfájl kiválasztásakor vagy létrehozásakor a játék az Android fájlv
 
 A kapcsolat a játék Beállítások menüjében bontható. Az exportált mentés a kiválasztott tárolási helyen törölhető. A játék eltávolítása törli a belső mentést és a beállításokat.
 
+A Google Drive automatikus mentése választható. Engedélyezéskor a Google-fiók azonosítója és e-mail-címe a készülékre kerül. Az alkalmazás a játékállást és az utolsó élő mentést a Google Drive saját, rejtett alkalmazásmappájába tölti fel. A Google a saját adatvédelmi feltételei szerint kezeli ezeket. A fiók leválasztása törli a helyi fiókadatokat és leállítja a további feltöltéseket. A felhőmásolatot a Drive webes beállításaiban az alkalmazások kezelésénél törölheted. Az engedélyt a Google-fiókodban vonhatod vissza.
+
 Adatvédelmi kapcsolattartó a Google Play-adatlapon megadott fejlesztői e-mail.
 
 *Kiadás előtti piszkozat. Közzététel előtt a fejlesztői e-mailt és a hatálybalépés dátumát rögzíteni kell.*
