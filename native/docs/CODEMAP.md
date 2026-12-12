@@ -6,6 +6,7 @@ A források a `native/app/src/main/java/hu/crusoe/standalone/` csomagban vannak.
 | --- | --- |
 | Játékállapot, útkeresés, készítés és tutaj | [GameEngine.java](../app/src/main/java/hu/crusoe/standalone/GameEngine.java), [GameData.java](../app/src/main/java/hu/crusoe/standalone/GameData.java), [EngineChecks.java](../tests/EngineChecks.java) |
 | Az Uszadék-öböl terepe, árapálya és tárgyai | [DriftwoodCove.java](../app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java) |
+| A Csendes-zátony pályaadata és helyszínei | [QuietReef.java](../app/src/main/java/hu/crusoe/standalone/QuietReef.java), [STORY_EXPANSION.md](../planning/STORY_EXPANSION.md) |
 | A napló útmutatása az aktuális játékállás alapján | [JourneyJournal.java](../app/src/main/java/hu/crusoe/standalone/JourneyJournal.java) |
 | Android-életciklus, főmenü és érintéses vezérlés | [GameActivity.java](../app/src/main/java/hu/crusoe/standalone/GameActivity.java), [GameView.java](../app/src/main/java/hu/crusoe/standalone/GameView.java), [GameActivityTest.java](../app/src/test/java/hu/crusoe/standalone/GameActivityTest.java) |
 | Saját játékon belüli panelek, megerősítések és visszajelzések | [GamePanels.java](../app/src/main/java/hu/crusoe/standalone/GamePanels.java) és a [jóváhagyott felületterv](interface/GAME_PANELS.md) |

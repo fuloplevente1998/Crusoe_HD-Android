@@ -14,6 +14,7 @@ public final class GameEngine {
     private static final int SAVE_V5 = 0x43535635; // CSV5
     private static final int SAVE_V6 = 0x43535636; // CSV6
     private static final int SAVE_V7 = 0x43535637; // CSV7: camp storage + last stone-recovery day
+    private static final int SAVE_V8 = 0x43535638; // CSV8: Csendes-zátony objects + log shortcut
     private static final int MAX_ITEM_AMOUNT = 1_000_000;
     private static final int CLOTHING_SLOTS = 4;
     static final int BAMBOO_ITEM = 38;
@@ -65,6 +66,8 @@ public final class GameEngine {
     private final int[] clothing={-1,-1,-1,-1};
     public final byte[] objects;
     private final byte[] coveObjects=DriftwoodCove.initialObjects();
+    private final byte[] reefObjects=QuietReef.initialObjects();
+    private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
     public final ArrayDeque<Integer> route=new ArrayDeque<>();
     public float x,y,hour=8,health=100,food=100,water=100,energy=100,animation;
@@ -99,7 +102,10 @@ public final class GameEngine {
 
     private enum Area {
         ISLAND(0,180,97,96),
-        COVE(1,DriftwoodCove.SIZE,12,19);
+        COVE(1,DriftwoodCove.SIZE,12,19),
+        // The reef passage tile is its harbor arrival, not a raft buoy:
+        // the story transition lands the player there on dry sand.
+        REEF(2,QuietReef.SIZE,QuietReef.ARRIVAL_X,QuietReef.ARRIVAL_Y);
 
         final int saveId,size,passageX,passageY;
         Area(int saveId,int size,int passageX,int passageY){
@@ -116,6 +122,11 @@ public final class GameEngine {
     }
     public void say(String text){notice=text;noticeRevision++;}
     boolean inCove(){return area==Area.COVE;}
+    boolean inReef(){return area==Area.REEF;}
+    boolean inIsland(){return area==Area.ISLAND;}
+    int areaId(){return area.saveId;}
+    boolean reefShortcutOpen(){return reefShortcutOpen;}
+    String areaName(){return switch(area){case ISLAND->"A sziget";case COVE->DriftwoodCove.NAME;case REEF->QuietReef.NAME;};}
     boolean visitedCove(){return visitedCove;}
     boolean coveLowTide(){return inCove()&&DriftwoodCove.lowTide(hour);}
     int remainingCoveSalvage(){return DriftwoodCove.remainingSalvage(coveObjects);}
@@ -123,10 +134,10 @@ public final class GameEngine {
     boolean coveKeepsakeAvailable(){return DriftwoodCove.keepsakeAvailable(coveObjects);}
     int mapSize(){return area.size;}
     int passageTile(){return area.passageY*180+area.passageX;}
-    private byte[] currentObjects(){return inCove()?coveObjects:objects;}
+    private byte[] currentObjects(){return switch(area){case ISLAND->objects;case COVE->coveObjects;case REEF->reefObjects;};}
     int mapTile(int layer,int tx,int ty){return mapTile(area,layer,tx,ty);}
     private int mapTile(Area map,int layer,int tx,int ty){
-        return map==Area.COVE?DriftwoodCove.tile(layer,tx,ty):data.tile(layer,tx,ty);
+        return switch(map){case ISLAND->data.tile(layer,tx,ty);case COVE->DriftwoodCove.tile(layer,tx,ty);case REEF->QuietReef.tile(layer,tx,ty);};
     }
     public int objectAt(int index){return (currentObjects()[index]&255)-1;}
     public int findObject(int item){for(int i=0;i<objects.length;i++)if(objectAt(i)==item)return i;return -1;}
@@ -144,6 +155,8 @@ public final class GameEngine {
         int i=ty*180+tx,r=mapTile(map,GameData.ROCKS,tx,ty);
         if(waterTile(map,tx,ty)){
             if(map==Area.COVE)return DriftwoodCove.ford(tx,ty)&&DriftwoodCove.lowTide(atHour)&&world[i]==0;
+            // The fallen log is a bridge only once its saved state is open.
+            if(map==Area.REEF)return reefShortcutOpen&&QuietReef.shortcutTile(tx,ty);
             // A moored raft below a footbridge shares the cell with the deck above it.
             return IslandTrail.hasFootbridge(tx,ty)&&(world[i]==0||(world[i]&255)==RAFT_ITEM+1);
         }
@@ -244,6 +257,18 @@ public final class GameEngine {
         return message;
     }
 
+    /**
+     * Story transition entry to the reef harbor. No game screen calls this
+     * yet: the map-expansion branch only provides the region, its data and
+     * its saved state; the story branch wires the arrival to the finale.
+     */
+    void enterReef(){
+        area=Area.REEF;visitedCove=true;afloat=false;
+        x=QuietReef.ARRIVAL_X+.5f;y=QuietReef.ARRIVAL_Y+.5f;
+        selected=-1;direction=3;spriteFacing=-1;stop();
+    }
+    void setReefShortcutOpen(boolean open){reefShortcutOpen=open;}
+
     boolean atSeaPassage(){
         return !isDead()&&afloat&&near(passageTile(),1.35f);
     }
@@ -287,7 +312,7 @@ public final class GameEngine {
         if(inCove()&&!afloat&&DriftwoodCove.lowTide(previousHour)&&!coveLowTide())handleFloodedFord();
         if(crossesFour){
             ResourceRespawn.restoreOriginalResources(
-                data.layers[GameData.OBJECTS],objects,inCove()?-1:x,inCove()?-1:y);
+                data.layers[GameData.OBJECTS],objects,area!=Area.ISLAND?-1:x,area!=Area.ISLAND?-1:y);
             restoreIslandSailcloth();
         }
     }
@@ -298,7 +323,7 @@ public final class GameEngine {
         if(original[SAILCLOTH_SITE]!=cloth)return;
         // A spare copy may still be waiting on a neighboring tile from a previous dawn.
         for(byte item:objects)if(item==cloth)return;
-        int playerTile=inCove()?-1:(int)y*180+(int)x;
+        int playerTile=area!=Area.ISLAND?-1:(int)y*180+(int)x;
         if(objects[SAILCLOTH_SITE]==0&&playerTile!=SAILCLOTH_SITE){
             objects[SAILCLOTH_SITE]=cloth;
             return;
@@ -343,7 +368,7 @@ public final class GameEngine {
      * stone actually appears, so a deferred rescue is not lost.
      */
     private int maybeStoneRecovery(){
-        if(inCove()||afloat||isDead()||inventory[ResourceRespawn.STONE_ITEM_ID]!=0
+        if(area!=Area.ISLAND||afloat||isDead()||inventory[ResourceRespawn.STONE_ITEM_ID]!=0
                 ||lastStoneRecoveryDay==day)return -1;
         int recovery=restoreReachableStone(true);
         if(recovery>=0)lastStoneRecoveryDay=day;
@@ -417,7 +442,7 @@ public final class GameEngine {
         energy=Math.max(0,energy-dt*(walking?.025f:.005f));
         if(food<=0||water<=0)health=Math.max(0,health-dt*.05f);
         if(isDead()){stop();harvest=null;return;}
-        if(!afloat&&!inCove()){
+        if(!afloat&&area==Area.ISLAND){
             if(harvest==null)updateWildlife(dt);
             visit();
             if(harvest==null)updateAnimalAttacks(dt);
@@ -522,7 +547,7 @@ public final class GameEngine {
     }
 
     int wildlifeStepOrigin(int tile){
-        return inCove()||wildlifeTimer>=WILDLIFE_GLIDE?tile:wildlifeSteps.getOrDefault(tile,tile);
+        return area!=Area.ISLAND||wildlifeTimer>=WILDLIFE_GLIDE?tile:wildlifeSteps.getOrDefault(tile,tile);
     }
     int wildlifeTurn(){return wildlifeTurn;}
     float wildlifeStepRemaining(){
@@ -532,10 +557,10 @@ public final class GameEngine {
     // Destination tile -> origin tile for animals still gliding between
     // tiles, so every view can draw the same continuous movement.
     Map<Integer,Integer> wildlifeGlides(){
-        return inCove()||wildlifeTimer>=WILDLIFE_GLIDE?Collections.emptyMap():Collections.unmodifiableMap(wildlifeSteps);
+        return area!=Area.ISLAND||wildlifeTimer>=WILDLIFE_GLIDE?Collections.emptyMap():Collections.unmodifiableMap(wildlifeSteps);
     }
     int wildlifeTapTarget(int tile){
-        if(inCove()||wildlifeTimer>=WILDLIFE_GLIDE)return tile;
+        if(area!=Area.ISLAND||wildlifeTimer>=WILDLIFE_GLIDE)return tile;
         if(wildlifeStepRemaining()>.5f){
             for(var step:wildlifeSteps.entrySet())if(step.getValue()==tile&&isRoamingSpecies(objectAt(step.getKey())))
                 return step.getKey();
@@ -592,6 +617,9 @@ public final class GameEngine {
      * the saw are still retained when clearing, as audited).
      */
     private String navigationFailure(int target){
+        if(inReef())return reefShortcutOpen
+            ?"Innen nincs szabad gyalogút oda. A rönkös rövidítés a szirt és a kikötő között járható."
+            :"Innen nincs szabad gyalogút oda. A szirtre a nyugati hosszú ösvény vezet; a csatornán fekvő rönk még nem járható.";
         if(inCove())return "Innen nincs szabad gyalogút oda. Dagálykor a felső ösvény járható, "
             +"a gázló apálykor (06:00–12:00 és 18:00–00:00) nyílik meg.";
         int item=objectAt(target);
@@ -632,7 +660,7 @@ public final class GameEngine {
     public int nearest(){
         byte[] objects=currentObjects();
         int best=-1;double distance=1.8;
-        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(179,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(179,(int)x+2);xx++){
+        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(area.size-1,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(area.size-1,(int)x+2);xx++){
             int i=yy*180+xx;if(objects[i]==0||(objects[i]&255)-1==PLACEHOLDER_ITEM)continue;
             double d=Math.hypot(xx+.5-x,yy+.5-y);if(d<distance){distance=d;best=i;}
         }
@@ -660,6 +688,7 @@ public final class GameEngine {
         int[] previousInventory=inventory.clone();
         byte[] previousObjects=objects.clone();
         byte[] previousCoveObjects=coveObjects.clone();
+        byte[] previousReefObjects=reefObjects.clone();
         float previousEnergy=energy;
         int previousSelected=selected,previousNoticeRevision=noticeRevision;
         String previousNotice=notice;
@@ -667,7 +696,8 @@ public final class GameEngine {
         boolean changed=previousEnergy!=energy||previousSelected!=selected
             ||!Arrays.equals(previousInventory,inventory)
             ||!Arrays.equals(previousObjects,objects)
-            ||!Arrays.equals(previousCoveObjects,coveObjects);
+            ||!Arrays.equals(previousCoveObjects,coveObjects)
+            ||!Arrays.equals(previousReefObjects,reefObjects);
         if(!changed)return result;
         try {
             save.commit();
@@ -675,6 +705,7 @@ public final class GameEngine {
             System.arraycopy(previousInventory,0,inventory,0,inventory.length);
             System.arraycopy(previousObjects,0,objects,0,objects.length);
             System.arraycopy(previousCoveObjects,0,coveObjects,0,coveObjects.length);
+            System.arraycopy(previousReefObjects,0,reefObjects,0,reefObjects.length);
             energy=previousEnergy;selected=previousSelected;
             notice=previousNotice;noticeRevision=previousNoticeRevision;
             throw e;
@@ -807,6 +838,7 @@ public final class GameEngine {
         ArrayDeque<Integer> previousRoute=new ArrayDeque<>(route);
         byte[] previousObjects=objects.clone();
         byte[] previousCoveObjects=coveObjects.clone();
+        byte[] previousReefObjects=reefObjects.clone();
         float recovery=restedHealth(tile);
         advanceTime(restHours(tile));energy=100;health=recovery;
         food=longRestFood();water=longRestWater();
@@ -820,6 +852,7 @@ public final class GameEngine {
             route.clear();route.addAll(previousRoute);
             System.arraycopy(previousObjects,0,objects,0,objects.length);
             System.arraycopy(previousCoveObjects,0,coveObjects,0,coveObjects.length);
+            System.arraycopy(previousReefObjects,0,reefObjects,0,reefObjects.length);
             throw e;
         }
         return "Megpihentél a táborban. Az erőd helyreállt.";
@@ -903,14 +936,14 @@ public final class GameEngine {
     public boolean contextAvailable(int context){
         if(context<0)return true;
         if(context==10&&inventory[context]>0)return true;
-        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(179,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(179,(int)x+2);xx++){
+        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(area.size-1,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(area.size-1,(int)x+2);xx++){
             int i=yy*180+xx;if(objectAt(i)==context&&near(i,2.1f))return true;
         }
         return false;
     }
     private int availableTool(int id){
         int amount=inventory[id];
-        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(179,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(179,(int)x+2);xx++){
+        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(area.size-1,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(area.size-1,(int)x+2);xx++){
             int i=yy*180+xx;if(objectAt(i)==id&&near(i,2.1f))amount++;
         }
         return amount;
@@ -988,8 +1021,11 @@ public final class GameEngine {
         for(int yy=Math.max(0,row-1);yy<=Math.min(area.size-1,row+1);yy++){
             for(int xx=Math.max(0,col-1);xx<=Math.min(area.size-1,col+1);xx++){
                 if(xx==col&&yy==row)continue;
-                boolean suitable=inCove()?DriftwoodCove.buildingSite(xx,yy)
-                    :yy*180+xx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(xx,yy);
+                boolean suitable=switch(area){
+                    case COVE->DriftwoodCove.buildingSite(xx,yy);
+                    case REEF->QuietReef.buildingSite(xx,yy);
+                    case ISLAND->yy*180+xx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(xx,yy);
+                };
                 if(suitable&&objectAt(yy*180+xx)<0&&passable(xx,yy))site=yy*180+xx;
             }
         }
@@ -1132,7 +1168,7 @@ public final class GameEngine {
     public int nearestPalm(){
         if(coconutPalm(selected))return selected;
         int best=-1;double distance=1.81;
-        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(179,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(179,(int)x+2);xx++){
+        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(area.size-1,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(area.size-1,(int)x+2);xx++){
             int tile=yy*180+xx;if(!coconutPalm(tile))continue;
             double d=Math.hypot(xx+.5-x,yy+.5-y);if(d<distance){distance=d;best=tile;}
         }return best;
@@ -1274,10 +1310,15 @@ public final class GameEngine {
         for(int amount:campStorage)if(amount>0){hasStorage=true;break;}
         // CSV7 is only written once a stone rescue happened, so untouched
         // saves keep the CSV5/CSV6 layout older builds can still read.
-        boolean version7=lastStoneRecoveryDay>0;
+        // CSV8 likewise appears only once the reef state differs from its
+        // initial data; it carries the CSV7 fields plus the reef objects
+        // and the log-shortcut state. CSV1-CSV7 load with reef defaults.
+        boolean version8=area==Area.REEF||reefShortcutOpen
+            ||!Arrays.equals(reefObjects,QuietReef.initialObjects());
+        boolean version7=version8||lastStoneRecoveryDay>0;
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         DataOutputStream out=new DataOutputStream(bytes);
-        out.writeInt(version7?SAVE_V7:hasStorage?SAVE_V6:SAVE_V5);
+        out.writeInt(version8?SAVE_V8:version7?SAVE_V7:hasStorage?SAVE_V6:SAVE_V5);
         out.writeUTF(data.sourceHash);
         out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
         out.writeInt(day);
@@ -1295,6 +1336,10 @@ public final class GameEngine {
         for(int item:clothing)out.writeByte(item+1);
         if(hasStorage||version7)for(int amount:campStorage)out.writeInt(amount);
         if(version7)out.writeInt(lastStoneRecoveryDay);
+        if(version8){
+            for(int row=0;row<QuietReef.SIZE;row++)out.write(reefObjects,row*180,QuietReef.SIZE);
+            out.writeBoolean(reefShortcutOpen);
+        }
         byte[] payload=bytes.toByteArray();
         CRC32 crc=new CRC32();
         crc.update(payload);
@@ -1322,7 +1367,7 @@ public final class GameEngine {
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));
         int version=in.readInt();
-        if(version<SAVE_V1||version>SAVE_V7||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
+        if(version<SAVE_V1||version>SAVE_V8||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
         float nx=in.readFloat(),ny=in.readFloat(),nh=in.readFloat();int nd=in.readInt();
         float[] stats=new float[4];for(int i=0;i<4;i++){stats[i]=in.readFloat();if(!Float.isFinite(stats[i])||stats[i]<0||stats[i]>100)throw new IOException("Invalid stats");}
         int[] inv=readItemAmounts(in);
@@ -1335,10 +1380,13 @@ public final class GameEngine {
         byte[] cove=DriftwoodCove.initialObjects();
         if(version>=SAVE_V4){
             int areaId=in.readUnsignedByte(),visit=in.readUnsignedByte();
-            if((areaId!=Area.ISLAND.saveId&&areaId!=Area.COVE.saveId)||visit>1||areaId==Area.COVE.saveId&&visit==0){
+            if((areaId!=Area.ISLAND.saveId&&areaId!=Area.COVE.saveId
+                    &&!(version>=SAVE_V8&&areaId==Area.REEF.saveId))
+                ||visit>1||areaId!=Area.ISLAND.saveId&&visit==0){
                 throw new IOException("Invalid saved area");
             }
-            loadedArea=areaId==Area.COVE.saveId?Area.COVE:Area.ISLAND;
+            loadedArea=areaId==Area.COVE.saveId?Area.COVE
+                :areaId==Area.REEF.saveId?Area.REEF:Area.ISLAND;
             loadedVisit=visit==1;
             for(int row=0;row<DriftwoodCove.SIZE;row++){
                 in.readFully(cove,row*180,DriftwoodCove.SIZE);
@@ -1363,14 +1411,35 @@ public final class GameEngine {
         // zero-stone rescue available exactly as before.
         int recoveryDay=version>=SAVE_V7?in.readInt():0;
         if(recoveryDay<0||recoveryDay>nd)throw new IOException("Invalid stone recovery day");
+        byte[] reef=QuietReef.initialObjects();
+        boolean loadedShortcut=false;
+        if(version>=SAVE_V8){
+            for(int row=0;row<QuietReef.SIZE;row++){
+                in.readFully(reef,row*180,QuietReef.SIZE);
+                for(int col=0;col<QuietReef.SIZE;col++){
+                    int item=reef[row*180+col]&255;
+                    if(item>120)throw new IOException("Invalid reef item");
+                }
+            }
+            int shortcut=in.readUnsignedByte();
+            if(shortcut>1)throw new IOException("Invalid shortcut state");
+            loadedShortcut=shortcut==1;
+        }
         if(facing>3||target<-1||target>=world.length)throw new IOException("Invalid saved direction or target");
         if(!loadedArea.contains(nx,ny)||!Float.isFinite(nh)||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
-        byte[] activeWorld=loadedArea==Area.COVE?cove:world;
+        byte[] activeWorld=switch(loadedArea){case ISLAND->world;case COVE->cove;case REEF->reef;};
         int tx=(int)nx,ty=(int)ny;
         if(boatState>1||boatState==1&&(!waterTile(loadedArea,tx,ty)||activeWorld[ty*180+tx]!=0)){
             throw new IOException("Invalid saved raft state");
         }
         if(loadedArea==Area.COVE&&boatState==0&&!passable(loadedArea,cove,tx,ty,nh))throw new IOException("Invalid saved cove landing");
+        if(loadedArea==Area.REEF&&boatState!=0)throw new IOException("Invalid saved reef state");
+        // The shortcut flag must be known before checking a landing on the log.
+        boolean previousShortcut=reefShortcutOpen;
+        reefShortcutOpen=loadedShortcut;
+        boolean reefLandingOk=loadedArea!=Area.REEF||passable(loadedArea,reef,tx,ty,nh);
+        reefShortcutOpen=previousShortcut;
+        if(!reefLandingOk)throw new IOException("Invalid saved reef landing");
         if(in.read()!=-1)throw new IOException("Unexpected trailing save data");
         for(byte b:world)if((b&255)>120)throw new IOException("Invalid world item");
         // Apply only after the complete save passed validation.
@@ -1379,7 +1448,9 @@ public final class GameEngine {
         System.arraycopy(stored,0,campStorage,0,campStorage.length);
         System.arraycopy(worn,0,clothing,0,clothing.length);
         System.arraycopy(cove,0,coveObjects,0,cove.length);
+        System.arraycopy(reef,0,reefObjects,0,reef.length);
         area=loadedArea;visitedCove=loadedVisit;lastStoneRecoveryDay=recoveryDay;
+        reefShortcutOpen=loadedShortcut;
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
         wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;

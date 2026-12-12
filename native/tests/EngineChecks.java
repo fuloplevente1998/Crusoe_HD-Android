@@ -51,7 +51,7 @@ public final class EngineChecks {
                 "V3 restores a sailing raft on the original island");
 
             byte[] unknownVersion=valid.clone();
-            ByteBuffer.wrap(unknownVersion).putInt(0x43535638);
+            ByteBuffer.wrap(unknownVersion).putInt(0x43535639);
             byte[] invalidFacing=valid.clone();
             invalidFacing[facingOffset]=4;
             byte[] invalidTarget=valid.clone();
@@ -1571,6 +1571,80 @@ public final class EngineChecks {
         check(!DriftwoodCove.keepsakeAvailable(objects)&&DriftwoodCove.remainingSalvage(objects)==3,"Taking the keepsake changes nothing else");
     }
 
+    static void reefMapChecks()throws Exception {
+        GameEngine reef=new GameEngine(data);
+        byte[] islandBefore=reef.objects.clone();
+        reef.enterReef();
+        check(reef.inReef()&&reef.mapSize()==QuietReef.SIZE
+            &&(int)reef.x==QuietReef.ARRIVAL_X&&(int)reef.y==QuietReef.ARRIVAL_Y
+            &&reef.passable(QuietReef.ARRIVAL_X,QuietReef.ARRIVAL_Y),
+            "Reef arrival is a safe dry harbor tile in its own region");
+        check(reef.objectAt(QuietReef.CAMP_TENT_TILE)==9
+            &&reef.objectAt(QuietReef.CAMP_FIRE_TILE)==16
+            &&reef.objectAt(QuietReef.CAMP_BARREL_TILE)==50
+            &&reef.objectAt(QuietReef.SHORTCUT_TILE)==11
+            &&reef.objectAt(QuietReef.SIGNAL_TILE)<0,
+            "Abandoned camp, log and empty signal site use existing item ids");
+        check(reef.navigate(QuietReef.CAMP_TILE%180,QuietReef.CAMP_TILE/180),
+            "Harbor to abandoned camp is walkable");
+        int harborToCamp=reef.route.size();reef.stop();
+        reef.x=QuietReef.CAMP_TILE%180+.5f;reef.y=QuietReef.CAMP_TILE/180+.5f;
+        check(reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180),
+            "Camp to northern bluff is walkable by the long western path");
+        int campToSignal=reef.route.size();reef.stop();
+        check(!reef.passable(QuietReef.SHORTCUT_X,QuietReef.SHORTCUT_Y),
+            "The log shortcut is not walkable before it is opened");
+        reef.x=QuietReef.ARRIVAL_X+.5f;reef.y=QuietReef.ARRIVAL_Y+.5f;
+        check(reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180),
+            "Harbor to bluff works without the shortcut");
+        int longRoute=reef.route.size();reef.stop();
+        reef.setReefShortcutOpen(true);
+        check(reef.passable(QuietReef.SHORTCUT_X,QuietReef.SHORTCUT_Y)
+            &&reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180)
+            &&reef.route.contains(QuietReef.SHORTCUT_TILE)
+            &&reef.route.size()<longRoute,
+            "Opened log shortcut shortens the harbor-to-bluff walk");
+        reef.stop();
+        reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
+        check(reef.navigate(QuietReef.ARRIVAL_X,QuietReef.ARRIVAL_Y),
+            "Bluff to harbor return route works");
+        reef.stop();
+        check(harborToCamp>0&&campToSignal>harborToCamp,
+            "The three reef places form a real journey, not one screen");
+        // Saved coordinates stay in their own region.
+        reef.x=QuietReef.CAMP_TILE%180+.5f;reef.y=QuietReef.CAMP_TILE/180+.5f;
+        reef.inventory[3]=4;
+        byte[] encoded=reef.encodeSave();
+        check(ByteBuffer.wrap(encoded).getInt()==0x43535638,
+            "Reef state is written as CSV8");
+        GameEngine restored=new GameEngine(data);
+        restored.load(encoded);
+        check(restored.inReef()&&restored.reefShortcutOpen()
+            &&(int)restored.x==QuietReef.CAMP_TILE%180&&(int)restored.y==QuietReef.CAMP_TILE/180
+            &&restored.inventory[3]==4
+            &&restored.objectAt(QuietReef.CAMP_BARREL_TILE)==50
+            &&Arrays.equals(islandBefore,restored.objects),
+            "CSV8 round-trip keeps reef place, shortcut and island world apart");
+        GameEngine island=new GameEngine(data);
+        byte[] legacy=island.encodeSave();
+        check(ByteBuffer.wrap(legacy).getInt()!=0x43535638,
+            "Untouched island saves keep the older layout");
+        GameEngine legacyRestored=new GameEngine(data);
+        legacyRestored.load(legacy);
+        check(legacyRestored.inIsland()&&!legacyRestored.reefShortcutOpen(),
+            "Older saves load with reef defaults");
+        check(Arrays.equals(data.layers[GameData.OBJECTS],island.objects)
+            &&data.width==180&&data.height==180,
+            "Original 180x180 map data is unchanged by the expansion");
+        // Cove story point: dry grass strip, reachable without the ford.
+        int logX=DriftwoodCove.LOG_PAGE_X,logY=DriftwoodCove.LOG_PAGE_Y;
+        check(DriftwoodCove.tile(GameData.TERRAIN,logX,logY)==1
+            &&DriftwoodCove.tile(GameData.DECOR,logX,logY)==0
+            &&DriftwoodCove.tile(GameData.ROCKS,logX,logY)==0
+            &&!DriftwoodCove.ford(logX,logY),
+            "Cove log-page point is dry, non-blocking story data");
+    }
+
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -1628,6 +1702,7 @@ public final class EngineChecks {
         animalProtectionChecks();
         walkerAnimalBlockChecks();
         coveKeepsakeChecks();
+        reefMapChecks();
         VoyageChecks.buildShip(wreckRouteChecks());
         System.out.println("Engine checks passed: "+passed);
     }
