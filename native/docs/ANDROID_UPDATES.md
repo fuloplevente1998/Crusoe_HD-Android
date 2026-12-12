@@ -2,10 +2,10 @@
 
 A **0.7.1-native-alpha** új telepítési sorozatot indít a **`hu.crusoe.standalone.fresh`** csomagnévvel. A telefonon **Robinson Crusoe – Új kaland** néven jelenik meg. A 0.7.0 külön alkalmazásként a helyén marad a mentéseivel, az új app pedig üres mentéssel indul.
 
-A 0.7.1-től kezdődő frissítésekhez meg kell őrizni az új privát PKCS#12 kulcstárat és jelszavát. A fordítás ellenőrzi a nyilvános tanúsítvány SHA-256 ujjlenyomatát:
+A 0.8-test11 Fresh buildtől a közvetlen APK és a Playre feltölthető AAB új aláírókulcsot használ, ugyanazzal a csomagnévvel. A régi kulccsal aláírt test10 és korábbi Fresh APK-kra az új APK nem telepíthető rá. Újratelepítés előtt exportáld a mentést. Az új PKCS#12 kulcstárat és jelszavát őrizd meg. A fordítás a következő tanúsítvány-ujjlenyomatot ellenőrzi.
 
 ```text
-96fc530388c9eb6601894940c2aad1d40565497ad9d2755255d8fa258b411321
+d41feed3372cd790bbfee2d27ff6a30b7ab183f2bbe1f956f6964c3a81041f3f
 ```
 
 ## Egyszeri GitHub-beállítás
@@ -19,9 +19,9 @@ A repó tulajdonosa a `native/scripts/configure_github_signing.sh` szkripttel is
 
 ## GitHub-build
 
-Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A Play Console-ra szánt buildhez válaszd a `play` értéket. A build az eredeti csomagnévvel és aláírással készíti el az APK-t és az AAB-t.
+Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A Play Console-ra szánt buildhez válaszd a `play` értéket. A build a rögzített csomagnévvel és az aktuális Fresh kulccsal készíti el az APK-t és az AAB-t.
 
-A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP tartalmazza a **`Crusoe.apk`** frissítőt, a **`Crusoe-Native-Play.aab`** Play-csomagot, a `SHA256SUMS` és a `verification.json` fájlt. Ehhez GitHub-bejelentkezés kell. A Fresh APK azonos aláíróval és magasabb verziókóddal frissíti a telepített **Új kaland** alkalmazást. A hiányzó titokkal futtatott build a tesztek után leáll.
+A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP tartalmazza a **`Crusoe.apk`** frissítőt, a **`Crusoe-Native-Play.aab`** Play-csomagot, a `SHA256SUMS` és a `verification.json` fájlt. Ehhez GitHub-bejelentkezés kell. A Fresh APK azonos aláíróval és magasabb verziókóddal frissíti a telepített **Új kaland** alkalmazást. A hiányzó titokkal futtatott build a tesztek után leáll. Kulcscsere után az új titkokat az új tanúsítvány ujjlenyomatát tartalmazó ággal kell használni.
 
 Az N12 workflow is ugyanezt a közös natív buildet használja. A kulcs csak megbízható ágról indított push vagy kézi futásban használható; nincs `pull_request_target` trigger, forkból érkező PR nem kapja meg. A repóba írási joggal rendelkező személyek és módosított workflow-k hozzáférhetnek az Actions-titokhoz, ezért a branch-védelmeket ehhez igazítsd.
 
@@ -62,9 +62,9 @@ A tesztkészülék csatlakozását az `adb devices -l` mutatja. A hideg indítá
 
 ## Play Console
 
-A 0.8 Android 16-ot (API 36) céloz. A Play Console-ba az AAB kerül. A közös build az eredeti **Új kaland** kulccsal írja alá az APK-t és az AAB-t. Az AAB csak akkor tölthető fel közvetlenül, ha a Play Console-ban regisztrált feltöltési tanúsítvány egyezik az AAB aláírójával. Ha a két tanúsítvány különbözik, az AAB-hoz a Playben regisztrált feltöltési kulcsot kell használni. [Google Play cél-API](https://support.google.com/googleplay/android-developer/answer/11926878) · [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)
+A 0.8 Android 16-ot (API 36) céloz. A Play Console-ba az AAB kerül. A közös build az aktuális Fresh kulccsal írja alá az APK-t és az AAB-t. Play App Signing esetén ez az AAB feltöltőkulcsa. A Play a felhasználóknak terjesztett APK-kat a Play Console-ban kezelt alkalmazás-aláíró kulccsal írja alá. Az AAB csak akkor tölthető fel közvetlenül, ha a Play Console-ban regisztrált feltöltési tanúsítvány egyezik az AAB aláírójával. Ha a Playen már más feltöltési tanúsítvány van regisztrálva, az új tanúsítványhoz kérj feltöltőkulcs-visszaállítást a Play Console-ban. [Google Play cél-API](https://support.google.com/googleplay/android-developer/answer/11926878) · [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)
 
-A már telepített, közvetlenül terjesztett **Új kaland** APK-val a Play által gyártott csomag akkor kompatibilis, ha a Play alkalmazás-aláíró tanúsítványa is egyezik az eredeti APK aláírójával. Első Play-regisztrációnál ehhez az eredeti kulcsot a Play Console titkosított importjával kell átadni. Meglévő Play-bejegyzésnél a két tanúsítvány a Play Console alkalmazásintegritási oldalán ellenőrizhető. [Play App Signing beállítása](https://support.google.com/googleplay/android-developer/answer/9842756)
+A már telepített, közvetlenül terjesztett **Új kaland** APK-val a Play által gyártott csomag akkor kompatibilis, ha a Play alkalmazás-aláíró tanúsítványa is egyezik a közvetlen APK aláírójával. Ha az a cél, hogy az új, közvetlenül terjesztett APK és a Google Playről telepített alkalmazás egymásra frissíthető legyen, első Play-regisztrációkor ugyanazt az alkalmazás-aláíró kulcsot kell beállítani. Google által generált alkalmazás-aláíró kulcsnál a Playről és a közvetlen APK-ból telepített változatnak külön aláírása lesz. Meglévő Play-bejegyzésnél a két tanúsítvány a Play Console alkalmazásintegritási oldalán ellenőrizhető. [Play App Signing beállítása](https://support.google.com/googleplay/android-developer/answer/9842756)
 
 ## Verziónév és verziókód
 
@@ -76,11 +76,11 @@ Minden build a **2020-01-01 00:00:00 UTC óta eltelt másodpercek** számát kap
 
 Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval. A kód legyen nagyobb a telefonra telepített és a Playen már használt legmagasabb kódnál. A Gradle 8 és 2 100 000 000 közötti értéket fogad el.
 
-Egy későbbi Fresh APK független ellenőrzése a 0.7.1-es Fresh kiadáshoz képest:
+Egy későbbi Fresh APK független ellenőrzése az új kulccsal aláírt test11 kiadáshoz képest:
 
 ```bash
 python3 scripts/verify_update_apk.py artifacts/update/Crusoe.apk \
-  --previous /private/Crusoe-Native-0.7.1-Fresh.apk
+  --previous /private/Crusoe-Fresh-0.8-test11.apk
 ```
 
 Ez a tényleges APK aláírását, csomagnevét, adatcsomagját és verzióját ellenőrzi. A telefonos telepítés és az azonos csomagon belüli mentésmegőrzés külön eszköztesztet igényel.
