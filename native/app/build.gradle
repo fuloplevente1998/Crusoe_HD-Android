@@ -83,11 +83,12 @@ android {
     } }
 }
 dependencies {
+    implementation 'com.google.android.gms:play-services-auth:21.4.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.16.1'
 }
 
-// No ad SDK or network permissions in the normal build.
+// No ad SDK in the normal build.
 android.sourceSets.main.java.srcDir(demoAds ? 'src/demoAds/java' : 'src/offline/java')
 if (demoAds) {
     android.sourceSets.debug.manifest.srcFile 'src/demoAds/AndroidManifest.xml'
