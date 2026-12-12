@@ -180,7 +180,9 @@ public final class GameEngine {
     private boolean canMoveTo(float nextX,float nextY){
         if(!area.contains(nextX,nextY))return false;
         int tx=(int)nextX,ty=(int)nextY;
-        if(!afloat)return passable(tx,ty);
+        // Leaving the tile you stand on must stay possible even if an
+        // object (e.g. the lit signal fire) appeared under the player.
+        if(!afloat)return tx==(int)x&&ty==(int)y||passable(tx,ty);
         return waterTile(tx,ty)&&currentObjects()[ty*180+tx]==0;
     }
 

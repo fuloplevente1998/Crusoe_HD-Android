@@ -1947,7 +1947,7 @@ public final class EngineChecks {
         reefMapChecks();
         storyChecks();
         cameraFollowChecks();
-        VoyageChecks.buildShip(wreckRouteChecks());
+        PlaythroughChecks.run();
         System.out.println("Engine checks passed: "+passed);
     }
 }

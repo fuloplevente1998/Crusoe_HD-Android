@@ -20,11 +20,12 @@ final class VoyageChecks {
 
     private static final int[] PROVISIONS={0,27,28,25,24,66,71,75};
 
-    static void buildShip(GameEngine game)throws Exception {
+    static GameEngine buildShip(GameEngine game)throws Exception {
         Path save=Files.createTempFile("crusoe-expedition-",".save");
         try {
             VoyageChecks voyage=new VoyageChecks(game,save);
             voyage.run();
+            return voyage.game;
         } finally {
             Files.deleteIfExists(save);
         }
