@@ -43,6 +43,7 @@ public final class GameView extends View {
     private float hookStartX,hookStartY;
     private boolean hookDragged;
     private final Paint[] terrainPaints=new Paint[16];
+    private final FootbridgeArt bridges=new FootbridgeArt(TILE);
     private float logicalHeight=1280,scale=1,cameraX,cameraY,joyX,joyY,joyOriginX,joyOriginY;
     private int joyPointer=-1,tapPointer=-1;
     private float tapStartX,tapStartY;
@@ -173,8 +174,8 @@ public final class GameView extends View {
         for(int yy=top;yy<=bottom;yy++)for(int xx=left;xx<=right;xx++){
             int cell=(e.inCove()?DriftwoodCove.terrainArt(xx,yy,lowTide):e.mapTile(GameData.TERRAIN,xx,yy))&15;
             c.drawRect(xx*TILE,yy*TILE,(xx+1)*TILE,(yy+1)*TILE,terrainPaints[cell]);
-            if(!e.inCove()&&IslandTrail.hasFootbridge(xx,yy))drawFootbridgeTile(c,xx*TILE,yy*TILE);
         }
+        if(!e.inCove())bridges.draw(c);
         c.restore();
         // A single Y-ordered pass draws only visible tiles and the player.
         boolean playerDrawn=false;
@@ -232,15 +233,6 @@ public final class GameView extends View {
         p.setColor(BUOY);canvas.drawOval(x-12,y-17,x+12,y-6,p);
         p.setColor(DECK_EDGE);p.setStrokeWidth(4);canvas.drawLine(x,y-12,x,y-42,p);
         p.setColor(BUOY);canvas.drawRect(x,y-42,x+15,y-33,p);
-    }
-    private void drawFootbridgeTile(Canvas canvas,float left,float top){
-        p.setColor(DECK_EDGE);
-        canvas.drawRect(left,top+2,left+TILE,top+TILE-2,p);
-        for(int plank=0;plank<4;plank++){
-            float board=left+plank*TILE/4;
-            p.setColor(plank%2==0?DECK:0xffb68655);
-            canvas.drawRect(board+1,top+6,board+TILE/4,top+TILE-6,p);
-        }
     }
     private void drawPlayer(Canvas c,float ox,float oy){
         GameEngine e=activity.engine;
@@ -417,11 +409,16 @@ public final class GameView extends View {
         c.drawBitmap(currentMap(e),null,dest,p);
         p.setFilterBitmap(true);
         if(!e.inCove()){
-            p.setColor(DECK_EDGE);p.setStrokeWidth(3);
+            p.setStrokeCap(Paint.Cap.ROUND);
             for(IslandTrail.Footbridge bridge:IslandTrail.FOOTBRIDGES){
                 float py=mapPosition(bridge.row(),top,side,size);
-                c.drawLine(mapPosition(bridge.westBank(),left,side,size),py,mapPosition(bridge.eastBank(),left,side,size),py,p);
+                float bx0=mapPosition(bridge.westBank(),left,side,size),bx1=mapPosition(bridge.eastBank(),left,side,size);
+                p.setColor(0xaa18404a);p.setStrokeWidth(6);c.drawLine(bx0,py+1,bx1,py+1,p);   // shadow on the water
+                p.setColor(DECK_EDGE);p.setStrokeWidth(5);c.drawLine(bx0,py,bx1,py,p);
+                p.setColor(DECK);p.setStrokeWidth(3);c.drawLine(bx0,py,bx1,py,p);
+                p.setColor(0xffd9b27a);p.setStrokeWidth(1);c.drawLine(bx0,py-.8f,bx1,py-.8f,p);
             }
+            p.setStrokeCap(Paint.Cap.BUTT);
         }else{
             float fordX=mapPosition(DriftwoodCove.FORD_EAST,left,side,size);
             float fordY=mapPosition(DriftwoodCove.FORD_ROW,top,side,size);

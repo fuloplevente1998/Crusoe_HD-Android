@@ -1,5 +1,9 @@
 # Crusoe Native – aktuális kézátadás
 
+## Fahidak · test4 utáni grafikai változás
+
+A #61 térképjelölése és képaránypróbája a #67 alapjára került. Az új FootbridgeArt a két partmező közepéig rajzol. A verziókód, a mentés és a járhatóság változatlan. Három célzott Android-próba sikeres (folytonosság, két képarány és járhatóság, tutajút mentéssel). Telefonon a parti illeszkedés és a hídon áthaladó karakter ellenőrzése hátravan.
+
 ## 0.8-test4 · alvás és AdMob-próba
 
 Az [AdMob-útmutató](native/docs/ADMOB.md) szerint készült tesztazonosítós APK verziókódja 219190620. A normál build offline. A helyi időzítés a mentés lenyomatához kötött. Eredmény 69 Android-teszt szimulált jutalmazással, 1259 motorellenőrzés, 61 erőforráspróba és 36 túlélési próba. A test3 aláírásával és csomagnevével egyező kiadás. Telefonon az UMP, a teszthirdetés, a megszakítás, az újraindítás és a jutalom ellenőrzése hátravan. A Play-kiadás előtt frissítendők az adatkezelési nyilatkozatok.

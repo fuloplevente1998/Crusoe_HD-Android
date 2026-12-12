@@ -30,3 +30,7 @@ A hatodik sorban külön áll az íjász és a horgász. A [ruházati atlasz el�
 [Tárgyikonok](previews/item-icons.png) · [Kés és láda](previews/knife-crate.png). Az előnézetek helyi Android/Skia felületi tesztből származnak; a tarisznya és a recept képén teszthez előkészített készlet szerepel.
 
 A tárgyképek hozzárendelését az `ItemArtMap` tartalmazza (atlasz, cella, színezés), az `ItemArt` csak rajzol; a pálya, tarisznya, receptkártya és hozzávalólista ugyanazt a képet mutatja. A közös cellát használó rokon tárgyak (madarak, kígyók, kő/sziklatömb, farönk/óriásrönk, vitorlavászon/nagy vitorla) színszűrővel és eltérő világmérettel különülnek el, így nincs két azonos képazonosítójú tárgy. A gyümölcsök, gombák és kagylók mérete a karakterhez képest arányos.
+
+## Gyaloghidak
+
+A FootbridgeArt az IslandTrail két átkelőjéhez külön képet rajzol a nézet létrehozásakor. A pallók és az erezet mintáját a sor száma rögzíti. A GameView a talaj után, a karakter és tárgyak előtt helyezi el a hidakat. A parti rámpák a már járható partmezők közepéig érnek. Az árnyék nem bővíti a járható sávot.
