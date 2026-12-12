@@ -34,9 +34,9 @@ final class SaveSync {
     }
 
     String status() {
-        if (document() == null) return "Válassz mentésfájlt vagy hozz létre újat. A fájlválasztóban válaszd a Google Drive-ot.";
+        if (document() == null) return "Válassz fájlt a készülékről vagy a Google Drive-ról.";
         long lastSync = preferences.getLong(LAST_SYNC, 0);
-        return lastSync == 0 ? "Mentésfájl csatlakoztatva. Még nem volt szinkron."
+        return lastSync == 0 ? "Fájl kiválasztva. Még nem volt szinkron."
             : "Utolsó sikeres szinkron: " + formatDate(lastSync);
     }
 
