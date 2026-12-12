@@ -1866,6 +1866,27 @@ public final class EngineChecks {
             "Normal reef start still requires the classic ending");
     }
 
+    static void cameraFollowChecks(){
+        IslandCamera camera=new IslandCamera(6); // facing north, heading 0
+        for(int i=0;i<15;i++)camera.advance(100);
+        check(camera.settled()&&Math.abs(camera.yaw())<.001,"Camera settles behind a north-facing hero");
+        camera.follow(.05f,0,.016f);
+        check(Math.abs(camera.yaw())<.02f,"Automatic follow starts turning only slowly");
+        for(int i=0;i<600;i++)camera.follow(.05f,0,.016f);
+        check(Math.abs(camera.yaw()+Math.PI/2)<.07,"Camera ends behind eastward movement");
+        float aligned=camera.yaw();
+        for(int i=0;i<120;i++)camera.follow(0,0,.016f);
+        check(camera.yaw()==aligned,"Standing still never rotates the camera");
+        camera.orbit(.8f);
+        for(int i=0;i<120;i++)camera.follow(.05f,0,.016f);
+        check(Math.abs(camera.yaw()-.8f)<.0001,"Manual orbit overrides the follow for a few seconds");
+        for(int i=0;i<600;i++)camera.follow(.05f,0,.016f);
+        check(Math.abs(camera.yaw()+Math.PI/2)<.07,"Follow resumes after the manual hold expires");
+        camera.setAutoFollow(false);
+        float held=camera.yaw();
+        for(int i=0;i<300;i++)camera.follow(0,.05f,.016f);
+        check(camera.yaw()==held,"Disabled automatic follow leaves the heading alone");
+    }
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -1925,6 +1946,7 @@ public final class EngineChecks {
         coveKeepsakeChecks();
         reefMapChecks();
         storyChecks();
+        cameraFollowChecks();
         VoyageChecks.buildShip(wreckRouteChecks());
         System.out.println("Engine checks passed: "+passed);
     }

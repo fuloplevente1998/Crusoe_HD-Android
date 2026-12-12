@@ -88,10 +88,13 @@ public final class GameActivity extends Activity {
         }
     }
 
+    boolean autoCamera(){return settings.getBoolean("autoCamera",true);}
+
     void settings(){
         LinearLayout content=list();
         content.addView(settingSwitch("Hang","sound"));
         content.addView(settingSwitch("Rezgés","vibration"));
+        content.addView(settingSwitch("Automatikus kameraforgatás","autoCamera"));
         content.addView(label("Mentésfájl",20,GamePanels.GOLD));
         TextView status=label(saveSync.status(),15,Color.LTGRAY);
         status.setMinLines(2);

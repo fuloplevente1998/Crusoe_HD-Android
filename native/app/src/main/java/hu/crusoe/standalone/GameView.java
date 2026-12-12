@@ -51,6 +51,10 @@ public final class GameView extends View {
     private IslandRenderer island;
     private boolean looking,pressedHud;
     private float dragYaw;
+    // Joystick directions stay anchored to the camera angle at touch-down
+    // while the automatic follow turns the view, so holding the stick still
+    // keeps one world direction instead of spiralling with the camera.
+    private float joyYaw,lastPlayerX,lastPlayerY;
 
     boolean islandOpen(){return island!=null;}
 
@@ -166,7 +170,7 @@ public final class GameView extends View {
         return engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
-    public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
+    public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;lastPlayerX=activity.engine.x;lastPlayerY=activity.engine.y;}
     public void resetInput(){joyPointer=tapPointer=hookPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;}
     private void text(Canvas c,String s,float x,float y,float size,int color){p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
     private void centered(Canvas c,String s,float x,float y,float size,int color){p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
@@ -200,8 +204,18 @@ public final class GameView extends View {
             long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
             if(!activity.paused){
                 float angle=island==null?0:island.yaw();
-                float sin=(float)Math.sin(angle),cos=(float)Math.cos(angle);
+                boolean autoCamera=island!=null&&activity.autoCamera();
+                if(island!=null)island.camera.setAutoFollow(autoCamera);
+                float inputAngle=autoCamera&&joyPointer>=0?joyYaw:angle;
+                float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
                 activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
+                if(island!=null){
+                    float movedX=activity.engine.x-lastPlayerX,movedY=activity.engine.y-lastPlayerY;
+                    // A jump over a tile in one frame is a teleport or an
+                    // area change, not a heading worth following.
+                    if(Math.hypot(movedX,movedY)<=1)island.camera.follow(movedX,movedY,dt);
+                }
+                lastPlayerX=activity.engine.x;lastPlayerY=activity.engine.y;
                 sceneryTime+=dt;
                 saveSeconds+=dt;
                 if(saveSeconds>20){activity.save();saveSeconds=0;}
@@ -983,7 +997,7 @@ public final class GameView extends View {
         }
         if(activity.paused)return true;
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
-            if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();updateJoystick(x,y);}
+            if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();joyYaw=island==null?0:island.yaw();updateJoystick(x,y);}
             else if(tapPointer<0){
                 tapPointer=pointer;tapStartX=x;tapStartY=y;pressedAction=worldActionAt(x,y);
                 pressedHud=onHud(x,y);
@@ -995,7 +1009,7 @@ public final class GameView extends View {
             int t=event.findPointerIndex(tapPointer);
             if(t>=0&&looking&&island!=null){
                 float dx=touchX(event.getX(t))-tapStartX;
-                if(Math.abs(dx)>=40)island.camera.orbit(dragYaw-dx*.006f);
+                if(Math.abs(dx)>=40){island.camera.orbit(dragYaw-dx*.006f);joyYaw=island.camera.heading();}
             }
         }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;}
