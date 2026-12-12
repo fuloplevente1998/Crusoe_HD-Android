@@ -257,6 +257,12 @@
                 top: 51px;
             }
         }
+        @media (orientation: landscape) and (max-height: 520px) {
+            :root { --gap: 12px; }
+            #help { display: none; }
+            #stick { width: 96px; height: 96px; }
+            #places { max-height: calc(100dvh - 94px); }
+        }
         @media (max-width: 370px) {
             #view {
                 font-size: 12px;

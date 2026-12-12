@@ -1,5 +1,12 @@
 # Crusoe Native – aktuális kézátadás
 
+## Beolvasztás és következő feladatok
+
+- `codex/native-3d-integration` → `main`, közös Android-próba **0.8-test5**. Tartalmazza a #57–#67 és a #69–#72 ágak fejlesztéseit. A #69 hídrajza mellett a #61 képellenőrzése és az időalapú verziókód maradt.
+- Felülnézet és 3D álló és fekvő telefonon. A felső 3D/2D és Belső/Külső gomb csak a nézetet váltja. A játékállapot, mentés, receptek és irányítás a natív motoré. [Irányítás](native/docs/CONTROLS.md) · [3D](art/island/README.md)
+- Helyi ellenőrzés során 76 Android-teszt ment át az öbölpróba elrendezésének javítása és célzott újrafuttatása után. Motor 1109, kőpótlás 61, túlélés 36, kiadás 4. Chromiumban a csomagolt WebGL 2 nézet a motor adataival, mindkét tájolás, fősziget, öböl, apály és dagály. Fizikai telefonon még ellenőrizendő a sebesség, az érintés, a forgatás, a mentés visszatöltése és a tutaj.
+- Node.js 22 és npm szükséges. A [külön teszttelepítés](native/docs/ANDROID_UPDATES.md) a `native` mappából készül a `./gradlew -PcrusoeBuildLabel=test5 assembleQa` paranccsal. A `.qatest` saját mentéseket használ. Az Új kaland frissítéséhez továbbra is az eredeti privát kulcs kell.
+
 ## Járás és viselet · a #70 folytatása
 
 A joystick irányváltásánál 4,5 fokos tartalék csökkenti a pózváltások villogását. A nulla idejű frissítés megtartja a lépést. A test és az összes viselet közös bokapont körül mozog a nyolc járáskép között. Tutajon a lépésfázis áll. Hat célzott Android-próba sikeres. Telefonon a lassú fordulás, a tükrözött nézet és a cipő talajérintése ellenőrizendő.

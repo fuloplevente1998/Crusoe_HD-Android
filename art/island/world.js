@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { landscape, TILE, isWater } from './landscape.js';
 
-const finds = {
+export const finds = {
     0: 'mango',
     1: 'coconut',
     3: 'rock',
@@ -82,8 +82,7 @@ function random(x, z) {
     return n - Math.floor(n);
 }
 
-export function createMap(area) {
-    const cells = ASSETS.areas[area];
+export function createMap(area, cells = ASSETS.areas[area]) {
     const size = Math.sqrt(cells.length);
     const cell = (x, z) => {
         x = Math.round(x);
@@ -111,7 +110,7 @@ export function scenery(map, kit, time) {
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
                 `#include <begin_vertex>
-            float cycle = seconds * 2.71 + instanceMatrix[3].x;
+            float cycle = seconds * 2.71 + modelMatrix[3].x;
             transformed.y += sin(cycle)*.029*max(position.y,0.);
             float angle = .18 * sin(.6*cycle)*smoothstep(.15,.43,position.z);
             transformed.xz = mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*transformed.xz;
@@ -205,7 +204,7 @@ export function scenery(map, kit, time) {
             }
             if (r > 0.41) place('fronds', x + 0.33, z - 0.27, 0.58 + r * 0.46, a);
         }
-        if (id >= 0 && id !== 95) {
+        if (!ANDROID_GAME && id >= 0 && id !== 95) {
             const name = finds[id];
             if (!name) throw Error('Nincs modell: ' + id);
             const scale = id === 3 ? 0.28 : id === 93 ? 2 : id === 21 ? 1.71 : id === 38 ? 0.5 : 1.18;
@@ -284,5 +283,5 @@ export function scenery(map, kit, time) {
         stillMat.dispose();
         field.dispose();
     }
-    return { root, center, dispose, height };
+    return { root, ground, center, dispose, height, breathing, stillMat };
 }

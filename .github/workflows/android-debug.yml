@@ -15,6 +15,7 @@ on:
       - develop
     paths:
       - native/**
+      - art/island/**
       - .github/workflows/android-debug.yml
       - .github/workflows/native-update.yml
 

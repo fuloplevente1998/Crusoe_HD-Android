@@ -1,0 +1,75 @@
+package hu.crusoe.standalone;
+
+import java.util.Arrays;
+import java.util.Base64;
+
+/** Snapshot for the renderer. Only the native engine changes game state. */
+final class IslandFrame {
+    private GameEngine source;
+    private boolean cove, lowTide;
+    private byte[] objects;
+    private long nextScan;
+    private static final long OBJECT_INTERVAL_MS = 100;
+
+    private static String terrain(GameEngine game) {
+        int size = game.mapSize();
+        byte[] cells = new byte[size * size * 3];
+        int i = 0;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int ground = game.inCove() ? DriftwoodCove.terrainArt(x, y, game.coveLowTide())
+                        : game.mapTile(GameData.TERRAIN, x, y);
+                int plant = game.mapTile(GameData.DECOR, x, y);
+                boolean bridge = !game.inCove() && IslandTrail.hasFootbridge(x, y);
+                boolean rock = game.mapTile(GameData.ROCKS, x, y) > 0 && !game.passable(x, y)
+                        && plant == 0 && game.objectAt(y * 180 + x) < 0;
+                cells[i++] = (byte) ground;
+                cells[i++] = (byte) plant;
+                cells[i++] = (byte) (bridge ? 2 : rock ? 1 : 0);
+            }
+        }
+        return Base64.getEncoder().encodeToString(cells);
+    }
+
+    String update(GameEngine game, long now, float yaw, float pitch, boolean firstPerson) {
+        StringBuilder json = new StringBuilder(192);
+        json.append("{\"x\":").append(game.x - .5f).append(",\"z\":").append(game.y - .5f)
+                .append(",\"face\":").append((2 - game.playerFacing()) * Math.PI / 4)
+                .append(",\"moving\":").append(game.walking && !game.afloat())
+                .append(",\"afloat\":").append(game.afloat())
+                .append(",\"selected\":").append(game.selected)
+                .append(",\"yaw\":").append(yaw).append(",\"pitch\":").append(pitch)
+                .append(",\"first\":").append(firstPerson).append(",\"wear\":[");
+        for (int slot = 0; slot < 4; slot++) {
+            if (slot > 0) json.append(',');
+            json.append(game.wornItem(slot));
+        }
+        json.append(']');
+        int size = game.mapSize();
+        boolean reset = source != game || cove != game.inCove() || (cove && lowTide != game.coveLowTide());
+        if (reset) {
+            source = game;
+            cove = game.inCove();
+            lowTide = game.coveLowTide();
+            json.append(",\"passage\":").append(game.passageTile());
+            json.append(",\"terrain\":\"").append(terrain(game)).append('"');
+            objects = new byte[size * size];
+            Arrays.fill(objects, (byte) -1);
+        }
+        if (reset || now >= nextScan) {
+            nextScan = now + OBJECT_INTERVAL_MS;
+            boolean changed = false;
+            for (int y = 0, i = 0; y < size; y++) {
+                for (int x = 0; x < size; x++, i++) {
+                    byte value = (byte) (game.objectAt(y * 180 + x) + 1);
+                    if (objects[i] != value) {
+                        objects[i] = value;
+                        changed = true;
+                    }
+                }
+            }
+            if (changed) json.append(",\"objects\":\"").append(Base64.getEncoder().encodeToString(objects)).append('"');
+        }
+        return json.append('}').toString();
+    }
+}

@@ -1,0 +1,154 @@
+package hu.crusoe.standalone;
+
+import android.annotation.SuppressLint;
+import android.content.res.AssetManager;
+import android.os.SystemClock;
+import android.view.View;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import java.io.IOException;
+import java.util.function.IntConsumer;
+
+/** A local WebGL surface behind the native HUD. No JS interface or remote pages. */
+final class IslandRenderer {
+    private static final String ORIGIN = "https://appassets.androidplatform.net/island/";
+    private final GameView owner;
+    private final IslandFrame snapshot = new IslandFrame();
+    private WebView page;
+    private boolean ready, sending, rendered;
+    private long nextFrame;
+    float yaw, pitch = .17f;
+    boolean firstPerson;
+
+    IslandRenderer(GameView owner) {
+        this.owner = owner;
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    void open() {
+        GameActivity activity = owner.activity;
+        WebView web = new WebView(activity);
+        page = web;
+        web.setFocusable(false);
+        web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.setWebViewClient(new LocalClient(activity.getAssets()));
+        activity.panels.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
+        web.loadUrl(ORIGIN + "index.html");
+        owner.postDelayed(timeout, 20000);
+    }
+
+    private final Runnable timeout = () -> {
+        if (!rendered && page != null) fail();
+    };
+
+    private void fail() {
+        if (page == null) return;
+        owner.closeIsland();
+        owner.activity.engine.say("A 3D nézethez WebGL 2-t támogató Android WebView szükséges.");
+        owner.invalidate();
+    }
+
+    private final class LocalClient extends WebViewClient {
+        private final AssetManager assets;
+        LocalClient(AssetManager assets) { this.assets = assets; }
+
+        @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
+            return true;
+        }
+
+        @Override public WebResourceResponse shouldInterceptRequest(WebView web, WebResourceRequest request) {
+            String url = request.getUrl().toString();
+            String mime = switch (url) {
+                case ORIGIN + "index.html" -> "text/html";
+                case ORIGIN + "renderer.js" -> "application/javascript";
+                case ORIGIN + "Crusoe.glb" -> "model/gltf-binary";
+                default -> null;
+            };
+            if (mime != null) {
+                try {
+                    return new WebResourceResponse(mime, url.endsWith(".glb") ? null : "UTF-8",
+                            assets.open("island/" + url.substring(ORIGIN.length())));
+                } catch (IOException ignored) {
+                    owner.post(IslandRenderer.this::fail);
+                }
+            }
+            return new WebResourceResponse("text/plain", "UTF-8", null);
+        }
+
+        @Override public void onPageFinished(WebView web, String url) {
+            if (web == page) checkReady();
+        }
+
+        @Override public boolean onRenderProcessGone(WebView web, RenderProcessGoneDetail detail) {
+            if (web == page) fail();
+            return true;
+        }
+    }
+
+    private void checkReady() {
+        if (page == null) return;
+        page.evaluateJavascript("window.islandStatus || 0", result -> {
+            if (page == null) return;
+            if ("1".equals(result)) {
+                ready = true;
+                owner.removeCallbacks(timeout);
+                owner.invalidate();
+            } else if ("-1".equals(result)) fail();
+            else owner.postDelayed(this::checkReady, 80);
+        });
+    }
+
+    boolean draw(GameEngine game) {
+        long now = SystemClock.uptimeMillis();
+        if (ready && !sending && now >= nextFrame && !owner.activity.paused) {
+            nextFrame = now + 33;
+            sending = true;
+            if (!rendered) owner.postDelayed(timeout, 20000);
+            String state = snapshot.update(game, now, yaw, pitch, firstPerson);
+            page.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
+                if (page == null) return;
+                sending = false;
+                if (!"true".equals(result)) {
+                    owner.post(this::fail);
+                    return;
+                }
+                rendered = true;
+                owner.removeCallbacks(timeout);
+            });
+        }
+        return rendered;
+    }
+
+    void pick(float x, float y, IntConsumer select) {
+        if (!rendered || page == null) return;
+        GameEngine game = owner.activity.engine;
+        boolean cove = game.inCove();
+        page.evaluateJavascript("window.pickIsland(" + x + "," + y + ")", value -> {
+            if (page == null || owner.screen != GameView.WORLD || owner.activity.paused ||
+                    game != owner.activity.engine || game.inCove() != cove || game.afloat()) return;
+            try {
+                int tile = Integer.parseInt(value);
+                if (tile >= 0 && tile / 180 < game.mapSize() && tile % 180 < game.mapSize()) select.accept(tile);
+            } catch (NumberFormatException ignored) {
+                // A tap on the sky has no world target.
+            }
+        });
+    }
+
+    void close() {
+        owner.removeCallbacks(timeout);
+        WebView web = page;
+        page = null;
+        if (web != null) {
+            owner.activity.panels.removeView(web);
+            web.destroy();
+        }
+    }
+}

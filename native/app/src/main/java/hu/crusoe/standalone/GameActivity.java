@@ -241,7 +241,7 @@ public final class GameActivity extends Activity {
     }
     public void returnToTitle(){
         if(!save()){message(engine.notice);return;}
-        gameView.resetInput();gameView.screen=GameView.TITLE;gameView.invalidate();
+        gameView.closeIsland();gameView.resetInput();gameView.screen=GameView.TITLE;gameView.invalidate();
     }
     public void message(String text){panels.showNotice(text);}
 
@@ -964,6 +964,7 @@ public final class GameActivity extends Activity {
     @Override protected void onDestroy(){
         if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
+        if(gameView!=null)gameView.closeIsland();
         if(saveSync!=null)saveSync.close();
         if(feedbackTone!=null)feedbackTone.release();
         super.onDestroy();

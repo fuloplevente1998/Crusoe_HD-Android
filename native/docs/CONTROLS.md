@@ -2,6 +2,12 @@
 
 A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
 
+## Tájolás és 3D
+
+A telefon automatikus forgatását engedélyezve álló és fekvő helyzetben is játszhatsz. A felső **3D** és **2D** gombbal ugyanazon a helyen, ugyanazzal a felszereléssel váltasz nézetet. A térkép, a napló és a minijátékok mindkét nézetben a megszokott kezelőfelületet használják.
+
+3D-ben húzd az ujjad a tájon a körülnézéshez. A **Belső** és **Külső** gomb váltja a kamerát. Az érintőkar a kamerához képest irányít, és gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 3D-hez WebGL 2-t támogató Android WebView kell. Ha a 3D nem tud elindulni, a játék felülnézetben folytatódik.
+
 ## Mentés Google Drive-ra
 
 1. A **Beállítások** menüben válaszd az **Új mentésfájl** lehetőséget. Az Android fájlválasztójában válaszd ki a Google Drive-ot, és mentsd el a fájlt. A Drive-fiókot az Android fájlválasztója kezeli.

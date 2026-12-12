@@ -17,6 +17,7 @@ if (areas.island.length !== 180 ** 2 || areas.cove.length !== 24 ** 2) throw Err
 
 const { outputFiles } = await build({
     entryPoints: ['viewer.js'],
+    define: { ANDROID_GAME: 'false' },
     bundle: true,
     minify: true,
     write: false,

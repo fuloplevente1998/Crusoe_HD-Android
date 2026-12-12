@@ -141,7 +141,8 @@ final class GamePanels extends FrameLayout {
             card = new LinearLayout(activity) {
                 @Override protected void onMeasure(int widthSpec, int heightSpec) {
                     int width = Math.min(MeasureSpec.getSize(widthSpec), dp(520));
-                    float heightLimit = bottom ? (actions == null ? .54f : .88f) : .68f;
+                    boolean wide = MeasureSpec.getSize(widthSpec) > MeasureSpec.getSize(heightSpec);
+                    float heightLimit = wide ? .96f : bottom ? (actions == null ? .54f : .88f) : .68f;
                     int height = Math.round(MeasureSpec.getSize(heightSpec) * heightLimit);
                     super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));

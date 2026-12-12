@@ -48,6 +48,54 @@ public class GameActivityTest {
         a.gameView.screen=GameView.MAP;screenshot("native-map",render(a,720,1280));
         assertEquals(32400,a.data.layers[0].length);
     }
+    @Test public void rotateAndSwitchRendererKeepsTheSameGameAndTouchTargets()throws Exception {
+        GameActivity activity=create();
+        GameView view=activity.gameView;
+        render(activity,1280,720);
+        tap(activity,920,353);
+        assertEquals(GameView.WORLD,view.screen);
+        GameEngine game=activity.engine;
+        game.inventory[3]=11;
+        render(activity,1280,720);
+        tap(activity,852,60);
+        assertTrue(view.islandOpen());
+        render(activity,720,1280);
+        assertTrue(view.islandOpen());
+        tap(activity,480,60);
+        tap(activity,572,60);
+        assertFalse(view.islandOpen());
+        assertSame(game,activity.engine);
+        assertEquals(11,game.inventory[3]);
+        render(activity,1600,720);
+        tap(activity,1000,685);
+        assertEquals(GameView.MAP,view.screen);
+        render(activity,1600,720);
+        tap(activity,1020,48);
+        assertEquals(GameView.WORLD,view.screen);
+        screenshot("native-wide",render(activity,1600,720));
+    }
+
+    @Test public void islandFrameSendsOneTerrainAndTracksNativePickups()throws Exception {
+        GameActivity activity=create();
+        GameEngine game=activity.engine;
+        IslandFrame frame=new IslandFrame();
+        int knife=game.findObject(76);
+        org.json.JSONObject start=new org.json.JSONObject(frame.update(game,0,0,.2f,false));
+        assertEquals(game.x-.5,start.getDouble("x"),1e-5);
+        assertEquals(game.passageTile(),start.getInt("passage"));
+        game.selected=knife;
+        assertEquals(180*180*3,java.util.Base64.getDecoder().decode(start.getString("terrain")).length);
+        assertEquals(77,java.util.Base64.getDecoder().decode(start.getString("objects"))[knife]);
+        game.objects[knife]=0;
+        org.json.JSONObject changed=new org.json.JSONObject(frame.update(game,110,.7f,.2f,true));
+        assertTrue(changed.getBoolean("first"));
+        assertEquals(game.selected,changed.getInt("selected"));
+        assertFalse(changed.has("terrain"));
+        assertEquals(0,java.util.Base64.getDecoder().decode(changed.getString("objects"))[knife]);
+        assertFalse(new org.json.JSONObject(frame.update(game,220,0,0,false)).has("objects"));
+        assertTrue(new org.json.JSONObject(frame.update(new GameEngine(activity.data),230,0,0,false)).has("terrain"));
+    }
+
     @Test public void joystickTouchMovesPlayerWithoutDesktopOrJavaMeRuntime()throws Exception {
         GameActivity a=create();a.start(false);render(a,720,1280);
         GameEngine e=a.engine;
@@ -679,6 +727,7 @@ public class GameActivityTest {
         tap(backOnIsland,620,1110);
         assertTrue(island.afloat());
         steer(backOnIsland,112,1187,27);
+        assertTrue(island.atSeaPassage());
         tap(backOnIsland,620,1110);
         assertFalse(island.inCove());
         assertEquals("Köss ki a szigeten",JourneyJournal.current(island).title());
@@ -1119,6 +1168,8 @@ public class GameActivityTest {
     private void tap(GameActivity a,float x,float y){touch(a,MotionEvent.ACTION_DOWN,x,y);touch(a,MotionEvent.ACTION_UP,x,y);}
     private void tick(GameActivity a,int count){for(int n=0;n<count;n++){a.gameView.lastFrame=System.nanoTime()-50_000_000;render(a,720,1280);}}
     private void steer(GameActivity a,float x,float y,int frames){
+        // Layout can change after a panel closes. Size the view before the pointer goes down.
+        render(a,720,1280);
         touch(a,MotionEvent.ACTION_DOWN,x,y);
         tick(a,frames);
         touch(a,MotionEvent.ACTION_UP,x,y);

@@ -93,3 +93,9 @@ A Native Android update APK sikeres, aláírt buildje a main ágon (a workflow �
 2. A testN és rcN előzetes. Ha nincs pontos fájl a testN-hez, a GitHub generál változáslistát a PR-okból, amelynek nyelve a címektől függ. Az rcN és a stabil play kiadáshoz kötelező a saját leírás. A stabil kiadás csak main ágon, kézi play választással jelenik meg, például `0.8.md` alapján.
 3. A közzététel külön jobban ellenőrzi az artifactokat és az APK aláírását, verzióját, csomagnevét, SDK-ját és pályaadatait. Szükséges a fenti két aláíró titok és a kiadási job contents: write engedélye.
 4. Helyben a megfelelő forráscommiton állva, beállított Android SDK-val futtasd a `python3 native/scripts/publish_release.py /útvonal/Crusoe.apk test4` előnézetet. A `--publish` kapcsoló a GitHub CLI-vel publikál, az aktuális HEAD-re mutat. Csak feltöltött, tiszta forrásból készült csomagot adj ki. Teszteléshez `python3 native/scripts/test_publish_release.py`.
+
+## Helyi, külön telepíthető 3D-próba
+
+Az Android-fordításhoz Node.js 22 és npm is kell. A Gradle a zárolt `art/island/package-lock.json` alapján telepít, majd az APK-ba csomagolja a helyi megjelenítőt. A játék offline használható.
+
+A `native` mappából a `./gradlew -PcrusoeBuildLabel=test5 assembleQa` parancs a `app/build/outputs/apk/qa/app-qa.apk` fájlt készíti. Ez a **Robinson Crusoe – Teszt** (`.qatest`) helyi Android debug aláírással, saját mentésekkel. Csak `testN` címkével, hirdetési SDK nélkül érhető el. Az Új kaland mellé telepíthető. A két telepítés között egy külön mentésmásolattal próbáld ki az importálást. A Fresh frissítéshez továbbra is az eredeti kulcs szükséges.

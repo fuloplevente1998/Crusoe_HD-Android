@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMap, scenery, isPalm } from './world.js';
 import { sky, TILE } from './landscape.js';
 import { overhead } from './overhead.js';
+import { decodeMap, liveObjects } from './live.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#sea'),
@@ -36,8 +37,10 @@ function size() {
     camera.aspect = innerWidth / innerHeight;
     camera.fov = camera.aspect < 0.82 ? 57 : 47;
     camera.updateProjectionMatrix();
-    flat.width = canvas.width;
-    flat.height = canvas.height;
+    if (flat) {
+        flat.width = canvas.width;
+        flat.height = canvas.height;
+    }
 }
 
 function controls() {
@@ -186,7 +189,7 @@ const aim = new T.Vector3(),
 function update3D(dt) {
     const { x, z, face, moving } = player;
     world.center(x, z);
-    const h = map.cell(x, z)[4] ? 0.43 : world.height(x, z);
+    const h = player.afloat ? 0.46 : map.cell(x, z)?.[4] ? 0.43 : world.height(x, z);
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
     hero.rotation.y = face;
@@ -252,11 +255,11 @@ async function start() {
     scene.fog = new T.FogExp2(0xaedfd9, 0.026);
     camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
     size();
-    const [gltf, draw] = await Promise.all([
-        new GLTFLoader().parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, ''),
-        overhead(flat),
-    ]);
-    renderFlat = draw;
+    const loader = new GLTFLoader();
+    const gltf = ANDROID_GAME
+        ? await loader.loadAsync('./Crusoe.glb')
+        : await loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
+    if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     hero = kit.getObjectByName('Robinson');
     hero.traverse((mesh) => {
@@ -294,12 +297,87 @@ async function start() {
     sun.shadow.normalBias = 0.014;
     sun.shadow.bias = -0.00015;
     scene.add(sky(time), sun, sun.target, new T.HemisphereLight(0xe4f6ff, 0xffdbbd, 1.69));
+    if (ANDROID_GAME) {
+        connectGame();
+        return;
+    }
     controls();
     visit(stops[0]);
     frame(performance.now());
     $('#error').hidden = true;
 }
+function connectGame() {
+    let items;
+    const shirt = hero.getObjectByName('Linen');
+    const boots = hero.getObjectByName('Boots');
+    const bandana = hero.getObjectByName('Bandana');
+    const hat = new T.Mesh(
+        new T.CylinderGeometry(0.21, 0.32, 0.19, 12),
+        new T.MeshLambertMaterial({ color: 0xc79548 }),
+    );
+    const brim = new T.Mesh(new T.CylinderGeometry(0.39, 0.39, 0.04, 14), hat.material);
+    brim.position.y = -0.062;
+    hat.add(brim);
+    hat.position.y = 0.66;
+    hero.getObjectByName('Head').add(hat);
+    const trousers = hero.children.find((part) => part.name.startsWith('Trousers'));
+    const colors = trousers.geometry.attributes.color;
+    const fabric = [];
+    for (let i = 0; i < colors.count; i++) {
+        if (colors.getZ(i) > colors.getX(i) * 2 && colors.getZ(i) > colors.getY(i))
+            fabric.push([i, colors.getX(i), colors.getY(i), colors.getZ(i)]);
+    }
+    let previousTrousers = -2;
+    const shades = [0x649bbd, 0xd5a35b, 0x554b6a, 0x949c72];
+    function dress([head, top, feet, legs]) {
+        shirt.visible = top >= 0;
+        boots.visible = feet >= 0;
+        hat.visible = head >= 0;
+        bandana.visible = !hat.visible;
+        if (legs === previousTrousers) return;
+        previousTrousers = legs;
+        const col = legs < 0 ? null : new T.Color(shades[legs - 103] ?? 0x315577);
+        for (const [i, r, g, b] of fabric) colors.setXYZ(i, col?.r ?? r, col?.g ?? g, col?.b ?? b);
+        colors.needsUpdate = true;
+    }
+    addEventListener('resize', size);
+    canvas.addEventListener('webglcontextlost', () => {
+        window.islandStatus = -1;
+    });
+    window.pickIsland = (x, y) => items?.pick(camera, x, y) ?? -1;
+    window.drawIsland = (state) => {
+        if (window.islandStatus !== 1) return false;
+        if (state.terrain) {
+            if (world) {
+                scene.remove(world.root);
+                world.dispose();
+            }
+            map = decodeMap(state.terrain);
+            world = scenery(map, kit, time);
+            items = liveObjects(map, world, kit);
+            scene.add(world.root);
+        }
+        items.update(state);
+        dress(state.wear);
+        ({ yaw, pitch, first } = state);
+        Object.assign(player, {
+            x: state.x,
+            z: state.z,
+            face: state.face,
+            moving: state.moving,
+            afloat: state.afloat,
+        });
+        const now = performance.now();
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        time.value += dt;
+        update3D(dt);
+        return true;
+    };
+    window.islandStatus = 1;
+}
 start().catch((error) => {
-    $('#error').textContent = 'A nézet betöltése sikertelen. ' + error.message;
+    if (ANDROID_GAME) window.islandStatus = -1;
+    else $('#error').textContent = 'A nézet betöltése sikertelen. ' + error.message;
     console.error(error);
 });
