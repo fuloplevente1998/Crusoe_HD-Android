@@ -2402,20 +2402,16 @@ public class GameActivityTest {
         assertEquals(2,c.engine.restMinutes(tile));
     }
 
-    @Test public void playRestDoesNotOfferTestSkip(){
-        GameActivity a=create();a.versionLabel="0.9";a.start(false);
-        GameEngine e=a.engine;
-        int tile=(int)e.y*180+(int)e.x+1;
-        e.objects[tile]=10;e.selected=tile;e.hour=22;e.energy=10;
-        render(a,720,1280);tap(a,620,1110);
-        pressDialogButton(a.panels.top(),"Hosszú pihenés");
-        assertTrue(containsText(a.panels.top(),"05:00"));
-        assertFalse(containsText(a.panels.top(),"Pihenés átugrása (teszt)"));
-        pressDialogButton(a.panels.top(),"Felébredés jutalom nélkül");
+    @Test public void nightRestFreeSkipInPlayRelease()throws Exception {
+        checkFreeRestSkip("0.9");
     }
 
-    @Test public void nightRestCanBeSkippedWhileAdsAreNotConfigured()throws Exception {
-        GameActivity a=create();a.versionLabel="0.9-test1";a.start(false);
+    @Test public void nightRestFreeSkipInTestRelease()throws Exception {
+        checkFreeRestSkip("0.9-test1");
+    }
+
+    private void checkFreeRestSkip(String version)throws Exception {
+        GameActivity a=create();a.versionLabel=version;a.start(false);
         GameEngine e=a.engine;
         int tile=(int)e.y*180+(int)e.x+1;
         e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;
@@ -2423,8 +2419,8 @@ public class GameActivityTest {
         render(a,720,1280);tap(a,620,1110);
         pressDialogButton(a.panels.top(),"Hosszú pihenés");
         assertTrue(containsText(a.panels.top(),"05:00"));
-        // Test build without configured AdMob: skip applies the rest at once.
-        pressDialogButton(a.panels.top(),"Pihenés átugrása (teszt)");
+        assertFalse(containsText(a.panels.top(),"Reklám megtekintése és ébredés"));
+        pressDialogButton(a.panels.top(),"Pihenés átugrása");
         assertEquals(6,e.hour,0);assertEquals(5,e.day);
         assertEquals(90,e.health,0);assertEquals(100,e.energy,0);
         assertEquals(52,e.food,0);assertEquals(48,e.water,0);
