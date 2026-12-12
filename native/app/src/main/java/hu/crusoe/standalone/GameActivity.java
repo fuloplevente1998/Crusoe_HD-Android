@@ -561,7 +561,7 @@ public final class GameActivity extends Activity {
             status.addView(clock);
             content.addView(status);
             content.addView(label("Robinson pihen. Az idő akkor is telik, ha bezárod a játékot.",16,GamePanels.IVORY));
-            if(ads.freeSkip()){
+            if(ads.freeSkip() && versionLabel!=null && versionLabel.matches(".*-test[1-9][0-9]*")){
                 skip=sheetButton(content,"Pihenés átugrása (teszt)",true);
                 skip.setOnClickListener(v->finishNow());
             }else if(ads.enabled()){

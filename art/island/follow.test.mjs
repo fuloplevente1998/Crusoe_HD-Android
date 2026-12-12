@@ -93,3 +93,20 @@ test('placed camp items have distinct, grounded 2.5D shapes', async () => {
         seen.add(key);
     }
 });
+
+test('the first frame without a glide settles the animal on its selectable tile', () => {
+    const size = 48;
+    const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
+    const world = { root: new Group(), height: () => 0 };
+    const geometry = new BoxGeometry();
+    const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
+    const state = { x: 24, z: 24, selected: -1 };
+    map.cells[24 * size + 24][3] = 4;
+    items.update({ ...state, glide: [[24*180+24,24*180+23]], glideLeft: .31 }, true);
+    const goat = world.root.children.find(o => o.userData.id === 4);
+    assert.ok(goat.position.x < 24*2.56);
+    items.update(state, true);
+    assert.equal(goat.position.x, 24*2.56);
+    assert.equal(goat.position.y, .025);
+    assert.equal(goat.rotation.z, 0);
+});

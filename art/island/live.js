@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { createMap, finds } from './world.js';
+import { flames } from './fire.js';
 import { TILE } from './landscape.js';
 
 // Native cells use a 180-wide stride even in the 24-wide cove. The wire format is compact.
@@ -46,13 +47,16 @@ function structure(id) {
         }
         part(timber, 0, base + 1.62, 0, 0.11, 0.11, 2.55);
     } else if (id === 16) {
-        // Tűzrakóhely: varied stone ring, crossed logs on an ember bed and
-        // crossed flame planes, so it reads as a campfire from every yaw.
-        for (let i = 0; i < 9; i++) {
-            const a = i * 0.698, r = 0.56 + 0.05 * Math.sin(i * 2.3);
-            const stone = part(i % 2 ? 0x6b655c : 0x59534c,
-                r * Math.cos(a), 0.11, r * Math.sin(a), 0.3, 0.22, 0.26);
+        const stoneShape = new T.DodecahedronGeometry(1);
+        for (let i = 0; i < 10; i++) {
+            const a = i * Math.PI / 5, r = .56 + .04 * Math.sin(i * 2.3);
+            const stone = new T.Mesh(stoneShape, new T.MeshLambertMaterial({
+                color: [0x807667, 0x645c53, 0x9e8d75][i % 3],
+            }));
+            stone.position.set(r * Math.cos(a), .115, r * Math.sin(a));
             stone.rotation.y = -a;
+            stone.scale.set(.16 + .023 * Math.sin(i), .125, .205);
+            group.add(stone);
         }
         tube(0x3a2417, 0, 0.05, 0, 0.42, 0.1);
         tube(0xd94f16, 0, 0.11, 0, 0.3, 0.06);
@@ -60,14 +64,7 @@ function structure(id) {
             const log = tube(0x6e4525, 0, 0.16, 0, 0.07, 0.85, Math.PI / 2, 0);
             log.rotation.y = a;
         }
-        for (const [w, h, color, yaw] of [
-            [0.52, 0.78, 0xf06423, 0], [0.52, 0.78, 0xf06423, Math.PI / 2],
-            [0.34, 0.62, 0xffc247, Math.PI / 4], [0.34, 0.62, 0xffc247, -Math.PI / 4],
-        ]) {
-            const flame = part(color, 0, 0.16 + h / 2, 0, w, h, 0.06);
-            flame.rotation.y = yaw;
-            flame.material = new T.MeshBasicMaterial({ color });
-        }
+        group.add(flames());
     } else if (id === 94) {
         // Keep the mast to starboard to leave a clear view in first person.
         part(timber, 0.75, 1.66, -0.74, 0.092, 2.77, 0.092);
@@ -199,6 +196,36 @@ export function liveObjects(map, world, kit) {
                              : dx * dx + dz * dz <= radius * radius;
     }
     let lastCenter, lastRadius;
+    const walking = new Set();
+    function animate(glide, glideLeft) {
+        // Settle exactly at the logical tile even if the last fraction was skipped.
+        for (const model of walking) {
+            const { tx, tz } = model.userData;
+            model.position.set(tx*TILE, Math.max(.025, world.height(tx, tz)), tz*TILE);
+            model.rotation.z = 0;
+            model.material = world.breathing;
+        }
+        walking.clear();
+        if (!glide) return;
+        const left = T.MathUtils.clamp(glideLeft ?? 0, 0, 1);
+        const stride = Math.sin((1-left)*Math.PI*4);
+        if (world.stride) world.stride.value = stride;
+        for (const [dest, origin] of glide) {
+            const dx = dest % 180, dz = Math.floor(dest / 180);
+            const ox = origin % 180, oz = Math.floor(origin / 180);
+            const model = visible.get(dz * map.size + dx);
+            if (!model || (dx === ox && dz === oz)) continue;
+            const id = model.userData.id;
+            const snake = id === 48 || id === 49;
+            const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
+            const lift = snake ? 0 : .053 * Math.abs(stride);
+            model.position.set(gx*TILE, Math.max(.025,world.height(gx,gz)) + lift, gz*TILE);
+            model.rotation.y = Math.atan2(dx - ox, dz - oz) + (snake ? stride*.28 : 0);
+            model.rotation.z = .048 * stride;
+            if (world.walking && [4,43,44,46].includes(id)) model.material = world.walking;
+            walking.add(model);
+        }
+    }
     function update(state, portrait) {
         const { x, z, objects, afloat, face, glide, glideLeft } = state;
         if (state.passage !== undefined) {
@@ -224,7 +251,10 @@ export function liveObjects(map, world, kit) {
         if (objects) {
             const raw = atob(objects);
             for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
-        } else if (center === lastCenter && radius === lastRadius && !glide) return;
+        } else if (center === lastCenter && radius === lastRadius) {
+            if (glide || walking.size) animate(glide, glideLeft);
+            return;
+        }
         lastCenter = center;
         lastRadius = radius;
         for (const [index, model] of visible) {
@@ -243,27 +273,14 @@ export function liveObjects(map, world, kit) {
                 model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
                 model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
                 model.traverse((o) => {
-                    o.castShadow = o.receiveShadow = true;
+                    o.castShadow = o.receiveShadow = o.name !== 'Flames';
                 });
                 model.userData = { tx, tz, id };
                 world.root.add(model);
                 visible.set(index, model);
             }
         }
-        // Animals glide from their origin tile to the destination tile over
-        // the same interval the 2D view uses, instead of teleporting.
-        if (glide) {
-            const left = Math.max(0, Math.min(1, glideLeft ?? 0));
-            for (const [dest, origin] of glide) {
-                const dx = dest % 180, dz = Math.floor(dest / 180);
-                const ox = origin % 180, oz = Math.floor(origin / 180);
-                const model = visible.get(dz * map.size + dx);
-                if (!model) continue;
-                const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
-                model.position.set(gx * TILE, Math.max(0.025, world.height(gx, gz)), gz * TILE);
-                if (dx !== ox || dz !== oz) model.rotation.y = Math.atan2(dx - ox, dz - oz);
-            }
-        }
+        animate(glide, glideLeft);
     }
 
     const ray = new T.Raycaster();

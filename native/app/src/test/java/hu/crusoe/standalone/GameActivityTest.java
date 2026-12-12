@@ -1890,6 +1890,29 @@ public class GameActivityTest {
         assertEquals(-1,game.objectAt(bamboo));
     }
 
+    @Test public void wildlifeMoveAndDestinationArriveTogetherBetweenObjectScans()throws Exception {
+        GameActivity activity=create();activity.start(false);
+        GameEngine game=activity.engine;
+        int home=15*180+43;
+        game.x=42.5f;game.y=15.5f;
+        IslandFrame frame=new IslandFrame();
+        frame.update(game,0,0,1,15);
+        for(int i=0;i<40&&game.objectAt(home)==4;i++)game.update(.1f,0,0);
+        int target=game.wildlifeTapTarget(home);
+        assertNotEquals(home,target);
+        org.json.JSONObject start=new org.json.JSONObject(frame.update(game,33,0,1,15));
+        byte[] objects=java.util.Base64.getDecoder().decode(start.getString("objects"));
+        assertEquals(5,objects[target]);assertEquals(0,objects[home]);
+        assertTrue(start.getDouble("glideLeft")>.9);
+        for(int i=0;i<5;i++)game.update(.1f,0,0);
+        org.json.JSONObject mid=new org.json.JSONObject(frame.update(game,66,0,1,15));
+        assertTrue(mid.getDouble("glideLeft")>.4&&mid.getDouble("glideLeft")<.7);
+        assertFalse(mid.has("objects"));
+        assertEquals(home,game.wildlifeStepOrigin(target));
+        for(int i=0;i<7;i++)game.update(.1f,0,0);
+        assertEquals(target,game.wildlifeStepOrigin(target));
+    }
+
     @Test public void tappingARoamingAnimalStartsTheHuntAtItsNewTile(){
         GameActivity activity=create();
         activity.start(false);
@@ -2379,8 +2402,20 @@ public class GameActivityTest {
         assertEquals(2,c.engine.restMinutes(tile));
     }
 
+    @Test public void playRestDoesNotOfferTestSkip(){
+        GameActivity a=create();a.versionLabel="0.9";a.start(false);
+        GameEngine e=a.engine;
+        int tile=(int)e.y*180+(int)e.x+1;
+        e.objects[tile]=10;e.selected=tile;e.hour=22;e.energy=10;
+        render(a,720,1280);tap(a,620,1110);
+        pressDialogButton(a.panels.top(),"Hosszú pihenés");
+        assertTrue(containsText(a.panels.top(),"05:00"));
+        assertFalse(containsText(a.panels.top(),"Pihenés átugrása (teszt)"));
+        pressDialogButton(a.panels.top(),"Felébredés jutalom nélkül");
+    }
+
     @Test public void nightRestCanBeSkippedWhileAdsAreNotConfigured()throws Exception {
-        GameActivity a=create();a.start(false);
+        GameActivity a=create();a.versionLabel="0.9-test1";a.start(false);
         GameEngine e=a.engine;
         int tile=(int)e.y*180+(int)e.x+1;
         e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;

@@ -62,13 +62,13 @@ A tesztkészülék csatlakozását az `adb devices -l` mutatja. A hideg indítá
 
 ## Play Console
 
-A 0.8 Android 16-ot (API 36) céloz. A Play Console-ba az AAB kerül. A közös build az eredeti **Új kaland** kulccsal írja alá az APK-t és az AAB-t. Az AAB csak akkor tölthető fel közvetlenül, ha a Play Console-ban regisztrált feltöltési tanúsítvány egyezik az AAB aláírójával. Ha a két tanúsítvány különbözik, az AAB-hoz a Playben regisztrált feltöltési kulcsot kell használni. [Google Play cél-API](https://support.google.com/googleplay/android-developer/answer/11926878) · [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)
+A 0.9 Android 16-ot (API 36) céloz. A Play Console-ba az AAB kerül. A közös build az eredeti **Új kaland** kulccsal írja alá az APK-t és az AAB-t. Az AAB csak akkor tölthető fel közvetlenül, ha a Play Console-ban regisztrált feltöltési tanúsítvány egyezik az AAB aláírójával. Ha a két tanúsítvány különbözik, az AAB-hoz a Playben regisztrált feltöltési kulcsot kell használni. [Google Play cél-API](https://support.google.com/googleplay/android-developer/answer/11926878) · [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)
 
 A már telepített, közvetlenül terjesztett **Új kaland** APK-val a Play által gyártott csomag akkor kompatibilis, ha a Play alkalmazás-aláíró tanúsítványa is egyezik az eredeti APK aláírójával. Első Play-regisztrációnál ehhez az eredeti kulcsot a Play Console titkosított importjával kell átadni. Meglévő Play-bejegyzésnél a két tanúsítvány a Play Console alkalmazásintegritási oldalán ellenőrizhető. [Play App Signing beállítása](https://support.google.com/googleplay/android-developer/answer/9842756)
 
 ## Verziónév és verziókód
 
-A Crusoe jelenlegi alapverziója **`0.8`**. Teszteléskor ehhez kerül az utótag, például `0.8-test1`, `0.8-test2` vagy `0.8-rc1`. Helyben az alapértelmezett jelölés `test1`. A `CRUSOE_BUILD_LABEL` környezeti változóval vagy a Gradle `-PcrusoeBuildLabel=rc1` paraméterével választhatsz másik jelölést. A `play` érték az alapnevet adja utótag nélkül. A [verzióbeállításban](../config/android-identity.json) a `release_version_name` értéke csak a következő Play-kiadás előkészítésekor változik.
+A Crusoe jelenlegi alapverziója **`0.9`**. Teszteléskor ehhez kerül az utótag, például `0.9-test1`, `0.9-test2` vagy `0.9-rc1`. Helyben az alapértelmezett jelölés `test1`. A `CRUSOE_BUILD_LABEL` környezeti változóval vagy a Gradle `-PcrusoeBuildLabel=rc1` paraméterével választhatsz másik jelölést. A `play` érték az alapnevet adja utótag nélkül. A [verzióbeállításban](../config/android-identity.json) a `release_version_name` értéke csak a következő Play-kiadás előkészítésekor változik.
 
 A megjelenített név és a frissítési sorrend külön adat. Új Play-csomaghoz a Crusoe alkalmazáshoz korábban használt legmagasabb kódnál nagyobb `versionCode` szükséges. A workflow létrehozza az artifactot. A feltöltés a Play Console-ban történik.
 

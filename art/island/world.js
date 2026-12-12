@@ -118,6 +118,17 @@ export function scenery(map, kit, time, tone) {
             `,
             );
     };
+    const walking = stillMat.clone();
+    const stride = { value: 0 };
+    walking.onBeforeCompile = shader => {
+        shader.uniforms.stride = stride;
+        shader.vertexShader = 'uniform float stride;\n' + shader.vertexShader.replace(
+            '#include <begin_vertex>', `#include <begin_vertex>
+            // The four feet move in diagonal pairs, anchored at the shoulders.
+            float stepOffset = stride * sign(position.x*position.z) * (1.-smoothstep(.06,.43,position.y));
+            transformed.z += .14 * stepOffset;
+            transformed.y += .059 * max(0.,stepOffset);`);
+    };
     const stone = stillMat.clone();
     stone.onBeforeCompile = (shader) => {
         shader.vertexShader =
@@ -320,11 +331,12 @@ export function scenery(map, kit, time, tone) {
             mesh.material.dispose();
         }
         breathing.dispose();
+        walking.dispose();
         stone.dispose();
         windDepth.dispose();
         plantMat.dispose();
         stillMat.dispose();
         field.dispose();
     }
-    return { root, ground, center, dispose, height, breathing, stillMat, focus };
+    return { root, ground, center, dispose, height, breathing, walking, stride, stillMat, focus };
 }
