@@ -422,10 +422,44 @@ public class GameActivityTest {
         content=dialog;
         assertFalse(((android.widget.Switch)button(content,"Hang")).isChecked());
         assertFalse(((android.widget.Switch)button(content,"Rezgés")).isChecked());
-        button(content,"Mentésfájl kiválasztása").performClick();
+        button(content,"Fájl választása").performClick();
         android.content.Intent intent=Shadows.shadowOf(a).getNextStartedActivityForResult().intent;
         assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,intent.getAction());
         assertTrue(intent.hasCategory(android.content.Intent.CATEGORY_OPENABLE));
+    }
+
+    @Test public void saveFileControlsStayInPlaceAndDetachKeepsLocalSave()throws Exception {
+        GameActivity a=create();
+        a.settings();
+        GamePanels.Panel initial=a.panels.top();
+        assertTrue(button(initial,"Fájl választása").isEnabled());
+        assertFalse(button(initial,"Új mentésfájl").isEnabled());
+        assertFalse(button(initial,"Szinkronizálás").isEnabled());
+        assertFalse(button(initial,"Fájl leválasztása").isEnabled());
+        ((android.widget.Switch)button(initial,"Hang")).setChecked(false);
+        initial.dismiss();
+        a.start(false);a.returnToTitle();
+        SaveBackup.Snapshot before=a.localBackup();
+        a.getSharedPreferences("game-settings",0).edit()
+            .putString("backupDocument","content://example.test/backup").apply();
+        a.settings();
+        GamePanels.Panel linked=a.panels.top();
+        assertTrue(button(linked,"Új mentésfájl").isEnabled());
+        assertTrue(button(linked,"Szinkronizálás").isEnabled());
+        renderPanels(a,720,1280);
+        int[] pos=new int[2];
+        button(linked,"Szinkronizálás").getLocationInWindow(pos);
+        pressDialogButton(linked,"Fájl leválasztása");
+        GamePanels.Panel detached=a.panels.top();
+        renderPanels(a,720,1280);
+        int[] after=new int[2];
+        button(detached,"Szinkronizálás").getLocationInWindow(after);
+        assertArrayEquals(pos,after);
+        assertFalse(button(detached,"Szinkronizálás").isEnabled());
+        assertFalse(button(detached,"Fájl leválasztása").isEnabled());
+        assertFalse(((android.widget.Switch)button(detached,"Hang")).isChecked());
+        assertTrue(((android.widget.Switch)button(detached,"Rezgés")).isChecked());
+        assertTrue(before.sameSaves(a.localBackup()));
     }
 
     @Test public void backupRoundTripKeepsLivingCheckpointAndRejectsBrokenSnapshot()throws Exception {
