@@ -67,17 +67,20 @@ public final class GameActivity extends Activity {
         LinearLayout content=list();
         content.addView(settingSwitch("Hang","sound"));
         content.addView(settingSwitch("Rezgés","vibration"));
-        content.addView(label("Google Drive",20,GamePanels.GOLD));
-        content.addView(label(saveSync.status(),15,Color.LTGRAY));
+        content.addView(label("Mentésfájl",20,GamePanels.GOLD));
+        TextView status=label(saveSync.status(),15,Color.LTGRAY);
+        status.setMinLines(2);
+        content.addView(status);
         GamePanels.Panel dialog=panel("Beállítások",content,false);
-        settingButton(content,"Mentésfájl kiválasztása",()->{dialog.dismiss();saveSync.pickDocument(false);});
-        if(hasSave()){
-            settingButton(content,"Új mentésfájl",()->{dialog.dismiss();saveSync.pickDocument(true);});
-        }
-        if(saveSync.connected()){
-            settingButton(content,"Szinkronizálás",()->{dialog.dismiss();saveSync.synchronize();});
-            settingButton(content,"Kapcsolat bontása",()->{dialog.dismiss();saveSync.disconnect();settings();});
-        }
+        boolean connected=saveSync.connected();
+        LinearLayout files=new LinearLayout(this);
+        content.addView(files);
+        fileButton(files,"Fájl választása",true,()->{dialog.dismiss();saveSync.pickDocument(false);});
+        fileButton(files,"Új mentésfájl",hasSave(),()->{dialog.dismiss();saveSync.pickDocument(true);});
+        LinearLayout sync=new LinearLayout(this);
+        content.addView(sync);
+        fileButton(sync,"Szinkronizálás",connected,()->{dialog.dismiss();saveSync.synchronize();});
+        fileButton(sync,"Fájl leválasztása",connected,()->{dialog.dismiss();saveSync.disconnect();settings();});
         if(ads.enabled())settingButton(content,"Hirdetési adatvédelem",()->ads.privacy(this));
         settingButton(content,"Adatvédelem",()->{
             dialog.dismiss();
@@ -101,6 +104,17 @@ public final class GameActivity extends Activity {
             feedback();
         });
         return control;
+    }
+
+    private void fileButton(LinearLayout row,String title,boolean enabled,Runnable action){
+        Button button=panels.button(title,false);
+        button.setPadding(dp(4),dp(6),dp(4),dp(6));
+        button.setEnabled(enabled);
+        button.setOnClickListener(v->action.run());
+        LinearLayout.LayoutParams position=new LinearLayout.LayoutParams(0,-1,1);
+        position.topMargin=dp(6);
+        if(row.getChildCount()>0)position.setMarginStart(dp(6));
+        row.addView(button,position);
     }
 
     private void settingButton(LinearLayout content,String title,Runnable action){
