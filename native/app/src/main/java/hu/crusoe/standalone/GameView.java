@@ -237,7 +237,10 @@ public final class GameView extends View {
     private void drawPlayer(Canvas c,float ox,float oy){
         GameEngine e=activity.engine;
         float px=ox+e.x*TILE,py=oy+e.y*TILE;
-        if(e.afloat())itemArt.draw(c,GameEngine.RAFT_ITEM,px,py+27,123,123);
+        if(e.afloat()){
+            float size=sizeFor(GameEngine.RAFT_ITEM);
+            itemArt.draw(c,GameEngine.RAFT_ITEM,px,py+4+size*.2f,size,size);
+        }
         playerArt.walk(c,e,px,py+4);
     }
     private int faunaFor(int id){return switch(id){
@@ -253,7 +256,8 @@ public final class GameView extends View {
         if(id==1)return 43;
         if(id==29||id>=77&&id<=80||id==86||id==89||id==96||id==97)return 82;
         if(id==18||id==19)return 285;if(id==9||id==10)return 195;if(id==17)return 122;if(id==38)return 145;
-        if(id==84||id==94||id==93)return 150;if(id==6)return 115;if(id==16)return 120;
+        if(id==GameEngine.RAFT_ITEM)return 123;
+        if(id==84||id==93)return 150;if(id==6)return 115;if(id==16)return 120;
         // Items sharing one atlas cell stay tellable apart by size as well
         // as by tint: a collectible stone is not the blocking rock, a log is
         // not the giant log, a sailcloth is not the finished large sail, and

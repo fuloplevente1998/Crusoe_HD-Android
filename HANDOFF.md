@@ -1,5 +1,9 @@
 # Crusoe Native – aktuális kézátadás
 
+## Használható tutaj · a #69 folytatása
+
+A 94-es kész tutaj új rajza egységes a receptnél, kikötve és menet közben. A 84-es roncs és a játékszabályok változatlanok. Három célzott Android-próba sikeres (ikon és fedélzet, javítás és hajózás mentéssel, öböl oda-vissza). Telefonon a karakter lábának helyzete és a vitorla láthatósága ellenőrizendő.
+
 ## Fahidak · test4 utáni grafikai változás
 
 A #61 térképjelölése és képaránypróbája a #67 alapjára került. Az új FootbridgeArt a két partmező közepéig rajzol. A verziókód, a mentés és a járhatóság változatlan. Három célzott Android-próba sikeres (folytonosság, két képarány és járhatóság, tutajút mentéssel). Telefonon a parti illeszkedés és a hídon áthaladó karakter ellenőrzése hátravan.

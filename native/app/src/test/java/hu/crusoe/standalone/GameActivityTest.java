@@ -449,6 +449,20 @@ public class GameActivityTest {
         assertEquals(GameView.MAP,activity.gameView.screen);
     }
 
+    @Test public void repairedRaftIconMatchesDeckAndLeavesClearCorners(){
+        ItemArt art=create().gameView.itemArt;
+        Bitmap world=Bitmap.createBitmap(120,120,Bitmap.Config.ARGB_8888);
+        Bitmap icon=Bitmap.createBitmap(120,120,Bitmap.Config.ARGB_8888);
+        art.draw(new Canvas(world),GameEngine.RAFT_ITEM,60,120,120,120);
+        var drawable=art.icon(GameEngine.RAFT_ITEM);
+        drawable.setBounds(0,0,120,120);drawable.draw(new Canvas(icon));
+        assertTrue(icon.sameAs(world));
+        assertEquals(0,world.getPixel(1,1));
+        assertEquals(0,world.getPixel(118,118));
+        assertTrue(android.graphics.Color.alpha(world.getPixel(54,48))>240);
+        for(int x:new int[]{52,60,68})assertTrue(android.graphics.Color.alpha(world.getPixel(x,96))>220);
+    }
+
     @Test public void repairedRaftCanLaunchSailReloadDockAndBoardAgain()throws Exception {
         GameActivity activity=create();
         activity.start(false);
@@ -501,7 +515,7 @@ public class GameActivityTest {
         for(int[] tool:recipe.tools)assertEquals(tool[1],game.inventory[tool[0]]);
 
         File blocked=blockNextCheckpoint(activity);
-        render(activity,720,1280);
+        screenshot("native-moored-raft",render(activity,720,1280));
         tap(activity,620,1110);
         assertFalse(game.afloat());
         assertEquals(GameEngine.RAFT_ITEM,game.objectAt(wreck));

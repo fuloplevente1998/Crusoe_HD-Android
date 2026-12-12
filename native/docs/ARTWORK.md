@@ -34,3 +34,7 @@ A tárgyképek hozzárendelését az `ItemArtMap` tartalmazza (atlasz, cella, sz
 ## Gyaloghidak
 
 A FootbridgeArt az IslandTrail két átkelőjéhez külön képet rajzol a nézet létrehozásakor. A pallók és az erezet mintáját a sor száma rögzíti. A GameView a talaj után, a karakter és tárgyak előtt helyezi el a hidakat. A parti rámpák a már járható partmezők közepéig érnek. Az árnyék nem bővíti a járható sávot.
+
+## Használható tutaj
+
+A 94-es tárgyat a RaftArt rajzolja egyszer 360 × 360 képpontban. Az ItemArt ugyanazt a képet használja a receptben és a világban. A GameView mindkét vízi állapotban 123 egység szélességgel rajzol. A fedélzet közepe az alsó széltől a magasság ötödére van, ide kerül a karakter talpa. A 84-es roncs külön rajza megmarad.
