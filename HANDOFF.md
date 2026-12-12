@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **[0.9.2 · Minitérkép, vezérlés és kamera](native/docs/interface/0.9.2/README.md)** · Jóváhagyott terv, négy látványkép és folytatási prompt. A megvalósítás még hátravan. A 0.9.1-es alap teljes CI-futása hibás, a részletek a tervben.
 - **[Google Drive felhőmentés](native/docs/DRIVE.md)** · A #83 ágra épül. Google Identity és Drive appDataFolder, külön másolat minden összekapcsoláshoz, automatikus feltöltés, megerősített visszaállítás. A fájlmentés megmarad. Az assembleQa és 9 célzott Android-teszt sikerült szimulált Drive-válaszokkal. Élesítés előtt OAuth-beállítás, adatbiztonsági ellenőrzés és kéttelefonos próba szükséges.
 - **Hosszú pihenés · #8** · A „Pihenés átugrása” gomb offline és mintaazonosítós kiadásokban verziótól függetlenül elérhető. A korábbi 0.9-es korlátozás megszűnik a következő buildben. A mentés változatlan. A motorpróba és 5 célzott Android-teszt sikerült. Telefonon ellenőrizendő az azonnali ébredés és a visszatöltés.
 - **Beállítások · Mentésfájl** · A négy fájlművelet két állandó sorban jelenik meg. A Fájl leválasztása törli a fájlhivatkozást és a szinkron időpontját, valamint elengedi a hozzáférést. A mentések megmaradnak. Hat célzott Android-teszt sikerült. Telefonon még próbálandó a helyi és a Drive-fájl kiválasztása és leválasztása.
