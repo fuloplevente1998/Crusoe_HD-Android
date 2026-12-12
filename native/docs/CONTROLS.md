@@ -5,6 +5,8 @@ A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható
 ## Tájolás és 3D
 
 A telefon automatikus forgatását engedélyezve álló és fekvő helyzetben is játszhatsz. A felső **3D** és **2D** gombbal ugyanazon a helyen, ugyanazzal a felszereléssel váltasz nézetet. A térkép, a napló és a minijátékok mindkét nézetben a megszokott kezelőfelületet használják.
+Fekvő játék közben a jobb oldali ikonok felülről lefelé a Tarisznyát, a Készítést, a Térképet és a Naplót nyitják meg. Bal felül látható az idő, az állapot és az üzenetek. Jobb felül válthatsz nézetet vagy szüneteltetheted a játékot. A joystick bal alul marad. A közeli tárgyak műveleteit az oldalsó menütől balra találod.
+
 
 3D-ben húzd az ujjad a tájon a körülnézéshez. A **Belső** és **Külső** gomb váltja a kamerát. Az érintőkar a kamerához képest irányít, és gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 3D-hez WebGL 2-t támogató Android WebView kell. Ha a 3D nem tud elindulni, a játék felülnézetben folytatódik.
 

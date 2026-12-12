@@ -57,7 +57,7 @@ public class GameActivityTest {
         GameEngine game=activity.engine;
         game.inventory[3]=11;
         render(activity,1280,720);
-        tap(activity,852,60);
+        tap(activity,1146,60);
         assertTrue(view.islandOpen());
         render(activity,720,1280);
         assertTrue(view.islandOpen());
@@ -67,12 +67,65 @@ public class GameActivityTest {
         assertSame(game,activity.engine);
         assertEquals(11,game.inventory[3]);
         render(activity,1600,720);
-        tap(activity,1000,685);
+        tap(activity,1525,414);
         assertEquals(GameView.MAP,view.screen);
         render(activity,1600,720);
         tap(activity,1020,48);
         assertEquals(GameView.WORLD,view.screen);
         screenshot("native-wide",render(activity,1600,720));
+    }
+
+    @Test public void landscapeSideMenuAndControlsRespectInsets()throws Exception {
+        GameActivity activity=create();activity.start(false);
+        GameView view=activity.gameView;
+        view.setPadding(45,0,0,0);
+        GameEngine game=activity.engine;
+        game.energy=3;game.hour=20;
+        game.say("A mentést betöltöttem.");
+        Bitmap scene=render(activity,1280,545);
+        screenshot("native-wide-inset",scene);
+        // No bottom bar, and the world continues behind the left cutout.
+        assertNotEquals(0xff102e2e,scene.getPixel(630,536));
+        assertEquals(255,Color.alpha(scene.getPixel(8,270)));
+        for(int i=0;i<4;i++){
+            tap(activity,1223,150+i*82);
+            if(i==2){
+                assertEquals(GameView.MAP,view.screen);
+                view.closeMap();
+            }else{
+                assertNotNull(activity.panels.top());
+                assertTrue(activity.panels.top().title.startsWith(new String[]{"Tarisznya","Készítés","","Napló"}[i]));
+                activity.onBackPressed();
+            }
+            render(activity,1280,545);
+        }
+        tap(activity,1240,45);
+        assertEquals("Pihenő",activity.panels.top().title);
+        activity.onBackPressed();
+        tap(activity,1179,45);
+        assertTrue(view.islandOpen());
+        render(activity,1280,545);
+        tap(activity,1223,150);
+        assertEquals("Tarisznya",activity.panels.top().title);
+        activity.onBackPressed();
+        tap(activity,1179,45);
+        assertFalse(view.islandOpen());
+    }
+
+    @Test public void landscapeWorldAndNightTintAreIndependentOfHorizontalInsets(){
+        GameActivity activity=create();activity.start(false);
+        GameView view=activity.gameView;
+        activity.paused=true;
+        activity.engine.hour=20;
+        Bitmap full=render(activity,1280,720);
+        view.setPadding(60,0,0,0);
+        Bitmap inset=render(activity,1280,720);
+        // Include both the former seam and the player, excluding the HUD.
+        assertTrue(Bitmap.createBitmap(full,0,280,1024,180)
+                .sameAs(Bitmap.createBitmap(inset,0,280,1024,180)));
+        activity.engine.hour=12;
+        Bitmap day=render(activity,1280,720);
+        assertRegionChanged(day,inset,0,280,58,80);
     }
 
     @Test public void islandFrameSendsOneTerrainAndTracksNativePickups()throws Exception {

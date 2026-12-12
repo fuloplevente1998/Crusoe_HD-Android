@@ -1,6 +1,8 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **0.8-test6 QA** · Fekvő módban jobb oldali menü, bal felső állapotjelző és üzenetek, jobb felső nézetváltás. A világ és az esti árnyalat kitölti a kijelzőt, a vezérlés a biztonságos területen marad. Hét célzott Android-próba és assembleQa sikeres. A 219245563 verziókódú APK aláírója megegyezik a test5 QA aláírójával. Fizikai készüléken ellenőrizendő a kétirányú forgatás, a WebView esti árnyalata és a közeli fa esetleges belógása.
+
 
 - `codex/native-3d-integration` → `main`, közös Android-próba **0.8-test5**. Tartalmazza a #57–#67 és a #69–#72 ágak fejlesztéseit. A #69 hídrajza mellett a #61 képellenőrzése és az időalapú verziókód maradt.
 - Felülnézet és 3D álló és fekvő telefonon. A felső 3D/2D és Belső/Külső gomb csak a nézetet váltja. A játékállapot, mentés, receptek és irányítás a natív motoré. [Irányítás](native/docs/CONTROLS.md) · [3D](art/island/README.md)

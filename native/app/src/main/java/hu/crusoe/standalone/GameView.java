@@ -80,7 +80,32 @@ public final class GameView extends View {
     }
 
     private float touchX(float pixel){return (pixel-getPaddingLeft())/scale-contentLeft;}
-    private float hudLeft(){return (logicalWidth-720)/2;}
+    private static final String[] NAV={"TARISZNYA","KÉSZÍTÉS","TÉRKÉP","NAPLÓ"};
+    private static final float RAIL=144, TAB_HEIGHT=108;
+    private final RectF statusBounds=new RectF();
+    private final Paint navPen=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path navPath=new Path();
+    private boolean landscape(){return logicalWidth>logicalHeight;}
+    private float controlsLeft(){return landscape()?logicalWidth-706:0;}
+    private float navTop(){return (logicalHeight-TAB_HEIGHT*NAV.length)/2;}
+    private float playRight(){return landscape()?logicalWidth-RAIL:logicalWidth;}
+    private float stickY(){return logicalHeight-(landscape()?116:161);}
+    private int actionColumns(){return landscape()&&logicalWidth<850?2:3;}
+    private float worldLeft(){return landscape()?-getPaddingLeft()/scale:0;}
+    private float worldTop(){return landscape()?-getPaddingTop()/scale:0;}
+    private float worldX(){return worldLeft()+(landscape()?getWidth()/scale:logicalWidth)/2-cameraX;}
+    private float worldY(){return worldTop()+(landscape()?getHeight()/scale:logicalHeight)*.49f-cameraY;}
+    private int navTab(float x,float y){
+        if(!landscape())return y>logicalHeight-78?Math.max(0,Math.min(3,(int)(x*4/logicalWidth))):-1;
+        if(x<playRight()||y<navTop()||y>=navTop()+4*TAB_HEIGHT)return -1;
+        return (int)((y-navTop())/TAB_HEIGHT);
+    }
+    private boolean onControls(float x,float y){
+        return y<100&&(!landscape()||x>=controlsLeft()+(island==null?525:435));
+    }
+    private boolean onHud(float x,float y){
+        return navTab(x,y)>=0||onControls(x,y)||statusBounds.contains(x,y);
+    }
     private float menuLeft(){return Math.max(0,logicalWidth-720);}
     private float menuTop(){return logicalWidth>=1100 ? logicalHeight*.5f-45 : logicalHeight-243;}
     private int joyPointer=-1,tapPointer=-1;
@@ -156,7 +181,9 @@ public final class GameView extends View {
         canvas.save();
         canvas.translate(getPaddingLeft()+contentLeft*scale,getPaddingTop());
         canvas.scale(scale,scale);
-        canvas.clipRect(0,0,logicalWidth,logicalHeight);
+        // The scene and its night tint extend behind the display cutout.
+        // Only interactive controls are confined to the safe rectangle.
+        if(screen!=WORLD||!landscape())canvas.clipRect(0,0,logicalWidth,logicalHeight);
         if(screen==TITLE)drawTitle(canvas);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)drawHarvest(canvas);else {
             long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
             if(!activity.paused){
@@ -172,6 +199,7 @@ public final class GameView extends View {
                 boolean ready=island!=null&&island.draw(activity.engine);
                 if(!ready)drawWorld(canvas);
                 if(ready&&(activity.engine.hour<6||activity.engine.hour>19))canvas.drawColor(0x5513234a);
+                canvas.clipRect(0,0,logicalWidth,logicalHeight);
                 drawHUD(canvas);
                 if(island!=null&&!ready){
                     box(canvas,logicalWidth/2-145,logicalHeight/2-32,logicalWidth/2+145,logicalHeight/2+32,16,INK);
@@ -218,11 +246,14 @@ public final class GameView extends View {
     }
     private void drawWorld(Canvas c){
         GameEngine e=activity.engine;
-        float ox=logicalWidth/2-cameraX,oy=logicalHeight*.49f-cameraY;
+        float ox=worldX(),oy=worldY();
+        float x0=worldLeft()-ox,y0=worldTop()-oy;
+        float x1=x0+(landscape()?getWidth()/scale:logicalWidth);
+        float y1=y0+(landscape()?getHeight()/scale:logicalHeight);
         int mapSize=e.mapSize();
         c.drawColor(e.inCove()?PALETTE[5]:0xff1a8caf);
-        int left=Math.max(0,(int)Math.floor(-ox/TILE)),right=Math.min(mapSize-1,(int)Math.ceil((logicalWidth-ox)/TILE));
-        int top=Math.max(0,(int)Math.floor(-oy/TILE)-3),bottom=Math.min(mapSize-1,(int)Math.ceil((logicalHeight-oy)/TILE)+3);
+        int left=Math.max(0,(int)Math.floor(x0/TILE)),right=Math.min(mapSize-1,(int)Math.ceil(x1/TILE));
+        int top=Math.max(0,(int)Math.floor(y0/TILE)-3),bottom=Math.min(mapSize-1,(int)Math.ceil(y1/TILE)+3);
         p.setColor(Color.WHITE);p.setShader(null);
         // Bilinear color-map boundaries plus faded, world-aligned detail textures:
         // no giant full-resolution island bitmap and no hard checkerboard seams.
@@ -231,7 +262,7 @@ public final class GameView extends View {
         if(e.inCove()){
             c.save();
             c.clipOutRect(dest);
-            c.drawRect(-ox,-oy,logicalWidth-ox,logicalHeight-oy,terrainPaints[5]);
+            c.drawRect(x0,y0,x1,y1,terrainPaints[5]);
             c.restore();
         }
         c.drawBitmap(currentMap(e),null,dest,p);
@@ -287,7 +318,7 @@ public final class GameView extends View {
         }
         if(!playerDrawn)drawPlayer(c,ox,oy);
         // Night is a display effect only; its mechanics are not yet the original weather system.
-        if(e.hour<6||e.hour>19){p.setColor(0x5513234a);c.drawRect(0,0,logicalWidth,logicalHeight,p);}
+        if(e.hour<6||e.hour>19)c.drawColor(0x5513234a);
         if(!e.route.isEmpty()){
             int target=e.route.peekLast();float px=ox+(target%180+.5f)*TILE,py=oy+(target/180+.5f)*TILE;
             p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(px,py,12,p);p.setStyle(Paint.Style.FILL);
@@ -335,12 +366,30 @@ public final class GameView extends View {
     }
     private void drawHUD(Canvas c){
         GameEngine e=activity.engine;float h=logicalHeight;
-        c.save();c.translate(hudLeft(),0);
-        box(c,16,14,704,163,20,0xef102e2e);
+
         String zone=e.inCove()?(e.afloat()?"USZADÉK-ÖBÖL · TUTAJON":"USZADÉK-ÖBÖL")
             :e.afloat()?"TUTAJON":e.y>120?"DÉLI PART":e.x>115?"KELETI RENGETEG":"A SZIGET BELSEJE";
-        text(c,zone,36,47,17,GOLD);text(c,e.day+". nap  ·  "+String.format(java.util.Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60)),36,82,24,WHITE);
-        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),208,81,16,e.coveLowTide()?GOLD:0xff9ddbdd);
+        String time=e.day+". nap  ·  "+String.format(Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60));
+        boolean wide=landscape();
+        String warning=e.survivalWarning();
+        float width=wide?Math.min(440,logicalWidth*.44f):688;
+        float inner=width-32;
+        float barY=wide?(e.inCove()?108:84):129;
+        float bottom=wide?barY+22:163;
+        if(wide&&!warning.isEmpty())bottom+=24*lineCount(warning,inner,18);
+        box(c,16,14,16+width,bottom,20,0xef102e2e);
+        if(wide){
+            p.setTypeface(body);p.setTextSize(20);
+            float clockX=width-p.measureText(time);
+            p.setTextSize(17);
+            text(c,zone,32,45,Math.min(17,17*(clockX-42)/p.measureText(zone)),GOLD);
+            text(c,time,clockX,45,20,WHITE);
+            if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),32,69,17,e.coveLowTide()?GOLD:0xff9ddbdd);
+        }else{
+            text(c,zone,36,47,17,GOLD);text(c,time,36,82,24,WHITE);
+            if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),208,81,16,e.coveLowTide()?GOLD:0xff9ddbdd);
+        }
+        c.save();c.translate(controlsLeft(),0);
         if(island!=null){
             box(c,441,29,519,89,16,0xff33544b);
             centered(c,island.firstPerson?"Külső":"Belső",480,67,20,WHITE);
@@ -348,30 +397,42 @@ public final class GameView extends View {
         box(c,532,29,612,89,16,GOLD);
         centered(c,island==null?"3D":"2D",572,69,25,INK);
         box(c,626,29,684,89,16,0xff33544b);centered(c,"Ⅱ",655,67,25,WHITE);
-        String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
-        for(int i=0;i<4;i++){float x=36+i*168;text(c,labels[i],x,117,14,0xffced9ca);box(c,x,129,x+145,138,4,0xff2d5049);box(c,x,129,x+145*values[i]/100f,138,4,colors[i]);}
         c.restore();
+        String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
+        for(int i=0;i<4;i++){
+            float stride=wide?(inner+12)/4:168;
+            float x=(wide?32:36)+i*stride,w=wide?stride-12:145;
+            text(c,labels[i],x,barY-10,wide?16:14,0xffced9ca);
+            box(c,x,barY,x+w,barY+9,4,0xff2d5049);
+            box(c,x,barY,x+w*values[i]/100f,barY+9,4,colors[i]);
+        }
+        if(!warning.isEmpty()){
+            if(wide)wrapped(c,warning,32,barY+33,inner,18,GOLD,3);
+            else text(c,warning,36,156,14,GOLD);
+        }
+        if(e.notice!=null&&!e.notice.isEmpty()){
+            float size=wide?19:22,top=bottom+(wide?8:15);
+            int lines=wide?Math.min(6,lineCount(e.notice,inner,size)):(e.notice.length()>104?3:2);
+            bottom=top+(wide?12:19)+lines*(size+6);
+            box(c,wide?16:22,top,wide?16+width:698,bottom,13,0xc9102e2e);
+            wrapped(c,e.notice,wide?32:38,top+(wide?23:27),wide?inner:644,size,WHITE,lines);
+        }
+        statusBounds.set(0,0,wide?16+width:logicalWidth,bottom);
+        updateWorldActions();
         int target=e.afloat()?-1:e.interactionTarget();
         if(e.coconutPalm(e.selected))target=e.selected;
         if(target>=0){
             String name=e.coconutPalm(target)?"Kókuszpálma":activity.data.items[e.objectAt(target)].name;
             p.setTypeface(body);p.setTextSize(20);
-            float width=p.measureText(name)+36;
-            box(c,logicalWidth-26-width,h-320,logicalWidth-26,h-278,15,0xe7102e2e);
-            centered(c,name,logicalWidth-26-width/2,h-292,20,WHITE);
+            float right=playRight()-26;
+            float labelY=wide?actionTop(Math.max(0,worldActions.size()-1))-10:h-278;
+            float labelWidth=p.measureText(name)+36;
+            box(c,right-labelWidth,labelY-42,right,labelY,15,0xe7102e2e);
+            centered(c,name,right-labelWidth/2,labelY-14,20,WHITE);
         }
-        c.save();c.translate(hudLeft(),0);
-        String warning=e.survivalWarning();if(!warning.isEmpty())text(c,warning,36,156,14,GOLD);
-        if(e.notice!=null&&!e.notice.isEmpty()){
-            // Long Hungarian notices get a third line instead of truncating.
-            int lines=e.notice.length()>104?3:2;
-            box(c,22,178,698,178+19+lines*28,13,0xc9102e2e);wrapped(c,e.notice,38,205,644,22,WHITE,lines);
-        }
-        c.restore();
         // Joystick uses its own pointer; a second finger can press the action button.
-        float jx=112,jy=h-161;box(c,27,jy-82,197,jy+82,70,0x55102e2e);p.setColor(0x88ebd4a1);c.drawCircle(jx,jy,58,p);
+        float jx=112,jy=stickY();box(c,27,jy-82,197,jy+82,70,0x55102e2e);p.setColor(0x88ebd4a1);c.drawCircle(jx,jy,58,p);
         p.setColor(0xffe8d4a8);c.drawCircle(jx+joyX*34,jy+joyY*34,28,p);
-        updateWorldActions();
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
             float left=actionLeft(i),top=actionTop(i);
@@ -391,10 +452,61 @@ public final class GameView extends View {
             p.setStyle(Paint.Style.FILL);
             centered(c,action.label(),left+ACTION_WIDTH/2,top+40,19,WHITE);
         }
+        if(wide){
+            drawSideMenu(c);
+            return;
+        }
         box(c,0,h-78,logicalWidth,h,0,INK);
         float tabWidth=logicalWidth/4;
-        String[] nav={"TARISZNYA","KÉSZÍTÉS","TÉRKÉP","NAPLÓ"};
-        for(int i=0;i<4;i++){p.setColor(0xff466358);c.drawLine(i*tabWidth,h-62,i*tabWidth,h-18,p);centered(c,nav[i],(i+.5f)*tabWidth,h-32,23,i==2?GOLD:WHITE);}
+
+        for(int i=0;i<4;i++){p.setColor(0xff466358);c.drawLine(i*tabWidth,h-62,i*tabWidth,h-18,p);centered(c,NAV[i],(i+.5f)*tabWidth,h-32,23,i==2?GOLD:WHITE);}
+    }
+
+    private void drawSideMenu(Canvas c){
+        float left=playRight(),top=navTop();
+        box(c,left+4,top,logicalWidth-10,top+4*TAB_HEIGHT,24,0xe8102e2e);
+        navPen.setStyle(Paint.Style.STROKE);
+        navPen.setStrokeJoin(Paint.Join.ROUND);
+        navPen.setStrokeCap(Paint.Cap.ROUND);
+        for(int i=0;i<NAV.length;i++){
+            float y=top+i*TAB_HEIGHT;
+            int color=i==2?GOLD:WHITE;
+            c.save();
+            c.translate(left+RAIL/2-3,y+42);
+            if(i>0){
+                navPen.setStrokeWidth(1.5f);navPen.setColor(0x885d8374);
+                c.drawLine(-45,-42,45,-42,navPen);
+            }
+            navPen.setColor(GOLD);navPen.setStrokeWidth(3);
+            navPath.rewind();
+            switch(i){
+                case 0 -> { // Tarisznya
+                    c.drawRoundRect(-17,-13,17,17,7,7,navPen);
+                    c.drawArc(-7,-21,7,-6,180,180,false,navPen);
+                    c.drawRoundRect(-11,1,11,12,3,3,navPen);
+                    c.drawLine(-5,-6,5,-6,navPen);
+                }
+                case 1 -> { // Hammer
+                    navPath.moveTo(-16,14);navPath.lineTo(3,-5);navPath.lineTo(-5,-13);
+                    navPath.lineTo(1,-19);navPath.lineTo(19,-1);navPath.lineTo(13,5);
+                    navPath.lineTo(7,-1);navPath.lineTo(-12,18);navPath.close();
+                }
+                case 2 -> { // Folded map
+                    navPath.moveTo(-18,-12);navPath.lineTo(-6,-17);navPath.lineTo(6,-12);
+                    navPath.lineTo(18,-17);navPath.lineTo(18,12);navPath.lineTo(6,17);
+                    navPath.lineTo(-6,12);navPath.lineTo(-18,17);navPath.close();
+                    c.drawLine(-6,-17,-6,12,navPen);c.drawLine(6,-12,6,17,navPen);
+                }
+                case 3 -> {
+                    c.drawRoundRect(-15,-18,15,18,4,4,navPen);
+                    c.drawLine(-8,-17,-8,17,navPen);
+                    c.drawLine(-2,-7,9,-7,navPen);c.drawLine(-2,0,6,0,navPen);
+                }
+            }
+            c.drawPath(navPath,navPen);
+            centered(c,NAV[i],0,41,17,color);
+            c.restore();
+        }
     }
 
     private void updateWorldActions(){
@@ -439,11 +551,11 @@ public final class GameView extends View {
     }
 
     private float actionLeft(int index){
-        return logicalWidth-720+ACTION_RIGHT-ACTION_WIDTH-(index%3)*(ACTION_WIDTH+ACTION_GAP);
+        return playRight()-720+ACTION_RIGHT-ACTION_WIDTH-(index%actionColumns())*(ACTION_WIDTH+ACTION_GAP);
     }
 
     private float actionTop(int index){
-        return logicalHeight-203-(index/3)*(ACTION_HEIGHT+ACTION_GAP);
+        return logicalHeight-(landscape()?98:203)-(index/actionColumns())*(ACTION_HEIGHT+ACTION_GAP);
     }
 
     private WorldAction worldActionAt(float x,float y){
@@ -454,13 +566,21 @@ public final class GameView extends View {
         }
         return null;
     }
-    private void wrapped(Canvas c,String text,float x,float y,float width,float size,int color,int maxLines){
+    private int lineCount(String text,float width,float size){
+        return wrapped(null,text,0,0,width,size,WHITE,Integer.MAX_VALUE);
+    }
+    private int wrapped(Canvas c,String text,float x,float y,float width,float size,int color,int maxLines){
         p.setTypeface(body);p.setTextSize(size);String line="";int lines=0;
         for(String word:text.split(" ")){
             String candidate=line.isEmpty()?word:line+" "+word;
-            if(p.measureText(candidate)>width&&!line.isEmpty()){text(c,line,x,y,size,color);y+=size+6;lines++;line=word;if(lines>=maxLines)return;}else line=candidate;
+            if(p.measureText(candidate)>width&&!line.isEmpty()){
+                if(c!=null)text(c,line,x,y,size,color);
+                y+=size+6;lines++;line=word;
+                if(lines>=maxLines)return lines;
+            }else line=candidate;
         }
-        if(lines<maxLines)text(c,line,x,y,size,color);
+        if(c!=null)text(c,line,x,y,size,color);
+        return lines+1;
     }
     private int mapFocus=-1;
     private String mapNotice;
@@ -812,10 +932,10 @@ public final class GameView extends View {
         }
         if(activity.paused)return true;
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
-            if(x<230&&y>logicalHeight-270&&y<logicalHeight-80&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=logicalHeight-161;updateJoystick(x,y);}
+            if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();updateJoystick(x,y);}
             else if(tapPointer<0){
                 tapPointer=pointer;tapStartX=x;tapStartY=y;pressedAction=worldActionAt(x,y);
-                looking=island!=null&&pressedAction==null&&y>163&&y<logicalHeight-78;
+                looking=island!=null&&pressedAction==null&&!onHud(x,y);
                 if(looking){dragYaw=island.yaw;dragPitch=island.pitch;}
             }
         }else if(action==MotionEvent.ACTION_MOVE){
@@ -845,10 +965,11 @@ public final class GameView extends View {
     }
     private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
     private void tap(float x,float y){
-        GameEngine e=activity.engine;float h=logicalHeight;
-        if(y>h-78){e.stop();int tab=Math.min(3,(int)(x*4/logicalWidth));if(tab==0)activity.inventory();else if(tab==1)activity.crafting();else if(tab==2)openMap(-1);else activity.journal();return;}
-        float local=x-hudLeft();
-        if(y<100){
+        GameEngine e=activity.engine;
+        int tab=navTab(x,y);
+        if(tab>=0){e.stop();if(tab==0)activity.inventory();else if(tab==1)activity.crafting();else if(tab==2)openMap(-1);else activity.journal();return;}
+        float local=x-controlsLeft();
+        if(onControls(x,y)){
             if(local>620&&local<720)activity.pauseMenu();
             else if(local>=525&&local<=620)toggleIsland();
             else if(local>=435&&local<525&&island!=null){
@@ -858,12 +979,12 @@ public final class GameView extends View {
             return;
         }
         if(e.afloat())return;
-        if(y<163||y<260&&e.notice!=null&&!e.notice.isEmpty())return;
+        if(statusBounds.contains(x,y))return;
         if(island!=null){
             island.pick((getPaddingLeft()+x*scale)/getWidth(),(getPaddingTop()+y*scale)/getHeight(),this::navigateTo);
             return;
         }
-        float ox=logicalWidth/2-cameraX,oy=h*.49f-cameraY;int tx=(int)Math.floor((x-ox)/TILE),ty=(int)Math.floor((y-oy)/TILE);
+        float ox=worldX(),oy=worldY();int tx=(int)Math.floor((x-ox)/TILE),ty=(int)Math.floor((y-oy)/TILE);
         if(tx<0||tx>=e.mapSize()||ty<0||ty>=e.mapSize())return;
         navigateTo(ty*180+tx);
     }
