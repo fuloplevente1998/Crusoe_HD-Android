@@ -1679,6 +1679,87 @@ public class GameActivityTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,a.engine.inventory[5]);assertEquals(1,a.engine.inventory[76]);assertEquals(0,a.engine.inventory[3]);
         a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
     }
+    @Test public void wideHarvestRodUsesTheVisibleFieldWithInsetsAndRestoresAfterRotation()throws Exception {
+        GameActivity a=create();a.start(false);shore(a.engine,5);
+        a.engine.inventory[14]=1;a.engine.inventory[90]=2;
+        assertEquals("",a.engine.startHarvest(HarvestGame.ROD,-1,42));
+        a.gameView.screen=GameView.HARVEST;
+        HarvestGame game=a.engine.harvest;
+        render(a,720,1280);
+        a.gameView.setPadding(45,0,0,0);
+        Bitmap scene=render(a,1280,545);
+        screenshot("native-wide-fishing",scene);
+        assertNotEquals(0xff102e2e,scene.getPixel(70,305));
+        assertNotEquals(0xff102e2e,scene.getPixel(1200,305));
+        // The 640-unit-high field fills the safe height, with its midpoint at x=662.5.
+        float unit=545/640f,mid=662.5f;
+        touch(a,MotionEvent.ACTION_DOWN,mid-160*unit,410*unit);
+        assertEquals(200,game.hookX,.01);
+        assertEquals(410,game.hookY,.01);
+        touch(a,MotionEvent.ACTION_MOVE,mid+140*unit,250*unit);
+        assertEquals(500,game.hookX,.01);
+        assertEquals(250,game.hookY,.01);
+        touch(a,MotionEvent.ACTION_UP,mid+140*unit,250*unit);
+        tap(a,mid+(game.fishX[0]-360)*unit,game.fishY[0]*unit);
+        assertTrue(game.hooked);
+        touch(a,MotionEvent.ACTION_DOWN,mid+(game.hookX-360)*unit,game.hookY*unit);
+        touch(a,MotionEvent.ACTION_MOVE,mid,37);
+        touch(a,MotionEvent.ACTION_UP,mid,37);
+        assertTrue(game.won);
+        screenshot("native-wide-result",render(a,1280,545));
+        assertEquals(1,a.engine.inventory[game.reward]);
+        tap(a,1155,435);
+        assertEquals(GameView.WORLD,a.gameView.screen);
+        assertEquals(1,a.engine.inventory[90]);
+    }
+
+    @Test public void wideHarvestCoconutSupportsTwoThumbsAndRotation()throws Exception {
+        GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
+        assertEquals("",a.engine.startHarvest(HarvestGame.COCONUT,a.engine.nearestPalm(),7));
+        a.gameView.screen=GameView.HARVEST;
+        HarvestGame game=a.engine.harvest;
+        screenshot("native-wide-coconut",render(a,1280,545));
+        float angle=game.angle;
+        multi(a,MotionEvent.ACTION_DOWN,new int[]{7},new float[]{90},new float[]{411});
+        a.gameView.lastFrame=System.nanoTime()-60_000_000;
+        render(a,1280,545);
+        assertTrue(game.angle<angle);
+        for(int action:new int[]{MotionEvent.ACTION_POINTER_DOWN,MotionEvent.ACTION_POINTER_UP}){
+            multi(a,action|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new int[]{7,12},
+                    new float[]{90,1156},new float[]{411,435});
+        }
+        assertEquals(1,game.attempts);
+        assertTrue(game.flying);
+        render(a,720,1280);
+        assertSame(game,a.engine.harvest);
+        assertEquals(1,a.engine.inventory[3]);
+        tap(a,630,58);
+        assertEquals(GameView.WORLD,a.gameView.screen);
+    }
+
+    @Test public void wideHarvestNetAndHuntHaveSideButtonsOnTabletAndPhone()throws Exception {
+        GameActivity a=create();a.start(false);shore(a.engine,4);
+        a.engine.inventory[83]=1;a.engine.inventory[26]=1;
+        assertEquals("",a.engine.startHarvest(HarvestGame.NET,-1,42));
+        a.gameView.screen=GameView.HARVEST;
+        screenshot("native-wide-net",render(a,1024,768));
+        tap(a,925,645);
+        assertTrue(a.engine.harvest.dropping);
+        tap(a,944,48);
+        assertEquals(GameView.WORLD,a.gameView.screen);
+        int target=a.engine.findObject(4);a.engine.x=target%180+.5f;a.engine.y=target/180+1.5f;
+        a.engine.inventory[81]=1;a.engine.inventory[45]=1;
+        assertEquals("",a.engine.startHarvest(HarvestGame.BOW,target,9));
+        a.gameView.screen=GameView.HARVEST;
+        screenshot("native-wide-hunt",render(a,1280,720));
+        tap(a,640,45);
+        assertEquals(GameView.HARVEST,a.gameView.screen);
+        tap(a,1150,574);
+        assertEquals(1,a.engine.harvest.attempts);
+        tap(a,1190,54);
+        assertEquals(GameView.WORLD,a.gameView.screen);
+    }
+
     @Test public void coconutActionUsesTwoFingerStickAndFireWithoutReleaseShots()throws Exception {
         GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
         int palm=a.engine.nearestPalm();assertTrue(palm>=0);a.engine.selected=palm;

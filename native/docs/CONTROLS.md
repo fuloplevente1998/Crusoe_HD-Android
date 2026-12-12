@@ -10,6 +10,8 @@ Fekvő játék közben a jobb oldali ikonok felülről lefelé a Tarisznyát, a 
 
 2,5D-ben a kamera követi a karaktert. A váltás után vízszintes húzással forgathatod körülötte, a dőlésszög állandó. Az érintőkar a kamerához képest irányít. Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
 
+Fekvő módban a minijátékok játéktere középen van. Az érintőkar balra, a műveletgomb és az eredmény utáni visszatérés jobbra kerül. Horgászatkor közvetlenül is húzhatod a horgot a vízben. Hálózáskor a jobb oldali **Merítés** gombot használd.
+
 ## Mentés Google Drive-ra
 
 1. A **Beállítások** menüben válaszd az **Új mentésfájl** lehetőséget. Az Android fájlválasztójában válaszd ki a Google Drive-ot, és mentsd el a fájlt. A Drive-fiókot az Android fájlválasztója kezeli.

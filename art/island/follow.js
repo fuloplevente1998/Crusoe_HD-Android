@@ -7,7 +7,7 @@ const offset = new Vector3();
 // around the player's feet. The projection shift keeps the route ahead visible.
 export function followCamera(camera, feet, yaw, tilt, viewRows) {
     const portrait = camera.aspect < 1;
-    const elevation = MathUtils.lerp(Math.PI / 2, Math.PI * .245, tilt);
+    const elevation = MathUtils.lerp(Math.PI / 2, MathUtils.degToRad(38), tilt);
     const span = MathUtils.lerp(viewRows * TILE, portrait ? 12.6 : 8.6, tilt);
     camera.fov = MathUtils.lerp(24, portrait ? 41 : 33, tilt);
     const distance = span / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2));
