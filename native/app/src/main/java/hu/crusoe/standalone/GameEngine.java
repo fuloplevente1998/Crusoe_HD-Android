@@ -118,6 +118,7 @@ public final class GameEngine {
         this.data=data;objects=data.layers[GameData.OBJECTS].clone();
         // Original new-game coordinates are one-based (8,148).
         int start=findWalkable(7,147);x=start%180+.5f;y=start/180+.5f;
+        ensureDailyTasks();
         visit();
     }
     public void say(String text){notice=text;noticeRevision++;}
@@ -223,6 +224,7 @@ public final class GameEngine {
         String requirement=raftRequirement(raft);
         if(!requirement.isEmpty())return requirement;
         boolean wasAfloat=afloat;
+        StorySnapshot previousStory=storySnapshot();
         int destination=wasAfloat?landingTile():launchTile(raft);
         int boatTile=wasAfloat?(int)y*180+(int)x:raft;
         byte[] objects=currentObjects();
@@ -231,6 +233,8 @@ public final class GameEngine {
         int previousSelection=selected;
 
         objects[boatTile]=wasAfloat?(byte)(RAFT_ITEM+1):0;
+        boolean firstCoveLanding=wasAfloat&&inCove()&&!storyHas(STORY_COVE_LANDED);
+        if(firstCoveLanding)storyFlags|=STORY_COVE_LANDED;
         afloat=!wasAfloat;
         x=destination%180+.5f;y=destination/180+.5f;
         selected=wasAfloat?boatTile:-1;
@@ -245,6 +249,7 @@ public final class GameEngine {
             if(recovery>=0)objects[recovery]=0;
             lastStoneRecoveryDay=previousRecoveryDay;
             objects[boatTile]=previousBoat;
+            storyRestore(previousStory);
             afloat=wasAfloat;
             x=previousX;y=previousY;selected=previousSelection;
             throw e;
@@ -252,6 +257,7 @@ public final class GameEngine {
         animalContact.clear();
         String message=wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
             :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
+        if(firstCoveLanding)message+=" Apálykor valami megcsillant a gázlón túl.";
         if(recovery>=0)message+=" A kimerült kőlelőhelyek egyikén új kő jelent meg: "
                 +(recovery%180+1)+", "+(recovery/180+1)+".";
         return message;
@@ -308,7 +314,9 @@ public final class GameEngine {
         boolean crossesFour=previousHour<4
                 ? previousHour+hours>=4 : previousHour+hours>=28;
         hour+=hours;
+        int previousDay=day;
         while(hour>=24){hour-=24;day++;}
+        if(day!=previousDay)ensureDailyTasks();
         if(inCove()&&!afloat&&DriftwoodCove.lowTide(previousHour)&&!coveLowTide())handleFloodedFord();
         if(crossesFour){
             ResourceRespawn.restoreOriginalResources(
@@ -690,10 +698,13 @@ public final class GameEngine {
         byte[] previousCoveObjects=coveObjects.clone();
         byte[] previousReefObjects=reefObjects.clone();
         float previousEnergy=energy;
+        StorySnapshot previousStory=storySnapshot();
         int previousSelected=selected,previousNoticeRevision=noticeRevision;
         String previousNotice=notice;
         String result=interactInternal();
         boolean changed=previousEnergy!=energy||previousSelected!=selected
+            ||previousStory.flags()!=storyFlags||previousStory.claimed()!=dailyClaimed
+            ||!Arrays.equals(previousStory.progress(),dailyProgress)
             ||!Arrays.equals(previousInventory,inventory)
             ||!Arrays.equals(previousObjects,objects)
             ||!Arrays.equals(previousCoveObjects,coveObjects)
@@ -707,6 +718,7 @@ public final class GameEngine {
             System.arraycopy(previousCoveObjects,0,coveObjects,0,coveObjects.length);
             System.arraycopy(previousReefObjects,0,reefObjects,0,reefObjects.length);
             energy=previousEnergy;selected=previousSelected;
+            storyRestore(previousStory);
             notice=previousNotice;noticeRevision=previousNoticeRevision;
             throw e;
         }
@@ -720,6 +732,15 @@ public final class GameEngine {
         if(index<0)return "Nincs elérhető tárgy a közelben.";
         if(!near(index,1.8f))return "Menj közelebb: "+data.items[objectAt(index)].name;
         int id=objectAt(index);
+        if(inReef()&&index==QuietReef.CAMP_BARREL_TILE&&id==50){
+            boolean first=!storyHas(STORY_CAMP_FOUND);
+            storyFlags|=STORY_CAMP_FOUND;
+            String note="A hordóban egy lap: „Ha ezt olvasod, gyújtsd meg a tüzet a szirten. "
+                +"A vízről csak azt a pontot látni.”";
+            if(first&&storyHas(STORY_COVE_LOG))
+                note+=" Ugyanaz a kéz írta, mint az öböl hajónapló-lapját.";
+            return first?note:"Az elhagyott tábor hordója. A lap üzenete: jelzőtűz a szirten.";
+        }
         if(id==PLACEHOLDER_ITEM)return "Ez nem felszedhető tárgy.";
         if(id==17||id==9||id==10)return rest(index);
         if(id==SINGLE_BED_ITEM||id==DOUBLE_BED_ITEM)
@@ -738,6 +759,7 @@ public final class GameEngine {
             +(campStorage[tool]>0?". A tábori tárolóban van: vedd ki a zászlónál, sátornál vagy kunyhónál.":".");
         if(inventory[id]>=MAX_ITEM_AMOUNT)return "Ebből már nem fér több a tarisznyádba: "+item.name;
         currentObjects()[index]=0;inventory[id]++;energy=Math.max(0,energy+Math.min(0,item.attributes[6]));
+        if(id==3)recordDailyEvent(DAILY_STONE);
         selected=-1;return "+1 "+item.name;
     }
     int interactionTarget(){
@@ -831,6 +853,7 @@ public final class GameEngine {
         if(!canUseCamp(tile))return "Menj vissza a táborhoz a pihenéshez.";
         float previousX=x,previousY=y,previousHour=hour;
         float previousHealth=health,previousFood=food,previousWater=water,previousEnergy=energy;
+        StorySnapshot previousStory=storySnapshot();
         int previousDay=day,previousSelected=selected;
         boolean previousWalking=walking;
         String previousNotice=notice;
@@ -846,6 +869,7 @@ public final class GameEngine {
             save.commit();
         }catch(IOException e){
             x=previousX;y=previousY;hour=previousHour;day=previousDay;
+            storyRestore(previousStory);
             health=previousHealth;food=previousFood;water=previousWater;energy=previousEnergy;
             selected=previousSelected;walking=previousWalking;notice=previousNotice;
             noticeRevision=previousNoticeRevision;
@@ -1000,15 +1024,18 @@ public final class GameEngine {
             return "Ebből már nem fér több a tarisznyádba: "+data.items[id].name;
         byte[] placed=currentObjects();
         int previousSelection=selected;
+        StorySnapshot previousStory=storySnapshot();
         byte previousObject=buildAt>=0?placed[buildAt]:0;
         for(int[] p:r.ingredients)inventory[p[0]]-=p[1];
         if(buildAt>=0)placed[buildAt]=(byte)(id+1);else inventory[id]++;
+        if(id==PIRATE_SHIP)storyFlags|=STORY_CLASSIC_DONE;
         if(id==RAFT_ITEM)selected=buildAt;
         try {
             save.commit();
         }catch(IOException e){
             if(buildAt>=0)placed[buildAt]=previousObject;else inventory[id]--;
             for(int[] p:r.ingredients)inventory[p[0]]+=p[1];
+            storyRestore(previousStory);
             selected=previousSelection;
             throw e;
         }
@@ -1243,7 +1270,10 @@ public final class GameEngine {
                     +data.items[game.reward].name
                     +(game.tool==81?". Az állat a helyén maradt.":"");
             if(game.tool==81){currentObjects()[game.targetTile]=0;selected=-1;}
-            inventory[game.reward]++;return "Siker! +1 "+data.items[game.reward].name;
+            inventory[game.reward]++;
+            if(game.tool==14)recordDailyEvent(DAILY_FISHING);
+            if(game.tool==HarvestGame.COCONUT)recordDailyEvent(DAILY_COCONUT);
+            return "Siker! +1 "+data.items[game.reward].name;
         }
         if(game.tool==81){
             AnimalThreat threat=animalThreat(game.targetItem);
@@ -1262,6 +1292,7 @@ public final class GameEngine {
         HarvestGame game=harvest;
         if(game==null||!game.finished)throw new IllegalStateException("No finished minigame");
         float previousHealth=health;
+        StorySnapshot previousStory=storySnapshot();
         String previousDeathNotice=animalDeathNotice;
         Map<Integer,Float> previousContact=new HashMap<>(animalContact);
         int previousSelection=selected;
@@ -1276,6 +1307,7 @@ public final class GameEngine {
             save.commit();
         } catch(IOException e) {
             harvest=game;
+            storyRestore(previousStory);
             health=previousHealth;
             animalDeathNotice=previousDeathNotice;
             animalContact.clear();animalContact.putAll(previousContact);
@@ -1288,6 +1320,228 @@ public final class GameEngine {
     }
 
     public void cancelHarvest(){harvest=null;animalContact.clear();stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
+    // ---- Story expansion (native, not original content) ----
+    // Stable one-time chapter flags, saved in CSV8. The classic route and
+    // its ending need none of these; they only record the optional cove
+    // thread, the reef finale and the daily-task state.
+    static final int STORY_COVE_LANDED=1, STORY_COVE_LOG=2, STORY_CLASSIC_DONE=4,
+        STORY_REEF_STARTED=8, STORY_CAMP_FOUND=16, STORY_SIGNAL_LIT=32,
+        STORY_ANSWER_SEEN=64, STORY_HOME=128, STORY_STAY=256;
+    static final int DAILY_STONE=0, DAILY_FISHING=1, DAILY_COCONUT=2;
+    private int storyFlags;
+    private int dailyDay;
+    private final int[] dailyTask={-1,-1};
+    private final int[] dailyProgress=new int[2];
+    private int dailyClaimed;
+
+    boolean storyHas(int flag){return (storyFlags&flag)!=0;}
+    int storyFlags(){return storyFlags;}
+
+    private record StorySnapshot(int flags,int dailyDay,int[] tasks,int[] progress,int claimed) {}
+    private StorySnapshot storySnapshot(){
+        return new StorySnapshot(storyFlags,dailyDay,dailyTask.clone(),dailyProgress.clone(),dailyClaimed);
+    }
+    private void storyRestore(StorySnapshot snapshot){
+        storyFlags=snapshot.flags();dailyDay=snapshot.dailyDay();
+        System.arraycopy(snapshot.tasks(),0,dailyTask,0,2);
+        System.arraycopy(snapshot.progress(),0,dailyProgress,0,2);
+        dailyClaimed=snapshot.claimed();
+    }
+
+    /** Two optional tasks per game day, from activities already available. */
+    void ensureDailyTasks(){
+        if(dailyDay==day)return;
+        dailyDay=day;dailyClaimed=0;
+        Arrays.fill(dailyProgress,0);Arrays.fill(dailyTask,-1);
+        ArrayList<Integer> available=new ArrayList<>();
+        available.add(DAILY_STONE);
+        if(inventory[14]>0)available.add(DAILY_FISHING);
+        if(inventory[3]>0)available.add(DAILY_COCONUT);
+        int start=available.isEmpty()?0:Math.floorMod(day,available.size());
+        for(int i=0;i<Math.min(2,available.size());i++)
+            dailyTask[i]=available.get((start+i)%available.size());
+    }
+    int dailyTaskCount(){ensureDailyTasks();return dailyTask[1]<0?(dailyTask[0]<0?0:1):2;}
+    int dailyTaskId(int slot){ensureDailyTasks();return dailyTask[slot];}
+    int dailyTaskTarget(int slot){
+        return dailyTask[slot]==DAILY_STONE?3:1;
+    }
+    int dailyTaskProgress(int slot){ensureDailyTasks();return dailyProgress[slot];}
+    boolean dailyTaskClaimed(int slot){ensureDailyTasks();return (dailyClaimed&(1<<slot))!=0;}
+    String dailyTaskLabel(int slot){
+        return switch(dailyTask[slot]){
+            case DAILY_STONE->"Gyűjts 3 követ";
+            case DAILY_FISHING->"Fogj halat horgászbottal";
+            case DAILY_COCONUT->"Verj le kókuszt dobálással";
+            default->"";
+        };
+    }
+    private void recordDailyEvent(int kind){
+        ensureDailyTasks();
+        for(int slot=0;slot<2;slot++)
+            if(dailyTask[slot]==kind&&dailyProgress[slot]<dailyTaskTarget(slot))
+                dailyProgress[slot]++;
+    }
+    String claimDailyTask(int slot,SaveCommit save)throws IOException {
+        ensureDailyTasks();
+        if(slot<0||slot>1||dailyTask[slot]<0)return "Nincs ilyen napi feladat.";
+        if(dailyTaskClaimed(slot))return "A napi feladat jutalmát már átvetted.";
+        if(dailyProgress[slot]<dailyTaskTarget(slot))return "A napi feladat még nincs kész.";
+        if(inventory[0]>=MAX_ITEM_AMOUNT)return "A jutalom nem fér a tarisznyádba: Mangó";
+        StorySnapshot before=storySnapshot();
+        dailyClaimed|=1<<slot;inventory[0]++;
+        try {
+            save.commit();
+        }catch(IOException e){
+            storyRestore(before);inventory[0]--;
+            throw e;
+        }
+        return "Napi feladat kész: +1 Mangó";
+    }
+
+    /**
+     * QA-only entry: starts the reef finale on a fresh continuation state
+     * without playing the classic ending first. Only reachable from the
+     * .qatest package (see GameActivity.qaBuild); the classic save and
+     * the normal story rules are untouched.
+     */
+    String startQaReefAdventure(SaveCommit save)throws IOException {
+        if(storyHas(STORY_REEF_STARTED))return "A Csendes-zátony kalandja már elkezdődött.";
+        storyFlags|=STORY_CLASSIC_DONE;
+        return startReefAdventure(save);
+    }
+
+    String startReefAdventure(SaveCommit save)throws IOException {
+        if(storyHas(STORY_REEF_STARTED))return "A Csendes-zátony kalandja már elkezdődött.";
+        if(!storyHas(STORY_CLASSIC_DONE)&&!voyageCompleted())
+            return "Előbb fejezd be a kalózhajót a klasszikus befejezéshez.";
+        Area previousArea=area;
+        float previousX=x,previousY=y;
+        int previousSelected=selected,previousDirection=direction,previousFacing=spriteFacing;
+        boolean previousAfloat=afloat,previouslyVisited=visitedCove;
+        StorySnapshot before=storySnapshot();
+        storyFlags|=STORY_CLASSIC_DONE|STORY_REEF_STARTED;
+        enterReef();
+        ensureDailyTasks();
+        try {
+            save.commit();
+        }catch(IOException e){
+            area=previousArea;x=previousX;y=previousY;selected=previousSelected;
+            direction=previousDirection;spriteFacing=previousFacing;
+            afloat=previousAfloat;visitedCove=previouslyVisited;
+            storyRestore(before);
+            throw e;
+        }
+        String arrival="Füstöt láttam a zátony mögött. Mire a partra értem, már elült. "
+            +"A Csendes-zátony kikötőpartján állsz; az elhagyott tábor nyugat felé van.";
+        say(arrival);
+        return arrival;
+    }
+
+    /** Context story action near the signal site, the log or the harbor. */
+    int storyAction(){
+        if(afloat||isDead())return 0;
+        if(inCove()&&storyHas(STORY_COVE_LANDED)&&!storyHas(STORY_COVE_LOG)
+                &&near(DriftwoodCove.LOG_PAGE_TILE,1.8f))return 4;
+        if(!inReef())return 0;
+        if(!storyHas(STORY_SIGNAL_LIT)&&near(QuietReef.SIGNAL_TILE,1.8f))return 1;
+        if(!reefShortcutOpen&&near(QuietReef.SHORTCUT_NORTH_TILE,1.8f))return 2;
+        if(storyHas(STORY_ANSWER_SEEN)&&!storyHas(STORY_HOME)
+                &&near(QuietReef.HARBOR_TILE,1.8f))return 3;
+        return 0;
+    }
+    String storyActionLabel(){
+        return switch(storyAction()){
+            case 1->"Jelzőtűz";
+            case 2->"Rönk átfordítása";
+            case 3->"Döntés";
+            case 4->"Hajónapló-lap";
+            default->"";
+        };
+    }
+
+    String readCoveLog(SaveCommit save)throws IOException {
+        if(!inCove()||!near(DriftwoodCove.LOG_PAGE_TILE,1.8f))
+            return "A hajónapló-lap az Uszadék-öböl keleti füves sávján van.";
+        if(storyHas(STORY_COVE_LOG))return "A hajónapló-lapot már elolvastad.";
+        StorySnapshot before=storySnapshot();
+        storyFlags|=STORY_COVE_LOG;
+        try {
+            save.commit();
+        }catch(IOException e){
+            storyRestore(before);
+            throw e;
+        }
+        String text="Hajónapló-lap: „Az északi ormok mögött védett kikötő lapul. "
+            +"A hajóról csak apálykor látni a jelet.” A Naplóba feljegyeztem.";
+        say(text);
+        return text;
+    }
+
+    String openReefShortcut(SaveCommit save)throws IOException {
+        if(!inReef())return "A rönk a Csendes-zátonyon van.";
+        if(reefShortcutOpen)return "A rönkös rövidítés már járható.";
+        if(!near(QuietReef.SHORTCUT_NORTH_TILE,1.8f))
+            return "A rönköt a szirt felőli oldalról tudod átfordítani.";
+        reefShortcutOpen=true;
+        try {
+            save.commit();
+        }catch(IOException e){
+            reefShortcutOpen=false;
+            throw e;
+        }
+        return "Átfordítottad a rönköt: a rövidítés a kikötő felé járható.";
+    }
+
+    String lightSignalFire(SaveCommit save)throws IOException {
+        if(!inReef())return "A jelzőhely a Csendes-zátony északi szirtjén van.";
+        if(storyHas(STORY_SIGNAL_LIT))return "A jelzőtűz már ég.";
+        if(!near(QuietReef.SIGNAL_TILE,1.8f))return "Menj a szirt jelzőhelyéhez.";
+        // The existing fire-making materials, without partial consumption.
+        int[][] needed={{7,3},{8,2},{3,2}};
+        ArrayList<String> missing=new ArrayList<>();
+        for(int[] part:needed)
+            if(inventory[part[0]]<part[1])
+                missing.add((part[1]-inventory[part[0]])+" × "+data.items[part[0]].name);
+        if(!missing.isEmpty())return "A jelzőtűzhöz hiányzik: "+String.join(", ",missing);
+        StorySnapshot before=storySnapshot();
+        byte previous=reefObjects[QuietReef.SIGNAL_TILE];
+        for(int[] part:needed)inventory[part[0]]-=part[1];
+        reefObjects[QuietReef.SIGNAL_TILE]=(byte)(CAMPFIRE_ITEM+1);
+        storyFlags|=STORY_SIGNAL_LIT|STORY_ANSWER_SEEN;
+        try {
+            save.commit();
+        }catch(IOException e){
+            for(int[] part:needed)inventory[part[0]]+=part[1];
+            reefObjects[QuietReef.SIGNAL_TILE]=previous;
+            storyRestore(before);
+            throw e;
+        }
+        say("A túloldalról fény válaszolt.");
+        return "A túloldalról fény válaszolt. A kikötőben dönthetsz: hazatérsz, vagy maradsz még.";
+    }
+
+    String chooseFinale(boolean home,SaveCommit save)throws IOException {
+        if(!inReef()||!storyHas(STORY_ANSWER_SEEN))
+            return "Előbb gyújts jelzőtüzet a szirten.";
+        if(storyHas(STORY_HOME))return "A hazatérés már rögzítve van.";
+        if(!near(QuietReef.HARBOR_TILE,1.8f))return "A döntéshez térj vissza a kikötőpartra.";
+        if(!home&&storyHas(STORY_STAY))return "Már a szabad játékban vagy; később is hazatérhetsz innen.";
+        StorySnapshot before=storySnapshot();
+        storyFlags|=home?STORY_HOME:STORY_STAY;
+        try {
+            save.commit();
+        }catch(IOException e){
+            storyRestore(before);
+            throw e;
+        }
+        String result=home
+            ?"A jelzést észrevették. A következő hajó már tudni fogja, hol köthet ki. Ideje hazamennem."
+            :"Maradok még a szigeten. A megnyitott helyszínek és a Napló továbbra is működnek; a kikötőben később is hazatérhetsz.";
+        say(result);
+        return result;
+    }
+
     byte[] encodeSave()throws IOException {
         // Never write a save the loader would reject: validate every field
         // the loader range-checks before producing any bytes.
@@ -1313,7 +1567,9 @@ public final class GameEngine {
         // CSV8 likewise appears only once the reef state differs from its
         // initial data; it carries the CSV7 fields plus the reef objects
         // and the log-shortcut state. CSV1-CSV7 load with reef defaults.
-        boolean version8=area==Area.REEF||reefShortcutOpen
+        ensureDailyTasks();
+        boolean version8=area==Area.REEF||reefShortcutOpen||storyFlags!=0
+            ||dailyProgress[0]>0||dailyProgress[1]>0||dailyClaimed!=0
             ||!Arrays.equals(reefObjects,QuietReef.initialObjects());
         boolean version7=version8||lastStoneRecoveryDay>0;
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
@@ -1339,6 +1595,11 @@ public final class GameEngine {
         if(version8){
             for(int row=0;row<QuietReef.SIZE;row++)out.write(reefObjects,row*180,QuietReef.SIZE);
             out.writeBoolean(reefShortcutOpen);
+            out.writeInt(storyFlags);
+            out.writeInt(dailyDay);
+            out.writeByte(dailyTask[0]+1);out.writeByte(dailyTask[1]+1);
+            out.writeInt(dailyProgress[0]);out.writeInt(dailyProgress[1]);
+            out.writeByte(dailyClaimed);
         }
         byte[] payload=bytes.toByteArray();
         CRC32 crc=new CRC32();
@@ -1425,6 +1686,26 @@ public final class GameEngine {
             if(shortcut>1)throw new IOException("Invalid shortcut state");
             loadedShortcut=shortcut==1;
         }
+        int loadedStory=0,loadedDailyDay=0,loadedClaimed=0;
+        int[] loadedTasks={-1,-1},loadedProgress=new int[2];
+        if(version>=SAVE_V8){
+            loadedStory=in.readInt();
+            if(loadedStory<0||(loadedStory&~0x1ff)!=0)throw new IOException("Invalid story state");
+            loadedDailyDay=in.readInt();
+            if(loadedDailyDay<0||loadedDailyDay>nd)throw new IOException("Invalid daily task day");
+            for(int slot=0;slot<2;slot++){
+                loadedTasks[slot]=in.readUnsignedByte()-1;
+                if(loadedTasks[slot]<-1||loadedTasks[slot]>2)
+                    throw new IOException("Invalid daily task");
+            }
+            for(int slot=0;slot<2;slot++){
+                loadedProgress[slot]=in.readInt();
+                if(loadedProgress[slot]<0||loadedProgress[slot]>3)
+                    throw new IOException("Invalid daily progress");
+            }
+            loadedClaimed=in.readUnsignedByte();
+            if(loadedClaimed>3)throw new IOException("Invalid daily claim");
+        }
         if(facing>3||target<-1||target>=world.length)throw new IOException("Invalid saved direction or target");
         if(!loadedArea.contains(nx,ny)||!Float.isFinite(nh)||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
         byte[] activeWorld=switch(loadedArea){case ISLAND->world;case COVE->cove;case REEF->reef;};
@@ -1451,6 +1732,13 @@ public final class GameEngine {
         System.arraycopy(reef,0,reefObjects,0,reef.length);
         area=loadedArea;visitedCove=loadedVisit;lastStoneRecoveryDay=recoveryDay;
         reefShortcutOpen=loadedShortcut;
+        storyFlags=loadedStory;dailyDay=loadedDailyDay;dailyClaimed=loadedClaimed;
+        System.arraycopy(loadedTasks,0,dailyTask,0,2);
+        System.arraycopy(loadedProgress,0,dailyProgress,0,2);
+        // Migration marks only provable milestones, without retroactive
+        // rewards: a built ship is the classic ending.
+        if(voyageCompleted())storyFlags|=STORY_CLASSIC_DONE;
+        ensureDailyTasks();
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
         wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;

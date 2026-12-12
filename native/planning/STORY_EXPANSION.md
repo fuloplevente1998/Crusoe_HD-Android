@@ -47,3 +47,57 @@ Natív bővítés, nem eredeti Java ME tartalom. A grafika külön feladat
   csatornán fekvő rönk.
 - Opcionális ötlet, csak az új szigetre: világos homokos/türkizvizes
   paletta a régi sziget és a közös assetek módosítása nélkül.
+
+## B ág · `muse/crusoe-story-finale` (az A ágra építve)
+
+- I. Hajótörés: a meglévő kezdőhely, kés- és sátorvezetés marad; a Napló
+  a tűzre, élelemre és az opcionális gyűjtésre is terel, blokkolás
+  nélkül. Opcionális tevékenység csak tényleges sikernél számít (napi
+  feladat eseménye).
+- II. Törött tutaj: meglévő jelölő, javítórecept, vízre szállás,
+  kikötés és visszaút. Az első tényleges öbölkikötés rögzíti a
+  fejezetet (`STORY_COVE_LANDED`) és kimondja a gázlón túli csillanást.
+- III. Apályi titok: opcionális hajónapló-lap a keleti füves sávon
+  (16,11), apálykor gázlón, dagálykor felső kerülőn elérhető, egyszeri
+  mentett bejegyzés. Kihagyása sem a klasszikus befejezést, sem a
+  zátonyt nem zárja el; a táborlap önállóan is megadja a célt.
+- IV. Klasszikus befejezés: változatlan alkatrészek és szabályok, egyszer
+  mentett állapot. A zárópanelen „Befejezés” és „Új kaland: A
+  Csendes-zátony” választható. A folytatás külön mentéspárban él
+  (`story-continuation.save` + élő ellenőrzőpont), a klasszikus
+  befejezett mentést nem írja felül, ismételt koppintás nem készít
+  második másolatot; meglévő folytatásba tér vissza.
+- V. Csendes-zátony: kikötési szöveg, elhagyott tábor hordólapja
+  (öböl-lappal összekötve, ha megvan), hosszú ösvény a szirtre,
+  opcionális rönkös rövidítés, jelzőtűz a meglévő tűzrakó-anyagokkal
+  (3 száraz fű, 2 ág, 2 kő; hiány esetén felsorolva, részleges fogyás
+  nélkül), „A túloldalról fény válaszolt.” mentett állapotként, majd a
+  kikötőben „Hazatérek” / „Maradok még a szigeten”. Mindkettő rögzíti a
+  fejezetet; maradás után szabad játék működő Naplóval, később is
+  választható hazatérés. Egyik választás sem töröl mentést.
+- VI. Napi feladatok: két opcionális cél játéknaponként a már elérhető
+  tevékenységekből (3 kő gyűjtése, sikeres horgászás, sikeres
+  kókuszdobálás); ha kevesebb érvényes van, kevesebb jelenik meg. A
+  haladást játékesemény adja, nem a telefon órája vagy menünyitás.
+  Ugyanazon a napon betöltéskor ugyanaz a lista és állapot jár;
+  napváltáskor a befejezetlen és át nem vett feladat lejár. Jutalom
+  +1 Mangó feladatonként, egyszer átvehető, tranzakciós mentéssel.
+- Mentés: CSV8 a történetjelzőkkel és napi állapottal bővül; CSV1–CSV7
+  alapértékekkel töltődik. Migráció csak bizonyítható mérföldkövet jelöl
+  (elkészült hajó = klasszikus befejezés), visszamenőleges jutalom
+  nélkül. Minden történeti művelet tranzakciós: mentési hibánál nincs
+  dupla fogyás vagy dupla jutalom.
+- Próba: `EngineChecks.storyChecks` (öböl mindkét vízállással,
+  klasszikus befejezés kihagyott öbölszál mellett is, zátony üres
+  behozott készlettel, rövidítés, egyszeri jelzőtűz-válasz, mindkét
+  fináléválasztás és későbbi hazatérés, napi lista napváltással és
+  ismételt jutalommal, migráció) és egy felületi próba a
+  `GameActivityTest`-ben (Napló → folytatás → záró választás meglévő
+  panelen; GitHubon fut).
+- Kézi telefonpróba (még nem futott): új játékból kés és sátor;
+  tutajjavítás és első öbölkikötés; hajónapló-lap apálykor és
+  dagálykor; hajóépítés és zárópanel; Új kaland indítása, majd
+  főmenüből visszatérés a klasszikus álláshoz és a folytatáshoz;
+  táborlap, feljutás, rönk átfordítása, jelzőtűz hiányzó anyaggal és
+  sikerrel; mindkét fináléválasztás; napi feladat teljesítése,
+  jutalomátvétel és napváltás; 2D/2,5D váltás a zátonyon.

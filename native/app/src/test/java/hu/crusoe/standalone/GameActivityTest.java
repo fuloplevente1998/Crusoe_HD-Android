@@ -1787,6 +1787,96 @@ public class GameActivityTest {
         assertFalse(resumed.paused);
     }
 
+    @Test public void journalContinuationAndFinaleChoiceUseExistingPanels()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int wreck=game.findObject(18);
+        game.x=wreck%180+.5f;game.y=wreck/180+.5f;
+        GameData.Recipe recipe=activity.data.recipe(GameEngine.PIRATE_SHIP);
+        for(int[] ingredient:recipe.ingredients)game.inventory[ingredient[0]]+=ingredient[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]+=tool[1];
+        assertTrue(game.craft(GameEngine.PIRATE_SHIP).startsWith("Elkészült"));
+        assertTrue(activity.save());
+
+        activity.journal();
+        GamePanels.Panel journal=activity.panels.top();
+        assertTrue(containsText(journal,"Sikeres expedíció"));
+        assertTrue(containsText(journal,"Új kaland: A Csendes-zátony"));
+        assertTrue(containsText(journal,"Napi feladatok"));
+        journal.dismiss();
+
+        activity.performWorldAction(new GameView.WorldAction(GameView.INTERACT,wreck,"Eredmény"));
+        GamePanels.Panel summary=activity.panels.top();
+        assertTrue(containsText(summary,"Befejezés"));
+        pressDialogButton(summary,"Új kaland: A Csendes-zátony");
+        assertTrue(activity.inContinuation());
+        assertTrue(activity.engine.inReef());
+        assertTrue(activity.engine.storyHas(GameEngine.STORY_REEF_STARTED));
+
+        // The classic completed save still loads on the island.
+        GameEngine classic=new GameEngine(activity.data);
+        classic.load(activity.localBackup().primary());
+        assertTrue(classic.inIsland()&&classic.voyageCompleted());
+
+        GameEngine reef=activity.engine;
+        reef.inventory[7]=3;reef.inventory[8]=2;reef.inventory[3]=2;
+        reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
+        activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Jelzőtűz"));
+        assertTrue(reef.storyHas(GameEngine.STORY_ANSWER_SEEN));
+        assertTrue(containsText(activity.panels.top(),"A túloldalról fény válaszolt."));
+        activity.panels.top().dismiss();
+
+        reef.x=QuietReef.HARBOR_TILE%180+.5f;reef.y=QuietReef.HARBOR_TILE/180+.5f;
+        activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Döntés"));
+        GamePanels.Panel decision=activity.panels.top();
+        assertTrue(containsText(decision,"Hazatérek"));
+        pressDialogButton(decision,"Maradok még a szigeten");
+        assertTrue(reef.storyHas(GameEngine.STORY_STAY));
+
+        activity.journal();
+        assertTrue(containsText(activity.panels.top(),"Szabad játék a zátonyon"));
+    }
+
+    @Test public void qaReefEntryOnlyInQaPackageAndKeepsClassicSave()throws Exception {
+        assertTrue(GameActivity.isQaPackage("hu.crusoe.standalone.fresh.qatest"));
+        assertFalse(GameActivity.isQaPackage("hu.crusoe.standalone.fresh"));
+        assertFalse(GameActivity.isQaPackage(null));
+        GameActivity activity=create();
+        activity.start(false);
+        assertTrue(activity.save());
+        byte[] classicBefore=activity.localBackup().primary();
+
+        // Non-QA package: no settings entry, direct call is a no-op.
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh";
+        try{
+            activity.settings();
+            assertFalse(containsText(activity.panels.top(),"Teszt: Csendes-zátony"));
+            activity.panels.top().dismiss();
+            activity.openQaReefTest();
+            assertFalse(activity.inContinuation());
+            assertTrue(activity.engine.inIsland());
+
+            // QA package: entry shows and opens the reef continuation.
+            GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
+            activity.settings();
+            assertTrue(containsText(activity.panels.top(),"Teszt: Csendes-zátony"));
+            pressDialogButton(activity.panels.top(),"Teszt: Csendes-zátony");
+            assertTrue(activity.inContinuation());
+            assertTrue(activity.engine.inReef());
+            assertTrue(activity.engine.storyHas(GameEngine.STORY_REEF_STARTED));
+            assertEquals(QuietReef.ARRIVAL_X,(int)activity.engine.x);
+            assertEquals(QuietReef.ARRIVAL_Y,(int)activity.engine.y);
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
+        // Classic save is byte-identical and still loads on the island.
+        assertTrue(Arrays.equals(classicBefore,activity.localBackup().primary()));
+        GameEngine classic=new GameEngine(activity.data);
+        classic.load(activity.localBackup().primary());
+        assertTrue(classic.inIsland());
+    }
+
     private GamePanels.Panel openJourneyJournal(GameActivity activity){
         render(activity,720,1280);
         tap(activity,630,1248);

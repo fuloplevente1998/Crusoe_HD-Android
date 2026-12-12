@@ -18,10 +18,13 @@ final class JourneyJournal {
     }
 
     static Entry current(GameEngine game){
+        if(game.inReef())return inReef(game);
         if(game.voyageCompleted()){
             int ship=game.findObject(GameEngine.PIRATE_SHIP);
             return new Entry("Sikeres expedíció",
-                "A hajó elkészült. A kaland összegzését a hajónál az Eredmény gombbal nyithatod meg.",
+                "A hajó elkészült. A hajónál az Eredmény gombbal választhatsz: Befejezés, "
+                    +"vagy Új kaland: A Csendes-zátony. A folytatás külön mentésből indul, "
+                    +"a klasszikus befejezett állás megmarad.",
                 waypoint("Út a kalózhajóhoz",ship),null,true);
         }
         int remaining=game.remainingCoveSalvage();
@@ -49,11 +52,13 @@ final class JourneyJournal {
                 null,null,false);
             int sailcloth=game.inventory[GameEngine.SAILCLOTH_ITEM]==0?game.findObject(GameEngine.SAILCLOTH_ITEM):-1;
             return new Entry("Állíts sátrat",
-                "Készíts sátrat ágakból és vitorlavászonból. A sátornál kötelet és deszkát készíthetsz a tutajhoz.",
+                "Készíts sátrat ágakból és vitorlavászonból. A sátornál kötelet és deszkát készíthetsz a tutajhoz. "
+                    +"Utána tűzrakóhely és élelem is jól jön, de egyik sem zárja el a tutaj útját.",
                 waypoint("Út a vitorlavászonhoz",sailcloth),game.data.recipe(TENT),false);
         }
         return new Entry("Javítsd meg a törött tutajt",
-            "A kötelet és a deszkát a sátornál készítsd el. A deszkához gyalú, a javításhoz fűrész és kalapács kell. A szerszámok helyét a térkép mutatja.",
+            "A kötelet és a deszkát a sátornál készítsd el. A deszkához gyalú, a javításhoz fűrész és kalapács kell. A szerszámok helyét a térkép mutatja. "
+                +"Kókuszdobálás, horgászás és gyűjtés közben is segíthet, csak tényleges sikernél számít.",
             waypoint("Út a törött tutajhoz",game.findObject(BROKEN_RAFT)),game.data.recipe(GameEngine.RAFT_ITEM),false);
     }
 
@@ -102,6 +107,34 @@ final class JourneyJournal {
             null,game.data.recipe(GameEngine.LARGE_SAIL_ITEM),true);
     }
 
+    private static Entry inReef(GameEngine game){
+        if(game.storyHas(GameEngine.STORY_HOME))
+            return new Entry("Hazatérés",
+                "A jelzést észrevették, a következő hajó tudni fogja, hol köthet ki. "
+                    +"A kaland lezárult; a főmenüből a klasszikus állás is elérhető.",
+                null,null,true);
+        if(!game.storyHas(GameEngine.STORY_CAMP_FOUND))
+            return new Entry("Az elhagyott tábor",
+                "Füstöt láttam a zátony mögött. Mire a partra értem, már elült. "
+                    +"Keresd meg az elhagyott tábort nyugat felé, és nézd meg a hordót.",
+                waypoint("Út az elhagyott táborhoz",QuietReef.CAMP_TILE),null,true);
+        if(!game.storyHas(GameEngine.STORY_SIGNAL_LIT))
+            return new Entry("Jelzőtűz a szirten",
+                "A lap üzenete: gyújts tüzet az északi szirten. A hosszú nyugati ösvény vezet fel; "
+                    +"a tűzhöz 3 száraz fű, 2 ág és 2 kő kell, mind beszerezhető a zátonyon. "
+                    +"Útközben a csatorna rönkjét is átfordíthatod rövidítésnek.",
+                waypoint("Út a jelzőhelyhez",QuietReef.SIGNAL_TILE),null,true);
+        if(game.storyHas(GameEngine.STORY_STAY))
+            return new Entry("Szabad játék a zátonyon",
+                "A jelzésre fény válaszolt. A megnyitott helyszínek szabadon bejárhatók; "
+                    +"a napi feladatok a Naplóban vannak. A kikötőparton később is hazatérhetsz.",
+                waypoint("Út a kikötőparthoz",QuietReef.HARBOR_TILE),null,true);
+        return new Entry("Döntés a kikötőben",
+            "A túloldalról fény válaszolt. Térj vissza a kikötőpartra "
+                +"(a rönkös rövidítésen vagy a rendes úton), és dönts: Hazatérek, vagy Maradok még a szigeten.",
+            waypoint("Út a kikötőparthoz",QuietReef.HARBOR_TILE),null,true);
+    }
+
     private static Entry inCove(GameEngine game,int remaining){
         if(remaining>0){
             if(game.afloat())return atSea("Köss ki az "+DriftwoodCove.NAME+"ben",
@@ -111,6 +144,9 @@ final class JourneyJournal {
                 waypoint("Út a készlethez",game.nextCoveSalvage()),null,false);
         }
         String guidance="A déli bójánál válaszd az Átkelés gombot, hogy visszatérj a szigetre.";
+        if(game.storyHas(GameEngine.STORY_COVE_LANDED)&&!game.storyHas(GameEngine.STORY_COVE_LOG))
+            guidance+=" Apálykor valami megcsillant a gázlón túl: a keleti füves sáv végén hajónapló-lap vár. "
+                +"Apálykor a gázlón át, dagálykor a felső kerülőn érheted el. Kihagyható, nem zár el semmit.";
         if(game.coveKeepsakeAvailable()&&!game.afloat())guidance+=" Ha van kedved kitérni: a keleti füves sáv végén, a sziklák között csigaház hever. Apálykor a gázlón át rövidebb az út, dagálykor északról kerülheted meg.";
         if(game.afloat())return atSea("Térj vissza a szigetre",guidance);
         return new Entry("Térj vissza a szigetre","Szállj vissza a tutajra. "+guidance,

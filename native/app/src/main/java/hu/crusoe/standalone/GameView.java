@@ -16,6 +16,7 @@ public final class GameView extends View {
     static final int BAMBOO_TOOL_MAP=-5;
     static final int CAMP_STORAGE=-6;
     static final int COOK=-7;
+    static final int STORY=-8;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_RIGHT=696,ACTION_WIDTH=142,ACTION_HEIGHT=66,ACTION_GAP=9;
     private static final float TILE=48;
@@ -594,6 +595,8 @@ public final class GameView extends View {
         if(!selectedPalm&&engine.canCookAt(target)){
             worldActions.add(new WorldAction(COOK,target,"Főzés"));
         }
+        if(engine.storyAction()>0)
+            worldActions.add(new WorldAction(STORY,-1,engine.storyActionLabel()));
     }
 
     private float actionLeft(int index){
