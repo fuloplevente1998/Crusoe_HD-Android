@@ -1,0 +1,232 @@
+import * as T from 'three';
+
+export const TILE = 2.56;
+export const isWater = (t) => [5, 6, 12, 13, 14].includes(t);
+const clamp = T.MathUtils.clamp;
+const noise = `
+float hash(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * .1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+               mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float fbm(vec2 p) {
+    return noise(p)*.54 + noise(p*2.15)*.27 + noise(p*4.4)*.13 + noise(p*8.9)*.06;
+}
+`;
+
+export function sky(time) {
+    const material = new T.ShaderMaterial({
+        uniforms: { time },
+        side: T.BackSide,
+        depthWrite: false,
+        vertexShader: `
+            varying vec3 ray;
+            void main(){
+                ray = position;
+                gl_Position = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(ray,1.);
+            }`,
+        fragmentShader: `
+            varying vec3 ray;
+            uniform float time;
+            ${noise}
+            void main(){
+                vec3 r = normalize(ray);
+                float y = max(r.y,0.);
+                vec3 col = mix(vec3(1.,.904,.645),vec3(.095,.648,.908),smoothstep(0.,.21,y));
+                col = mix(col,vec3(.016,.273,.661),smoothstep(.15,.83,y));
+                vec2 plane = r.xz / (y+.035);
+                float n = fbm(plane*.84+vec2(time*.013,16.));
+                float cloud = smoothstep(.54,.65,n)*smoothstep(.019,.12,y);
+                col = mix(col,mix(vec3(.754,.91,.98),vec3(1.,.985,.864),smoothstep(.52,.67,n)),cloud);
+                float glow = max(dot(r,normalize(vec3(-.92,.34,-.42))),0.);
+                col += vec3(.71,.39,.135) * pow(glow,12.) + vec3(1.,.84,.5)*pow(glow,520.);
+                // Distant volcanic ridges: two atmospheric layers, fixed in world space.
+                vec2 ridgeRay = normalize(r.xz);
+                float peaks = fbm(ridgeRay*8.6+.5);
+                float ridge = .28*max(peaks-.38,0.)+.01;
+                float nearRidge = .26*max(fbm(ridgeRay*5.7+22.)-.46,0.);
+                float haze = smoothstep(.0,.13,y);
+                col = mix(col,mix(vec3(.58,.8,.82),vec3(.21,.49,.59),haze),smoothstep(y,y+.003,ridge));
+                col = mix(col,mix(vec3(.31,.66,.67),vec3(.06,.35,.4),haze),
+                          smoothstep(y,y+.002,nearRidge));
+                // A distant flock banks over the water. Wing tips alternate on the upstroke.
+                vec2 horizon = vec2(atan(r.z,r.x),r.y);
+                for(int i=0;i<5;i++){
+                    float k=float(i);
+                    float azimuth=mod(time*.039+3.01+.073*k,6.283)-3.1415;
+                    vec2 q=horizon-vec2(azimuth+3.08,.148+.054*sin(1.7*k)+.017*sin(time*.95+k));
+                    q.x=mod(q.x+3.1416,6.2832)-3.1416;
+                    float wing=abs(q.x)*54.;
+                    float line=.007*sin(wing*2.7)+.009*wing*sin(3.2*time+k);
+                    float bird=(1.-smoothstep(.00045,.0023,abs(q.y-line)))*(1.-smoothstep(.7,1.,wing));
+                    col=mix(col,vec3(.055,.175,.209),bird);
+                }
+                gl_FragColor=vec4(col,1.);
+                #include <colorspace_fragment>
+            }`,
+    });
+    const dome = new T.Mesh(new T.SphereGeometry(290, 32, 18), material);
+    dome.renderOrder = -1;
+    dome.frustumCulled = false;
+    return dome;
+}
+
+function ocean(field, width, time) {
+    const surface = new T.ShaderMaterial({
+        uniforms: { time, field: { value: field }, width: { value: width } },
+        vertexShader: `
+            varying vec3 point;
+            uniform float time;
+            void main(){
+                point=(modelMatrix*vec4(position,1.)).xyz;
+                point.y += .037*sin(point.x*1.6+time*1.7)+.031*sin(point.z*2.4-time*1.2);
+                gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
+            }`,
+        fragmentShader: `
+            varying vec3 point;
+            uniform float time, width;
+            uniform sampler2D field;
+            ${noise}
+            void main(){
+                vec2 p = point.xz;
+                vec2 uv = (p+${TILE * 0.5}) / width;
+                float depth = 1.-texture2D(field,clamp(uv,vec2(0.),vec2(1.))).r;
+                float edge = max(abs(uv.x-.5),abs(uv.y-.5))-.5;
+                depth = mix(depth,1.,smoothstep(0.,7.,edge*width));
+                float dist = length(point-cameraPosition);
+                float n = fbm(p*vec2(.71,1.42)+vec2(.166,-.19)*time);
+                depth *= .64+.36*smoothstep(14.,55.,dist);
+                depth += .12*(fbm(p*.41)-.46);
+                vec3 color=mix(vec3(.174,.94,.696),vec3(.012,.621,.643),smoothstep(.0,.52,depth+.19*n));
+                color=mix(color,vec3(.003,.166,.39),smoothstep(.49,1.16,depth+.21*n));
+                float crest=sin(21.*depth + 4.*n - 1.67*time);
+                float foam=1.-smoothstep(.042,.084,depth+.066*(n-.57));
+                foam+=smoothstep(.81,.985,crest)*(1.-smoothstep(.08,.64,depth))*smoothstep(.31,.67,n);
+                float glint=noise(vec2(p.x*4.+.91*time,p.y*16.+n*9.));
+                color += .064*n + smoothstep(.82,.99,glint)*.54*smoothstep(.35,.68,n);
+                color += .18*smoothstep(.65,.74,n)*smoothstep(.16,.71,depth);
+                color=mix(color,vec3(.908,1.,.919),clamp(foam,0.,1.));
+                color=mix(color,vec3(.302,.624,.686),smoothstep(30.,191.,dist));
+                gl_FragColor=vec4(color,1.);
+                #include <colorspace_fragment>
+            }`,
+    });
+    const water = new T.Mesh(new T.PlaneGeometry(width + 470, width + 470, 200, 200), surface);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(width * 0.5, 0, width * 0.5);
+    return water;
+}
+
+export function landscape(map, time) {
+    const { size, cells } = map;
+    const step = 3;
+    const samples = size * step;
+    const heights = new Float32Array(samples ** 2);
+    const depth = new Uint8Array(samples ** 2);
+    const colors = [];
+    const vertex = new T.Color();
+    const water = new T.Color(0x508781),
+        sand = new T.Color(0xffda8c);
+    const grass = new T.Color(0x86b949),
+        jungle = new T.Color(0x39874b);
+    const tint = new T.Color();
+    const index = (x, z) => clamp(z, 0, size - 1) * size + clamp(x, 0, size - 1);
+    const level = cells.map(([t]) => (isWater(t) ? -1.32 : t === 4 ? 0.12 : t === 8 ? 0.26 : 0.5));
+    for (let j = 0; j < samples; j++)
+        for (let i = 0; i < samples; i++) {
+            const x = (i - 1) / step,
+                z = (j - 1) / step;
+            const ix = Math.floor(x),
+                iz = Math.floor(z);
+            let h = 0,
+                weight = 0;
+            vertex.set(0);
+            for (let b = iz - 1; b <= iz + 2; b++)
+                for (let a = ix - 1; a <= ix + 2; a++) {
+                    const k = index(a, b),
+                        t = cells[k][0];
+                    const w = Math.exp(-2.9 * ((x - a) ** 2 + (z - b) ** 2));
+                    if (w < 0.001) continue;
+                    const base = isWater(t)
+                        ? water
+                        : [1, 3].includes(t)
+                          ? grass
+                          : [9, 11].includes(t)
+                            ? jungle
+                            : sand;
+                    h += level[k] * w;
+                    vertex.add(tint.copy(base).multiplyScalar(w));
+                    weight += w;
+                }
+            h /= weight;
+            const grain =
+                Math.sin(x * 0.72 + z * 0.18) * Math.cos(0.64 * z) + 0.27 * Math.sin(x * 3.1 + z * 0.85);
+            const ridge = 0.5 + 0.5 * Math.sin(0.28 * x + 0.41 * z) * Math.cos(0.44 * x - 0.32 * z);
+            const [t, plant, rock, id] = cells[index(Math.round(x), Math.round(z))];
+            if ([7, 9, 10, 11, 15].includes(t)) h += ridge * 0.43;
+            h += grain * 0.071;
+            if (!isWater(t)) h = Math.max(0.083, h);
+            heights[j * samples + i] = h;
+            depth[j * samples + i] = clamp(Math.round(255 + h * 168), 0, 255);
+            vertex.multiplyScalar((0.96 + 0.073 * grain) / weight);
+            if (h < 0.24 && h > 0) vertex.lerp(sand, 0.76);
+            const radial = Math.hypot(x - Math.round(x), z - Math.round(z));
+            if (plant || rock) {
+                vertex.lerp(jungle, 0.61 * (1 - radial));
+                vertex.multiplyScalar(0.26 + 0.79 * radial);
+            } else if (id >= 0) vertex.multiplyScalar(0.54 + Math.min(0.46, radial * 1.1));
+            colors.push(vertex.r, vertex.g, vertex.b);
+        }
+    const field = new T.DataTexture(depth, samples, samples, T.RedFormat);
+    field.magFilter = field.minFilter = T.LinearFilter;
+    field.needsUpdate = true;
+    const w = ((samples - 1) * TILE) / step;
+    const grid = new T.PlaneGeometry(w, w, samples - 1, samples - 1);
+    grid.rotateX(-Math.PI / 2);
+    grid.translate(w / 2 - TILE / step, 0, w / 2 - TILE / step);
+    for (let i = 0; i < heights.length; i++) grid.attributes.position.setY(i, heights[i]);
+    grid.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    grid.computeVertexNormals();
+    const mat = new T.MeshLambertMaterial({ vertexColors: true });
+    mat.onBeforeCompile = (shader) => {
+        shader.vertexShader =
+            'varying vec3 ground;\n' +
+            shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\nground=position;',
+            );
+        shader.fragmentShader =
+            'varying vec3 ground;\n' +
+            noise +
+            shader.fragmentShader.replace(
+                '#include <color_fragment>',
+                `#include <color_fragment>
+            float detail=fbm(ground.xz*1.91);
+            float grit=noise(ground.xz*103.);
+            float grains=smoothstep(.72,.825,noise(ground.xz*25.6));
+            diffuseColor.rgb *= .65+.5*detail+.195*grit-.27*grains;
+            vec2 ripple=ground.xz*vec2(5.,3.);
+            diffuseColor.rgb *= 1.+.037*sin(ripple.x+detail*6.)*cos(ripple.y+detail*3.);
+            diffuseColor.rgb *= mix(vec3(.68,.65,.55),vec3(1.),smoothstep(0.,.24,ground.y+.027*detail));
+            `,
+            );
+    };
+    const ground = new T.Mesh(grid, mat);
+    ground.receiveShadow = true;
+    const sea = ocean(field, size * TILE, time);
+    function height(x, z) {
+        const u = clamp(x * step + 1, 0, samples - 1.001),
+            v = clamp(z * step + 1, 0, samples - 1.001);
+        const k = Math.floor(v) * samples + Math.floor(u);
+        const lerp = T.MathUtils.lerp;
+        const row = (n) => lerp(heights[n], heights[n + 1], u % 1);
+        return lerp(row(k), row(k + samples), v % 1);
+    }
+    return { ground, sea, height, field };
+}
