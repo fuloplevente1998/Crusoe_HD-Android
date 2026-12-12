@@ -139,7 +139,9 @@ public class GameActivityTest {
         assertEquals(180*180*3,java.util.Base64.getDecoder().decode(start.getString("terrain")).length);
         assertEquals(77,java.util.Base64.getDecoder().decode(start.getString("objects"))[knife]);
         game.objects[knife]=0;
+        game.hour=18.25f;
         org.json.JSONObject changed=new org.json.JSONObject(frame.update(game,110,.7f,.5f,15));
+        assertEquals(18.25,changed.getDouble("hour"),.001);
         assertEquals(.5,changed.getDouble("tilt"),.001);
         assertEquals(15,changed.getDouble("viewRows"),0);
         assertFalse(changed.has("first"));

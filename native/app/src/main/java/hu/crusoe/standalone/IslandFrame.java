@@ -34,6 +34,7 @@ final class IslandFrame {
     String update(GameEngine game, long now, float yaw, float tilt, float viewRows) {
         StringBuilder json = new StringBuilder(192);
         json.append("{\"x\":").append(game.x - .5f).append(",\"z\":").append(game.y - .5f)
+                .append(",\"hour\":").append(game.hour)
                 .append(",\"face\":").append((2 - game.playerFacing()) * Math.PI / 4)
                 .append(",\"moving\":").append(game.walking && !game.afloat())
                 .append(",\"afloat\":").append(game.afloat())

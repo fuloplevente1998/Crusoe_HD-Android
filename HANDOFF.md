@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **0.8-test8 · Új kaland** · A #75 ágát folytatja. A 2,5D fényét a játék órája vezérli. Közös szélmozgás a lombokon és árnyékukon, részletesebb part, fű, szikla, haj és kalap. A mentés és a receptek változatlanok. Sikeres 3 Android- és 2 Node-teszt, 12 WebGL-képkocka a főszigeten és az öbölben, továbbá próba négy felszerelt ruhadarabbal. A 219246949 verziókódú Fresh APK aláírója egyezik a test7-ével. Telefonon ellenőrizendő az esti olvashatóság a natív színezéssel, az árnyékok sebessége sűrű erdőben és a frissítés mentéssel.
 - **0.8-test7 · Új kaland** · A #74 ágára épül. Androidon 2D és 2,5D között 1,5 mp alatt fordul a kamera, vízszintesen forgatható. Közös pálya és mentés. A kamera állapota átmeneti. Kilenc célzott Android-teszt, 672 vetítési próba és a fősziget, illetve az öböl WebGL-próbája mindkét vízállással sikerült. A release APK (219246249) a test6 Fresh aláíróját használja. Telefonon ellenőrizendő a sebesség, a lomb takarása, a váltás mozgás közben és a frissítés mentéssel.
 - **0.8-test6 QA** · Fekvő módban jobb oldali menü, bal felső állapotjelző és üzenetek, jobb felső nézetváltás. A világ és az esti árnyalat kitölti a kijelzőt, a vezérlés a biztonságos területen marad. Hét célzott Android-próba és assembleQa sikeres. A 219245563 verziókódú APK aláírója megegyezik a test5 QA aláírójával. Fizikai készüléken ellenőrizendő a kétirányú forgatás, a WebView esti árnyalata és a közeli fa esetleges belógása.
 

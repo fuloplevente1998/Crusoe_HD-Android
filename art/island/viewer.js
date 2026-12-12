@@ -1,3 +1,5 @@
+import { finishCastaway } from './castaway.js';
+import { daylight } from './daylight.js';
 import { followCamera } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -13,6 +15,8 @@ const canvas = $('#sea'),
 const key = new Set();
 const stick = new T.Vector2();
 const time = { value: 0 };
+const light = daylight();
+const fill = new T.HemisphereLight(0xe4f6ff, 0xffdbbd, 1.69);
 const player = { x: 7, z: 147, step: 0, moving: false, face: 1.04 };
 let yaw = 1.27,
     pitch = 0.2,
@@ -139,7 +143,7 @@ function visit([name, x, z, angle, area = 'island']) {
             world.dispose();
         }
         map = createMap(area);
-        world = scenery(map, kit, time);
+        world = scenery(map, kit, time, light.tone);
         scene.add(world.root);
     }
     // Always stand next to the exhibit on an actual walkable tile.
@@ -239,7 +243,7 @@ function update3D(dt) {
         camera.position.copy(aim).addScaledVector(offset, radius);
         camera.lookAt(aim);
     }
-    sun.position.set(12, 15, 9).add(hero.position);
+    sun.position.copy(hero.position).addScaledVector(light.direction.value, 22);
     sun.target.position.copy(hero.position);
     renderer.render(scene, camera);
 }
@@ -306,7 +310,7 @@ async function start() {
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 58 });
     sun.shadow.normalBias = 0.014;
     sun.shadow.bias = -0.00015;
-    scene.add(sky(time), sun, sun.target, new T.HemisphereLight(0xe4f6ff, 0xffdbbd, 1.69));
+    scene.add(sky(time, light), sun, sun.target, fill);
     if (ANDROID_GAME) {
         connectGame();
         return;
@@ -321,15 +325,7 @@ function connectGame() {
     const shirt = hero.getObjectByName('Linen');
     const boots = hero.getObjectByName('Boots');
     const bandana = hero.getObjectByName('Bandana');
-    const hat = new T.Mesh(
-        new T.CylinderGeometry(0.21, 0.32, 0.19, 12),
-        new T.MeshLambertMaterial({ color: 0xc79548 }),
-    );
-    const brim = new T.Mesh(new T.CylinderGeometry(0.39, 0.39, 0.04, 14), hat.material);
-    brim.position.y = -0.062;
-    hat.add(brim);
-    hat.position.y = 0.66;
-    hero.getObjectByName('Head').add(hat);
+    const hat = finishCastaway(hero);
     const trousers = hero.children.find((part) => part.name.startsWith('Trousers'));
     const colors = trousers.geometry.attributes.color;
     const fabric = [];
@@ -363,13 +359,14 @@ function connectGame() {
                 world.dispose();
             }
             map = decodeMap(state.terrain);
-            world = scenery(map, kit, time);
+            world = scenery(map, kit, time, light.tone);
             items = liveObjects(map, world, kit);
             scene.add(world.root);
         }
         items.update(state);
         dress(state.wear);
         ({ yaw, tilt, viewRows } = state);
+        light.update(state.hour, sun, fill, scene.fog);
         Object.assign(player, {
             x: state.x,
             z: state.z,
