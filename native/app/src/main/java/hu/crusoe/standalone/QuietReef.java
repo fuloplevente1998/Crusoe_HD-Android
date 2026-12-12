@@ -86,21 +86,21 @@ final class QuietReef {
         "~~~~#########gggg~######g#####~~",
         "~~~~ggggpgggggggg~============~~",
         "~~~~ggggggggggggg~######.#####~~",
-        "~~~~.......gggggg#ggggggggggg~~",
-        "~~~~.g############ggggggggggg~~",
-        "~~~~.gg#ggggggpgg#gggggggpggg~~",
-        "~~~~.gggggggggggg#ggggggggggg~~",
-        "~~~~.gggggggggggg#ggggggggggg~~",
-        "~~~~.gggggggggggg#ggggggggggg~~",
-        "~~~~.gggggggggggg#pggggggg#gg~~",
-        "~~~~.gggggggggggg#ggggggggggg~~",
-        "~~~~.gggggggggg#g#ggggggggggg~~",
-        "~~~~.gpgggggggggg#ggggggggggg~~",
-        "~~~~.pgpggggggggg#ggg#ggggggg~~",
-        "~~~~pggggpggggggg#ggggggggggg~~",
-        "~~~~.gggggggg#ggg#ggggggggggg~~",
-        "~~~~.........gggggggggggggggg~~",
-        "~~~~.........................~~",
+        "~~~~.......gggggg#ggggggggggg~~~",
+        "~~~~.g############ggggggggggg~~~",
+        "~~~~.gg#ggggggpgg#gggggggpggg~~~",
+        "~~~~.gggggggggggg#ggggggggggg~~~",
+        "~~~~.gggggggggggg#ggggggggggg~~~",
+        "~~~~.gggggggggggg#ggggggggggg~~~",
+        "~~~~.gggggggggggg#pggggggg#gg~~~",
+        "~~~~.gggggggggggg#ggggggggggg~~~",
+        "~~~~.gggggggggg#g#ggggggggggg~~~",
+        "~~~~.gpgggggggggg#ggggggggggg~~~",
+        "~~~~.pgpggggggggg#ggg#ggggggg~~~",
+        "~~~~pggggpggggggg#ggggggggggg~~~",
+        "~~~~.gggggggg#ggg#ggggggggggg~~~",
+        "~~~~.........gggggggggggggggg~~~",
+        "~~~~.........................~~~",
         "~~~~~====~~~~~~~~~~~~~~~~~~~~~~~",
         "~~~~~====~~~~~~~~~~~~~~~~~~~~~~~",
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
@@ -109,6 +109,9 @@ final class QuietReef {
     private QuietReef() {}
 
     static int tile(int layer, int x, int y) {
+        // Defensive: a short row must never crash startup map building.
+        if (x < 0 || x >= SIZE || y < 0 || y >= SIZE || x >= SHORE[y].length())
+            return layer == GameData.TERRAIN ? 5 : 0;
         char cell = SHORE[y].charAt(x);
         return switch (layer) {
             case GameData.TERRAIN -> switch (cell) {

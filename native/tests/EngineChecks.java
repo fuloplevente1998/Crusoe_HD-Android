@@ -1572,6 +1572,14 @@ public final class EngineChecks {
     }
 
     static void reefMapChecks()throws Exception {
+        // Regression: every reef cell must be readable on every layer;
+        // GameView builds the reef minimap in its constructor at startup,
+        // so a short map row crashed the app immediately on launch.
+        boolean allCells=true;
+        for(int y=0;y<QuietReef.SIZE;y++)for(int x=0;x<QuietReef.SIZE;x++)
+            for(int layer=0;layer<4;layer++)
+                if(QuietReef.tile(layer,x,y)<0)allCells=false;
+        check(allCells,"Every reef map cell is readable on every layer (startup minimap)");
         GameEngine reef=new GameEngine(data);
         byte[] islandBefore=reef.objects.clone();
         reef.enterReef();
