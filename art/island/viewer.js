@@ -1,3 +1,4 @@
+import { fireClock } from './fire.js';
 import { finishCastaway } from './castaway.js';
 import { daylight } from './daylight.js';
 import { followCamera } from './follow.js';
@@ -364,6 +365,7 @@ function connectGame() {
             items = liveObjects(map, world, kit);
             scene.add(world.root);
         }
+        fireClock.value = time.value;
         items.update(state, camera.aspect < 1);
         dress(state.wear);
         ({ yaw, tilt, viewRows } = state);

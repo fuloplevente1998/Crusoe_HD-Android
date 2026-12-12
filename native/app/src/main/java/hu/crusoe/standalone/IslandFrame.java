@@ -9,6 +9,7 @@ final class IslandFrame {
     private boolean cove, lowTide;
     private byte[] objects;
     private long nextScan;
+    private int wildlifeTurn;
     private static final long OBJECT_INTERVAL_MS = 100;
 
     private static String terrain(GameEngine game) {
@@ -71,7 +72,9 @@ final class IslandFrame {
             objects = new byte[size * size];
             Arrays.fill(objects, (byte) -1);
         }
-        if (reset || now >= nextScan) {
+        // Deliver the destination object in the same frame as the first step.
+        if (reset || now >= nextScan || wildlifeTurn != game.wildlifeTurn()) {
+            wildlifeTurn = game.wildlifeTurn();
             nextScan = now + OBJECT_INTERVAL_MS;
             boolean changed = false;
             for (int y = 0, i = 0; y < size; y++) {

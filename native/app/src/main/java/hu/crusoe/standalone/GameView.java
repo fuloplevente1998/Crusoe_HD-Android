@@ -89,7 +89,7 @@ public final class GameView extends View {
     private final RectF statusBounds=new RectF();
     private GameEngine noticeOwner;
     private int shownNoticeRevision;
-    private float noticeSeconds;
+    private float noticeSeconds,sceneryTime;
     private final Paint navPen=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path navPath=new Path();
     private boolean landscape(){return logicalWidth>logicalHeight;}
@@ -198,6 +198,7 @@ public final class GameView extends View {
                 float angle=island==null?0:island.yaw();
                 float sin=(float)Math.sin(angle),cos=(float)Math.cos(angle);
                 activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
+                sceneryTime+=dt;
                 saveSeconds+=dt;
                 if(saveSeconds>20){activity.save();saveSeconds=0;}
             }
@@ -319,7 +320,18 @@ public final class GameView extends View {
                         float markerY=id==84?ItemArt.brokenRaftWaterline(py,size):py;
                         p.setColor(0x88fff0b7);c.drawOval(px-radius,markerY-radius*.68f,px+radius,markerY+4,p);
                     }
-                    itemArt.draw(c,id,px,py,size,size);
+                    if(origin!=i){
+                        float t=1-e.wildlifeStepRemaining();
+                        float stride=(float)Math.sin(t*Math.PI*4);
+                        boolean slithering=id==48||id==49;
+                        c.save();
+                        c.translate(slithering?stride*3:0,slithering?0:-Math.abs(stride)*size*.055f);
+                        c.rotate(stride*(slithering?5:3),px,py);
+                        itemArt.draw(c,id,px,py,size,size);
+                        c.restore();
+                    }else if(id==GameEngine.CAMPFIRE_ITEM){
+                        drawCampfire(c,px,py,size);
+                    }else itemArt.draw(c,id,px,py,size,size);
                     if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=activity.data.items[id].name;float half=id==76?38:110;
                         float labelBottom=py-(id==84?size*.73f:size);
                         box(c,px-half,labelBottom-31,px+half,labelBottom-1,10,0xdd102e2e);centered(c,name,px,labelBottom-10,17,GOLD);}
@@ -333,6 +345,20 @@ public final class GameView extends View {
             p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(px,py,12,p);p.setStyle(Paint.Style.FILL);
         }
     }
+    private final Shader firelight=new RadialGradient(0,0,1,0xafffa143,0x00ff8420,Shader.TileMode.CLAMP);
+    private void drawCampfire(Canvas c,float x,float y,float size){
+        float pulse=(float)Math.sin(sceneryTime*8)+.5f*(float)Math.sin(sceneryTime*13);
+        c.save();c.translate(x,y-size*.22f);c.scale(size*(.88f+.04f*pulse),size*.52f);
+        p.setColor(Color.WHITE);p.setShader(firelight);c.drawCircle(0,0,1,p);p.setShader(null);c.restore();
+        itemArt.draw(c,GameEngine.CAMPFIRE_ITEM,x,y,size,size*(1+.024f*pulse));
+        for(int i=0;i<6;i++){
+            float t=(sceneryTime*(.63f+.05f*i)+.37f*i)%1;
+            p.setColor(0xffffcd68);p.setAlpha((int)(220*(1-t)));
+            c.drawCircle(x+size*(.14f*(float)Math.sin(i*7+t*4)+.12f*t),y-size*(.38f+.74f*t),2.6f-t,p);
+        }
+        p.setAlpha(255);
+    }
+
     private void drawBuoy(Canvas canvas,float x,float y){
         p.setColor(0x55374248);canvas.drawOval(x-18,y-12,x+18,y+1,p);
         p.setColor(BUOY);canvas.drawOval(x-12,y-17,x+12,y-6,p);
