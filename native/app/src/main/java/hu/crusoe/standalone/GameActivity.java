@@ -327,8 +327,9 @@ public final class GameActivity extends Activity {
             }else{
                 next.load(engine.encodeSave());
                 continuationMode=true;
+                GameEngine fresh=next;
                 try{
-                    next.startReefAdventure(()->saveCurrent(next));
+                    fresh.startReefAdventure(()->saveCurrent(fresh));
                 }catch(IOException e){
                     continuationMode=false;
                     throw e;
