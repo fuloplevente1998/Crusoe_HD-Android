@@ -43,6 +43,7 @@ public final class GameView extends View {
     private float hookStartX,hookStartY;
     private boolean hookDragged;
     private final Paint[] terrainPaints=new Paint[16];
+    private final FootbridgeArt bridges=new FootbridgeArt(TILE);
     private float logicalHeight=1280,scale=1,cameraX,cameraY,joyX,joyY,joyOriginX,joyOriginY;
     private int joyPointer=-1,tapPointer=-1;
     private float tapStartX,tapStartY;
@@ -173,8 +174,8 @@ public final class GameView extends View {
         for(int yy=top;yy<=bottom;yy++)for(int xx=left;xx<=right;xx++){
             int cell=(e.inCove()?DriftwoodCove.terrainArt(xx,yy,lowTide):e.mapTile(GameData.TERRAIN,xx,yy))&15;
             c.drawRect(xx*TILE,yy*TILE,(xx+1)*TILE,(yy+1)*TILE,terrainPaints[cell]);
-            if(!e.inCove()&&IslandTrail.hasFootbridge(xx,yy))drawFootbridgeTile(c,xx*TILE,yy*TILE);
         }
+        if(!e.inCove())bridges.draw(c);
         c.restore();
         // A single Y-ordered pass draws only visible tiles and the player.
         boolean playerDrawn=false;
@@ -208,11 +209,13 @@ public final class GameView extends View {
                     float size=sizeFor(id);
                     if(e.selected==i){
                         float radius=Math.min(25,size*.48f);
-                        p.setColor(0x88fff0b7);c.drawOval(px-radius,py-radius*.68f,px+radius,py+4,p);
+                        float markerY=id==84?ItemArt.brokenRaftWaterline(py,size):py;
+                        p.setColor(0x88fff0b7);c.drawOval(px-radius,markerY-radius*.68f,px+radius,markerY+4,p);
                     }
                     itemArt.draw(c,id,px,py,size,size);
                     if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=activity.data.items[id].name;float half=id==76?38:110;
-                        box(c,px-half,py-size-31,px+half,py-size-1,10,0xdd102e2e);centered(c,name,px,py-size-10,17,GOLD);}
+                        float labelBottom=py-(id==84?size*.73f:size);
+                        box(c,px-half,labelBottom-31,px+half,labelBottom-1,10,0xdd102e2e);centered(c,name,px,labelBottom-10,17,GOLD);}
                 }
                 if(i==e.passageTile())drawBuoy(c,px,py);
             }
@@ -231,19 +234,13 @@ public final class GameView extends View {
         p.setColor(DECK_EDGE);p.setStrokeWidth(4);canvas.drawLine(x,y-12,x,y-42,p);
         p.setColor(BUOY);canvas.drawRect(x,y-42,x+15,y-33,p);
     }
-    private void drawFootbridgeTile(Canvas canvas,float left,float top){
-        p.setColor(DECK_EDGE);
-        canvas.drawRect(left,top+2,left+TILE,top+TILE-2,p);
-        for(int plank=0;plank<4;plank++){
-            float board=left+plank*TILE/4;
-            p.setColor(plank%2==0?DECK:0xffb68655);
-            canvas.drawRect(board+1,top+6,board+TILE/4,top+TILE-6,p);
-        }
-    }
     private void drawPlayer(Canvas c,float ox,float oy){
         GameEngine e=activity.engine;
         float px=ox+e.x*TILE,py=oy+e.y*TILE;
-        if(e.afloat())itemArt.draw(c,GameEngine.RAFT_ITEM,px,py+27,123,123);
+        if(e.afloat()){
+            float size=sizeFor(GameEngine.RAFT_ITEM);
+            itemArt.draw(c,GameEngine.RAFT_ITEM,px,py+4+size*.2f,size,size);
+        }
         playerArt.walk(c,e,px,py+4);
     }
     private int faunaFor(int id){return switch(id){
@@ -259,7 +256,16 @@ public final class GameView extends View {
         if(id==1)return 43;
         if(id==29||id>=77&&id<=80||id==86||id==89||id==96||id==97)return 82;
         if(id==18||id==19)return 285;if(id==9||id==10)return 195;if(id==17)return 122;if(id==38)return 145;
-        if(id==84||id==94||id==93)return 150;if(id==6)return 115;if(id==16)return 120;
+        if(id==GameEngine.RAFT_ITEM)return 123;
+        if(id==84||id==93)return 150;if(id==6)return 115;if(id==16)return 120;
+        // Items sharing one atlas cell stay tellable apart by size as well
+        // as by tint: a collectible stone is not the blocking rock, a log is
+        // not the giant log, a sailcloth is not the finished large sail, and
+        // the five birds and two snakes differ in body size.
+        if(id==3)return 40;if(id==21)return 96;if(id==11)return 78;
+        if(id==12)return 56;if(id==54)return 94;
+        if(id==48)return 56;if(id==49)return 78;
+        if(id==51)return 60;if(id==52)return 54;if(id==53)return 78;if(id==62)return 58;if(id==63)return 66;
         if(id>=40&&id<=63)return 64;return 58;
     }
     private void drawHUD(Canvas c){
@@ -283,7 +289,9 @@ public final class GameView extends View {
         }
         String warning=e.survivalWarning();if(!warning.isEmpty())text(c,warning,36,156,14,GOLD);
         if(e.notice!=null&&!e.notice.isEmpty()){
-            box(c,22,178,698,253,13,0xc9102e2e);wrapped(c,e.notice,38,205,644,22,WHITE,2);
+            // Long Hungarian notices get a third line instead of truncating.
+            int lines=e.notice.length()>104?3:2;
+            box(c,22,178,698,178+19+lines*28,13,0xc9102e2e);wrapped(c,e.notice,38,205,644,22,WHITE,lines);
         }
         // Joystick uses its own pointer; a second finger can press the action button.
         float jx=112,jy=h-161;box(c,27,jy-82,197,jy+82,70,0x55102e2e);p.setColor(0x88ebd4a1);c.drawCircle(jx,jy,58,p);
@@ -342,7 +350,7 @@ public final class GameView extends View {
                 worldActions.add(new WorldAction(INTERACT,target,label));
             }
         }
-        if(engine.nearWater(5))worldActions.add(new WorldAction(HarvestGame.ROD,-1,"Horgászat"));
+        if(engine.nearWater(5))worldActions.add(new WorldAction(HarvestGame.ROD,-1,engine.fishingSpotQuality()==2?"Horgászat ★":"Horgászat"));
         if(engine.nearWater(4))worldActions.add(new WorldAction(HarvestGame.NET,-1,"Hálózás"));
         if(!selectedPalm&&palm>=0)worldActions.add(new WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
         if(!selectedPalm&&engine.canPackTent(target))worldActions.add(new WorldAction(PACK_TENT,target,"Sátor bontása"));
@@ -405,11 +413,16 @@ public final class GameView extends View {
         c.drawBitmap(currentMap(e),null,dest,p);
         p.setFilterBitmap(true);
         if(!e.inCove()){
-            p.setColor(DECK_EDGE);p.setStrokeWidth(3);
+            p.setStrokeCap(Paint.Cap.ROUND);
             for(IslandTrail.Footbridge bridge:IslandTrail.FOOTBRIDGES){
                 float py=mapPosition(bridge.row(),top,side,size);
-                c.drawLine(mapPosition(bridge.westBank(),left,side,size),py,mapPosition(bridge.eastBank(),left,side,size),py,p);
+                float bx0=mapPosition(bridge.westBank(),left,side,size),bx1=mapPosition(bridge.eastBank(),left,side,size);
+                p.setColor(0xaa18404a);p.setStrokeWidth(6);c.drawLine(bx0,py+1,bx1,py+1,p);   // shadow on the water
+                p.setColor(DECK_EDGE);p.setStrokeWidth(5);c.drawLine(bx0,py,bx1,py,p);
+                p.setColor(DECK);p.setStrokeWidth(3);c.drawLine(bx0,py,bx1,py,p);
+                p.setColor(0xffd9b27a);p.setStrokeWidth(1);c.drawLine(bx0,py-.8f,bx1,py-.8f,p);
             }
+            p.setStrokeCap(Paint.Cap.BUTT);
         }else{
             float fordX=mapPosition(DriftwoodCove.FORD_EAST,left,side,size);
             float fordY=mapPosition(DriftwoodCove.FORD_ROW,top,side,size);
@@ -430,7 +443,7 @@ public final class GameView extends View {
         p.setColor(BUOY);c.drawCircle(buoyX,buoyY,5,p);
         text(c,e.inCove()?"Átjáró a szigetre":"Átjáró az öbölbe",buoyX+11,buoyY+19,MAP_LABEL_SIZE,WHITE);
         float px=left+e.x/size*side,py=top+e.y/size*side;p.setColor(WHITE);c.drawCircle(px,py,7,p);p.setColor(0xffcf785b);c.drawCircle(px,py,4,p);
-        if(mapFocus>=0){
+        if(mapFocus>=0&&e.objectAt(mapFocus)>=0){
             float markerX=mapPosition(mapFocus%180,left,side,size),markerY=mapPosition(mapFocus/180,top,side,size);
             String name=activity.data.items[e.objectAt(mapFocus)].name;
             p.setTypeface(body);p.setTextSize(MAP_LABEL_SIZE);
@@ -452,6 +465,12 @@ public final class GameView extends View {
         int marker=mapMarkerAt(engine,x,y,left,side,size);
         int tx=marker>=0?marker%180:(int)((x-left)/side*size);
         int ty=marker>=0?marker/180:(int)((y-top)/side*size);
+        if(marker<0&&mapFocus==ty*180+tx&&engine.objectAt(mapFocus)<0){
+            mapFocus=-1;
+            mapNotice="A kijelölt tárgy már nincs ezen a helyen.";
+            invalidate();
+            return;
+        }
         if(engine.navigate(tx,ty)){
             if(marker>=0)engine.selected=marker;
             closeMap();
@@ -475,6 +494,7 @@ public final class GameView extends View {
     }
 
     private double mapMarkerDistance(int tile,float x,float y,float left,float side,int size){
+        if(activity.engine.objectAt(tile)<0)return Double.POSITIVE_INFINITY;
         float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,130,side,size);
         p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
         float width=p.measureText(activity.data.items[activity.engine.objectAt(tile)].name);
@@ -578,7 +598,7 @@ public final class GameView extends View {
             }
         }
         c.restore();
-        String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.canHookFish()?"Most akaszd meg!":g.missedHook?"A horog mellément. Próbáld újra.":"Vezesd a horgot a halhoz.";
+        String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.canHookFish()?"Most akaszd meg!":g.missedHook?"A horog mellément. Próbáld újra.":activity.engine.fishingSpotName().isEmpty()?"Vezesd a horgot a halhoz.":activity.engine.fishingSpotName()+" – vezesd a horgot a halhoz.";
         centered(c,status,360,logicalHeight-258,21,WHITE);
         if(net){
             box(c,30,logicalHeight-210,690,logicalHeight-122,18,GOLD);centered(c,g.finished?finishedHarvestButton():g.dropping?"MERÍTÉS…":"MERÍTÉS",360,logicalHeight-157,25,INK);

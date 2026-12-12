@@ -68,6 +68,60 @@ public final class SurvivalChecks {
         check(warning.survivalWarning().startsWith("Veszélyesen kevés élet"),"Critical life warning takes priority");
         warning.water=11;warning.food=7;
         check(warning.restPreview().contains("egyél és igyál"),"Rest preview warns when supplies run out during sleep");
+        GameEngine preview=new GameEngine(data);
+        preview.food=preview.water=preview.health=99;preview.inventory[0]=1;
+        check(preview.consumptionPreview(0).contains("Élelem +3")
+                &&preview.consumptionPreview(0).contains("Élelem 99 → 100")
+                &&preview.consumptionPreview(0).contains("Víz 99 → 100")
+                &&preview.consumptionPreview(0).contains("Élet 99 → 100"),
+            "Food preview shows the clamped result, not only the raw effect");
+        preview.health=40;preview.inventory[31]=1;
+        check(preview.consumptionPreview(31).contains("Élet -50")
+                &&preview.consumptionPreview(31).contains("Élet 40 → 0"),
+            "Poison preview shows the lethal clamped result");
+        GameEngine thresholds=new GameEngine(data);
+        thresholds.health=11;thresholds.water=10;thresholds.food=10;thresholds.energy=10;
+        check(thresholds.survivalWarning().startsWith("Kevés a víz"),
+            "Water warning triggers at exactly ten");
+        thresholds.water=11;
+        check(thresholds.survivalWarning().startsWith("Kevés az élelem"),
+            "Food warning triggers at exactly ten");
+        thresholds.food=11;
+        check(thresholds.survivalWarning().startsWith("Kimerültél"),
+            "Energy warning triggers at exactly ten");
+        thresholds.energy=11;
+        check(thresholds.survivalWarning().isEmpty(),
+            "No survival warning above the ten-point thresholds");
+        GameEngine decay=new GameEngine(data);
+        decay.food=50;decay.water=50;decay.energy=50;decay.health=50;
+        decay.update(.1f,0,0);
+        check(Math.abs(decay.food-49.9965f)<.0001&&Math.abs(decay.water-49.995f)<.0001
+                &&Math.abs(decay.energy-49.9995f)<.0001&&decay.health==50,
+            "Idle survival decay uses the documented native rates");
+        decay.food=0;decay.water=0;decay.health=50;
+        decay.update(.1f,0,0);
+        check(Math.abs(decay.health-49.995f)<.0001,
+            "Empty food and water together do not double starvation damage");
+        // Fishing spots and camp use.
+        GameEngine fish=new GameEngine(data);Arrays.fill(fish.objects,(byte)0);
+        boolean placed=false;
+        for(int yy=1;yy<179&&!placed;yy++)for(int xx=1;xx<179&&!placed;xx++){
+            fish.x=xx+.5f;fish.y=yy+.5f;
+            if(fish.nearWater(5)){placed=true;}
+        }
+        check(placed,"A deep-water shore exists for fishing");
+        int base=fish.fishingSpotQuality();
+        check(base>=0&&base==fish.fishingSpotQuality(),"Fishing spot quality is deterministic");
+        check(fish.fishingSpotName().endsWith("horgászhely")&&!fish.nearOwnCamp(),"Spot is named and has no camp bonus without a camp");
+        int flag=(int)fish.y*180+(int)fish.x+1;
+        int under=fish.objects[flag];
+        fish.objects[flag]=18; // Flag (item 17).
+        check(fish.nearOwnCamp()&&fish.fishingSpotQuality()==Math.min(2,base+1),"A nearby camp improves the spot by one tier");
+        check(fish.fishingSpotName().startsWith("Táborparti"),"Camp-side spot is labelled");
+        fish.objects[flag]=(byte)under;
+        Random rnd=new Random(5);int[] poor=new int[100],rich=new int[100];
+        for(int i=0;i<4000;i++){poor[HarvestGame.rodCatchForTest(0,rnd)]++;rich[HarvestGame.rodCatchForTest(2,rnd)]++;}
+        check(poor[40]>rich[40]*3&&rich[58]>poor[58]*3,"Poor spots give mostly brown fish, rich spots more puffer fish");
         System.out.println("Survival checks passed: "+passed);
     }
 }

@@ -51,7 +51,7 @@ public final class EngineChecks {
                 "V3 restores a sailing raft on the original island");
 
             byte[] unknownVersion=valid.clone();
-            ByteBuffer.wrap(unknownVersion).putInt(0x43535637);
+            ByteBuffer.wrap(unknownVersion).putInt(0x43535638);
             byte[] invalidFacing=valid.clone();
             invalidFacing[facingOffset]=4;
             byte[] invalidTarget=valid.clone();
@@ -341,6 +341,145 @@ public final class EngineChecks {
         while(game.flying&&!game.finished&&limit-->0)game.update(.05f);
         check(limit>0,"Coconut projectile completes a legal flight");
     }
+
+    static void harvestStep4Checks()throws Exception {
+        // Rod: dragging only positions, a separate action hooks, reeling
+        // wins, and the 45-second frame ends the round exactly once.
+        GameEngine fisher=new GameEngine(data);shore(fisher,5);
+        fisher.inventory[14]=1;fisher.inventory[90]=1;
+        check(fisher.startHarvest(14,-1,11).isEmpty()&&fisher.inventory[90]==0,
+            "Step-4 rod session reserves one worm");
+        HarvestGame rod=fisher.harvest;
+        rod.moveHook(rod.fishX[0],rod.fishY[0]);
+        check(!rod.hooked&&rod.canHookFish(),
+            "Dragging the hook onto the fish only positions it");
+        rod.action();
+        check(rod.hooked&&!rod.finished,"A separate action hooks the fish");
+        for(int frame=0;frame<449;frame++)rod.update(.1f);
+        check(!rod.finished&&rod.rodSecondsLeft()==1,
+            "Rod round is still open just before 45 seconds");
+        rod.update(.1f);rod.update(.1f);
+        check(rod.finished&&!rod.won&&rod.rodTimeExpired(),
+            "Rod round expires at 45 seconds even with a hooked fish");
+        int fishReward=rod.reward;
+        String expired=fisher.finishHarvest();
+        check(expired.contains("45 másodperce")&&fisher.inventory[fishReward]==0
+                &&fisher.inventory[90]==0&&fisher.inventory[14]==1,
+            "Expired rod round spends the worm once and awards nothing: "+expired);
+        fisher.finishHarvest();
+        check(fisher.inventory[fishReward]==0,"Expired rod result cannot settle twice");
+
+        // Bow preview: every predicted hit is on the descending leg.
+        HarvestGame bow=null;
+        outer:for(int angle=10;angle<=85;angle+=5)for(int power=40;power<=100;power+=5){
+            HarvestGame candidate=new HarvestGame(81,0,4,9);
+            candidate.aim(angle,power);
+            for(int sample=1;sample<140;sample++){
+                HarvestGame.ShotPoint point=candidate.bowPreview(sample*.02f);
+                if(point.hit()&&point.descending()){bow=candidate;break outer;}
+            }
+        }
+        check(bow!=null,"A legal aim predicts a descending bow hit");
+        boolean ascendingHit=false;
+        for(int sample=1;sample<140;sample++){
+            HarvestGame.ShotPoint point=bow.bowPreview(sample*.02f);
+            if(point.hit()&&!point.descending())ascendingHit=true;
+        }
+        check(!ascendingHit,"Bow preview never marks an ascending arrow as a hit");
+
+        // The gold ring must never promise a hit the discrete flight misses.
+        int promised=0;
+        for(int angle=10;angle<=85;angle+=5)for(int power=40;power<=100;power+=5){
+            HarvestGame candidate=new HarvestGame(81,0,4,9);
+            candidate.aim(angle,power);
+            boolean preview=false;
+            for(int sample=1;sample<140;sample++){
+                HarvestGame.ShotPoint point=candidate.bowPreview(sample*.02f);
+                if(point.x()>700||point.y()>640)break;
+                if(point.hit()){preview=true;break;}
+            }
+            if(!preview)continue;
+            promised++;
+            candidate.action();
+            while(candidate.flying&&!candidate.finished)candidate.update(.01f);
+            check(candidate.won,
+                "Previewed bow hit at angle "+angle+" power "+power+" really hits");
+        }
+        check(promised>0,"The bow preview property scan covers real promised hits");
+
+        // A full stack must not delete the hunted animal without a reward.
+        GameEngine capped=new GameEngine(data);
+        int goat=capped.findObject(4);
+        capped.x=goat%180+.5f;capped.y=goat/180+1.5f;capped.selected=goat;
+        capped.inventory[81]=1;capped.inventory[45]=1;capped.inventory[4]=1_000_000;
+        check(capped.startHarvest(81,goat,9).isEmpty(),"Step-4 capped hunt starts");
+        capped.harvest.finished=capped.harvest.won=true;
+        String capResult=capped.finishHarvest();
+        check(capResult.contains("tele van")&&capped.objectAt(goat)==4
+                &&capped.inventory[4]==1_000_000&&capped.inventory[45]==0,
+            "Full-stack hunt keeps the animal and spends only the arrow bundle: "+capResult);
+
+        // Result settlement is transactional: a failed save restores the
+        // animal, reward, health and selection; retry settles exactly once.
+        GameEngine hunter=new GameEngine(data);
+        int target=hunter.findObject(42);
+        hunter.x=target%180+.5f;hunter.y=target/180+1.5f;hunter.selected=target;
+        hunter.inventory[81]=1;hunter.inventory[45]=1;hunter.health=80;
+        check(hunter.startHarvest(81,target,29).isEmpty(),"Step-4 transactional hunt starts");
+        hunter.harvest.finished=hunter.harvest.won=true;
+        try {
+            hunter.finishHarvestAndSave(()->{throw new IOException("test write failure");});
+            throw new AssertionError("A failed hunt-result save must be propagated");
+        }catch(IOException expected){
+            check(hunter.harvest!=null&&hunter.objectAt(target)==42
+                    &&hunter.inventory[42]==0&&hunter.health==80
+                    &&hunter.selected==target&&hunter.inventory[45]==0,
+                "Failed hunt-result save rolls back animal, reward, health and selection");
+        }
+        check(hunter.finishHarvestAndSave(()->{}).contains("+1")
+                &&hunter.objectAt(target)==-1&&hunter.inventory[42]==1,
+            "Retried hunt result settles exactly once");
+        GameEngine reloaded=new GameEngine(data);
+        reloaded.load(hunter.encodeSave());
+        check(reloaded.objectAt(target)==-1&&reloaded.inventory[42]==1
+                &&reloaded.inventory[45]==0,
+            "Hunted animal and its single reward survive save/load");
+
+        // Failed dangerous hunt: damage is transactional too.
+        GameEngine failed=new GameEngine(data);
+        int jaguar=failed.findObject(43);
+        failed.x=jaguar%180+.5f;failed.y=jaguar/180+1.5f;failed.selected=jaguar;
+        failed.inventory[81]=1;failed.inventory[45]=1;failed.health=100;
+        check(failed.startHarvest(81,jaguar,29).isEmpty(),"Step-4 failed hunt starts");
+        failed.harvest.finished=true;
+        try {
+            failed.finishHarvestAndSave(()->{throw new IOException("test write failure");});
+            throw new AssertionError("A failed failed-hunt save must be propagated");
+        }catch(IOException expected){
+            check(failed.health==100&&failed.objectAt(jaguar)==43&&failed.harvest!=null,
+                "Failed save rolls back failed-hunt damage");
+        }
+        failed.finishHarvestAndSave(()->{});
+        check(failed.health==50&&failed.objectAt(jaguar)==43,
+            "Retried failed hunt applies the proven jaguar damage once and keeps the animal");
+
+        // Net and coconut cancellation accounting.
+        GameEngine netter=new GameEngine(data);shore(netter,4);
+        netter.inventory[83]=1;netter.inventory[26]=1;
+        check(netter.startHarvest(83,-1,42).isEmpty()&&netter.inventory[26]==0,
+            "Step-4 net session reserves one potato");
+        netter.cancelHarvest();
+        check(netter.harvest==null&&netter.inventory[26]==0&&netter.inventory[83]==1,
+            "Cancelling the net keeps the potato spent and retains the net");
+        GameEngine thrower=new GameEngine(data);
+        int palm=thrower.nearestPalm();
+        thrower.inventory[3]=1;
+        check(thrower.startHarvest(3,palm,7).isEmpty()&&thrower.inventory[3]==0,
+            "Step-4 coconut session reserves one stone");
+        thrower.cancelHarvest();
+        check(thrower.harvest==null&&thrower.inventory[3]==0&&thrower.coconutPalm(palm),
+            "Cancelling coconut throws keeps the stone spent and the palm standing");
+    }
     private static void characterMovementChecks(){
         GameEngine game=new GameEngine(data);
         outer:for(int y=1;y<179;y++)for(int x=1;x<179;x++){
@@ -443,6 +582,41 @@ public final class EngineChecks {
             int afterReload=0;
             for(int i=0;i<repeated.objects.length;i++)if(repeated.objectAt(i)==3)afterReload++;
             check(afterReload==1,"Second load does not duplicate a restored stone");
+            // The rescue is recorded in CSV7: picking the stone up, spending
+            // it and reloading on the same game day must not farm a second
+            // one, but the next day's rescue is available again.
+            byte[] rescueSave=recovered.encodeSave();
+            check(ByteBuffer.wrap(rescueSave).getInt()==0x43535637,
+                  "A stone rescue is persisted as CSV7");
+            GameEngine farmer=new GameEngine(data);
+            farmer.load(rescueSave);
+            int rescueTile=farmer.findObject(3);
+            check(rescueTile>=0,"CSV7 reload keeps the rescued stone on the map");
+            farmer.objects[rescueTile]=0; // Picked up and spent the same day.
+            farmer.inventory[3]=0;
+            GameEngine farmed=new GameEngine(data);
+            farmed.load(farmer.encodeSave());
+            int farmedStones=0;
+            for(int i=0;i<farmed.objects.length;i++)if(farmed.objectAt(i)==3)farmedStones++;
+            check(farmedStones==0&&farmed.day==3,
+                  "Same-day pickup, spend and reload does not farm a second rescue stone");
+            farmer.day=4;
+            GameEngine nextDay=new GameEngine(data);
+            nextDay.load(farmer.encodeSave());
+            int nextDayStones=0;
+            for(int i=0;i<nextDay.objects.length;i++)if(nextDay.objectAt(i)==3)nextDayStones++;
+            check(nextDayStones==1,"The next game day allows a new zero-stone rescue");
+            byte[] badRecoveryDay=farmer.encodeSave();
+            ByteBuffer.wrap(badRecoveryDay).putInt(
+                badRecoveryDay.length-Long.BYTES-Integer.BYTES,farmer.day+1);
+            withSaveChecksum(badRecoveryDay);
+            try {
+                nextDay.load(badRecoveryDay);
+                throw new AssertionError("Future stone recovery day accepted");
+            } catch(IOException expected) {
+                check(nextDay.day==4,"A future stone recovery day is rejected without applying");
+            }
+
             repeated.hour=23.999f;
             int beforeDay=repeated.day;
             repeated.update(0.1f,0,0);
@@ -496,9 +670,9 @@ public final class EngineChecks {
             check(spent==3,"Stone source depletion can be simulated without moving the player");
             repeated.hour=23.0f;
             int beforeRestDay=repeated.day;
-            java.lang.reflect.Method rest=GameEngine.class.getDeclaredMethod("rest",int.class);
-            rest.setAccessible(true);
-            rest.invoke(repeated,0);
+            int camp=repeated.findObject(17);
+            repeated.x=camp%180+.5f;repeated.y=camp/180+1.5f;repeated.selected=camp;
+            repeated.longRest(camp,()->{});
             int afterRest=0;
             for(int i=0;i<repeated.objects.length;i++)if(repeated.objectAt(i)==3)afterRest++;
             check(repeated.day==beforeRestDay+1&&afterRest==54,
@@ -508,7 +682,7 @@ public final class EngineChecks {
             for(int i=0;i<repeated.objects.length;i++)if(repeated.objectAt(i)==3){
                 repeated.objects[i]=0;removed=i;break;
             }
-            rest.invoke(repeated,0);
+            repeated.longRest(camp,()->{});
             check(removed>=0&&repeated.objects[removed]==0,
                   "Same-day rest before next 04:00 does not refresh resource sites");
 
@@ -517,6 +691,116 @@ public final class EngineChecks {
         }
     }
 
+
+    static void deferredStoneRecoveryChecks()throws Exception {
+        // Zero-stone save afloat in the cove: no rescue there or on the
+        // raft back, exactly one reachable stone after landing.
+        GameEngine depleted=new GameEngine(data);
+        byte[] original=data.layers[GameData.OBJECTS];
+        for(int i=0;i<depleted.objects.length;i++)if((original[i]&255)==4)depleted.objects[i]=0;
+        depleted.inventory[3]=0;depleted.day=3;depleted.hour=12.5f;
+        byte[] coveSave=depleted.encodeSave();
+        int coveBytes=2+24*24,clothingBytes=4;
+        int facingOffset=coveSave.length-Long.BYTES-clothingBytes-coveBytes-Integer.BYTES-2;
+        int raftOffset=facingOffset+1+Integer.BYTES;
+        int positionOffset=Integer.BYTES+Short.BYTES+data.sourceHash.length();
+        ByteBuffer.wrap(coveSave).putFloat(positionOffset,12.5f).putFloat(positionOffset+Float.BYTES,19.5f);
+        coveSave[raftOffset]=1;      // Afloat.
+        coveSave[raftOffset+1]=1;    // In the cove.
+        coveSave[raftOffset+2]=1;    // Cove visited.
+        withSaveChecksum(coveSave);
+        GameEngine sailor=new GameEngine(data);
+        sailor.load(coveSave);
+        check(sailor.inCove()&&sailor.afloat()&&sailor.findObject(3)<0,
+              "Zero-stone cove save defers the rescue instead of spawning it in the cove");
+        String crossed=sailor.crossSeaPassage(()->{});
+        check(!sailor.inCove()&&sailor.afloat()&&sailor.findObject(3)<0,
+              "Crossing back on the raft still defers the rescue: "+crossed);
+        // Move the raft beside a free shore tile, as steering would.
+        int sea=-1,shore=-1;
+        outer:for(int ty=130;ty<170;ty++)for(int tx=1;tx<60;tx++){
+            int tile=ty*180+tx;
+            if(sailor.objects[tile]!=0)continue;
+            int terrain=sailor.mapTile(GameData.TERRAIN,tx,ty);
+            if(terrain!=5&&terrain!=6&&terrain!=12&&terrain!=13&&terrain!=14)continue;
+            for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
+                if(sailor.passable(tx+d[0],ty+d[1])
+                        &&sailor.mapTile(GameData.TERRAIN,tx+d[0],ty+d[1])!=5){
+                    sea=tile;shore=(ty+d[1])*180+tx+d[0];break outer;
+                }
+            }
+        }
+        check(sea>=0&&shore>=0,"A landing shore exists for the deferred rescue check");
+        sailor.x=sea%180+.5f;sailor.y=sea/180+.5f;sailor.direction=0;
+        try {
+            sailor.useRaft(-1,()->{throw new IOException("test write failure");});
+            throw new AssertionError("A failed landing save must be propagated");
+        }catch(IOException expected){
+            check(sailor.afloat()&&sailor.findObject(3)<0,
+                  "A failed landing save rolls the deferred rescue back");
+        }
+        String landed=sailor.useRaft(-1,()->{});
+        int stones=0;
+        for(int i=0;i<sailor.objects.length;i++)if(sailor.objectAt(i)==3)stones++;
+        check(!sailor.afloat()&&stones==1&&landed.contains("új kő"),
+              "Landing on the island spawns exactly one deferred rescue stone: "+landed);
+        GameEngine reloaded=new GameEngine(data);
+        reloaded.load(sailor.encodeSave());
+        int reloadedStones=0;
+        for(int i=0;i<reloaded.objects.length;i++)if(reloaded.objectAt(i)==3)reloadedStones++;
+        check(reloadedStones==1,"The deferred rescue survives reload without duplicating");
+    }
+    static void amountLimitChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        game.inventory[3]=1_000_000;
+        GameEngine restored=new GameEngine(data);
+        restored.load(game.encodeSave());
+        check(restored.inventory[3]==1_000_000,"A full stack of 1000000 saves and reloads");
+        game.inventory[3]=1_000_001;
+        try {
+            game.encodeSave();
+            throw new AssertionError("An unloadable stack was encoded");
+        }catch(IOException expected){
+            check(game.inventory[3]==1_000_001,"Encoding refuses a stack the loader would reject");
+        }
+        // Pickup at the cap leaves the object on the map.
+        GameEngine picker=new GameEngine(data);
+        int tile=-1;
+        for(int ty=(int)picker.y-1;ty<=(int)picker.y+1&&tile<0;ty++)
+            for(int tx=(int)picker.x-1;tx<=(int)picker.x+1;tx++)
+                if(picker.passable(tx,ty)&&picker.objectAt(ty*180+tx)<0)tile=ty*180+tx;
+        check(tile>=0,"A free tile beside the player exists for the pickup cap check");
+        picker.objects[tile]=4;picker.selected=tile;picker.inventory[3]=1_000_000;
+        String refused=picker.interact();
+        check(picker.inventory[3]==1_000_000&&picker.objectAt(tile)==3
+                &&refused.contains("nem fér"),
+              "Pickup at the stack cap is refused without removing the object: "+refused);
+        // Crafting at the cap consumes nothing.
+        GameEngine crafter=new GameEngine(data);
+        GameData.Recipe axe=data.recipe(5);
+        for(int[] part:axe.ingredients)crafter.inventory[part[0]]+=part[1];
+        for(int[] part:axe.tools)crafter.inventory[part[0]]+=part[1];
+        crafter.inventory[5]=1_000_000;
+        int[] beforeCraft=crafter.inventory.clone();
+        String craftRefused=crafter.craft(5);
+        check(Arrays.equals(beforeCraft,crafter.inventory)&&craftRefused.contains("nem fér"),
+              "Crafting at the stack cap is refused atomically: "+craftRefused);
+        // A minigame reward at the cap cannot overflow the stack.
+        GameEngine fisher=new GameEngine(data);
+        shore(fisher,5);
+        fisher.inventory[14]=1;fisher.inventory[90]=1;
+        check(fisher.startHarvest(14,-1,7).isEmpty(),"Harvest starts for the reward cap check");
+        int reward=fisher.harvest.reward;
+        fisher.inventory[reward]=1_000_000;
+        fisher.harvest.finished=true;fisher.harvest.won=true;
+        String rewardRefused=fisher.finishHarvest();
+        check(fisher.inventory[reward]==1_000_000&&rewardRefused.contains("tele van"),
+              "A minigame reward at the stack cap does not overflow: "+rewardRefused);
+        GameEngine reloaded=new GameEngine(data);
+        reloaded.load(fisher.encodeSave());
+        check(reloaded.inventory[reward]==1_000_000,
+              "Continue still works after cap refusals");
+    }
     static void progressionN01Checks()throws Exception {
         GameEngine start=new GameEngine(data);
         check(start.seen.cardinality()==0,"Fresh game starts with no triggered tutorial events");
@@ -645,6 +929,177 @@ public final class EngineChecks {
     }
 
 
+
+    static void progressionStep3Checks()throws Exception {
+        // Unreachable landmarks name the missing tool, obstacle or landing.
+        GameEngine scout=new GameEngine(data);
+        int[][] unreachable={{79,92},{80,92},{23,78}};
+        for(int[] pair:unreachable){
+            int tile=scout.findObject(pair[0]);
+            check(tile>=0&&!scout.navigate(tile%180,tile/180)
+                    &&scout.notice.contains(data.items[pair[1]].name)&&scout.route.isEmpty(),
+                "Unreachable "+data.items[pair[0]].name+" names the missing "
+                    +data.items[pair[1]].name+": "+scout.notice);
+        }
+        for(int item:new int[]{92,22,96,18}){
+            int tile=scout.findObject(item);
+            check(tile>=0&&!scout.navigate(tile%180,tile/180)
+                    &&scout.notice.contains("tutaj")&&scout.route.isEmpty(),
+                "Unreachable "+data.items[item].name+" asks for a raft landing: "+scout.notice);
+        }
+        check(Arrays.stream(scout.inventory).sum()==0,
+            "Failed route planning consumes no inventory");
+
+        // A special tool in camp storage is named as stored, not missing.
+        GameEngine stored=new GameEngine(data);
+        int flag=stored.findObject(17);
+        stored.x=flag%180+.5f;stored.y=flag/180+1.5f;
+        stored.inventory[92]=1;stored.inventory[79]=1;
+        check(stored.transferCampItems(flag,92,1,false,()->{})
+                &&stored.transferCampItems(flag,79,1,false,()->{}),
+            "Step-3 fixture stores gunpowder and anchor at camp");
+        check(stored.missing(data.recipe(19)).contains("tábori tárolóban"),
+            "Ship recipe names camp-stored ingredients: "+stored.missing(data.recipe(19)));
+        stored.x=105.5f;stored.y=6.5f;
+        int anchorRock=23*180+105;
+        approach(stored,anchorRock);stored.selected=anchorRock;
+        float storedEnergy=stored.energy;
+        boolean[] commitCalled={false};
+        String storedResult=stored.interact(()->{commitCalled[0]=true;});
+        check(storedResult.contains("tábori tárolóban")&&stored.objectAt(anchorRock)==21
+                &&stored.energy==storedEnergy&&!commitCalled[0],
+            "Stored gunpowder is named at the rock without a save attempt: "+storedResult);
+        int anchorTile=stored.findObject(79);
+        check(!stored.navigate(anchorTile%180,anchorTile/180)
+                &&stored.notice.contains("tábori tárolóban"),
+            "Anchor route failure names the stored gunpowder: "+stored.notice);
+
+        // Obstacle clearing is transactional and exact-once on retry.
+        GameEngine blaster=new GameEngine(data);
+        blaster.inventory[92]=1;blaster.x=105.5f;blaster.y=6.5f;
+        approach(blaster,anchorRock);blaster.selected=anchorRock;blaster.energy=100;
+        try {
+            blaster.interact(()->{throw new IOException("test write failure");});
+            throw new AssertionError("A failed rock-clearing save must be propagated");
+        }catch(IOException expected){
+            check(blaster.objectAt(anchorRock)==21&&blaster.inventory[21]==0
+                    &&blaster.inventory[92]==1&&blaster.energy==100
+                    &&blaster.selected==anchorRock,
+                "Failed rock-clearing save rolls back obstacle, inventory, energy and selection");
+        }
+        check(blaster.interact(()->{}).contains("+1 Sziklatömb")
+                &&blaster.inventory[21]==1&&blaster.inventory[92]==1&&blaster.energy==80,
+            "Retried rock clearing happens exactly once and retains gunpowder");
+        GameEngine reloaded=new GameEngine(data);
+        reloaded.load(blaster.encodeSave());
+        int anchor=reloaded.findObject(79);
+        check(reloaded.navigate(anchor%180,anchor/180)&&reloaded.inventory[21]==1
+                &&reloaded.inventory[92]==1,
+            "Cleared anchor corridor and its inventory survive save/load");
+        // Recorded native behaviour: the corridor rock is a recurring
+        // deposit, so the 04:00 refresh closes the corridor again; the
+        // route message then names the rock to clear once more.
+        int campFlag=reloaded.findObject(17);
+        reloaded.x=campFlag%180+.5f;reloaded.y=campFlag/180+1.5f;
+        reloaded.day=2;reloaded.hour=3;reloaded.selected=campFlag;
+        reloaded.longRest(campFlag,()->{});
+        check(reloaded.objectAt(anchorRock)==21&&!reloaded.navigate(anchor%180,anchor/180)
+                &&reloaded.notice.contains("sziklatömb"),
+            "Dawn refresh regrows the corridor rock and the route message says so: "
+                +reloaded.notice);
+
+        GameEngine logger=new GameEngine(data);
+        logger.inventory[78]=1;logger.x=48.5f;logger.y=10.5f;
+        int giantLog=68*180+34;
+        approach(logger,giantLog);logger.selected=giantLog;logger.energy=100;
+        try {
+            logger.interact(()->{throw new IOException("test write failure");});
+            throw new AssertionError("A failed log-clearing save must be propagated");
+        }catch(IOException expected){
+            check(logger.objectAt(giantLog)==93&&logger.inventory[93]==0
+                    &&logger.inventory[78]==1&&logger.energy==100,
+                "Failed log-clearing save rolls back obstacle, inventory and energy");
+        }
+        check(logger.interact(()->{}).contains("+1 Óriásrönk")
+                &&logger.inventory[93]==1&&logger.inventory[78]==1,
+            "Retried log clearing happens exactly once and retains the saw");
+
+        GameEngine capped=new GameEngine(data);
+        capped.inventory[92]=1;capped.inventory[21]=1_000_000;
+        capped.x=105.5f;capped.y=6.5f;
+        approach(capped,anchorRock);capped.selected=anchorRock;
+        check(capped.interact().contains("nem fér")&&capped.objectAt(anchorRock)==21
+                &&capped.inventory[92]==1,
+            "Rock clearing at the stack cap is refused with obstacle and gunpowder intact");
+
+        // The unused placeholder dummy is never a pickup target.
+        GameEngine dummy=new GameEngine(data);
+        int dummyTile=-1;
+        for(int ty=(int)dummy.y-1;ty<=(int)dummy.y+1&&dummyTile<0;ty++)
+            for(int tx=(int)dummy.x-1;tx<=(int)dummy.x+1;tx++)
+                if(dummy.passable(tx,ty)&&dummy.objectAt(ty*180+tx)<0)dummyTile=ty*180+tx;
+        check(dummyTile>=0,"A free tile exists for the placeholder check");
+        dummy.objects[dummyTile]=(byte)(GameEngine.PLACEHOLDER_ITEM+1);
+        dummy.selected=dummyTile;
+        check(dummy.interactionTarget()!=dummyTile&&!dummy.passable(dummyTile%180,dummyTile/180),
+            "Placeholder dummy is impassable but never the interaction target");
+
+        // Cove tide boundaries and rarer phase positions.
+        check(!DriftwoodCove.lowTide(5.999f)&&DriftwoodCove.lowTide(6)
+                &&DriftwoodCove.lowTide(11.999f)&&!DriftwoodCove.lowTide(12)
+                &&!DriftwoodCove.lowTide(17.999f)&&DriftwoodCove.lowTide(18)
+                &&DriftwoodCove.lowTide(23.999f)&&!DriftwoodCove.lowTide(0),
+            "Cove ford is open exactly 06:00-12:00 and 18:00-00:00");
+        GameEngine fordWalker=coveFixture(13.5f,13.5f,11.5f,false);
+        check(fordWalker.navigate(16,13)
+                &&fordWalker.route.contains(13*180+DriftwoodCove.FORD_WEST),
+            "Low-tide route to the headland crosses the ford");
+        fordWalker.hour=11.999f;fordWalker.update(.1f,0,0);
+        check(fordWalker.route.stream().noneMatch(
+                    tile->DriftwoodCove.ford(tile%180,tile/180))
+                &&fordWalker.notice.contains("felső ösvényen"),
+            "Flood tide reroutes a ford route over the upper path: "+fordWalker.notice);
+        GameEngine fordStand=coveFixture(15.5f,13.5f,23.999f,false);
+        fordStand.update(.1f,0,0);
+        check((int)fordStand.x==16&&(int)fordStand.y==13&&fordStand.day==2
+                &&fordStand.notice.contains("száraz partra"),
+            "Midnight flood steps a ford walker onto the dry bank");
+        GameEngine fordRaft=coveFixture(15.5f,13.5f,11.999f,true);
+        fordRaft.update(.1f,0,0);
+        check(fordRaft.afloat()&&(int)fordRaft.x==15&&(int)fordRaft.y==13,
+            "Flood tide does not force a raft over the ford ashore");
+        GameEngine rejected=new GameEngine(data);
+        float rejectedX=rejected.x;
+        try {
+            rejected.load(coveSave(15.5f,13.5f,12,false));
+            throw new AssertionError("A high-tide ford walker save must be rejected");
+        }catch(IOException expected){
+            check(rejected.x==rejectedX&&!rejected.inCove(),
+                "High-tide ford walker save is rejected without applying");
+        }
+    }
+    private static byte[] coveSave(float x,float y,float hour,boolean afloat)throws IOException {
+        GameEngine base=new GameEngine(data);
+        byte[] save=base.encodeSave();
+        int coveBytes=2+24*24,clothingBytes=4;
+        int facingOffset=save.length-Long.BYTES-clothingBytes-coveBytes-Integer.BYTES-2;
+        int raftOffset=facingOffset+1+Integer.BYTES;
+        int positionOffset=Integer.BYTES+Short.BYTES+data.sourceHash.length();
+        ByteBuffer.wrap(save).putFloat(positionOffset,x)
+            .putFloat(positionOffset+Float.BYTES,y)
+            .putFloat(positionOffset+2*Float.BYTES,hour);
+        save[raftOffset]=(byte)(afloat?1:0);
+        save[raftOffset+1]=1; // In the cove.
+        save[raftOffset+2]=1; // Cove visited.
+        withSaveChecksum(save);
+        return save;
+    }
+    private static GameEngine coveFixture(float x,float y,float hour,boolean afloat)
+            throws IOException {
+        GameEngine game=new GameEngine(data);
+        game.load(coveSave(x,y,hour,afloat));
+        return game;
+    }
     static void sailclothSupplyChecks()throws Exception {
         GameEngine game=new GameEngine(data);
         int cloth=12,beach=game.findObject(cloth);
@@ -828,6 +1283,214 @@ public final class EngineChecks {
         for(int frame=0;frame<frames;frame++)game.update(.1f,0,0);
     }
 
+
+    private static GameEngine campFixture()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int flag=game.findObject(17);
+        game.x=flag%180+.5f;game.y=flag/180+1.5f;game.selected=flag;
+        return game;
+    }
+
+    private static void survivalRestChecks()throws Exception {
+        GameEngine game=campFixture();
+        int flag=game.selected;
+        game.hour=23;game.day=2;game.food=7;game.water=11;game.energy=23;game.health=64;
+        check(game.restPreview().contains("Élelem: 7 → 0")
+                &&game.restPreview().contains("víz: 11 → 0")
+                &&game.restPreview().contains("Erő: 23 → 100")
+                &&game.restPreview().contains("egyél és igyál"),
+            "Long-rest preview shows the exact native eight-hour result");
+        byte[] worldBefore=game.objects.clone();
+        try {
+            game.longRest(flag,()->{throw new IOException("test write failure");});
+            throw new AssertionError("A long-rest save failure must be propagated");
+        }catch(IOException expected){
+            check(game.hour==23&&game.day==2&&game.food==7&&game.water==11
+                    &&game.energy==23&&game.health==64
+                    &&Arrays.equals(worldBefore,game.objects),
+                "Failed long-rest save rolls back time, survival values and the 04:00 refresh");
+        }
+        check(game.longRest(flag,()->{}).startsWith("Megpihentél")
+                &&game.hour==7&&game.day==3&&game.food==0&&game.water==0
+                &&game.energy==100&&game.health==64,
+            "Long rest advances eight hours once and matches its preview");
+
+        game.health=78;
+        try {
+            game.shortRest(flag,()->{throw new IOException("test write failure");});
+            throw new AssertionError("A short-rest save failure must be propagated");
+        }catch(IOException expected){
+            check(game.health==78,"Failed short-rest save preserves the previous health");
+        }
+        check(game.shortRest(flag,()->{})&&game.health==100,
+            "Short rest adds at most 30 health and caps at 100");
+        game.health=50;
+        check(game.shortRest(flag,()->{})&&game.health==80,
+            "Short rest adds exactly 30 health below the cap");
+        check(!game.shortRest(flag+180,()->{})&&game.health==80,
+            "Short rest requires a nearby camp");
+
+        GameEngine kitchen=campFixture();
+        int fire=kitchen.selected+1;
+        kitchen.objects[fire]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+        kitchen.selected=fire;
+        int shell=65,mango=0;
+        kitchen.inventory[shell]=2;kitchen.inventory[mango]=1;
+        kitchen.food=50;kitchen.water=50;kitchen.health=50;
+        check(kitchen.consumptionPreview(shell).contains("Élelem 50 → 54")
+                &&kitchen.consumptionPreview(shell).contains("Víz 50 → 55")
+                &&kitchen.consumptionPreview(shell).contains("Élet 50 → 60"),
+            "Campfire preview shows the exact cooked-food result");
+        try {
+            kitchen.cookAndEat(fire,shell,()->{throw new IOException("test write failure");});
+            throw new AssertionError("A cooking save failure must be propagated");
+        }catch(IOException expected){
+            check(kitchen.inventory[shell]==2&&kitchen.food==50
+                    &&kitchen.water==50&&kitchen.health==50,
+                "Failed cooking save consumes no portion and changes no survival value");
+        }
+        check(kitchen.cookAndEat(fire,shell,()->{}).startsWith("Elfogyasztottad")
+                &&kitchen.inventory[shell]==1&&kitchen.food==54
+                &&kitchen.water==55&&kitchen.health==60,
+            "Campfire cooking consumes exactly one portion");
+        check(kitchen.cookAndEat(fire,mango,()->{}).contains("nem kell elkészíteni")
+                &&kitchen.inventory[mango]==1,
+            "Non-campfire food is not consumed by the cooking panel");
+        try {
+            kitchen.eatAndSave(mango,()->{throw new IOException("test write failure");});
+            throw new AssertionError("An eating save failure must be propagated");
+        }catch(IOException expected){
+            check(kitchen.inventory[mango]==1&&kitchen.food==54
+                    &&kitchen.water==55&&kitchen.health==60,
+                "Failed eating save rolls back the portion and survival values");
+        }
+
+        GameEngine structures=campFixture();
+        int beside=structures.selected+1;
+        for(int item:new int[]{GameEngine.SINGLE_BED_ITEM,GameEngine.DOUBLE_BED_ITEM}){
+            structures.objects[beside]=(byte)(item+1);structures.selected=beside;
+            check(structures.interact().contains("Pihenés gombbal")
+                    &&structures.objectAt(beside)==item&&structures.inventory[item]==0,
+                "A placed bed points to camp rest without inventing a bed effect");
+        }
+        for(int item:new int[]{GameEngine.ROASTING_SPIT_ITEM,GameEngine.POT_ITEM}){
+            structures.objects[beside]=(byte)(item+1);structures.selected=beside;
+            check(structures.interact().contains("Főzés gombjával")
+                    &&structures.objectAt(beside)==item&&structures.inventory[item]==0,
+                "A placed spit or pot points to campfire cooking without inventing an effect");
+        }
+
+        game.hour=20;game.food=20;game.water=30;game.energy=40;
+        check(game.restPreview().contains("Új nap kezdődik")
+                &&game.restPreview().contains("04:00")
+                &&game.restPreview().contains("Élet: változatlan"),
+            "Long-rest preview announces the new day, dawn refresh and unchanged health");
+        game.hour=8;
+        check(!game.restPreview().contains("04:00"),
+            "Daytime long rest does not promise a dawn refresh");
+        game.food=8.1f;game.water=12.1f;
+        check(!game.restPreview().contains("egyél és igyál"),
+            "Long-rest warning stays off just above the exact food and water costs");
+        game.health=69.9f;
+        check(game.shortRestPreview().contains("69,9 → 99,9")
+                &&game.shortRest(flag,()->{})&&Math.abs(game.health-99.9f)<.001,
+            "Short-rest preview and execution agree on fractional health");
+
+        kitchen.x-=1;
+        kitchen.inventory[GameEngine.CAMPFIRE_ITEM]=1;
+        check(kitchen.eat(shell).startsWith("Szükséges:")
+                &&kitchen.inventory[shell]==1,
+            "Campfire food cannot be eaten from the backpack beyond cooking distance");
+        kitchen.x+=1;kitchen.inventory[GameEngine.CAMPFIRE_ITEM]=0;
+        check(kitchen.consumptionRequirement(shell).isEmpty(),
+            "A placed campfire within cooking distance satisfies campfire food");
+
+        GameEngine pickup=campFixture();
+        int branchTile=pickup.selected+1;
+        pickup.objects[branchTile]=9;pickup.selected=branchTile;pickup.energy=50;
+        try {
+            pickup.interact(()->{throw new IOException("test write failure");});
+            throw new AssertionError("A pickup save failure must be propagated");
+        }catch(IOException expected){
+            check(pickup.inventory[8]==0&&pickup.objectAt(branchTile)==8
+                    &&pickup.energy==50&&pickup.selected==branchTile,
+                "Failed pickup save rolls back inventory, map, energy and selection");
+        }
+        check(pickup.interact(()->{}).startsWith("+1")
+                &&pickup.inventory[8]==1&&pickup.objectAt(branchTile)==-1,
+            "Successful pickup save keeps exactly one collected item");
+
+        GameEngine potGame=campFixture();
+        int tentTile=potGame.selected+1,fireTile=potGame.selected+180;
+        potGame.objects[tentTile]=(byte)(GameEngine.TENT_ITEM+1);
+        potGame.objects[fireTile]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+        potGame.inventory[88]=1;potGame.inventory[20]=5;
+        check(potGame.craft(GameEngine.POT_ITEM).startsWith("Elkészült")
+                &&potGame.findObject(GameEngine.POT_ITEM)>=0
+                &&potGame.inventory[GameEngine.POT_ITEM]==0,
+            "The crafted pot is placed at camp like the roasting spit");
+
+        GameEngine full=campFixture();
+        int fullFlag=full.selected;
+        full.health=61;full.food=52;full.water=43;full.energy=34;
+        full.day=6;full.hour=15.5f;full.direction=2;full.seen.set(3);
+        full.inventory[13]=4;full.inventory[109]=1;
+        check(full.toggleClothing(109,()->{}),"Full-state fixture equips footwear");
+        check(full.transferCampItems(fullFlag,13,3,false,()->{}),
+            "Full-state fixture stores part of a stack");
+        GameEngine fullLoaded=new GameEngine(data);
+        fullLoaded.load(full.encodeSave());
+        check(fullLoaded.health==61&&fullLoaded.food==52&&fullLoaded.water==43
+                &&fullLoaded.energy==34&&fullLoaded.day==6&&fullLoaded.hour==15.5f
+                &&fullLoaded.direction==2&&fullLoaded.seen.get(3)
+                &&fullLoaded.inventory[13]==1&&fullLoaded.campAmount(13)==3
+                &&fullLoaded.isWorn(109)
+                &&Arrays.equals(full.objects,fullLoaded.objects),
+            "One save round-trip preserves survival, inventory, storage, clothing and world together");
+    }
+
+    private static void graphicsAndHungarianChecks(){
+        // Every usable item has its own picture identity: atlas cell plus
+        // tint, or a dedicated Canvas drawing; no two items share one.
+        Map<String,Integer> keys=new HashMap<>();
+        boolean allAssigned=true;
+        for(int id=0;id<120;id++){
+            String key=ItemArtMap.artKey(id);
+            if(key.equals("none"))allAssigned=false;
+            keys.merge(key,1,Integer::sum);
+        }
+        check(allAssigned,"All 120 items have an assigned picture, no generic placeholder");
+        List<String> shared=new ArrayList<>();
+        keys.forEach((key,count)->{if(count>1)shared.add(key+" x"+count);});
+        check(shared.isEmpty(),"No two items share a picture identity, got "+shared);
+        check(!ItemArtMap.artKey(51).equals(ItemArtMap.artKey(52))
+            &&!ItemArtMap.artKey(48).equals(ItemArtMap.artKey(49))
+            &&!ItemArtMap.artKey(62).equals(ItemArtMap.artKey(63)),
+            "Parrot, toucan, ibis and the two snakes differ by tint");
+        // No English player-facing catalog or journal text remains: the
+        // pinned pack's English is replaced at load, clothing included.
+        String[] englishWords={" the "," this "," you "," your "," with "," from ","PRESS","TOUCH","STAND","CHOOSE"};
+        int englishDescriptions=0,blankDescriptions=0;
+        for(int id=0;id<120;id++){
+            String description=data.items[id].description;
+            if(description.isBlank())blankDescriptions++;
+            for(String word:englishWords)if((" "+description+" ").contains(word))englishDescriptions++;
+        }
+        check(blankDescriptions==0,"Every item, clothing included, has a description");
+        check(englishDescriptions==0,"No item description is English");
+        int englishEvents=0;
+        for(GameData.Event event:data.events){
+            if(event.title.isBlank()||event.text.isBlank())englishEvents++;
+            for(String word:englishWords)if((" "+event.text+" ").contains(word))englishEvents++;
+        }
+        check(data.events.length==13&&englishEvents==0,
+            "All 13 tutorial journal entries are Hungarian with native touch wording");
+        // One Hungarian name per item, used on map, backpack and recipes.
+        Set<String> names=new HashSet<>();
+        for(GameData.Item item:data.items)names.add(item.name);
+        check(names.size()==120,"All 120 item names are distinct Hungarian names");
+    }
+
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -880,7 +1543,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();saveVersionChecks();campStorageChecks();stoneRespawnChecks();harvestChecks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();sailclothSupplyChecks();
+        file.delete();survivalRestChecks();saveVersionChecks();campStorageChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
         wildlifeChecks();
         animalProtectionChecks();
         VoyageChecks.buildShip(wreckRouteChecks());

@@ -1,4 +1,4 @@
-# Túlélés – 0.7.0, az N04 és N10 első bővítése
+# Túlélés – 0.7.0 alap, 2. lépés (#8, #9) javításokkal
 
 ## Mi változott a játékban?
 
@@ -7,6 +7,9 @@
 - A felső állapotsáv legfeljebb 10%-os élet-, víz-, élelem- vagy erőértéknél figyelmeztet. A tárgyfelvétel és más művelet üzenetét nem takarja el.
 - Nullára csökkenő életnél a kaland megáll: nincs mozgás, időléptetés, evés, gyűjtés, készítés vagy minijáték-jutalom. A halálképernyőről az utolsó élő mentés, megerősített újrakezdés vagy a főmenü választható. A vadászati sérülés és a mérgező étel ugyanide vezet.
 - A tábori hosszú pihenés előtt látszik a nyolcórás időugrás, a várható élelem- és vízfogyás, valamint készlethiány esetén a figyelmeztetés. A rövid pihenés tíz másodperc után 30 életpontot ad, legfeljebb 100-ig. A natív visszaszámlálás alatt a sziget ideje áll. Megszakításkor, az app háttérbe küldésekor és sikertelen mentéskor elmarad a gyógyulás.
+- A 2. lépésben a hosszú pihenés, a tarisznyás evés és a tárgyfelvétel tranzakciós lett: mentési hibánál az időugrás, a 04:00-megújulás, az elfogyasztott adag, a túlélési értékek és a térképi tárgy is visszaáll, így újrapróbálva sem duplázódik a hatás. Az előnézet a végrehajtással azonos számításból jön: ételnél a 100-as korláttal számolt eredmény, pihenésnél pontos tizedes érték, új nap és hajnali megújulás jelzése.
+- Tűzhöz kötött étel csak lehelyezett tűzrakóhely közelében fogyasztható, a főzéspanellel azonos távolságban; tarisznyában lévő tűzrakóhely nem teljesíti a feltételt. Egy főzés/fogyasztás egy adagot fogyaszt. A fazék elkészítéskor a nyárshoz hasonlóan lehelyeződik. Az ágy, nyárs és fazék interakciója a Pihenés, illetve Főzés panelre irányít; külön hatásuk bizonyíték hiányában nincs.
+- Éhezés vagy szomjazás okozta halál mentési hibája esetén az élő checkpoint változatlan marad; újraindításkor az utolsó sikeresen mentett élő állapot töltődik vissza, nem rögzül kitalált halálmentés.
 
 ## Az eredetiben ellenőrzött alapok
 
@@ -36,12 +39,18 @@ Az N12 napi 04:00-s, **36 természetes tárgykódot / 1 024 lelőhelyet** érint
 
 ## Tudatosan még egyszerűsített
 
-Ez **nem a teljes eredeti túlélési rendszer**. A natív világóra sebessége, az éhezés/szomjazás fokozatos élethatása és az extra erősáv korábbi modellje megmaradt. Az eredeti teljes időfüggő fogyás, betegség/morál, ruházati védelem és alvásképlet további N04/N05/N02 munka. A nyolcórás pihenés, -8 élelem, -12 víz és teljes erő a jelenlegi natív modell előnézete, nem újonnan igazolt eredeti képlet.
+Ez **nem a teljes eredeti túlélési rendszer**. A natív világóra sebessége, az éhezés/szomjazás fokozatos élethatása és az extra erősáv korábbi modellje megmaradt. Az eredeti teljes időfüggő fogyás, betegség/morál, tarisznyasúly és alvásképlet további N04/N05/N02 munka. A nyolcórás pihenés, -8 élelem, -12 víz és teljes erő a jelenlegi natív modell, nem újonnan igazolt eredeti képlet. Ugyanígy bizonyíték nélkül nyitva marad az ágyak, a nyárs és a fazék esetleges eredeti hatása, valamint a sátor és kunyhó közötti különbség: ezekhez az eredeti JAR használati ágait kell ellenőrizni, a tárgyadat fel nem használt oszlopaihoz nem rendelünk morált vagy súlyt.
 
 Az élő mentéshez visszalépés a natív változat játékossegítő funkciója; az eredeti halál utáni teljes mentéspolitikával való egyezését nem állítjuk. A két mentés fájlonként atomikus, nem közös tranzakció. A teljes N10 mentési és folyamatkilövési vizsgálat még hátra van.
 
 ## Ellenőrzés
 
-`bash scripts/test_engine.sh`: a korábbi 61 erőforrás- és 323 helyi motorfeltétel mellé 22 új túlélési feltétel került: eredeti ételadat, szükséges eszköz, eszközmegőrzés, mérgezés, nulla élet utáni változatlanság, jutalomtiltás, halott v1 mentés és kritikus jelzések. A motorfeltételek száma a két külön helyi régi mentés nélkül 321.
+`bash scripts/test_engine.sh` a 2. lépés után: 61 erőforráspróba, 1172 motorellenőrzés és 30 túlélési próba, mind zöld helyben (JDK 21). A túlélési próbák az eredeti ételadat, eszközmegőrzés, mérgezés, nulla élet, clampelt előnézet, figyelmeztetési küszöbök és fogyási ütemek mellett a pihenés/főzés/evés/felvétel mentési hibájának visszaállítását is ellenőrzik. Az Android-tesztek száma 62; ezek a hibrid munkarend szerint GitHub Actionsben futnak, helyben nem.
 
 Az Android/Skia vizsgálatokban tényleges tarisznya- és fogyasztásgomb, mérgezés után bezáruló menük, két felbontású halálképernyő, app-újralétrehozás utáni halál, érintéses élőmentés-visszatöltés, pihenés megerősítése/megszakítása, sérült másolat, megszakított és megerősített újrakezdés, valamint halálos vadászati kudarc szerepel. Fizikai telefonon ezeket még ellenőrizni kell.
+
+### 0.8-test4 – új natív alvásszabályok
+
+A rövid pihenés marad 10 másodperc és +30 élet. A hosszú pihenés zászlónál 5 perc és 8 játékóra. Sátorban 5 perc és +70 élet, kunyhóban 3 perc és teljes élet. Az elérhető, lerakott ágy 2 percre csökkenti a várakozást és teljes életet ad. Sátorban és kunyhóban a következő 06:00 az ébredés, zászlónál marad a nyolc óra. Az erő 100, a költség minden esetben 8 élelem és 12 víz. A 04:00-s megújulást a világóra végzi. Ezek új játékszabályok, a JAR-ra vonatkozó korábbi megfigyeléseket nem módosítják.
+
+A helyi night-rest beállítás az aktív mentés SHA-256 lenyomatát, a tábor mezőjét és a befejezés idejét tárolja. A CSV és CSB formátum változatlan. A visszaszámlálás készülékhez kötött, a Drive csak a mentett játékállást viszi át. Megszakításkor nincs jóváírás. Mentési hibánál az időugrás is visszaáll, a befejezés újrapróbálható. [Opció teszthirdetéssel](../docs/ADMOB.md)

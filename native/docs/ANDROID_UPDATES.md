@@ -19,7 +19,7 @@ A repó tulajdonosa a `native/scripts/configure_github_signing.sh` szkripttel is
 
 ## GitHub-build
 
-Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamatot válaszd, majd a **Run workflow** menüben add meg a kiadandó verzió ágát. A 0.8 előkészítéséhez válaszd a `codex/native-cove-tide` ágat. A sikeres build az eredeti csomagnévvel és aláírással készíti el a kiadási APK-t.
+Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A Play Console-ra szánt buildhez válaszd a `play` értéket. A build az eredeti csomagnévvel és aláírással készíti el az APK-t és az AAB-t.
 
 A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP tartalmazza a **`Crusoe.apk`** frissítőt, a **`Crusoe-Native-Play.aab`** Play-csomagot, a `SHA256SUMS` és a `verification.json` fájlt. Ehhez GitHub-bejelentkezés kell. A Fresh APK azonos aláíróval és magasabb verziókóddal frissíti a telepített **Új kaland** alkalmazást. A hiányzó titokkal futtatott build a tesztek után leáll.
 
@@ -38,6 +38,10 @@ export ANDROID_HOME=/path/to/android-sdk
 read -rs CRUSOE_SIGNING_STORE_PASSWORD
 export CRUSOE_SIGNING_STORE_PASSWORD
 bash scripts/build_update.sh
+# Egy adott tesztbuild vagy kiadásra jelölt build:
+CRUSOE_BUILD_LABEL=test2 bash scripts/build_update.sh
+# Playre szánt, utótag nélküli build:
+CRUSOE_BUILD_LABEL=play bash scripts/build_update.sh
 ```
 
 Az aláírt APK és AAB az `artifacts/update/` mappába kerül. A régi `build_android.sh` és `build_signed_update_codex.sh` is ezt a közös parancsot hívja. A kulcs aliasa `androiddebugkey`. A PKCS#12 kulcs és a kulcstár ugyanazt a jelszót használja. Új gépen a privát kulcstárat és a hozzá tartozó jelszót kell visszaállítani.
@@ -62,11 +66,15 @@ A 0.8 Android 16-ot (API 36) céloz. A Play Console-ba az AAB kerül. A közös 
 
 A már telepített, közvetlenül terjesztett **Új kaland** APK-val a Play által gyártott csomag akkor kompatibilis, ha a Play alkalmazás-aláíró tanúsítványa is egyezik az eredeti APK aláírójával. Első Play-regisztrációnál ehhez az eredeti kulcsot a Play Console titkosított importjával kell átadni. Meglévő Play-bejegyzésnél a két tanúsítvány a Play Console alkalmazásintegritási oldalán ellenőrizhető. [Play App Signing beállítása](https://support.google.com/googleplay/android-developer/answer/9842756)
 
-## Verziókód
+## Verziónév és verziókód
+
+A Crusoe jelenlegi alapverziója **`0.8`**. Teszteléskor ehhez kerül az utótag, például `0.8-test1`, `0.8-test2` vagy `0.8-rc1`. Helyben az alapértelmezett jelölés `test1`. A `CRUSOE_BUILD_LABEL` környezeti változóval vagy a Gradle `-PcrusoeBuildLabel=rc1` paraméterével választhatsz másik jelölést. A `play` érték az alapnevet adja utótag nélkül. A [verzióbeállításban](../config/android-identity.json) a `release_version_name` értéke csak a következő Play-kiadás előkészítésekor változik.
+
+A megjelenített név és a frissítési sorrend külön adat. Új Play-csomaghoz a Crusoe alkalmazáshoz korábban használt legmagasabb kódnál nagyobb `versionCode` szükséges. A workflow létrehozza az artifactot. A feltöltés a Play Console-ban történik.
 
 Minden build a **2020-01-01 00:00:00 UTC óta eltelt másodpercek** számát kapja verziókódként. Ez helyben és Actionsben azonos szabály, a munkafolyamat futásszámától független. A később elkészült build nagyobb kódú, ha a gépek órája pontos; a másodpercen belüli buildek kódja azonos lehet. Egy korábban készült artifact újraletöltése nem lesz újabb verzió.
 
-A verziónév most `0.8`. Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval, de ilyenkor neked kell biztosítani, hogy nagyobb legyen a telefonra telepítettnél és kisebb 2 100 000 001-nél. Ne adj önkényesen nagy kódot, mert az későbbi frissítést akadályozhat. A Gradle minimum 8-at fogad el.
+Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval. A kód legyen nagyobb a telefonra telepített és a Playen már használt legmagasabb kódnál. A Gradle 8 és 2 100 000 000 közötti értéket fogad el.
 
 Egy későbbi Fresh APK független ellenőrzése a 0.7.1-es Fresh kiadáshoz képest:
 
@@ -76,3 +84,12 @@ python3 scripts/verify_update_apk.py artifacts/update/Crusoe.apk \
 ```
 
 Ez a tényleges APK aláírását, csomagnevét, adatcsomagját és verzióját ellenőrzi. A telefonos telepítés és az azonos csomagon belüli mentésmegőrzés külön eszköztesztet igényel.
+
+## GitHub Releases
+
+A Native Android update APK sikeres, aláírt buildje a main ágon (a workflow útvonalszűrője szerinti push vagy kézi indítás) és kézzel indított test/rc ági próbán automatikusan közzéteszi a Crusoe.apk fájlt. A fejlesztői push és az N12 ellenőrzés csak artifactot készít. A Play AAB az Actions artifactban marad. A GitHub-kiadás nem indít Play-feltöltést.
+
+1. Írj játékosoknak szóló magyar felsorolást a pontos verzióhoz, például a `native/docs/releases/0.8-test4.md` fájlba. Kézi indításkor a címke ekkor `test4`. Új verzióhoz mindig új címkét használj. Meglévő kiadást a script nem cserél le.
+2. A testN és rcN előzetes. Ha nincs pontos fájl a testN-hez, a GitHub generál változáslistát a PR-okból, amelynek nyelve a címektől függ. Az rcN és a stabil play kiadáshoz kötelező a saját leírás. A stabil kiadás csak main ágon, kézi play választással jelenik meg, például `0.8.md` alapján.
+3. A közzététel külön jobban ellenőrzi az artifactokat és az APK aláírását, verzióját, csomagnevét, SDK-ját és pályaadatait. Szükséges a fenti két aláíró titok és a kiadási job contents: write engedélye.
+4. Helyben a megfelelő forráscommiton állva, beállított Android SDK-val futtasd a `python3 native/scripts/publish_release.py /útvonal/Crusoe.apk test4` előnézetet. A `--publish` kapcsoló a GitHub CLI-vel publikál, az aktuális HEAD-re mutat. Csak feltöltött, tiszta forrásból készült csomagot adj ki. Teszteléshez `python3 native/scripts/test_publish_release.py`.

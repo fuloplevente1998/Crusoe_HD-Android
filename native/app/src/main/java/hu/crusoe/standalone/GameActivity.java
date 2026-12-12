@@ -47,7 +47,7 @@ public final class GameActivity extends Activity {
     }
 
     SaveBackup.Snapshot localBackup()throws IOException {
-        return SaveBackup.readLocal(SaveBackup.activeDirectory(getFilesDir()),data);
+        return SaveBackup.readRecoverableLocal(getFilesDir(),data);
     }
 
     void feedback(){
@@ -78,10 +78,11 @@ public final class GameActivity extends Activity {
             settingButton(content,"Szinkronizálás",()->{dialog.dismiss();saveSync.synchronize();});
             settingButton(content,"Kapcsolat bontása",()->{dialog.dismiss();saveSync.disconnect();settings();});
         }
+        if(ads.enabled())settingButton(content,"Hirdetési adatvédelem",()->ads.privacy(this));
         settingButton(content,"Adatvédelem",()->{
             dialog.dismiss();
             LinearLayout privacy=list();
-            privacy.addView(label(getString(R.string.privacy_text),16,Color.WHITE));
+            privacy.addView(label(ads.enabled()?"A választható teszthirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.":getString(R.string.privacy_text),16,Color.WHITE));
             panel("Adatvédelem",privacy,false);
         });
     }
@@ -112,7 +113,18 @@ public final class GameActivity extends Activity {
         if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)saveSync.acceptDocument(data);
         else settings();
     }
-    public boolean hasSave(){return saveFile.isFile()||hasCheckpoint();}
+    public boolean hasSave(){
+        if(saveFile.isFile()||hasCheckpoint())return true;
+        // A damaged pointer or active pair must not hide the previous
+        // pair still stored in the other slot.
+        File root=getFilesDir();
+        for(String directory:new String[]{"save-slot-0","save-slot-1",""}){
+            File dir=directory.isEmpty()?root:new File(root,directory);
+            if(new File(dir,SaveBackup.PRIMARY).isFile()
+                    ||new File(dir,SaveBackup.CHECKPOINT).isFile())return true;
+        }
+        return false;
+    }
     public boolean hasCheckpoint(){return checkpointFile.isFile();}
     public void start(boolean resume){
         try {
@@ -126,12 +138,20 @@ public final class GameActivity extends Activity {
             try{
                 next.load(saveFile);
             }catch(IOException e){
-                if(hasCheckpoint()){
+                if(checkpointLoadable()){
                     confirm("Mentés helyreállítása",
                         "A fő mentés nem tölthető be. Visszaállítod az utolsó élő mentést? Ez lecseréli a fő mentést.",
                         "Visszaállítás",this::restoreCheckpoint);
                 }else{
-                    message("A fő mentés nem tölthető be. Új kalandot indíthatsz.");
+                    SaveBackup.Snapshot fallback=
+                        SaveBackup.fallbackSnapshot(getFilesDir(),data);
+                    if(fallback!=null){
+                        confirm("Mentés helyreállítása",
+                            "A jelenlegi mentés nem tölthető be, de egy korábbi érvényes mentés megvan. Visszaállítod? Ez lecseréli a jelenlegi mentést.",
+                            "Visszaállítás",()->restoreFallback(fallback));
+                    }else{
+                        message("A fő mentés nem tölthető be. Új kalandot indíthatsz.");
+                    }
                 }
                 return;
             }
@@ -143,12 +163,14 @@ public final class GameActivity extends Activity {
                 return;
             }
         }
+        if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
+        if(!resume)restState().edit().clear().apply();
         panels.dismissAll();
         engine=next;gameView.screen=GameView.WORLD;gameView.centerCamera();paused=!foreground;
         gameView.resetInput();
         if(!checkGameOver()&&resume){
             if(engine.voyageCompleted())showVoyageSummary();
-            else save();
+            else if(!restoreNight())save();
         }
         gameView.invalidate();
     }
@@ -182,6 +204,25 @@ public final class GameActivity extends Activity {
         engine.say(result);
         checkGameOver(true);
         return result;
+    }
+    private boolean checkpointLoadable(){
+        if(!hasCheckpoint())return false;
+        GameEngine probe=new GameEngine(data);
+        try{
+            probe.load(checkpointFile);
+            return !probe.isDead();
+        }catch(IOException e){
+            return false;
+        }
+    }
+    private void restoreFallback(SaveBackup.Snapshot fallback){
+        try{
+            useSaveDirectory(SaveBackup.restore(getFilesDir(),fallback,data));
+        }catch(IOException e){
+            message("A korábbi mentés visszaállítása nem sikerült. A jelenlegi mentésedet nem módosítottam.");
+            return;
+        }
+        start(true);
     }
     public void restoreCheckpoint(){
         GameEngine next=new GameEngine(data);
@@ -230,6 +271,18 @@ public final class GameActivity extends Activity {
         engine.stop();
         gameView.resetInput();
         return panels.show(title,content,bottom,()->{});
+    }
+
+    private GamePanels.Panel detailPanel(String title,LinearLayout content,LinearLayout actions){
+        engine.stop();
+        gameView.resetInput();
+        return panels.show(title,content,actions.getChildCount()==0?null:actions,true,()->{});
+    }
+
+    private LinearLayout detailActions(){
+        LinearLayout actions=list();
+        actions.setPadding(dp(14),0,dp(14),dp(10));
+        return actions;
     }
 
     private void confirm(String title,String message,String action,Runnable accepted){
@@ -305,6 +358,7 @@ public final class GameActivity extends Activity {
     }
     private void itemDetails(int id,LinearLayout card){
         LinearLayout content=list();
+        LinearLayout actions=detailActions();
         LinearLayout overview=new LinearLayout(this);overview.setGravity(Gravity.CENTER_VERTICAL);
         overview.addView(icon(id,62));
         TextView count=label("Nálad: "+engine.inventory[id],17,GamePanels.GOLD);
@@ -314,7 +368,7 @@ public final class GameActivity extends Activity {
             boolean worn=engine.isWorn(id);
             content.addView(label(engine.clothingProtection(id),16,Color.LTGRAY));
             if(worn)content.addView(label("Viselve",15,GamePanels.GOLD));
-            sheetButton(content,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
+            sheetButton(actions,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
                 try {
                     if(engine.toggleClothing(id,()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
                         panels.dismissAll();inventory();
@@ -323,7 +377,7 @@ public final class GameActivity extends Activity {
             });
         }
         if(id==GameEngine.TENT_ITEM){
-            sheetButton(content,"Felállítás",true).setOnClickListener(v->{
+            sheetButton(actions,"Felállítás",true).setOnClickListener(v->{
                 try {
                     if(engine.placeTent(()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
                         panels.dismissAll();
@@ -333,16 +387,33 @@ public final class GameActivity extends Activity {
             });
         }
         if(data.items[id].attributes[1]>=0){
-            content.addView(label(engine.consumptionEffects(id),17,data.items[id].attributes[6]<0?0xffe5a18a:0xffb7d2a1));
+            content.addView(label(engine.consumptionPreview(id),17,data.items[id].attributes[6]<0?0xffe5a18a:0xffb7d2a1));
             int tool=data.items[id].attributes[1];
-            if(tool>0)content.addView(label("Szükséges: "+data.items[tool].name+" · az eszköz megmarad.",15,Color.LTGRAY));
+            if(tool>0)content.addView(label(tool==GameEngine.CAMPFIRE_ITEM
+                ?"Szükséges: "+data.items[tool].name+" a közelben · a tűz megmarad."
+                :"Szükséges: "+data.items[tool].name+" · az eszköz megmarad.",15,Color.LTGRAY));
             if(data.items[id].attributes[6]<0)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
             String need=engine.consumptionRequirement(id);
             if(!need.isEmpty())content.addView(label(need,15,0xffe5a18a));
-            Button eat=sheetButton(content,"Fogyasztás",true);eat.setEnabled(need.isEmpty());
-            eat.setOnClickListener(v->{String result=engine.eat(id);engine.say(result);message(result);save();count.setText("Nálad: "+engine.inventory[id]);eat.setEnabled(engine.consumptionRequirement(id).isEmpty());((TextView)card.getChildAt(2)).setText("Nálad: "+engine.inventory[id]);if(engine.inventory[id]==0)card.setVisibility(View.GONE);checkGameOver();});
+            Button eat=sheetButton(actions,"Fogyasztás",true);eat.setEnabled(need.isEmpty());
+            eat.setOnClickListener(v->{
+                String result;
+                try{
+                    result=engine.eatAndSave(id,
+                        ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                }catch(IOException e){
+                    message("Az étkezést nem sikerült menteni. Próbáld újra.");
+                    return;
+                }
+                engine.say(result);message(result);
+                count.setText("Nálad: "+engine.inventory[id]);
+                eat.setEnabled(engine.consumptionRequirement(id).isEmpty());
+                ((TextView)card.getChildAt(2)).setText("Nálad: "+engine.inventory[id]);
+                if(engine.inventory[id]==0)card.setVisibility(View.GONE);
+                checkGameOver(true);
+            });
         }
-        panel(data.items[id].name,content,true);
+        detailPanel(data.items[id].name,content,actions);
     }
     void performWorldAction(GameView.WorldAction action){
         engine.stop();
@@ -426,11 +497,126 @@ public final class GameActivity extends Activity {
             return;
         }
         int tile=action.target();
-        String recovery="Rövid pihenés · 10 másodperc. Élet: "+Math.round(engine.health)
-            +" → "+Math.round(engine.shortRestHealth())+".";
-        choice("Pihenés a táborban",engine.restPreview()+"\n\n"+recovery,"Hosszú pihenés",()->{
-            if(engine.interactionTarget()==tile&&engine.restTarget())interact();
+        String recovery=engine.shortRestPreview();
+        choice("Pihenés a táborban",engine.campPreview(tile)+"\n\n"+recovery,"Hosszú pihenés",()->{
+            if(engine.interactionTarget()!=tile||!engine.restTarget())return;
+            if(!save()){message("A pihenést nem sikerült menteni. Próbáld újra.");return;}
+            long end=System.currentTimeMillis()+engine.restMinutes(tile)*60_000L;
+            String key=restKey();
+            if(key.isEmpty()||!restState().edit().clear().putString("save",key).putInt("tile",tile)
+                    .putLong("end",end).commit()){
+                message("A pihenés időzítését nem sikerült menteni.");return;
+            }
+            new NightRest(tile,end).show();
         },()->{},"Rövid pihenés",()->startShortRest(tile));
+    }
+
+    RestAds ads=new RestAds();
+    private NightRest night;
+    private SharedPreferences restState(){return getSharedPreferences("night-rest",MODE_PRIVATE);}
+    private String restKey(){
+        try{
+            byte[] digest=java.security.MessageDigest.getInstance("SHA-256")
+                .digest(java.nio.file.Files.readAllBytes(saveFile.toPath()));
+            return android.util.Base64.encodeToString(digest,android.util.Base64.NO_WRAP);
+        }catch(IOException|java.security.NoSuchAlgorithmException e){return "";}
+    }
+    private boolean restoreNight(){
+        SharedPreferences state=restState();
+        int tile=state.getInt("tile",-1);
+        if(tile<0)return false;
+        if(!engine.canOpenCampStorage(tile)||!state.getString("save","missing").equals(restKey())){
+            state.edit().clear().apply();return false;
+        }
+        new NightRest(tile,state.getLong("end",0)).show();
+        return true;
+    }
+
+    final class NightRest {
+        final int tile;
+        final GameEngine sleeper=engine;
+        long end;
+        GamePanels.Panel panel;
+        TextView clock;
+        Button skip,wake;
+        boolean busy;
+        final Runnable update=this::tick;
+        NightRest(int tile,long deadline){
+            this.tile=tile;
+            // Keep the wall clock only for cold starts. During play, include deep sleep
+            // and ignore changes to the device clock.
+            long remaining=Math.max(0,Math.min(engine.restMinutes(tile)*60_000L,deadline-System.currentTimeMillis()));
+            end=android.os.SystemClock.elapsedRealtime()+remaining;
+        }
+        boolean active(){return night==this&&engine==sleeper&&panel.isShowing()&&!isDestroyed();}
+        void show(){
+            night=this;
+            LinearLayout content=list();
+            clock=label("",30,GamePanels.GOLD);
+            clock.setGravity(Gravity.CENTER);
+            LinearLayout status=new LinearLayout(GameActivity.this);
+            status.setGravity(Gravity.CENTER);
+            status.addView(icon(sleeper.objectAt(tile),68));
+            clock.setPadding(dp(18),0,0,0);
+            status.addView(clock);
+            content.addView(status);
+            content.addView(label("Robinson pihen. Az idő akkor is telik, ha bezárod a játékot.",16,GamePanels.IVORY));
+            if(ads.enabled()){
+                skip=sheetButton(content,"Reklám megtekintése és ébredés",true);
+                skip.setOnClickListener(v->requestAd());
+            }
+            wake=sheetButton(content,"Felébredés jutalom nélkül",false);
+            panel=panels.show("Hosszú pihenés",content,false,this::clear);
+            wake.setOnClickListener(v->panel.cancel());
+            tick();
+        }
+        void clear(){
+            clock.removeCallbacks(update);
+            night=null;
+            restState().edit().clear().commit();
+        }
+        void requestAd(){
+            if(!active()||busy||!foreground)return;
+            busy=true;
+            skip.setEnabled(false);
+            skip.setText("Reklám betöltése…");
+            ads.request(GameActivity.this,()->active()&&foreground&&android.os.SystemClock.elapsedRealtime()<end,
+                this::earned,()->{
+                    if(!active())return;
+                    busy=false;
+                    skip.setEnabled(true);
+                    skip.setText("Reklám megtekintése és ébredés");
+                    tick();
+                });
+        }
+        void earned(){
+            if(!active()||!busy||end==0)return;
+            end=0;
+            restState().edit().putLong("end",0).commit();
+            tick();
+        }
+        void tick(){
+            clock.removeCallbacks(update);
+            if(!active()||!foreground)return;
+            long left=end-android.os.SystemClock.elapsedRealtime();
+            if(left>0){
+                long seconds=(left+999)/1000;
+                clock.setText(String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60));
+                clock.postDelayed(update,Math.min(1000,left));
+                return;
+            }
+            try{
+                String result=sleeper.longRest(tile,
+                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),sleeper)));
+                clear();panel.dismiss();
+                sleeper.say(result);message(result);gameView.invalidate();
+            }catch(IOException e){
+                clock.setText("Mentési hiba");
+                if(skip!=null)skip.setVisibility(View.GONE);
+                wake.setText("Mentés újra");
+                wake.setOnClickListener(v->tick());
+            }
+        }
     }
 
     private void startShortRest(int tile){
@@ -511,12 +697,13 @@ public final class GameActivity extends Activity {
 
     private void campfireFoodDetails(int tile,int id,LinearLayout listing){
         LinearLayout content=list();
+        LinearLayout actions=detailActions();
         content.addView(icon(id,58));
         boolean harmful=data.items[id].attributes[6]<0;
-        content.addView(label(engine.consumptionEffects(id),17,harmful?0xffe5a18a:0xffb7d2a1));
+        content.addView(label(engine.consumptionPreview(id),17,harmful?0xffe5a18a:0xffb7d2a1));
         if(harmful)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
-        Button eat=sheetButton(content,"Elkészítés és fogyasztás",true);
-        GamePanels.Panel detail=panel(data.items[id].name,content,true);
+        Button eat=sheetButton(actions,"Elkészítés és fogyasztás",true);
+        GamePanels.Panel detail=detailPanel(data.items[id].name,content,actions);
         eat.setOnClickListener(v->{
             try{
                 String result=engine.cookAndEat(tile,id,
@@ -552,11 +739,12 @@ public final class GameActivity extends Activity {
 
     private void campItem(int tile,int item,boolean take,Runnable refresh){
         LinearLayout content=list();
+        LinearLayout actions=detailActions();
         content.addView(icon(item,58));
         TextView amounts=label("",15,GamePanels.IVORY);
         content.addView(amounts);
-        Button one=sheetButton(content,take?"Kiveszek egyet":"Elrakok egyet",true);
-        Button all=sheetButton(content,take?"Mindent kiveszek":"Mindent elrakok",false);
+        Button one=sheetButton(actions,take?"Kiveszek egyet":"Elrakok egyet",true);
+        Button all=sheetButton(actions,take?"Mindent kiveszek":"Mindent elrakok",false);
         Runnable sync=()->{
             int limit=engine.campTransferLimit(tile,item,take);
             amounts.setText("Tarisznya · "+engine.inventory[item]+"    Tároló · "+engine.campAmount(item));
@@ -567,7 +755,7 @@ public final class GameActivity extends Activity {
         one.setOnClickListener(v->moveCampItems(tile,item,1,take,refresh,sync));
         all.setOnClickListener(v->moveCampItems(tile,item,take?engine.campAmount(item):engine.inventory[item],take,refresh,sync));
         sync.run();
-        panel(data.items[item].name,content,true);
+        detailPanel(data.items[item].name,content,actions);
     }
 
     private void moveCampItems(int tile,int item,int count,boolean take,Runnable refresh,Runnable sync){
@@ -582,11 +770,18 @@ public final class GameActivity extends Activity {
     }
 
     private void interact(){
-        String result=engine.interact();
+        String result;
+        try{
+            result=engine.interact(
+                ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+        }catch(IOException e){
+            message("A műveletet nem sikerült menteni. Próbáld újra.");
+            gameView.invalidate();
+            return;
+        }
         engine.say(result);
         message(result);
-        save();
-        checkGameOver();
+        checkGameOver(true);
         gameView.invalidate();
     }
 
@@ -627,11 +822,12 @@ public final class GameActivity extends Activity {
     }
     private void recipeDetails(GameData.Recipe recipe,boolean readyOnly,int workshop){
         LinearLayout content=list();
+        LinearLayout actions=detailActions();
         String missing=engine.missing(recipe);
         boolean ready=missing.isEmpty();
         LinearLayout overview=new LinearLayout(this);
         overview.setGravity(Gravity.CENTER_VERTICAL);
-        overview.addView(icon(recipe.item,64));
+        overview.addView(icon(recipe.item,52));
         TextView status=label(ready?"Elkészíthető":"Hiányzik · "+missing,14,ready?0xffb7d2a1:GamePanels.GOLD);
         status.setPadding(dp(8),dp(6),dp(8),dp(6));
         status.setBackground(panels.surface(0xff24453b,10,0xff6a6147));
@@ -654,8 +850,8 @@ public final class GameActivity extends Activity {
             if(have<pair[1]&&engine.findObject(tool)>=0)addRecipeMapButton(row,tool,"tool-map:");
         }
         if(recipe.context>=0){content.addView(label("Készítés helye",18,0xffefcf94));requirement(content,recipe.context,1,engine.contextAvailable(recipe.context)?1:0,"Elérhető / szükséges");}
-        Button create=sheetButton(content,"Elkészítés",true);create.setEnabled(ready);
-        GamePanels.Panel detail=panel(data.items[recipe.item].name,content,true);
+        Button create=sheetButton(actions,"Elkészítés",true);create.setEnabled(ready);
+        GamePanels.Panel detail=detailPanel(data.items[recipe.item].name,content,actions);
         create.setOnClickListener(v->{
             String result;
             try{
@@ -716,8 +912,14 @@ public final class GameActivity extends Activity {
         GamePanels.Panel journal=panel("Napló",content,true);
         if(waypoint!=null)waypoint.setOnClickListener(v->{
             int tile=entry.waypoint().tile();
-            if(engine.navigate(tile%180,tile/180))engine.selected=tile;
-            journal.dismiss();
+            if(engine.navigate(tile%180,tile/180)){
+                engine.selected=tile;
+                journal.dismiss();
+            }else{
+                // Keep the journal open and say what is missing, instead of
+                // closing silently on an unreachable waypoint.
+                message(engine.notice);
+            }
         });
         if(map!=null)map.setOnClickListener(v->{
             gameView.openMap(-1);
@@ -756,9 +958,12 @@ public final class GameActivity extends Activity {
     }
     @Override protected void onPause(){super.onPause();foreground=false;paused=true;gameView.resetInput();
         if(shortRestPanel!=null)shortRestPanel.cancel();
-        if(!gameView.saveFinishedHarvestOnPause())save();}
-    @Override protected void onResume(){super.onResume();foreground=true;paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
+        if(night!=null)night.clock.removeCallbacks(night.update);
+        else if(!gameView.saveFinishedHarvestOnPause())save();}
+    @Override protected void onResume(){super.onResume();foreground=true;if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
     @Override protected void onDestroy(){
+        if(shortRestPanel!=null)shortRestPanel.cancel();
+        if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
         if(saveSync!=null)saveSync.close();
         if(feedbackTone!=null)feedbackTone.release();
         super.onDestroy();
