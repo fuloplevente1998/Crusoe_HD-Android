@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="hu">
+    <meta charset="utf-8" />
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <link rel="icon" href="data:," />
+    <title>Crusoe · Szigetjárás</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        :root {
+            color: #fff3ce;
+            font:
+                600 16px system-ui,
+                sans-serif;
+            --gold: #ffda8b;
+            --panel: rgba(15, 44, 43, 0.93);
+            --gap: clamp(14px, 2.4vw, 36px);
+        }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #164e52;
+            touch-action: none;
+            user-select: none;
+        }
+        [hidden] {
+            display: none !important;
+        }
+        canvas,
+        main {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        main {
+            cursor: grab;
+        }
+        main:active {
+            cursor: grabbing;
+        }
+        body:after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 58%, #00282835);
+        }
+        nav,
+        aside,
+        #stick,
+        #look,
+        #help,
+        #error {
+            z-index: 1;
+            position: fixed;
+        }
+        nav,
+        aside {
+            top: max(var(--gap), env(safe-area-inset-top));
+            display: flex;
+            gap: 12px;
+        }
+        nav {
+            left: max(var(--gap), env(safe-area-inset-left));
+        }
+        aside {
+            right: max(var(--gap), env(safe-area-inset-right));
+        }
+        button,
+        #places,
+        #help,
+        #error {
+            color: inherit;
+            background: var(--panel);
+            border: 1px solid #ffdc945c;
+            box-shadow:
+                0 3px 12px #16332930,
+                inset 0 0 0 3px #ffffff08;
+        }
+        button {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 11px;
+            border-radius: 26px;
+            padding: 0 18px;
+            font: inherit;
+            cursor: pointer;
+        }
+        button:hover,
+        button:focus-visible,
+        #places button[aria-current='true'] {
+            background: #285b4c;
+            color: var(--gold);
+        }
+        #location {
+            padding-left: 7px;
+            font:
+                700 20px Georgia,
+                serif;
+        }
+        #needle {
+            border-radius: 100%;
+            width: 36px;
+            height: 36px;
+            background: repeating-conic-gradient(#e7be734d 0 2deg, transparent 2deg 30deg), #0e3331;
+            border: 1px solid #c8a05f;
+            box-shadow: inset 0 0 0 4px #163b38;
+            display: grid;
+            place-items: center;
+        }
+        #needle:before {
+            content: '';
+            width: 11px;
+            height: 27px;
+            background: linear-gradient(#ff6745 50%, #ffe4a1 50%);
+            clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+        }
+        #places {
+            position: absolute;
+            top: 60px;
+            left: 0;
+            padding: 7px;
+            min-width: 212px;
+            border-radius: 19px;
+            max-height: calc(100dvh - 106px);
+            overflow-y: auto;
+            touch-action: pan-y;
+        }
+        #places button {
+            background: transparent;
+            box-shadow: none;
+            border: 0;
+            width: 100%;
+            height: 40px;
+            justify-content: start;
+            padding: 0 15px;
+            border-radius: 13px;
+            font-size: 15px;
+        }
+        #places button:hover {
+            background: #356859;
+        }
+        svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--gold);
+            stroke-width: 1.75;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+        #view {
+            font-weight: 700;
+        }
+        #stick,
+        #look,
+        #help {
+            bottom: max(var(--gap), env(safe-area-inset-bottom));
+        }
+        #stick {
+            width: 126px;
+            height: 126px;
+            left: var(--gap);
+            border: 2px solid #ffebbbbc;
+            background: #0e39384d;
+            box-shadow:
+                0 3px 16px #16383233,
+                inset 0 0 0 5px #0e393845;
+            border-radius: 100%;
+            display: grid;
+            place-items: center;
+        }
+        #stick:before {
+            content: '';
+            position: absolute;
+            inset: 12px;
+            border: 1px dashed #fff3bd9e;
+            border-radius: 100%;
+        }
+        #nub {
+            width: 53px;
+            height: 53px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 20%, #44776a, #133c3a);
+            border: 2px solid #ffd78b;
+            box-shadow:
+                0 3px 8px #08252278,
+                inset 0 0 0 4px #0f3934;
+            pointer-events: none;
+        }
+        #look {
+            right: var(--gap);
+            width: 60px;
+            height: 60px;
+            padding: 0;
+            border-radius: 100%;
+            border: 2px solid #ffdd95;
+        }
+        #look svg {
+            width: 29px;
+            height: 29px;
+        }
+        #help,
+        #error {
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 22px;
+            font-weight: 500;
+            pointer-events: none;
+        }
+        #help b {
+            margin-right: 5px;
+            color: var(--gold);
+        }
+        #help span + span {
+            margin-left: 17px;
+        }
+        #error {
+            top: 48%;
+            max-width: 90%;
+            white-space: normal;
+        }
+        @media (max-width: 700px), (pointer: coarse) {
+            #help {
+                display: none;
+            }
+            #stick {
+                width: 110px;
+                height: 110px;
+            }
+            button {
+                height: 44px;
+                font-size: 14px;
+                padding: 0 13px;
+                gap: 6px;
+            }
+            #location {
+                font-size: 17px;
+            }
+            #needle {
+                width: 31px;
+                height: 31px;
+            }
+            #places {
+                top: 51px;
+            }
+        }
+        @media (max-width: 370px) {
+            #view {
+                font-size: 12px;
+            }
+            #location {
+                font-size: 15px;
+            }
+            #view svg {
+                display: none;
+            }
+        }
+    </style>
+    <main><canvas id="sea"></canvas><canvas id="flat" hidden></canvas></main>
+    <nav>
+        <button id="location" aria-expanded="false" aria-controls="places">
+            <i id="needle"></i><span>Kezdőpart</span>
+            <svg viewBox="0 0 24 24" style="width: 16px"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <div id="places" hidden></div>
+    </nav>
+    <aside>
+        <button id="view">
+            <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5" /></svg
+            ><span>Felülnézet</span>
+        </button>
+    </aside>
+    <div id="stick" role="group" aria-label="Mozgás"><div id="nub"></div></div>
+    <div id="help">
+        <span><b>W A S D</b> Mozgás</span><span id="drag"><b>Egérhúzás</b> Körbenézés</span>
+    </div>
+    <button id="look" aria-label="Belső nézet" title="Belső nézet">
+        <svg viewBox="0 0 24 24">
+            <path d="M2 12Q12-3 22 12 12 27 2 12Z" />
+            <circle cx="12" cy="12" r="3.5" />
+        </svg>
+    </button>
+    <div id="error">A sziget betöltése…</div>
+    <script>
+        /* viewer */
+    </script>
+</html>

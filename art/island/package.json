@@ -1,0 +1,11 @@
+{
+  "name": "crusoe-island",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "models": "blender -b --factory-startup --python-exit-code 1 --python export.py",
+    "build": "bash layout.sh && node bundle.mjs"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}
