@@ -1724,6 +1724,48 @@ public class GameActivityTest {
         assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);assertEquals(0,a.engine.inventory[90]);
         tap(a,500,1110);assertEquals(GameView.WORLD,a.gameView.screen);a.start(true);assertEquals(1,a.engine.inventory[reward]);
     }
+    @Test public void walkingKeepsItsPoseAcrossJoystickSeamsAndZeroTimeFrames(){
+        GameActivity activity=create();activity.start(false);
+        GameEngine game=activity.engine;
+        game.update(.01f,1,0);
+        game.update(.01f,1,.45f);
+        assertEquals(0,game.playerFacing());
+        float phase=game.animation;
+        game.update(0,0,0);
+        assertTrue(game.walking);
+        assertEquals(phase,game.animation,0);
+        game.update(.01f,1,.65f);
+        assertEquals(1,game.playerFacing());
+        game.update(.01f,1,.4f);
+        assertEquals(1,game.playerFacing());
+        game.update(.01f,1,0);
+        game.update(.01f,1,-.45f);
+        assertEquals(0,game.playerFacing());
+        game.update(.01f,1,-.65f);
+        assertEquals(7,game.playerFacing());
+        game.update(.01f,0,0);
+        assertFalse(game.walking);
+        game.update(.01f,1,-.4f);
+        assertEquals(0,game.playerFacing());
+    }
+
+    @Test public void equippedWalkMovesBetweenFrames()throws Exception {
+        GameActivity activity=create();activity.start(false);
+        GameEngine game=activity.engine;
+        for(int id:new int[]{113,100,103,109}){
+            game.inventory[id]=1;
+            assertTrue(game.toggleClothing(id,()->{}));
+        }
+        game.walking=true;game.direction=0;
+        activity.paused=true;
+        activity.gameView.centerCamera();
+        Bitmap first=render(activity,720,1280);
+        game.animation=.8f;
+        Bitmap second=render(activity,720,1280);
+        assertRegionChanged(first,second,330,530,60,78);
+        assertEquals(2,game.playerFacing());
+    }
+
     @Test public void allEquippedSlotsChangeTheRenderedCharacter()throws Exception {
         GameActivity activity=create();
         activity.start(false);

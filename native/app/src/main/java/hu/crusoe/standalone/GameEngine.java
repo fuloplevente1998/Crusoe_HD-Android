@@ -374,8 +374,10 @@ public final class GameEngine {
     public void update(float delta,float joyX,float joyY){
         if(isDead()){stop();harvest=null;return;}
         if(!Float.isFinite(delta))return;
-        float dt=Math.max(0,Math.min(.1f,delta));walking=false;
+        float dt=Math.max(0,Math.min(.1f,delta));
         if(dt==0)return; // A fresh display frame must not cancel a pending route.
+        boolean wasWalking=walking;
+        walking=false;
         float dx=joyX,dy=joyY;
         float input=Float.isFinite(dx)&&Float.isFinite(dy)?(float)Math.hypot(dx,dy):0;
         boolean manual=input>.12f;
@@ -398,11 +400,16 @@ public final class GameEngine {
             float movedX=x-previousX,movedY=y-previousY;
             walking=movedX!=0||movedY!=0;
             if(walking){
-                animation=(animation+(float)Math.hypot(movedX,movedY)*8/1.3f)%8;
+                if(!afloat)animation=(animation+(float)Math.hypot(movedX,movedY)*8/1.3f)%8;
                 dx=movedX;dy=movedY;
             }else route.clear();
             if(Math.abs(dx)>Math.abs(dy))direction=dx<0?1:2;else direction=dy<0?3:0;
-            spriteFacing=Math.floorMod((int)Math.round(Math.atan2(dy,dx)*4/Math.PI),8);
+            // Hold the previous pose for another 4.5 degrees at an octant seam.
+            // Use circular distance so the same rule works across east (7 -> 0).
+            double octant=Math.atan2(dy,dx)*4/Math.PI;
+            if(!manual||!wasWalking||!walking||spriteFacing<0
+                    ||Math.abs(Math.IEEEremainder(octant-spriteFacing,8))>.6)
+                spriteFacing=Math.floorMod((int)Math.round(octant),8);
         }
         advanceTime(dt/18f);
         food=Math.max(0,food-dt*.035f);water=Math.max(0,water-dt*.05f);

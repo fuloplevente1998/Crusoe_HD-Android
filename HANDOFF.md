@@ -1,5 +1,9 @@
 # Crusoe Native – aktuális kézátadás
 
+## Járás és viselet · a #70 folytatása
+
+A joystick irányváltásánál 4,5 fokos tartalék csökkenti a pózváltások villogását. A nulla idejű frissítés megtartja a lépést. A test és az összes viselet közös bokapont körül mozog a nyolc járáskép között. Tutajon a lépésfázis áll. Hat célzott Android-próba sikeres. Telefonon a lassú fordulás, a tükrözött nézet és a cipő talajérintése ellenőrizendő.
+
 ## Használható tutaj · a #69 folytatása
 
 A 94-es kész tutaj új rajza egységes a receptnél, kikötve és menet közben. A 84-es roncs és a játékszabályok változatlanok. Három célzott Android-próba sikeres (ikon és fedélzet, javítás és hajózás mentéssel, öböl oda-vissza). Telefonon a karakter lábának helyzete és a vitorla láthatósága ellenőrizendő.

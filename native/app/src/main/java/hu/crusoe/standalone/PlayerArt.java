@@ -38,8 +38,23 @@ final class PlayerArt {
 
     void walk(Canvas canvas,GameEngine game,float x,float y){
         int facing=game.playerFacing();
-        int frame=game.walking&&!game.afloat()?(int)game.animation:IDLE;
-        draw(canvas,game,WALK_ROWS[facing],frame,x,y,106,facing>=3&&facing<=5);
+        boolean mirror=facing>=3&&facing<=5;
+        int row=WALK_ROWS[facing];
+        if(!game.walking||game.afloat()){
+            draw(canvas,game,row,IDLE,x,y,106,mirror);
+            return;
+        }
+        // Transfer weight continuously between footfalls. Use the same ankle
+        // pivot for the body and every garment, without blending two shoe poses.
+        double phase=game.animation*Math.PI/4;
+        float sway=(float)Math.sin(phase)*(row==2?0f:row==1||row==3?.7f:1f);
+        float lean=(float)(1-Math.cos(2*phase))*.5f;
+        canvas.save();
+        canvas.translate(x,y);
+        canvas.scale(1,1-.009f*lean);
+        canvas.skew(-.017f*sway,0);
+        draw(canvas,game,row,(int)game.animation,0,0,106,mirror);
+        canvas.restore();
     }
 
     void idle(Canvas canvas,GameEngine game,float x,float y){
