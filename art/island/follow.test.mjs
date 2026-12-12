@@ -1,8 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
-import { followCamera } from './follow.js';
+import { followCamera, followFocus } from './follow.js';
 import { liveObjects } from './live.js';
+
+test('follow damping is time-based and clears on teleport and overhead return', () => {
+    const feet = new Vector3(1, .2, 0);
+    const anchor = followFocus(new Vector3(), feet, 1, .05);
+    assert.ok(anchor.x > 0 && anchor.x < 1);
+    const half = followFocus(new Vector3(), feet, 1, .025);
+    assert.ok(followFocus(half, feet, 1, .025).distanceTo(anchor) < 1e-6);
+    assert.ok(followFocus(anchor, feet, 0, .01).equals(feet));
+    feet.x = 100;
+    assert.ok(followFocus(anchor, feet, 1, .01).equals(feet));
+});
 
 test('pulled-back camera sees farther ahead on level ground while keeping the player under the same tap', () => {
     const feet = new Vector3(90, 0, 40);
@@ -14,37 +25,31 @@ test('pulled-back camera sees farther ahead on level ground while keeping the pl
             for (let step = 0; step <= 20; step++) {
                 const tilt = step / 20;
                 followCamera(camera, feet, facing * Math.PI / 4, tilt, 15);
-                ray.setFromCamera(new Vector2(0, 1 - 2 * (.49 + .18 * tilt)), camera);
+                ray.setFromCamera(new Vector2(0, 1 - 2 * (.49 + .24 * tilt)), camera);
                 assert.ok(ray.ray.distanceToPoint(feet) < 1e-5);
             }
             ray.setFromCamera(new Vector2(0, 1), camera);
             const horizon = ray.ray.intersectPlane(floor, new Vector3());
             assert.ok(horizon && camera.position.distanceTo(horizon) < camera.far);
-            const halfSpan = (aspect < 1 ? 12.6 : 8.6) * .67;
+            const halfSpan = (aspect < 1 ? 15.6 : 10) * .67;
             const oldElevation = MathUtils.degToRad(38);
             const oldRange = halfSpan / (Math.sin(oldElevation)
                 - 1.34 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * Math.cos(oldElevation));
             const gain = feet.distanceTo(horizon) / oldRange;
-            assert.ok(gain > (aspect < 1 ? 1.23 : 1.16));
-            assert.ok(gain < 1.25);
-            if (!facing) {
-                // In test9 the persistent portrait panel extended to y=163 before any notices.
-                const clear = aspect < 1 ? .67 - 163 / (720 / aspect) : .67;
-                const visible = halfSpan * clear / .67 / (Math.sin(oldElevation)
-                    - 2 * clear * Math.tan(MathUtils.degToRad(camera.fov / 2)) * Math.cos(oldElevation));
-                console.log(aspect.toFixed(2), 'centre line', visible.toFixed(1), '→', feet.distanceTo(horizon).toFixed(1));
-            }
+            assert.ok(gain > 1.7);
+            assert.ok(Math.abs(camera.position.distanceTo(feet) * 2 * Math.tan(MathUtils.degToRad(camera.fov/2)) / (halfSpan/.67) - 1.18) < .01);
+
         }
     }
 });
 
 test('distant items enter and leave the portrait view even when rotating on the same tile', () => {
-    const size = 48;
+    const size = 72;
     const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
     const world = { root: new Group(), height: () => 0 };
     const geometry = new BoxGeometry();
     const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
-    const state = { x: 24, z: 24, selected: -1 };
+    const state = { x: 24, z: 37, selected: -1 };
     const index = 6 * size + 24;
     map.cells[index][3] = 3;
     const models = () => world.root.children.filter(o => o.userData.tx === 24 && o.userData.tz === 6);
@@ -66,7 +71,7 @@ test('animals glide between tiles in the 2.5D view instead of teleporting', () =
     const world = { root: new Group(), height: () => 0, breathing: undefined, stillMat: undefined };
     const geometry = new BoxGeometry();
     const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
-    const state = { x: 24, z: 24, selected: -1 };
+    const state = { x: 24, z: 37, selected: -1 };
     const from = 24 * 180 + 23, to = 24 * 180 + 24;
     map.cells[24 * size + 24][3] = 43;
     const jaguar = () => world.root.children.find(o => o.userData.id === 43);
@@ -100,7 +105,7 @@ test('the first frame without a glide settles the animal on its selectable tile'
     const world = { root: new Group(), height: () => 0 };
     const geometry = new BoxGeometry();
     const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
-    const state = { x: 24, z: 24, selected: -1 };
+    const state = { x: 24, z: 37, selected: -1 };
     map.cells[24 * size + 24][3] = 4;
     items.update({ ...state, glide: [[24*180+24,24*180+23]], glideLeft: .31 }, true);
     const goat = world.root.children.find(o => o.userData.id === 4);

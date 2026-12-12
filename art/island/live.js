@@ -192,8 +192,7 @@ export function liveObjects(map, world, kit) {
     const raft = makeObject(94, kit, world);
     world.root.add(raft, buoy, selection);
     function withinRange(dx, dz, radius) {
-        return radius === 14 ? Math.max(Math.abs(dx), Math.abs(dz)) <= radius
-                             : dx * dx + dz * dz <= radius * radius;
+        return dx * dx + dz * dz <= radius * radius;
     }
     let lastCenter, lastRadius;
     const walking = new Set();
@@ -245,9 +244,9 @@ export function liveObjects(map, world, kit) {
         const col = Math.round(x),
             row = Math.round(z),
             center = row * map.size + col;
-        // The portrait view reaches almost 19 tiles forward. Trim the corners
+        // Cull beyond the new camera's fog band. Trim the corners
         // of the extra area and refresh even on device rotation without a change of tile.
-        const radius = portrait ? 20 : 14;
+        const radius = portrait ? 34 : 29;
         if (objects) {
             const raw = atob(objects);
             for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;

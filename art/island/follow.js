@@ -3,12 +3,19 @@ import { TILE } from './landscape.js';
 
 const offset = new Vector3();
 
+// Exponential damping is independent of frame rate. Do not pan across a teleport
+// or introduce a position discontinuity when returning to the overhead view.
+export function followFocus(anchor, feet, tilt, dt) {
+    if (tilt === 0 || anchor.distanceToSquared(feet) > TILE * TILE) return anchor.copy(feet);
+    return anchor.lerp(feet, 1 - tilt * Math.exp(-dt * 13));
+}
+
 // Match the native view's tile scale at the start, then travel along an arc
 // around the player's feet. The projection shift keeps the route ahead visible.
 export function followCamera(camera, feet, yaw, tilt, viewRows) {
     const portrait = camera.aspect < 1;
-    const elevation = MathUtils.lerp(Math.PI / 2, MathUtils.degToRad(38), tilt);
-    const span = MathUtils.lerp(viewRows * TILE, portrait ? 15.6 : 10, tilt);
+    const elevation = MathUtils.lerp(Math.PI / 2, MathUtils.degToRad(portrait ? 33 : 28), tilt);
+    const span = MathUtils.lerp(viewRows * TILE, portrait ? 18.4 : 11.8, tilt);
     camera.fov = MathUtils.lerp(24, portrait ? 41 : 33, tilt);
     const distance = span / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2));
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
@@ -17,7 +24,7 @@ export function followCamera(camera, feet, yaw, tilt, viewRows) {
     // Explicit order keeps north up even at exactly 90 degrees.
     camera.rotation.set(-elevation, yaw, 0, 'YXZ');
     camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[9] = MathUtils.lerp(-.02, .34, tilt);
+    camera.projectionMatrix.elements[9] = MathUtils.lerp(-.02, .46, tilt);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
 }
