@@ -21,11 +21,16 @@ final class IslandRenderer {
     private WebView page;
     private boolean ready, sending, rendered;
     private long nextFrame;
-    float yaw, pitch = .17f;
-    boolean firstPerson;
+    final IslandCamera camera;
+    private long previousFrame;
+    private int overheadAlpha=255;
+    private float shownYaw;
+    float yaw(){return shownYaw;}
+    boolean loaded(){return rendered;}
 
     IslandRenderer(GameView owner) {
         this.owner = owner;
+        camera = new IslandCamera(owner.activity.engine.playerFacing());
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -51,7 +56,7 @@ final class IslandRenderer {
     private void fail() {
         if (page == null) return;
         owner.closeIsland();
-        owner.activity.engine.say("A 3D nézethez WebGL 2-t támogató Android WebView szükséges.");
+        owner.activity.engine.say("A 2,5D nézethez WebGL 2-t támogató Android WebView szükséges.");
         owner.invalidate();
     }
 
@@ -105,13 +110,17 @@ final class IslandRenderer {
         });
     }
 
-    boolean draw(GameEngine game) {
+    int draw(GameEngine game, float viewRows) {
         long now = SystemClock.uptimeMillis();
         if (ready && !sending && now >= nextFrame && !owner.activity.paused) {
             nextFrame = now + 33;
             sending = true;
             if (!rendered) owner.postDelayed(timeout, 20000);
-            String state = snapshot.update(game, now, yaw, pitch, firstPerson);
+            if(rendered)camera.advance(now-previousFrame);
+            previousFrame=now;
+            float yaw=camera.yaw();
+            int alpha=camera.overheadAlpha();
+            String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
             page.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
                 if (page == null) return;
                 sending = false;
@@ -119,11 +128,15 @@ final class IslandRenderer {
                     owner.post(this::fail);
                     return;
                 }
+                if(!rendered)previousFrame=SystemClock.uptimeMillis();
                 rendered = true;
+                overheadAlpha=alpha;
+                shownYaw=yaw;
+                if(camera.finished())owner.closeIsland();
                 owner.removeCallbacks(timeout);
             });
         }
-        return rendered;
+        return overheadAlpha;
     }
 
     void pick(float x, float y, IntConsumer select) {

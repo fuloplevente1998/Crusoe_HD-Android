@@ -61,7 +61,6 @@ public class GameActivityTest {
         assertTrue(view.islandOpen());
         render(activity,720,1280);
         assertTrue(view.islandOpen());
-        tap(activity,480,60);
         tap(activity,572,60);
         assertFalse(view.islandOpen());
         assertSame(game,activity.engine);
@@ -133,20 +132,22 @@ public class GameActivityTest {
         GameEngine game=activity.engine;
         IslandFrame frame=new IslandFrame();
         int knife=game.findObject(76);
-        org.json.JSONObject start=new org.json.JSONObject(frame.update(game,0,0,.2f,false));
+        org.json.JSONObject start=new org.json.JSONObject(frame.update(game,0,0,0,15));
         assertEquals(game.x-.5,start.getDouble("x"),1e-5);
         assertEquals(game.passageTile(),start.getInt("passage"));
         game.selected=knife;
         assertEquals(180*180*3,java.util.Base64.getDecoder().decode(start.getString("terrain")).length);
         assertEquals(77,java.util.Base64.getDecoder().decode(start.getString("objects"))[knife]);
         game.objects[knife]=0;
-        org.json.JSONObject changed=new org.json.JSONObject(frame.update(game,110,.7f,.2f,true));
-        assertTrue(changed.getBoolean("first"));
+        org.json.JSONObject changed=new org.json.JSONObject(frame.update(game,110,.7f,.5f,15));
+        assertEquals(.5,changed.getDouble("tilt"),.001);
+        assertEquals(15,changed.getDouble("viewRows"),0);
+        assertFalse(changed.has("first"));
         assertEquals(game.selected,changed.getInt("selected"));
         assertFalse(changed.has("terrain"));
         assertEquals(0,java.util.Base64.getDecoder().decode(changed.getString("objects"))[knife]);
-        assertFalse(new org.json.JSONObject(frame.update(game,220,0,0,false)).has("objects"));
-        assertTrue(new org.json.JSONObject(frame.update(new GameEngine(activity.data),230,0,0,false)).has("terrain"));
+        assertFalse(new org.json.JSONObject(frame.update(game,220,0,0,15)).has("objects"));
+        assertTrue(new org.json.JSONObject(frame.update(new GameEngine(activity.data),230,0,0,15)).has("terrain"));
     }
 
     @Test public void joystickTouchMovesPlayerWithoutDesktopOrJavaMeRuntime()throws Exception {

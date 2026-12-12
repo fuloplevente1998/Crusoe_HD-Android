@@ -100,6 +100,7 @@ export function scenery(map, kit, time) {
     const instances = new Map();
     const transform = new T.Object3D();
     const meshes = new Map();
+    const focus = new T.Vector3();
     const plantMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
     const stillMat = plantMat.clone();
     const breathing = stillMat.clone();
@@ -141,18 +142,38 @@ export function scenery(map, kit, time) {
             `,
             );
     };
+    if (ANDROID_GAME) plantMat.defines = { FOLLOW_ISLAND: 1 };
     plantMat.onBeforeCompile = (shader) => {
         shader.uniforms.seconds = time;
         shader.vertexShader =
-            'uniform float seconds;\n' +
+            'uniform float seconds; varying vec3 leaf;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
                 `#include <begin_vertex>
+            leaf = position;
             float wind = seconds*1.35 + instanceMatrix[3].x*1.6 + position.x;
             transformed.x += sin(wind)*.035*max(0.,position.y);
             transformed.z += .021*cos(wind*1.3)*max(0.,position.y);
             `,
             );
+        shader.uniforms.focus = { value: focus };
+        shader.fragmentShader = 'uniform vec3 focus; varying vec3 leaf;\n' +
+            shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+                // Sunlit tips and cooler leaf undersides; texture stays anchored to the plant.
+                float veins = sin(leaf.y*19. + sin(leaf.x*6. + leaf.z*4.)*2.);
+                float light = smoothstep(.08, 2.8, leaf.y + .09*veins);
+                diffuseColor.rgb *= mix(vec3(.58,.78,.85),vec3(1.34,1.14,.86),light);
+                diffuseColor.rgb *= .97 + .055*veins + .08*cos(leaf.x*12.-leaf.z*14.);
+                #ifdef FOLLOW_ISLAND
+                    // Cut a soft, dithered sightline only through foreground foliage.
+                    vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
+                    float t = clamp(vViewPosition.z / max(.1,toHero.z),0.,1.);
+                    float gap = length(vViewPosition.xy-toHero.xy*t);
+                    float cover = (1.-smoothstep(.88,1.62,gap))*smoothstep(.15,.8,toHero.z-vViewPosition.z);
+                    float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+                    if (dither < cover) discard;
+                #endif
+            `);
     };
     function place(name, x, z, scale, angle, base = height(x, z)) {
         if (!instances.has(name)) instances.set(name, []);
@@ -283,5 +304,5 @@ export function scenery(map, kit, time) {
         stillMat.dispose();
         field.dispose();
     }
-    return { root, ground, center, dispose, height, breathing, stillMat };
+    return { root, ground, center, dispose, height, breathing, stillMat, focus };
 }

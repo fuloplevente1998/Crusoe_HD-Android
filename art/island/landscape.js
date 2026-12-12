@@ -109,6 +109,11 @@ function ocean(field, width, time) {
                 float foam=1.-smoothstep(.042,.084,depth+.066*(n-.57));
                 foam+=smoothstep(.81,.985,crest)*(1.-smoothstep(.08,.64,depth))*smoothstep(.31,.67,n);
                 float glint=noise(vec2(p.x*4.+.91*time,p.y*16.+n*9.));
+                // Rippling caustics in the shallows and a second retreating foam line.
+                vec2 flow=p*3.1+vec2(n*3.+time*.5,-n*2.-time*.37);
+                float light=abs(sin(flow.x+sin(flow.y))+cos(flow.y+sin(flow.x*.8)));
+                color+=vec3(.18,.24,.17)*(1.-smoothstep(.02,.16,light))*(1.-smoothstep(.14,.66,depth));
+                foam+=.47*(1.-smoothstep(.008,.045,abs(depth-.14-.045*sin(time*1.67+n*5.))))*smoothstep(.25,.65,n);
                 color += .064*n + smoothstep(.82,.99,glint)*.54*smoothstep(.35,.68,n);
                 color += .18*smoothstep(.65,.74,n)*smoothstep(.16,.71,depth);
                 color=mix(color,vec3(.908,1.,.919),clamp(foam,0.,1.));
@@ -211,6 +216,10 @@ export function landscape(map, time) {
             float grit=noise(ground.xz*103.);
             float grains=smoothstep(.72,.825,noise(ground.xz*25.6));
             diffuseColor.rgb *= .65+.5*detail+.195*grit-.27*grains;
+            float sandMask=smoothstep(.04,.31,diffuseColor.r-diffuseColor.g);
+            float ridges=sin(dot(ground.xz,vec2(3.1,13.8))+detail*6.+sin(ground.x*3.));
+            diffuseColor.rgb*=1.+sandMask*(.045*ridges-.12*smoothstep(.65,.89,detail));
+            diffuseColor.rgb*=mix(vec3(.85,.96,.93),vec3(1.07,1.,.91),smoothstep(.17,.8,detail));
             vec2 ripple=ground.xz*vec2(5.,3.);
             diffuseColor.rgb *= 1.+.037*sin(ripple.x+detail*6.)*cos(ripple.y+detail*3.);
             diffuseColor.rgb *= mix(vec3(.68,.65,.55),vec3(1.),smoothstep(0.,.24,ground.y+.027*detail));

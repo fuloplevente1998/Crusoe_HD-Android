@@ -1,0 +1,23 @@
+import { MathUtils, Vector3 } from 'three';
+import { TILE } from './landscape.js';
+
+const offset = new Vector3();
+
+// Match the native view's tile scale at the start, then travel along an arc
+// around the player's feet. The projection shift keeps the route ahead visible.
+export function followCamera(camera, feet, yaw, tilt, viewRows) {
+    const portrait = camera.aspect < 1;
+    const elevation = MathUtils.lerp(Math.PI / 2, Math.PI * .245, tilt);
+    const span = MathUtils.lerp(viewRows * TILE, portrait ? 12.6 : 8.6, tilt);
+    camera.fov = MathUtils.lerp(24, portrait ? 41 : 33, tilt);
+    const distance = span / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2));
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    offset.set(sin * Math.cos(elevation), Math.sin(elevation), cos * Math.cos(elevation));
+    camera.position.copy(feet).addScaledVector(offset, distance);
+    // Explicit order keeps north up even at exactly 90 degrees.
+    camera.rotation.set(-elevation, yaw, 0, 'YXZ');
+    camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[9] = MathUtils.lerp(-.02, .34, tilt);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
+}

@@ -1,3 +1,4 @@
+import { followCamera } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMap, scenery, isPalm } from './world.js';
@@ -16,6 +17,7 @@ const player = { x: 7, z: 147, step: 0, moving: false, face: 1.04 };
 let yaw = 1.27,
     pitch = 0.2,
     first = false,
+    tilt = 0, viewRows = 15,
     overheadMode = false,
     atWreck = false;
 let map, world, renderFlat, renderer, scene, camera, hero, mixer, walk, idle, sun;
@@ -192,7 +194,10 @@ function update3D(dt) {
     const h = player.afloat ? 0.46 : map.cell(x, z)?.[4] ? 0.43 : world.height(x, z);
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
-    hero.rotation.y = face;
+    if (ANDROID_GAME && moving) {
+        const angle = face - hero.rotation.y;
+        hero.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 17));
+    } else hero.rotation.y = face;
     const weight = T.MathUtils.damp(walk.getEffectiveWeight(), Number(moving), 13, dt);
     walk.setEffectiveWeight(weight);
     idle.setEffectiveWeight(1 - weight);
@@ -200,7 +205,12 @@ function update3D(dt) {
     aim.copy(hero.position);
     aim.y += first ? 1.96 : atWreck ? 2.26 : 1.18;
     offset.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    if (first) {
+    if (ANDROID_GAME) {
+        followCamera(camera, hero.position, yaw, tilt, viewRows);
+        scene.fog.density = .015 * tilt;
+        world.focus.copy(hero.position);
+        world.focus.y += 1.15;
+    } else if (first) {
         camera.position.copy(aim);
         camera.lookAt(aim.sub(offset));
     } else {
@@ -229,7 +239,7 @@ function update3D(dt) {
         camera.position.copy(aim).addScaledVector(offset, radius);
         camera.lookAt(aim);
     }
-    sun.position.set(13, 17, 8).add(hero.position);
+    sun.position.set(12, 15, 9).add(hero.position);
     sun.target.position.copy(hero.position);
     renderer.render(scene, camera);
 }
@@ -359,7 +369,7 @@ function connectGame() {
         }
         items.update(state);
         dress(state.wear);
-        ({ yaw, pitch, first } = state);
+        ({ yaw, tilt, viewRows } = state);
         Object.assign(player, {
             x: state.x,
             z: state.z,
