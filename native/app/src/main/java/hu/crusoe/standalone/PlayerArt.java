@@ -146,6 +146,7 @@ final class PlayerArt {
         curve.reset();
         curve.moveTo(tipX,tipY);
         curve.quadTo((tipX+hookX)*.5f,hookY-(hooked?22:14),hookX,hookY);
+        stroke(canvas,curve,0xa0102e2e,4);
         stroke(canvas,curve,Color.rgb(231,231,211),1.6f);
     }
 
