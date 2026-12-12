@@ -8,6 +8,11 @@ final class DriftwoodCove {
     static final int FORD_WEST = 14, FORD_EAST = 15;
     private static final int WET_SAND = 8;
     private static final int STRIDE = 180; // Shared world cell numbering.
+    // Optional find at the end of the eastern grass strip (x=16, rows 11-15). The strip is
+    // always reachable on foot from the northern beach; the ford only shortens the walk at low tide.
+    // It is not part of SALVAGE, so the route to the pirate wreck never depends on it.
+    static final int KEEPSAKE_ITEM = 70; // Tengeri csigaház.
+    static final int KEEPSAKE_TILE = 15*STRIDE+16;
     private record Salvage(int tile,int item) {
         boolean available(byte[] objects){return (objects[tile]&255)==item+1;}
     }
@@ -91,6 +96,7 @@ final class DriftwoodCove {
     static byte[] initialObjects() {
         byte[] objects=new byte[STRIDE*STRIDE];
         for(Salvage salvage:SALVAGE)objects[salvage.tile()]=(byte)(salvage.item()+1);
+        objects[KEEPSAKE_TILE]=(byte)(KEEPSAKE_ITEM+1);
         return objects;
     }
 
@@ -98,6 +104,10 @@ final class DriftwoodCove {
         int remaining=0;
         for(Salvage salvage:SALVAGE)if(salvage.available(objects))remaining++;
         return remaining;
+    }
+
+    static boolean keepsakeAvailable(byte[] objects){
+        return (objects[KEEPSAKE_TILE]&255)==KEEPSAKE_ITEM+1;
     }
 
     static int nextSalvage(byte[] objects){

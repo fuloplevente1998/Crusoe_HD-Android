@@ -57,9 +57,13 @@ final class GamePanels extends FrameLayout {
     }
 
     Panel show(String title, LinearLayout content, boolean bottom, Runnable onCancel) {
+        return show(title, content, null, bottom, onCancel);
+    }
+
+    Panel show(String title, LinearLayout content, LinearLayout actions, boolean bottom, Runnable onCancel) {
         Panel previous = top();
         if (previous != null) previous.setVisibility(GONE);
-        Panel panel = new Panel(title, content, bottom, onCancel);
+        Panel panel = new Panel(title, content, actions, bottom, onCancel);
         layers.addView(panel, layers.getChildCount() - 1,
             new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         scene.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -127,7 +131,7 @@ final class GamePanels extends FrameLayout {
         final LinearLayout card;
         private final Runnable onCancel;
 
-        Panel(String title, LinearLayout content, boolean bottom, Runnable onCancel) {
+        Panel(String title, LinearLayout content, LinearLayout actions, boolean bottom, Runnable onCancel) {
             super(activity);
             this.title = title;
             this.onCancel = onCancel;
@@ -137,7 +141,9 @@ final class GamePanels extends FrameLayout {
             card = new LinearLayout(activity) {
                 @Override protected void onMeasure(int widthSpec, int heightSpec) {
                     int width = Math.min(MeasureSpec.getSize(widthSpec), dp(520));
-                    int height = Math.round(MeasureSpec.getSize(heightSpec) * (bottom ? .54f : .68f));
+                    boolean wide = MeasureSpec.getSize(widthSpec) > MeasureSpec.getSize(heightSpec);
+                    float heightLimit = wide ? .96f : bottom ? (actions == null ? .54f : .88f) : .68f;
+                    int height = Math.round(MeasureSpec.getSize(heightSpec) * heightLimit);
                     super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
                 }
@@ -171,6 +177,8 @@ final class GamePanels extends FrameLayout {
             scroll.addView(content);
             card.addView(scroll, new LinearLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1));
+            if (actions != null) card.addView(actions, new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
             LayoutParams position = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_HORIZONTAL | (bottom ? Gravity.BOTTOM : Gravity.CENTER_VERTICAL));
             position.setMargins(dp(12), dp(8), dp(12), dp(10));

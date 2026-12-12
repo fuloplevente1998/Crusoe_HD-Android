@@ -1,0 +1,95 @@
+"""Blender 4.3: generate the editable model library and compact Three.js asset."""
+
+from pathlib import Path
+import sys
+import bpy
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+from castaway import character
+from fauna import bird, mammal, reptile, crab, snake, shark
+from flora import palm, rock, bush
+from props import nautical, chest, find, gear
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.fps = 24
+scene.frame_end = 73
+
+
+def collection(name):
+    group = bpy.data.collections.new(name)
+    scene.collection.children.link(group)
+    return group
+
+
+rig = character(collection("01 Robinson"))
+wildlife = collection("02 Állatvilág")
+grove = collection("03 Növények és sziklák")
+harbor = collection("04 Kikötő")
+salvage = collection("05 Felszerelés")
+harvest = collection("06 Gyűjthető tárgyak")
+
+
+def variants(group, build, names):
+    for name in names.split():
+        build(name).object(name, group)
+
+
+variants(wildlife, bird, "parrot toucan ibis gull pelican")
+variants(wildlife, mammal, "goat jaguar peccary porcupine")
+variants(wildlife, reptile, "iguana gator turtle")
+snake(True).object("boa", wildlife)
+snake(False).object("snake", wildlife)
+crab().object("crab", wildlife)
+shark().object("shark", wildlife)
+palm().object("palm", grove)
+rock().object("rock", grove)
+variants(grove, bush, "canopy flower fern tuft bamboo groundcover fronds")
+variants(harbor, nautical, "bridge flag wreck raft")
+chest().object("chest", harbor)
+variants(
+    salvage, gear, "hammer saw knife machete plane needle nails shears anchor compass sextant map canvas powder"
+)
+variants(
+    harvest, find, "log branch root banana vine star urchin shell worm capFFF1CE capE04228 capE2B36E capF88736"
+)
+variants(harvest, find, "mango coconut clay berry potato egg cotton papaya pineapple moss")
+
+# Keep the kit laid out for editing. The viewer instances only local mesh geometry.
+for group, y, step, width in [
+    (grove, 12, 6, 7),
+    (wildlife, 4, 2.25, 8),
+    (harbor, 20, 7, 5),
+    (salvage, -3, 1.66, 8),
+    (harvest, -7, 1.71, 8),
+]:
+    for i, obj in enumerate(group.objects):
+        obj.location = ((i % width - width / 2 + 0.5) * step, y - i // width * step, 0)
+for obj in scene.objects:
+    if obj.type == 'MESH' and obj.data.validate():
+        raise ValueError(f"Invalid mesh: {obj.name}")
+scene.frame_set(1)
+target = ROOT / "build"
+target.mkdir(exist_ok=True)
+layers = [bpy.data.objects[name] for name in ('Linen', 'Boots', 'Rucksack')]
+for layer in layers:
+    layer.hide_set(True)
+for area in bpy.context.screen.areas:
+    if area.type == 'VIEW_3D':
+        area.spaces.active.shading.color_type = 'VERTEX'
+        area.spaces.active.shading.show_cavity = True
+        area.spaces.active.overlay.show_overlays = False
+        area.spaces.active.region_3d.view_distance = 13
+bpy.ops.wm.save_as_mainfile(filepath=str(target / 'Crusoe.blend'), compress=True)
+for layer in layers:
+    layer.hide_set(False)
+bpy.ops.export_scene.gltf(
+    filepath=str(ROOT / "Crusoe.glb"),
+    export_format='GLB',
+    export_animation_mode='NLA_TRACKS',
+    export_force_sampling=True,
+    export_yup=True,
+    export_vertex_color='MATERIAL',
+)
+print(f"Exported {len(scene.objects)} nodes with {len(rig.pose.bones)} bones")

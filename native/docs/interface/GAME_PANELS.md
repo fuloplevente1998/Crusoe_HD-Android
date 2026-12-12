@@ -4,6 +4,7 @@ A [jóváhagyott látványterv](crusoe-panels-mockup.png) balról jobbra a Beál
 
 ## Ablakok és visszajelzések
 
+- **Recept- és tárgyrészletek.** A rövid adatlap a tartalomhoz igazodik, így a Nyárs feltételei és az Elkészítés gomb egyben látszanak. A gombok külön helyet kapnak az adatlap alján. Hosszabb receptnél a feltételek görgethetők, és a műveletgomb a helyén marad.
 - **Készítés, Tarisznya, Napló és részleteik.** Az alsó panel fölött látható a sziget. A panel teljes magassága a rendelkezésre álló helyhez igazodik. A hosszú lista a címsor alatt görgethető. A Készítés és a Tarisznya tömör tárgykártyái a rendelkezésre álló szélességtől és betűmérettől függően két, három vagy négy oszlopba rendeződnek. A bezárás vagy az Android vissza művelete a korábbi panelhez, majd a játékhoz tér vissza.
 - **Beállítások, szünet és megerősítések.** Középen nyíló kártyák. A hang és rezgés külön kapcsolható. A mentéscsere mindkét változat idejét megmutatja, és külön gombot ad a megengedett műveletekhez.
 - **Szövegdoboz és folyamatjelzés.** A rövid üzenet a játék saját szövegdobozában jelenik meg. A mentés ellenőrzése és visszaállítása közben ugyanehhez a felülethez tartozó folyamatpanel blokkolja az új műveleteket.

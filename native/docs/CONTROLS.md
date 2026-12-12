@@ -2,6 +2,12 @@
 
 A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
 
+## Tájolás és 3D
+
+A telefon automatikus forgatását engedélyezve álló és fekvő helyzetben is játszhatsz. A felső **3D** és **2D** gombbal ugyanazon a helyen, ugyanazzal a felszereléssel váltasz nézetet. A térkép, a napló és a minijátékok mindkét nézetben a megszokott kezelőfelületet használják.
+
+3D-ben húzd az ujjad a tájon a körülnézéshez. A **Belső** és **Külső** gomb váltja a kamerát. Az érintőkar a kamerához képest irányít, és gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 3D-hez WebGL 2-t támogató Android WebView kell. Ha a 3D nem tud elindulni, a játék felülnézetben folytatódik.
+
 ## Mentés Google Drive-ra
 
 1. A **Beállítások** menüben válaszd az **Új mentésfájl** lehetőséget. Az Android fájlválasztójában válaszd ki a Google Drive-ot, és mentsd el a fájlt. A Drive-fiókot az Android fájlválasztója kezeli.
@@ -14,7 +20,7 @@ A helyi játék és mentés internet nélkül is használható. A Drive elérés
 
 Ha a **Készítés** panelen egy szerszám hiányzik, és az aktuális térképen felszedhető, a receptben megjelenik mellette a **Térképen** gomb. A játék kiemeli a lelőhelyet. Az útkeresés a kiemelt jelölő megérintésével indul.
 
-A fő sziget térképe jelöli a **Horgony**, az **Iránytű**, a **Bozótvágó** és a **Kalózhajóroncs** helyét. Ha nincs gyalogút a kiválasztott célhoz, a térkép nyitva marad, és a jelölő kiemelve látszik. Az okot a térkép alatti szöveg mutatja. Másik cél választásához érints meg egy új pontot. A **Vissza** gombbal bezárhatod a térképet.
+A fő sziget térképe jelöli a **Horgony**, az **Iránytű**, a **Bozótvágó** és a **Kalózhajóroncs** helyét. Ha nincs gyalogút a kiválasztott célhoz, a térkép nyitva marad, és a jelölő kiemelve látszik. Az okot a térkép alatti szöveg mutatja, és megnevezi, mi hiányzik: például a horgonyhoz és iránytűhöz Puskapor kell a sziklatömbhöz, a térképhez Fűrész az óriásrönkhöz, a puskaporhoz, szextánshoz, bozótvágóhoz és roncshoz pedig tutajjal kell megközelíteni a partot és kikötni. Ha a szükséges eszköz a tábori tárolóban van, az üzenet ezt is jelzi. Másik cél választásához érints meg egy új pontot. A **Vissza** gombbal bezárhatod a térképet.
 
 ## Ruházat és bambusz
 
@@ -63,7 +69,7 @@ Ha a dagály a kijelölt út közben érkezik, a játék a felső ösvényre ir�
 
 Az Uszadék-öböl készletének összeszedése és a szigetre visszatérés után a Napló a kalózhajó kellékeihez ad útmutatást. A navigációs eszközök után sorrendben megmutatja a vitorlához hiányzó műhelyt vagy anyagot, majd a hajótest hozzávalóit. A roncs felkeresését az anyagok begyűjtése után ajánlja. A szigeti térképen a puskapor, a szextáns és a megtalálható térképtárgy külön jelölőt kapott.
 
-A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat.
+A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat. Ha az útpont gyalog nem érhető el, a Napló nyitva marad, és kiírja, mi hiányzik hozzá. A tárolóba tett különleges eszközt a Napló nem javasolja újra begyűjteni.
 
 Az Uszadék-öbölben a napló az ott maradt készletet számolja. A gyűjtést később is folytathatod. Ha összeszedted a készletet és visszakötöttél a szigeten, a naplóban útba ejtheted a sátrat vagy megnyithatod a térképet a következő úti célhoz.
 
@@ -78,7 +84,7 @@ Az Uszadék-öbölben a napló az ott maradt készletet számolja. A gyűjtést 
 
 A kar tartásával folyamatosan állítasz, elengedéskor megmarad a célzás. A kart egy ujjal tarthatod, a gombot közben másik ujjal nyomhatod meg. A kar felengedése nem lő. A játék háttérbe küldése megszakítja az aktív érintést.
 
-Vadászatnál a röppálya és az arany karika segít eltalálni az állatot a lefelé tartó nyíllal. Horgászatnál egy mellément megakasztás után tovább lehet próbálkozni a kör végéig. Kapás után húzd a horgot a felszínre, vagy nyomd meg többször a **Húzd fel!** gombot.
+Vadászatnál a röppálya és az arany karika segít eltalálni az állatot a lefelé tartó nyíllal. Horgászatnál egy mellément megakasztás után tovább lehet próbálkozni a kör végéig. A horog elhúzása csak pozicionál, megakasztani külön gombbal vagy rövid koppintással lehet. Kapás után húzd a horgot a felszínre, vagy nyomd meg többször a **Húzd fel!** gombot. A kör 45 másodperces: ha lejár, a giliszta elfogyott, és hal nem kerül a tarisznyába.
 
 Kókusz leveréséhez állj egy kókuszpálma mellé, és koppints a **Kókusz** gombra. Egy körhöz egy kő kell. Tíz dobásból legalább öt kókuszt kell leverni, kókuszonként két találattal. Az első találat után 11 másodpercig remeg a kókusz. Ezen belül kell a második találat. A sikeres kör jutalma egy kókusz a tarisznyában.
 
@@ -90,7 +96,7 @@ A képek Android/Skia felületi tesztből készültek, irányítás-ellenőrzés
 
 ## Pihenés a táborban
 
-A zászló, a sátor vagy a kunyhó mellett koppints a **Pihenés** gombra. A **Rövid pihenés** tíz másodperc után legfeljebb 30 életpontot tölt vissza és menti az állást. A visszaszámlálás alatt a sziget ideje áll. A **Mégsem** vagy az app háttérbe küldése megszakítja a pihenést. A **Hosszú pihenés** nyolc játékórát léptet, feltölti az erőt, és megmutatja a várható élelem- és vízfogyást.
+A zászló, a sátor vagy a kunyhó mellett koppints a **Pihenés** gombra. A **Rövid pihenés** tíz másodperc után legfeljebb 30 életpontot tölt vissza és menti az állást. A visszaszámlálás alatt a sziget ideje áll. A **Mégsem** vagy az app háttérbe küldése megszakítja a pihenést, gyógyulás nélkül. A **Hosszú pihenés** nyolc játékórát léptet, feltölti az erőt, és előtte megmutatja a pontos élelem- és vízfogyást, az új napot és a hajnali (04:00) készletmegújulást is. Mentési hibánál a pihenés nem lép életbe, újrapróbálható. Az ágy a tábor része; pihenni a zászlónál, sátornál vagy kunyhónál tudsz.
 
 ## Tábori tároló
 
@@ -113,4 +119,4 @@ A fazékhoz a fazekaskorong és a tűzrakóhely is kell. A szövethez és a sző
 
 ### Főzés a tűznél
 
-A tűzrakóhely mellett a **Főzés** gomb a tarisznyában lévő, tűzhöz kötött ételeket mutatja. Koppints egy ételre az élelem-, víz- és élethatás megtekintéséhez. Az **Elkészítés és fogyasztás** azonnal elfogyaszt egy adagot és menti az állást. A tűzrakóhelynél a **Készítés** gombbal továbbra is a nyárs és a fazék receptje nyílik meg.
+A tűzrakóhely mellett a **Főzés** gomb a tarisznyában lévő, tűzhöz kötött ételeket mutatja. Koppints egy ételre az élelem-, víz- és élethatás megtekintéséhez; az előnézet a jelenlegi értékeidből számolt pontos eredményt is mutatja. Az **Elkészítés és fogyasztás** azonnal elfogyaszt egy adagot és menti az állást; mentési hibánál az adag megmarad. Tűzhöz kötött ételt csak lehelyezett tűzrakóhely közelében tudsz elfogyasztani. A tűzrakóhelynél a **Készítés** gombbal továbbra is a nyárs és a fazék receptje nyílik meg; mindkettő elkészítéskor lehelyeződik a táborban.

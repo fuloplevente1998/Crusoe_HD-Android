@@ -2,6 +2,17 @@ plugins { id 'com.android.application' }
 
 // One public identity contract for local and GitHub builds. Never generate a new key.
 def identity = new groovy.json.JsonSlurper().parse(rootProject.file('config/android-identity.json'))
+def releaseVersionName = identity.release_version_name as String
+if (!(releaseVersionName ==~ /[0-9]+\.[0-9]+(\.[0-9]+)?/)) {
+    throw new GradleException('Use a numeric release_version_name in config/android-identity.json.')
+}
+def buildLabel = providers.gradleProperty('crusoeBuildLabel')
+    .orElse(providers.environmentVariable('CRUSOE_BUILD_LABEL'))
+    .getOrElse('test1')
+if (buildLabel != 'play' && !(buildLabel ==~ /(?:test|rc)[1-9][0-9]*/)) {
+    throw new GradleException('Invalid Crusoe build label: use test1, rc1, or play.')
+}
+def selectedVersionName = buildLabel == 'play' ? releaseVersionName : "${releaseVersionName}-${buildLabel}"
 def codeOverride = providers.gradleProperty('crusoeVersionCode').orElse(providers.environmentVariable('CRUSOE_VERSION_CODE'))
 def epochSeconds = java.time.Instant.parse(identity.version_epoch_utc).epochSecond
 def selectedCode = codeOverride.isPresent() ? codeOverride.get().toLong() : java.time.Instant.now().epochSecond - epochSeconds
@@ -33,6 +44,7 @@ def verifyStableIdentity = tasks.register('verifyUpdateSigningIdentity') {
 tasks.configureEach {
     if (name == 'validateSigningDebug' || name == 'validateSigningRelease') dependsOn(verifyStableIdentity)
 }
+def demoAds = providers.gradleProperty('crusoeDemoAds').getOrElse('false').toBoolean()
 android {
     namespace 'hu.crusoe.standalone'
     compileSdk 36
@@ -41,7 +53,7 @@ android {
         minSdk 26
         targetSdk identity.target_sdk
         versionCode selectedCode.toInteger()
-        versionName '0.8'
+        versionName selectedVersionName
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_21; targetCompatibility JavaVersion.VERSION_21 }
     signingConfigs { stable {
@@ -53,6 +65,14 @@ android {
     buildTypes {
         debug { signingConfig signingConfigs.stable }
         release { signingConfig signingConfigs.stable }
+        // Independent local playtest. Never sign the installed Fresh package with a debug key.
+        if (buildLabel.startsWith('test') && !demoAds) {
+            qa {
+                initWith debug
+                applicationIdSuffix '.qatest'
+                signingConfig signingConfigs.debug
+            }
+        }
     }
     testOptions { unitTests {
         includeAndroidResources = true
@@ -66,3 +86,33 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.16.1'
 }
+
+// No ad SDK or network permissions in the normal build.
+android.sourceSets.main.java.srcDir(demoAds ? 'src/demoAds/java' : 'src/offline/java')
+if (demoAds) {
+    android.sourceSets.debug.manifest.srcFile 'src/demoAds/AndroidManifest.xml'
+    android.sourceSets.release.manifest.srcFile 'src/demoAds/AndroidManifest.xml'
+    dependencies {
+        implementation 'com.google.android.gms:play-services-ads:24.9.0'
+        implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    }
+}
+
+// The game supplies terrain at runtime. Only the local renderer and original model kit go in the APK.
+def island = rootProject.file('../art/island')
+def islandOutput = layout.buildDirectory.dir('generated/islandAssets')
+def installRenderer = tasks.register('installIslandDependencies', Exec) {
+    workingDir island
+    inputs.files(new File(island, 'package.json'), new File(island, 'package-lock.json'))
+    outputs.dir new File(island, 'node_modules')
+    commandLine 'npm', 'ci', '--no-fund', '--no-audit'
+}
+def bundleRenderer = tasks.register('bundleIsland', Exec) {
+    dependsOn installRenderer
+    workingDir island
+    inputs.files fileTree(island) { include '*.js', 'android.mjs', 'Crusoe.glb', 'package-lock.json' }
+    outputs.dir islandOutput
+    commandLine 'node', 'android.mjs', islandOutput.get().asFile.absolutePath
+}
+android.sourceSets.main.assets.srcDir(islandOutput.get().asFile)
+tasks.named('preBuild').configure { dependsOn bundleRenderer }

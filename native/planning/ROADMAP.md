@@ -314,6 +314,8 @@ A `CSV1` és `CSV2` a szigeten, szárazföldi módban folytatódik, a `CSV3` a t
 
 **Tábori tároló – v6 mentés.** A `CSV6` a négy viseleti bájt után tárgyazonosító szerint 120 darab 32 bites tárolt mennyiséget ad hozzá, majd a CRC32 következik. Érvényes mennyiség 0–1 000 000. A korábbi `CSV1`–`CSV5` üres tárolóval tölthető be. Az üres tárolót a játék továbbra is `CSV5` formában menti. A v6-os mentésekhez frissített app kell.
 
+**Kő-helyreállítás – v7 mentés.** A `CSV7` a v6 mezői (a tároló üresen is kiírva) után egy 32 bites egész számban tárolja az utolsó nullaköves helyreállítás játék-napját, majd a CRC32 következik. Csak akkor íródik, ha már történt helyreállítás; addig a mentés `CSV5`/`CSV6` marad. A `CSV1`–`CSV6` alapértéke 0 (még nem volt helyreállítás), így a régi kimerült állás első betöltéskor továbbra is kap követ, ugyanazon a játék-napon viszont felszedés, elhasználás és újratöltés után sem jár második. Öbölben vagy tutajon a helyreállítás a szigeti kikötésig halasztódik. A külső Drive-csomag formátuma továbbra is `CSB1`. A v7-es mentésekhez frissített app kell.
+
 **0.7.11 – öbölbeli árapály.** A fázist a már tárolt játékóra adja. Az apály idején gázlón elmentett gyalogos pozíció visszatöltéskor ugyanazzal a fázissal együtt áll helyre. Az ilyen álláshoz legalább a 0.7.11 szükséges.
 
 Hátralévő munka:

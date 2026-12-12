@@ -1,0 +1,383 @@
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createMap, scenery, isPalm } from './world.js';
+import { sky, TILE } from './landscape.js';
+import { overhead } from './overhead.js';
+import { decodeMap, liveObjects } from './live.js';
+
+const $ = (selector) => document.querySelector(selector);
+const canvas = $('#sea'),
+    flat = $('#flat'),
+    panel = $('#places');
+const key = new Set();
+const stick = new T.Vector2();
+const time = { value: 0 };
+const player = { x: 7, z: 147, step: 0, moving: false, face: 1.04 };
+let yaw = 1.27,
+    pitch = 0.2,
+    first = false,
+    overheadMode = false,
+    atWreck = false;
+let map, world, renderFlat, renderer, scene, camera, hero, mixer, walk, idle, sun;
+const stops = [
+    ['Kezdőpart', 7, 147, 1.27],
+    ['Tábor', 24, 129, 2],
+    ['Nyugati híd', 13, 90, 1.35],
+    ['Törött tutaj', 94, 94, -0.4],
+    ['Dzsungel', 36, 22, 1.3],
+    ['Jaguár', 130, 126, 0.5],
+    ['Kalózhajóroncs', 152, 30, 0.24],
+    ['Uszadék-öböl', 12, 10, 0.12, 'cove'],
+];
+
+function size() {
+    const ratio = Math.min(devicePixelRatio, 1.75, Math.sqrt(2300000 / (innerWidth * innerHeight)));
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    camera.fov = camera.aspect < 0.82 ? 57 : 47;
+    camera.updateProjectionMatrix();
+    if (flat) {
+        flat.width = canvas.width;
+        flat.height = canvas.height;
+    }
+}
+
+function controls() {
+    const dial = $('#stick');
+    let thumb, drag;
+    function joystick(e) {
+        const { left, top, width, height } = dial.getBoundingClientRect();
+        const radius = width * 0.32;
+        stick
+            .set((e.clientX - left - width / 2) / radius, (e.clientY - top - height / 2) / radius)
+            .clampLength(0, 1);
+        $('#nub').style.transform = `translate(${stick.x * radius}px,${stick.y * radius}px)`;
+    }
+    dial.onpointerdown = (e) => {
+        if (thumb != null) return;
+        thumb = e.pointerId;
+        dial.setPointerCapture(thumb);
+        joystick(e);
+    };
+    dial.onpointermove = (e) => {
+        if (e.pointerId === thumb) joystick(e);
+    };
+    dial.onlostpointercapture = () => {
+        stick.set(0, 0);
+        thumb = undefined;
+        $('#nub').style.transform = '';
+    };
+    canvas.onpointerdown = (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    };
+    canvas.onpointermove = (e) => {
+        if (e.pointerId !== drag?.id) return;
+        yaw -= (e.clientX - drag.x) * 0.006;
+        pitch = T.MathUtils.clamp(pitch + (e.clientY - drag.y) * 0.005, first ? -0.95 : 0.04, 1.14);
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+    };
+    canvas.onlostpointercapture = () => (drag = null);
+    function switchMode() {
+        overheadMode = !overheadMode;
+        canvas.hidden = overheadMode;
+        flat.hidden = !overheadMode;
+        $('#view span').textContent = overheadMode ? '3D nézet' : 'Felülnézet';
+        $('#look').hidden = $('#drag').hidden = overheadMode;
+        $('#view').setAttribute('aria-pressed', String(overheadMode));
+    }
+    $('#view').onclick = switchMode;
+    $('#look').onclick = () => {
+        first = !first;
+        pitch = first ? 0.07 : 0.15;
+        $('#look').title = first ? 'Külső nézet' : 'Belső nézet';
+        $('#look').setAttribute('aria-label', $('#look').title);
+        $('#look').setAttribute('aria-pressed', String(first));
+    };
+    function close() {
+        panel.hidden = true;
+        $('#location').setAttribute('aria-expanded', 'false');
+    }
+    $('#location').onclick = () => {
+        panel.hidden = !panel.hidden;
+        $('#location').setAttribute('aria-expanded', String(!panel.hidden));
+    };
+    for (const place of stops) {
+        const button = document.createElement('button');
+        button.textContent = place[0];
+        button.onclick = () => {
+            visit(place);
+            close();
+        };
+        panel.append(button);
+    }
+    document.addEventListener('pointerdown', (e) => {
+        if (!e.target.closest('nav')) close();
+    });
+    addEventListener('keydown', (e) => {
+        key.add(e.code);
+        if (e.code === 'Escape') close();
+        if (e.code === 'KeyV' && !e.repeat) switchMode();
+    });
+    addEventListener('keyup', (e) => key.delete(e.code));
+    addEventListener('blur', () => {
+        key.clear();
+        dial.onlostpointercapture();
+        drag = null;
+    });
+    addEventListener('resize', size);
+}
+
+function visit([name, x, z, angle, area = 'island']) {
+    if (map?.area !== area) {
+        if (world) {
+            scene.remove(world.root);
+            world.dispose();
+        }
+        map = createMap(area);
+        world = scenery(map, kit, time);
+        scene.add(world.root);
+    }
+    // Always stand next to the exhibit on an actual walkable tile.
+    const options = [];
+    for (let dz = -6; dz <= 6; dz++)
+        for (let dx = -6; dx <= 6; dx++) {
+            if (map.cell(x + dx, z + dz)?.[5]) options.push([x + dx, z + dz]);
+        }
+    const distance = ([px, pz]) => Math.hypot(px - x, pz - z);
+    options.sort((a, b) => distance(a) - distance(b));
+    const [px, pz] = options[0];
+    player.x = px;
+    player.z = pz;
+    player.face = angle - 0.35;
+    yaw = distance(options[0]) > 0 ? Math.atan2(px - x, pz - z) + 0.71 : angle;
+    atWreck = map.cell(x, z)[3] === 18;
+    if (atWreck) yaw -= 0.37;
+    pitch = first ? 0.07 : 0.15;
+    $('#location span').textContent = name;
+    for (const button of panel.children)
+        button.setAttribute('aria-current', String(button.textContent === name));
+}
+
+function move(dt) {
+    const held = (a, b) => Number(key.has(a) || key.has(b));
+    const dx = stick.x + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft');
+    const dz = stick.y + held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp');
+    const distance = Math.min(1, Math.hypot(dx, dz));
+    const direction = (overheadMode ? 0 : yaw) + Math.atan2(dx, dz);
+    const x = player.x,
+        z = player.z;
+    if (distance > 0.11) {
+        const stride = dt * distance * 1.72;
+        const nx = x + stride * Math.sin(direction),
+            nz = z + stride * Math.cos(direction);
+        if (map.cell(nx, z)?.[5]) player.x = nx;
+        if (map.cell(player.x, nz)?.[5]) player.z = nz;
+        player.face = direction;
+    }
+    player.moving = x !== player.x || z !== player.z;
+    if (player.moving) {
+        player.step += dt * 12;
+        atWreck = false;
+    }
+}
+
+const aim = new T.Vector3(),
+    offset = new T.Vector3();
+function update3D(dt) {
+    const { x, z, face, moving } = player;
+    world.center(x, z);
+    const h = player.afloat ? 0.46 : map.cell(x, z)?.[4] ? 0.43 : world.height(x, z);
+    hero.position.set(x * TILE, h - 0.012, z * TILE);
+    hero.visible = !first;
+    hero.rotation.y = face;
+    const weight = T.MathUtils.damp(walk.getEffectiveWeight(), Number(moving), 13, dt);
+    walk.setEffectiveWeight(weight);
+    idle.setEffectiveWeight(1 - weight);
+    mixer.update(dt);
+    aim.copy(hero.position);
+    aim.y += first ? 1.96 : atWreck ? 2.26 : 1.18;
+    offset.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    if (first) {
+        camera.position.copy(aim);
+        camera.lookAt(aim.sub(offset));
+    } else {
+        let radius = camera.aspect < 0.82 ? 5.35 : 6.25;
+        if (atWreck) radius += 3.8;
+        for (let d = 0.8; d < radius; d += 0.22) {
+            const u = x + (offset.x * d) / TILE,
+                v = z + (offset.z * d) / TILE;
+            const tile = map.cell(u, v);
+            if (!tile) continue;
+            const [, plant, rock, id] = tile;
+            const near = Math.hypot(u - Math.round(u), v - Math.round(v));
+            if (
+                (isPalm(plant) && near < 0.27) ||
+                (plant && near < 0.32 && !isPalm(plant)) ||
+                (rock && near < 0.39 && aim.y + offset.y * d < world.height(u, v) + 1.55) ||
+                id === 18
+            ) {
+                radius = Math.max(2, d - 0.35);
+                break;
+            }
+        }
+        const shoulder = camera.aspect < 0.82 ? 0.21 : 0.54;
+        aim.x += shoulder * Math.cos(yaw);
+        aim.z -= shoulder * Math.sin(yaw);
+        camera.position.copy(aim).addScaledVector(offset, radius);
+        camera.lookAt(aim);
+    }
+    sun.position.set(13, 17, 8).add(hero.position);
+    sun.target.position.copy(hero.position);
+    renderer.render(scene, camera);
+}
+
+let last = 0;
+function frame(now) {
+    const dt = Math.min(0.09, (now - last) / 1000);
+    last = now;
+    time.value += dt;
+    move(dt);
+    $('#needle').style.transform = `rotate(${overheadMode ? 0 : yaw}rad)`;
+    if (overheadMode) renderFlat(map, player);
+    else update3D(dt);
+    requestAnimationFrame(frame);
+}
+
+let kit;
+async function start() {
+    renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    scene = new T.Scene();
+    scene.fog = new T.FogExp2(0xaedfd9, 0.026);
+    camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
+    size();
+    const loader = new GLTFLoader();
+    const gltf = ANDROID_GAME
+        ? await loader.loadAsync('./Crusoe.glb')
+        : await loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
+    if (!ANDROID_GAME) renderFlat = await overhead(flat);
+    kit = gltf.scene;
+    hero = kit.getObjectByName('Robinson');
+    hero.traverse((mesh) => {
+        if (['Linen', 'Boots', 'Rucksack'].includes(mesh.name)) mesh.visible = false;
+        if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
+    });
+    scene.add(hero);
+    const shade = document.createElement('canvas');
+    shade.width = shade.height = 64;
+    const ctx = shade.getContext('2d');
+    const shadow = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+    shadow.addColorStop(0, '#2d1602bb');
+    shadow.addColorStop(1, '#371d0500');
+    ctx.fillStyle = shadow;
+    ctx.fillRect(0, 0, 64, 64);
+    const contact = new T.Mesh(
+        new T.PlaneGeometry(1.34, 0.84),
+        new T.MeshBasicMaterial({
+            transparent: true,
+            depthWrite: false,
+            map: new T.CanvasTexture(shade),
+        }),
+    );
+    contact.rotation.x = -Math.PI * 0.5;
+    contact.position.y = 0.054;
+    hero.add(contact);
+    mixer = new T.AnimationMixer(hero);
+    const clip = (name) => mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play();
+    idle = clip('Idle');
+    walk = clip('Walk').setEffectiveWeight(0);
+    sun = new T.DirectionalLight(0xffebc3, 2.62);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 58 });
+    sun.shadow.normalBias = 0.014;
+    sun.shadow.bias = -0.00015;
+    scene.add(sky(time), sun, sun.target, new T.HemisphereLight(0xe4f6ff, 0xffdbbd, 1.69));
+    if (ANDROID_GAME) {
+        connectGame();
+        return;
+    }
+    controls();
+    visit(stops[0]);
+    frame(performance.now());
+    $('#error').hidden = true;
+}
+function connectGame() {
+    let items;
+    const shirt = hero.getObjectByName('Linen');
+    const boots = hero.getObjectByName('Boots');
+    const bandana = hero.getObjectByName('Bandana');
+    const hat = new T.Mesh(
+        new T.CylinderGeometry(0.21, 0.32, 0.19, 12),
+        new T.MeshLambertMaterial({ color: 0xc79548 }),
+    );
+    const brim = new T.Mesh(new T.CylinderGeometry(0.39, 0.39, 0.04, 14), hat.material);
+    brim.position.y = -0.062;
+    hat.add(brim);
+    hat.position.y = 0.66;
+    hero.getObjectByName('Head').add(hat);
+    const trousers = hero.children.find((part) => part.name.startsWith('Trousers'));
+    const colors = trousers.geometry.attributes.color;
+    const fabric = [];
+    for (let i = 0; i < colors.count; i++) {
+        if (colors.getZ(i) > colors.getX(i) * 2 && colors.getZ(i) > colors.getY(i))
+            fabric.push([i, colors.getX(i), colors.getY(i), colors.getZ(i)]);
+    }
+    let previousTrousers = -2;
+    const shades = [0x649bbd, 0xd5a35b, 0x554b6a, 0x949c72];
+    function dress([head, top, feet, legs]) {
+        shirt.visible = top >= 0;
+        boots.visible = feet >= 0;
+        hat.visible = head >= 0;
+        bandana.visible = !hat.visible;
+        if (legs === previousTrousers) return;
+        previousTrousers = legs;
+        const col = legs < 0 ? null : new T.Color(shades[legs - 103] ?? 0x315577);
+        for (const [i, r, g, b] of fabric) colors.setXYZ(i, col?.r ?? r, col?.g ?? g, col?.b ?? b);
+        colors.needsUpdate = true;
+    }
+    addEventListener('resize', size);
+    canvas.addEventListener('webglcontextlost', () => {
+        window.islandStatus = -1;
+    });
+    window.pickIsland = (x, y) => items?.pick(camera, x, y) ?? -1;
+    window.drawIsland = (state) => {
+        if (window.islandStatus !== 1) return false;
+        if (state.terrain) {
+            if (world) {
+                scene.remove(world.root);
+                world.dispose();
+            }
+            map = decodeMap(state.terrain);
+            world = scenery(map, kit, time);
+            items = liveObjects(map, world, kit);
+            scene.add(world.root);
+        }
+        items.update(state);
+        dress(state.wear);
+        ({ yaw, pitch, first } = state);
+        Object.assign(player, {
+            x: state.x,
+            z: state.z,
+            face: state.face,
+            moving: state.moving,
+            afloat: state.afloat,
+        });
+        const now = performance.now();
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        time.value += dt;
+        update3D(dt);
+        return true;
+    };
+    window.islandStatus = 1;
+}
+start().catch((error) => {
+    if (ANDROID_GAME) window.islandStatus = -1;
+    else $('#error').textContent = 'A nézet betöltése sikertelen. ' + error.message;
+    console.error(error);
+});

@@ -5,6 +5,7 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | Fájl | Szerep | Méret |
 | --- | --- | --- |
 | [objects.png](../app/src/main/assets/art/objects.png) | 16 környezeti tárgy | 1254 × 1254 |
+| [broken-raft.png](../app/src/main/assets/art/broken-raft.png) | A törött tutaj festett, átlátszó tárgyképe | 384 × 228 |
 | [robinson.png](../app/src/main/assets/art/robinson.png) | Nyolcirányú járás, álló póz, külön íjász- és horgászpóz | 1584 × 1056 |
 | [robinson-clothing.png](../app/src/main/assets/art/robinson-clothing.png) | Színezhető fejfedő, felső, lábbeli, hosszú és rövid alsóruha | 1584 × 1584 |
 | [title.png](../app/src/main/assets/art/title.png) | Főmenü illusztrációja | 1672 × 941 |
@@ -20,10 +21,23 @@ A karakteratlasz öt rajzolt nézetéből a három nyugati irány vízszintes t�
 
 A hatodik sorban külön áll az íjász és a horgász. A [ruházati atlasz előállítója](../scripts/build_clothing_atlas.py) a pózokhoz igazítja az öt réteget. A motor négy mentett viseleti helye választja ki a vásznon megjelenő réteget, a tárgyazonosító pedig az anyag színét. Járáskor a cipő a lépés adott képkockájához igazodik. A három tükrözött nyugati irány a megfelelő ruharétegeket is tükrözi.
 
+
 ## Előnézetek a natív rajzolóból
+
+A #61 hídtervei a #69 véglegesítése előtt, balra a régi, jobbra a tervezett rajz (nyugati és középső híd, fedélzetről és partról, 720 × 1280 és 720 × 1600): ![Híd 9:16](previews/footbridge-before-after-720x1280.png) ![Híd 9:20](previews/footbridge-before-after-720x1600.png)
 
 ![Tarisznya](previews/backpack.png)
 
 ![Recept](previews/recipe.png)
 
 [Tárgyikonok](previews/item-icons.png) · [Kés és láda](previews/knife-crate.png). Az előnézetek helyi Android/Skia felületi tesztből származnak; a tarisznya és a recept képén teszthez előkészített készlet szerepel.
+
+A tárgyképek hozzárendelését az `ItemArtMap` tartalmazza (atlasz, cella, színezés), az `ItemArt` csak rajzol; a pálya, tarisznya, receptkártya és hozzávalólista ugyanazt a képet mutatja. A közös cellát használó rokon tárgyak (madarak, kígyók, kő/sziklatömb, farönk/óriásrönk, vitorlavászon/nagy vitorla) színszűrővel és eltérő világmérettel különülnek el, így nincs két azonos képazonosítójú tárgy. A gyümölcsök, gombák és kagylók mérete a karakterhez képest arányos.
+
+## Gyaloghidak
+
+A FootbridgeArt az IslandTrail két átkelőjéhez külön képet rajzol a nézet létrehozásakor. A pallók és az erezet mintáját a sor száma rögzíti. A GameView a talaj után, a karakter és tárgyak előtt helyezi el a hidakat. A parti rámpák a már járható partmezők közepéig érnek. Az árnyék nem bővíti a járható sávot.
+
+## Használható tutaj
+
+A 94-es tárgyat a RaftArt rajzolja egyszer 360 × 360 képpontban. Az ItemArt ugyanazt a képet használja a receptben és a világban. A GameView mindkét vízi állapotban 123 egység szélességgel rajzol. A fedélzet közepe az alsó széltől a magasság ötödére van, ide kerül a karakter talpa. A 84-es roncs külön rajza megmarad.

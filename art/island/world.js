@@ -1,0 +1,287 @@
+import * as T from 'three';
+import { landscape, TILE, isWater } from './landscape.js';
+
+export const finds = {
+    0: 'mango',
+    1: 'coconut',
+    3: 'rock',
+    4: 'goat',
+    6: 'vine',
+    7: 'tuft',
+    8: 'branch',
+    11: 'log',
+    12: 'canvas',
+    13: 'nails',
+    17: 'flag',
+    18: 'wreck',
+    20: 'clay',
+    21: 'rock',
+    22: 'sextant',
+    23: 'map',
+    24: 'banana',
+    25: 'papaya',
+    26: 'potato',
+    27: 'pineapple',
+    28: 'berry',
+    30: 'capFFF1CE',
+    31: 'capE04228',
+    32: 'capE2B36E',
+    33: 'capF88736',
+    35: 'root',
+    38: 'bamboo',
+    39: 'moss',
+    41: 'crab',
+    42: 'gator',
+    43: 'jaguar',
+    44: 'peccary',
+    46: 'porcupine',
+    47: 'turtle',
+    48: 'snake',
+    49: 'boa',
+    51: 'parrot',
+    52: 'gull',
+    53: 'pelican',
+    55: 'shark',
+    61: 'iguana',
+    62: 'toucan',
+    63: 'ibis',
+    64: 'shell',
+    65: 'shell',
+    66: 'shell',
+    67: 'shell',
+    68: 'shell',
+    70: 'shell',
+    71: 'shell',
+    72: 'shell',
+    73: 'star',
+    74: 'urchin',
+    75: 'egg',
+    76: 'knife',
+    77: 'hammer',
+    78: 'saw',
+    79: 'anchor',
+    80: 'compass',
+    84: 'raft',
+    86: 'needle',
+    89: 'plane',
+    90: 'worm',
+    92: 'powder',
+    93: 'log',
+    96: 'machete',
+    97: 'shears',
+    98: 'cotton',
+};
+const palms = [5, 13, 18, 21, 22, 49];
+const animals = new Set(
+    [4, 41, 42, 43, 44, 46, 47, 48, 49, 51, 52, 53, 55, 61, 62, 63].map((id) => finds[id]),
+);
+export const isPalm = (plant) => palms.includes(plant);
+
+function random(x, z) {
+    const n = Math.sin(38.1 * x + 73.79 * z) * 43758.5453;
+    return n - Math.floor(n);
+}
+
+export function createMap(area, cells = ASSETS.areas[area]) {
+    const size = Math.sqrt(cells.length);
+    const cell = (x, z) => {
+        x = Math.round(x);
+        z = Math.round(z);
+        if (x >= 0 && z >= 0 && x < size && z < size) return cells[z * size + x];
+    };
+    return { area, cells, size, cell };
+}
+
+export function scenery(map, kit, time) {
+    const { size, cells } = map;
+    const { ground, sea, height, field } = landscape(map, time);
+    const root = new T.Group();
+    root.add(ground, sea);
+    const instances = new Map();
+    const transform = new T.Object3D();
+    const meshes = new Map();
+    const plantMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+    const stillMat = plantMat.clone();
+    const breathing = stillMat.clone();
+    breathing.onBeforeCompile = (shader) => {
+        shader.uniforms.seconds = time;
+        shader.vertexShader =
+            'uniform float seconds;\n' +
+            shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                `#include <begin_vertex>
+            float cycle = seconds * 2.71 + modelMatrix[3].x;
+            transformed.y += sin(cycle)*.029*max(position.y,0.);
+            float angle = .18 * sin(.6*cycle)*smoothstep(.15,.43,position.z);
+            transformed.xz = mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*transformed.xz;
+            `,
+            );
+    };
+    const stone = stillMat.clone();
+    stone.onBeforeCompile = (shader) => {
+        shader.vertexShader =
+            'varying vec3 localPos;\n' +
+            shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\nlocalPos=position;',
+            );
+        shader.fragmentShader =
+            'varying vec3 localPos;\n' +
+            shader.fragmentShader.replace(
+                '#include <color_fragment>',
+                `#include <color_fragment>
+            vec2 uv=localPos.xz+localPos.y*vec2(.74,-.45);
+            float mottling=sin(uv.x*13.)*cos(uv.y*8.)*.24+sin(uv.x*39.+uv.y*9.)*.086;
+            float grain=fract(52.982*fract(dot(floor(uv*294.),vec2(.06711,.00584))));
+            diffuseColor.rgb *= .79+.29*grain+.091*mottling;
+            diffuseColor.rgb *= mix(vec3(.44,.49,.5),vec3(1.34,1.23,1.14),
+                                     smoothstep(.08,.98,localPos.y+mottling*.58));
+            float moss=1.-smoothstep(.15,.26,localPos.y+mottling+grain*.07);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.113,.184,.023)*(.52+grain*.73),.88*moss);
+            `,
+            );
+    };
+    plantMat.onBeforeCompile = (shader) => {
+        shader.uniforms.seconds = time;
+        shader.vertexShader =
+            'uniform float seconds;\n' +
+            shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                `#include <begin_vertex>
+            float wind = seconds*1.35 + instanceMatrix[3].x*1.6 + position.x;
+            transformed.x += sin(wind)*.035*max(0.,position.y);
+            transformed.z += .021*cos(wind*1.3)*max(0.,position.y);
+            `,
+            );
+    };
+    function place(name, x, z, scale, angle, base = height(x, z)) {
+        if (!instances.has(name)) instances.set(name, []);
+        transform.position.set(x * TILE, base, z * TILE);
+        transform.rotation.y = angle;
+        transform.scale.setScalar(scale);
+        transform.updateMatrix();
+        instances.get(name).push({ x, z, matrix: transform.matrix.clone() });
+    }
+    for (let i = 0; i < cells.length; i++) {
+        const [t, plant, rock, id, bridge] = cells[i];
+        const x = i % size,
+            z = Math.floor(i / size);
+        const r = random(x, z),
+            a = r * Math.PI * 2;
+        const y = height(x, z);
+        if (bridge) place('bridge', x, z, 1, 0, 0.29);
+        if (plant) {
+            const name = isPalm(plant)
+                ? 'palm'
+                : plant === 35
+                  ? 'bamboo'
+                  : [68, 69].includes(plant)
+                    ? 'chest'
+                    : [50, 51, 52].includes(plant)
+                      ? 'log'
+                      : [55, 56, 57, 58, 62, 63, 65].includes(plant)
+                        ? 'rock'
+                        : r > 0.57 && t !== 7
+                          ? 'canopy'
+                          : r > 0.28
+                            ? 'flower'
+                            : 'fern';
+            const scale = name === 'palm' ? 0.74 + 0.28 * r : 0.88 + 0.39 * r;
+            place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
+            if (!isWater(t) && name !== 'chest') {
+                place(r < 0.5 ? 'fronds' : 'flower', x + 0.31 * Math.cos(a), z + 0.34 * Math.sin(a), 0.73, a);
+                place('groundcover', x, z, 1.3, a);
+                if (name === 'palm') place('fronds', x, z, 0.94, a);
+            }
+        }
+        if (rock && !isWater(t)) {
+            place('rock', x, z, 0.88 + r * (t === 7 ? 1.36 : 0.73), a, y - 0.08);
+            for (let j = 0; j < 4; j++) {
+                const angle = a + j * 1.57;
+                const px = x + 0.32 * Math.sin(angle),
+                    pz = z + 0.32 * Math.cos(angle);
+                place('groundcover', px, pz, 0.87 + r * 0.66, angle);
+            }
+            if (r > 0.41) place('fronds', x + 0.33, z - 0.27, 0.58 + r * 0.46, a);
+        }
+        if (!ANDROID_GAME && id >= 0 && id !== 95) {
+            const name = finds[id];
+            if (!name) throw Error('Nincs modell: ' + id);
+            const scale = id === 3 ? 0.28 : id === 93 ? 2 : id === 21 ? 1.71 : id === 38 ? 0.5 : 1.18;
+            const angle = id === 18 ? 0.18 : id === 43 ? a + Math.PI : a;
+            place(name, x, z, scale, angle, Math.max(y, 0.025));
+        }
+        if (!isWater(t) && !bridge && !rock && id === -1) {
+            if ([1, 3, 9, 11].includes(t)) {
+                place('groundcover', x - 0.34, z + 0.34, 0.59 + r * 0.74, a);
+                place('tuft', x - 0.39, z + 0.34, 0.52 + r * 0.44, a);
+                if (r < 0.33) place('fern', x + 0.37, z + 0.38, 0.45, a);
+            } else if (r < 0.54) {
+                place('rock', x + 0.4, z + 0.35, 0.056 + 0.09 * r, a);
+                place('rock', x + 0.34, z + 0.29, 0.041 + 0.07 * r, a + 1);
+            }
+        }
+    }
+
+    const swaying = ['fern', 'palm', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds'];
+    for (const [name, list] of instances) {
+        const source = kit.getObjectByName(name);
+        if (!source?.geometry) throw Error('Hiányzó GLB: ' + name);
+        let material = stillMat;
+        if (name === 'rock') material = stone;
+        if (swaying.includes(name)) material = plantMat;
+        if (animals.has(name)) material = breathing;
+        const mesh = new T.InstancedMesh(source.geometry, material, list.length);
+        mesh.castShadow = !['groundcover', 'tuft', 'fronds'].includes(name);
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        mesh.name = name;
+        root.add(mesh);
+        meshes.set(name, mesh);
+    }
+    let previous;
+    function center(x, z) {
+        const key = Math.round(x) + size * Math.round(z);
+        if (key === previous) return;
+        previous = key;
+        // Limit the large island grid to the rows inside the fog distance.
+        const side = size * 3 - 1;
+        const row = Math.floor(z) * 3 + 1;
+        const start = Math.max(0, row - 94);
+        ground.geometry.setDrawRange(start * side * 6, (Math.min(side, row + 94) - start) * side * 6);
+        for (const [name, list] of instances) {
+            const mesh = meshes.get(name);
+            const radius =
+                { tuft: 7, flower: 8, groundcover: 4.7, fronds: 6, fern: 10, rock: 20, canopy: 27, palm: 19 }[
+                    name
+                ] ?? 14;
+            let count = 0;
+            for (const item of list) {
+                if ((x - item.x) ** 2 + (z - item.z) ** 2 >= radius ** 2) continue;
+                if (
+                    name === 'rock' &&
+                    item.matrix.elements[5] < 0.24 &&
+                    (x - item.x) ** 2 + (z - item.z) ** 2 > 25
+                )
+                    continue;
+                mesh.setMatrixAt(count++, item.matrix);
+            }
+            mesh.count = count;
+            mesh.visible = count > 0;
+            mesh.instanceMatrix.needsUpdate = true;
+        }
+    }
+    function dispose() {
+        meshes.forEach((mesh) => mesh.dispose());
+        for (const mesh of [ground, sea]) {
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+        }
+        breathing.dispose();
+        stone.dispose();
+        plantMat.dispose();
+        stillMat.dispose();
+        field.dispose();
+    }
+    return { root, ground, center, dispose, height, breathing, stillMat };
+}

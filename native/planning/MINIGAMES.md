@@ -27,13 +27,17 @@ A vadászat és a horgászat külön karakterpózt használ. A karakteren ugyana
 - Most egy kő fogy egy teljes kókuszos kör indításakor. Az eredeti kő-újrahasználati/kopási számlálója és az eredmény utáni automatikus következő minijáték-indítás nincs átültetve. A pálma nem tűnik el, a kör újraindítható új kővel.
 - A háló hét halból álló egyszerűsített hullámokat használ. Egyszerre egy állat vadászható. A vadászati kudarc ugyanazt a ruházati védelmet használja, mint a szigeti támadás. A többállatos vadászat és a célzott menekülés vagy üldözés hátravan. [Szigeti állatok](ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten)
 - A minijáték közben a világ ideje és túlélési értékei szünetelnek. Az eredeti összes erőnléti és morálhatása még nincs átültetve.
-- A csali, kő vagy nyílcsomag indításkor fogy el. Megszakítás vagy folyamatújraindítás sem adja vissza. Folyamaton belüli háttérbe helyezés szüneteltet; folyamatkilövés után a szigetre tér vissza a játék az elhasznált készlettel. A lezárt jutalom mentődik.
+- A csali, kő vagy nyílcsomag indításkor fogy el. Megszakítás vagy folyamatújraindítás sem adja vissza. Folyamaton belüli háttérbe helyezés szüneteltet; folyamatkilövés után a szigetre tér vissza a játék az elhasznált készlettel. A lezárt jutalom mentődik. Tele tarisznyánál a sikeres vadászat nem tünteti el az állatot jutalom nélkül. A bot 45 másodperces köre akasztott hallal is lejárhat; ilyenkor kifejezett üzenet jelzi, hogy a giliszta elfogyott és jutalom nincs.
 - A grafika és az animáció fejlesztés alatt áll; több faj még közös képet használ.
 
 ## Ellenőrzés
 
-A tiszta Java-motorvizsgálat valódi lövedékröptetésekkel éri el az öt kókuszos célt: az egy és két találat különbsége, 11 másodperces visszaállás, tízdobásos korlát, egyszeri költség és jutalom is ellenőrzött. A joystick két tengelye, elengedett és hibás bemenet, határok és halászati horogmozgás is vizsgált.
+A tiszta Java-motorvizsgálat valódi lövedékröptetésekkel éri el az öt kókuszos célt: az egy és két találat különbsége, 11 másodperces visszaállás, tízdobásos korlát, egyszeri költség és jutalom is ellenőrzött. A joystick két tengelye, elengedett és hibás bemenet, határok és halászati horogmozgás is vizsgált. A 4. lépés regressziós próbái külön ellenőrzik a horogpozicionálás és akasztás szétválasztását, a 45 másodperces határt, a lefelé tartó nyíl előnézetét, a tele készletes vadászatot, az eredménymentési hiba rollbackjét sikerült és sikertelen vadászatnál, valamint a háló- és kókuszmegszakítás elszámolását.
 
 Az Android/Skia-tesztek valódi, külön ujjazonosítókkal küldött kétujjas eseményekkel tartják a kart és adják le a lövést; elengedés, ACTION_CANCEL és háttérből visszatérés után is ellenőrzik a viselkedést. A horgászati érintőkar és külön megakasztásgomb teljes fogási, felhúzási és mentési folyamata is lefut.
 
 A helyi ellenőrzés a változatlan 0.3.1-es és a GitHubon rögzített 0.5.0-s motorral készített mentéseket is betölti. Ezek helyi, eredeti világadatokat tartalmazó tesztbemenetek. A minijátékok állapota továbbra is az eddigi jutalom- és mentési útvonalon halad. A 0.8 ruházata külön mentési mezőket használ.
+
+## Horgászhelyek és táborparti horgászat
+
+A mély víz melletti parti mező horgászhelyként három minőségű lehet: szegényes, átlagos vagy gazdag. A minőség a szomszédos mély vizű mező koordinátájából determinisztikusan adódik, ezért nem kerül a mentésbe. A szegényes hely főleg barna halat ad (60%), a gazdag hely a kék, sárga és gömbhalat (25/30/35%). Az átlagos hely az eddigi egyenlő esélyt tartja. Ha a játékos zászlója, sátra vagy kunyhója 8 mezőn belül van, a hely egy fokozatot javul, és „Táborparti" előtagot kap. A gazdag hely gombja csillagot kap, a minijáték állapotsora kiírja a hely nevét. Az arányok és a 8 mezős sugár új natív megvalósítás, nem igazoltan az eredeti szabálya. A tesztek: `SurvivalChecks`.
