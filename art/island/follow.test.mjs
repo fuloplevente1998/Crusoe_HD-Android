@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BoxGeometry, Group, MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { followCamera } from './follow.js';
+import { liveObjects } from './live.js';
+
+test('pulled-back camera sees farther ahead on level ground while keeping the player under the same tap', () => {
+    const feet = new Vector3(90, 0, 40);
+    const floor = new Plane(new Vector3(0, 1, 0), 0);
+    const ray = new Raycaster();
+    for (const aspect of [1280/545, 4/3, 9/16, 9/20]) {
+        const camera = new PerspectiveCamera(33, aspect, .04, 320);
+        for (let facing = 0; facing < 8; facing++) {
+            for (let step = 0; step <= 20; step++) {
+                const tilt = step / 20;
+                followCamera(camera, feet, facing * Math.PI / 4, tilt, 15);
+                ray.setFromCamera(new Vector2(0, 1 - 2 * (.49 + .18 * tilt)), camera);
+                assert.ok(ray.ray.distanceToPoint(feet) < 1e-5);
+            }
+            ray.setFromCamera(new Vector2(0, 1), camera);
+            const horizon = ray.ray.intersectPlane(floor, new Vector3());
+            assert.ok(horizon && camera.position.distanceTo(horizon) < camera.far);
+            const halfSpan = (aspect < 1 ? 12.6 : 8.6) * .67;
+            const oldElevation = MathUtils.degToRad(38);
+            const oldRange = halfSpan / (Math.sin(oldElevation)
+                - 1.34 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * Math.cos(oldElevation));
+            const gain = feet.distanceTo(horizon) / oldRange;
+            assert.ok(gain > (aspect < 1 ? 1.23 : 1.16));
+            assert.ok(gain < 1.25);
+            if (!facing) {
+                // In test9 the persistent portrait panel extended to y=163 before any notices.
+                const clear = aspect < 1 ? .67 - 163 / (720 / aspect) : .67;
+                const visible = halfSpan * clear / .67 / (Math.sin(oldElevation)
+                    - 2 * clear * Math.tan(MathUtils.degToRad(camera.fov / 2)) * Math.cos(oldElevation));
+                console.log(aspect.toFixed(2), 'centre line', visible.toFixed(1), '→', feet.distanceTo(horizon).toFixed(1));
+            }
+        }
+    }
+});
+
+test('distant items enter and leave the portrait view even when rotating on the same tile', () => {
+    const size = 48;
+    const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
+    const world = { root: new Group(), height: () => 0 };
+    const geometry = new BoxGeometry();
+    const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
+    const state = { x: 24, z: 24, selected: -1 };
+    const index = 6 * size + 24;
+    map.cells[index][3] = 3;
+    const models = () => world.root.children.filter(o => o.userData.tx === 24 && o.userData.tz === 6);
+    items.update(state, false);
+    assert.equal(models().length, 0);
+    items.update(state, true);
+    assert.equal(models().length, 1);
+    items.update(state, false);
+    assert.equal(models().length, 0);
+    items.update(state, true);
+    assert.equal(models().length, 1);
+    items.update({ ...state, objects: btoa('\0'.repeat(size ** 2)) }, true);
+    assert.equal(models().length, 0);
+});
+
+test('animals glide between tiles in the 2.5D view instead of teleporting', () => {
+    const size = 48;
+    const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
+    const world = { root: new Group(), height: () => 0, breathing: undefined, stillMat: undefined };
+    const geometry = new BoxGeometry();
+    const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
+    const state = { x: 24, z: 24, selected: -1 };
+    const from = 24 * 180 + 23, to = 24 * 180 + 24;
+    map.cells[24 * size + 24][3] = 43;
+    const jaguar = () => world.root.children.find(o => o.userData.id === 43);
+    const positions = [];
+    for (const left of [1, 0.75, 0.5, 0.25, 0]) {
+        items.update({ ...state, glide: [[to, from]], glideLeft: left }, false);
+        positions.push(jaguar().position.x / 2.56);
+    }
+    assert.deepEqual(positions, [23, 23.25, 23.5, 23.75, 24]);
+});
+
+test('placed camp items have distinct, grounded 2.5D shapes', async () => {
+    const { structure } = await import('./live.js');
+    const { Box3 } = await import('three');
+    const seen = new Set();
+    for (const id of [9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]) {
+        const box = new Box3().setFromObject(structure(id));
+        assert.ok(box.min.y > -0.02, `id ${id} sinks below ground: ${box.min.y}`);
+        assert.ok(box.max.x - box.min.x <= 2.56 && box.max.z - box.min.z <= 2.56,
+            `id ${id} overflows its tile`);
+        assert.ok(id === 60 || box.max.y > 0.4, `id ${id} is too flat`);
+        const key = [box.min, box.max].flatMap(v => [v.x, v.y, v.z].map(n => n.toFixed(2))).join(',');
+        assert.ok(!seen.has(key), `id ${id} reuses another item's shape`);
+        seen.add(key);
+    }
+});

@@ -40,7 +40,7 @@ public final class GameEngine {
     private static final int SAILCLOTH_SITE = 159 * 180 + 20;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
     private static final int WILDLIFE_RANGE=2, WILDLIFE_VIEW=8;
-    private static final float WILDLIFE_INTERVAL=1.5f, WILDLIFE_GLIDE=.35f;
+    private static final float WILDLIFE_INTERVAL=1.5f, WILDLIFE_GLIDE=.9f;
     private static final float ANIMAL_ATTACK_INTERVAL=1f;
     private static final int HEADWEAR=0, TOP=1, FOOTWEAR=2, TROUSERS=3;
 
@@ -525,6 +525,11 @@ public final class GameEngine {
         return inCove()||wildlifeTimer>=WILDLIFE_GLIDE?tile:wildlifeSteps.getOrDefault(tile,tile);
     }
     float wildlifeStepRemaining(){return Math.max(0,1-wildlifeTimer/WILDLIFE_GLIDE);}
+    // Destination tile -> origin tile for animals still gliding between
+    // tiles, so every view can draw the same continuous movement.
+    Map<Integer,Integer> wildlifeGlides(){
+        return inCove()||wildlifeTimer>=WILDLIFE_GLIDE?Map.of():Map.copyOf(wildlifeSteps);
+    }
     int wildlifeTapTarget(int tile){
         if(inCove()||wildlifeTimer>=WILDLIFE_GLIDE)return tile;
         if(wildlifeStepRemaining()>.5f){

@@ -92,14 +92,15 @@ export function createMap(area, cells = ASSETS.areas[area]) {
     return { area, cells, size, cell };
 }
 
-export function scenery(map, kit, time) {
+export function scenery(map, kit, time, tone) {
     const { size, cells } = map;
-    const { ground, sea, height, field } = landscape(map, time);
+    const { ground, sea, height, field } = landscape(map, time, tone);
     const root = new T.Group();
     root.add(ground, sea);
     const instances = new Map();
     const transform = new T.Object3D();
     const meshes = new Map();
+    const focus = new T.Vector3();
     const plantMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
     const stillMat = plantMat.clone();
     const breathing = stillMat.clone();
@@ -132,27 +133,67 @@ export function scenery(map, kit, time) {
                 `#include <color_fragment>
             vec2 uv=localPos.xz+localPos.y*vec2(.74,-.45);
             float mottling=sin(uv.x*13.)*cos(uv.y*8.)*.24+sin(uv.x*39.+uv.y*9.)*.086;
-            float grain=fract(52.982*fract(dot(floor(uv*294.),vec2(.06711,.00584))));
+            float grain=fract(52.982*fract(dot(floor(uv*74.),vec2(.06711,.00584))));
+            float strata=localPos.y*21.+uv.x*6.+uv.y*4.+mottling*2.;
+            float edge=abs(sin(strata));
+            float width=max(.035,fwidth(strata));
+            // Thin mineral seams follow the rock, fading to the base colour at distance.
+            float vein=(1.-smoothstep(.025,.025+width,edge))*(1.-smoothstep(.14,.72,width));
+            grain=mix(grain,.5,smoothstep(.02,.09,length(fwidth(uv))));
             diffuseColor.rgb *= .79+.29*grain+.091*mottling;
             diffuseColor.rgb *= mix(vec3(.44,.49,.5),vec3(1.34,1.23,1.14),
                                      smoothstep(.08,.98,localPos.y+mottling*.58));
+            diffuseColor.rgb+=vec3(.14,.115,.09)*vein;
             float moss=1.-smoothstep(.15,.26,localPos.y+mottling+grain*.07);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.113,.184,.023)*(.52+grain*.73),.88*moss);
             `,
             );
     };
-    plantMat.onBeforeCompile = (shader) => {
+    if (ANDROID_GAME) plantMat.defines = { FOLLOW_ISLAND: 1 };
+    const windDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
+    // Share the bend with the shadow pass so leaves and their shadows sway together.
+    function bend(shader) {
         shader.uniforms.seconds = time;
         shader.vertexShader =
             'uniform float seconds;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
                 `#include <begin_vertex>
-            float wind = seconds*1.35 + instanceMatrix[3].x*1.6 + position.x;
-            transformed.x += sin(wind)*.035*max(0.,position.y);
-            transformed.z += .021*cos(wind*1.3)*max(0.,position.y);
+            float wind = seconds * 1.35 + instanceMatrix[3].x * 1.6 + instanceMatrix[3].z * .65;
+            float height = max(position.y,0.);
+            float tips = smoothstep(2.8,4.9,height);
+            transformed.x += sin(wind)*.035*height;
+            transformed.z += .021*cos(wind*1.3)*height;
+            transformed.y += .035*tips*sin(wind*2.+position.x*3.+position.z);
             `,
             );
+    }
+    windDepth.onBeforeCompile = bend;
+    plantMat.onBeforeCompile = (shader) => {
+        bend(shader);
+        shader.vertexShader = 'varying vec3 leaf; varying float hue;\n' +
+            shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+            leaf = position;
+            hue = sin(dot(instanceMatrix[3].xz, vec2(3.21,1.27)));`);
+        shader.uniforms.focus = { value: focus };
+        shader.fragmentShader = 'uniform vec3 focus; varying vec3 leaf; varying float hue;\n' +
+            shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+                // Sunlit tips and cooler leaf undersides; texture stays anchored to the plant.
+                float veins = sin(leaf.y*19. + sin(leaf.x*6. + leaf.z*4.)*2.);
+                float light = smoothstep(.08, 2.8, leaf.y + .09*veins);
+                diffuseColor.rgb *= mix(vec3(.58,.78,.85),vec3(1.34,1.14,.86),light);
+                diffuseColor.rgb *= 1. + vec3(.145,.055,-.084)*hue;
+                diffuseColor.rgb *= .97 + .055*veins + .08*cos(leaf.x*12.-leaf.z*14.);
+                #ifdef FOLLOW_ISLAND
+                    // Cut a soft, dithered sightline only through foreground foliage.
+                    vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
+                    float t = clamp(vViewPosition.z / max(.1,toHero.z),0.,1.);
+                    float gap = length(vViewPosition.xy-toHero.xy*t);
+                    float cover = (1.-smoothstep(.88,1.62,gap))*smoothstep(.15,.8,toHero.z-vViewPosition.z);
+                    float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+                    if (dither < cover) discard;
+                #endif
+            `);
     };
     function place(name, x, z, scale, angle, base = height(x, z)) {
         if (!instances.has(name)) instances.set(name, []);
@@ -233,6 +274,7 @@ export function scenery(map, kit, time) {
         if (animals.has(name)) material = breathing;
         const mesh = new T.InstancedMesh(source.geometry, material, list.length);
         mesh.castShadow = !['groundcover', 'tuft', 'fronds'].includes(name);
+        if (material === plantMat && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         mesh.name = name;
@@ -279,9 +321,10 @@ export function scenery(map, kit, time) {
         }
         breathing.dispose();
         stone.dispose();
+        windDepth.dispose();
         plantMat.dispose();
         stillMat.dispose();
         field.dispose();
     }
-    return { root, ground, center, dispose, height, breathing, stillMat };
+    return { root, ground, center, dispose, height, breathing, stillMat, focus };
 }

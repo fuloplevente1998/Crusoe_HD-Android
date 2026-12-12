@@ -31,20 +31,35 @@ final class IslandFrame {
         return Base64.getEncoder().encodeToString(cells);
     }
 
-    String update(GameEngine game, long now, float yaw, float pitch, boolean firstPerson) {
+    String update(GameEngine game, long now, float yaw, float tilt, float viewRows) {
         StringBuilder json = new StringBuilder(192);
         json.append("{\"x\":").append(game.x - .5f).append(",\"z\":").append(game.y - .5f)
+                .append(",\"hour\":").append(game.hour)
                 .append(",\"face\":").append((2 - game.playerFacing()) * Math.PI / 4)
                 .append(",\"moving\":").append(game.walking && !game.afloat())
                 .append(",\"afloat\":").append(game.afloat())
                 .append(",\"selected\":").append(game.selected)
-                .append(",\"yaw\":").append(yaw).append(",\"pitch\":").append(pitch)
-                .append(",\"first\":").append(firstPerson).append(",\"wear\":[");
+                .append(",\"yaw\":").append(yaw).append(",\"tilt\":").append(tilt)
+                .append(",\"viewRows\":").append(viewRows).append(",\"wear\":[");
         for (int slot = 0; slot < 4; slot++) {
             if (slot > 0) json.append(',');
             json.append(game.wornItem(slot));
         }
         json.append(']');
+        // Animals glide between tiles; without this the 2.5D view could only
+        // snap them to the destination tile (a visible teleport).
+        java.util.Map<Integer,Integer> glides=game.wildlifeGlides();
+        if(!glides.isEmpty()){
+            json.append(",\"glideLeft\":").append(game.wildlifeStepRemaining())
+                .append(",\"glide\":[");
+            boolean first=true;
+            for(var step:glides.entrySet()){
+                if(!first)json.append(',');
+                first=false;
+                json.append('[').append(step.getKey()).append(',').append(step.getValue()).append(']');
+            }
+            json.append(']');
+        }
         int size = game.mapSize();
         boolean reset = source != game || cove != game.inCove() || (cove && lowTide != game.coveLowTide());
         if (reset) {

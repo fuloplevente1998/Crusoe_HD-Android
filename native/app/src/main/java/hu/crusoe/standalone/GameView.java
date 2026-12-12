@@ -38,7 +38,7 @@ public final class GameView extends View {
     private HarvestGame shownHarvest;
     private String harvestResult;
     private boolean harvestSaveFailed;
-    private float harvestTop,harvestScale;
+    private final HarvestLayout harvestLayout=new HarvestLayout();
     private int hookPointer=-1;
     private float hookStartX,hookStartY;
     private boolean hookDragged;
@@ -48,7 +48,7 @@ public final class GameView extends View {
     private float cameraX,cameraY,joyX,joyY,joyOriginX,joyOriginY;
     private IslandRenderer island;
     private boolean looking;
-    private float dragYaw,dragPitch;
+    private float dragYaw;
 
     boolean islandOpen(){return island!=null;}
 
@@ -62,14 +62,18 @@ public final class GameView extends View {
     }
 
     private void toggleIsland(){
-        if(island!=null){closeIsland();return;}
+        if(island!=null){
+            if(!island.loaded())closeIsland();
+            else {island.camera.reverse();resetInput();}
+            return;
+        }
         resetInput();
         island=new IslandRenderer(this);
         try{
             island.open();
         }catch(RuntimeException unavailable){
             closeIsland();
-            activity.engine.say("A 3D nézet megnyitásához frissítsd az Android WebView-t.");
+            activity.engine.say("A 2,5D nézet megnyitásához frissítsd az Android WebView-t.");
         }
     }
 
@@ -80,7 +84,35 @@ public final class GameView extends View {
     }
 
     private float touchX(float pixel){return (pixel-getPaddingLeft())/scale-contentLeft;}
-    private float hudLeft(){return (logicalWidth-720)/2;}
+    private static final String[] NAV={"TARISZNYA","KÉSZÍTÉS","TÉRKÉP","NAPLÓ"};
+    private static final float RAIL=144, TAB_HEIGHT=108;
+    private final RectF statusBounds=new RectF();
+    private GameEngine noticeOwner;
+    private int shownNoticeRevision;
+    private float noticeSeconds;
+    private final Paint navPen=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path navPath=new Path();
+    private boolean landscape(){return logicalWidth>logicalHeight;}
+    private float controlsLeft(){return landscape()?logicalWidth-706:0;}
+    private float navTop(){return (logicalHeight-TAB_HEIGHT*NAV.length)/2;}
+    private float playRight(){return landscape()?logicalWidth-RAIL:logicalWidth;}
+    private float stickY(){return logicalHeight-(landscape()?116:161);}
+    private int actionColumns(){return landscape()&&logicalWidth<850?2:3;}
+    private float worldLeft(){return landscape()?-getPaddingLeft()/scale:0;}
+    private float worldTop(){return landscape()?-getPaddingTop()/scale:0;}
+    private float worldX(){return worldLeft()+(landscape()?getWidth()/scale:logicalWidth)/2-cameraX;}
+    private float worldY(){return worldTop()+(landscape()?getHeight()/scale:logicalHeight)*.49f-cameraY;}
+    private int navTab(float x,float y){
+        if(!landscape())return y>logicalHeight-78?Math.max(0,Math.min(3,(int)(x*4/logicalWidth))):-1;
+        if(x<playRight()||y<navTop()||y>=navTop()+4*TAB_HEIGHT)return -1;
+        return (int)((y-navTop())/TAB_HEIGHT);
+    }
+    private boolean onControls(float x,float y){
+        return y>=0&&y<100&&x>=controlsLeft()+525;
+    }
+    boolean onHud(float x,float y){
+        return navTab(x,y)>=0||onControls(x,y)||statusBounds.contains(x,y);
+    }
     private float menuLeft(){return Math.max(0,logicalWidth-720);}
     private float menuTop(){return logicalWidth>=1100 ? logicalHeight*.5f-45 : logicalHeight-243;}
     private int joyPointer=-1,tapPointer=-1;
@@ -147,20 +179,23 @@ public final class GameView extends View {
         super.onDraw(canvas);
         int width=getWidth()-getPaddingLeft()-getPaddingRight(),height=getHeight()-getPaddingTop()-getPaddingBottom();if(width<=0||height<=0)return;
         if(screen!=TITLE&&screen!=DEAD)activity.checkGameOver();
-        boolean wideScene=screen==WORLD||screen==TITLE;
-        scale=Math.min(width/720f,height/(wideScene?720f:900f));
+        boolean wideHarvest=screen==HARVEST&&width>height;
+        boolean wideScene=screen==WORLD||screen==TITLE||wideHarvest;
+        scale=Math.min(width/(wideHarvest?1220f:720f),height/(wideScene?720f:900f));
         logicalHeight=height/scale;
         logicalWidth=wideScene?width/scale:720;
         contentLeft=(width/scale-logicalWidth)/2;
-        if(contentLeft>0)canvas.drawColor(INK);
+        if(contentLeft>0||wideHarvest)canvas.drawColor(INK);
         canvas.save();
         canvas.translate(getPaddingLeft()+contentLeft*scale,getPaddingTop());
         canvas.scale(scale,scale);
-        canvas.clipRect(0,0,logicalWidth,logicalHeight);
+        // The scene and its night tint extend behind the display cutout.
+        // Only interactive controls are confined to the safe rectangle.
+        if(screen!=WORLD||!landscape())canvas.clipRect(0,0,logicalWidth,logicalHeight);
         if(screen==TITLE)drawTitle(canvas);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)drawHarvest(canvas);else {
             long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
             if(!activity.paused){
-                float angle=island==null?0:island.yaw;
+                float angle=island==null?0:island.yaw();
                 float sin=(float)Math.sin(angle),cos=(float)Math.cos(angle);
                 activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
                 saveSeconds+=dt;
@@ -169,14 +204,18 @@ public final class GameView extends View {
             float mix=1-(float)Math.exp(-dt*9);cameraX+=(activity.engine.x*TILE-cameraX)*mix;cameraY+=(activity.engine.y*TILE-cameraY)*mix;
             if(activity.checkGameOver()){invalidate();}
             else{
-                boolean ready=island!=null&&island.draw(activity.engine);
-                if(!ready)drawWorld(canvas);
-                if(ready&&(activity.engine.hour<6||activity.engine.hour>19))canvas.drawColor(0x5513234a);
-                drawHUD(canvas);
-                if(island!=null&&!ready){
-                    box(canvas,logicalWidth/2-145,logicalHeight/2-32,logicalWidth/2+145,logicalHeight/2+32,16,INK);
-                    centered(canvas,"3D betöltése…",logicalWidth/2,logicalHeight/2+8,23,GOLD);
+                // Keep the playable native view until the first local WebGL frame.
+                float rows=(landscape()?getHeight()/scale:logicalHeight)/TILE;
+                int alpha=island==null?255:island.draw(activity.engine,rows);
+                if(alpha==255)drawWorld(canvas);
+                else if(alpha>0){
+                    int layer=canvas.saveLayerAlpha(null,alpha);
+                    drawWorld(canvas);
+                    canvas.restoreToCount(layer);
                 }
+                if(activity.engine.hour<6||activity.engine.hour>19)canvas.drawColor(0x5513234a);
+                canvas.clipRect(0,0,logicalWidth,logicalHeight);
+                drawHUD(canvas,activity.paused?0:dt);
             }
         }
         canvas.restore();
@@ -218,11 +257,14 @@ public final class GameView extends View {
     }
     private void drawWorld(Canvas c){
         GameEngine e=activity.engine;
-        float ox=logicalWidth/2-cameraX,oy=logicalHeight*.49f-cameraY;
+        float ox=worldX(),oy=worldY();
+        float x0=worldLeft()-ox,y0=worldTop()-oy;
+        float x1=x0+(landscape()?getWidth()/scale:logicalWidth);
+        float y1=y0+(landscape()?getHeight()/scale:logicalHeight);
         int mapSize=e.mapSize();
         c.drawColor(e.inCove()?PALETTE[5]:0xff1a8caf);
-        int left=Math.max(0,(int)Math.floor(-ox/TILE)),right=Math.min(mapSize-1,(int)Math.ceil((logicalWidth-ox)/TILE));
-        int top=Math.max(0,(int)Math.floor(-oy/TILE)-3),bottom=Math.min(mapSize-1,(int)Math.ceil((logicalHeight-oy)/TILE)+3);
+        int left=Math.max(0,(int)Math.floor(x0/TILE)),right=Math.min(mapSize-1,(int)Math.ceil(x1/TILE));
+        int top=Math.max(0,(int)Math.floor(y0/TILE)-3),bottom=Math.min(mapSize-1,(int)Math.ceil(y1/TILE)+3);
         p.setColor(Color.WHITE);p.setShader(null);
         // Bilinear color-map boundaries plus faded, world-aligned detail textures:
         // no giant full-resolution island bitmap and no hard checkerboard seams.
@@ -231,7 +273,7 @@ public final class GameView extends View {
         if(e.inCove()){
             c.save();
             c.clipOutRect(dest);
-            c.drawRect(-ox,-oy,logicalWidth-ox,logicalHeight-oy,terrainPaints[5]);
+            c.drawRect(x0,y0,x1,y1,terrainPaints[5]);
             c.restore();
         }
         c.drawBitmap(currentMap(e),null,dest,p);
@@ -286,8 +328,6 @@ public final class GameView extends View {
             }
         }
         if(!playerDrawn)drawPlayer(c,ox,oy);
-        // Night is a display effect only; its mechanics are not yet the original weather system.
-        if(e.hour<6||e.hour>19){p.setColor(0x5513234a);c.drawRect(0,0,logicalWidth,logicalHeight,p);}
         if(!e.route.isEmpty()){
             int target=e.route.peekLast();float px=ox+(target%180+.5f)*TILE,py=oy+(target/180+.5f)*TILE;
             p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(px,py,12,p);p.setStyle(Paint.Style.FILL);
@@ -333,45 +373,72 @@ public final class GameView extends View {
         if(id==51)return 60;if(id==52)return 54;if(id==53)return 78;if(id==62)return 58;if(id==63)return 66;
         if(id>=40&&id<=63)return 64;return 58;
     }
-    private void drawHUD(Canvas c){
+    private void drawHUD(Canvas c,float dt){
         GameEngine e=activity.engine;float h=logicalHeight;
-        c.save();c.translate(hudLeft(),0);
-        box(c,16,14,704,163,20,0xef102e2e);
+
         String zone=e.inCove()?(e.afloat()?"USZADÉK-ÖBÖL · TUTAJON":"USZADÉK-ÖBÖL")
             :e.afloat()?"TUTAJON":e.y>120?"DÉLI PART":e.x>115?"KELETI RENGETEG":"A SZIGET BELSEJE";
-        text(c,zone,36,47,17,GOLD);text(c,e.day+". nap  ·  "+String.format(java.util.Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60)),36,82,24,WHITE);
-        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),208,81,16,e.coveLowTide()?GOLD:0xff9ddbdd);
-        if(island!=null){
-            box(c,441,29,519,89,16,0xff33544b);
-            centered(c,island.firstPerson?"Külső":"Belső",480,67,20,WHITE);
-        }
+        String time=e.day+". nap  ·  "+String.format(Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60));
+        boolean wide=landscape();
+        String warning=e.survivalWarning();
+        // Keep the sightline and touch targets down the centre of the screen clear.
+        float width=wide?Math.min(440,logicalWidth*.44f):320;
+        float inner=width-32;
+        p.setTypeface(body);p.setTextSize(20);
+        float clockX=width-p.measureText(time);
+        p.setTextSize(17);
+        boolean split=!wide&&p.measureText(zone)*.86f>clockX-42;
+        float barY=84+(e.inCove()?24:0)+(split?24:0);
+        float bottom=barY+22;
+        if(!warning.isEmpty())bottom+=24*lineCount(warning,inner,18);
+        box(c,16,14,16+width,bottom,20,0xef102e2e);
+        text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/p.measureText(zone)),GOLD);
+        text(c,time,split?32:clockX,split?69:45,20,WHITE);
+        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),32,barY-39,17,e.coveLowTide()?GOLD:0xff9ddbdd);
+        c.save();c.translate(controlsLeft(),0);
         box(c,532,29,612,89,16,GOLD);
-        centered(c,island==null?"3D":"2D",572,69,25,INK);
+        boolean overhead=island==null||island.camera.returning();
+        centered(c,overhead?"2,5D":"2D",572,67,overhead?22:25,INK);
         box(c,626,29,684,89,16,0xff33544b);centered(c,"Ⅱ",655,67,25,WHITE);
-        String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
-        for(int i=0;i<4;i++){float x=36+i*168;text(c,labels[i],x,117,14,0xffced9ca);box(c,x,129,x+145,138,4,0xff2d5049);box(c,x,129,x+145*values[i]/100f,138,4,colors[i]);}
         c.restore();
+        String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
+        for(int i=0;i<4;i++){
+            float stride=(inner+12)/4;
+            float x=32+i*stride,w=stride-12;
+            text(c,labels[i],x,barY-10,wide?16:15,0xffced9ca);
+            box(c,x,barY,x+w,barY+9,4,0xff2d5049);
+            box(c,x,barY,x+w*values[i]/100f,barY+9,4,colors[i]);
+        }
+        if(!warning.isEmpty())wrapped(c,warning,32,barY+33,inner,18,GOLD,3);
+        if(noticeOwner!=e||shownNoticeRevision!=e.noticeRevision){
+            noticeOwner=e;
+            shownNoticeRevision=e.noticeRevision;
+            noticeSeconds=e.notice==null?0:Math.min(12,5+e.notice.length()/20f);
+        }
+        noticeSeconds=Math.max(0,noticeSeconds-dt);
+        if((wide||noticeSeconds>0)&&e.notice!=null&&!e.notice.isEmpty()){
+            float size=19,top=bottom+8;
+            int lines=Math.min(wide?6:9,lineCount(e.notice,inner,size));
+            bottom=top+12+lines*(size+6);
+            box(c,16,top,16+width,bottom,13,0xc9102e2e);
+            wrapped(c,e.notice,32,top+23,inner,size,WHITE,lines);
+        }
+        statusBounds.set(0,0,16+width,bottom);
+        updateWorldActions();
         int target=e.afloat()?-1:e.interactionTarget();
         if(e.coconutPalm(e.selected))target=e.selected;
         if(target>=0){
             String name=e.coconutPalm(target)?"Kókuszpálma":activity.data.items[e.objectAt(target)].name;
             p.setTypeface(body);p.setTextSize(20);
-            float width=p.measureText(name)+36;
-            box(c,logicalWidth-26-width,h-320,logicalWidth-26,h-278,15,0xe7102e2e);
-            centered(c,name,logicalWidth-26-width/2,h-292,20,WHITE);
+            float right=playRight()-26;
+            float labelY=wide?actionTop(Math.max(0,worldActions.size()-1))-10:h-278;
+            float labelWidth=p.measureText(name)+36;
+            box(c,right-labelWidth,labelY-42,right,labelY,15,0xe7102e2e);
+            centered(c,name,right-labelWidth/2,labelY-14,20,WHITE);
         }
-        c.save();c.translate(hudLeft(),0);
-        String warning=e.survivalWarning();if(!warning.isEmpty())text(c,warning,36,156,14,GOLD);
-        if(e.notice!=null&&!e.notice.isEmpty()){
-            // Long Hungarian notices get a third line instead of truncating.
-            int lines=e.notice.length()>104?3:2;
-            box(c,22,178,698,178+19+lines*28,13,0xc9102e2e);wrapped(c,e.notice,38,205,644,22,WHITE,lines);
-        }
-        c.restore();
         // Joystick uses its own pointer; a second finger can press the action button.
-        float jx=112,jy=h-161;box(c,27,jy-82,197,jy+82,70,0x55102e2e);p.setColor(0x88ebd4a1);c.drawCircle(jx,jy,58,p);
+        float jx=112,jy=stickY();box(c,27,jy-82,197,jy+82,70,0x55102e2e);p.setColor(0x88ebd4a1);c.drawCircle(jx,jy,58,p);
         p.setColor(0xffe8d4a8);c.drawCircle(jx+joyX*34,jy+joyY*34,28,p);
-        updateWorldActions();
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
             float left=actionLeft(i),top=actionTop(i);
@@ -391,10 +458,61 @@ public final class GameView extends View {
             p.setStyle(Paint.Style.FILL);
             centered(c,action.label(),left+ACTION_WIDTH/2,top+40,19,WHITE);
         }
+        if(wide){
+            drawSideMenu(c);
+            return;
+        }
         box(c,0,h-78,logicalWidth,h,0,INK);
         float tabWidth=logicalWidth/4;
-        String[] nav={"TARISZNYA","KÉSZÍTÉS","TÉRKÉP","NAPLÓ"};
-        for(int i=0;i<4;i++){p.setColor(0xff466358);c.drawLine(i*tabWidth,h-62,i*tabWidth,h-18,p);centered(c,nav[i],(i+.5f)*tabWidth,h-32,23,i==2?GOLD:WHITE);}
+
+        for(int i=0;i<4;i++){p.setColor(0xff466358);c.drawLine(i*tabWidth,h-62,i*tabWidth,h-18,p);centered(c,NAV[i],(i+.5f)*tabWidth,h-32,23,i==2?GOLD:WHITE);}
+    }
+
+    private void drawSideMenu(Canvas c){
+        float left=playRight(),top=navTop();
+        box(c,left+4,top,logicalWidth-10,top+4*TAB_HEIGHT,24,0xe8102e2e);
+        navPen.setStyle(Paint.Style.STROKE);
+        navPen.setStrokeJoin(Paint.Join.ROUND);
+        navPen.setStrokeCap(Paint.Cap.ROUND);
+        for(int i=0;i<NAV.length;i++){
+            float y=top+i*TAB_HEIGHT;
+            int color=i==2?GOLD:WHITE;
+            c.save();
+            c.translate(left+RAIL/2-3,y+42);
+            if(i>0){
+                navPen.setStrokeWidth(1.5f);navPen.setColor(0x885d8374);
+                c.drawLine(-45,-42,45,-42,navPen);
+            }
+            navPen.setColor(GOLD);navPen.setStrokeWidth(3);
+            navPath.rewind();
+            switch(i){
+                case 0 -> { // Tarisznya
+                    c.drawRoundRect(-17,-13,17,17,7,7,navPen);
+                    c.drawArc(-7,-21,7,-6,180,180,false,navPen);
+                    c.drawRoundRect(-11,1,11,12,3,3,navPen);
+                    c.drawLine(-5,-6,5,-6,navPen);
+                }
+                case 1 -> { // Hammer
+                    navPath.moveTo(-16,14);navPath.lineTo(3,-5);navPath.lineTo(-5,-13);
+                    navPath.lineTo(1,-19);navPath.lineTo(19,-1);navPath.lineTo(13,5);
+                    navPath.lineTo(7,-1);navPath.lineTo(-12,18);navPath.close();
+                }
+                case 2 -> { // Folded map
+                    navPath.moveTo(-18,-12);navPath.lineTo(-6,-17);navPath.lineTo(6,-12);
+                    navPath.lineTo(18,-17);navPath.lineTo(18,12);navPath.lineTo(6,17);
+                    navPath.lineTo(-6,12);navPath.lineTo(-18,17);navPath.close();
+                    c.drawLine(-6,-17,-6,12,navPen);c.drawLine(6,-12,6,17,navPen);
+                }
+                case 3 -> {
+                    c.drawRoundRect(-15,-18,15,18,4,4,navPen);
+                    c.drawLine(-8,-17,-8,17,navPen);
+                    c.drawLine(-2,-7,9,-7,navPen);c.drawLine(-2,0,6,0,navPen);
+                }
+            }
+            c.drawPath(navPath,navPen);
+            centered(c,NAV[i],0,41,17,color);
+            c.restore();
+        }
     }
 
     private void updateWorldActions(){
@@ -439,11 +557,11 @@ public final class GameView extends View {
     }
 
     private float actionLeft(int index){
-        return logicalWidth-720+ACTION_RIGHT-ACTION_WIDTH-(index%3)*(ACTION_WIDTH+ACTION_GAP);
+        return playRight()-720+ACTION_RIGHT-ACTION_WIDTH-(index%actionColumns())*(ACTION_WIDTH+ACTION_GAP);
     }
 
     private float actionTop(int index){
-        return logicalHeight-203-(index/3)*(ACTION_HEIGHT+ACTION_GAP);
+        return logicalHeight-(landscape()?98:203)-(index/actionColumns())*(ACTION_HEIGHT+ACTION_GAP);
     }
 
     private WorldAction worldActionAt(float x,float y){
@@ -454,13 +572,21 @@ public final class GameView extends View {
         }
         return null;
     }
-    private void wrapped(Canvas c,String text,float x,float y,float width,float size,int color,int maxLines){
+    private int lineCount(String text,float width,float size){
+        return wrapped(null,text,0,0,width,size,WHITE,Integer.MAX_VALUE);
+    }
+    private int wrapped(Canvas c,String text,float x,float y,float width,float size,int color,int maxLines){
         p.setTypeface(body);p.setTextSize(size);String line="";int lines=0;
         for(String word:text.split(" ")){
             String candidate=line.isEmpty()?word:line+" "+word;
-            if(p.measureText(candidate)>width&&!line.isEmpty()){text(c,line,x,y,size,color);y+=size+6;lines++;line=word;if(lines>=maxLines)return;}else line=candidate;
+            if(p.measureText(candidate)>width&&!line.isEmpty()){
+                if(c!=null)text(c,line,x,y,size,color);
+                y+=size+6;lines++;line=word;
+                if(lines>=maxLines)return lines;
+            }else line=candidate;
         }
-        if(lines<maxLines)text(c,line,x,y,size,color);
+        if(c!=null)text(c,line,x,y,size,color);
+        return lines+1;
     }
     private int mapFocus=-1;
     private String mapNotice;
@@ -589,13 +715,34 @@ public final class GameView extends View {
         if(g.finished&&active!=null&&!harvestSaveFailed)settleHarvest(active);
         if(screen==DEAD){drawDeath(c);return;}
         boolean coconut=g.tool==HarvestGame.COCONUT,ballistic=g.isBallistic(),net=g.tool==HarvestGame.NET;
-        c.drawColor(INK);text(c,coconut?"KÓKUSZDOBÁLÁS":ballistic?"VADÁSZAT":net?"HALÁSZAT HÁLÓVAL":"HORGÁSZAT",30,60,28,GOLD);
-        text(c,"VISSZA",588,60,20,WHITE);
+        boolean wide=landscape();
+        HarvestLayout layout=harvestLayout;
+        layout.update(logicalWidth,logicalHeight,net);
+        c.drawColor(INK);
+        String heading=coconut?"KÓKUSZDOBÁLÁS":ballistic?"VADÁSZAT":net?"HALÁSZAT HÁLÓVAL":"HORGÁSZAT";
         String help=coconut?"Érintőkar: szög és erő. Két találat / kókusz. Cél: 5 kókusz, legfeljebb 10 dobás.":ballistic?"Érintőkar: szög és erő. A lefelé tartó nyíl talál. Az arany karika várható találatot jelez.":net?"Bökj a Merítés gombra. Fogj 10 halat legfeljebb 5 merítéssel!":"Vezesd a horgot a halhoz. Az arany jelzésnél akaszd meg, majd húzd a felszínre.";
-        wrapped(c,help,30,106,655,22,WHITE,3);
-        harvestTop=205;harvestScale=Math.max(320,Math.min(1040,logicalHeight-480))/640f;
-        c.save();c.translate(0,harvestTop);c.scale(1,harvestScale);c.clipRect(20,0,700,640);
-        p.setShader(new LinearGradient(0,0,0,640,ballistic?0xff94b878:0xff56c5cc,ballistic?0xff234c39:0xff113f6b,Shader.TileMode.CLAMP));c.drawRect(20,0,700,640,p);p.setShader(null);
+        if(!wide){
+            text(c,heading,30,60,28,GOLD);
+            text(c,"VISSZA",588,60,20,WHITE);
+            wrapped(c,help,30,106,655,22,WHITE,3);
+        }
+        c.save();c.translate(layout.left,layout.top);c.scale(layout.sx,layout.sy);
+        // Continue the scenery behind the side controls. Only the original field is playable.
+        float edge=wide?layout.fieldX(0):20,sky=wide?layout.fieldY(0):0;
+        p.setShader(new LinearGradient(0,0,0,640,ballistic?0xff94b878:0xff56c5cc,ballistic?0xff234c39:0xff113f6b,Shader.TileMode.CLAMP));
+        c.drawRect(edge,sky,720-edge,640-sky,p);p.setShader(null);
+        if(wide&&ballistic){
+            for(float x=0;x>edge-140;x-=185){
+                sprite(c,objects,0,x,602,238,495);
+                sprite(c,objects,0,720-x,602,238,495);
+            }
+            box(c,edge,584,720-edge,640-sky,0,0xff786441);
+        }
+        if(wide&&!ballistic&&!net){
+            box(c,edge,sky,720-edge,101,0,0xffad956a);
+            box(c,edge,99,720-edge,112,0,0xff79ad9a);
+        }
+        c.clipRect(20,0,700,640);
         if(ballistic){
             // Move the entire bow scene together to leave room for the archer's rear arm.
             if(!coconut)c.translate(40,-18);
@@ -646,7 +793,7 @@ public final class GameView extends View {
                 }
             }
         }else{
-            if(!net){
+            if(!net&&!wide){
                 box(c,20,0,700,101,0,0xffad956a);
                 box(c,20,99,700,112,0,0xff79ad9a);
             }
@@ -675,28 +822,55 @@ public final class GameView extends View {
         }
         c.restore();
         String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.canHookFish()?"Most akaszd meg!":g.missedHook?"A horog mellément. Próbáld újra.":activity.engine.fishingSpotName().isEmpty()?"Vezesd a horgot a halhoz.":activity.engine.fishingSpotName()+" – vezesd a horgot a halhoz.";
-        centered(c,status,360,logicalHeight-258,21,WHITE);
-        if(net){
-            box(c,30,logicalHeight-210,690,logicalHeight-122,18,GOLD);centered(c,g.finished?finishedHarvestButton():g.dropping?"MERÍTÉS…":"MERÍTÉS",360,logicalHeight-157,25,INK);
+        String hint=coconut?g.total+" / 5 kókusz · egy kókuszhoz két találat kell":net?"Egy burgonya egy teljes halászathoz.":ballistic?g.attempts>0&&!g.flying&&!g.finished?"Mellément. Állíts a szögön vagy az erőn.":"Az érintőkar elengedése megtartja a célzást.":"A felszínhez húzott hal a tarisznyába kerül.";
+        String button=g.finished?finishedHarvestButton():net?(g.dropping?"MERÍTÉS…":"MERÍTÉS")
+                :coconut?(g.flying?"A KŐ REPÜL…":"DOBÁS"):ballistic?(g.flying?"A NYÍL REPÜL…":"LÖVÉS"):g.hooked?"HÚZD FEL!":"MEGAKASZTÁS";
+        float jx=layout.stickX,jy=layout.stickY;
+        if(wide){
+            float side=layout.side,right=logicalWidth-side;
+            float size=side<255?19:22;
+            float inner=side-64;
+            int lines=lineCount(help,inner,size);
+            box(c,14,16,side-14,96+lines*(size+6),22,0xe6102e2e);
+            fittedLabel(c,heading,side/2,58,side-50,26,GOLD);
+            wrapped(c,help,32,93,inner,size,WHITE,10);
+            RectF back=layout.back;
+            box(c,back.left,back.top,back.right,back.bottom,18,0xe6102e2e);
+            centered(c,"VISSZA",back.centerX(),back.centerY()+8,22,WHITE);
+            int statusLines=lineCount(status,inner,size);
+            float divider=147+statusLines*(size+6);
+            box(c,right+14,116,logicalWidth-14,divider+42+lineCount(hint,inner,size-2)*(size+4),22,0xe6102e2e);
+            wrapped(c,status,right+32,155,inner,size,WHITE,8);
+            box(c,right+32,divider,logicalWidth-32,divider+2,1,0x5577b6ac);
+            wrapped(c,hint,right+32,divider+33,inner,size-2,0xffc7dcd4,8);
         }else{
-            float jx=128,jy=logicalHeight-153;
+            centered(c,status,360,logicalHeight-258,21,WHITE);
+            centered(c,hint,420,logicalHeight-83,16,0xffb9cdbb);
+        }
+        RectF action=layout.action;
+        box(c,action.left,action.top,action.right,action.bottom,20,GOLD);
+        fittedLabel(c,button,action.centerX(),action.centerY()+9,action.width()-20,net?25:23,INK);
+        if(!net&&!g.finished){
             p.setColor(0xff274e47);c.drawCircle(jx,jy,76,p);p.setColor(0xff58776a);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(jx,jy,58,p);c.drawLine(jx-60,jy,jx+60,jy,p);c.drawLine(jx,jy-60,jx,jy+60,p);p.setStyle(Paint.Style.FILL);
             p.setColor(0xffe8d4a8);c.drawCircle(jx+joyX*34,jy+joyY*34,27,p);
-            box(c,300,logicalHeight-210,694,logicalHeight-122,20,GOLD);
-            String button=g.finished?finishedHarvestButton():coconut?(g.flying?"A KŐ REPÜL…":"DOBÁS"):ballistic?(g.flying?"A NYÍL REPÜL…":"LÖVÉS"):g.hooked?"HÚZD FEL!":"MEGAKASZTÁS";
-            centered(c,button,497,logicalHeight-157,23,INK);
-            centered(c,ballistic?"↔ szög · ↕ erő":"↔ ↕ horog",128,logicalHeight-48,19,0xffb9cdbb);
+            if(wide)box(c,jx-95,jy+82,jx+95,jy+121,14,0xe6102e2e);
+            centered(c,ballistic?"↔ szög · ↕ erő":"↔ ↕ horog",jx,jy+105,19,0xffb9cdbb);
         }
-        centered(c,coconut?g.total+" / 5 kókusz · egy kókuszhoz két találat kell":net?"Egy burgonya egy teljes halászathoz.":ballistic?g.attempts>0&&!g.flying&&!g.finished?"Mellément. Állíts a szögön vagy az erőn.":"Az érintőkar elengedése megtartja a célzást.":"A felszínhez húzott hal a tarisznyába kerül.",420,logicalHeight-83,16,0xffb9cdbb);
         if(g.finished){
-            box(c,35,harvestTop+160,685,harvestTop+340,20,0xf2102e2e);
+            float cx=logicalWidth/2,top=wide?logicalHeight/2-90:layout.top+160;
+            box(c,cx-325,top,cx+325,top+180,20,0xf2102e2e);
             String title=harvestSaveFailed?"MENTÉSRE VÁR":g.won?"SIKERES FOGÁS":"PRÓBÁLD ÚJRA";
-            centered(c,title,360,harvestTop+210,28,GOLD);
+            centered(c,title,cx,top+50,28,GOLD);
             String detail=harvestSaveFailed
                 ?"Az eredmény mentése nem sikerült. Ellenőrizd a tárhelyet, majd próbáld újra."
                 :harvestResult;
-            wrapped(c,detail,65,harvestTop+259,590,23,WHITE,3);
+            wrapped(c,detail,cx-295,top+99,590,23,WHITE,3);
         }
+    }
+
+    private void fittedLabel(Canvas c,String label,float x,float y,float width,float size,int color){
+        p.setTypeface(body);p.setTextSize(size);
+        centered(c,label,x,y,size*Math.min(1,width/p.measureText(label)),color);
     }
 
     private String finishedHarvestButton(){
@@ -748,22 +922,23 @@ public final class GameView extends View {
         HarvestGame g=activity.engine.harvest!=null?activity.engine.harvest:shownHarvest;if(g==null)return true;
         boolean down=action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN;
         boolean up=action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP;
-        boolean actionArea=y>=logicalHeight-210&&y<=logicalHeight-122&&(g.tool==HarvestGame.NET?x>=30&&x<=690:x>=300&&x<=694);
+        HarvestLayout layout=harvestLayout;
+        boolean actionArea=layout.action.contains(x,y),back=layout.back.contains(x,y);
         if(g.finished){
             resetInput();
-            if(up&&(actionArea||y<90&&x>570)){
+            if(up&&(actionArea||back)){
                 if(actionArea&&activity.engine.harvest==g)settleHarvest(g);
                 else closeHarvest();
             }
             return true;
         }
-        float gy=(y-harvestTop)/harvestScale;
+        float gx=layout.fieldX(x),gy=layout.fieldY(y);
         if(down){
-            if(g.tool!=HarvestGame.NET&&Math.hypot(x-128,y-(logicalHeight-153))<=98&&joyPointer<0){
-                joyPointer=pointer;joyOriginX=128;joyOriginY=logicalHeight-153;updateJoystick(x,y);
-            }else if((actionArea||y<90&&x>570)&&tapPointer<0){tapPointer=pointer;tapStartX=x;tapStartY=y;}
-            else if(g.tool==HarvestGame.ROD&&gy>=0&&gy<=640&&x>=20&&x<=700&&hookPointer<0){
-                hookPointer=pointer;hookStartX=x;hookStartY=y;hookDragged=false;g.moveHook(x,gy);
+            if(g.tool!=HarvestGame.NET&&Math.hypot(x-layout.stickX,y-layout.stickY)<=98&&joyPointer<0){
+                joyPointer=pointer;joyOriginX=layout.stickX;joyOriginY=layout.stickY;updateJoystick(x,y);
+            }else if((actionArea||back)&&tapPointer<0){tapPointer=pointer;tapStartX=x;tapStartY=y;}
+            else if(g.tool==HarvestGame.ROD&&gy>=0&&gy<=640&&gx>=20&&gx<=700&&hookPointer<0){
+                hookPointer=pointer;hookStartX=x;hookStartY=y;hookDragged=false;g.moveHook(gx,gy);
             }
         }else if(action==MotionEvent.ACTION_MOVE){
             int j=event.findPointerIndex(joyPointer);if(j>=0)updateJoystick(touchX(event.getX(j)),(event.getY(j)-getPaddingTop())/scale);
@@ -771,7 +946,7 @@ public final class GameView extends View {
             if(h>=0){
                 float hx=touchX(event.getX(h)),hy=(event.getY(h)-getPaddingTop())/scale;
                 hookDragged|=Math.hypot(hx-hookStartX,hy-hookStartY)>12;
-                g.moveHook(hx,(hy-harvestTop)/harvestScale);
+                g.moveHook(layout.fieldX(hx),layout.fieldY(hy));
             }
         }else if(up){
             if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;}
@@ -781,7 +956,7 @@ public final class GameView extends View {
                     g.action();activity.feedback();
                 }
             }
-            else if(pointer==tapPointer){tapPointer=-1;if(Math.hypot(x-tapStartX,y-tapStartY)<45){if(y<90&&x>570)closeHarvest();else if(actionArea){g.action();activity.feedback();}}}
+            else if(pointer==tapPointer){tapPointer=-1;if(Math.hypot(x-tapStartX,y-tapStartY)<45){if(back)closeHarvest();else if(actionArea){g.action();activity.feedback();}}}
         }
         if(g.finished&&activity.engine.harvest==g)settleHarvest(g);
         invalidate();return true;
@@ -812,20 +987,18 @@ public final class GameView extends View {
         }
         if(activity.paused)return true;
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
-            if(x<230&&y>logicalHeight-270&&y<logicalHeight-80&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=logicalHeight-161;updateJoystick(x,y);}
+            if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();updateJoystick(x,y);}
             else if(tapPointer<0){
                 tapPointer=pointer;tapStartX=x;tapStartY=y;pressedAction=worldActionAt(x,y);
-                looking=island!=null&&pressedAction==null&&y>163&&y<logicalHeight-78;
-                if(looking){dragYaw=island.yaw;dragPitch=island.pitch;}
+                looking=island!=null&&island.camera.settled()&&pressedAction==null&&!onHud(x,y);
+                if(looking)dragYaw=island.yaw();
             }
         }else if(action==MotionEvent.ACTION_MOVE){
             int j=event.findPointerIndex(joyPointer);if(j>=0)updateJoystick(touchX(event.getX(j)),(event.getY(j)-getPaddingTop())/scale);
             int t=event.findPointerIndex(tapPointer);
             if(t>=0&&looking&&island!=null){
                 float dx=touchX(event.getX(t))-tapStartX;
-                float dy=(event.getY(t)-getPaddingTop())/scale-tapStartY;
-                island.yaw=dragYaw-dx*.006f;
-                island.pitch=Math.max(island.firstPerson?-.95f:.04f,Math.min(1.14f,dragPitch+dy*.005f));
+                if(Math.abs(dx)>=40)island.camera.orbit(dragYaw-dx*.006f);
             }
         }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;}
@@ -845,25 +1018,25 @@ public final class GameView extends View {
     }
     private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
     private void tap(float x,float y){
-        GameEngine e=activity.engine;float h=logicalHeight;
-        if(y>h-78){e.stop();int tab=Math.min(3,(int)(x*4/logicalWidth));if(tab==0)activity.inventory();else if(tab==1)activity.crafting();else if(tab==2)openMap(-1);else activity.journal();return;}
-        float local=x-hudLeft();
-        if(y<100){
+        GameEngine e=activity.engine;
+        int tab=navTab(x,y);
+        if(tab>=0){e.stop();if(tab==0)activity.inventory();else if(tab==1)activity.crafting();else if(tab==2)openMap(-1);else activity.journal();return;}
+        float local=x-controlsLeft();
+        if(onControls(x,y)){
             if(local>620&&local<720)activity.pauseMenu();
             else if(local>=525&&local<=620)toggleIsland();
-            else if(local>=435&&local<525&&island!=null){
-                island.firstPerson=!island.firstPerson;
-                island.pitch=island.firstPerson?.07f:.17f;
-            }
+            return;
+        }
+        if(statusBounds.contains(x,y)){
+            if(!landscape())noticeSeconds=noticeSeconds>0?0:12;
             return;
         }
         if(e.afloat())return;
-        if(y<163||y<260&&e.notice!=null&&!e.notice.isEmpty())return;
-        if(island!=null){
+        if(island!=null&&island.loaded()){
             island.pick((getPaddingLeft()+x*scale)/getWidth(),(getPaddingTop()+y*scale)/getHeight(),this::navigateTo);
             return;
         }
-        float ox=logicalWidth/2-cameraX,oy=h*.49f-cameraY;int tx=(int)Math.floor((x-ox)/TILE),ty=(int)Math.floor((y-oy)/TILE);
+        float ox=worldX(),oy=worldY();int tx=(int)Math.floor((x-ox)/TILE),ty=(int)Math.floor((y-oy)/TILE);
         if(tx<0||tx>=e.mapSize()||ty<0||ty>=e.mapSize())return;
         navigateTo(ty*180+tx);
     }

@@ -48,6 +48,55 @@ public class GameActivityTest {
         a.gameView.screen=GameView.MAP;screenshot("native-map",render(a,720,1280));
         assertEquals(32400,a.data.layers[0].length);
     }
+    @Test public void portraitStatusKeepsCentreClearWithWarningsAndNotices()throws Exception {
+        GameActivity activity=create();activity.start(false);
+        GameView view=activity.gameView;
+        GameEngine game=activity.engine;
+        game.energy=3;
+        game.say("A mentést betöltöttem.");
+        screenshot("native-portrait-lookout",render(activity,720,1280));
+        assertTrue(view.onHud(100,50));
+        assertTrue(view.onHud(100,125)); // Survival warning
+        assertTrue(view.onHud(572,60));
+        assertTrue(view.onHud(655,60));
+        for(int y=15;y<300;y+=15)assertFalse(view.onHud(360,y));
+        tap(activity,110,50);
+        render(activity,720,1280);
+        assertTrue(view.onHud(100,125));
+        assertFalse(view.onHud(100,180));
+        assertEquals("A mentést betöltöttem.",game.notice);
+        tap(activity,110,50);
+        render(activity,720,1280);
+        assertTrue(view.onHud(100,180));
+        view.setPadding(0,40,0,20);
+        render(activity,1080,2400);
+        tap(activity,858,130);
+        assertTrue(view.islandOpen());
+        render(activity,1080,2400);
+        assertFalse(view.onHud(360,45));
+        tap(activity,858,130);
+        assertFalse(view.islandOpen());
+        assertSame(game,activity.engine);
+    }
+
+    @Test public void portraitNoticesExpireAndIdenticalMessagesReappear(){
+        GameActivity activity=create();activity.start(false);
+        GameView view=activity.gameView;
+        activity.engine.say("+1 Mangó");
+        Bitmap bitmap=render(activity,360,640);
+        assertTrue(view.onHud(80,130));
+        Canvas canvas=new Canvas(bitmap);
+        for(int i=0;i<56;i++){
+            view.lastFrame=System.nanoTime()-110_000_000;
+            view.draw(canvas);
+        }
+        assertFalse(view.onHud(80,130));
+        assertTrue(view.onHud(80,70));
+        activity.engine.say("+1 Mangó");
+        view.draw(canvas);
+        assertTrue(view.onHud(80,130));
+    }
+
     @Test public void rotateAndSwitchRendererKeepsTheSameGameAndTouchTargets()throws Exception {
         GameActivity activity=create();
         GameView view=activity.gameView;
@@ -57,17 +106,16 @@ public class GameActivityTest {
         GameEngine game=activity.engine;
         game.inventory[3]=11;
         render(activity,1280,720);
-        tap(activity,852,60);
+        tap(activity,1146,60);
         assertTrue(view.islandOpen());
         render(activity,720,1280);
         assertTrue(view.islandOpen());
-        tap(activity,480,60);
         tap(activity,572,60);
         assertFalse(view.islandOpen());
         assertSame(game,activity.engine);
         assertEquals(11,game.inventory[3]);
         render(activity,1600,720);
-        tap(activity,1000,685);
+        tap(activity,1525,414);
         assertEquals(GameView.MAP,view.screen);
         render(activity,1600,720);
         tap(activity,1020,48);
@@ -75,25 +123,82 @@ public class GameActivityTest {
         screenshot("native-wide",render(activity,1600,720));
     }
 
+    @Test public void landscapeSideMenuAndControlsRespectInsets()throws Exception {
+        GameActivity activity=create();activity.start(false);
+        GameView view=activity.gameView;
+        view.setPadding(45,0,0,0);
+        GameEngine game=activity.engine;
+        game.energy=3;game.hour=20;
+        game.say("A mentést betöltöttem.");
+        Bitmap scene=render(activity,1280,545);
+        screenshot("native-wide-inset",scene);
+        // No bottom bar, and the world continues behind the left cutout.
+        assertNotEquals(0xff102e2e,scene.getPixel(630,536));
+        assertEquals(255,Color.alpha(scene.getPixel(8,270)));
+        for(int i=0;i<4;i++){
+            tap(activity,1223,150+i*82);
+            if(i==2){
+                assertEquals(GameView.MAP,view.screen);
+                view.closeMap();
+            }else{
+                assertNotNull(activity.panels.top());
+                assertTrue(activity.panels.top().title.startsWith(new String[]{"Tarisznya","Készítés","","Napló"}[i]));
+                activity.onBackPressed();
+            }
+            render(activity,1280,545);
+        }
+        tap(activity,1240,45);
+        assertEquals("Pihenő",activity.panels.top().title);
+        activity.onBackPressed();
+        tap(activity,1179,45);
+        assertTrue(view.islandOpen());
+        render(activity,1280,545);
+        tap(activity,1223,150);
+        assertEquals("Tarisznya",activity.panels.top().title);
+        activity.onBackPressed();
+        tap(activity,1179,45);
+        assertFalse(view.islandOpen());
+    }
+
+    @Test public void landscapeWorldAndNightTintAreIndependentOfHorizontalInsets(){
+        GameActivity activity=create();activity.start(false);
+        GameView view=activity.gameView;
+        activity.paused=true;
+        activity.engine.hour=20;
+        Bitmap full=render(activity,1280,720);
+        view.setPadding(60,0,0,0);
+        Bitmap inset=render(activity,1280,720);
+        // Include both the former seam and the player, excluding the HUD.
+        assertTrue(Bitmap.createBitmap(full,0,280,1024,180)
+                .sameAs(Bitmap.createBitmap(inset,0,280,1024,180)));
+        activity.engine.hour=12;
+        Bitmap day=render(activity,1280,720);
+        assertRegionChanged(day,inset,0,280,58,80);
+    }
+
     @Test public void islandFrameSendsOneTerrainAndTracksNativePickups()throws Exception {
         GameActivity activity=create();
         GameEngine game=activity.engine;
         IslandFrame frame=new IslandFrame();
         int knife=game.findObject(76);
-        org.json.JSONObject start=new org.json.JSONObject(frame.update(game,0,0,.2f,false));
+        org.json.JSONObject start=new org.json.JSONObject(frame.update(game,0,0,0,15));
         assertEquals(game.x-.5,start.getDouble("x"),1e-5);
         assertEquals(game.passageTile(),start.getInt("passage"));
         game.selected=knife;
         assertEquals(180*180*3,java.util.Base64.getDecoder().decode(start.getString("terrain")).length);
         assertEquals(77,java.util.Base64.getDecoder().decode(start.getString("objects"))[knife]);
         game.objects[knife]=0;
-        org.json.JSONObject changed=new org.json.JSONObject(frame.update(game,110,.7f,.2f,true));
-        assertTrue(changed.getBoolean("first"));
+        game.hour=18.25f;
+        org.json.JSONObject changed=new org.json.JSONObject(frame.update(game,110,.7f,.5f,15));
+        assertEquals(18.25,changed.getDouble("hour"),.001);
+        assertEquals(.5,changed.getDouble("tilt"),.001);
+        assertEquals(15,changed.getDouble("viewRows"),0);
+        assertFalse(changed.has("first"));
         assertEquals(game.selected,changed.getInt("selected"));
         assertFalse(changed.has("terrain"));
         assertEquals(0,java.util.Base64.getDecoder().decode(changed.getString("objects"))[knife]);
-        assertFalse(new org.json.JSONObject(frame.update(game,220,0,0,false)).has("objects"));
-        assertTrue(new org.json.JSONObject(frame.update(new GameEngine(activity.data),230,0,0,false)).has("terrain"));
+        assertFalse(new org.json.JSONObject(frame.update(game,220,0,0,15)).has("objects"));
+        assertTrue(new org.json.JSONObject(frame.update(new GameEngine(activity.data),230,0,0,15)).has("terrain"));
     }
 
     @Test public void joystickTouchMovesPlayerWithoutDesktopOrJavaMeRuntime()throws Exception {
@@ -1623,6 +1728,87 @@ public class GameActivityTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,a.engine.inventory[5]);assertEquals(1,a.engine.inventory[76]);assertEquals(0,a.engine.inventory[3]);
         a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
     }
+    @Test public void wideHarvestRodUsesTheVisibleFieldWithInsetsAndRestoresAfterRotation()throws Exception {
+        GameActivity a=create();a.start(false);shore(a.engine,5);
+        a.engine.inventory[14]=1;a.engine.inventory[90]=2;
+        assertEquals("",a.engine.startHarvest(HarvestGame.ROD,-1,42));
+        a.gameView.screen=GameView.HARVEST;
+        HarvestGame game=a.engine.harvest;
+        render(a,720,1280);
+        a.gameView.setPadding(45,0,0,0);
+        Bitmap scene=render(a,1280,545);
+        screenshot("native-wide-fishing",scene);
+        assertNotEquals(0xff102e2e,scene.getPixel(70,305));
+        assertNotEquals(0xff102e2e,scene.getPixel(1200,305));
+        // The 640-unit-high field fills the safe height, with its midpoint at x=662.5.
+        float unit=545/640f,mid=662.5f;
+        touch(a,MotionEvent.ACTION_DOWN,mid-160*unit,410*unit);
+        assertEquals(200,game.hookX,.01);
+        assertEquals(410,game.hookY,.01);
+        touch(a,MotionEvent.ACTION_MOVE,mid+140*unit,250*unit);
+        assertEquals(500,game.hookX,.01);
+        assertEquals(250,game.hookY,.01);
+        touch(a,MotionEvent.ACTION_UP,mid+140*unit,250*unit);
+        tap(a,mid+(game.fishX[0]-360)*unit,game.fishY[0]*unit);
+        assertTrue(game.hooked);
+        touch(a,MotionEvent.ACTION_DOWN,mid+(game.hookX-360)*unit,game.hookY*unit);
+        touch(a,MotionEvent.ACTION_MOVE,mid,37);
+        touch(a,MotionEvent.ACTION_UP,mid,37);
+        assertTrue(game.won);
+        screenshot("native-wide-result",render(a,1280,545));
+        assertEquals(1,a.engine.inventory[game.reward]);
+        tap(a,1155,435);
+        assertEquals(GameView.WORLD,a.gameView.screen);
+        assertEquals(1,a.engine.inventory[90]);
+    }
+
+    @Test public void wideHarvestCoconutSupportsTwoThumbsAndRotation()throws Exception {
+        GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
+        assertEquals("",a.engine.startHarvest(HarvestGame.COCONUT,a.engine.nearestPalm(),7));
+        a.gameView.screen=GameView.HARVEST;
+        HarvestGame game=a.engine.harvest;
+        screenshot("native-wide-coconut",render(a,1280,545));
+        float angle=game.angle;
+        multi(a,MotionEvent.ACTION_DOWN,new int[]{7},new float[]{90},new float[]{411});
+        a.gameView.lastFrame=System.nanoTime()-60_000_000;
+        render(a,1280,545);
+        assertTrue(game.angle<angle);
+        for(int action:new int[]{MotionEvent.ACTION_POINTER_DOWN,MotionEvent.ACTION_POINTER_UP}){
+            multi(a,action|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new int[]{7,12},
+                    new float[]{90,1156},new float[]{411,435});
+        }
+        assertEquals(1,game.attempts);
+        assertTrue(game.flying);
+        render(a,720,1280);
+        assertSame(game,a.engine.harvest);
+        assertEquals(1,a.engine.inventory[3]);
+        tap(a,630,58);
+        assertEquals(GameView.WORLD,a.gameView.screen);
+    }
+
+    @Test public void wideHarvestNetAndHuntHaveSideButtonsOnTabletAndPhone()throws Exception {
+        GameActivity a=create();a.start(false);shore(a.engine,4);
+        a.engine.inventory[83]=1;a.engine.inventory[26]=1;
+        assertEquals("",a.engine.startHarvest(HarvestGame.NET,-1,42));
+        a.gameView.screen=GameView.HARVEST;
+        screenshot("native-wide-net",render(a,1024,768));
+        tap(a,925,645);
+        assertTrue(a.engine.harvest.dropping);
+        tap(a,944,48);
+        assertEquals(GameView.WORLD,a.gameView.screen);
+        int target=a.engine.findObject(4);a.engine.x=target%180+.5f;a.engine.y=target/180+1.5f;
+        a.engine.inventory[81]=1;a.engine.inventory[45]=1;
+        assertEquals("",a.engine.startHarvest(HarvestGame.BOW,target,9));
+        a.gameView.screen=GameView.HARVEST;
+        screenshot("native-wide-hunt",render(a,1280,720));
+        tap(a,640,45);
+        assertEquals(GameView.HARVEST,a.gameView.screen);
+        tap(a,1150,574);
+        assertEquals(1,a.engine.harvest.attempts);
+        tap(a,1190,54);
+        assertEquals(GameView.WORLD,a.gameView.screen);
+    }
+
     @Test public void coconutActionUsesTwoFingerStickAndFireWithoutReleaseShots()throws Exception {
         GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
         int palm=a.engine.nearestPalm();assertTrue(palm>=0);a.engine.selected=palm;
@@ -2165,6 +2351,7 @@ public class GameActivityTest {
         b.ads=new RestAds(){
             int attempts;
             @Override boolean enabled(){return true;}
+            @Override boolean freeSkip(){return false;}
             @Override void request(GameActivity activity,java.util.function.BooleanSupplier ready,Runnable reward,Runnable done){
                 assertTrue(ready.getAsBoolean());
                 if(++attempts==2){
@@ -2190,6 +2377,26 @@ public class GameActivityTest {
         assertEquals(3,c.engine.restMinutes(tile));
         c.engine.objects[tile+180]=16;
         assertEquals(2,c.engine.restMinutes(tile));
+    }
+
+    @Test public void nightRestCanBeSkippedWhileAdsAreNotConfigured()throws Exception {
+        GameActivity a=create();a.start(false);
+        GameEngine e=a.engine;
+        int tile=(int)e.y*180+(int)e.x+1;
+        e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;
+        e.food=60;e.water=60;e.energy=10;
+        render(a,720,1280);tap(a,620,1110);
+        pressDialogButton(a.panels.top(),"Hosszú pihenés");
+        assertTrue(containsText(a.panels.top(),"05:00"));
+        // Test build without configured AdMob: skip applies the rest at once.
+        pressDialogButton(a.panels.top(),"Pihenés átugrása (teszt)");
+        assertEquals(6,e.hour,0);assertEquals(5,e.day);
+        assertEquals(90,e.health,0);assertEquals(100,e.energy,0);
+        assertEquals(52,e.food,0);assertEquals(48,e.water,0);
+        assertNull(a.panels.top());
+        // The skip is saved like a finished rest, not replayed on restart.
+        GameActivity b=create();b.start(true);
+        assertNull(b.panels.top());assertEquals(5,b.engine.day);
     }
 
     @Test public void restRequiresConfirmationAndWarnsBeforeSuppliesRunOut()throws Exception {

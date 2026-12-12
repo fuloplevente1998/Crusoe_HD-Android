@@ -2,11 +2,16 @@
 
 A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
 
-## Tájolás és 3D
+## Tájolás és nézetváltás
 
-A telefon automatikus forgatását engedélyezve álló és fekvő helyzetben is játszhatsz. A felső **3D** és **2D** gombbal ugyanazon a helyen, ugyanazzal a felszereléssel váltasz nézetet. A térkép, a napló és a minijátékok mindkét nézetben a megszokott kezelőfelületet használják.
+Álló és fekvő helyzetben is játszhatsz. A **2,5D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
+Álló módban bal felül látod a helyet, az időt és az állapotjelzőket. Az üzenetek néhány másodperc után eltűnnek. Az állapotpanelre koppintva újra megjelenítheted vagy elrejtheted a legutóbbi üzenetet. A túlélési figyelmeztetések addig maradnak láthatók, amíg szükséged van rájuk. Középen a kép felső részét is használhatod irányításra.
+Fekvő játék közben a jobb oldali ikonok felülről lefelé a Tarisznyát, a Készítést, a Térképet és a Naplót nyitják meg. Bal felül látható az idő, az állapot és az üzenetek. Jobb felül válthatsz nézetet vagy szüneteltetheted a játékot. A joystick bal alul marad. A közeli tárgyak műveleteit az oldalsó menütől balra találod.
 
-3D-ben húzd az ujjad a tájon a körülnézéshez. A **Belső** és **Külső** gomb váltja a kamerát. Az érintőkar a kamerához képest irányít, és gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 3D-hez WebGL 2-t támogató Android WebView kell. Ha a 3D nem tud elindulni, a játék felülnézetben folytatódik.
+
+2,5D-ben a kamera követi a karaktert. A váltás után vízszintes húzással forgathatod körülötte, a dőlésszög állandó. Az érintőkar a kamerához képest irányít. Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
+
+Fekvő módban a minijátékok játéktere középen van. Az érintőkar balra, a műveletgomb és az eredmény utáni visszatérés jobbra kerül. Horgászatkor közvetlenül is húzhatod a horgot a vízben. Hálózáskor a jobb oldali **Merítés** gombot használd.
 
 ## Mentés Google Drive-ra
 

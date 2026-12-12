@@ -20,9 +20,9 @@ float fbm(vec2 p) {
 }
 `;
 
-export function sky(time) {
+export function sky(time, light) {
     const material = new T.ShaderMaterial({
-        uniforms: { time },
+        uniforms: { time, sunDir: light.direction, tone: light.tone },
         side: T.BackSide,
         depthWrite: false,
         vertexShader: `
@@ -33,6 +33,7 @@ export function sky(time) {
             }`,
         fragmentShader: `
             varying vec3 ray;
+            uniform vec3 sunDir, tone;
             uniform float time;
             ${noise}
             void main(){
@@ -44,7 +45,7 @@ export function sky(time) {
                 float n = fbm(plane*.84+vec2(time*.013,16.));
                 float cloud = smoothstep(.54,.65,n)*smoothstep(.019,.12,y);
                 col = mix(col,mix(vec3(.754,.91,.98),vec3(1.,.985,.864),smoothstep(.52,.67,n)),cloud);
-                float glow = max(dot(r,normalize(vec3(-.92,.34,-.42))),0.);
+                float glow = max(dot(r,sunDir),0.);
                 col += vec3(.71,.39,.135) * pow(glow,12.) + vec3(1.,.84,.5)*pow(glow,520.);
                 // Distant volcanic ridges: two atmospheric layers, fixed in world space.
                 vec2 ridgeRay = normalize(r.xz);
@@ -67,7 +68,7 @@ export function sky(time) {
                     float bird=(1.-smoothstep(.00045,.0023,abs(q.y-line)))*(1.-smoothstep(.7,1.,wing));
                     col=mix(col,vec3(.055,.175,.209),bird);
                 }
-                gl_FragColor=vec4(col,1.);
+                gl_FragColor=vec4(col*tone,1.);
                 #include <colorspace_fragment>
             }`,
     });
@@ -77,9 +78,9 @@ export function sky(time) {
     return dome;
 }
 
-function ocean(field, width, time) {
+function ocean(field, width, time, tone) {
     const surface = new T.ShaderMaterial({
-        uniforms: { time, field: { value: field }, width: { value: width } },
+        uniforms: { time, tone, field: { value: field }, width: { value: width } },
         vertexShader: `
             varying vec3 point;
             uniform float time;
@@ -91,6 +92,7 @@ function ocean(field, width, time) {
         fragmentShader: `
             varying vec3 point;
             uniform float time, width;
+            uniform vec3 tone;
             uniform sampler2D field;
             ${noise}
             void main(){
@@ -109,11 +111,16 @@ function ocean(field, width, time) {
                 float foam=1.-smoothstep(.042,.084,depth+.066*(n-.57));
                 foam+=smoothstep(.81,.985,crest)*(1.-smoothstep(.08,.64,depth))*smoothstep(.31,.67,n);
                 float glint=noise(vec2(p.x*4.+.91*time,p.y*16.+n*9.));
+                // Rippling caustics in the shallows and a second retreating foam line.
+                vec2 flow=p*3.1+vec2(n*3.+time*.5,-n*2.-time*.37);
+                float light=abs(sin(flow.x+sin(flow.y))+cos(flow.y+sin(flow.x*.8)));
+                color+=vec3(.18,.24,.17)*(1.-smoothstep(.02,.16,light))*(1.-smoothstep(.14,.66,depth));
+                foam+=.47*(1.-smoothstep(.008,.045,abs(depth-.14-.045*sin(time*1.67+n*5.))))*smoothstep(.25,.65,n);
                 color += .064*n + smoothstep(.82,.99,glint)*.54*smoothstep(.35,.68,n);
                 color += .18*smoothstep(.65,.74,n)*smoothstep(.16,.71,depth);
                 color=mix(color,vec3(.908,1.,.919),clamp(foam,0.,1.));
                 color=mix(color,vec3(.302,.624,.686),smoothstep(30.,191.,dist));
-                gl_FragColor=vec4(color,1.);
+                gl_FragColor=vec4(color*tone,1.);
                 #include <colorspace_fragment>
             }`,
     });
@@ -123,7 +130,7 @@ function ocean(field, width, time) {
     return water;
 }
 
-export function landscape(map, time) {
+export function landscape(map, time, tone) {
     const { size, cells } = map;
     const step = 3;
     const samples = size * step;
@@ -208,18 +215,33 @@ export function landscape(map, time) {
                 '#include <color_fragment>',
                 `#include <color_fragment>
             float detail=fbm(ground.xz*1.91);
-            float grit=noise(ground.xz*103.);
-            float grains=smoothstep(.72,.825,noise(ground.xz*25.6));
+            // Fade detail below pixel size so the sand stays still during camera movement.
+            float footprint=length(fwidth(ground.xz));
+            float closeUp=1.-smoothstep(.032,.118,footprint);
+            float grit=mix(.5,noise(ground.xz*62.),1.-smoothstep(.01,.033,footprint));
+            float grains=smoothstep(.72,.825,noise(ground.xz*19.6))*closeUp;
             diffuseColor.rgb *= .65+.5*detail+.195*grit-.27*grains;
+            float sandMask=smoothstep(.04,.31,diffuseColor.r-diffuseColor.g);
+            float ridges=sin(dot(ground.xz,vec2(3.1,13.8))+detail*6.+sin(ground.x*3.));
+            // Irregular tide lines and fine blades break up the terrain between the tufts.
+            float strand=ground.y+.044*(detail-.5);
+            float wet=1.-smoothstep(.09,.31,strand);
+            float grassMask=smoothstep(.035,.22,diffuseColor.g-diffuseColor.r);
+            vec2 blades=mat2(.91,-.41,.41,.91)*ground.xz*vec2(16.,5.);
+            float tuft=noise(blades+detail*2.);
+            diffuseColor.rgb*=1.+grassMask*closeUp*(.57*tuft-.29);
+            diffuseColor.rgb*=1.+sandMask*(.09*ridges-.12*smoothstep(.65,.89,detail));
+            diffuseColor.rgb+=vec3(.11,.092,.055)*sandMask*wet*max(0.,ridges);
+            diffuseColor.rgb*=mix(vec3(.85,.96,.93),vec3(1.07,1.,.91),smoothstep(.17,.8,detail));
             vec2 ripple=ground.xz*vec2(5.,3.);
             diffuseColor.rgb *= 1.+.037*sin(ripple.x+detail*6.)*cos(ripple.y+detail*3.);
-            diffuseColor.rgb *= mix(vec3(.68,.65,.55),vec3(1.),smoothstep(0.,.24,ground.y+.027*detail));
+            diffuseColor.rgb *= mix(vec3(1.),vec3(.58,.65,.68),wet);
             `,
             );
     };
     const ground = new T.Mesh(grid, mat);
     ground.receiveShadow = true;
-    const sea = ocean(field, size * TILE, time);
+    const sea = ocean(field, size * TILE, time, tone);
     function height(x, z) {
         const u = clamp(x * step + 1, 0, samples - 1.001),
             v = clamp(z * step + 1, 0, samples - 1.001);
