@@ -2351,6 +2351,7 @@ public class GameActivityTest {
         b.ads=new RestAds(){
             int attempts;
             @Override boolean enabled(){return true;}
+            @Override boolean freeSkip(){return false;}
             @Override void request(GameActivity activity,java.util.function.BooleanSupplier ready,Runnable reward,Runnable done){
                 assertTrue(ready.getAsBoolean());
                 if(++attempts==2){
@@ -2376,6 +2377,26 @@ public class GameActivityTest {
         assertEquals(3,c.engine.restMinutes(tile));
         c.engine.objects[tile+180]=16;
         assertEquals(2,c.engine.restMinutes(tile));
+    }
+
+    @Test public void nightRestCanBeSkippedWhileAdsAreNotConfigured()throws Exception {
+        GameActivity a=create();a.start(false);
+        GameEngine e=a.engine;
+        int tile=(int)e.y*180+(int)e.x+1;
+        e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;
+        e.food=60;e.water=60;e.energy=10;
+        render(a,720,1280);tap(a,620,1110);
+        pressDialogButton(a.panels.top(),"Hosszú pihenés");
+        assertTrue(containsText(a.panels.top(),"05:00"));
+        // Test build without configured AdMob: skip applies the rest at once.
+        pressDialogButton(a.panels.top(),"Pihenés átugrása (teszt)");
+        assertEquals(6,e.hour,0);assertEquals(5,e.day);
+        assertEquals(90,e.health,0);assertEquals(100,e.energy,0);
+        assertEquals(52,e.food,0);assertEquals(48,e.water,0);
+        assertNull(a.panels.top());
+        // The skip is saved like a finished rest, not replayed on restart.
+        GameActivity b=create();b.start(true);
+        assertNull(b.panels.top());assertEquals(5,b.engine.day);
     }
 
     @Test public void restRequiresConfirmationAndWarnsBeforeSuppliesRunOut()throws Exception {

@@ -6,7 +6,7 @@ A normál build offline, az AdMob és az UMP SDK-t sem tartalmazza. A 0.8-test4 
 ./gradlew -PcrusoeBuildLabel=test4 -PcrusoeDemoAds=true assembleRelease
 ```
 
-Ez a változat kizárólag a Google Android-mintaazonosítóit használja. Az alvás önállóan lejár, a hirdetés csak gombnyomásra indul. A Google UMP ellenőrzi a hozzájárulást. Sikertelen ellenőrzésnél, hálózat hiányában és bezárt videónál a számláló megy tovább. Az időzítést csak a jutalom visszahívása rövidítheti le. Az adatvédelmi lehetőségek a Beállításokból érhetők el. A tesztazonosítókkal az UMP űrlap elérhetősége készüléken ellenőrizendő.
+Ez a változat kizárólag a Google Android-mintaazonosítóit használja. Amíg nincs éles AdMob beállítva (offline build és mintaazonosítós tesztbuild), a hosszú pihenés a „Pihenés átugrása (teszt)” gombbal azonnal befejezhető, várakozás nélkül. Éles hirdetési egységekkel készülő változatban a `RestAds.freeSkip()`-nek `false`-t kell visszaadnia, és akkor a hirdetés csak gombnyomásra indul, az alvás önállóan lejár. A Google UMP ellenőrzi a hozzájárulást. Sikertelen ellenőrzésnél, hálózat hiányában és bezárt videónál a számláló megy tovább. Az időzítést csak a jutalom visszahívása rövidítheti le. Az adatvédelmi lehetőségek a Beállításokból érhetők el. A tesztazonosítókkal az UMP űrlap elérhetősége készüléken ellenőrizendő.
 
 ## Tulajdonosi teendők
 

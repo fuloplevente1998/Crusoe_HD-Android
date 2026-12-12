@@ -22,36 +22,52 @@ function structure(id) {
         group.add(mesh);
         return mesh;
     }
+    function tube(color, x, y, z, r, h, rx = 0, rz = 0) {
+        const mesh = new T.Mesh(new T.CylinderGeometry(r, r, h, 12),
+            new T.MeshLambertMaterial({ color }));
+        mesh.position.set(x, y, z);
+        mesh.rotation.set(rx, 0, rz);
+        group.add(mesh);
+        return mesh;
+    }
     const timber = 0x8e502d,
         oak = 0xd6944f,
         linen = 0xf2da98;
     if (id === 9 || id === 10) {
         const base = id === 10 ? 1.23 : 0;
         if (base) {
-            part(timber, 0, 0.62, 0, 2.1, 1.26, 1.95);
-            part(0x48291f, 0, 0.53, 0.99, 0.69, 1.1, 0.05);
+            part(timber, 0, 0.63, 0, 2.1, 1.26, 1.95);
+            part(0x48291f, 0, 0.55, 0.99, 0.69, 1.1, 0.05);
             part(oak, 0.68, 0.75, 1, 0.43, 0.45, 0.04);
         }
         for (const s of [-1, 1]) {
-            part(id === 9 ? linen : oak, 0.57 * s, base + 0.735, 0, 1.98, 0.097, 2.3, -s * 0.938);
-            part(timber, 0, base + 0.73, s * 0.96, 0.083, 1.68, 0.083);
+            part(id === 9 ? linen : oak, 0.57 * s, base + 0.86, 0, 1.86, 0.097, 2.3, -s * 0.938);
+            part(timber, 0, base + 0.82, s * 0.96, 0.083, 1.64, 0.083);
         }
-        part(timber, 0, base + 1.53, 0, 0.11, 0.11, 2.55);
+        part(timber, 0, base + 1.62, 0, 0.11, 0.11, 2.55);
     } else if (id === 16) {
-        for (let i = 0; i < 8; i++) {
-            part(0x645f56, 0.54 * Math.cos(i * 0.785), 0.12, 0.54 * Math.sin(i * 0.785), 0.28, 0.25, 0.28);
+        // Tűzrakóhely: varied stone ring, crossed logs on an ember bed and
+        // crossed flame planes, so it reads as a campfire from every yaw.
+        for (let i = 0; i < 9; i++) {
+            const a = i * 0.698, r = 0.56 + 0.05 * Math.sin(i * 2.3);
+            const stone = part(i % 2 ? 0x6b655c : 0x59534c,
+                r * Math.cos(a), 0.11, r * Math.sin(a), 0.3, 0.22, 0.26);
+            stone.rotation.y = -a;
         }
-        for (let i = -1; i <= 1; i++)
-            part(
-                i === 0 ? 0xffc247 : 0xf06423,
-                i * 0.166,
-                0.33,
-                0,
-                0.18,
-                i === 0 ? 0.8 : 0.55,
-                0.21,
-                -i * 0.34,
-            );
+        tube(0x3a2417, 0, 0.05, 0, 0.42, 0.1);
+        tube(0xd94f16, 0, 0.11, 0, 0.3, 0.06);
+        for (const a of [0.4, 1.9, 3.5]) {
+            const log = tube(0x6e4525, 0, 0.16, 0, 0.07, 0.85, Math.PI / 2, 0);
+            log.rotation.y = a;
+        }
+        for (const [w, h, color, yaw] of [
+            [0.52, 0.78, 0xf06423, 0], [0.52, 0.78, 0xf06423, Math.PI / 2],
+            [0.34, 0.62, 0xffc247, Math.PI / 4], [0.34, 0.62, 0xffc247, -Math.PI / 4],
+        ]) {
+            const flame = part(color, 0, 0.16 + h / 2, 0, w, h, 0.06);
+            flame.rotation.y = yaw;
+            flame.material = new T.MeshBasicMaterial({ color });
+        }
     } else if (id === 94) {
         // Keep the mast to starboard to leave a clear view in first person.
         part(timber, 0.75, 1.66, -0.74, 0.092, 2.77, 0.092);
@@ -71,20 +87,70 @@ function structure(id) {
     } else if (id === 60) {
         part(0xb64932, 0, 0.04, 0, 1.89, 0.06, 1.32);
         for (const x of [-0.7, 0.7]) part(linen, x, 0.081, 0, 0.09, 0.033, 1.32);
+    } else if (id === 15 || id === 85) {
+        // Egyszemélyes / kétszemélyes ágy: frame, mattress, blanket, pillow.
+        const w = id === 85 ? 1.9 : 1.15;
+        for (const x of [-w / 2 + 0.08, w / 2 - 0.08])
+            for (const z of [-0.72, 0.72]) part(timber, x, 0.2, z, 0.13, 0.4, 0.13);
+        part(timber, 0, 0.42, 0, w, 0.14, 1.6);
+        part(linen, 0, 0.56, 0, w - 0.1, 0.16, 1.5);
+        part(0x9c4a2f, 0, 0.62, 0.34, w - 0.14, 0.1, 0.85);
+        part(0xffedcd, 0, 0.68, -0.55, w * 0.55, 0.14, 0.38);
+        part(timber, 0, 0.72, -0.82, w, 0.72, 0.1);
+    } else if (id === 82) {
+        // Nyárs: two posts, a horizontal spit and meat over the fire line.
+        for (const x of [-0.72, 0.72]) {
+            part(timber, x, 0.45, 0, 0.11, 0.9, 0.11);
+            part(timber, x, 0.86, 0, 0.2, 0.08, 0.2);
+        }
+        tube(0x8a8f94, 0, 0.92, 0, 0.035, 1.8, 0, Math.PI / 2);
+        tube(0xa8522f, 0, 0.92, 0, 0.21, 0.62, 0, Math.PI / 2);
+        tube(0x3a2417, 0, 0.05, 0, 0.4, 0.1);
+        tube(0xd94f16, 0, 0.11, 0, 0.27, 0.06);
+    } else if (id === 87) {
+        // Fazék: rounded body, rim and handles.
+        tube(0x4c4f52, 0, 0.31, 0, 0.42, 0.62);
+        tube(0x35383b, 0, 0.68, 0, 0.46, 0.09);
+        tube(0x2c2e30, 0, 0.72, 0, 0.38, 0.05);
+        for (const x of [-0.5, 0.5]) part(0x35383b, x, 0.55, 0, 0.16, 0.07, 0.07);
+    } else if (id === 88) {
+        // Fazekaskorong: low wheel, clay lump and seat.
+        tube(timber, 0, 0.3, 0, 0.16, 0.6);
+        tube(0x9a7a54, 0, 0.64, 0, 0.52, 0.09);
+        tube(0xb06a45, 0, 0.82, 0, 0.24, 0.28);
+        part(oak, 0.78, 0.3, 0, 0.5, 0.1, 0.5);
+        for (const x of [0.6, 0.96]) for (const z of [-0.18, 0.18])
+            part(timber, x, 0.13, z, 0.09, 0.26, 0.09);
+    } else if (id === 50) {
+        // Hordó: staved barrel with two hoops.
+        tube(0x8e5a33, 0, 0.5, 0, 0.46, 1.0);
+        tube(0xa06a3c, 0, 0.5, 0, 0.5, 0.55);
+        for (const y of [0.18, 0.82]) tube(0x3f3a36, 0, y, 0, 0.48, 0.07);
+        tube(0xb98a58, 0, 1.02, 0, 0.42, 0.05);
+    } else if (id === 34 || id === 117) {
+        // Szövőkeret / szövőszék: upright frame with warp threads and cloth.
+        const w = id === 117 ? 1.7 : 1.25, h = id === 117 ? 1.55 : 1.3;
+        for (const x of [-w / 2, w / 2]) part(timber, x, h / 2, 0, 0.12, h, 0.12);
+        part(timber, 0, h - 0.06, 0, w + 0.15, 0.11, 0.11);
+        part(timber, 0, 0.18, 0, w + 0.15, 0.11, 0.11);
+        for (let i = 0; i < 9; i++)
+            part(0xe8dcc0, -w / 2 + 0.12 + i * (w - 0.24) / 8, h / 2, 0, 0.025, h - 0.3, 0.025);
+        part(0xb64932, 0, 0.42, 0.03, w - 0.2, 0.42, 0.05);
+        if (id === 117) {
+            part(oak, 0, 0.34, 0.55, w * 0.8, 0.09, 0.4);
+            for (const x of [-w / 3, w / 3]) part(timber, x, 0.15, 0.55, 0.1, 0.3, 0.34);
+        }
     } else {
-        const bed = id === 117;
+        // Műhelyasztal a többi elhelyezett műhelyhez.
         for (const x of [-0.66, 0.66])
             for (const z of [-0.4, 0.4]) part(timber, x, 0.38, z, 0.14, 0.76, 0.14);
-        part(bed ? linen : oak, 0, 0.76, 0, 1.7, 0.17, 1.12);
-        if (bed) part(0xffedcd, 0.59, 0.92, 0, 0.44, 0.17, 0.81);
-        else if (id === 82 || id === 85) {
-            for (const x of [-0.65, 0.65]) part(timber, x, 1.21, 0, 0.092, 0.91, 0.09);
-            part(linen, 0, 1.36, 0, 1.29, 0.52, 0.085);
-        } else part(0x684433, 0, 0.939, 0, 0.71, 0.22, 0.52);
+        part(oak, 0, 0.76, 0, 1.7, 0.17, 1.12);
+        part(0x684433, 0, 0.939, 0, 0.71, 0.22, 0.52);
     }
     return group;
 }
 
+export { structure };
 const buildings = new Map();
 function makeObject(id, kit, world) {
     const name = { 19: 'wreck', 94: 'raft' }[id] || finds[id];
@@ -134,7 +200,7 @@ export function liveObjects(map, world, kit) {
     }
     let lastCenter, lastRadius;
     function update(state, portrait) {
-        const { x, z, objects, afloat, face } = state;
+        const { x, z, objects, afloat, face, glide, glideLeft } = state;
         if (state.passage !== undefined) {
             buoy.position.set((state.passage % 180) * TILE, 0.02, Math.floor(state.passage / 180) * TILE);
         }
@@ -158,7 +224,7 @@ export function liveObjects(map, world, kit) {
         if (objects) {
             const raw = atob(objects);
             for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
-        } else if (center === lastCenter && radius === lastRadius) return;
+        } else if (center === lastCenter && radius === lastRadius && !glide) return;
         lastCenter = center;
         lastRadius = radius;
         for (const [index, model] of visible) {
@@ -182,6 +248,20 @@ export function liveObjects(map, world, kit) {
                 model.userData = { tx, tz, id };
                 world.root.add(model);
                 visible.set(index, model);
+            }
+        }
+        // Animals glide from their origin tile to the destination tile over
+        // the same interval the 2D view uses, instead of teleporting.
+        if (glide) {
+            const left = Math.max(0, Math.min(1, glideLeft ?? 0));
+            for (const [dest, origin] of glide) {
+                const dx = dest % 180, dz = Math.floor(dest / 180);
+                const ox = origin % 180, oz = Math.floor(origin / 180);
+                const model = visible.get(dz * map.size + dx);
+                if (!model) continue;
+                const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
+                model.position.set(gx * TILE, Math.max(0.025, world.height(gx, gz)), gz * TILE);
+                if (dx !== ox || dz !== oz) model.rotation.y = Math.atan2(dx - ox, dz - oz);
             }
         }
     }

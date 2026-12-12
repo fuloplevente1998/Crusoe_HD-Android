@@ -59,3 +59,37 @@ test('distant items enter and leave the portrait view even when rotating on the 
     items.update({ ...state, objects: btoa('\0'.repeat(size ** 2)) }, true);
     assert.equal(models().length, 0);
 });
+
+test('animals glide between tiles in the 2.5D view instead of teleporting', () => {
+    const size = 48;
+    const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
+    const world = { root: new Group(), height: () => 0, breathing: undefined, stillMat: undefined };
+    const geometry = new BoxGeometry();
+    const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
+    const state = { x: 24, z: 24, selected: -1 };
+    const from = 24 * 180 + 23, to = 24 * 180 + 24;
+    map.cells[24 * size + 24][3] = 43;
+    const jaguar = () => world.root.children.find(o => o.userData.id === 43);
+    const positions = [];
+    for (const left of [1, 0.75, 0.5, 0.25, 0]) {
+        items.update({ ...state, glide: [[to, from]], glideLeft: left }, false);
+        positions.push(jaguar().position.x / 2.56);
+    }
+    assert.deepEqual(positions, [23, 23.25, 23.5, 23.75, 24]);
+});
+
+test('placed camp items have distinct, grounded 2.5D shapes', async () => {
+    const { structure } = await import('./live.js');
+    const { Box3 } = await import('three');
+    const seen = new Set();
+    for (const id of [9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]) {
+        const box = new Box3().setFromObject(structure(id));
+        assert.ok(box.min.y > -0.02, `id ${id} sinks below ground: ${box.min.y}`);
+        assert.ok(box.max.x - box.min.x <= 2.56 && box.max.z - box.min.z <= 2.56,
+            `id ${id} overflows its tile`);
+        assert.ok(id === 60 || box.max.y > 0.4, `id ${id} is too flat`);
+        const key = [box.min, box.max].flatMap(v => [v.x, v.y, v.z].map(n => n.toFixed(2))).join(',');
+        assert.ok(!seen.has(key), `id ${id} reuses another item's shape`);
+        seen.add(key);
+    }
+});

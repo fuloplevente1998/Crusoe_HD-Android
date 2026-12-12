@@ -561,7 +561,10 @@ public final class GameActivity extends Activity {
             status.addView(clock);
             content.addView(status);
             content.addView(label("Robinson pihen. Az idő akkor is telik, ha bezárod a játékot.",16,GamePanels.IVORY));
-            if(ads.enabled()){
+            if(ads.freeSkip()){
+                skip=sheetButton(content,"Pihenés átugrása (teszt)",true);
+                skip.setOnClickListener(v->finishNow());
+            }else if(ads.enabled()){
                 skip=sheetButton(content,"Reklám megtekintése és ébredés",true);
                 skip.setOnClickListener(v->requestAd());
             }
@@ -588,6 +591,12 @@ public final class GameActivity extends Activity {
                     skip.setText("Reklám megtekintése és ébredés");
                     tick();
                 });
+        }
+        void finishNow(){
+            if(!active()||end==0)return;
+            end=0;
+            restState().edit().putLong("end",0).commit();
+            tick();
         }
         void earned(){
             if(!active()||!busy||end==0)return;

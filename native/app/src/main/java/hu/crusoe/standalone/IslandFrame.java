@@ -46,6 +46,20 @@ final class IslandFrame {
             json.append(game.wornItem(slot));
         }
         json.append(']');
+        // Animals glide between tiles; without this the 2.5D view could only
+        // snap them to the destination tile (a visible teleport).
+        java.util.Map<Integer,Integer> glides=game.wildlifeGlides();
+        if(!glides.isEmpty()){
+            json.append(",\"glideLeft\":").append(game.wildlifeStepRemaining())
+                .append(",\"glide\":[");
+            boolean first=true;
+            for(var step:glides.entrySet()){
+                if(!first)json.append(',');
+                first=false;
+                json.append('[').append(step.getKey()).append(',').append(step.getValue()).append(']');
+            }
+            json.append(']');
+        }
         int size = game.mapSize();
         boolean reset = source != game || cove != game.inCove() || (cove && lowTide != game.coveLowTide());
         if (reset) {

@@ -1205,6 +1205,16 @@ public final class EngineChecks {
         check(moved>=0&&moved!=home&&game.objectAt(home)==-1,"Nearby wildlife moves to a real unoccupied tile");
         check(game.wildlifeStepOrigin(moved)==home&&game.wildlifeTapTarget(home)==moved,
             "The moving sprite and a tap at the start of its step refer to the same animal");
+        // The glide is shared with both views and eases over most of the
+        // step interval, so the animal never jumps a whole tile at once.
+        check(game.wildlifeGlides().getOrDefault(moved,-1)==home,
+            "The 2.5D view receives the animal's glide origin");
+        float remainingAtStep=game.wildlifeStepRemaining();
+        game.update(.3f,0,0);
+        check(game.wildlifeStepRemaining()<remainingAtStep
+                &&game.wildlifeStepRemaining()>0
+                &&game.wildlifeGlides().containsKey(moved),
+            "The animal is still mid-glide a third of a second after stepping");
 
         File file=Files.createTempFile("crusoe-wildlife-",".save").toFile();
         try {
