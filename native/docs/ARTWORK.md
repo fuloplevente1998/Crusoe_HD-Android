@@ -21,7 +21,10 @@ A karakteratlasz öt rajzolt nézetéből a három nyugati irány vízszintes t�
 
 A hatodik sorban külön áll az íjász és a horgász. A [ruházati atlasz előállítója](../scripts/build_clothing_atlas.py) a pózokhoz igazítja az öt réteget. A motor négy mentett viseleti helye választja ki a vásznon megjelenő réteget, a tárgyazonosító pedig az anyag színét. Járáskor a cipő a lépés adott képkockájához igazodik. A három tükrözött nyugati irány a megfelelő ruharétegeket is tükrözi.
 
+
 ## Előnézetek a natív rajzolóból
+
+A #61 hídtervei a #69 véglegesítése előtt, balra a régi, jobbra a tervezett rajz (nyugati és középső híd, fedélzetről és partról, 720 × 1280 és 720 × 1600): ![Híd 9:16](previews/footbridge-before-after-720x1280.png) ![Híd 9:20](previews/footbridge-before-after-720x1600.png)
 
 ![Tarisznya](previews/backpack.png)
 
