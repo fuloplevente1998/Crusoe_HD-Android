@@ -48,6 +48,55 @@ public class GameActivityTest {
         a.gameView.screen=GameView.MAP;screenshot("native-map",render(a,720,1280));
         assertEquals(32400,a.data.layers[0].length);
     }
+    @Test public void portraitStatusKeepsCentreClearWithWarningsAndNotices()throws Exception {
+        GameActivity activity=create();activity.start(false);
+        GameView view=activity.gameView;
+        GameEngine game=activity.engine;
+        game.energy=3;
+        game.say("A mentést betöltöttem.");
+        screenshot("native-portrait-lookout",render(activity,720,1280));
+        assertTrue(view.onHud(100,50));
+        assertTrue(view.onHud(100,125)); // Survival warning
+        assertTrue(view.onHud(572,60));
+        assertTrue(view.onHud(655,60));
+        for(int y=15;y<300;y+=15)assertFalse(view.onHud(360,y));
+        tap(activity,110,50);
+        render(activity,720,1280);
+        assertTrue(view.onHud(100,125));
+        assertFalse(view.onHud(100,180));
+        assertEquals("A mentést betöltöttem.",game.notice);
+        tap(activity,110,50);
+        render(activity,720,1280);
+        assertTrue(view.onHud(100,180));
+        view.setPadding(0,40,0,20);
+        render(activity,1080,2400);
+        tap(activity,858,130);
+        assertTrue(view.islandOpen());
+        render(activity,1080,2400);
+        assertFalse(view.onHud(360,45));
+        tap(activity,858,130);
+        assertFalse(view.islandOpen());
+        assertSame(game,activity.engine);
+    }
+
+    @Test public void portraitNoticesExpireAndIdenticalMessagesReappear(){
+        GameActivity activity=create();activity.start(false);
+        GameView view=activity.gameView;
+        activity.engine.say("+1 Mangó");
+        Bitmap bitmap=render(activity,360,640);
+        assertTrue(view.onHud(80,130));
+        Canvas canvas=new Canvas(bitmap);
+        for(int i=0;i<56;i++){
+            view.lastFrame=System.nanoTime()-110_000_000;
+            view.draw(canvas);
+        }
+        assertFalse(view.onHud(80,130));
+        assertTrue(view.onHud(80,70));
+        activity.engine.say("+1 Mangó");
+        view.draw(canvas);
+        assertTrue(view.onHud(80,130));
+    }
+
     @Test public void rotateAndSwitchRendererKeepsTheSameGameAndTouchTargets()throws Exception {
         GameActivity activity=create();
         GameView view=activity.gameView;

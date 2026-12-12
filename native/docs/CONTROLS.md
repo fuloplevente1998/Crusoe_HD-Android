@@ -5,6 +5,7 @@ A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható
 ## Tájolás és nézetváltás
 
 Álló és fekvő helyzetben is játszhatsz. A **2,5D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
+Álló módban bal felül látod a helyet, az időt és az állapotjelzőket. Az üzenetek néhány másodperc után eltűnnek. Az állapotpanelre koppintva újra megjelenítheted vagy elrejtheted a legutóbbi üzenetet. A túlélési figyelmeztetések addig maradnak láthatók, amíg szükséged van rájuk. Középen a kép felső részét is használhatod irányításra.
 Fekvő játék közben a jobb oldali ikonok felülről lefelé a Tarisznyát, a Készítést, a Térképet és a Naplót nyitják meg. Bal felül látható az idő, az állapot és az üzenetek. Jobb felül válthatsz nézetet vagy szüneteltetheted a játékot. A joystick bal alul marad. A közeli tárgyak műveleteit az oldalsó menütől balra találod.
 
 

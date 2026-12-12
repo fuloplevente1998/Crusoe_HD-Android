@@ -87,6 +87,9 @@ public final class GameView extends View {
     private static final String[] NAV={"TARISZNYA","KÉSZÍTÉS","TÉRKÉP","NAPLÓ"};
     private static final float RAIL=144, TAB_HEIGHT=108;
     private final RectF statusBounds=new RectF();
+    private GameEngine noticeOwner;
+    private int shownNoticeRevision;
+    private float noticeSeconds;
     private final Paint navPen=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path navPath=new Path();
     private boolean landscape(){return logicalWidth>logicalHeight;}
@@ -105,9 +108,9 @@ public final class GameView extends View {
         return (int)((y-navTop())/TAB_HEIGHT);
     }
     private boolean onControls(float x,float y){
-        return y<100&&(!landscape()||x>=controlsLeft()+525);
+        return y>=0&&y<100&&x>=controlsLeft()+525;
     }
-    private boolean onHud(float x,float y){
+    boolean onHud(float x,float y){
         return navTab(x,y)>=0||onControls(x,y)||statusBounds.contains(x,y);
     }
     private float menuLeft(){return Math.max(0,logicalWidth-720);}
@@ -212,7 +215,7 @@ public final class GameView extends View {
                 }
                 if(activity.engine.hour<6||activity.engine.hour>19)canvas.drawColor(0x5513234a);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
-                drawHUD(canvas);
+                drawHUD(canvas,activity.paused?0:dt);
             }
         }
         canvas.restore();
@@ -370,7 +373,7 @@ public final class GameView extends View {
         if(id==51)return 60;if(id==52)return 54;if(id==53)return 78;if(id==62)return 58;if(id==63)return 66;
         if(id>=40&&id<=63)return 64;return 58;
     }
-    private void drawHUD(Canvas c){
+    private void drawHUD(Canvas c,float dt){
         GameEngine e=activity.engine;float h=logicalHeight;
 
         String zone=e.inCove()?(e.afloat()?"USZADÉK-ÖBÖL · TUTAJON":"USZADÉK-ÖBÖL")
@@ -378,23 +381,20 @@ public final class GameView extends View {
         String time=e.day+". nap  ·  "+String.format(Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60));
         boolean wide=landscape();
         String warning=e.survivalWarning();
-        float width=wide?Math.min(440,logicalWidth*.44f):688;
+        // Keep the sightline and touch targets down the centre of the screen clear.
+        float width=wide?Math.min(440,logicalWidth*.44f):320;
         float inner=width-32;
-        float barY=wide?(e.inCove()?108:84):129;
-        float bottom=wide?barY+22:163;
-        if(wide&&!warning.isEmpty())bottom+=24*lineCount(warning,inner,18);
+        p.setTypeface(body);p.setTextSize(20);
+        float clockX=width-p.measureText(time);
+        p.setTextSize(17);
+        boolean split=!wide&&p.measureText(zone)*.86f>clockX-42;
+        float barY=84+(e.inCove()?24:0)+(split?24:0);
+        float bottom=barY+22;
+        if(!warning.isEmpty())bottom+=24*lineCount(warning,inner,18);
         box(c,16,14,16+width,bottom,20,0xef102e2e);
-        if(wide){
-            p.setTypeface(body);p.setTextSize(20);
-            float clockX=width-p.measureText(time);
-            p.setTextSize(17);
-            text(c,zone,32,45,Math.min(17,17*(clockX-42)/p.measureText(zone)),GOLD);
-            text(c,time,clockX,45,20,WHITE);
-            if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),32,69,17,e.coveLowTide()?GOLD:0xff9ddbdd);
-        }else{
-            text(c,zone,36,47,17,GOLD);text(c,time,36,82,24,WHITE);
-            if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),208,81,16,e.coveLowTide()?GOLD:0xff9ddbdd);
-        }
+        text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/p.measureText(zone)),GOLD);
+        text(c,time,split?32:clockX,split?69:45,20,WHITE);
+        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),32,barY-39,17,e.coveLowTide()?GOLD:0xff9ddbdd);
         c.save();c.translate(controlsLeft(),0);
         box(c,532,29,612,89,16,GOLD);
         boolean overhead=island==null||island.camera.returning();
@@ -403,24 +403,27 @@ public final class GameView extends View {
         c.restore();
         String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
         for(int i=0;i<4;i++){
-            float stride=wide?(inner+12)/4:168;
-            float x=(wide?32:36)+i*stride,w=wide?stride-12:145;
-            text(c,labels[i],x,barY-10,wide?16:14,0xffced9ca);
+            float stride=(inner+12)/4;
+            float x=32+i*stride,w=stride-12;
+            text(c,labels[i],x,barY-10,wide?16:15,0xffced9ca);
             box(c,x,barY,x+w,barY+9,4,0xff2d5049);
             box(c,x,barY,x+w*values[i]/100f,barY+9,4,colors[i]);
         }
-        if(!warning.isEmpty()){
-            if(wide)wrapped(c,warning,32,barY+33,inner,18,GOLD,3);
-            else text(c,warning,36,156,14,GOLD);
+        if(!warning.isEmpty())wrapped(c,warning,32,barY+33,inner,18,GOLD,3);
+        if(noticeOwner!=e||shownNoticeRevision!=e.noticeRevision){
+            noticeOwner=e;
+            shownNoticeRevision=e.noticeRevision;
+            noticeSeconds=e.notice==null?0:Math.min(12,5+e.notice.length()/20f);
         }
-        if(e.notice!=null&&!e.notice.isEmpty()){
-            float size=wide?19:22,top=bottom+(wide?8:15);
-            int lines=wide?Math.min(6,lineCount(e.notice,inner,size)):(e.notice.length()>104?3:2);
-            bottom=top+(wide?12:19)+lines*(size+6);
-            box(c,wide?16:22,top,wide?16+width:698,bottom,13,0xc9102e2e);
-            wrapped(c,e.notice,wide?32:38,top+(wide?23:27),wide?inner:644,size,WHITE,lines);
+        noticeSeconds=Math.max(0,noticeSeconds-dt);
+        if((wide||noticeSeconds>0)&&e.notice!=null&&!e.notice.isEmpty()){
+            float size=19,top=bottom+8;
+            int lines=Math.min(wide?6:9,lineCount(e.notice,inner,size));
+            bottom=top+12+lines*(size+6);
+            box(c,16,top,16+width,bottom,13,0xc9102e2e);
+            wrapped(c,e.notice,32,top+23,inner,size,WHITE,lines);
         }
-        statusBounds.set(0,0,wide?16+width:logicalWidth,bottom);
+        statusBounds.set(0,0,16+width,bottom);
         updateWorldActions();
         int target=e.afloat()?-1:e.interactionTarget();
         if(e.coconutPalm(e.selected))target=e.selected;
@@ -1024,8 +1027,11 @@ public final class GameView extends View {
             else if(local>=525&&local<=620)toggleIsland();
             return;
         }
+        if(statusBounds.contains(x,y)){
+            if(!landscape())noticeSeconds=noticeSeconds>0?0:12;
+            return;
+        }
         if(e.afloat())return;
-        if(statusBounds.contains(x,y))return;
         if(island!=null&&island.loaded()){
             island.pick((getPaddingLeft()+x*scale)/getWidth(),(getPaddingTop()+y*scale)/getHeight(),this::navigateTo);
             return;

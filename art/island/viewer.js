@@ -211,7 +211,8 @@ function update3D(dt) {
     offset.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     if (ANDROID_GAME) {
         followCamera(camera, hero.position, yaw, tilt, viewRows);
-        scene.fog.density = .015 * tilt;
+        // Preserve contrast as the camera moves farther behind the hero.
+        scene.fog.density = (camera.aspect < 1 ? .0122 : .013) * tilt;
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
     } else if (first) {
@@ -363,7 +364,7 @@ function connectGame() {
             items = liveObjects(map, world, kit);
             scene.add(world.root);
         }
-        items.update(state);
+        items.update(state, camera.aspect < 1);
         dress(state.wear);
         ({ yaw, tilt, viewRows } = state);
         light.update(state.hour, sun, fill, scene.fog);

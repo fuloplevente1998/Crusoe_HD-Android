@@ -128,8 +128,12 @@ export function liveObjects(map, world, kit) {
     const visible = new Map();
     const raft = makeObject(94, kit, world);
     world.root.add(raft, buoy, selection);
-    let lastCenter;
-    function update(state) {
+    function withinRange(dx, dz, radius) {
+        return radius === 14 ? Math.max(Math.abs(dx), Math.abs(dz)) <= radius
+                             : dx * dx + dz * dz <= radius * radius;
+    }
+    let lastCenter, lastRadius;
+    function update(state, portrait) {
         const { x, z, objects, afloat, face } = state;
         if (state.passage !== undefined) {
             buoy.position.set((state.passage % 180) * TILE, 0.02, Math.floor(state.passage / 180) * TILE);
@@ -148,23 +152,27 @@ export function liveObjects(map, world, kit) {
         const col = Math.round(x),
             row = Math.round(z),
             center = row * map.size + col;
+        // The portrait view reaches almost 19 tiles forward. Trim the corners
+        // of the extra area and refresh even on device rotation without a change of tile.
+        const radius = portrait ? 20 : 14;
         if (objects) {
             const raw = atob(objects);
             for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
-        } else if (center === lastCenter) return;
+        } else if (center === lastCenter && radius === lastRadius) return;
         lastCenter = center;
+        lastRadius = radius;
         for (const [index, model] of visible) {
             const { tx, tz, id } = model.userData;
-            if (map.cells[index][3] !== id || Math.abs(tx - col) > 14 || Math.abs(tz - row) > 14) {
+            if (map.cells[index][3] !== id || !withinRange(tx - col, tz - row, radius)) {
                 world.root.remove(model);
                 visible.delete(index);
             }
         }
-        for (let tz = Math.max(0, row - 14); tz <= Math.min(map.size - 1, row + 14); tz++) {
-            for (let tx = Math.max(0, col - 14); tx <= Math.min(map.size - 1, col + 14); tx++) {
+        for (let tz = Math.max(0, row - radius); tz <= Math.min(map.size - 1, row + radius); tz++) {
+            for (let tx = Math.max(0, col - radius); tx <= Math.min(map.size - 1, col + radius); tx++) {
                 const index = tz * map.size + tx;
                 const id = map.cells[index][3];
-                if (id < 0 || id === 95 || visible.has(index)) continue;
+                if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row, radius)) continue;
                 const model = makeObject(id, kit, world);
                 model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
                 model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
