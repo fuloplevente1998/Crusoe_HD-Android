@@ -24,6 +24,29 @@ public final class GameActivity extends Activity {
     private boolean foreground=true;
     private File saveFile;
     private File checkpointFile;
+    // The reef continuation lives in its own save pair, so starting it
+    // never overwrites the classic completed save.
+    private boolean continuationMode;
+    private File continuationFile(){return new File(getFilesDir(),"story-continuation.save");}
+    private File continuationCheckpointFile(){return new File(getFilesDir(),"story-continuation-checkpoint.save");}
+    boolean inContinuation(){return continuationMode;}
+    // QA test entry exists only in the separate .qatest package; the
+    // release/Fresh package name never matches, so no trace shows there.
+    static boolean isQaPackage(String packageName){
+        return packageName!=null&&packageName.endsWith(".qatest");
+    }
+    static String qaPackageForTest;
+    boolean qaBuild(){
+        return isQaPackage(qaPackageForTest!=null?qaPackageForTest:getPackageName());
+    }
+    private void saveCurrent(GameEngine target)throws IOException {
+        if(continuationMode){
+            target.save(continuationFile());
+            if(!target.isDead())target.save(continuationCheckpointFile());
+        }else{
+            useSaveDirectory(SaveBackup.saveGame(getFilesDir(),target));
+        }
+    }
     private SharedPreferences settings;
     private SaveSync saveSync;
     private DrivePanel drive;
@@ -65,10 +88,13 @@ public final class GameActivity extends Activity {
         }
     }
 
+    boolean autoCamera(){return settings.getBoolean("autoCamera",true);}
+
     void settings(){
         LinearLayout content=list();
         content.addView(settingSwitch("Hang","sound"));
         content.addView(settingSwitch("Rezgés","vibration"));
+        content.addView(settingSwitch("Automatikus kameraforgatás","autoCamera"));
         content.addView(label("Mentésfájl",20,GamePanels.GOLD));
         TextView status=label(saveSync.status(),15,Color.LTGRAY);
         status.setMinLines(2);
@@ -84,6 +110,8 @@ public final class GameActivity extends Activity {
         fileButton(sync,"Szinkronizálás",connected,()->{dialog.dismiss();saveSync.synchronize();});
         fileButton(sync,"Fájl leválasztása",connected,()->{dialog.dismiss();saveSync.disconnect();settings();});
         settingButton(content,"Google Drive · Felhőmentés",()->{dialog.dismiss();drive.show();});
+        if(qaBuild())settingButton(content,"Teszt: Csendes-zátony",
+            ()->{dialog.dismiss();openQaReefTest();});
         if(ads.enabled())settingButton(content,"Hirdetési adatvédelem",()->ads.privacy(this));
         settingButton(content,"Adatvédelem",()->{
             dialog.dismiss();
@@ -145,6 +173,7 @@ public final class GameActivity extends Activity {
     }
     public boolean hasCheckpoint(){return checkpointFile.isFile();}
     public void start(boolean resume){
+        continuationMode=false;
         try {
             useSaveDirectory(SaveBackup.recoverPendingHarvest(getFilesDir(),data));
         } catch(IOException e) {
@@ -175,6 +204,7 @@ public final class GameActivity extends Activity {
             }
         }else{
             try{
+                continuationFile().delete();continuationCheckpointFile().delete();
                 useSaveDirectory(SaveBackup.saveGame(getFilesDir(),next));
             }catch(IOException e){
                 message("Az új kaland mentése nem sikerült. Ellenőrizd a szabad tárhelyet.");
@@ -195,7 +225,7 @@ public final class GameActivity extends Activity {
     public boolean save(){
         if(gameView.screen==GameView.TITLE)return true;
         try{
-            useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine));
+            saveCurrent(engine);
             DriveBackupJob.schedule(this,false);
             return true;
         }catch(IOException e){
@@ -218,8 +248,9 @@ public final class GameActivity extends Activity {
     }
 
     String settleHarvest() throws IOException {
-        String result=engine.finishHarvestAndSave(
-            ()->useSaveDirectory(SaveBackup.saveHarvestResult(getFilesDir(),engine)));
+        String result=engine.finishHarvestAndSave(continuationMode
+            ?()->saveCurrent(engine)
+            :()->useSaveDirectory(SaveBackup.saveHarvestResult(getFilesDir(),engine)));
         engine.say(result);
         checkGameOver(true);
         return result;
@@ -246,9 +277,13 @@ public final class GameActivity extends Activity {
     public void restoreCheckpoint(){
         GameEngine next=new GameEngine(data);
         try{
-            next.load(checkpointFile);
+            next.load(continuationMode?continuationCheckpointFile():checkpointFile);
             if(next.isDead())throw new IOException("Checkpoint is not alive");
-            useSaveDirectory(SaveBackup.saveGame(getFilesDir(),next));
+            if(continuationMode){
+                next.save(continuationFile());
+            }else{
+                useSaveDirectory(SaveBackup.saveGame(getFilesDir(),next));
+            }
         }catch(IOException e){message("Az utolsó élő mentés nem tölthető be. A jelenlegi mentésedet nem módosítottam.");return;}
         engine=next;engine.say("Az utolsó élő mentést visszatöltöttem.");gameView.screen=GameView.WORLD;
         gameView.centerCamera();gameView.resetInput();paused=!foreground||panels.top()!=null;gameView.invalidate();
@@ -270,11 +305,76 @@ public final class GameActivity extends Activity {
         LinearLayout content=list();
         content.addView(label("A hajó elkészült. Robinson elhagyhatja a szigetet.",17,GamePanels.IVORY));
         content.addView(label("Túlélt napok: "+engine.day,16,GamePanels.GOLD));
-        Button title=sheetButton(content,"Főmenü",true);
+        content.addView(label("A folytatás külön mentésből indul; a klasszikus befejezett állás megmarad.",15,Color.LTGRAY));
+        Button finish=sheetButton(content,"Befejezés",true);
+        Button adventure=sheetButton(content,"Új kaland: A Csendes-zátony",false);
         Button stay=sheetButton(content,"A szigeten maradok",false);
         GamePanels.Panel summary=panel("Véget ért a kaland",content,false);
-        title.setOnClickListener(v->{summary.dismiss();returnToTitle();});
+        finish.setOnClickListener(v->{summary.dismiss();returnToTitle();});
+        adventure.setOnClickListener(v->{summary.dismiss();openContinuation();});
         stay.setOnClickListener(v->summary.dismiss());
+    }
+
+    /** Opens the existing reef continuation, or starts it once. */
+    void openContinuation(){
+        if(continuationMode)return;
+        GameEngine next=new GameEngine(data);
+        try{
+            if(continuationFile().isFile()){
+                next.load(continuationFile());
+                if(next.isDead()&&continuationCheckpointFile().isFile()){
+                    GameEngine living=new GameEngine(data);
+                    living.load(continuationCheckpointFile());
+                    if(!living.isDead())next=living;
+                }
+            }else{
+                next.load(engine.encodeSave());
+                continuationMode=true;
+                GameEngine fresh=next;
+                try{
+                    fresh.startReefAdventure(()->saveCurrent(fresh));
+                }catch(IOException e){
+                    continuationMode=false;
+                    throw e;
+                }
+            }
+        }catch(IOException e){
+            continuationMode=false;
+            message("A folytatást nem sikerült megnyitni. A klasszikus mentésed változatlan.");
+            return;
+        }
+        continuationMode=true;
+        if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
+        panels.dismissAll();
+        engine=next;gameView.screen=GameView.WORLD;gameView.centerCamera();
+        paused=!foreground;gameView.resetInput();
+        if(!checkGameOver())save();
+        gameView.invalidate();
+    }
+
+    /**
+     * QA-only shortcut (.qatest package): opens the existing reef
+     * continuation, or creates it once at the harbor, finale start.
+     * The classic save is saved first and never overwritten by this.
+     */
+    void openQaReefTest(){
+        if(!qaBuild()||continuationMode)return;
+        if(gameView.screen!=GameView.TITLE&&!save()){message(engine.notice);return;}
+        if(continuationFile().isFile()){openContinuation();return;}
+        GameEngine next=new GameEngine(data);
+        continuationMode=true;
+        try{
+            next.startQaReefAdventure(()->saveCurrent(next));
+        }catch(IOException e){
+            continuationMode=false;
+            message("A tesztfolytatást nem sikerült megnyitni. A klasszikus mentésed változatlan.");
+            return;
+        }
+        if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
+        panels.dismissAll();
+        engine=next;gameView.screen=GameView.WORLD;gameView.centerCamera();
+        paused=!foreground;gameView.resetInput();
+        gameView.invalidate();
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
@@ -389,7 +489,7 @@ public final class GameActivity extends Activity {
             if(worn)content.addView(label("Viselve",15,GamePanels.GOLD));
             sheetButton(actions,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
                 try {
-                    if(engine.toggleClothing(id,()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
+                    if(engine.toggleClothing(id,()->saveCurrent(engine))){
                         panels.dismissAll();inventory();
                     }
                 }catch(IOException e){message("A ruházat változását nem sikerült menteni.");}
@@ -398,7 +498,7 @@ public final class GameActivity extends Activity {
         if(id==GameEngine.TENT_ITEM){
             sheetButton(actions,"Felállítás",true).setOnClickListener(v->{
                 try {
-                    if(engine.placeTent(()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
+                    if(engine.placeTent(()->saveCurrent(engine))){
                         panels.dismissAll();
                         engine.say("Felállítottad a sátrat.");
                     }else message("A sátor felállításához keress szabad, száraz helyet.");
@@ -419,7 +519,7 @@ public final class GameActivity extends Activity {
                 String result;
                 try{
                     result=engine.eatAndSave(id,
-                        ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                        ()->saveCurrent(engine));
                 }catch(IOException e){
                     message("Az étkezést nem sikerült menteni. Próbáld újra.");
                     return;
@@ -448,7 +548,7 @@ public final class GameActivity extends Activity {
         if(action.tool()==GameView.SEA_PASSAGE){
             boolean wasInCove=engine.inCove();
             try{
-                engine.say(engine.crossSeaPassage(()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine))));
+                engine.say(engine.crossSeaPassage(()->saveCurrent(engine)));
                 if(engine.inCove()!=wasInCove)gameView.centerCamera();
             }catch(IOException e){
                 engine.say("Az átkelést nem sikerült menteni. Próbáld újra.");
@@ -460,7 +560,7 @@ public final class GameActivity extends Activity {
             boolean wasAfloat=engine.afloat();
             try{
                 String result=engine.useRaft(action.target(),
-                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                    ()->saveCurrent(engine));
                 engine.say(result);
                 if(engine.afloat()!=wasAfloat)gameView.centerCamera();
             }catch(IOException e){
@@ -469,9 +569,13 @@ public final class GameActivity extends Activity {
             gameView.invalidate();
             return;
         }
+        if(action.tool()==GameView.STORY){
+            performStoryAction();
+            return;
+        }
         if(action.tool()==GameView.PACK_TENT){
             try{
-                if(engine.packTent(action.target(),()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine))))
+                if(engine.packTent(action.target(),()->saveCurrent(engine)))
                     engine.say("A sátor a tarisznyában van.");
             }catch(IOException e){engine.say("A sátor bontását nem sikerült menteni. Próbáld újra.");}
             gameView.invalidate();
@@ -528,6 +632,43 @@ public final class GameActivity extends Activity {
             }
             new NightRest(tile,end).show();
         },()->{},"Rövid pihenés",()->startShortRest(tile));
+    }
+
+    private void performStoryAction(){
+        try{
+            switch(engine.storyAction()){
+                case 1->{
+                    String result=engine.lightSignalFire(()->saveCurrent(engine));
+                    engine.say(result);
+                    if(engine.storyHas(GameEngine.STORY_ANSWER_SEEN))
+                        message("A túloldalról fény válaszolt.");
+                    else message(result);
+                }
+                case 2->engine.say(engine.openReefShortcut(()->saveCurrent(engine)));
+                case 4->{
+                    String result=engine.readCoveLog(()->saveCurrent(engine));
+                    engine.say(result);message(result);
+                }
+                case 3->choice("Döntés a kikötőben",
+                    "A jelzésre fény válaszolt. Hazatérsz, vagy maradsz még a szigeten?",
+                    "Hazatérek",()->finaleChoice(true),()->{},
+                    "Maradok még a szigeten",()->finaleChoice(false));
+                default->{}
+            }
+        }catch(IOException e){
+            engine.say("A műveletet nem sikerült menteni. Próbáld újra.");
+        }
+        gameView.invalidate();
+    }
+    private void finaleChoice(boolean home){
+        try{
+            String result=engine.chooseFinale(home,()->saveCurrent(engine));
+            engine.say(result);
+            if(home)message(result);
+        }catch(IOException e){
+            engine.say("A döntést nem sikerült menteni. Próbáld újra.");
+        }
+        gameView.invalidate();
     }
 
     RestAds ads=new RestAds();
@@ -635,7 +776,7 @@ public final class GameActivity extends Activity {
             }
             try{
                 String result=sleeper.longRest(tile,
-                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),sleeper)));
+                    ()->saveCurrent(sleeper));
                 clear();panel.dismiss();
                 sleeper.say(result);message(result);gameView.invalidate();
             }catch(IOException e){
@@ -666,7 +807,7 @@ public final class GameActivity extends Activity {
                 rest.dismiss();
                 if(!foreground||engine!=resting)return;
                 try {
-                    if(resting.shortRest(tile,()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),resting)))){
+                    if(resting.shortRest(tile,()->saveCurrent(resting))){
                         resting.say("Megpihentél. Élet: "+Math.round(resting.health)+".");
                         gameView.invalidate();
                     }
@@ -735,7 +876,7 @@ public final class GameActivity extends Activity {
         eat.setOnClickListener(v->{
             try{
                 String result=engine.cookAndEat(tile,id,
-                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                    ()->saveCurrent(engine));
                 if(checkGameOver(true))return;
                 engine.say(result);
                 detail.dismiss();
@@ -788,7 +929,7 @@ public final class GameActivity extends Activity {
 
     private void moveCampItems(int tile,int item,int count,boolean take,Runnable refresh,Runnable sync){
         try {
-            if(engine.transferCampItems(tile,item,count,take,()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)))){
+            if(engine.transferCampItems(tile,item,count,take,()->saveCurrent(engine))){
                 refresh.run();
                 sync.run();
             }
@@ -801,7 +942,7 @@ public final class GameActivity extends Activity {
         String result;
         try{
             result=engine.interact(
-                ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                ()->saveCurrent(engine));
         }catch(IOException e){
             message("A műveletet nem sikerült menteni. Próbáld újra.");
             gameView.invalidate();
@@ -884,7 +1025,7 @@ public final class GameActivity extends Activity {
             String result;
             try{
                 result=engine.craftAndSave(recipe.item,
-                    ()->useSaveDirectory(SaveBackup.saveGame(getFilesDir(),engine)));
+                    ()->saveCurrent(engine));
             }catch(IOException e){
                 message("A készítést nem sikerült menteni. Próbáld újra.");
                 return;
@@ -932,6 +1073,35 @@ public final class GameActivity extends Activity {
         Button map=entry.showMap()?sheetButton(guide,"Térkép megnyitása",waypoint==null):null;
         Button recipes=entry.recipe()==null?null
             :sheetButton(guide,data.items[entry.recipe().item].name+" receptje",waypoint==null);
+        if(engine.storyHas(GameEngine.STORY_COVE_LOG))
+            content.addView(label("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. "
+                +"A hajóról csak apálykor látni a jelet.",15,0xffb7d2a1));
+        int dailyCount=engine.dailyTaskCount();
+        if(dailyCount>0){
+            content.addView(label("Napi feladatok · "+engine.day+". nap",18,0xffefcf94));
+            for(int slot=0;slot<dailyCount;slot++){
+                int taskSlot=slot;
+                String line=engine.dailyTaskLabel(slot)+" · "
+                    +engine.dailyTaskProgress(slot)+"/"+engine.dailyTaskTarget(slot)
+                    +(engine.dailyTaskClaimed(slot)?" · jutalom átvéve":"");
+                content.addView(label(line,15,Color.WHITE));
+                if(!engine.dailyTaskClaimed(slot)
+                        &&engine.dailyTaskProgress(slot)>=engine.dailyTaskTarget(slot)){
+                    Button claim=sheetButton(content,"Jutalom átvétele: +1 Mangó",false);
+                    claim.setOnClickListener(v->{
+                        try{
+                            String result=engine.claimDailyTask(taskSlot,()->saveCurrent(engine));
+                            engine.say(result);message(result);
+                        }catch(IOException e){
+                            message("A jutalmat nem sikerült menteni. Próbáld újra.");
+                        }
+                        journal();
+                    });
+                }
+            }
+            content.addView(label("A napi feladatok opcionálisak; napváltáskor újak jönnek, "
+                +"a be nem fejezett vagy át nem vett feladat lejár.",13,Color.LTGRAY));
+        }
         if(!engine.seen.isEmpty())content.addView(label("A sziget feljegyzései",18,0xffefcf94));
         for(int i=0;i<data.events.length;i++)if(engine.seen.get(i)){
             content.addView(label(data.events[i].title,16,0xffefcf94));

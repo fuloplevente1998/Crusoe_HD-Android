@@ -13,6 +13,14 @@ final class DriftwoodCove {
     // It is not part of SALVAGE, so the route to the pirate wreck never depends on it.
     static final int KEEPSAKE_ITEM = 70; // Tengeri csigaház.
     static final int KEEPSAKE_TILE = 15*STRIDE+16;
+    // Story interaction point on the eastern grass strip, beyond the ford
+    // and reachable by the northern upper path at high tide. It is separate
+    // story data: no cove layer, route or tide rule changes for it, and it
+    // is not a physical obstacle. The story layer offers the interaction
+    // by proximity at this marker point, without placing a blocking object.
+    static final int LOG_PAGE_X = 16, LOG_PAGE_Y = 11;
+    static final int LOG_PAGE_TILE = LOG_PAGE_Y*STRIDE+LOG_PAGE_X;
+    static final int LOG_PAGE_MARKER_ITEM = 50; // Hordó.
     private record Salvage(int tile,int item) {
         boolean available(byte[] objects){return (objects[tile]&255)==item+1;}
     }

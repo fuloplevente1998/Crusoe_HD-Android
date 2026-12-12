@@ -1,7 +1,7 @@
 import { fireClock } from './fire.js';
 import { finishCastaway } from './castaway.js';
 import { daylight } from './daylight.js';
-import { followCamera } from './follow.js';
+import { followCamera, followFocus } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMap, scenery, isPalm } from './world.js';
@@ -191,6 +191,7 @@ function move(dt) {
     }
 }
 
+const focus = new T.Vector3();
 const aim = new T.Vector3(),
     offset = new T.Vector3();
 function update3D(dt) {
@@ -211,9 +212,10 @@ function update3D(dt) {
     aim.y += first ? 1.96 : atWreck ? 2.26 : 1.18;
     offset.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     if (ANDROID_GAME) {
-        followCamera(camera, hero.position, yaw, tilt, viewRows);
+        followFocus(focus, hero.position, tilt, dt);
+        followCamera(camera, focus, yaw, tilt, viewRows);
         // Preserve contrast as the camera moves farther behind the hero.
-        scene.fog.density = (camera.aspect < 1 ? .0122 : .013) * tilt;
+        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt;
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
     } else if (first) {
@@ -360,6 +362,7 @@ function connectGame() {
                 scene.remove(world.root);
                 world.dispose();
             }
+            focus.set(Infinity, Infinity, Infinity);
             map = decodeMap(state.terrain);
             world = scenery(map, kit, time, light.tone);
             items = liveObjects(map, world, kit);

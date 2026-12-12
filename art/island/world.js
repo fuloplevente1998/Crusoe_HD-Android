@@ -300,12 +300,12 @@ export function scenery(map, kit, time, tone) {
         // Limit the large island grid to the rows inside the fog distance.
         const side = size * 3 - 1;
         const row = Math.floor(z) * 3 + 1;
-        const start = Math.max(0, row - 94);
-        ground.geometry.setDrawRange(start * side * 6, (Math.min(side, row + 94) - start) * side * 6);
+        const start = Math.max(0, row - 112);
+        ground.geometry.setDrawRange(start * side * 6, (Math.min(side, row + 112) - start) * side * 6);
         for (const [name, list] of instances) {
             const mesh = meshes.get(name);
             const radius =
-                { tuft: 7, flower: 8, groundcover: 4.7, fronds: 6, fern: 10, rock: 20, canopy: 27, palm: 19 }[
+                { tuft: 7, flower: 8, groundcover: 4.7, fronds: 6, fern: 10, rock: 27, canopy: 35, palm: 32 }[
                     name
                 ] ?? 14;
             let count = 0;

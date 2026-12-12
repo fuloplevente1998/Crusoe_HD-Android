@@ -142,10 +142,10 @@ final class IslandRenderer {
     void pick(float x, float y, IntConsumer select) {
         if (!rendered || page == null) return;
         GameEngine game = owner.activity.engine;
-        boolean cove = game.inCove();
+        int areaId = game.areaId();
         page.evaluateJavascript("window.pickIsland(" + x + "," + y + ")", value -> {
             if (page == null || owner.screen != GameView.WORLD || owner.activity.paused ||
-                    game != owner.activity.engine || game.inCove() != cove || game.afloat()) return;
+                    game != owner.activity.engine || game.areaId() != areaId || game.afloat()) return;
             try {
                 int tile = Integer.parseInt(value);
                 if (tile >= 0 && tile / 180 < game.mapSize() && tile % 180 < game.mapSize()) select.accept(tile);

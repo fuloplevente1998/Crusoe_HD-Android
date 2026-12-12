@@ -51,7 +51,7 @@ public final class EngineChecks {
                 "V3 restores a sailing raft on the original island");
 
             byte[] unknownVersion=valid.clone();
-            ByteBuffer.wrap(unknownVersion).putInt(0x43535638);
+            ByteBuffer.wrap(unknownVersion).putInt(0x43535639);
             byte[] invalidFacing=valid.clone();
             invalidFacing[facingOffset]=4;
             byte[] invalidTarget=valid.clone();
@@ -1571,6 +1571,322 @@ public final class EngineChecks {
         check(!DriftwoodCove.keepsakeAvailable(objects)&&DriftwoodCove.remainingSalvage(objects)==3,"Taking the keepsake changes nothing else");
     }
 
+    static void reefMapChecks()throws Exception {
+        // Regression: every reef cell must be readable on every layer;
+        // GameView builds the reef minimap in its constructor at startup,
+        // so a short map row crashed the app immediately on launch.
+        boolean allCells=true;
+        for(int y=0;y<QuietReef.SIZE;y++)for(int x=0;x<QuietReef.SIZE;x++)
+            for(int layer=0;layer<4;layer++)
+                if(QuietReef.tile(layer,x,y)<0)allCells=false;
+        check(allCells,"Every reef map cell is readable on every layer (startup minimap)");
+        GameEngine reef=new GameEngine(data);
+        byte[] islandBefore=reef.objects.clone();
+        reef.enterReef();
+        check(reef.inReef()&&reef.mapSize()==QuietReef.SIZE
+            &&(int)reef.x==QuietReef.ARRIVAL_X&&(int)reef.y==QuietReef.ARRIVAL_Y
+            &&reef.passable(QuietReef.ARRIVAL_X,QuietReef.ARRIVAL_Y),
+            "Reef arrival is a safe dry harbor tile in its own region");
+        check(reef.objectAt(QuietReef.CAMP_TENT_TILE)==9
+            &&reef.objectAt(QuietReef.CAMP_FIRE_TILE)==16
+            &&reef.objectAt(QuietReef.CAMP_BARREL_TILE)==50
+            &&reef.objectAt(QuietReef.SHORTCUT_TILE)==11
+            &&reef.objectAt(QuietReef.SIGNAL_TILE)<0,
+            "Abandoned camp, log and empty signal site use existing item ids");
+        check(reef.navigate(QuietReef.CAMP_TILE%180,QuietReef.CAMP_TILE/180),
+            "Harbor to abandoned camp is walkable");
+        int harborToCamp=reef.route.size();reef.stop();
+        reef.x=QuietReef.CAMP_TILE%180+.5f;reef.y=QuietReef.CAMP_TILE/180+.5f;
+        check(reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180),
+            "Camp to northern bluff is walkable by the long western path");
+        int campToSignal=reef.route.size();reef.stop();
+        check(!reef.passable(QuietReef.SHORTCUT_X,QuietReef.SHORTCUT_Y),
+            "The log shortcut is not walkable before it is opened");
+        reef.x=QuietReef.ARRIVAL_X+.5f;reef.y=QuietReef.ARRIVAL_Y+.5f;
+        check(reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180),
+            "Harbor to bluff works without the shortcut");
+        int longRoute=reef.route.size();reef.stop();
+        reef.setReefShortcutOpen(true);
+        check(reef.passable(QuietReef.SHORTCUT_X,QuietReef.SHORTCUT_Y)
+            &&reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180)
+            &&reef.route.contains(QuietReef.SHORTCUT_TILE)
+            &&reef.route.size()<longRoute,
+            "Opened log shortcut shortens the harbor-to-bluff walk");
+        reef.stop();
+        reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
+        check(reef.navigate(QuietReef.ARRIVAL_X,QuietReef.ARRIVAL_Y),
+            "Bluff to harbor return route works");
+        reef.stop();
+        check(harborToCamp>0&&campToSignal>harborToCamp,
+            "The three reef places form a real journey, not one screen");
+        // Saved coordinates stay in their own region.
+        reef.x=QuietReef.CAMP_TILE%180+.5f;reef.y=QuietReef.CAMP_TILE/180+.5f;
+        reef.inventory[3]=4;
+        byte[] encoded=reef.encodeSave();
+        check(ByteBuffer.wrap(encoded).getInt()==0x43535638,
+            "Reef state is written as CSV8");
+        GameEngine restored=new GameEngine(data);
+        restored.load(encoded);
+        check(restored.inReef()&&restored.reefShortcutOpen()
+            &&(int)restored.x==QuietReef.CAMP_TILE%180&&(int)restored.y==QuietReef.CAMP_TILE/180
+            &&restored.inventory[3]==4
+            &&restored.objectAt(QuietReef.CAMP_BARREL_TILE)==50
+            &&Arrays.equals(islandBefore,restored.objects),
+            "CSV8 round-trip keeps reef place, shortcut and island world apart");
+        GameEngine island=new GameEngine(data);
+        byte[] legacy=island.encodeSave();
+        check(ByteBuffer.wrap(legacy).getInt()!=0x43535638,
+            "Untouched island saves keep the older layout");
+        GameEngine legacyRestored=new GameEngine(data);
+        legacyRestored.load(legacy);
+        check(legacyRestored.inIsland()&&!legacyRestored.reefShortcutOpen(),
+            "Older saves load with reef defaults");
+        check(Arrays.equals(data.layers[GameData.OBJECTS],island.objects)
+            &&data.width==180&&data.height==180,
+            "Original 180x180 map data is unchanged by the expansion");
+        // Cove story point: dry grass strip, reachable without the ford.
+        int logX=DriftwoodCove.LOG_PAGE_X,logY=DriftwoodCove.LOG_PAGE_Y;
+        check(DriftwoodCove.tile(GameData.TERRAIN,logX,logY)==1
+            &&DriftwoodCove.tile(GameData.DECOR,logX,logY)==0
+            &&DriftwoodCove.tile(GameData.ROCKS,logX,logY)==0
+            &&!DriftwoodCove.ford(logX,logY),
+            "Cove log-page point is dry, non-blocking story data");
+    }
+
+    static GameEngine coveEngine(float hour,boolean afloat)throws Exception {
+        GameEngine base=new GameEngine(data);
+        base.hour=hour;
+        byte[] save=base.encodeSave();
+        int coveBytes=2+24*24,clothingBytes=4;
+        int facingOffset=save.length-Long.BYTES-clothingBytes-coveBytes-Integer.BYTES-2;
+        int raftOffset=facingOffset+1+Integer.BYTES;
+        int positionOffset=Integer.BYTES+Short.BYTES+data.sourceHash.length();
+        ByteBuffer.wrap(save).putFloat(positionOffset,11.5f).putFloat(positionOffset+Float.BYTES,afloat?15.5f:14.5f);
+        save[raftOffset]=(byte)(afloat?1:0);
+        save[raftOffset+1]=1; // Cove.
+        save[raftOffset+2]=1; // Visited.
+        withSaveChecksum(save);
+        GameEngine game=new GameEngine(data);
+        game.load(save);
+        return game;
+    }
+
+    static void storyChecks()throws Exception {
+        // III. Optional cove thread at both tides, once only, saved.
+        for(float hour:new float[]{8f,14f}){
+            GameEngine cove=coveEngine(hour,true);
+            cove.direction=3;
+            String landed=cove.useRaft(-1,()->{});
+            check(cove.storyHas(GameEngine.STORY_COVE_LANDED)
+                &&landed.contains("megcsillant"),
+                "First cove landing records the chapter and hints at the log page: "+landed);
+            check(cove.navigate(DriftwoodCove.LOG_PAGE_X,DriftwoodCove.LOG_PAGE_Y),
+                "Log page is reachable at hour "+hour+" (ford or upper path)");
+            cove.stop();
+            cove.x=DriftwoodCove.LOG_PAGE_X+.5f;cove.y=DriftwoodCove.LOG_PAGE_Y+.5f;
+            check(cove.storyAction()==4,"Log page offers its story action nearby");
+            String page=cove.readCoveLog(()->{});
+            check(page.contains("védett kikötő")&&cove.storyHas(GameEngine.STORY_COVE_LOG),
+                "Log page text is recorded once");
+            check(cove.readCoveLog(()->{}).contains("már elolvastad"),
+                "Log page does not repeat");
+            GameEngine restored=new GameEngine(data);
+            restored.load(cove.encodeSave());
+            check(restored.storyHas(GameEngine.STORY_COVE_LOG)&&restored.inCove(),
+                "Cove log state survives save/load");
+        }
+        // Failed save rolls the log page back.
+        GameEngine coveFail=coveEngine(8f,false);
+        coveFail.x=DriftwoodCove.LOG_PAGE_X+.5f;coveFail.y=DriftwoodCove.LOG_PAGE_Y+.5f;
+        // Landing flag is required for the action; read directly still works by proximity.
+        try{
+            coveFail.readCoveLog(()->{throw new IOException("test");});
+            throw new AssertionError("Failed log save must propagate");
+        }catch(IOException expected){
+            check(!coveFail.storyHas(GameEngine.STORY_COVE_LOG),
+                "Failed log save rolls the one-time flag back");
+        }
+
+        // IV+V. Classic ending, then the reef finale with an empty backpack.
+        GameEngine classic=new GameEngine(data);
+        check(classic.startReefAdventure(()->{}).contains("Előbb fejezd be"),
+            "Reef cannot start before the classic ending");
+        int wreck=classic.findObject(18);
+        classic.x=wreck%180+.5f;classic.y=wreck/180+.5f;
+        GameData.Recipe ship=data.recipe(GameEngine.PIRATE_SHIP);
+        for(int[] part:ship.ingredients)classic.inventory[part[0]]+=part[1];
+        for(int[] part:ship.tools)classic.inventory[part[0]]+=part[1];
+        check(classic.craft(GameEngine.PIRATE_SHIP).startsWith("Elkészült")
+            &&classic.storyHas(GameEngine.STORY_CLASSIC_DONE),
+            "Classic ship completion is recorded once");
+        byte[] classicSave=classic.encodeSave();
+        GameEngine reef=new GameEngine(data);
+        reef.load(classicSave);
+        Arrays.fill(reef.inventory,0); // Empty brought inventory.
+        String arrival=reef.startReefAdventure(()->{});
+        check(reef.inReef()&&arrival.contains("Füstöt láttam")
+            &&reef.startReefAdventure(()->{}).contains("már elkezdődött"),
+            "Reef arrival is a story transition, not a repeated teleport");
+        GameEngine classicAgain=new GameEngine(data);
+        classicAgain.load(classicSave);
+        check(classicAgain.inIsland()&&classicAgain.voyageCompleted(),
+            "Classic completed save is untouched by the continuation");
+        check(JourneyJournal.current(reef).title().equals("Az elhagyott tábor"),
+            "Journal leads to the abandoned camp first");
+        reef.x=10.5f;reef.y=19.5f;
+        reef.selected=QuietReef.CAMP_BARREL_TILE;
+        String note=reef.interact();
+        check(note.contains("gyújtsd meg a tüzet")&&reef.storyHas(GameEngine.STORY_CAMP_FOUND),
+            "Camp barrel gives the recognition note");
+        // Gather signal material on the reef itself.
+        for(int tile:new int[]{20*180+7,21*180+13,21*180+8,17*180+12,22*180+9,19*180+14,22*180+20,20*180+23}){
+            reef.x=tile%180+.5f;reef.y=tile/180+.5f;reef.selected=tile;
+            reef.interact();
+        }
+        reef.x=10.5f;reef.y=18.5f;reef.selected=18*180+10; // Knife at camp.
+        reef.interact();
+        for(int tile:new int[]{22*180+9,19*180+14,20*180+23}){
+            reef.x=tile%180+.5f;reef.y=tile/180+.5f;reef.selected=tile;
+            reef.interact();
+        }
+        check(reef.inventory[3]>=2&&reef.inventory[8]>=2&&reef.inventory[7]>=3,
+            "Signal material is obtainable on the reef with an empty backpack: "
+                +reef.inventory[3]+"/"+reef.inventory[8]+"/"+reef.inventory[7]);
+        reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
+        check(reef.storyAction()==1,"Signal site offers the fire action");
+        int grass=reef.inventory[7],branch=reef.inventory[8],stone=reef.inventory[3];
+        try{
+            reef.lightSignalFire(()->{throw new IOException("test");});
+            throw new AssertionError("Failed signal save must propagate");
+        }catch(IOException expected){
+            check(reef.inventory[7]==grass&&reef.inventory[8]==branch&&reef.inventory[3]==stone
+                &&!reef.storyHas(GameEngine.STORY_SIGNAL_LIT),
+                "Failed signal save consumes nothing");
+        }
+        String answer=reef.lightSignalFire(()->{});
+        check(answer.contains("fény válaszolt")&&reef.storyHas(GameEngine.STORY_ANSWER_SEEN)
+            &&reef.objectAt(QuietReef.SIGNAL_TILE)==16,
+            "Signal fire opens the saved answer state");
+        check(reef.lightSignalFire(()->{}).contains("már ég"),
+            "Signal fire does not relight or consume again");
+        // Shortcut from the bluff side, then both finale choices.
+        reef.x=QuietReef.SHORTCUT_NORTH_TILE%180+.5f;reef.y=QuietReef.SHORTCUT_NORTH_TILE/180+.5f;
+        check(reef.storyAction()==2&&reef.openReefShortcut(()->{}).contains("járható")
+            &&reef.reefShortcutOpen(),"Log shortcut opens from the bluff side");
+        reef.x=QuietReef.HARBOR_TILE%180+.5f;reef.y=QuietReef.HARBOR_TILE/180+.5f;
+        check(reef.storyAction()==3,"Harbor offers the finale decision");
+        check(reef.chooseFinale(false,()->{}).contains("Maradok még")
+            &&reef.storyHas(GameEngine.STORY_STAY),
+            "Staying records free play");
+        GameEngine stayed=new GameEngine(data);
+        stayed.load(reef.encodeSave());
+        check(stayed.inReef()&&stayed.storyHas(GameEngine.STORY_STAY)
+            &&JourneyJournal.current(stayed).title().equals("Szabad játék a zátonyon"),
+            "Free play and journal survive reload");
+        stayed.x=QuietReef.HARBOR_TILE%180+.5f;stayed.y=QuietReef.HARBOR_TILE/180+.5f;
+        check(stayed.chooseFinale(true,()->{}).contains("Ideje hazamennem")
+            &&stayed.storyHas(GameEngine.STORY_HOME),
+            "Later homecoming is still available after staying");
+        check(stayed.chooseFinale(true,()->{}).contains("már rögzítve"),
+            "Homecoming does not repeat");
+
+        // Missing signal material lists the shortage without consuming.
+        GameEngine poor=new GameEngine(data);
+        poor.load(classicSave);
+        Arrays.fill(poor.inventory,0);
+        poor.startReefAdventure(()->{});
+        poor.x=QuietReef.SIGNAL_TILE%180+.5f;poor.y=QuietReef.SIGNAL_TILE/180+.5f;
+        poor.inventory[3]=1;
+        String missing=poor.lightSignalFire(()->{});
+        check(missing.contains("hiányzik")&&missing.contains("Száraz fű")
+            &&poor.inventory[3]==1&&!poor.storyHas(GameEngine.STORY_SIGNAL_LIT),
+            "Signal shortage is named and nothing is consumed: "+missing);
+
+        // VI. Daily tasks: event progress, one reward, day change.
+        GameEngine daily=new GameEngine(data);
+        daily.inventory[14]=1;daily.inventory[3]=1;
+        daily.day=2;daily.ensureDailyTasks();
+        check(daily.dailyTaskCount()==2,"Two daily tasks from available activities");
+        int firstTask=daily.dailyTaskId(0),secondTask=daily.dailyTaskId(1);
+        GameEngine dailyReload=new GameEngine(data);
+        dailyReload.load(daily.encodeSave());
+        check(dailyReload.dailyTaskId(0)==firstTask&&dailyReload.dailyTaskId(1)==secondTask,
+            "Same game day reload keeps the same task list");
+        // Complete the stone task by picking stones up, wherever it sits.
+        int stoneSlot=daily.dailyTaskId(0)==GameEngine.DAILY_STONE?0:1;
+        if(daily.dailyTaskId(stoneSlot)==GameEngine.DAILY_STONE){
+            for(int i=0;i<3;i++){
+                int tile=reachable(daily,3);
+                daily.x=tile%180+.5f;daily.y=tile/180+.5f;daily.selected=tile;
+                daily.interact();
+            }
+            check(daily.dailyTaskProgress(stoneSlot)==3,
+                "Stone pickups advance the daily task by event, not menu");
+            int mango=daily.inventory[0];
+            check(daily.claimDailyTask(stoneSlot,()->{}).contains("+1 Mangó")
+                &&daily.inventory[0]==mango+1,"Daily reward is paid once");
+            check(daily.claimDailyTask(stoneSlot,()->{}).contains("már átvetted")
+                &&daily.inventory[0]==mango+1,"Daily reward cannot be claimed twice");
+        }
+        daily.day=3;daily.ensureDailyTasks();
+        check(daily.dailyTaskProgress(0)==0&&!daily.dailyTaskClaimed(0),
+            "Day change expires unfinished and unclaimed daily tasks");
+        GameEngine few=new GameEngine(data);
+        check(few.dailyTaskCount()==1&&few.dailyTaskId(0)==GameEngine.DAILY_STONE,
+            "Without rod or stone only the valid task is offered");
+
+        // Migration: an already-won older save marks the classic milestone.
+        GameEngine won=new GameEngine(data);
+        won.objects[wreck]=20; // Pirate ship object, as an old finished save holds it.
+        GameEngine migrated=new GameEngine(data);
+        migrated.load(won.encodeSave());
+        check(migrated.storyHas(GameEngine.STORY_CLASSIC_DONE),
+            "Already-won save migrates with the classic milestone marked: ship="+migrated.voyageCompleted()+" flags="+migrated.storyFlags());
+
+        // QA entry: fresh continuation at the reef harbor, finale start,
+        // without the classic ending; repeat does not duplicate.
+        GameEngine qa=new GameEngine(data);
+        String qaArrival=qa.startQaReefAdventure(()->{});
+        check(qa.inReef()&&qa.storyHas(GameEngine.STORY_REEF_STARTED)
+            &&(int)qa.x==QuietReef.ARRIVAL_X&&(int)qa.y==QuietReef.ARRIVAL_Y
+            &&qaArrival.contains("kikötőpartján"),
+            "QA entry starts the finale at the reef harbor: "+qaArrival);
+        check(qa.startQaReefAdventure(()->{}).contains("már elkezdődött")
+            &&qa.inReef(),
+            "QA entry repeat does not restart the reef adventure");
+        GameEngine qaRestored=new GameEngine(data);
+        qaRestored.load(qa.encodeSave());
+        check(qaRestored.inReef()
+            &&qaRestored.storyHas(GameEngine.STORY_REEF_STARTED),
+            "QA continuation state survives save/load");
+        // Normal rule unchanged: no reef without the classic ending.
+        GameEngine normal=new GameEngine(data);
+        check(normal.startReefAdventure(()->{}).contains("Előbb fejezd be")
+            &&normal.inIsland(),
+            "Normal reef start still requires the classic ending");
+    }
+
+    static void cameraFollowChecks(){
+        IslandCamera camera=new IslandCamera(6); // facing north, heading 0
+        for(int i=0;i<15;i++)camera.advance(100);
+        check(camera.settled()&&Math.abs(camera.yaw())<.001,"Camera settles behind a north-facing hero");
+        camera.follow(.05f,0,.016f);
+        check(Math.abs(camera.yaw())<.02f,"Automatic follow starts turning only slowly");
+        for(int i=0;i<600;i++)camera.follow(.05f,0,.016f);
+        check(Math.abs(camera.yaw()+Math.PI/2)<.07,"Camera ends behind eastward movement");
+        float aligned=camera.yaw();
+        for(int i=0;i<120;i++)camera.follow(0,0,.016f);
+        check(camera.yaw()==aligned,"Standing still never rotates the camera");
+        camera.orbit(.8f);
+        for(int i=0;i<120;i++)camera.follow(.05f,0,.016f);
+        check(Math.abs(camera.yaw()-.8f)<.0001,"Manual orbit overrides the follow for a few seconds");
+        for(int i=0;i<600;i++)camera.follow(.05f,0,.016f);
+        check(Math.abs(camera.yaw()+Math.PI/2)<.07,"Follow resumes after the manual hold expires");
+        camera.setAutoFollow(false);
+        float held=camera.yaw();
+        for(int i=0;i<300;i++)camera.follow(0,.05f,.016f);
+        check(camera.yaw()==held,"Disabled automatic follow leaves the heading alone");
+    }
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -1628,7 +1944,10 @@ public final class EngineChecks {
         animalProtectionChecks();
         walkerAnimalBlockChecks();
         coveKeepsakeChecks();
-        VoyageChecks.buildShip(wreckRouteChecks());
+        reefMapChecks();
+        storyChecks();
+        cameraFollowChecks();
+        PlaythroughChecks.run();
         System.out.println("Engine checks passed: "+passed);
     }
 }

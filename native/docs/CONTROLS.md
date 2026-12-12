@@ -5,9 +5,10 @@ A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható
 ## Tájolás és nézetváltás
 
 Álló és fekvő helyzetben is játszhatsz. A **2,5D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
-Álló módban bal felül látod a helyet, az időt és az állapotjelzőket. Az üzenetek néhány másodperc után eltűnnek. Az állapotpanelre koppintva újra megjelenítheted vagy elrejtheted a legutóbbi üzenetet. A túlélési figyelmeztetések addig maradnak láthatók, amíg szükséged van rájuk. Középen a kép felső részét is használhatod irányításra.
-Fekvő játék közben a jobb oldali ikonok felülről lefelé a Tarisznyát, a Készítést, a Térképet és a Naplót nyitják meg. Bal felül látható az idő, az állapot és az üzenetek. Jobb felül válthatsz nézetet vagy szüneteltetheted a játékot. A joystick bal alul marad. A közeli tárgyak műveleteit az oldalsó menütől balra találod.
+Bal felül látod a helyet, az időt és az állapotjelzőket. Az üzenetek néhány másodperc után eltűnnek. Az állapotpanelre koppintva újra megjelenítheted vagy elrejtheted a legutóbbi üzenetet. A túlélési figyelmeztetések addig maradnak láthatók, amíg szükséged van rájuk. Középen a kép felső részét is használhatod irányításra.
+A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a kalapács a **Készítést**, a könyv a **Naplót** nyitja meg. Álló módban a jobb alsó sarokban, fekvőben a jobb oldal közepén vannak. A közelben használható műveletek aranyszínű gombokon jelennek meg az ikonok mellett. Az érintőkar bal alul marad.
 
+A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelzők alatt látható. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
 
 2,5D-ben a kamera követi a karaktert. A váltás után vízszintes húzással forgathatod körülötte, a dőlésszög állandó. Az érintőkar a kamerához képest irányít. Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
 
@@ -77,6 +78,12 @@ Az Uszadék-öböl készletének összeszedése és a szigetre visszatérés ut�
 A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat. Ha az útpont gyalog nem érhető el, a Napló nyitva marad, és kiírja, mi hiányzik hozzá. A tárolóba tett különleges eszközt a Napló nem javasolja újra begyűjteni.
 
 Az Uszadék-öbölben a napló az ott maradt készletet számolja. A gyűjtést később is folytathatod. Ha összeszedted a készletet és visszakötöttél a szigeten, a naplóban útba ejtheted a sátrat vagy megnyithatod a térképet a következő úti célhoz.
+
+## Történet és Csendes-zátony
+
+Az első öbölkikötés után a keleti füves sáv végén **Hajónapló-lap** gomb jelenik meg a közelben; apálykor a gázlón, dagálykor a felső kerülőn érhető el, és kihagyható. A kalózhajó elkészülte után az **Eredmény** panelen **Befejezés** vagy **Új kaland: A Csendes-zátony** választható; a folytatás külön mentésből indul, a klasszikus állás megmarad.
+
+A zátonyon a Napló vezet: elhagyott tábor és hordó, hosszú ösvény az északi szirtre, ott **Jelzőtűz** gomb (3 száraz fű, 2 ág, 2 kő). A csatorna rönkjénél a szirt felől **Rönk átfordítása** nyit rövidítést a kikötő felé. A jelzésre érkező válasz után a kikötőparton **Döntés** gombbal választható **Hazatérek** vagy **Maradok még a szigeten**; maradás után szabad játék következik, később is hazatérhetsz. A **Napló** napi feladatai opcionálisak, haladásukat játékesemény adja, jutalmuk ott vehető át.
 
 ## Minijátékok
 

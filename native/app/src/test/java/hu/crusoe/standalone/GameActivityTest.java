@@ -29,6 +29,107 @@ public class GameActivityTest {
         File dir=new File(System.getProperty("crusoe.artifacts", "build/verification"));dir.mkdirs();
         try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
     }
+    @Test public void hudComparisonOnTheSameBeach()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        GameView view=activity.gameView;
+        activity.paused=true;
+        game.hour=10;
+        game.say("");
+        int tile=(int)game.y*180+(int)game.x+1;
+        game.objects[tile]=9;
+        game.selected=tile;
+        view.centerCamera();
+        for(int[] size:new int[][]{{720,1500},{1500,720}}){
+            int w=size[0],h=size[1];
+            String name="beach-"+(w<h?"portrait":"landscape");
+            screenshot(name,render(activity,w,h));
+            Bitmap overlay=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+            activity.paused=false;
+            tap(activity,w-140,60);
+            assertTrue(view.islandOpen());
+            view.drawHUD(new Canvas(overlay),0);
+            view.closeIsland();
+            activity.paused=true;
+            screenshot(name+"-hud",overlay);
+            String frame=new IslandFrame().update(game,1000,0,1,h/48f);
+            try(FileOutputStream file=new FileOutputStream(new File(System.getProperty("crusoe.artifacts"),name+".json"))){
+                file.write(frame.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+    }
+
+    @Test public void minimapKeepsSelectedTargetRouteAndCameraAcrossRotation(){
+        GameActivity activity=create();
+        activity.start(false);
+        GameView view=activity.gameView;
+        GameEngine game=activity.engine;
+        render(activity,360,800);
+        tap(activity,286,30);
+        assertTrue(view.islandOpen());
+        game.selected=game.findObject(8);
+        int target=game.selected;
+        game.route.addLast(target);
+        tap(activity,340,95); // outer part of the circle
+        assertEquals(GameView.MAP,view.screen);
+        render(activity,800,360);
+        activity.onBackPressed();
+        assertTrue(view.islandOpen());
+        assertEquals(target,game.selected);
+        assertEquals(target,(int)game.route.peekLast());
+        game.say("A mentést betöltöttem.");
+        render(activity,800,360);
+        assertFalse(view.onHud(615,190));
+        assertTrue(view.onHud(103,282));
+        tap(activity,52,141);
+        assertEquals(GameView.MAP,view.screen);
+        view.closeMap();
+        view.closeIsland();
+    }
+
+    @Test public void goldActionPicksUpBranchAndVanishesOnEmptyBeach(){
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        Arrays.fill(game.objects,(byte)0);
+        Arrays.fill(game.inventory,0);
+        int tile=(int)game.y*180+(int)game.x+1;
+        game.objects[tile]=9;
+        game.selected=tile;
+        Bitmap before=render(activity,360,800);
+        tap(activity,249,716);
+        assertEquals(1,game.inventory[8]);
+        assertEquals(-1,game.objectAt(tile));
+        Bitmap after=render(activity,360,800);
+        assertRegionChanged(before,after,212,702,76,25);
+        assertEquals(GameView.WORLD,activity.gameView.screen);
+    }
+
+    @Test public void campActionsRemainSeparateOnShortPortraitAndWideScreens()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int flag=game.findObject(17);
+        game.x=flag%180+.5f;
+        game.y=flag/180+1.5f;
+        game.selected=flag;
+        Arrays.fill(game.inventory,0);
+        activity.gameView.centerCamera();
+        for(int[] size:new int[][]{{720,960},{1600,720}}){
+            int w=size[0],h=size[1];
+            screenshot("camp-actions-"+w,render(activity,w,h));
+            tap(activity,w-392,h-(w>h?66:168));
+            assertTrue(containsText(activity.panels.top(),"Tábori tároló"));
+            activity.onBackPressed();
+            render(activity,w,h);
+            tap(activity,w-212,h-(w>h?66:168));
+            assertNotNull(activity.panels.top());
+            assertFalse(containsText(activity.panels.top(),"Tábori tároló"));
+            activity.onBackPressed();
+        }
+    }
+
     @Test public void launcherOpensOwnTitleAndTouchStartsGame()throws Exception {
         GameActivity a=create();
         assertEquals(GameView.TITLE,a.gameView.screen);
@@ -44,7 +145,7 @@ public class GameActivityTest {
     @Test public void portraitAtTwoPhysicalResolutionsRendersAndMapShowsOriginalIsland()throws Exception {
         GameActivity a=create();a.start(false);
         Bitmap full=render(a,1080,2400);screenshot("native-game-1080x2400",full);
-        assertEquals(0xff102e2e,full.getPixel(500,2395));
+        assertNotEquals(0xff102e2e,full.getPixel(500,2395));
         a.gameView.screen=GameView.MAP;screenshot("native-map",render(a,720,1280));
         assertEquals(32400,a.data.layers[0].length);
     }
@@ -115,7 +216,7 @@ public class GameActivityTest {
         assertSame(game,activity.engine);
         assertEquals(11,game.inventory[3]);
         render(activity,1600,720);
-        tap(activity,1525,414);
+        tap(activity,103,282);
         assertEquals(GameView.MAP,view.screen);
         render(activity,1600,720);
         tap(activity,1020,48);
@@ -135,25 +236,24 @@ public class GameActivityTest {
         // No bottom bar, and the world continues behind the left cutout.
         assertNotEquals(0xff102e2e,scene.getPixel(630,536));
         assertEquals(255,Color.alpha(scene.getPixel(8,270)));
-        for(int i=0;i<4;i++){
-            tap(activity,1223,150+i*82);
-            if(i==2){
-                assertEquals(GameView.MAP,view.screen);
-                view.closeMap();
-            }else{
-                assertNotNull(activity.panels.top());
-                assertTrue(activity.panels.top().title.startsWith(new String[]{"Tarisznya","Készítés","","Napló"}[i]));
-                activity.onBackPressed();
-            }
+        for(int i=0;i<3;i++){
+            tap(activity,1231,201+i*71);
+            assertNotNull(activity.panels.top());
+            assertTrue(activity.panels.top().title.startsWith(new String[]{"Tarisznya","Készítés","Napló"}[i]));
+            activity.onBackPressed();
             render(activity,1280,545);
         }
+        tap(activity,123,213);
+        assertEquals(GameView.MAP,view.screen);
+        view.closeMap();
+        render(activity,1280,545);
         tap(activity,1240,45);
         assertEquals("Pihenő",activity.panels.top().title);
         activity.onBackPressed();
         tap(activity,1179,45);
         assertTrue(view.islandOpen());
         render(activity,1280,545);
-        tap(activity,1223,150);
+        tap(activity,1231,201);
         assertEquals("Tarisznya",activity.panels.top().title);
         activity.onBackPressed();
         tap(activity,1179,45);
@@ -169,8 +269,8 @@ public class GameActivityTest {
         view.setPadding(60,0,0,0);
         Bitmap inset=render(activity,1280,720);
         // Include both the former seam and the player, excluding the HUD.
-        assertTrue(Bitmap.createBitmap(full,0,280,1024,180)
-                .sameAs(Bitmap.createBitmap(inset,0,280,1024,180)));
+        assertTrue(Bitmap.createBitmap(full,245,280,779,180)
+                .sameAs(Bitmap.createBitmap(inset,245,280,779,180)));
         activity.engine.hour=12;
         Bitmap day=render(activity,1280,720);
         assertRegionChanged(day,inset,0,280,58,80);
@@ -212,7 +312,14 @@ public class GameActivityTest {
         for(int n=0;n<8;n++){a.gameView.lastFrame=System.nanoTime()-50_000_000;render(a,720,1280);}
         a.gameView.onTouchEvent(MotionEvent.obtain(now,now+500,MotionEvent.ACTION_UP,164,1119,0));
         assertTrue(e.x>before+.2);
-        assertFalse(a.getPackageManager().getPackageInfo(a.getPackageName(),0).requestedPermissions!=null);
+    }
+
+    @Test public void driveUsesNetworkWithoutBroadFileAccess()throws Exception {
+        GameActivity a=create();
+        String[] permissions=a.getPackageManager().getPackageInfo(a.getPackageName(),
+                android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
+        assertTrue(Arrays.asList(permissions).contains(android.Manifest.permission.INTERNET));
+        assertFalse(Arrays.asList(permissions).contains(android.Manifest.permission.MANAGE_EXTERNAL_STORAGE));
     }
     @Test public void mapTapRouteSurvivesReturningToGameAndStartsWalking() {
         GameActivity a=create();a.start(false);GameEngine e=a.engine;
@@ -395,14 +502,14 @@ public class GameActivityTest {
         File blocked=blockNextCheckpoint(activity);
         render(activity,720,1280);
 
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertEquals(GameView.WORLD,activity.gameView.screen);
         assertNull(activity.engine.harvest);
         assertEquals(2,activity.engine.inventory[90]);
         assertTrue(before.sameSaves(activity.localBackup()));
 
         Files.delete(blocked.toPath());
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertEquals(GameView.HARVEST,activity.gameView.screen);
         assertEquals(1,activity.engine.inventory[90]);
         GameEngine persisted=new GameEngine(activity.data);
@@ -616,7 +723,7 @@ public class GameActivityTest {
         render(activity,720,1280);
         int saw=activity.engine.findObject(78);
         assertTrue(saw>=0);
-        tap(activity,270,1248);
+        tap(activity,655,1112);
         GamePanels.Panel crafting=activity.panels.top();
         crafting.findViewWithTag("recipe:94").performClick();
         GamePanels.Panel recipe=activity.panels.top();
@@ -648,7 +755,7 @@ public class GameActivityTest {
         GameActivity activity=create();
         activity.start(false);
         render(activity,720,1280);
-        tap(activity,450,1248);
+        tap(activity,615,190);
         GameEngine game=activity.engine;
 
         for(int item:new int[]{79,80,96,18}){
@@ -730,7 +837,7 @@ public class GameActivityTest {
         assertEquals(7.5f,game.x,0);
         assertEquals(147.5f,game.y,0);
         render(activity,720,1280);
-        tap(activity,450,1248);
+        tap(activity,615,190);
         assertEquals(GameView.MAP,activity.gameView.screen);
         screenshot("native-wreck-map",render(activity,720,1280));
         tap(activity,24+(wreck%180+.5f)/180*672+45,130+(wreck/180+.5f)/180*672-15);
@@ -758,7 +865,7 @@ public class GameActivityTest {
         assertTrue(game.missing(recipe).isEmpty());
 
         render(activity,720,1280);
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         GamePanels.Panel crafting=activity.panels.top();
         crafting.findViewWithTag("recipe:94").performClick();
         GamePanels.Panel details=activity.panels.top();
@@ -772,13 +879,13 @@ public class GameActivityTest {
 
         File blocked=blockNextCheckpoint(activity);
         screenshot("native-moored-raft",render(activity,720,1280));
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertFalse(game.afloat());
         assertEquals(GameEngine.RAFT_ITEM,game.objectAt(wreck));
         assertEquals(shore,(int)game.y*180+(int)game.x);
         Files.delete(blocked.toPath());
 
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertTrue(game.afloat());
         assertEquals(-1,game.findObject(GameEngine.RAFT_ITEM));
         assertFalse(game.navigate(shore%180,shore/180));
@@ -800,12 +907,12 @@ public class GameActivityTest {
         assertTrue(loaded.afloat());
         assertEquals(water,(int)loaded.y*180+(int)loaded.x);
         render(restarted,720,1280);
-        tap(restarted,620,1110);
+        tap(restarted,500,1112);
         assertFalse(loaded.afloat());
         assertEquals(water-180,(int)loaded.y*180+(int)loaded.x);
         assertEquals(water,loaded.findObject(GameEngine.RAFT_ITEM));
 
-        tap(restarted,620,1110);
+        tap(restarted,500,1112);
         assertTrue(loaded.afloat());
         assertEquals(-1,loaded.findObject(GameEngine.RAFT_ITEM));
     }
@@ -823,7 +930,7 @@ public class GameActivityTest {
         assertFalse(game.atSeaPassage());
         activity.gameView.centerCamera();
         render(activity,720,1280);
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertTrue(game.afloat());
         steer(activity,180,1119,21);
         steer(activity,112,1187,13);
@@ -832,7 +939,7 @@ public class GameActivityTest {
 
         File blocked=blockNextCheckpoint(activity);
         float islandX=game.x,islandY=game.y;
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertFalse(game.inCove());
         assertFalse(game.visitedCove());
         assertTrue(game.afloat());
@@ -840,7 +947,7 @@ public class GameActivityTest {
         assertTrue(game.notice.contains("menteni"));
         Files.delete(blocked.toPath());
 
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertTrue(game.inCove());
         assertTrue(game.visitedCove());
         assertTrue(game.afloat());
@@ -849,7 +956,7 @@ public class GameActivityTest {
         steer(activity,112,1050,29);
         assertTrue(game.landingTile()>=0);
         assertFalse(game.atSeaPassage());
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertFalse(game.afloat());
         int moored=game.findObject(GameEngine.RAFT_ITEM);
         assertTrue(moored>=0);
@@ -858,7 +965,7 @@ public class GameActivityTest {
         assertFalse(game.atSeaPassage());
 
         render(activity,720,1280);
-        tap(activity,450,1248);
+        tap(activity,615,190);
         assertEquals(GameView.MAP,activity.gameView.screen);
         screenshot("native-driftwood-cove-map",render(activity,720,1280));
         tap(activity,24+(sailcloth%180+.5f)/24*672,130+(sailcloth/180+.5f)/24*672);
@@ -868,7 +975,7 @@ public class GameActivityTest {
         assertTrue(game.near(sailcloth,1.8f));
         activity.gameView.centerCamera();
         screenshot("native-driftwood-cove",render(activity,720,1280));
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertEquals(1,game.inventory[12]);
         assertEquals(-1,game.findObject(12));
 
@@ -890,16 +997,16 @@ public class GameActivityTest {
         assertTrue(JourneyJournal.current(cove).guidance().contains("2 darab"));
 
         render(resumed,720,1280);
-        tap(resumed,450,1248);
+        tap(resumed,615,190);
         tap(resumed,24+(moored%180+.5f)/24*672,130+(moored/180+.5f)/24*672);
         finishWalking(cove);
         assertEquals(moored,cove.selected);
         assertTrue(cove.raftRequirement(moored).isEmpty());
-        tap(resumed,620,1110);
+        tap(resumed,500,1112);
         assertTrue(cove.afloat());
         steer(resumed,112,1187,27);
         assertTrue(cove.atSeaPassage());
-        tap(resumed,620,1110);
+        tap(resumed,500,1112);
         assertFalse(cove.inCove());
         assertTrue(cove.visitedCove());
         assertArrayEquals(islandAfterLaunch,cove.objects);
@@ -913,11 +1020,11 @@ public class GameActivityTest {
         assertTrue(island.afloat());
         assertEquals(1,island.inventory[12]);
         render(backOnIsland,720,1280);
-        tap(backOnIsland,620,1110);
+        tap(backOnIsland,500,1112);
         assertTrue(island.inCove());
         assertEquals(-1,island.findObject(12)); // The island save retains the cove's empty salvage site.
         steer(backOnIsland,112,1050,29);
-        tap(backOnIsland,620,1110);
+        tap(backOnIsland,500,1112);
         assertFalse(island.afloat());
         for(int remaining=2;remaining>0;remaining--){
             GamePanels.Panel guide=openJourneyJournal(backOnIsland);
@@ -925,18 +1032,18 @@ public class GameActivityTest {
             pressDialogButton(guide,"Út a készlethez");
             finishWalking(island);
             assertEquals(13,island.objectAt(island.selected));
-            tap(backOnIsland,620,1110);
+            tap(backOnIsland,500,1112);
         }
         assertEquals(2,island.inventory[13]);
         GamePanels.Panel returnGuide=openJourneyJournal(backOnIsland);
         assertTrue(containsText(returnGuide,"Térj vissza a szigetre"));
         pressDialogButton(returnGuide,"Út a tutajhoz");
         finishWalking(island);
-        tap(backOnIsland,620,1110);
+        tap(backOnIsland,500,1112);
         assertTrue(island.afloat());
         steer(backOnIsland,112,1187,27);
         assertTrue(island.atSeaPassage());
-        tap(backOnIsland,620,1110);
+        tap(backOnIsland,500,1112);
         assertFalse(island.inCove());
         assertEquals("Köss ki a szigeten",JourneyJournal.current(island).title());
         steer(backOnIsland,44,1119,21);
@@ -945,7 +1052,7 @@ public class GameActivityTest {
         int mooring=(int)island.y*180+(int)island.x;
         assertTrue(shore>=0);
         assertTrue(island.near(wreck,2f));
-        tap(backOnIsland,620,1110);
+        tap(backOnIsland,500,1112);
         assertFalse(island.afloat());
         assertEquals(mooring,island.findObject(GameEngine.RAFT_ITEM));
         assertEquals(shore,(int)island.y*180+(int)island.x);
@@ -1042,7 +1149,7 @@ public class GameActivityTest {
         assertTrue(game.passable(east,row));
         activity.gameView.centerCamera();
         render(activity,720,1280);
-        tap(activity,450,1248);
+        tap(activity,615,190);
         assertEquals(GameView.MAP,activity.gameView.screen);
         Bitmap low=render(activity,720,1280);
         screenshot("native-cove-low-tide",low);
@@ -1060,7 +1167,7 @@ public class GameActivityTest {
         assertEquals(headland+.5f,game.x,0);
         assertEquals(row+.5f,game.y,0);
 
-        tap(activity,450,1248);
+        tap(activity,615,190);
         Bitmap high=render(activity,720,1280);
         screenshot("native-cove-high-tide",high);
         int fordPixelX=24+west*28+10,fordPixelY=130+row*28+10;
@@ -1320,8 +1427,7 @@ public class GameActivityTest {
         assertEquals(0,game.inventory[tentItem]);
         game.selected=tent;
         render(activity,720,1280);
-        int packIndex=1+(game.nearWater(5)?1:0)+(game.nearWater(4)?1:0)+(game.nearestPalm()>=0?1:0);
-        tap(activity,625-151*(packIndex%3),1110-75*(packIndex/3));
+        tap(activity,328,1112);
         assertEquals(1,game.inventory[tentItem]);
         assertEquals(-1,game.objectAt(tent));
         assertFalse(game.contextAvailable(tentItem));
@@ -1423,7 +1529,7 @@ public class GameActivityTest {
         renderPanels(activity,width,height);
         long time=android.os.SystemClock.uptimeMillis();
         for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
-            MotionEvent event=MotionEvent.obtain(time,time,action,66,height-36,0);
+            MotionEvent event=MotionEvent.obtain(time,time,action,491,height-197,0);
             activity.panels.dispatchTouchEvent(event);
             event.recycle();
         }
@@ -1519,7 +1625,7 @@ public class GameActivityTest {
         for(int i=0;i<activity.data.events.length;i++)activity.engine.seen.set(i);
         activity.engine.inventory[76]=1;activity.engine.inventory[109]=1;
         // 720x960 is a short 3:4 portrait, 1080x2400 a tall 9:20 one: the
-        // HUD, bottom navigation and panels must stay readable on both.
+        // HUD, round controls and panels must stay readable on both.
         for(int[] size:new int[][]{{720,960},{1080,2400}}){
             screenshot("crusoe-hud-"+size[0]+"x"+size[1],render(activity,size[0],size[1]));
             activity.journal();
@@ -1576,8 +1682,7 @@ public class GameActivityTest {
         File blocked=blockNextCheckpoint(activity);
         render(activity,720,1280);
 
-        int storageIndex=1+(game.nearWater(5)?1:0)+(game.nearWater(4)?1:0)+(game.nearestPalm()>=0?1:0);
-        float storageX=625-151*(storageIndex%3),storageY=1110-75*(storageIndex/3);
+        float storageX=328,storageY=1112;
         tap(activity,storageX,storageY);
         GamePanels.Panel storage=activity.panels.top();
         assertTrue(containsText(storage,"Tábori tároló"));
@@ -1623,7 +1728,7 @@ public class GameActivityTest {
         game.selected=workshop;
         render(activity,720,1280);
 
-        tap(activity,625,1110);
+        tap(activity,500,1112);
         GamePanels.Panel panel=activity.panels.top();
         assertEquals(game.data.items[117].name,panel.title);
         assertNull(panel.findViewWithTag("recipe:5"));
@@ -1671,13 +1776,12 @@ public class GameActivityTest {
         File blocked=blockNextCheckpoint(activity);
         render(activity,720,1280);
 
-        tap(activity,625,1110);
+        tap(activity,500,1112);
         assertEquals(game.data.items[fire].name,activity.panels.top().title);
         assertNotNull(activity.panels.top().findViewWithTag("recipe:82"));
         activity.panels.top().dismiss();
 
-        int index=1+(game.nearWater(5)?1:0)+(game.nearWater(4)?1:0)+(game.nearestPalm()>=0?1:0);
-        tap(activity,625-151*(index%3),1110-75*(index/3));
+        tap(activity,328,1112);
         GamePanels.Panel cooking=activity.panels.top();
         assertEquals("Főzés a tűznél",cooking.title);
         assertNull(cooking.findViewWithTag("camp-food:"+mango));
@@ -1724,7 +1828,7 @@ public class GameActivityTest {
         pressDialogButton(camp,"Út a vitorlavászonhoz");
         finishWalking(game);
         assertEquals(12,game.objectAt(game.selected));
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertEquals(1,game.inventory[12]);
 
         game.inventory[8]=3;
@@ -1787,9 +1891,99 @@ public class GameActivityTest {
         assertFalse(resumed.paused);
     }
 
+    @Test public void journalContinuationAndFinaleChoiceUseExistingPanels()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int wreck=game.findObject(18);
+        game.x=wreck%180+.5f;game.y=wreck/180+.5f;
+        GameData.Recipe recipe=activity.data.recipe(GameEngine.PIRATE_SHIP);
+        for(int[] ingredient:recipe.ingredients)game.inventory[ingredient[0]]+=ingredient[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]+=tool[1];
+        assertTrue(game.craft(GameEngine.PIRATE_SHIP).startsWith("Elkészült"));
+        assertTrue(activity.save());
+
+        activity.journal();
+        GamePanels.Panel journal=activity.panels.top();
+        assertTrue(containsText(journal,"Sikeres expedíció"));
+        assertTrue(containsText(journal,"Új kaland: A Csendes-zátony"));
+        assertTrue(containsText(journal,"Napi feladatok"));
+        journal.dismiss();
+
+        activity.performWorldAction(new GameView.WorldAction(GameView.INTERACT,wreck,"Eredmény"));
+        GamePanels.Panel summary=activity.panels.top();
+        assertTrue(containsText(summary,"Befejezés"));
+        pressDialogButton(summary,"Új kaland: A Csendes-zátony");
+        assertTrue(activity.inContinuation());
+        assertTrue(activity.engine.inReef());
+        assertTrue(activity.engine.storyHas(GameEngine.STORY_REEF_STARTED));
+
+        // The classic completed save still loads on the island.
+        GameEngine classic=new GameEngine(activity.data);
+        classic.load(activity.localBackup().primary());
+        assertTrue(classic.inIsland()&&classic.voyageCompleted());
+
+        GameEngine reef=activity.engine;
+        reef.inventory[7]=3;reef.inventory[8]=2;reef.inventory[3]=2;
+        reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
+        activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Jelzőtűz"));
+        assertTrue(reef.storyHas(GameEngine.STORY_ANSWER_SEEN));
+        assertTrue(containsText(activity.panels.top(),"A túloldalról fény válaszolt."));
+        activity.panels.top().dismiss();
+
+        reef.x=QuietReef.HARBOR_TILE%180+.5f;reef.y=QuietReef.HARBOR_TILE/180+.5f;
+        activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Döntés"));
+        GamePanels.Panel decision=activity.panels.top();
+        assertTrue(containsText(decision,"Hazatérek"));
+        pressDialogButton(decision,"Maradok még a szigeten");
+        assertTrue(reef.storyHas(GameEngine.STORY_STAY));
+
+        activity.journal();
+        assertTrue(containsText(activity.panels.top(),"Szabad játék a zátonyon"));
+    }
+
+    @Test public void qaReefEntryOnlyInQaPackageAndKeepsClassicSave()throws Exception {
+        assertTrue(GameActivity.isQaPackage("hu.crusoe.standalone.fresh.qatest"));
+        assertFalse(GameActivity.isQaPackage("hu.crusoe.standalone.fresh"));
+        assertFalse(GameActivity.isQaPackage(null));
+        GameActivity activity=create();
+        activity.start(false);
+        assertTrue(activity.save());
+        byte[] classicBefore=activity.localBackup().primary();
+
+        // Non-QA package: no settings entry, direct call is a no-op.
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh";
+        try{
+            activity.settings();
+            assertFalse(containsText(activity.panels.top(),"Teszt: Csendes-zátony"));
+            activity.panels.top().dismiss();
+            activity.openQaReefTest();
+            assertFalse(activity.inContinuation());
+            assertTrue(activity.engine.inIsland());
+
+            // QA package: entry shows and opens the reef continuation.
+            GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
+            activity.settings();
+            assertTrue(containsText(activity.panels.top(),"Teszt: Csendes-zátony"));
+            pressDialogButton(activity.panels.top(),"Teszt: Csendes-zátony");
+            assertTrue(activity.inContinuation());
+            assertTrue(activity.engine.inReef());
+            assertTrue(activity.engine.storyHas(GameEngine.STORY_REEF_STARTED));
+            assertEquals(QuietReef.ARRIVAL_X,(int)activity.engine.x);
+            assertEquals(QuietReef.ARRIVAL_Y,(int)activity.engine.y);
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
+        // Classic save is byte-identical and still loads on the island.
+        assertTrue(Arrays.equals(classicBefore,activity.localBackup().primary()));
+        GameEngine classic=new GameEngine(activity.data);
+        classic.load(activity.localBackup().primary());
+        assertTrue(classic.inIsland());
+    }
+
     private GamePanels.Panel openJourneyJournal(GameActivity activity){
         render(activity,720,1280);
-        tap(activity,630,1248);
+        tap(activity,655,1206);
         GamePanels.Panel dialog=activity.panels.top();
         assertTrue(dialog.isShowing());
         return dialog;
@@ -1916,7 +2110,7 @@ public class GameActivityTest {
         GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
         int palm=a.engine.nearestPalm();assertTrue(palm>=0);a.engine.selected=palm;
         render(a,720,1280);
-        tap(a,620,1110);
+        tap(a,500,1112);
         assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(1,a.engine.inventory[3]);render(a,720,1280);HarvestGame g=a.engine.harvest;
         assertEquals(HarvestGame.COCONUT,g.tool);float angle=g.angle,power=g.power;
         multi(a,MotionEvent.ACTION_DOWN,new int[]{7},new float[]{87},new float[]{1086});tick(a,5);
@@ -1976,7 +2170,7 @@ public class GameActivityTest {
         game.y=bamboo/180+1.5f;
         game.selected=bamboo;
         render(activity,720,1280);
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertEquals(GameView.MAP,activity.gameView.screen);
         Bitmap map=render(activity,720,1280);
         int px=Math.round(24+(machete%180+.5f)*672/180);
@@ -1987,7 +2181,7 @@ public class GameActivityTest {
         activity.onBackPressed();
         game.objects[machete]=0;
         game.inventory[GameEngine.MACHETE_ITEM]=1;
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertEquals(1,game.inventory[GameEngine.BAMBOO_ITEM]);
         assertEquals(1,game.inventory[GameEngine.MACHETE_ITEM]);
         assertEquals(-1,game.objectAt(bamboo));
@@ -2032,7 +2226,7 @@ public class GameActivityTest {
 
         tap(activity,408,627);
         assertEquals(moved,game.selected);
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertNotNull(game.harvest);
         assertEquals(moved,game.harvest.targetTile);
         assertEquals(4,game.harvest.targetItem);
@@ -2049,7 +2243,7 @@ public class GameActivityTest {
         game.inventory[81]=1;
         game.inventory[45]=1;
         render(activity,720,1280);
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         HarvestGame hunt=game.harvest;
         assertNotNull(hunt);
         render(activity,720,1280);
@@ -2207,7 +2401,7 @@ public class GameActivityTest {
         GameActivity a=create();a.start(false);shore(a.engine,5);
         Arrays.fill(a.engine.objects,(byte)0);
         a.engine.inventory[14]=1;a.engine.inventory[90]=2;render(a,720,1280);
-        tap(a,620,1110);
+        tap(a,500,1112);
         assertFalse(a.paused);assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(1,a.engine.inventory[90]);
         render(a,720,1280);HarvestGame g=a.engine.harvest;int reward=g.reward;
         screenshot("native-fishing",render(a,720,1280));
@@ -2230,7 +2424,7 @@ public class GameActivityTest {
     @Test public void fishingCancelAndBackgroundDoNotHookOrSpendAgain(){
         GameActivity a=create();a.start(false);shore(a.engine,5);
         a.engine.inventory[14]=1;a.engine.inventory[90]=1;render(a,720,1280);
-        tap(a,620,1110);
+        tap(a,500,1112);
         assertEquals(GameView.HARVEST,a.gameView.screen);
         assertEquals(0,a.engine.inventory[90]);
         render(a,720,1280);HarvestGame g=a.engine.harvest;
@@ -2463,7 +2657,7 @@ public class GameActivityTest {
         int tile=(int)e.y*180+(int)e.x+1;
         e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;
         e.food=60;e.water=60;e.energy=10;
-        render(a,720,1280);tap(a,620,1110);
+        render(a,720,1280);tap(a,500,1112);
         assertTrue(containsText(a.panels.top(),"5 perc"));
         pressDialogButton(a.panels.top(),"Hosszú pihenés");
         assertTrue(containsText(a.panels.top(),"05:00"));
@@ -2489,7 +2683,7 @@ public class GameActivityTest {
             }
         };
         b.engine.selected=tile;
-        render(b,720,1280);tap(b,620,1110);
+        render(b,720,1280);tap(b,500,1112);
         pressDialogButton(b.panels.top(),"Hosszú pihenés");
         pressDialogButton(b.panels.top(),"Reklám megtekintése és ébredés");
         assertEquals(22,b.engine.hour,0);
@@ -2519,7 +2713,7 @@ public class GameActivityTest {
         int tile=(int)e.y*180+(int)e.x+1;
         e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;
         e.food=60;e.water=60;e.energy=10;
-        render(a,720,1280);tap(a,620,1110);
+        render(a,720,1280);tap(a,500,1112);
         pressDialogButton(a.panels.top(),"Hosszú pihenés");
         assertTrue(containsText(a.panels.top(),"05:00"));
         assertFalse(containsText(a.panels.top(),"Reklám megtekintése és ébredés"));
@@ -2537,12 +2731,12 @@ public class GameActivityTest {
         GameActivity a=create();a.start(false);GameEngine e=a.engine;
         int camp=(int)e.y*180+(int)e.x+1;e.objects[camp]=18;e.selected=camp;
         e.food=7;e.water=11;e.energy=23;e.hour=23;e.day=2;
-        render(a,720,1280);tap(a,620,1110);
+        render(a,720,1280);tap(a,500,1112);
         GamePanels.Panel confirm=a.panels.top();
         assertTrue(containsText(confirm,"egyél és igyál"));screenshot("native-rest-preview",dialogImage(confirm));
         pressDialogButton(confirm,"Mégsem");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(23,e.hour,0);assertEquals(7,e.food,0);assertEquals(11,e.water,0);assertEquals(23,e.energy,0);
-        tap(a,620,1110);confirm=a.panels.top();
+        tap(a,500,1112);confirm=a.panels.top();
         pressDialogButton(confirm,"Hosszú pihenés");
         assertEquals(23,e.hour,0);
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(301,java.util.concurrent.TimeUnit.SECONDS);
@@ -2561,7 +2755,7 @@ public class GameActivityTest {
         render(activity,720,1280);
         var clock=Shadows.shadowOf(Looper.getMainLooper());
 
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertTrue(containsText(activity.panels.top(),"Élet: 78 → 100"));
         pressDialogButton(activity.panels.top(),"Rövid pihenés");
         clock.idleFor(9,TimeUnit.SECONDS);
@@ -2571,14 +2765,14 @@ public class GameActivityTest {
         assertEquals(78,game.health,0);
 
         File blocked=blockNextCheckpoint(activity);
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         pressDialogButton(activity.panels.top(),"Rövid pihenés");
         clock.idleFor(10,TimeUnit.SECONDS);
         assertNull(activity.panels.top());
         assertEquals(78,game.health,0);
 
         Files.delete(blocked.toPath());
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         pressDialogButton(activity.panels.top(),"Rövid pihenés");
         clock.idleFor(10,TimeUnit.SECONDS);
         assertNull(activity.panels.top());
@@ -2605,14 +2799,14 @@ public class GameActivityTest {
         render(activity,720,1280);
 
         File blocked=blockNextCheckpoint(activity);
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         assertTrue(containsText(activity.panels.top(),"04:00"));
         pressDialogButton(activity.panels.top(),"Hosszú pihenés");
         assertEquals(23,game.hour,0);assertEquals(2,game.day);
         assertEquals(20,game.food,0);assertEquals(30,game.water,0);
         assertEquals(23,game.energy,0);
         Files.delete(blocked.toPath());
-        render(activity,720,1280);tap(activity,620,1110);
+        render(activity,720,1280);tap(activity,500,1112);
         pressDialogButton(activity.panels.top(),"Hosszú pihenés");
         File endBlocked=blockNextCheckpoint(activity);
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(301,java.util.concurrent.TimeUnit.SECONDS);
@@ -2659,7 +2853,7 @@ public class GameActivityTest {
         render(activity,720,1280);
         var clock=Shadows.shadowOf(Looper.getMainLooper());
 
-        tap(activity,620,1110);
+        tap(activity,500,1112);
         pressDialogButton(activity.panels.top(),"Rövid pihenés");
         clock.idleFor(5,TimeUnit.SECONDS);
         activity.onPause();
@@ -2670,7 +2864,7 @@ public class GameActivityTest {
         assertEquals(50,saved.health,0);
 
         activity.onResume();
-        render(activity,720,1280);tap(activity,620,1110);
+        render(activity,720,1280);tap(activity,500,1112);
         pressDialogButton(activity.panels.top(),"Rövid pihenés");
         clock.idleFor(5,TimeUnit.SECONDS);
         activity.onBackPressed();
@@ -2750,7 +2944,7 @@ public class GameActivityTest {
         game.objects[target]=(byte)(42+1);
         game.inventory[109]=1;game.health=40;
         render(activity,720,1280);
-        tap(activity,90,1248);
+        tap(activity,655,1018);
         activity.panels.top().findViewWithTag("inventory:109").performClick();
         GamePanels.Panel clothing=activity.panels.top();
         assertTrue(containsText(clothing,"Aligátor támadásakor viselve felezi a sebzést."));

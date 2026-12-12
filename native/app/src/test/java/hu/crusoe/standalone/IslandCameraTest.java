@@ -27,6 +27,48 @@ public class IslandCameraTest {
         }
     }
 
+    private static IslandCamera settledCamera(int facing){
+        IslandCamera camera=new IslandCamera(facing);
+        for(int i=0;i<15;i++)camera.advance(100);
+        assertTrue(camera.settled());
+        return camera;
+    }
+
+    @Test public void followTurnsSlowlyBehindMovementAndStopsWhenStanding(){
+        // Facing north (heading 0), then walking east: the camera must end
+        // behind the hero, heading -PI/2, but only turn slowly.
+        IslandCamera camera=settledCamera(6);
+        assertEquals(0,camera.yaw(),.001);
+        camera.follow(.05f,0,.016f);
+        assertTrue("first frame turns only a little",Math.abs(camera.yaw())<.02f);
+        for(int i=0;i<600;i++)camera.follow(.05f,0,.016f);
+        assertEquals(-Math.PI/2,camera.yaw(),.07);
+        float aligned=camera.yaw();
+        for(int i=0;i<120;i++)camera.follow(0,0,.016f);
+        assertEquals("standing still never rotates",aligned,camera.yaw(),.0001);
+    }
+
+    @Test public void manualOrbitOverridesFollowForAFewSeconds(){
+        IslandCamera camera=settledCamera(6);
+        camera.orbit(.8f);
+        for(int i=0;i<120;i++)camera.follow(.05f,0,.016f); // ~1.9 s east
+        assertEquals("manual view is not dragged back",.8f,camera.yaw(),.0001);
+        for(int i=0;i<600;i++)camera.follow(.05f,0,.016f); // hold expires
+        assertEquals(-Math.PI/2,camera.yaw(),.07);
+    }
+
+    @Test public void disabledFollowAndShortSidestepLeaveHeadingAlone(){
+        IslandCamera camera=settledCamera(6);
+        camera.setAutoFollow(false);
+        for(int i=0;i<300;i++)camera.follow(.05f,0,.016f);
+        assertEquals(0,camera.yaw(),.0001);
+        camera.setAutoFollow(true);
+        // One brief sidestep east, then north again: barely any turn.
+        for(int i=0;i<6;i++)camera.follow(.05f,0,.016f);
+        for(int i=0;i<300;i++)camera.follow(0,-.05f,.016f);
+        assertEquals(0,camera.yaw(),.07);
+    }
+
     @Test public void reverseMidTurnRetracesTheSameArcWithoutJumpingAfterPause(){
         IslandCamera camera=new IslandCamera(2);
         camera.advance(50000);
