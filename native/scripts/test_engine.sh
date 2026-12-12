@@ -12,6 +12,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/IslandTrail.java \
   app/src/main/java/hu/crusoe/standalone/JourneyJournal.java \
   app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java \
+  app/src/main/java/hu/crusoe/standalone/QuietReef.java \
   app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java \
   app/src/main/java/hu/crusoe/standalone/HarvestGame.java tests/EngineChecks.java tests/VoyageChecks.java tests/SurvivalChecks.java
 bash scripts/test_respawn.sh

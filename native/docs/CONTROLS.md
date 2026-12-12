@@ -79,6 +79,12 @@ A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a 
 
 Az Uszadék-öbölben a napló az ott maradt készletet számolja. A gyűjtést később is folytathatod. Ha összeszedted a készletet és visszakötöttél a szigeten, a naplóban útba ejtheted a sátrat vagy megnyithatod a térképet a következő úti célhoz.
 
+## Történet és Csendes-zátony
+
+Az első öbölkikötés után a keleti füves sáv végén **Hajónapló-lap** gomb jelenik meg a közelben; apálykor a gázlón, dagálykor a felső kerülőn érhető el, és kihagyható. A kalózhajó elkészülte után az **Eredmény** panelen **Befejezés** vagy **Új kaland: A Csendes-zátony** választható; a folytatás külön mentésből indul, a klasszikus állás megmarad.
+
+A zátonyon a Napló vezet: elhagyott tábor és hordó, hosszú ösvény az északi szirtre, ott **Jelzőtűz** gomb (3 száraz fű, 2 ág, 2 kő). A csatorna rönkjénél a szirt felől **Rönk átfordítása** nyit rövidítést a kikötő felé. A jelzésre érkező válasz után a kikötőparton **Döntés** gombbal választható **Hazatérek** vagy **Maradok még a szigeten**; maradás után szabad játék következik, később is hazatérhetsz. A **Napló** napi feladatai opcionálisak, haladásukat játékesemény adja, jutalmuk ott vehető át.
+
 ## Minijátékok
 
 | Játék | Bal oldali érintőkar | Jobb oldali gomb |
