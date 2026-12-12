@@ -1531,6 +1531,36 @@ public final class EngineChecks {
         check(names.size()==120,"All 120 item names are distinct Hungarian names");
     }
 
+    /** The optional cove find stays off the critical route and is reachable at high tide without the ford. */
+    static void coveKeepsakeChecks(){
+        byte[] objects=DriftwoodCove.initialObjects();
+        check(DriftwoodCove.keepsakeAvailable(objects),"A fresh cove holds the optional keepsake");
+        check(DriftwoodCove.remainingSalvage(objects)==3,"The keepsake does not count as required salvage");
+        int tile=DriftwoodCove.KEEPSAKE_TILE;
+        check(!data.items[DriftwoodCove.KEEPSAKE_ITEM].name.isEmpty()&&data.items[DriftwoodCove.KEEPSAKE_ITEM].attributes[0]==0
+            &&data.items[DriftwoodCove.KEEPSAKE_ITEM].attributes[2]<=0,"The keepsake needs no tool or special action");
+        // Breadth-first walk over dry land only (no ford, i.e. high tide) from the northern beach.
+        int size=DriftwoodCove.SIZE;boolean[] seen=new boolean[size*size];
+        java.util.ArrayDeque<Integer> queue=new java.util.ArrayDeque<>();
+        int start=8*size+12;seen[start]=true;queue.add(start);
+        while(!queue.isEmpty()){
+            int cell=queue.poll(),cx=cell%size,cy=cell/size;
+            int[][] steps={{1,0},{-1,0},{0,1},{0,-1}};
+            for(int[] step:steps){
+                int nx=cx+step[0],ny=cy+step[1];
+                if(nx<0||ny<0||nx>=size||ny>=size||seen[ny*size+nx])continue;
+                int terrain=DriftwoodCove.tile(GameData.TERRAIN,nx,ny);
+                boolean water=terrain==5||terrain==6;
+                int rock=DriftwoodCove.tile(GameData.ROCKS,nx,ny),decor=DriftwoodCove.tile(GameData.DECOR,nx,ny);
+                if(water||rock!=0||decor!=0)continue;
+                seen[ny*size+nx]=true;queue.add(ny*size+nx);
+            }
+        }
+        check(seen[(tile/180)*size+tile%180],"The keepsake is reachable on foot at high tide");
+        objects[tile]=0;
+        check(!DriftwoodCove.keepsakeAvailable(objects)&&DriftwoodCove.remainingSalvage(objects)==3,"Taking the keepsake changes nothing else");
+    }
+
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
         check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
@@ -1587,6 +1617,7 @@ public final class EngineChecks {
         wildlifeChecks();
         animalProtectionChecks();
         walkerAnimalBlockChecks();
+        coveKeepsakeChecks();
         VoyageChecks.buildShip(wreckRouteChecks());
         System.out.println("Engine checks passed: "+passed);
     }
