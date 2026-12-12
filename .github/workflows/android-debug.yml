@@ -7,6 +7,10 @@ on:
         description: 'testN, rcN, or play. Leave empty for automatic test numbering.'
         type: string
         required: false
+      publish_release:
+        description: 'Publish a GitHub release after the signed artifacts are verified'
+        type: boolean
+        default: true
   push:
     branches:
       - main
@@ -31,7 +35,9 @@ jobs:
 
   release:
     needs: update
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.build_label != 'play')
+    if: >-
+      (github.event_name != 'workflow_dispatch' || inputs.publish_release) &&
+      (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.build_label != 'play'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
