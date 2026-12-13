@@ -2275,10 +2275,13 @@ public class GameActivityTest {
             Bitmap portrait=render(activity,720,1280);
             Bitmap wide=render(activity,1280,720);
             screenshot("harvest-"+tool+"-portrait",portrait);
-            screenshot("harvest-"+tool+"-tall",render(activity,616,1280));
+            Bitmap tall=render(activity,616,1280);
+            screenshot("harvest-"+tool+"-tall",tall);
+            assertNotEquals(0xff102e2e,tall.getPixel(308,40));
+            assertEquals(0xff102e2e,tall.getPixel(308,151));
             screenshot("harvest-"+tool+"-landscape",wide);
             // Both orientations use the same inset gold rim and filled action.
-            assertEquals(0xffedc37e,portrait.getPixel(645,9));
+            assertEquals(0xffedc37e,portrait.getPixel(645,38));
             assertEquals(0xffedc37e,wide.getPixel(1187,25));
             assertEquals(0xffedc37e,portrait.getPixel(650,1090));
             assertEquals(0xffedc37e,wide.getPixel(1220,543));
