@@ -147,6 +147,24 @@ public final class EngineChecks {
         restored.load(empty);
         check(restored.campAmount(rope)==0&&restored.inventory[rope]==3,"CSV5 loads an empty camp without losing the backpack");
     }
+    private static void journalStoredCampChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int flag=game.findObject(17),knife=game.findObject(76);
+        check(flag>=0&&knife>=0,"Journal storage fixture starts with the flag camp and the knife");
+        game.objects[knife]=0;
+        game.inventory[76]=1;
+        game.x=flag%180+.5f;game.y=flag/180+1.5f;
+        check(game.transferCampItems(flag,76,1,false,()->{}),"The knife can be stored at the flag camp");
+        JourneyJournal.Entry storedKnife=JourneyJournal.current(game);
+        check(storedKnife.title().contains("tároló")&&storedKnife.guidance().contains("késed"),
+            "Journal sends the player to the stored knife instead of skipping it: "+storedKnife.title());
+        check(game.transferCampItems(flag,76,1,true,()->{}),"The stored knife can be taken back");
+        game.inventory[9]=1;
+        check(game.transferCampItems(flag,9,1,false,()->{}),"The tent can be stored at the flag camp");
+        JourneyJournal.Entry storedTent=JourneyJournal.current(game);
+        check(storedTent.title().contains("tároló")&&storedTent.guidance().contains("sátrad"),
+            "Journal sends the player to the stored tent instead of crafting a new one: "+storedTent.title());
+    }
     // A roaming animal may step onto the planned route, stop the walker, or briefly
     // close the only path. Wait a moment and re-plan instead of failing the walkthrough.
     static final int APPROACH_REPLANS=60;
@@ -1959,7 +1977,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();survivalRestChecks();saveVersionChecks();campStorageChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
+        file.delete();survivalRestChecks();saveVersionChecks();campStorageChecks();journalStoredCampChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
         wildlifeChecks();
         animalProtectionChecks();
         walkerAnimalBlockChecks();

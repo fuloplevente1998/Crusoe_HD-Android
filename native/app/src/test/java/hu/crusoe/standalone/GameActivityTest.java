@@ -335,6 +335,19 @@ public class GameActivityTest {
         assertTrue(view.onHud(80,130));
     }
 
+    @Test public void noticePillSitsBelowHudAndDoesNotDuplicateHudNotice(){
+        GameActivity activity=create();activity.start(false);
+        activity.engine.say("+1 Osztriga");
+        activity.message("+1 Osztriga");
+        assertEquals(View.GONE,activity.panels.noticeView().getVisibility());
+        activity.message("A műveletet nem sikerült menteni. Próbáld újra.");
+        assertEquals(View.VISIBLE,activity.panels.noticeView().getVisibility());
+        assertTrue(GamePanels.noticeTopMarginDp(false)>=112);
+        assertTrue(GamePanels.noticeTopMarginDp(true)>=92);
+        android.widget.FrameLayout.LayoutParams position=(android.widget.FrameLayout.LayoutParams)activity.panels.noticeView().getLayoutParams();
+        assertTrue(position.topMargin>0);
+    }
+
     @Test public void rotateAndSwitchRendererKeepsTheSameGameAndTouchTargets()throws Exception {
         GameActivity activity=create();
         GameView view=activity.gameView;
