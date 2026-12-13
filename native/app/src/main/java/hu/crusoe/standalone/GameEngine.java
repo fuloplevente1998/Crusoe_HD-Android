@@ -1750,7 +1750,11 @@ public final class GameEngine {
         // The shortcut flag must be known before checking a landing on the log.
         boolean previousShortcut=reefShortcutOpen;
         reefShortcutOpen=loadedShortcut;
-        boolean reefLandingOk=loadedArea!=Area.REEF||passable(loadedArea,reef,tx,ty,nh);
+        // Standing on the lit signal fire is a reachable state (the fire
+        // appears under the player, who can walk off it), so its tile is
+        // a valid landing even though the fire object blocks entry.
+        boolean reefLandingOk=loadedArea!=Area.REEF||passable(loadedArea,reef,tx,ty,nh)
+            ||(reef[ty*180+tx]&255)==CAMPFIRE_ITEM+1;
         reefShortcutOpen=previousShortcut;
         if(!reefLandingOk)throw new IOException("Invalid saved reef landing");
         if(in.read()!=-1)throw new IOException("Unexpected trailing save data");

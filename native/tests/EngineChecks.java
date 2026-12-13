@@ -1781,6 +1781,14 @@ public final class EngineChecks {
             "Signal fire opens the saved answer state");
         check(reef.lightSignalFire(()->{}).contains("már ég"),
             "Signal fire does not relight or consume again");
+        // Saving while standing on the lit fire must load back: the fire
+        // object makes its tile impassable, but it is a reachable state.
+        GameEngine onFire=new GameEngine(data);
+        onFire.load(reef.encodeSave());
+        check(onFire.inReef()&&onFire.storyHas(GameEngine.STORY_ANSWER_SEEN)
+            &&(int)onFire.x==QuietReef.SIGNAL_TILE%180
+            &&(int)onFire.y==QuietReef.SIGNAL_TILE/180,
+            "Save standing on the signal fire loads back");
         // Shortcut from the bluff side, then both finale choices.
         reef.x=QuietReef.SHORTCUT_NORTH_TILE%180+.5f;reef.y=QuietReef.SHORTCUT_NORTH_TILE/180+.5f;
         check(reef.storyAction()==2&&reef.openReefShortcut(()->{}).contains("járható")
