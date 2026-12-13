@@ -1942,8 +1942,9 @@ public class GameActivityTest {
         reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
         activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Jelzőtűz"));
         assertTrue(reef.storyHas(GameEngine.STORY_ANSWER_SEEN));
-        assertTrue(containsText(activity.panels.top(),"A túloldalról fény válaszolt."));
-        activity.panels.top().dismiss();
+        assertEquals("Döntés a kikötőben",JourneyJournal.current(reef).title());
+        assertTrue(containsText(activity.panels,"A túloldalról fény válaszolt."));
+        assertNull(activity.panels.top()); // A notice leaves the path to the harbour open.
 
         reef.x=QuietReef.HARBOR_TILE%180+.5f;reef.y=QuietReef.HARBOR_TILE/180+.5f;
         activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Döntés"));
