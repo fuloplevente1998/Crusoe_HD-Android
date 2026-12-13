@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **0.9.4 · Fekvő térkép forgatás után** · A teljes Android-próbán 122 teszt átment, egy a Vissza gomb korábbi helyén koppintott (#104). A javított forgatási próba újrafuttatva sikerült. A játék kódja nem változott.
 - **[0.9.4 · #102–#104](native/docs/releases/0.9.4.md)** · A 2D szigettérkép klasszikus, a 2,5D domborzati rétege azonos koordinátákon készül. A négy fekvő minijáték egyetlen széles hátteret kapott. Az érintőkar középen finomabb, teljes kitérésnél a korábbi sebességgel működik. A motorellenőrzés és 33 célzott Android-teszt átment. Telefonon még próbáld ki a célzást, a horgot, a kivágás melletti vezérlést és a térképet forgatás és apály után (#87). A kamerát és a fájlnevet lásd alább.
 - **Mentésfájlnév** · Az új kézi mentés javasolt neve a telefon helyi idejével készül, például Crusoe_2026-12-13_15-42-08.crusoe. Négy célzott Android-teszt sikerült. A fájlválasztó fizikai telefonon még ellenőrizendő.
 - **2,5D kamera** · Az automatikus fordulás legfeljebb 1,65 rad/s, fokozatos gyorsítással, kis irányeltérések szűrésével és 50 ms-os lépéskorláttal. Mind a 9 kamerateszt sikerült. Telefonon ellenőrizendő a kanyarodás és a rövid irányváltás sűrű erdőben.
