@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **Álló játéktér tesztpontjai** · A horoghúzás és a felszerelés rajzolási próbája a 720 × 1280-as képen a 285-ös felső élhez és az 1:1 skálához igazodik. Az alkalmazás változatlan.
 - **Lebegő álló minijátékok · #87** · Az elsötétített 2D sziget előtt közös panel fogja össze a játékteret és a gombokat. A fekvő mód változatlan. 11 célzott próba sikerült. Telefonon még próbálandó a forgatás és a teljesítmény. Belső 0.9.4, külön kiadás nélkül.
 - **Minijátékok · #106, #87** · Arányos álló játékmező, egységes arany műveletgomb és keretes Vissza mindkét tájolásban. Mind a 11 célzott teszt átment. Telefonon még próbálandó a forgatás és a nyomás visszajelzése.
 - **0.9.4 · Fekvő térkép forgatás után** · A teljes Android-próbán 122 teszt átment, egy a Vissza gomb korábbi helyén koppintott (#104). A javított forgatási próba újrafuttatva sikerült. A játék kódja nem változott.
