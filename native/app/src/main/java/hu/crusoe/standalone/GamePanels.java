@@ -150,6 +150,7 @@ final class GamePanels extends FrameLayout {
         final String title;
         final LinearLayout card;
         private final Runnable onCancel;
+        Runnable onReveal;
 
         Panel(String title, LinearLayout content, LinearLayout actions, boolean bottom, Runnable onCancel) {
             super(activity);
@@ -162,7 +163,7 @@ final class GamePanels extends FrameLayout {
                 @Override protected void onMeasure(int widthSpec, int heightSpec) {
                     int width = Math.min(MeasureSpec.getSize(widthSpec), dp(520));
                     boolean wide = MeasureSpec.getSize(widthSpec) > MeasureSpec.getSize(heightSpec);
-                    float heightLimit = wide ? .96f : bottom ? (actions == null ? .54f : .88f) : .68f;
+                    float heightLimit = wide ? .96f : bottom ? (actions == null ? .54f : .88f) : title.equals("Beállítások") ? .89f : .68f;
                     int height = Math.round(MeasureSpec.getSize(heightSpec) * heightLimit);
                     super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
@@ -219,7 +220,10 @@ final class GamePanels extends FrameLayout {
             if (!isShowing()) return;
             layers.removeView(this);
             Panel previous = top();
-            if (previous != null) previous.setVisibility(VISIBLE);
+            if (previous != null) {
+                if (previous.onReveal != null) previous.onReveal.run();
+                previous.setVisibility(VISIBLE);
+            }
             else scene.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             activity.panelVisibilityChanged(previous != null);
         }

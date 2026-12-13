@@ -89,7 +89,7 @@ public final class GameActivity extends Activity {
 
     boolean autoCamera(){return settings.getBoolean("autoCamera",true);}
 
-    private void cameraModes(LinearLayout content){
+    private Runnable cameraModes(LinearLayout content){
         content.addView(label("2,5D kamera",17,GamePanels.GOLD));
         LinearLayout row=new LinearLayout(this);
         content.addView(row,new LinearLayout.LayoutParams(-1,-2));
@@ -118,33 +118,52 @@ public final class GameActivity extends Activity {
         manual.setOnClickListener(choose);
         follow.setOnClickListener(choose);
         refresh.run();
+        return refresh;
+    }
+
+    private LinearLayout settingsGroup(LinearLayout parent){
+        LinearLayout group=list();
+        group.setPadding(dp(12),dp(6),dp(12),dp(10));
+        group.setBackground(panels.surface(0xff183c39,16,0xff36594e));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+        params.bottomMargin=dp(10);
+        parent.addView(group,params);
+        return group;
     }
 
     void settings(){
         LinearLayout content=list();
-        content.addView(settingSwitch("Hang","sound"));
-        content.addView(settingSwitch("Rezgés","vibration"));
-        cameraModes(content);
-        settingButton(content,"Nyelv / Language: "+(Texts.english?"English":"Magyar"),()->{
+        LinearLayout general=settingsGroup(content);
+        LinearLayout effects=new LinearLayout(this);
+        general.addView(effects);
+        effects.addView(settingSwitch("Hang","sound"),new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(0,-2,1);
+        second.setMarginStart(dp(12));
+        effects.addView(settingSwitch("Rezgés","vibration"),second);
+        settingButton(general,"Nyelv / Language: "+(Texts.english?"English":"Magyar"),()->{
             Texts.english=!Texts.english;
             settings.edit().putString("language",Texts.english?"en":"hu").apply();
-            panels.dismissAll();settings();gameView.invalidate();
+            panels.dismissAll();
+            if(gameView.screen==GameView.WORLD)pauseMenu();
+            settings();gameView.invalidate();
         });
-        content.addView(label("Mentésfájl",20,GamePanels.GOLD));
+        cameraModes(settingsGroup(content));
+        LinearLayout storage=settingsGroup(content);
+        storage.addView(label("Mentésfájl",17,GamePanels.GOLD));
         TextView status=label(saveSync.status(),15,Color.LTGRAY);
         status.setMinLines(2);
-        content.addView(status);
+        storage.addView(status);
         GamePanels.Panel dialog=panel("Beállítások",content,false);
         boolean connected=saveSync.connected();
         LinearLayout files=new LinearLayout(this);
-        content.addView(files);
+        storage.addView(files);
         fileButton(files,"Fájl választása",true,()->{dialog.dismiss();saveSync.pickDocument(false);});
         fileButton(files,"Új mentésfájl",hasSave(),()->{dialog.dismiss();saveSync.pickDocument(true);});
         LinearLayout sync=new LinearLayout(this);
-        content.addView(sync);
+        storage.addView(sync);
         fileButton(sync,"Szinkronizálás",connected,()->{dialog.dismiss();saveSync.synchronize();});
         fileButton(sync,"Fájl leválasztása",connected,()->{dialog.dismiss();saveSync.disconnect();settings();});
-        settingButton(content,"Google Drive · Felhőmentés",()->{dialog.dismiss();drive.show();});
+        settingButton(storage,"Google Drive · Felhőmentés",()->{dialog.dismiss();drive.show();});
         if(qaBuild())settingButton(content,"Teszt: Csendes-zátony",
             ()->{dialog.dismiss();openQaReefTest();});
         if(qaBuild())settingButton(content,"Teszt: Világító ösvény",
@@ -1192,10 +1211,12 @@ public final class GameActivity extends Activity {
     public void pauseMenu(){
         LinearLayout content=list();
         Button resume=sheetButton(content,"Játék folytatása",true);
-        if(gameView.islandOpen())cameraModes(content);
+        Runnable refresh=gameView.islandOpen()?cameraModes(content):null;
+        settingButton(content,"Beállítások",this::settings);
         Button save=sheetButton(content,"Mentés",false);
         Button title=sheetButton(content,"Vissza a főmenübe",false);
         GamePanels.Panel pause=panel("Pihenő",content,false);
+        pause.onReveal=refresh;
         resume.setOnClickListener(v->pause.dismiss());
         save.setOnClickListener(v->{pause.dismiss();if(save())engine.say("A kalandot elmentettem.");});
         title.setOnClickListener(v->{pause.dismiss();returnToTitle();});

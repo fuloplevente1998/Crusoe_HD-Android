@@ -764,6 +764,32 @@ public class GameActivityTest {
         assertTrue(name,name.matches("Crusoe_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]crusoe"));
     }
 
+    @Test public void titleAndPauseSettingsReturnToCurrentGame()throws Exception {
+        GameActivity a=create();
+        screenshot("home-portrait",render(a,720,1500));
+        screenshot("home-landscape",render(a,1500,720));
+        tap(a,1140,270);
+        assertEquals("Beállítások",a.panels.top().title);
+        screenshot("home-settings",renderPanels(a,720,1500));
+        a.onBackPressed();
+        assertNull(a.panels.top());
+        a.start(false);
+        GameEngine original=a.engine;
+        render(a,720,1500);
+        tap(a,675,60);
+        screenshot("home-pause",renderPanels(a,720,1500));
+        button(a.panels.top(),"Beállítások").performClick();
+        assertTrue(a.paused);
+        button(a.panels.top(),"Nyelv / Language: Magyar").performClick();
+        assertTrue(containsText(a.panels.top(),"Settings"));
+        a.onBackPressed();
+        assertTrue(containsText(a.panels.top(),"Resting"));
+        assertTrue(a.paused);
+        a.onBackPressed();
+        assertFalse(a.paused);
+        assertSame(original,a.engine);
+    }
+
     @Test public void cameraModesPersistAcrossMenusAndRestart(){
         GameActivity a=create();
         a.settings();
@@ -784,7 +810,11 @@ public class GameActivityTest {
         tap(resumed,675,60);
         GamePanels.Panel pause=resumed.panels.top();
         assertTrue(button(pause,"Kézi").isSelected());
-        button(pause,"Követés").performClick();
+        button(pause,"Beállítások").performClick();
+        button(resumed.panels.top(),"Követés").performClick();
+        resumed.onBackPressed();
+        assertSame(pause,resumed.panels.top());
+        assertTrue(button(pause,"Követés").isSelected());
         assertTrue(resumed.autoCamera());
         assertFalse(button(pause,"Kézi").isSelected());
         button(pause,"Játék folytatása").performClick();

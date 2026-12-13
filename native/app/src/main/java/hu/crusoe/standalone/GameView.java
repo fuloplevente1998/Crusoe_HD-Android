@@ -256,23 +256,70 @@ public final class GameView extends View {
         box(c,40,first+188,680,first+264,17,0xff193b38);centered(c,"FŐMENÜ",360,first+236,23,WHITE);
     }
     private void drawTitle(Canvas c){
-        float h=logicalHeight;
-        p.setColor(Color.WHITE);float imageScale=Math.max(logicalWidth/title.getWidth(),h/title.getHeight());
-        float w=title.getWidth()*imageScale,drawHeight=title.getHeight()*imageScale;
-        float left=(logicalWidth-w)*.72f,top=(h-drawHeight)*.28f;
-        dest.set(left,top,left+w,top+drawHeight);c.drawBitmap(title,null,dest,p);
-        p.setShader(new LinearGradient(0,h*.18f,0,h,new int[]{0x00102e2e,0xe6102e2e,INK},new float[]{0,.65f,1},Shader.TileMode.CLAMP));c.drawRect(0,0,logicalWidth,h,p);p.setShader(null);
-        float heading=logicalWidth>=1100?h*.37f:Math.min(h*.49f,h-564);
-        text(c,"AZ ISMERETLEN SZIGET",44,heading,19,GOLD);
-        p.setTypeface(serif);p.setTextSize(65);p.setColor(WHITE);c.drawText("ROBINSON",40,heading+76,p);c.drawText("CRUSOE",40,heading+146,p);
-        text(c,"HAJÓTÖRÖTT",44,heading+188,23,GOLD);
-        text(c,"Egy sziget. Egy esély a túlélésre.",44,heading+236,23,WHITE);
+        float h=logicalHeight,w=logicalWidth,first=menuTop();
+        boolean wide=w>=1100;
+        float zoom=Math.max(w/title.getWidth(),h/title.getHeight());
+        float iw=title.getWidth()*zoom,ih=title.getHeight()*zoom;
+        float left=(w-iw)*.72f,top=(h-ih)*(wide?.22f:.28f);
+        p.setShader(null);p.setColor(Color.WHITE);
+        dest.set(left,top,left+iw,top+ih);c.drawBitmap(title,null,dest,p);
+        p.setShader(new LinearGradient(0,h*.14f,0,h,new int[]{0x00102e2e,0x65102e2e,0xf5092829,0xff081f21},
+            new float[]{0,.32f,.79f,1},Shader.TileMode.CLAMP));
+        c.drawRect(0,0,w,h,p);
+        p.setShader(new LinearGradient(0,0,w,0,wide?0xeb082526:0x77082526,0x00082526,Shader.TileMode.CLAMP));
+        c.drawRect(0,0,w,h,p);p.setShader(null);
+        float size=wide?Math.min(1.15f,(w-732)/480):Math.min(1,(first-147)/400);
+        float y=wide?h*.5f-122*size:Math.min(h*.49f,first-388*size-80);
+        c.save();c.translate(46,y);c.scale(size,size);
+        hud.compass(c,21,0);
+        p.setLetterSpacing(.10f);
+        text(c,"AZ ISMERETLEN SZIGET",61,7,19,GOLD);
+        p.setLetterSpacing(0);
+        p.setShadowLayer(7,0,4,0xc5001414);
+        p.setTypeface(serif);p.setTextSize(68);p.setColor(WHITE);
+        c.drawText("ROBINSON",-3,88,p);
+        p.setTextSize(86);c.drawText("CRUSOE",-3,168,p);
+        p.clearShadowLayer();
+        p.setLetterSpacing(.14f);
+        text(c,"HAJÓTÖRÖTT",0,214,21,GOLD);
+        float line=p.measureText(Texts.t("HAJÓTÖRÖTT"))+17;
+        p.setLetterSpacing(0);c.drawLine(line,206,390,206,p);
+        text(c,"Egy sziget. Egy esély a túlélésre.",0,263,23,WHITE);
+        c.restore();
         c.save();c.translate(menuLeft(),0);
-        float first=menuTop();box(c,40,first,680,first+78,17,GOLD);centered(c,"ÚJ KALAND",360,first+49,25,INK);
-        box(c,214,first-72,506,first-12,16,0xdd294f43);
-        centered(c,"BEÁLLÍTÁSOK",360,first-33,21,WHITE);
-        box(c,40,first+94,680,first+166,17,0x884b756c);centered(c,"FOLYTATÁS",360,first+139,24,activity.hasSave()?WHITE:0xff83978e);
-        centered(c,"Verzió "+activity.versionLabel,360,h-27,18,0xffa6beb3);c.restore();
+        box(c,214,first-72,506,first-12,30,0xf018403d);
+        p.setColor(GOLD);p.setStrokeWidth(2);
+        for(int i=0;i<3;i++){
+            float y0=first-53+i*11;
+            c.drawLine(248,y0,278,y0,p);
+            c.drawCircle(i==1?268:257,y0,4,p);
+        }
+        p.setStrokeWidth(0);
+        centered(c,"BEÁLLÍTÁSOK",381,first-35,20,WHITE);
+        titleAction(c,first,78,"ÚJ KALAND",true,true);
+        titleAction(c,first+94,72,"FOLYTATÁS",false,activity.hasSave());
+        centered(c,"Verzió "+activity.versionLabel,360,h-27,18,0xffa6beb3);
+        c.restore();
+    }
+
+    private void titleAction(Canvas c,float y,float height,String name,boolean primary,boolean enabled){
+        float mid=y+height/2;
+        box(c,40,y+5,680,y+height+5,20,0x66031516);
+        box(c,40,y,680,y+height,20,primary?0xffffe3a8:enabled?GOLD:0xff365553);
+        dest.inset(2,2);
+        int start=primary?0xffffda92:enabled?0xff28554e:0xff213f3d;
+        int end=primary?0xffe6aa56:enabled?0xff163d39:0xff193432;
+        p.setShader(new LinearGradient(0,y,0,y+height,start,end,Shader.TileMode.CLAMP));
+        c.drawRoundRect(dest,18,18,p);p.setShader(null);
+        p.setColor(primary?INK:enabled?WHITE:0xff9cb2ab);
+        p.setTextSize(24);p.setTypeface(serif);
+        String label=Texts.t(name);
+        c.drawText(label,360-p.measureText(label)/2,mid+9,p);
+        if(enabled){
+            p.setStrokeWidth(3);
+            c.drawLine(628,mid-10,639,mid,p);c.drawLine(639,mid,628,mid+10,p);
+            p.setStrokeWidth(0);
+        }
     }
     private void drawWorld(Canvas c){
         GameEngine e=activity.engine;
