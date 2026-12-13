@@ -123,10 +123,11 @@ final class GamePanels extends FrameLayout {
         button.setMinHeight(dp(48));
         button.setPadding(dp(12), dp(6), dp(12), dp(6));
         button.setTextColor(new ColorStateList(
-            new int[][]{{-android.R.attr.state_enabled}, {}},
-            new int[]{0xffa6b6ad, primary ? INK : IVORY}));
+            new int[][]{{-android.R.attr.state_enabled}, {android.R.attr.state_selected}, {}},
+            new int[]{0xffa6b6ad, INK, primary ? INK : IVORY}));
         android.graphics.drawable.StateListDrawable background = new android.graphics.drawable.StateListDrawable();
         background.addState(new int[]{-android.R.attr.state_enabled}, surface(DISABLED, 14, 0xff59716a));
+        if (!primary) background.addState(new int[]{android.R.attr.state_selected}, surface(GOLD, 14, GOLD));
         background.addState(new int[]{}, surface(primary ? GOLD : 0xff193b38, 14, GOLD));
         button.setBackgroundTintList(null);
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x447f6e4a), background, null));

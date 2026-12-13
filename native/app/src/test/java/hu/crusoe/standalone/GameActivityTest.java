@@ -764,6 +764,45 @@ public class GameActivityTest {
         assertTrue(name,name.matches("Crusoe_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]crusoe"));
     }
 
+    @Test public void cameraModesPersistAcrossMenusAndRestart(){
+        GameActivity a=create();
+        a.settings();
+        GamePanels.Panel settings=a.panels.top();
+        assertTrue(button(settings,"Követés").isSelected());
+        button(settings,"Kézi").performClick();
+        assertTrue(button(settings,"Kézi").isSelected());
+        assertFalse(button(settings,"Követés").isSelected());
+        settings.dismiss();
+
+        GameActivity resumed=create();
+        assertFalse(resumed.autoCamera());
+        resumed.start(false);
+        render(resumed,720,1500);
+        tap(resumed,580,60);
+        assertTrue(resumed.gameView.islandOpen());
+        render(resumed,720,1500);
+        tap(resumed,675,60);
+        GamePanels.Panel pause=resumed.panels.top();
+        assertTrue(button(pause,"Kézi").isSelected());
+        button(pause,"Követés").performClick();
+        assertTrue(resumed.autoCamera());
+        assertFalse(button(pause,"Kézi").isSelected());
+        button(pause,"Játék folytatása").performClick();
+        assertTrue(resumed.gameView.islandOpen());
+        assertTrue(create().autoCamera());
+    }
+
+    @Test public void cameraModesRespectLegacySettingInEnglish(){
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit()
+                .putBoolean("autoCamera",false).commit();
+        GameActivity a=Robolectric.buildActivity(GameActivity.class).setup().get();
+        a.settings();
+        assertTrue(button(a.panels.top(),"Manual").isSelected());
+        button(a.panels.top(),"Follow").performClick();
+        assertTrue(button(a.panels.top(),"Follow").isSelected());
+        assertTrue(a.autoCamera());
+    }
+
     @Test public void titleSettingsRememberSoundAndVibrationAndOpenDocumentPicker(){
         GameActivity a=create();render(a,720,1280);tap(a,360,1000);
         GamePanels.Panel dialog=a.panels.top();

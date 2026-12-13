@@ -258,7 +258,11 @@ final class Texts {
         put("Apály · dagály 00:00-kor","Low tide · high tide at 00:00");
         put("Apály · dagály 12:00-kor","Low tide · high tide at 12:00");
         put("Apálykor a gázlón át, dagálykor a felső kerülőn érheted el. Kihagyható, nem zár el semmit.","At low tide via the ford, at high tide via the upper detour. Optional, blocks nothing.");
-        put("Automatikus kameraforgatás","Automatic camera rotation");
+        put("2,5D kamera","2.5D camera");
+        put("Kézi","Manual");
+        put("Követés","Follow");
+        put("A kamera menetirányba fordul. Húzás után 4 másodpercig vár.","The camera turns as you move. After a swipe, it waits 4 seconds.");
+        put("A kamera szögét vízszintes húzással állíthatod.","Swipe left or right to turn the camera.");
         put("Automatikus mentés","Automatic saving");
         put("Az automatikus mentés leáll. A helyi és a Drive-on tárolt mentések megmaradnak.","Automatic saving stops. Local and Drive saves remain.");
         put("Az elhagyott tábor","The abandoned camp");

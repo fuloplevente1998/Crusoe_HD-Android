@@ -89,11 +89,42 @@ public final class GameActivity extends Activity {
 
     boolean autoCamera(){return settings.getBoolean("autoCamera",true);}
 
+    private void cameraModes(LinearLayout content){
+        content.addView(label("2,5D kamera",17,GamePanels.GOLD));
+        LinearLayout row=new LinearLayout(this);
+        content.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        Button manual=panels.button("Kézi",false);
+        Button follow=panels.button("Követés",false);
+        row.addView(manual,new LinearLayout.LayoutParams(0,-1,1));
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);
+        right.setMarginStart(dp(6));
+        row.addView(follow,right);
+        TextView hint=label("",14,Color.LTGRAY);
+        content.addView(hint);
+        Runnable refresh=()->{
+            boolean enabled=autoCamera();
+            manual.setSelected(!enabled);
+            follow.setSelected(enabled);
+            hint.setText(Texts.t(enabled
+                ?"A kamera menetirányba fordul. Húzás után 4 másodpercig vár."
+                :"A kamera szögét vízszintes húzással állíthatod."));
+        };
+        View.OnClickListener choose=v->{
+            if(v.isSelected())return;
+            settings.edit().putBoolean("autoCamera",v==follow).apply();
+            refresh.run();
+            feedback();
+        };
+        manual.setOnClickListener(choose);
+        follow.setOnClickListener(choose);
+        refresh.run();
+    }
+
     void settings(){
         LinearLayout content=list();
         content.addView(settingSwitch("Hang","sound"));
         content.addView(settingSwitch("Rezgés","vibration"));
-        content.addView(settingSwitch("Automatikus kameraforgatás","autoCamera"));
+        cameraModes(content);
         settingButton(content,"Nyelv / Language: "+(Texts.english?"English":"Magyar"),()->{
             Texts.english=!Texts.english;
             settings.edit().putString("language",Texts.english?"en":"hu").apply();
@@ -1161,6 +1192,7 @@ public final class GameActivity extends Activity {
     public void pauseMenu(){
         LinearLayout content=list();
         Button resume=sheetButton(content,"Játék folytatása",true);
+        if(gameView.islandOpen())cameraModes(content);
         Button save=sheetButton(content,"Mentés",false);
         Button title=sheetButton(content,"Vissza a főmenübe",false);
         GamePanels.Panel pause=panel("Pihenő",content,false);
