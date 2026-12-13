@@ -2025,6 +2025,73 @@ public class GameActivityTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,a.engine.inventory[5]);assertEquals(1,a.engine.inventory[76]);assertEquals(0,a.engine.inventory[3]);
         a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
     }
+    @Test public void harvestSceneryInBothOrientations()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.paused=true;
+        activity.gameView.screen=GameView.HARVEST;
+        for(int tool:new int[]{HarvestGame.COCONUT,HarvestGame.BOW,HarvestGame.ROD,HarvestGame.NET}){
+            HarvestGame game=new HarvestGame(tool,0,4,42);
+            activity.engine.harvest=game;
+            if(tool==HarvestGame.COCONUT)game.coconutHits[2]=1;
+            if(tool==HarvestGame.NET)game.action();
+            for(int step=0;step<15;step++)game.update(.1f);
+            Bitmap portrait=render(activity,720,1280);
+            Bitmap wide=render(activity,1280,720);
+            screenshot("harvest-"+tool+"-portrait",portrait);
+            screenshot("harvest-"+tool+"-landscape",wide);
+            assertTrue(portrait.sameAs(render(activity,720,1280)));
+            // A rounded clip, shared by the scenery and the moving foreground.
+            assertEquals(0xff102e2e,portrait.getPixel(22,207));
+            assertNotEquals(0xff102e2e,portrait.getPixel(56,240));
+            assertNotEquals(wide.getPixel(260,2),wide.getPixel(300,45));
+            assertNotEquals(portrait.getPixel(85,410),portrait.getPixel(345,410));
+            game.update(.1f);
+            assertRegionChanged(portrait,render(activity,720,1280),20,205,680,800);
+        }
+    }
+
+    @Test public void harvestResultsUseTheActivityAndFitShortAndLongMessages()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.paused=true;
+        activity.gameView.screen=GameView.HARVEST;
+        for(int tool:new int[]{HarvestGame.COCONUT,HarvestGame.BOW,HarvestGame.ROD,HarvestGame.NET}){
+            HarvestGame game=new HarvestGame(tool,0,4,42);
+            assertEquals("PRÓBÁLD ÚJRA",GameView.harvestHeading(game,false));
+            game.won=true;
+            assertEquals("MENTÉSRE VÁR",GameView.harvestHeading(game,true));
+            String expected=tool==HarvestGame.COCONUT?"SIKERES KÓKUSZSZÜRET":
+                tool==HarvestGame.BOW?"SIKERES VADÁSZAT":"SIKERES FOGÁS";
+            assertEquals(expected,GameView.harvestHeading(game,false));
+        }
+        HarvestGame coconut=new HarvestGame(HarvestGame.COCONUT,0,1,42);
+        activity.engine.harvest=coconut;
+        coconut.attempts=7;
+        coconut.total=5;
+        for(int i=0;i<5;i++){
+            coconut.coconutHits[i]=2;
+            coconut.coconutFall[i]=580-coconut.coconutY[i];
+        }
+        coconut.finished=coconut.won=true;
+        Bitmap result=render(activity,360,760);
+        screenshot("harvest-coconut-success",result);
+        assertNull(activity.engine.harvest);
+        assertEquals(0xff102e2e,result.getPixel(180,206));
+        assertNotEquals(0xff102e2e,result.getPixel(50,206));
+        assertNotEquals(0xff102e2e,result.getPixel(180,268));
+        HarvestGame rod=new HarvestGame(HarvestGame.ROD,0,1,42);
+        activity.engine.harvest=rod;
+        rod.elapsed=45;
+        rod.finished=true;
+        Bitmap timeout=render(activity,800,600);
+        screenshot("harvest-rod-timeout",timeout);
+        // The second line of the long message still fits on the card.
+        assertEquals(0xff102e2e,timeout.getPixel(400,233));
+        assertNotEquals(0xff102e2e,timeout.getPixel(400,260));
+        assertNull(activity.engine.harvest);
+    }
+
     @Test public void wideHarvestRodUsesTheVisibleFieldWithInsetsAndRestoresAfterRotation()throws Exception {
         GameActivity a=create();a.start(false);shore(a.engine,5);
         a.engine.inventory[14]=1;a.engine.inventory[90]=2;
