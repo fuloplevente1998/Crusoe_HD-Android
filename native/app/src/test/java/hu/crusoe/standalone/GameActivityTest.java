@@ -2205,6 +2205,35 @@ public class GameActivityTest {
         assertTrue(classic.inIsland());
     }
 
+    @Test public void damagedContinuationPrimaryRecoversFromLivingCheckpoint()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        assertTrue(activity.save());
+        byte[] classicBefore=activity.localBackup().primary();
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
+        try{
+            activity.openQaReefTest();
+            assertTrue(activity.inContinuation());
+            activity.engine.inventory[7]=5;
+            assertTrue(activity.save());
+            // Simulate a torn/corrupt continuation primary beside a valid
+            // living checkpoint: reopening must salvage the checkpoint,
+            // exactly like the classic save pair, not refuse the finale.
+            File primary=new File(activity.getFilesDir(),SaveBackup.CONTINUATION);
+            Files.write(primary.toPath(),new byte[]{1,2,3});
+            GameActivity reopened=create();
+            reopened.start(true);
+            reopened.openContinuation();
+            assertTrue(reopened.inContinuation());
+            assertTrue(reopened.engine.inReef());
+            assertEquals(5,reopened.engine.inventory[7]);
+            assertFalse(reopened.engine.isDead());
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
+        assertTrue(Arrays.equals(classicBefore,activity.localBackup().primary()));
+    }
+
     private GamePanels.Panel openJourneyJournal(GameActivity activity){
         render(activity,720,1280);
         tap(activity,655,1206);

@@ -10,6 +10,8 @@ final class SaveBackup {
     static final String PRIMARY = "island-v1.save";
     static final String CHECKPOINT = "island-checkpoint-v1.save";
     static final String PENDING_HARVEST = "pending-harvest.save";
+    static final String CONTINUATION = "story-continuation.save";
+    static final String CONTINUATION_CHECKPOINT = "story-continuation-checkpoint.save";
     private static final int MAGIC = 0x43534231;
     private static final int MAX_SAVE_BYTES = 100000;
 
@@ -69,8 +71,41 @@ final class SaveBackup {
      * neither half can be loaded.
      */
     static Snapshot readLocal(File directory, GameData data) throws IOException {
-        File main = new File(directory, PRIMARY);
-        File living = new File(directory, CHECKPOINT);
+        return readPair(new File(directory, PRIMARY), new File(directory, CHECKPOINT), data);
+    }
+
+    /** The reef continuation pair, with the same salvage rules as the classic pair. */
+    static Snapshot readContinuation(File root, GameData data) throws IOException {
+        return readPair(new File(root, CONTINUATION),
+                new File(root, CONTINUATION_CHECKPOINT), data);
+    }
+
+    static void deleteContinuation(File root) {
+        new File(root, CONTINUATION).delete();
+        new File(root, CONTINUATION_CHECKPOINT).delete();
+    }
+
+    static boolean hasContinuation(File root) {
+        return new File(root, CONTINUATION).isFile()
+                || new File(root, CONTINUATION_CHECKPOINT).isFile();
+    }
+
+    /**
+     * Publishes the continuation pair through AtomicFile, checkpoint first:
+     * an interruption leaves either the previous consistent pair or a newer
+     * living checkpoint beside the previous primary, never a torn file.
+     * A dead primary keeps the previous living checkpoint untouched.
+     */
+    static synchronized void saveContinuation(File root, GameEngine engine) throws IOException {
+        byte[] primary = engine.encodeSave();
+        validate(new Snapshot(System.currentTimeMillis(), primary, null), engine.data);
+        if (!engine.isDead()) {
+            writeAtomically(new AtomicFile(new File(root, CONTINUATION_CHECKPOINT)), primary);
+        }
+        writeAtomically(new AtomicFile(new File(root, CONTINUATION)), primary);
+    }
+
+    private static Snapshot readPair(File main, File living, GameData data) throws IOException {
         byte[] primary = readQuietly(main), checkpoint = readQuietly(living);
         if (primary == null && checkpoint == null) {
             if (!main.isFile() && !living.isFile()) return null;
