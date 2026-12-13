@@ -52,20 +52,32 @@ public class IslandCameraTest {
         for(int fps:new int[]{15,30,60,120}){
             IslandCamera camera=settledCamera(6);
             float dt=1f/fps;
-            for(int i=0;i<fps;i++){
+            for(int i=0;i<fps*3;i++){
                 float previous=camera.yaw();
                 camera.follow(i<fps/4?2.8f*dt:0,0,dt);
                 assertTrue(Math.abs(previous-camera.yaw())<=IslandCamera.MAX_FOLLOW_RATE*dt+.0001f);
-                if(i==fps/4)assertTrue(camera.yaw()<-.44f);
+                if(i==fps/4)assertTrue(camera.yaw()<0 && camera.yaw()>-.32f);
             }
             assertEquals(-Math.PI/2,camera.yaw(),.018);
         }
     }
 
+    @Test public void smallSteeringNoiseAndOneSlowFrameCannotSwingTheView(){
+        IslandCamera camera=settledCamera(6);
+        for(int i=0;i<180;i++)camera.follow(i%2==0?.002f:-.002f,-.04f,1f/60);
+        camera.follow(.25f,0,.1f);
+        assertEquals(0,camera.yaw(),.001);
+        for(int i=0;i<24;i++)camera.follow(.04f,0,1f/60);
+        float before=camera.yaw();
+        assertTrue(before<-.1f);
+        camera.follow(.25f,0,.1f);
+        assertTrue(Math.abs(camera.yaw()-before)<.085f);
+    }
+
     @Test public void continuousTurnsFollowBothCornersAndReversals(){
         IslandCamera camera=settledCamera(6);
         for(float[] leg:new float[][]{{0,-1},{1,0},{-1,0},{0,1},{1,1}}){
-            for(int i=0;i<90;i++)camera.follow(leg[0]*.03f,leg[1]*.03f,1f/60);
+            for(int i=0;i<180;i++)camera.follow(leg[0]*.03f,leg[1]*.03f,1f/60);
             double target=Math.atan2(-leg[0],-leg[1]);
             assertEquals(0,Math.IEEEremainder(camera.yaw()-target,2*Math.PI),.025);
         }
@@ -74,7 +86,7 @@ public class IslandCameraTest {
     @Test public void manualOrbitDisableAndTeleportCancelPendingTurns(){
         for(int cause=0;cause<3;cause++){
             IslandCamera camera=settledCamera(6);
-            for(int i=0;i<10;i++)camera.follow(.05f,0,.016f);
+            for(int i=0;i<18;i++)camera.follow(.05f,0,.016f);
             assertTrue(camera.yaw()<-.1f);
             if(cause==0)camera.orbit(.7f);
             if(cause==1)camera.setAutoFollow(false);
