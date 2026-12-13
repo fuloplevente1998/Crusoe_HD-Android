@@ -564,6 +564,9 @@ export function scenery(map, kit, time, tone) {
         for (const [name, list] of instances) {
             const { mesh, far, rows } = meshes.get(name);
             const radius = ranges[name] ?? 20;
+            // Keep the full canopy inside the nearby shadow zone. Outside,
+            // keep every tree but use the existing reduced mesh sooner.
+            const detailRadius = name === 'canopy' || name === 'southPalm' ? 9 : 14;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
             let count = 0, distant = 0;
@@ -579,7 +582,7 @@ export function scenery(map, kit, time, tone) {
                     bounds.radius += 2 + .03 * bounds.center.distanceTo(camera.position);
                     if (!frustum.intersectsSphere(bounds)) continue;
                 }
-                if (far && distance > 14 * 14) far.setMatrixAt(distant++, item.matrix);
+                if (far && distance > detailRadius * detailRadius) far.setMatrixAt(distant++, item.matrix);
                 else mesh.setMatrixAt(count++, item.matrix);
             }
             submit(mesh, count);

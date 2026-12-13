@@ -458,9 +458,18 @@ public class GameActivityTest {
         assertFalse(changed.has("first"));
         assertEquals(game.selected,changed.getInt("selected"));
         assertFalse(changed.has("terrain"));
-        assertEquals(0,java.util.Base64.getDecoder().decode(changed.getString("objects"))[knife]);
+        assertTrue(changed.getBoolean("objectDelta"));
+        assertArrayEquals(new byte[]{(byte)(knife >>> 8), (byte)knife, 0},
+                java.util.Base64.getDecoder().decode(changed.getString("objects")));
         assertFalse(new org.json.JSONObject(frame.update(game,220,0,0,15)).has("objects"));
-        assertTrue(new org.json.JSONObject(frame.update(new GameEngine(activity.data),230,0,0,15)).has("terrain"));
+        for (int i=0;i<129;i++) game.objects[i]=game.objects[i]==0 ? (byte)77 : 0;
+        org.json.JSONObject bulk=new org.json.JSONObject(frame.update(game,330,0,0,15));
+        assertFalse(bulk.has("objectDelta"));
+        assertEquals(180*180,java.util.Base64.getDecoder().decode(bulk.getString("objects")).length);
+        org.json.JSONObject reset=new org.json.JSONObject(frame.update(new GameEngine(activity.data),340,0,0,15));
+        assertTrue(reset.has("terrain"));
+        assertFalse(reset.has("objectDelta"));
+        assertEquals(77,java.util.Base64.getDecoder().decode(reset.getString("objects"))[knife]);
     }
 
     @Test public void joystickTouchMovesPlayerWithoutDesktopOrJavaMeRuntime()throws Exception {

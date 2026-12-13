@@ -20,6 +20,23 @@ test('area colours do not shift native terrain or move the ford above water at h
     assert.ok(land('cove', 6).height(2, 2) < 0);
 });
 
+test('large terrain keeps row-major triangles and the native heights across 16-bit indices', () => {
+    const size = 90, side = size*3;
+    const map = decodeMap(btoa('\0'.repeat(3*size*size)));
+    const {ground, height} = landscape(map, {value:0}, {value:new Vector3(1,1,1)});
+    const {index, attributes} = ground.geometry;
+    const last = side*side-1;
+    assert.equal(index.count, (side-1)**2*6);
+    assert.deepEqual([...index.array.slice(-6)], [last-side-1,last-1,last-side,last-1,last,last-side]);
+    for (const tile of [0,45,89]) {
+        const k = (tile*3+1)*(side+1);
+        assert.ok(Math.abs(attributes.position.getX(k)-tile*TILE) < .0001);
+        assert.ok(Math.abs(attributes.position.getZ(k)-tile*TILE) < .0001);
+        assert.equal(attributes.position.getY(k), height(tile,tile));
+        assert.ok(attributes.normal.getY(k) > .9);
+    }
+});
+
 test('forest canopy, vines and path stay separate as the visible rows change', async () => {
     const { scenery, createMap } = await import('./world.js');
     const kit = await loadKit();
@@ -44,14 +61,19 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
         const canopy = world.root.getObjectByName('canopy');
         const far = world.root.getObjectByName('canopy-far');
         assert.ok(far.geometry.index.count > 0 && far.geometry.index.count < canopy.geometry.index.count);
-        camera.position.set(2*TILE, 3, 14*TILE);
+        camera.position.set(2*TILE, 3, 9*TILE);
+        camera.updateMatrixWorld();
+        world.center(2, 9, camera);
+        assert.equal(canopy.count, 1, 'the nearby canopy retains its full mesh');
+        camera.position.z = 14*TILE;
         for (const direction of [0, Math.PI, 0]) {
             camera.rotation.y = direction;
             camera.updateMatrixWorld();
             world.center(2, 14, camera);
             assert.equal(canopy.count + far.count, 1);
             const matrix = new Matrix4();
-            (direction ? far : canopy).getMatrixAt(0, matrix);
+            assert.equal(far.count, 1, 'trees beyond the shadow zone use the reduced mesh');
+            far.getMatrixAt(0, matrix);
             assert.equal(Math.round(matrix.elements[14] / TILE), direction ? 38 : 1);
         }
         // The opposite canopy used to be outside the 26-tile draw distance.
@@ -201,6 +223,33 @@ test('distant items enter and leave the portrait view even when rotating on the 
     items.update(state, true);
     items.update({ ...state, objects: btoa('\0'.repeat(size ** 2)) }, true);
     assert.equal(models().length, 0);
+});
+
+test('compact edits move a selected animal without replacing the other rows', () => {
+    const size = 20;
+    const map = decodeMap(btoa('\0'.repeat(size*size*3)));
+    const world = { root: new Group(), height: () => 0 };
+    const geometry = new BoxGeometry();
+    const items = liveObjects(map, world, { getObjectByName: () => ({geometry}) });
+    const data = new Uint8Array(size*size);
+    const from = 15*size+1, dest = 15*180+2;
+    data[from] = 44;
+    data[8] = 77;
+    const state = { x: 2, z: 15, selected: dest };
+    items.update({...state, objects:btoa(String.fromCharCode(...data))}, true);
+    const knife = world.root.children.find(o => o.userData.id === 76);
+    assert.ok(knife);
+    const edits = [1,45,0, 1,46,44]; // compact cells 301 and 302
+    items.update({...state, objects:btoa(String.fromCharCode(...edits)), objectDelta:true,
+        glide:[[dest,dest-1]], glideLeft:.5}, true);
+    assert.equal(map.cells[from][3], -1);
+    assert.equal(map.cells[from+1][3], 43);
+    assert.ok(world.root.children.includes(knife));
+    const cat = world.root.children.find(o => o.userData.id === 43);
+    assert.equal(cat.position.x, 1.5*TILE);
+    assert.equal(world.root.children.find(o => o.geometry?.type === 'RingGeometry').position.x, cat.position.x);
+    items.update({...state, objects:btoa('\0'.repeat(size*size))}, false);
+    assert.equal(world.root.children.some(o => o.userData.id === 43 || o.userData.id === 76), false);
 });
 
 test('animals glide between tiles in the 2.5D view instead of teleporting', () => {

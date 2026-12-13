@@ -211,7 +211,11 @@ export function landscape(map, time, tone) {
     const heights = new Float32Array(samples ** 2);
     const shade = new Uint8Array(samples ** 2);
     const depth = new Uint8Array(samples ** 2);
-    const colors = [];
+    const colors = new Float32Array(samples * samples * 3);
+    // Each tap of the 4x4 filter is an integer number of sample steps
+    // away, at most two tiles on each axis. Include the clamped borders.
+    const weights = Float64Array.from({length: 8*step*step + 1},
+        (_, d2) => Math.exp(-2.9 * d2 / (step*step)));
     const vertex = new T.Color();
     const region = palette(map.area);
     // Same tile order as the 4x4 retro atlas. The tidal flat (4) stays walkable.
@@ -242,7 +246,8 @@ export function landscape(map, time, tone) {
                 for (let a = ix - 1; a <= ix + 2; a++) {
                     const k = index(a, b),
                         t = cells[k][0];
-                    const w = Math.exp(-2.9 * ((x - a) ** 2 + (z - b) ** 2));
+                    const dx = i-1-a*step, dz = j-1-b*step;
+                    const w = weights[dx*dx + dz*dz];
                     if (w < 0.001) continue;
                     const wet = isWater(t);
                     const base = soil[t] ?? sand;
@@ -287,17 +292,37 @@ export function landscape(map, time, tone) {
                 vertex.multiplyScalar(.16 + .84 * T.MathUtils.smoothstep(radial, 0, .68));
             } else if (id >= 0) vertex.multiplyScalar(0.54 + Math.min(0.46, radial * 1.1));
             shade[j * samples + i] = 170 * leafWeight / weight;
-            colors.push(vertex.r, vertex.g, vertex.b);
+            vertex.toArray(colors, (j*samples + i)*3);
         }
     const field = new T.DataTexture(depth, samples, samples, T.RedFormat);
     field.magFilter = field.minFilter = T.LinearFilter;
     field.needsUpdate = true;
-    const w = ((samples - 1) * TILE) / step;
-    const grid = new T.PlaneGeometry(w, w, samples - 1, samples - 1);
-    grid.rotateX(-Math.PI / 2);
-    grid.translate(w / 2 - TILE / step, 0, w / 2 - TILE / step);
-    for (let i = 0; i < heights.length; i++) grid.attributes.position.setY(i, heights[i]);
-    grid.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    // Build the horizontal grid directly. The ground shader uses world
+    // coordinates, so a temporary plane, its UVs and two transforms are redundant.
+    const positions = new Float32Array(colors.length);
+    const Index = heights.length > 65535 ? Uint32Array : Uint16Array;
+    const indices = new Index((samples-1)*(samples-1)*6);
+    let cursor = 0;
+    for (let j = 0; j < samples; j++) {
+        for (let i = 0; i < samples; i++) {
+            const k = j*samples+i;
+            positions[3*k] = (i-1)*TILE/step;
+            positions[3*k+1] = heights[k];
+            positions[3*k+2] = (j-1)*TILE/step;
+            if (i === samples-1 || j === samples-1) continue;
+            // Keep the original diagonal, winding and row-major draw ranges.
+            indices[cursor++] = k;
+            indices[cursor++] = k+samples;
+            indices[cursor++] = k+1;
+            indices[cursor++] = k+samples;
+            indices[cursor++] = k+samples+1;
+            indices[cursor++] = k+1;
+        }
+    }
+    const grid = new T.BufferGeometry();
+    grid.setIndex(new T.BufferAttribute(indices, 1));
+    grid.setAttribute('position', new T.BufferAttribute(positions, 3));
+    grid.setAttribute('color', new T.BufferAttribute(colors, 3));
     grid.setAttribute('shade', new T.BufferAttribute(shade, 1, true));
     grid.computeVertexNormals();
     // Ground the low plants that do not cast into the directional shadow map.
