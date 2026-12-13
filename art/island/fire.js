@@ -1,10 +1,10 @@
 import * as T from 'three';
 
 // One clock for all instances. Sample the flicker once per frame, not per terrain pixel.
-const clock = { value: 0 };
+export const fireClock = { value: 0 };
 export const firePower = { value: 0 };
-export function updateFire(seconds, daylightRed, distanceSq) {
-    clock.value = seconds;
+export function updateFirelight(daylightRed, distanceSq) {
+    const seconds = fireClock.value;
     // Fade before liveObjects drops the nearest hearth at the four-tile boundary.
     const proximity = 1 - T.MathUtils.smoothstep(distanceSq, 2.5 ** 2, 3.5 ** 2);
     const night = 1 - T.MathUtils.smoothstep(daylightRed, .39, 1);
@@ -73,7 +73,7 @@ export function flames() {
     geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 1.1, 0), 1.45);
     const material = new T.MeshBasicMaterial({ vertexColors: true });
     material.onBeforeCompile = shader => {
-        shader.uniforms.seconds = clock;
+        shader.uniforms.seconds = fireClock;
         shader.vertexShader = 'uniform float seconds; attribute vec2 motion;\n' + shader.vertexShader.replace(
             '#include <begin_vertex>', `#include <begin_vertex>
             float phase = seconds*6.7 + dot(modelMatrix[3].xz, vec2(.71,.47));

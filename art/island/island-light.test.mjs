@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { daylight } from './daylight.js';
-import { firePower, updateFire } from './fire.js';
+import { fireClock, firePower, updateFirelight } from './fire.js';
 import { finishCastaway } from './castaway.js';
 
 test('clock drives one continuous light cycle across midnight, including after a jump', () => {
@@ -34,7 +34,8 @@ test('firelight flickers, brightens at night and fades before leaving camp', () 
     const fog = new T.FogExp2();
     function sample(hour, seconds, tiles) {
         light.update(hour, sun, fill, fog);
-        updateFire(seconds, light.tone.value.r, tiles ** 2);
+        fireClock.value = seconds;
+        updateFirelight(light.tone.value.r, tiles ** 2);
         return firePower.value;
     }
     const noon = sample(12, 0, 1), night = sample(21, 0, 1);
