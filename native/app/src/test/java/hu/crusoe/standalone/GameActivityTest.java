@@ -2834,7 +2834,7 @@ public class GameActivityTest {
         Bitmap low=render(activity,720,1280);
         game.harvest.aim(70,60);
         Bitmap high=render(activity,720,1280);
-        assertRegionChanged(low,high,22,845,122,120);
+        assertRegionChanged(low,high,22,797,122,96);
         screenshot("native-archer-aim",high);
 
         game.harvest=new HarvestGame(HarvestGame.ROD,-1,-1,9);
@@ -2842,7 +2842,7 @@ public class GameActivityTest {
         Bitmap shortCast=render(activity,720,1280);
         game.harvest.moveHook(550,290);
         Bitmap longCast=render(activity,720,1280);
-        assertRegionChanged(shortCast,longCast,140,210,220,85);
+        assertRegionChanged(shortCast,longCast,140,289,220,68);
         screenshot("native-angler-rod",longCast);
     }
 
@@ -2859,9 +2859,9 @@ public class GameActivityTest {
         render(activity,720,1280);
         HarvestGame game=activity.engine.harvest;
         game.fishX[0]=360;game.fishY[0]=130;game.fishSpeed[0]=0;
-        touch(activity,MotionEvent.ACTION_DOWN,300,367.5f);
-        touch(activity,MotionEvent.ACTION_MOVE,360,367.5f);
-        touch(activity,MotionEvent.ACTION_UP,360,367.5f);
+        touch(activity,MotionEvent.ACTION_DOWN,300,415f);
+        touch(activity,MotionEvent.ACTION_MOVE,360,415f);
+        touch(activity,MotionEvent.ACTION_UP,360,415f);
         assertTrue(game.canHookFish());
         assertFalse(game.hooked);
         tap(activity,500,1110);
