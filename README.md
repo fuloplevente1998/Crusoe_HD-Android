@@ -48,7 +48,7 @@ Hibajelentés és ötlet: [GitHub Issues](https://github.com/fuloplevente1998/Cr
 
 ## Licenc
 
-A repóban jelenleg nincs külön licencfájl; a kód és a generált grafikák felhasználásáról a tulajdonos dönt. Az eredeti játék jogai a jogtulajdonosukat illetik, ez a projekt saját megvalósítás, nem tartalmazza az eredeti programot.
+Ez a projekt a [GNU General Public License v3.0](LICENSE) (GPL-3.0) feltételei szerint használható. Szerző: Fülöp Levente. Az eredeti játék jogai a jogtulajdonosukat illetik; ez a projekt saját megvalósítás, nem tartalmazza az eredeti programot.
 
 ---
 
@@ -102,4 +102,4 @@ Bug reports and ideas: [GitHub Issues](https://github.com/fuloplevente1998/Cruso
 
 ## License
 
-There is currently no separate license file in this repository; use of the code and generated artwork is at the owner's discretion. Rights to the original game belong to its rights holders; this project is an original implementation and does not contain the original program.
+This project is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0). Author: Levente Fülöp. Rights to the original game belong to its rights holders; this project is an original implementation and does not contain the original program.
