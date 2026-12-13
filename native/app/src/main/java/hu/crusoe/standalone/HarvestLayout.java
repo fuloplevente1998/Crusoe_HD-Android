@@ -4,7 +4,7 @@ import android.graphics.RectF;
 
 /** Maps the fixed game field (20..700, 0..640) and controls into the safe display area. */
 final class HarvestLayout {
-    final RectF action=new RectF(),back=new RectF();
+    final RectF action=new RectF(),back=new RectF(),panel=new RectF();
     float left,top,sx,sy,stickX,stickY,side;
 
     void update(float width,float height,boolean net){
@@ -25,9 +25,12 @@ final class HarvestLayout {
             left=width/2-360*sx;
             top=205+(available-640*sy)/2;
             stickX=128;
-            stickY=height-153;
-            action.set(net?30:300,height-210,net?690:694,height-122);
-            back.set(570,0,width,90);
+            float margin=Math.max(10,(height-1230)/2);
+            panel.set(8,margin,width-8,height-margin);
+            float controls=Math.min(height,panel.bottom+25);
+            stickY=controls-153;
+            action.set(net?30:300,controls-210,net?690:694,controls-122);
+            back.set(556,margin+4,width-16,margin+86);
         }
     }
 

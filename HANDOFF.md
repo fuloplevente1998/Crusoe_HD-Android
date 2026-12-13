@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **Lebegő álló minijátékok · #87** · Az elsötétített 2D sziget előtt közös panel fogja össze a játékteret és a gombokat. A fekvő mód változatlan. 11 célzott próba sikerült. Telefonon még próbálandó a forgatás és a teljesítmény. Belső 0.9.4, külön kiadás nélkül.
 - **Minijátékok · #106, #87** · Arányos álló játékmező, egységes arany műveletgomb és keretes Vissza mindkét tájolásban. Mind a 11 célzott teszt átment. Telefonon még próbálandó a forgatás és a nyomás visszajelzése.
 - **0.9.4 · Fekvő térkép forgatás után** · A teljes Android-próbán 122 teszt átment, egy a Vissza gomb korábbi helyén koppintott (#104). A javított forgatási próba újrafuttatva sikerült. A játék kódja nem változott.
 - **[0.9.4 · #102–#104](native/docs/releases/0.9.4.md)** · A 2D szigettérkép klasszikus, a 2,5D domborzati rétege azonos koordinátákon készül. A négy fekvő minijáték egyetlen széles hátteret kapott. Az érintőkar középen finomabb, teljes kitérésnél a korábbi sebességgel működik. A motorellenőrzés és 33 célzott Android-teszt átment. Telefonon még próbáld ki a célzást, a horgot, a kivágás melletti vezérlést és a térképet forgatás és apály után (#87). A kamerát és a fájlnevet lásd alább.

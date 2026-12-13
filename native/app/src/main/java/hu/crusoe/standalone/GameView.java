@@ -790,11 +790,18 @@ public final class GameView extends View {
         boolean wide=landscape();
         HarvestLayout layout=harvestLayout;
         layout.update(logicalWidth,logicalHeight,net);
-        c.drawColor(INK);
         String heading=coconut?"KÓKUSZDOBÁLÁS":ballistic?"VADÁSZAT":net?"HALÁSZAT HÁLÓVAL":"HORGÁSZAT";
         String help=coconut?"Érintőkar: szög és erő. Két találat / kókusz. Cél: 5 kókusz, legfeljebb 10 dobás.":ballistic?"Érintőkar: szög és erő. A lefelé tartó nyíl talál. Az arany karika várható találatot jelez.":net?"Bökj a Merítés gombra. Fogj 10 halat legfeljebb 5 merítéssel!":"Vezesd a horgot a halhoz. Az arany jelzésnél akaszd meg, majd húzd a felszínre.";
         if(!wide){
-            text(c,heading,30,60,28,GOLD);
+            RectF panel=layout.panel;
+            c.save();
+            c.clipOutRect(panel.left+32,panel.top+2,panel.right-32,panel.bottom-2);
+            drawWorld(c);
+            c.drawColor(0x99102425);
+            c.restore();
+            box(c,panel.left,panel.top,panel.right,panel.bottom,32,0xffbc9c66);
+            box(c,panel.left+2,panel.top+2,panel.right-2,panel.bottom-2,30,INK);
+            text(c,heading,32,layout.back.centerY()+10,28,GOLD);
             wrapped(c,help,30,layout.top-99,655,22,WHITE,3);
         }
         c.save();c.translate(layout.left,layout.top);c.scale(layout.sx,layout.sy);
@@ -906,7 +913,7 @@ public final class GameView extends View {
             String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.canHookFish()?"Most akaszd meg!":g.missedHook?"A horog mellément. Próbáld újra.":activity.engine.fishingSpotName().isEmpty()?"Vezesd a horgot a halhoz.":activity.engine.fishingSpotName()+" – vezesd a horgot a halhoz.";
             String hint=coconut?g.total+" / 5 kókusz · egy kókuszhoz két találat kell":net?"Egy burgonya egy teljes halászathoz.":ballistic?g.attempts>0&&!g.flying&&!g.finished?"Mellément. Állíts a szögön vagy az erőn.":"Az érintőkar elengedése megtartja a célzást.":"A felszínhez húzott hal a tarisznyába kerül.";
             fittedLabel(c,status,360,layout.top+640*layout.sy+29,660,21,WHITE);
-            fittedLabel(c,hint,net?360:485,logicalHeight-83,net?650:418,16,0xffb9cdbb);
+            fittedLabel(c,hint,net?360:485,layout.action.bottom+39,net?650:418,16,0xffb9cdbb);
         }
         harvestButton(c,layout.back,"VISSZA",false);
         harvestButton(c,layout.action,button,true);
