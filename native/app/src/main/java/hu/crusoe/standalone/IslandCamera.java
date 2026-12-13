@@ -5,15 +5,16 @@ final class IslandCamera {
     static final int DURATION_MS=1500;
     /** How long a manual orbit suppresses the automatic follow. */
     static final float MANUAL_HOLD_SECONDS=4f;
-    // A quarter turn takes about 0.8 s including the eased finish.
-    static final float MAX_FOLLOW_RATE=2.9f;
+    static final float MAX_FOLLOW_RATE=1.65f;
+    private static final float MAX_ACCELERATION=9f;
+    private float turnRate;
     private int elapsed;
     private boolean returning;
     private float heading;
     private boolean autoFollow=true;
     private float manualHold;
     private float followX,followY,targetHeading;
-    private boolean aligning;
+    private boolean aligning, pendingTurn;
 
     IslandCamera(int facing){
         // The native hero faces +Z at facing 2. Start behind the hero.
@@ -32,7 +33,7 @@ final class IslandCamera {
     float tilt(){return smooth(elapsed/(float)DURATION_MS);}
     float yaw(){return heading*smooth(Math.max(0,(tilt()-.08f)/.92f));}
     float heading(){return heading;}
-    void cancelFollow(){followX=followY=0;aligning=false;}
+    void cancelFollow(){followX=followY=turnRate=0;aligning=pendingTurn=false;}
     void setAutoFollow(boolean enabled){
         if(autoFollow==enabled)return;
         autoFollow=enabled;
@@ -56,25 +57,45 @@ final class IslandCamera {
         if(!settled()||!autoFollow||!Float.isFinite(dt)||dt<=0)return;
         float step=Math.min(dt,.1f);
         if(manualHold>0){manualHold=Math.max(0,manualHold-step);return;}
+        // Never catch up a stalled frame in one large rotation.
+        step=Math.min(step,.05f);
         float length=(float)Math.hypot(moveX,moveY);
         if(!Float.isFinite(length)||length>1){cancelFollow();return;}
         if(length>=.0005f){
-            float mix=1-(float)Math.exp(-step/.105f);
+            float mix=1-(float)Math.exp(-step/.16f);
             followX+=(moveX/length-followX)*mix;
             followY+=(moveY/length-followY)*mix;
             // Ignore accidental taps and the ambiguous middle of a reversal.
-            if(Math.hypot(followX,followY)<.38f)return;
+            if(Math.hypot(followX,followY)<.45f){
+                turnRate=0;
+                return;
+            }
             targetHeading=(float)Math.atan2(-followX,-followY);
+            // A small steering wobble must not restart a settled camera.
+            if(!aligning){
+                boolean turning=Math.abs(Math.IEEEremainder(targetHeading-heading,2*Math.PI))>=.075;
+                boolean confirmed=turning&&pendingTurn;
+                pendingTurn=turning;
+                if(!confirmed)return;
+                pendingTurn=false;
+            }
             aligning=true;
         }else{
             followX=followY=0;
+            pendingTurn=false;
         }
         if(!aligning)return;
         float diff=(float)Math.IEEEremainder(targetHeading-heading,2*Math.PI);
-        if(Math.abs(diff)<.012f){aligning=false;return;}
-        float cap=MAX_FOLLOW_RATE*step;
-        float turn=diff*(1-(float)Math.exp(-step*7.5f));
-        heading=(float)Math.IEEEremainder(heading+Math.max(-cap,Math.min(cap,turn)),2*Math.PI);
+        if(Math.abs(diff)<.012f){aligning=false;turnRate=0;return;}
+        float desired=Math.max(-MAX_FOLLOW_RATE,Math.min(MAX_FOLLOW_RATE,diff*5f));
+        float change=MAX_ACCELERATION*step;
+        turnRate+=Math.max(-change,Math.min(change,desired-turnRate));
+        float turn=turnRate*step;
+        if(Math.signum(turn)==Math.signum(diff)&&Math.abs(turn)>=Math.abs(diff)){
+            turn=diff;
+            turnRate=0;
+        }
+        heading=(float)Math.IEEEremainder(heading+turn,2*Math.PI);
     }
     int overheadAlpha(){
         return Math.round(255*(1-smooth(Math.min(1,elapsed/300f))));
