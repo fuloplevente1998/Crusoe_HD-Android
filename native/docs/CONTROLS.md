@@ -16,7 +16,7 @@ A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelz�
 
 Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
 
-Fekvő módban a minijátékok játéktere középen van. Az érintőkar balra, a műveletgomb és az eredmény utáni visszatérés jobbra kerül. Horgászatkor közvetlenül is húzhatod a horgot a vízben. Hálózáskor a jobb oldali **Merítés** gombot használd.
+Fekvő módban a minijátékok háttere kitölti a képernyőt. A célpontok középen maradnak. Az érintőkar balra, a műveletgomb és az eredmény utáni visszatérés jobbra kerül. Mindkét tájolásban kis kitéréssel finoman célozhatsz, a kar szélén a leggyorsabb a mozgás. Horgászatkor közvetlenül is húzhatod a horgot a vízben. Hálózáskor a jobb oldali **Merítés** gombot használd.
 
 ## Mentés Google Drive-ra
 
@@ -28,9 +28,11 @@ A helyi játék és mentés internet nélkül is használható. A Drive elérés
 
 ## Térkép
 
+2D-ben a klasszikus térképet látod. A 2,5D nézet térképén a fehér nyíl mutatja a helyedet és az irányodat. A domborzat alatt ugyanaz a sziget van, a célpontokat ugyanott éred el. Fekvő módban a **Vissza** gomb jobb oldalt található.
+
 Ha a **Készítés** panelen egy szerszám hiányzik, és az aktuális térképen felszedhető, a receptben megjelenik mellette a **Térképen** gomb. A játék kiemeli a lelőhelyet. Az útkeresés a kiemelt jelölő megérintésével indul.
 
-A fő sziget térképe jelöli a **Horgony**, az **Iránytű**, a **Bozótvágó** és a **Kalózhajóroncs** helyét. Ha nincs gyalogút a kiválasztott célhoz, a térkép nyitva marad, és a jelölő kiemelve látszik. Az okot a térkép alatti szöveg mutatja, és megnevezi, mi hiányzik: például a horgonyhoz és iránytűhöz Puskapor kell a sziklatömbhöz, a térképhez Fűrész az óriásrönkhöz, a puskaporhoz, szextánshoz, bozótvágóhoz és roncshoz pedig tutajjal kell megközelíteni a partot és kikötni. Ha a szükséges eszköz a tábori tárolóban van, az üzenet ezt is jelzi. Másik cél választásához érints meg egy új pontot. A **Vissza** gombbal bezárhatod a térképet.
+A fő sziget térképe jelöli a **Horgony**, az **Iránytű**, a **Bozótvágó** és a **Kalózhajóroncs** helyét. Ha nincs gyalogút a kiválasztott célhoz, a térkép nyitva marad, és a jelölő kiemelve látszik. Az okot álló módban a térkép alatti, fekvő módban a jobb oldali szöveg mutatja, és megnevezi, mi hiányzik: például a horgonyhoz és iránytűhöz Puskapor kell a sziklatömbhöz, a térképhez Fűrész az óriásrönkhöz, a puskaporhoz, szextánshoz, bozótvágóhoz és roncshoz pedig tutajjal kell megközelíteni a partot és kikötni. Ha a szükséges eszköz a tábori tárolóban van, az üzenet ezt is jelzi. Másik cél választásához érints meg egy új pontot. A **Vissza** gombbal bezárhatod a térképet.
 
 ## Ruházat és bambusz
 

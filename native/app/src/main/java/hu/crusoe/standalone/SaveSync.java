@@ -6,6 +6,9 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import java.io.*;
 import java.text.DateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Date;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -14,6 +17,8 @@ import java.util.concurrent.Executors;
 final class SaveSync {
     static final int OPEN_BACKUP = 451;
     static final int CREATE_BACKUP = 452;
+    private static final DateTimeFormatter BACKUP_NAME =
+        DateTimeFormatter.ofPattern("'Crusoe_'uuuu-MM-dd_HH-mm-ss'.crusoe'", Locale.ROOT);
     private static final int ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION
         | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
     private static final String DOCUMENT = "backupDocument";
@@ -49,7 +54,7 @@ final class SaveSync {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(create ? "application/octet-stream" : "*/*");
         intent.addFlags(ACCESS | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        if (create) intent.putExtra(Intent.EXTRA_TITLE, "Crusoe-mentes.crusoe");
+        if (create) intent.putExtra(Intent.EXTRA_TITLE, LocalDateTime.now().format(BACKUP_NAME));
         try {
             activity.startActivityForResult(intent, create ? CREATE_BACKUP : OPEN_BACKUP);
         } catch (android.content.ActivityNotFoundException e) {

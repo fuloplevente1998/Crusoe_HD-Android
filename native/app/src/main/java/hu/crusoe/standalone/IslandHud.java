@@ -55,6 +55,26 @@ final class IslandHud {
         for(int i=2;i<xy.length;i+=2)path.lineTo(xy[i],xy[i+1]);
         c.drawPath(path,paint);
     }
+    void compass(Canvas c,float x,float y){
+        c.save();c.translate(x,y);
+        c.drawCircle(0,0,15,line(GOLD,1.5f));
+        for(int i=0;i<4;i++){
+            shape(c,fill(GOLD),0,-24,5,0,0,0);
+            shape(c,line(GOLD,1),0,-24,-5,0);
+            c.rotate(90);
+        }
+        c.restore();
+    }
+
+    void mapArrow(Canvas c,float x,float y,float angle){
+        c.save();c.translate(x,y);c.rotate(angle);
+        c.drawCircle(0,0,20,fill(0xaa124a4c));
+        c.drawCircle(0,0,20,line(0xff8ce6d0,1.5f));
+        shape(c,line(INK,4),0,-15,11,11,0,6,-11,11,0,-15);
+        shape(c,fill(0xfffffae9),0,-15,11,11,0,6,-11,11);
+        c.restore();
+    }
+
     private void disc(Canvas c,float radius){
         c.drawCircle(0,4,radius+4,fill(0x55061215));
         c.drawCircle(0,0,radius+2,fill(INK));

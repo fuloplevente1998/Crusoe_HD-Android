@@ -18,6 +18,7 @@ import org.robolectric.annotation.*;
 @Config(sdk=36,application=Application.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class GameActivityTest {
+    private static final int MAP_TOP=(1280-672)/2;
     private GameActivity create(){return Robolectric.buildActivity(GameActivity.class).setup().get();}
     private Bitmap render(GameActivity a,int width,int height){
         GameView v=a.gameView;
@@ -457,12 +458,65 @@ public class GameActivityTest {
         assertTrue(Arrays.asList(permissions).contains(android.Manifest.permission.INTERNET));
         assertFalse(Arrays.asList(permissions).contains(android.Manifest.permission.MANAGE_EXTERNAL_STORAGE));
     }
+    @Test public void reliefMapUsesClassicCoordinatesAndOnlyAppearsInTiltedView()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameView view=activity.gameView;
+        view.openMap(-1);
+        Bitmap classic=render(activity,720,1280);
+        view.closeMap();
+        render(activity,720,1280);
+        tap(activity,572,60);
+        assertTrue(view.islandOpen());
+        tap(activity,615,190);
+        assertEquals(GameView.MAP,view.screen);
+        Bitmap relief=render(activity,720,1280);
+        screenshot("native-relief",relief);
+        assertRegionChanged(classic,relief,90,MAP_TOP+90,480,480);
+        assertTrue(relief.sameAs(render(activity,720,1280)));
+        int saw=activity.engine.findObject(78);
+        float x=24+(saw%180+.5f)*672/180,y=MAP_TOP+(saw/180+.5f)*672/180;
+        assertEquals(0xffedc37e,relief.getPixel(Math.round(x),Math.round(y)));
+        tap(activity,x,y);
+        assertEquals(saw,activity.engine.selected);
+        assertFalse(activity.engine.route.isEmpty());
+        assertTrue(view.islandOpen());
+        view.openMap(-1);
+        screenshot("native-relief-wide",render(activity,1280,720));
+        view.closeIsland();
+        Bitmap flat=render(activity,720,1280);
+        assertEquals(classic.getPixel(180,MAP_TOP+230),flat.getPixel(180,MAP_TOP+230));
+    }
+
+    @Test public void wideMapRoutesFromVisibleMarkerAndClosesFromSidePanel()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameView view=activity.gameView;
+        view.openMap(-1);
+        render(activity,720,1280);
+        view.setPadding(45,0,0,0);
+        Bitmap wide=render(activity,1325,720);
+        screenshot("native-map-wide",wide);
+        int saw=activity.engine.findObject(78);
+        float x=45+124+(saw%180+.5f)*672/180,y=24+(saw/180+.5f)*672/180;
+        assertEquals(0xffedc37e,wide.getPixel(Math.round(x),Math.round(y)));
+        tap(activity,x,y);
+        assertEquals(GameView.WORLD,view.screen);
+        assertEquals(saw,activity.engine.selected);
+        assertFalse(activity.engine.route.isEmpty());
+        view.openMap(-1);
+        render(activity,1325,720);
+        tap(activity,1030,620);
+        assertEquals(GameView.WORLD,view.screen);
+        assertFalse(activity.engine.route.isEmpty());
+    }
+
     @Test public void mapTapRouteSurvivesReturningToGameAndStartsWalking() {
         GameActivity a=create();a.start(false);GameEngine e=a.engine;
         outer:for(int yy=1;yy<179;yy++)for(int xx=1;xx<177;xx++)if(e.passable(xx,yy)&&e.passable(xx+1,yy)){e.x=xx+.5f;e.y=yy+.5f;break outer;}
         float before=e.x;int tx=(int)e.x+1,ty=(int)e.y;
         a.gameView.screen=GameView.MAP;render(a,720,1280);
-        float mx=24+(tx+.5f)/180*672,my=130+(ty+.5f)/180*672;
+        float mx=24+(tx+.5f)/180*672,my=MAP_TOP+(ty+.5f)/180*672;
         long now=android.os.SystemClock.uptimeMillis();
         a.gameView.onTouchEvent(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,mx,my,0));
         a.gameView.onTouchEvent(MotionEvent.obtain(now,now+20,MotionEvent.ACTION_UP,mx,my,0));
@@ -652,6 +706,18 @@ public class GameActivityTest {
         persisted.load(activity.localBackup().primary());
         assertEquals(1,persisted.inventory[90]);
     }
+    @Test public void newBackupSuggestsTimestampedName(){
+        GameActivity a=create();
+        a.start(false);
+        a.returnToTitle();
+        a.settings();
+        pressDialogButton(a.panels.top(),"Új mentésfájl");
+        android.content.Intent intent=Shadows.shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT,intent.getAction());
+        String name=intent.getStringExtra(android.content.Intent.EXTRA_TITLE);
+        assertTrue(name,name.matches("Crusoe_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]crusoe"));
+    }
+
     @Test public void titleSettingsRememberSoundAndVibrationAndOpenDocumentPicker(){
         GameActivity a=create();render(a,720,1280);tap(a,360,1000);
         GamePanels.Panel dialog=a.panels.top();
@@ -870,7 +936,7 @@ public class GameActivityTest {
         assertEquals(GameView.MAP,activity.gameView.screen);
         assertTrue(activity.engine.route.isEmpty());
         assertEquals(0,activity.engine.inventory[78]);
-        float x=24+(saw%180+.5f)*672/180,y=130+(saw/180+.5f)*672/180;
+        float x=24+(saw%180+.5f)*672/180,y=MAP_TOP+(saw/180+.5f)*672/180;
         Bitmap highlighted=render(activity,720,1280);
         assertEquals(0xffedc37e,highlighted.getPixel(Math.round(x),Math.round(y+8)));
         tap(activity,x,y);
@@ -898,7 +964,7 @@ public class GameActivityTest {
             String missing=item==79||item==80?"Puskapor":"tutaj";
             int tile=game.findObject(item);
             assertTrue(tile>=0);
-            float x=24+(tile%180+.5f)*672/180,y=130+(tile/180+.5f)*672/180;
+            float x=24+(tile%180+.5f)*672/180,y=MAP_TOP+(tile/180+.5f)*672/180;
             Bitmap overview=render(activity,720,1280);
             assertEquals(0xffedc37e,overview.getPixel(Math.round(x),Math.round(y)));
 
@@ -911,13 +977,13 @@ public class GameActivityTest {
         }
 
         int saw=game.findObject(78);
-        tap(activity,24+(saw%180+.5f)*672/180,130+(saw/180+.5f)*672/180);
+        tap(activity,24+(saw%180+.5f)*672/180,MAP_TOP+(saw/180+.5f)*672/180);
         assertEquals(GameView.WORLD,activity.gameView.screen);
         assertEquals(saw,game.selected);
         assertFalse(game.route.isEmpty());
 
         activity.gameView.openMap(-1);
-        tap(activity,615,60);
+        tap(activity,615,MAP_TOP-50);
         assertEquals(GameView.WORLD,activity.gameView.screen);
     }
 
@@ -944,7 +1010,7 @@ public class GameActivityTest {
         activity.gameView.openMap(saw);
         activity.engine.objects[saw]=0;
         render(activity,720,1280);
-        tap(activity,24+(saw%180+.5f)*672/180,130+(saw/180+.5f)*672/180);
+        tap(activity,24+(saw%180+.5f)*672/180,MAP_TOP+(saw/180+.5f)*672/180);
         assertEquals(GameView.MAP,activity.gameView.screen);
     }
 
@@ -976,7 +1042,7 @@ public class GameActivityTest {
         tap(activity,615,190);
         assertEquals(GameView.MAP,activity.gameView.screen);
         screenshot("native-wreck-map",render(activity,720,1280));
-        tap(activity,24+(wreck%180+.5f)/180*672+45,130+(wreck/180+.5f)/180*672-15);
+        tap(activity,24+(wreck%180+.5f)/180*672+45,MAP_TOP+(wreck/180+.5f)/180*672-15);
         assertEquals(GameView.WORLD,activity.gameView.screen);
         assertEquals(wreck,game.selected);
         assertTrue(game.route.contains(84*180+82));
@@ -1104,7 +1170,7 @@ public class GameActivityTest {
         tap(activity,615,190);
         assertEquals(GameView.MAP,activity.gameView.screen);
         screenshot("native-driftwood-cove-map",render(activity,720,1280));
-        tap(activity,24+(sailcloth%180+.5f)/24*672,130+(sailcloth/180+.5f)/24*672);
+        tap(activity,24+(sailcloth%180+.5f)/24*672,MAP_TOP+(sailcloth/180+.5f)/24*672);
         assertEquals(GameView.WORLD,activity.gameView.screen);
         assertEquals(sailcloth,game.selected);
         finishWalking(game);
@@ -1134,7 +1200,7 @@ public class GameActivityTest {
 
         render(resumed,720,1280);
         tap(resumed,615,190);
-        tap(resumed,24+(moored%180+.5f)/24*672,130+(moored/180+.5f)/24*672);
+        tap(resumed,24+(moored%180+.5f)/24*672,MAP_TOP+(moored/180+.5f)/24*672);
         finishWalking(cove);
         assertEquals(moored,cove.selected);
         assertTrue(cove.raftRequirement(moored).isEmpty());
@@ -1205,7 +1271,7 @@ public class GameActivityTest {
             int tile=landed.engine.findObject(item);
             assertTrue(tile>=0);
             int x=Math.round(24+(tile%180+.5f)*672/180);
-            int y=Math.round(130+(tile/180+.5f)*672/180);
+            int y=Math.round(MAP_TOP+(tile/180+.5f)*672/180);
             assertEquals("Landmark "+item,0xffedc37e,overview.getPixel(x,y));
         }
 
@@ -1247,7 +1313,7 @@ public class GameActivityTest {
         Bitmap beachMap=render(explored,720,1280);
         int cloth=explored.engine.findObject(12);
         int markerX=Math.round(24+(cloth%180+.5f)*672/180);
-        int markerY=Math.round(130+(cloth/180+.5f)*672/180);
+        int markerY=Math.round(MAP_TOP+(cloth/180+.5f)*672/180);
         assertEquals(0xffedc37e,beachMap.getPixel(markerX,markerY+8));
         explored.onBackPressed();
 
@@ -1327,7 +1393,7 @@ public class GameActivityTest {
         tap(activity,615,190);
         Bitmap high=render(activity,720,1280);
         screenshot("native-cove-high-tide",high);
-        int fordPixelX=24+west*28+10,fordPixelY=130+row*28+10;
+        int fordPixelX=24+west*28+10,fordPixelY=MAP_TOP+row*28+10;
         assertNotEquals(low.getPixel(fordPixelX,fordPixelY),high.getPixel(fordPixelX,fordPixelY));
         tapCoveTile(activity,west,row);
         assertEquals(GameView.MAP,activity.gameView.screen);
@@ -1362,7 +1428,7 @@ public class GameActivityTest {
 
     private void tapCoveTile(GameActivity activity,int x,int y){
         float tile=672f/DriftwoodCove.SIZE;
-        tap(activity,24+(x+.5f)*tile,130+(y+.5f)*tile);
+        tap(activity,24+(x+.5f)*tile,MAP_TOP+(y+.5f)*tile);
     }
 
     @Test public void documentSyncLetsPlayerCancelUploadAndRestoreDifferentSaves()throws Exception {
@@ -1376,7 +1442,7 @@ public class GameActivityTest {
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();remote.writeTo(bytes);
         java.util.concurrent.atomic.AtomicReference<byte[]> stored=
             new java.util.concurrent.atomic.AtomicReference<>(bytes.toByteArray());
-        android.net.Uri uri=android.net.Uri.parse("content://example.test/backup");
+        android.net.Uri uri=android.net.Uri.parse("content://example.test/Crusoe-mentes.crusoe");
         org.robolectric.shadows.ShadowContentResolver resolver=Shadows.shadowOf(a.getContentResolver());
         resolver.registerInputStreamSupplier(uri,()->new ByteArrayInputStream(stored.get()));
         resolver.registerOutputStreamSupplier(uri,()->new ByteArrayOutputStream(){
@@ -2203,6 +2269,8 @@ public class GameActivityTest {
             assertEquals(0xff102e2e,portrait.getPixel(22,207));
             assertNotEquals(0xff102e2e,portrait.getPixel(56,240));
             assertNotEquals(wide.getPixel(260,2),wide.getPixel(300,45));
+            // No second framed panel at the old field boundary (640 - 340 * 720/640).
+            assertNotEquals(0xffedc37e,wide.getPixel(257,360));
             assertNotEquals(portrait.getPixel(85,410),portrait.getPixel(345,410));
             game.update(.1f);
             assertRegionChanged(portrait,render(activity,720,1280),20,205,680,800);
@@ -2260,6 +2328,7 @@ public class GameActivityTest {
         a.gameView.setPadding(45,0,0,0);
         Bitmap scene=render(a,1280,545);
         screenshot("native-wide-fishing",scene);
+        assertNotEquals(0xff102e2e,scene.getPixel(20,305)); // scenery continues under the cutout
         assertNotEquals(0xff102e2e,scene.getPixel(70,305));
         assertNotEquals(0xff102e2e,scene.getPixel(1200,305));
         // The 640-unit-high field fills the safe height, with its midpoint at x=662.5.
@@ -2399,7 +2468,7 @@ public class GameActivityTest {
         assertEquals(GameView.MAP,activity.gameView.screen);
         Bitmap map=render(activity,720,1280);
         int px=Math.round(24+(machete%180+.5f)*672/180);
-        int py=Math.round(130+(machete/180+.5f)*672/180);
+        int py=Math.round(MAP_TOP+(machete/180+.5f)*672/180);
         assertEquals(0xffedc37e,map.getPixel(px,py+8));
         assertEquals(0,game.inventory[GameEngine.BAMBOO_ITEM]);
 

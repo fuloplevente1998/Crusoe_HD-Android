@@ -5,6 +5,7 @@ import java.util.Random;
 /** Independent touch-game simulation. Coordinates are 720 x 640 logical units. */
 public final class HarvestGame {
     public static final int COCONUT=3, ROD=14, NET=83, BOW=81;
+    private static final float STICK_DEAD_ZONE=.18f;
     private static final float GRAVITY=600;
     static final float LAUNCH_X=54, LAUNCH_Y=580;
     private static final float ROD_TIME=45, COCONUT_RESET=11;
@@ -44,8 +45,14 @@ public final class HarvestGame {
     /** Continuous original-style directional input; releasing the stick retains the aim. */
     public void steer(float horizontal,float vertical,float delta){
         if(finished||!Float.isFinite(horizontal)||!Float.isFinite(vertical)||!Float.isFinite(delta)||delta<=0)return;
-        float length=(float)Math.hypot(horizontal,vertical);if(length<.12f)return;
-        float norm=Math.max(1,length),dt=Math.min(.1f,delta);horizontal/=norm;vertical/=norm;
+        float length=(float)Math.hypot(horizontal,vertical);
+        if(length<=STICK_DEAD_ZONE)return;
+        // Smooth take-up near centre without changing the direction or full-stick speed.
+        float travel=(Math.min(1,length)-STICK_DEAD_ZONE)/(1-STICK_DEAD_ZONE);
+        float gain=travel*(.4f+.6f*travel)/length;
+        horizontal*=gain;
+        vertical*=gain;
+        float dt=Math.min(.1f,delta);
         if(isBallistic())aim(angle+horizontal*50*dt,power-vertical*36*dt);
         else if(tool==ROD)moveHook(hookX+horizontal*250*dt,hookY+vertical*250*dt);
     }
