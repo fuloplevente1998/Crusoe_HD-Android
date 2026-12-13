@@ -2857,14 +2857,18 @@ public class GameActivityTest {
         game.update(0,0,0);
         assertTrue(game.walking);
         assertEquals(phase,game.animation,0);
-        game.update(.01f,1,.65f);
+        // Velocity arcs into the new stick direction, so the pose follows
+        // sustained input rather than snapping on the first frame. Reset
+        // the position each frame to isolate facing from terrain.
+        float startX=game.x,startY=game.y;
+        for(int i=0;i<40;i++){game.update(.005f,1,.65f);game.x=startX;game.y=startY;}
         assertEquals(1,game.playerFacing());
         game.update(.01f,1,.4f);
         assertEquals(1,game.playerFacing());
-        game.update(.01f,1,0);
+        for(int i=0;i<40;i++){game.update(.005f,1,0);game.x=startX;game.y=startY;}
         game.update(.01f,1,-.45f);
         assertEquals(0,game.playerFacing());
-        game.update(.01f,1,-.65f);
+        for(int i=0;i<40;i++){game.update(.005f,1,-.65f);game.x=startX;game.y=startY;}
         assertEquals(7,game.playerFacing());
         game.update(.01f,0,0);
         assertFalse(game.walking);
