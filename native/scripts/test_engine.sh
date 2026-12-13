@@ -7,6 +7,7 @@ mkdir -p build/engine-tests
 "$TASK_JAVAC" -encoding UTF-8 -d build/engine-tests \
   app/src/main/java/hu/crusoe/standalone/GameData.java \
   app/src/main/java/hu/crusoe/standalone/HungarianTexts.java \
+  app/src/main/java/hu/crusoe/standalone/Texts.java \
   app/src/main/java/hu/crusoe/standalone/ItemArtMap.java \
   app/src/main/java/hu/crusoe/standalone/GameEngine.java \
   app/src/main/java/hu/crusoe/standalone/IslandCamera.java \
@@ -15,7 +16,8 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java \
   app/src/main/java/hu/crusoe/standalone/QuietReef.java \
   app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java \
-  app/src/main/java/hu/crusoe/standalone/HarvestGame.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java
+  app/src/main/java/hu/crusoe/standalone/HarvestGame.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java
 bash scripts/test_respawn.sh
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.EngineChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests SurvivalChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.TextsChecks app/src/main/assets/world.pack

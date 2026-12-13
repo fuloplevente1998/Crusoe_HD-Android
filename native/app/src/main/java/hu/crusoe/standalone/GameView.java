@@ -174,8 +174,8 @@ public final class GameView extends View {
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
     public void resetInput(){joyPointer=tapPointer=hookPointer=resultPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;}
-    private void text(Canvas c,String s,float x,float y,float size,int color){p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
-    private void centered(Canvas c,String s,float x,float y,float size,int color){p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
+    private void text(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
+    private void centered(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
     private void box(Canvas c,float l,float t,float r,float b,float radius,int color){p.setShader(null);p.setColor(color);dest.set(l,t,r,b);c.drawRoundRect(dest,radius,radius,p);}
     private void sprite(Canvas c,Bitmap atlas,int cell,float x,float y,float width,float height){
         sprite(c,atlas,cell,x,y,width,height,255);
@@ -595,7 +595,7 @@ public final class GameView extends View {
     private int lineCount(String text,float width,float size){
         return wrapped(null,text,0,0,width,size,WHITE,Integer.MAX_VALUE);
     }
-    private int wrapped(Canvas c,String text,float x,float y,float width,float size,int color,int maxLines){
+    private int wrapped(Canvas c,String text,float x,float y,float width,float size,int color,int maxLines){text=Texts.t(text);
         p.setTypeface(body);p.setTextSize(size);String line="";int lines=0;
         for(String word:text.split(" ")){
             String candidate=line.isEmpty()?word:line+" "+word;
@@ -926,7 +926,7 @@ public final class GameView extends View {
         if(g.finished)drawHarvestResult(c,g,layout);
     }
 
-    private void harvestButton(Canvas c,RectF hit,String label,boolean primary){
+    private void harvestButton(Canvas c,RectF hit,String label,boolean primary){label=Texts.t(label);
         boolean pressed=tapPointer>=0&&hit.contains(tapStartX,tapStartY)
                 ||resultPointer>=0&&hit.contains(resultStartX,resultStartY);
         float inset=primary?0:8;
@@ -1010,7 +1010,7 @@ public final class GameView extends View {
         else wrapped(c,detail,cx-width/2,top+84,width,23,WHITE,lines);
     }
 
-    private void fittedLabel(Canvas c,String label,float x,float y,float width,float size,int color){
+    private void fittedLabel(Canvas c,String label,float x,float y,float width,float size,int color){label=Texts.t(label);
         p.setTypeface(body);p.setTextSize(size);
         centered(c,label,x,y,size*Math.min(1,width/p.measureText(label)),color);
     }

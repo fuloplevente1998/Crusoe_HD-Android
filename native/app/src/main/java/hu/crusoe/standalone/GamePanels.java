@@ -104,7 +104,7 @@ final class GamePanels extends FrameLayout {
         LayoutParams position = (LayoutParams) notice.getLayoutParams();
         position.topMargin = dp(noticeTopMarginDp(getWidth() > getHeight()));
         notice.setLayoutParams(position);
-        notice.setText(text);
+        notice.setText(Texts.t(text));
         notice.setVisibility(VISIBLE);
         postDelayed(clearNotice, 3500);
     }
@@ -116,7 +116,7 @@ final class GamePanels extends FrameLayout {
 
     Button button(String text, boolean primary) {
         Button button = new Button(activity);
-        button.setText(text);
+        button.setText(Texts.t(text));
         button.setAllCaps(false);
         button.setTypeface(HEADING);
         button.setTextSize(15);
@@ -175,7 +175,7 @@ final class GamePanels extends FrameLayout {
             header.setGravity(Gravity.CENTER_VERTICAL);
             header.setPadding(dp(16), 0, dp(5), 0);
             TextView heading = new TextView(activity);
-            heading.setText(title);
+            heading.setText(Texts.t(title));
             heading.setTextColor(IVORY);
             heading.setTextSize(23);
             heading.setTypeface(HEADING);
@@ -184,7 +184,7 @@ final class GamePanels extends FrameLayout {
             if (onCancel != null) {
                 Button close = button("×", false);
                 close.setTextSize(23);
-                close.setContentDescription("Bezárás");
+                close.setContentDescription(Texts.t("Bezárás"));
                 close.setBackground(surface(Color.TRANSPARENT, 12, Color.TRANSPARENT));
                 close.setOnClickListener(v -> cancel());
                 header.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));

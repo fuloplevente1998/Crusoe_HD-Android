@@ -58,6 +58,8 @@ public final class GameActivity extends Activity {
         try{useSaveDirectory(SaveBackup.activeDirectory(getFilesDir()));}
         catch(IOException e){throw new IllegalStateException("A mentés helye nem tölthető be",e);}
         settings=getSharedPreferences("game-settings",MODE_PRIVATE);
+        Texts.english=!settings.getString("language","en").equals("hu");
+        Texts.registerItems(data);
         saveSync=new SaveSync(this,settings);
         drive=new DrivePanel(this);
         engine=new GameEngine(data);gameView=new GameView(this);
@@ -92,6 +94,11 @@ public final class GameActivity extends Activity {
         content.addView(settingSwitch("Hang","sound"));
         content.addView(settingSwitch("Rezgés","vibration"));
         content.addView(settingSwitch("Automatikus kameraforgatás","autoCamera"));
+        settingButton(content,"Nyelv / Language: "+(Texts.english?"English":"Magyar"),()->{
+            Texts.english=!Texts.english;
+            settings.edit().putString("language",Texts.english?"en":"hu").apply();
+            panels.dismissAll();settings();gameView.invalidate();
+        });
         content.addView(label("Mentésfájl",20,GamePanels.GOLD));
         TextView status=label(saveSync.status(),15,Color.LTGRAY);
         status.setMinLines(2);
@@ -122,7 +129,7 @@ public final class GameActivity extends Activity {
 
     private Switch settingSwitch(String title,String key){
         Switch control=new Switch(this);
-        control.setText(title);control.setTextColor(GamePanels.IVORY);control.setTextSize(17);
+        control.setText(Texts.t(title));control.setTextColor(GamePanels.IVORY);control.setTextSize(17);
         control.setTypeface(GamePanels.BODY);
         control.setMinHeight(dp(48));
         int[][] states={{android.R.attr.state_checked},{}};
@@ -393,7 +400,7 @@ public final class GameActivity extends Activity {
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
-    TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
+    TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(Texts.t(text));t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
 
     void panelVisibilityChanged(boolean showing){
         paused=!foreground||showing;
@@ -451,7 +458,7 @@ public final class GameActivity extends Activity {
     }
     private ImageView icon(int id,int size){
         ImageView image=new ImageView(this);image.setImageDrawable(gameView.itemArt.icon(id));
-        image.setContentDescription(data.items[id].name);image.setTag("icon:"+id);
+        image.setContentDescription(Texts.t(data.items[id].name));image.setTag("icon:"+id);
         image.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));return image;
     }
     private LinearLayout itemCard(int id,String subtitle,boolean ready){
@@ -483,7 +490,7 @@ public final class GameActivity extends Activity {
         for(int id=0;id<120;id++)if(engine.inventory[id]>0||engine.isWorn(id)){
             final int item=id;String status=engine.isWorn(id)?"Viselve":"Nálad: "+engine.inventory[id];
             LinearLayout card=itemCard(id,status,true);card.setTag("inventory:"+id);
-            card.setContentDescription(data.items[id].name+", "+status);
+            card.setContentDescription(Texts.t(data.items[id].name+", "+status));
             card.setOnClickListener(v->itemDetails(item,card));cards.add(card);
         }
         if(cards.isEmpty()){content.addView(label("Még üres a tarisznyád.",20,Color.WHITE));content.addView(label("Sétálj egy tárgyhoz, majd koppints a Felvétel gombra. A kés a parton lévő láda mellett hever.",16,Color.LTGRAY));}
@@ -540,9 +547,9 @@ public final class GameActivity extends Activity {
                     return;
                 }
                 engine.say(result);message(result);
-                count.setText("Nálad: "+engine.inventory[id]);
+                count.setText(Texts.t("Nálad: "+engine.inventory[id]));
                 eat.setEnabled(engine.consumptionRequirement(id).isEmpty());
-                ((TextView)card.getChildAt(2)).setText("Nálad: "+engine.inventory[id]);
+                ((TextView)card.getChildAt(2)).setText(Texts.t("Nálad: "+engine.inventory[id]));
                 if(engine.inventory[id]==0)card.setVisibility(View.GONE);
                 checkGameOver(true);
             });
@@ -758,13 +765,13 @@ public final class GameActivity extends Activity {
             if(!active()||busy||!foreground)return;
             busy=true;
             skip.setEnabled(false);
-            skip.setText("Reklám betöltése…");
+            skip.setText(Texts.t("Reklám betöltése…"));
             ads.request(GameActivity.this,()->active()&&foreground&&android.os.SystemClock.elapsedRealtime()<end,
                 this::earned,()->{
                     if(!active())return;
                     busy=false;
                     skip.setEnabled(true);
-                    skip.setText("Reklám megtekintése és ébredés");
+                    skip.setText(Texts.t("Reklám megtekintése és ébredés"));
                     tick();
                 });
         }
@@ -796,9 +803,9 @@ public final class GameActivity extends Activity {
                 clear();panel.dismiss();
                 sleeper.say(result);message(result);gameView.invalidate();
             }catch(IOException e){
-                clock.setText("Mentési hiba");
+                clock.setText(Texts.t("Mentési hiba"));
                 if(skip!=null)skip.setVisibility(View.GONE);
-                wake.setText("Mentés újra");
+                wake.setText(Texts.t("Mentés újra"));
                 wake.setOnClickListener(v->tick());
             }
         }
@@ -813,7 +820,7 @@ public final class GameActivity extends Activity {
         Button cancel=sheetButton(content,"Mégsem",false);
         CountDownTimer timer=new CountDownTimer(SHORT_REST_MILLIS,1000){
             @Override public void onTick(long millisLeft){
-                remaining.setText(((millisLeft+999)/1000)+" mp");
+                remaining.setText(((millisLeft+999)/1000)+(Texts.english?" s":" mp"));
             }
 
             @Override public void onFinish(){
@@ -932,7 +939,7 @@ public final class GameActivity extends Activity {
         Button all=sheetButton(actions,take?"Mindent kiveszek":"Mindent elrakok",false);
         Runnable sync=()->{
             int limit=engine.campTransferLimit(tile,item,take);
-            amounts.setText("Tarisznya · "+engine.inventory[item]+"    Tároló · "+engine.campAmount(item));
+            amounts.setText(Texts.t("Tarisznya · "+engine.inventory[item]+"    Tároló · "+engine.campAmount(item)));
             one.setEnabled(limit>0);
             int source=take?engine.campAmount(item):engine.inventory[item];
             all.setEnabled(limit>1&&limit==source);
@@ -987,7 +994,7 @@ public final class GameActivity extends Activity {
         for(GameData.Recipe r:recipes){
             boolean ready=engine.missing(r).isEmpty();if(readyOnly&&!ready)continue;
             LinearLayout card=itemCard(r.item,ready?"Elkészíthető":"Hiányos",ready);card.setTag("recipe:"+r.item);
-            card.setContentDescription(data.items[r.item].name+", "+(ready?"elkészíthető":"hozzávalók hiányoznak"));
+            card.setContentDescription(Texts.t(data.items[r.item].name+", "+(ready?"elkészíthető":"hozzávalók hiányoznak")));
             card.setOnClickListener(v->recipeDetails(r,readyOnly,workshop));cards.add(card);
         }
         if(cards.isEmpty())content.addView(label("Még nincs elég alapanyagod vagy eszközöd. Az összes receptnél láthatod, mire van szükséged.",16,Color.WHITE));
@@ -1060,7 +1067,7 @@ public final class GameActivity extends Activity {
     private void addRecipeMapButton(LinearLayout row,int item,String tagPrefix){
         Button show=panels.button("Térképen",false);
         row.addView(show,new LinearLayout.LayoutParams(-2,-2));
-        show.setContentDescription(data.items[item].name+" a térképen");
+        show.setContentDescription(Texts.t(data.items[item].name+" a térképen"));
         show.setTag(tagPrefix+item);
         show.setOnClickListener(v->{
             int tile=engine.findObject(item);
