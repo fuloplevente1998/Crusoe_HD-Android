@@ -676,6 +676,18 @@ public class GameActivityTest {
         persisted.load(activity.localBackup().primary());
         assertEquals(1,persisted.inventory[90]);
     }
+    @Test public void newBackupSuggestsTimestampedName(){
+        GameActivity a=create();
+        a.start(false);
+        a.returnToTitle();
+        a.settings();
+        pressDialogButton(a.panels.top(),"Új mentésfájl");
+        android.content.Intent intent=Shadows.shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT,intent.getAction());
+        String name=intent.getStringExtra(android.content.Intent.EXTRA_TITLE);
+        assertTrue(name,name.matches("Crusoe_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]crusoe"));
+    }
+
     @Test public void titleSettingsRememberSoundAndVibrationAndOpenDocumentPicker(){
         GameActivity a=create();render(a,720,1280);tap(a,360,1000);
         GamePanels.Panel dialog=a.panels.top();
@@ -1400,7 +1412,7 @@ public class GameActivityTest {
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();remote.writeTo(bytes);
         java.util.concurrent.atomic.AtomicReference<byte[]> stored=
             new java.util.concurrent.atomic.AtomicReference<>(bytes.toByteArray());
-        android.net.Uri uri=android.net.Uri.parse("content://example.test/backup");
+        android.net.Uri uri=android.net.Uri.parse("content://example.test/Crusoe-mentes.crusoe");
         org.robolectric.shadows.ShadowContentResolver resolver=Shadows.shadowOf(a.getContentResolver());
         resolver.registerInputStreamSupplier(uri,()->new ByteArrayInputStream(stored.get()));
         resolver.registerOutputStreamSupplier(uri,()->new ByteArrayOutputStream(){
