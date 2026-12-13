@@ -528,6 +528,17 @@ export function scenery(map, kit, time, tone) {
         }
         meshes.set(name, { mesh, far, rows });
     }
+    // Keep the island transforms resident. Upload just the active prefix, not
+    // every allocated instance on the entire island, when the camera moves.
+    function submit(mesh, count) {
+        mesh.count = count;
+        mesh.visible = count > 0;
+        if (!count) return;
+        const matrices = mesh.instanceMatrix;
+        matrices.clearUpdateRanges();
+        matrices.addUpdateRange(0, count * 16);
+        matrices.needsUpdate = true;
+    }
     const frustum = new T.Frustum(), projection = new T.Matrix4(), bounds = new T.Sphere();
     const previousRotation = new T.Quaternion(), previousPosition = new T.Vector3();
     let previous, previousAspect;
@@ -572,14 +583,8 @@ export function scenery(map, kit, time, tone) {
                 if (far && distance > 14 * 14) far.setMatrixAt(distant++, item.matrix);
                 else mesh.setMatrixAt(count++, item.matrix);
             }
-            mesh.count = count;
-            mesh.visible = count > 0;
-            mesh.instanceMatrix.needsUpdate = true;
-            if (far) {
-                far.count = distant;
-                far.visible = distant > 0;
-                far.instanceMatrix.needsUpdate = true;
-            }
+            submit(mesh, count);
+            if (far) submit(far, distant);
         }
     }
     function dispose() {

@@ -65,3 +65,46 @@ export function finishCastaway(hero) {
     details.add(hat);
     return hat;
 }
+
+// Both skinned meshes contain blue fabric. Beach also carries the bare toes.
+export function lowerWardrobe(hero) {
+    const boots = hero.getObjectByName('Boots');
+    const cloth = [0x649bbd, 0xd5a35b, 0x554b6a, 0x949c72].map(c => new T.Color(c));
+    const shoes = [0x8f5737, 0xd0dbd9, 0xe7b257, 0x9b8176].map(c => new T.Color(c));
+    const skin = new T.Color(0xc97643), wrap = new T.Color(0x71472e);
+    const panels = ['Trousers', 'Beach'].map(name => {
+        const { color, position } = hero.children.find(o => o.name.startsWith(name)).geometry.attributes;
+        const vertices = [];
+        for (let i = 0; i < color.count; i++) {
+            const blue = color.getZ(i);
+            if (blue > color.getX(i)*2 && blue > color.getY(i))
+                vertices.push([i, position.getY(i), Math.min(1.3, blue/.185)]);
+        }
+        return { color, vertices };
+    });
+    const leather = boots.geometry.attributes.color;
+    const upper = [];
+    for (let i = 0; i < leather.count; i++)
+        if (leather.getX(i) > .12) upper.push([i, Math.min(1.2, leather.getX(i)/.227)]);
+    let previousFeet, previousLegs;
+    return (feet, legs) => {
+        if (feet !== previousFeet) {
+            previousFeet = feet;
+            const shoe = shoes[feet-107];
+            boots.visible = !!shoe;
+            if (shoe) {
+                for (const [i,k] of upper) leather.setXYZ(i,shoe.r*k,shoe.g*k,shoe.b*k);
+                leather.needsUpdate = true;
+            }
+        }
+        if (legs === previousLegs) return;
+        previousLegs = legs;
+        for (const {color, vertices} of panels) {
+            for (const [i,y,k] of vertices) {
+                const c = (legs < 0 || legs === 104) && y < .70 ? skin : cloth[legs-103] ?? wrap;
+                color.setXYZ(i,c.r*k,c.g*k,c.b*k);
+            }
+            color.needsUpdate = true;
+        }
+    };
+}

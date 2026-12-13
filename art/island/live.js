@@ -72,6 +72,34 @@ selection.rotation.x = -Math.PI / 2;
 
 export function liveObjects(map, world, kit) {
     const visible = new Map();
+    // Keep a small, area-local fringe for backtracking and camera reversals.
+    // Key by tile so the reef bridge and its pick geometry never move elsewhere.
+    const fringe = new Map();
+    function remember(index,model) {
+        fringe.set(index,model);
+        if (fringe.size > 192) fringe.delete(fringe.keys().next().value);
+    }
+    function prepare(index,tx,tz,id) {
+        const model = makeObject(id, kit, world);
+        model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
+        model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
+        // Keep one cut face readable when the follow camera looks north.
+        if (id === 11 || id === 93) {
+            const turn = model.rotation.y;
+            model.rotation.y = Math.sign(turn || 1) * (.44 + Math.abs(turn) * .55);
+        }
+        if (id === 11 && map.area === 'reef' && map.cells[index][4]) {
+            // Align the opened log with the two banks. Keep its native tile and pick surface.
+            keepPickSurface(model, model.geometry, true);
+            model.rotation.y = Math.PI / 2;
+            model.scale.set(2.42, .78, 1.65);
+        }
+        model.traverse((o) => {
+            o.castShadow = o.receiveShadow = o.name !== 'Flames';
+        });
+        model.userData = { tx, tz, id };
+        return model;
+    }
     const raft = makeObject(94, kit, world);
     buoy.visible = map.area !== 'reef';
     world.root.add(raft, buoy, selection);
@@ -152,6 +180,9 @@ export function liveObjects(map, world, kit) {
             if (map.cells[index][3] !== id || !withinRange(tx - col, tz - row)) {
                 world.root.remove(model);
                 visible.delete(index);
+                if (map.cells[index][3] === id && !animals.has(finds[id])) {
+                    remember(index,model);
+                }
             }
         }
         for (let tz = Math.max(0, row - radius); tz <= Math.min(map.size - 1, row + radius); tz++) {
@@ -159,26 +190,32 @@ export function liveObjects(map, world, kit) {
                 const index = tz * map.size + tx;
                 const id = map.cells[index][3];
                 if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row)) continue;
-                const model = makeObject(id, kit, world);
-                model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
-                model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
-                // Keep one cut face readable when the follow camera looks north.
-                if (id === 11 || id === 93) {
-                    const turn = model.rotation.y;
-                    model.rotation.y = Math.sign(turn || 1) * (.44 + Math.abs(turn) * .55);
+                const cached = fringe.get(index);
+                if (cached) {
+                    fringe.delete(index);
+                    if (cached.userData.id === id) {
+                        world.root.add(cached);
+                        visible.set(index, cached);
+                        continue;
+                    }
                 }
-                if (id === 11 && map.area === 'reef' && map.cells[index][4]) {
-                    // Align the opened log with the two banks. Keep its native tile and pick surface.
-                    keepPickSurface(model, model.geometry, true);
-                    model.rotation.y = Math.PI / 2;
-                    model.scale.set(2.42, .78, 1.65);
-                }
-                model.traverse((o) => {
-                    o.castShadow = o.receiveShadow = o.name !== 'Flames';
-                });
-                model.userData = { tx, tz, id };
+                const model = prepare(index,tx,tz,id);
                 world.root.add(model);
                 visible.set(index, model);
+            }
+        }
+        // Warm four extra rows straight ahead. Never draw or pick this fringe.
+        // Cap work on a turn so dense tiles cannot cause an allocation burst.
+        let budget = 6;
+        for (let d = radius + 1; d <= radius + 4 && budget; d++) {
+            for (let side = -8; side <= 8 && budget; side++) {
+                const tx = col + Math.round(forwardX*d - forwardZ*side);
+                const tz = row + Math.round(forwardZ*d + forwardX*side);
+                if (tx < 0 || tz < 0 || tx >= map.size || tz >= map.size) continue;
+                const index = tz*map.size + tx, id = map.cells[index][3];
+                if (id < 0 || id === 95 || animals.has(finds[id]) || fringe.has(index) || visible.has(index)) continue;
+                remember(index,prepare(index,tx,tz,id));
+                budget--;
             }
         }
         let closest = 16, fire;

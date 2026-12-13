@@ -1,5 +1,6 @@
+import { resolutionControl } from './resolution.js';
 import { fireClock } from './fire.js';
-import { finishCastaway } from './castaway.js';
+import { finishCastaway, lowerWardrobe } from './castaway.js';
 import { daylight } from './daylight.js';
 import { followCamera, followFocus } from './follow.js';
 import * as T from 'three';
@@ -37,9 +38,12 @@ const stops = [
     ['Uszadék-öböl', 12, 10, 0.12, 'cove'],
 ];
 
+const resolution = resolutionControl();
+let baseRatio;
 function size() {
     const ratio = Math.min(devicePixelRatio, 1.75, Math.sqrt(2300000 / (innerWidth * innerHeight)));
-    renderer.setPixelRatio(ratio);
+    baseRatio = ratio;
+    renderer.setPixelRatio(ratio * resolution.scale);
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
     camera.fov = camera.aspect < 0.82 ? 57 : 47;
@@ -327,28 +331,14 @@ async function start() {
 function connectGame() {
     let items;
     const shirt = hero.getObjectByName('Linen');
-    const boots = hero.getObjectByName('Boots');
+    const dressLower = lowerWardrobe(hero);
     const bandana = hero.getObjectByName('Bandana');
     const hat = finishCastaway(hero);
-    const trousers = hero.children.find((part) => part.name.startsWith('Trousers'));
-    const colors = trousers.geometry.attributes.color;
-    const fabric = [];
-    for (let i = 0; i < colors.count; i++) {
-        if (colors.getZ(i) > colors.getX(i) * 2 && colors.getZ(i) > colors.getY(i))
-            fabric.push([i, colors.getX(i), colors.getY(i), colors.getZ(i)]);
-    }
-    let previousTrousers = -2;
-    const shades = [0x649bbd, 0xd5a35b, 0x554b6a, 0x949c72];
     function dress([head, top, feet, legs]) {
         shirt.visible = top >= 0;
-        boots.visible = feet >= 0;
+        dressLower(feet, legs);
         hat.visible = head >= 0;
         bandana.visible = !hat.visible;
-        if (legs === previousTrousers) return;
-        previousTrousers = legs;
-        const col = legs < 0 ? null : new T.Color(shades[legs - 103] ?? 0x315577);
-        for (const [i, r, g, b] of fabric) colors.setXYZ(i, col?.r ?? r, col?.g ?? g, col?.b ?? b);
-        colors.needsUpdate = true;
     }
     addEventListener('resize', size);
     canvas.addEventListener('webglcontextlost', () => {
@@ -381,6 +371,8 @@ function connectGame() {
             afloat: state.afloat,
         });
         const now = performance.now();
+        // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
+        if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         time.value += dt;

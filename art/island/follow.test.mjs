@@ -142,6 +142,7 @@ test('distant items enter and leave the portrait view even when rotating on the 
     assert.equal(models().length, 0);
     items.update(state, true);
     assert.equal(models().length, 1);
+    const cached = models()[0];
     items.update({...state, yaw: Math.PI}, true);
     assert.equal(models().length, 0);
     items.update(state, true);
@@ -150,6 +151,7 @@ test('distant items enter and leave the portrait view even when rotating on the 
     assert.equal(models().length, 0);
     items.update(state, true);
     assert.equal(models().length, 1);
+    assert.equal(models()[0], cached);
     items.update({...state, z: 43}, false);
     assert.equal(models().length, 1);
     items.update({...state, z: 43, yaw: Math.PI}, false);
@@ -297,4 +299,59 @@ test('both log sizes use distinct grounded meshes with bark and light end grain'
         log.geometry.computeBoundingBox();
         assert.ok(Math.abs(log.geometry.boundingBox.min.y) < .07);
     }
+});
+
+test('sustained slow frames lower resolution, pauses and short spikes do not', async () => {
+    const {resolutionControl} = await import('./resolution.js');
+    const control = resolutionControl();
+    function feed(n,ms){for(let i=0;i<n;i++) control.sample(ms);}
+    feed(59,30); feed(1,500); feed(60,16.7);
+    assert.equal(control.scale,1);
+    feed(180,25);
+    assert.equal(control.scale,.75);
+    feed(300,16.7);
+    assert.equal(control.scale,.75);
+    feed(420,16.7);
+    assert.equal(control.scale,1);
+});
+
+test('real rig switches bare knees, trouser hems and footwear independently', async () => {
+    const { lowerWardrobe } = await import('./castaway.js');
+    const hero = (await loadKit()).getObjectByName('Robinson');
+    const wear = lowerWardrobe(hero), boots = hero.getObjectByName('Boots');
+    const colors = name => hero.getObjectByName(name).geometry.attributes.color.array.slice();
+    wear(-1,-1);
+    assert.equal(boots.visible,false);
+    const legs = colors('Trousers_and_limbs'), hem = colors('Beach');
+    wear(109,103);
+    assert.equal(boots.visible,true);
+    assert.notDeepEqual(colors('Trousers_and_limbs'),legs);
+    assert.notDeepEqual(colors('Beach'),hem);
+    const straw = colors('Boots');
+    wear(107,103);
+    assert.notDeepEqual(colors('Boots'),straw);
+    wear(-1,-1);
+    assert.equal(boots.visible,false);
+    assert.deepEqual(colors('Trousers_and_limbs'),legs);
+    assert.deepEqual(colors('Beach'),hem);
+});
+
+test('forward cache prepares without drawing and reuses a tile after a step', () => {
+    const size = 72;
+    const map = {size, cells:Array.from({length:size*size},()=>[0,0,0,-1])};
+    const world = {root:new Group(),height:()=>0};
+    const geometry = new BoxGeometry();
+    let reads = 0;
+    const items = liveObjects(map,world,{getObjectByName(){reads++;return {geometry};}});
+    const state = {x:23,z:50,selected:-1,yaw:0};
+    map.cells[9*size+23][3] = 3;
+    const before = reads;
+    items.update(state,false);
+    assert.ok(reads>before);
+    const warmed = reads;
+    const drawn = () => world.root.children.some(m=>m.userData.tz===9);
+    assert.equal(drawn(),false);
+    items.update({...state,z:49},false);
+    assert.equal(drawn(),true);
+    assert.equal(reads,warmed);
 });
