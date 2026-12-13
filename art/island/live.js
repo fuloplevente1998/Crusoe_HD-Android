@@ -196,7 +196,7 @@ export function liveObjects(map, world, kit) {
     }
     let lastCenter, lastRadius;
     const walking = new Set();
-    function animate(glide, glideLeft) {
+    function animate({ glide, glideLeft, selected }) {
         // Settle exactly at the logical tile even if the last fraction was skipped.
         for (const model of walking) {
             const { tx, tz } = model.userData;
@@ -218,7 +218,9 @@ export function liveObjects(map, world, kit) {
             const snake = id === 48 || id === 49;
             const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
             const lift = snake ? 0 : .053 * Math.abs(stride);
-            model.position.set(gx*TILE, Math.max(.025,world.height(gx,gz)) + lift, gz*TILE);
+            const ground = world.height(gx, gz);
+            model.position.set(gx*TILE, Math.max(.025,ground) + lift, gz*TILE);
+            if (dest === selected) selection.position.set(gx*TILE, Math.max(0,ground) + .1, gz*TILE);
             model.rotation.y = Math.atan2(dx - ox, dz - oz) + (snake ? stride*.28 : 0);
             model.rotation.z = .048 * stride;
             if (world.walking && [4,43,44,46].includes(id)) model.material = world.walking;
@@ -226,7 +228,7 @@ export function liveObjects(map, world, kit) {
         }
     }
     function update(state, portrait) {
-        const { x, z, objects, afloat, face, glide, glideLeft } = state;
+        const { x, z, objects, afloat, face, glide } = state;
         if (state.passage !== undefined) {
             buoy.position.set((state.passage % 180) * TILE, 0.02, Math.floor(state.passage / 180) * TILE);
         }
@@ -251,7 +253,7 @@ export function liveObjects(map, world, kit) {
             const raw = atob(objects);
             for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
         } else if (center === lastCenter && radius === lastRadius) {
-            if (glide || walking.size) animate(glide, glideLeft);
+            if (glide || walking.size) animate(state);
             return;
         }
         lastCenter = center;
@@ -279,7 +281,7 @@ export function liveObjects(map, world, kit) {
                 visible.set(index, model);
             }
         }
-        animate(glide, glideLeft);
+        animate(state);
     }
 
     const ray = new T.Raycaster();

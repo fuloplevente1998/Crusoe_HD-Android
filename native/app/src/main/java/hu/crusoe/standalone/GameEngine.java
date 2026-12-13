@@ -80,6 +80,7 @@ public final class GameEngine {
     private Area area=Area.ISLAND;
     private boolean visitedCove;
     private final Map<Integer,Integer> wildlifeSteps=new HashMap<>();
+    private final Map<Integer,Integer> activeGlides=Collections.unmodifiableMap(wildlifeSteps);
     private final Map<Integer,Float> animalContact=new HashMap<>();
     private float wildlifeTimer;
     private int wildlifeTurn;
@@ -567,11 +568,11 @@ public final class GameEngine {
     // Destination tile -> origin tile for animals still gliding between
     // tiles, so every view can draw the same continuous movement.
     Map<Integer,Integer> wildlifeGlides(){
-        return area!=Area.ISLAND||wildlifeTimer>=WILDLIFE_GLIDE?Collections.emptyMap():Collections.unmodifiableMap(wildlifeSteps);
+        return area!=Area.ISLAND||wildlifeTimer>=WILDLIFE_GLIDE?Collections.emptyMap():activeGlides;
     }
     int wildlifeTapTarget(int tile){
         if(area!=Area.ISLAND||wildlifeTimer>=WILDLIFE_GLIDE)return tile;
-        if(wildlifeStepRemaining()>.5f){
+        if(wildlifeStepRemaining()>=.5f){
             for(var step:wildlifeSteps.entrySet())if(step.getValue()==tile&&isRoamingSpecies(objectAt(step.getKey())))
                 return step.getKey();
         }
@@ -667,12 +668,39 @@ public final class GameEngine {
     private static int txOf(int tile){return tile%180;}
     private static int tyOf(int tile){return tile/180;}
     public boolean near(int index,float distance){return index>=0&&Math.hypot(index%180+.5-x,index/180+.5-y)<=distance;}
-    public int nearest(){
+    // The destination owns the item and its save state. Only its displayed position
+    // moves during a step, so use that position for both targeting and reach.
+    float visibleX(int tile){
+        int from=wildlifeStepOrigin(tile);
+        return tile%180+.5f+(from%180-tile%180)*wildlifeStepRemaining();
+    }
+    float visibleY(int tile){
+        int from=wildlifeStepOrigin(tile);
+        return tile/180+.5f+(from/180-tile/180)*wildlifeStepRemaining();
+    }
+    private double interactionDistance(int tile){
+        if(!isRoamingSpecies(objectAt(tile)))return Math.hypot(tile%180+.5-x,tile/180+.5-y);
+        return Math.hypot(visibleX(tile)-x,visibleY(tile)-y);
+    }
+    private static final float INTERACTION_REACH=1.8f;
+    boolean withinReach(int tile){
+        return tile>=0&&interactionDistance(tile)<=INTERACTION_REACH;
+    }
+    public int nearest(){return nearest(false);}
+    int nearestAnimal(){return nearest(true);}
+    private int nearest(boolean animalsOnly){
         byte[] objects=currentObjects();
-        int best=-1;double distance=1.8;
-        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(area.size-1,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(area.size-1,(int)x+2);xx++){
-            int i=yy*180+xx;if(objects[i]==0||(objects[i]&255)-1==PLACEHOLDER_ITEM)continue;
-            double d=Math.hypot(xx+.5-x,yy+.5-y);if(d<distance){distance=d;best=i;}
+        int best=-1;
+        double distance=Double.POSITIVE_INFINITY;
+        // A visible animal can be one tile closer than its destination.
+        int radius=wildlifeGlides().isEmpty()?2:3;
+        for(int yy=Math.max(0,(int)y-radius);yy<=Math.min(area.size-1,(int)y+radius);yy++){
+            for(int xx=Math.max(0,(int)x-radius);xx<=Math.min(area.size-1,(int)x+radius);xx++){
+                int tile=yy*180+xx,item=(objects[tile]&255)-1;
+                if(item<0||item==PLACEHOLDER_ITEM||animalsOnly&&!isRoamingSpecies(item))continue;
+                double d=interactionDistance(tile);
+                if(d<=INTERACTION_REACH&&d<distance){distance=d;best=tile;}
+            }
         }
         return best;
     }
@@ -765,8 +793,10 @@ public final class GameEngine {
         selected=-1;return "+1 "+item.name;
     }
     int interactionTarget(){
-        return selected>=0&&objectAt(selected)>=0&&objectAt(selected)!=PLACEHOLDER_ITEM
-            ?selected:nearest();
+        if(selected<0||objectAt(selected)<0||objectAt(selected)==PLACEHOLDER_ITEM)return nearest();
+        if(withinReach(selected))return selected;
+        int local=nearest();
+        return local>=0?local:selected;
     }
 
     static boolean isWorkshop(int item){
@@ -1195,7 +1225,7 @@ public final class GameEngine {
         return tile>=0&&area.contains(tile%180,tile/180)&&mapTile(GameData.DECOR,tile%180,tile/180)==18;
     }
     public int nearestPalm(){
-        if(coconutPalm(selected))return selected;
+        if(coconutPalm(selected)&&near(selected,1.8f))return selected;
         int best=-1;double distance=1.81;
         for(int yy=Math.max(0,(int)y-2);yy<=Math.min(area.size-1,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(area.size-1,(int)x+2);xx++){
             int tile=yy*180+xx;if(!coconutPalm(tile))continue;
@@ -1244,7 +1274,7 @@ public final class GameEngine {
             if(!near(target,1.8f))return "Menj közelebb a kókuszpálmához.";
         }else if(tool==81){
             if(target<0||target>=objects.length||objectAt(target)<0||data.items[objectAt(target)].attributes[2]!=81)return "Válassz egy vadászható állatot.";
-            if(!near(target,1.8f))return "Menj közelebb az állathoz.";
+            if(!withinReach(target))return "Menj közelebb az állathoz.";
         }else if(!nearWater(tool==83?4:5))return tool==83?"A hálót sekély víz (világos part) mellett használd.":"A botot mélyebb víz (türkiz tenger) mellett használd.";
         return "";
     }

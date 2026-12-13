@@ -2187,6 +2187,162 @@ public class GameActivityTest {
         assertEquals(-1,game.objectAt(bamboo));
     }
 
+    private static final int GOAT_HOME=15*180+43;
+    private GameActivity movingGoat(){
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        game.x=42.5f;game.y=15.5f;game.say("");
+        game.inventory[81]=1;game.inventory[45]=1;
+        for(int i=0;i<40&&game.objectAt(GOAT_HOME)==4;i++)game.update(.1f,0,0);
+        assertEquals(GOAT_HOME+180,game.wildlifeTapTarget(GOAT_HOME));
+        activity.gameView.centerCamera();
+        return activity;
+    }
+
+    @Test public void visibleAnimalInReachCanBeChosenAcrossTheRangeBoundary(){
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        g.x=43.5f;g.y=14.5f;
+        a.gameView.centerCamera();
+        render(a,720,1280);
+        tap(a,500,1112);
+        assertNotNull(g.harvest);
+        assertEquals(GOAT_HOME+180,g.harvest.targetTile);
+        assertEquals(0,g.inventory[45]);
+    }
+
+    @Test public void visibleAnimalOutOfReachCannotStartAnEarlyHunt(){
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        g.x=43.5f;g.y=17.5f;
+        g.selected=GOAT_HOME+180;
+        assertFalse(g.startHarvest(81,g.selected,7).isEmpty());
+        assertEquals(1,g.inventory[45]);
+        for(int i=0;i<12;i++)g.update(.1f,0,0);
+        assertEquals("",g.startHarvest(81,g.selected,7));
+    }
+
+    @Test public void visibleAnimalExplainsMissingEquipmentWithoutSpendingAnything()throws Exception {
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        g.inventory[81]=0;
+        screenshot("animal-missing",render(a,720,1280));
+        tap(a,500,1112);
+        assertTrue(containsText(a.panels,g.data.items[81].name));
+        assertNull(g.harvest);
+        assertEquals(1,g.inventory[45]);
+        g.inventory[81]=1;g.inventory[45]=0;
+        render(a,1280,720);
+        tap(a,1060,650);
+        assertTrue(containsText(a.panels,g.data.items[45].name));
+        assertNull(g.harvest);
+        assertEquals(0,g.inventory[45]);
+    }
+
+    @Test public void visibleAnimalAndPickupCanSwapWithADistantSelection()throws Exception {
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        int branch=GOAT_HOME-2;
+        g.objects[branch]=9;
+        g.selected=g.findObject(76);
+        assertFalse(g.near(g.selected,1.8f));
+        screenshot("animal-choice",render(a,720,1280));
+        assertTrue(g.interactionTarget()==branch||g.interactionTarget()==GOAT_HOME+180);
+        tap(a,312,627);
+        assertEquals(branch,g.interactionTarget());
+        render(a,720,1280);
+        tap(a,408,601); // Upper body crosses into the tile above the animal's feet.
+        assertEquals(GOAT_HOME+180,g.selected);
+        assertEquals(g.selected,g.interactionTarget());
+        render(a,720,1280);
+        tap(a,500,1112);
+        assertNotNull(g.harvest);
+        assertEquals(8,g.objectAt(branch));
+    }
+
+    @Test public void visibleAnimalDoesNotReplaceAPickupOrGetHiddenByADistantPalm(){
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        int branch=GOAT_HOME-2;
+        g.objects[branch]=9;
+        g.selected=branch;
+        int before=g.inventory[8];
+        render(a,720,1280);
+        tap(a,500,1112);
+        assertEquals(before+1,g.inventory[8]);
+        assertNull(g.harvest);
+        assertEquals(1,g.inventory[45]);
+        for(int tile=0;tile<g.objects.length;tile++){
+            if(g.coconutPalm(tile)&&!g.near(tile,5)){g.selected=tile;break;}
+        }
+        assertTrue(g.coconutPalm(g.selected));
+        render(a,720,1280);
+        tap(a,500,1112);
+        assertNotNull(g.harvest);
+        assertEquals(GOAT_HOME+180,g.harvest.targetTile);
+    }
+
+    @Test public void visibleAnimalSecondButtonTargetsAnimalAndNotNearbyPickup(){
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        int branch=GOAT_HOME-2;
+        g.objects[branch]=9;
+        g.selected=branch;
+        render(a,720,1280);
+        tap(a,320,1112);
+        assertNotNull(g.harvest);
+        assertEquals(GOAT_HOME+180,g.harvest.targetTile);
+        assertEquals(8,g.objectAt(branch));
+    }
+
+    @Test public void visibleAnimalAllSpeciesFollowTheSpriteOnBothApproaches(){
+        GameActivity a=create();
+        a.start(false);
+        // Give every roaming species the same unobstructed southbound step.
+        byte[] seeds=a.data.layers[GameData.OBJECTS];
+        byte original=seeds[GOAT_HOME];
+        int tested=0;
+        try{
+            for(int id=0;id<a.data.items.length;id++){
+                if(id==55||a.data.items[id].attributes[2]!=HarvestGame.BOW)continue;
+                seeds[GOAT_HOME]=(byte)(id+1);
+                int dest=GOAT_HOME+180;
+                for(boolean manual:new boolean[]{false,true}){
+                    GameEngine g=a.engine=new GameEngine(a.data);
+                    g.x=40.5f;g.y=16.5f;
+                    g.inventory[81]=1;g.inventory[45]=1;
+                    int far=g.findObject(76);
+                    for(int i=0;i<40&&g.objectAt(GOAT_HOME)==id;i++)g.update(.1f,0,0);
+                    assertEquals(id,g.objectAt(dest));
+                    for(int phase=0;phase<3;phase++){
+                        g.selected=far;
+                        if(phase>0)for(int i=0;i<6;i++)g.update(.1f,0,0);
+                        a.gameView.centerCamera();
+                        render(a,360,640);
+                        float remaining=phase==2?0:g.wildlifeStepRemaining();
+                        float spriteY=640*.49f+12-24*remaining-GameView.sizeFor(id)/4;
+                        tap(a,252,spriteY);
+                        assertEquals(a.data.items[id].name+" phase "+phase,dest,g.selected);
+                        if(phase<2)g.stop();
+                    }
+                    assertFalse(g.route.isEmpty());
+                    if(manual)g.selected=far;
+                    if(manual){
+                        for(int i=0;i<8;i++)g.update(.1f,1,0);
+                    }else{
+                        for(int i=0;i<12&&!g.route.isEmpty();i++)g.update(.1f,0,0);
+                    }
+                    assertTrue(g.route.isEmpty());
+                    assertEquals(dest,g.interactionTarget());
+                    assertEquals("",g.harvestRequirement(81,dest));
+                }
+                tested++;
+            }
+        }finally{seeds[GOAT_HOME]=original;}
+        assertEquals(15,tested);
+    }
+
     @Test public void wildlifeMoveAndDestinationArriveTogetherBetweenObjectScans()throws Exception {
         GameActivity activity=create();activity.start(false);
         GameEngine game=activity.engine;
