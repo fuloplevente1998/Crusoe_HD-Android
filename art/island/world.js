@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { landscape, TILE, isWater, noise, southBeach } from './landscape.js';
+import { landscape, TILE, isWater, noise, palette } from './landscape.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -125,6 +125,14 @@ export const finds = {
 };
 
 const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]);
+// These GLB names retain the pilot prefix for compatibility with the generator.
+export const detailModels = { 5: 'southHatchet', 9: 'southTent', 94: 'southRaft' };
+const weatheredNames = new Set([
+    ...Object.values(detailModels), 'southChest', 'bridge',
+    ...[...campIds, 8, 12, 14, 17, 18, 19, 36, 37, 38, 45, 54, 76, 77, 78, 81, 83, 84, 89, 91]
+        .map(id => finds[id]),
+]);
+export const isWeathered = name => weatheredNames.has(name);
 export function itemScale(id) {
     if (campIds.has(id) || id === 94) return 1;
     return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2 })[id] ?? 1.18;
@@ -143,6 +151,8 @@ export function decoration(plant, terrain, variation) {
     if ([55, 56, 57, 58, 62, 63, 65].includes(plant)) return 'rock';
     // Keep the generic low vegetation at the tideline out of the dry-land tree pool.
     if (isWater(terrain)) return 'fronds';
+    // Broadleaf crowns belong on existing forest obstacles, never on a new walkable tile.
+    if (terrain === 9 || terrain === 11) return variation < .18 ? 'bamboo' : 'canopy';
     if (variation > 0.57 && terrain !== 7) return 'canopy';
     return variation > 0.28 ? 'flower' : 'fern';
 }
@@ -160,6 +170,44 @@ export function createMap(area, cells = ASSETS.areas[area]) {
         if (x >= 0 && z >= 0 && x < size && z < size) return cells[z * size + x];
     };
     return { area, cells, size, cell };
+}
+
+// A pair of looping vines with alternating folded leaves. One small instanced
+// mesh in the canopy's local coordinates, using the same wind as its branches.
+function hangingVines() {
+    const positions = [], colors = [];
+    function triangle(a, b, c, tint) {
+        positions.push(...a, ...b, ...c);
+        const color = new T.Color(tint);
+        colors.push(...color, ...color, ...color);
+    }
+    for (const [angle, drop] of [[0, 1.94], [2.4, 1.36], [4.8, 2.26]]) {
+        const point = (r, h, offset) => new T.Vector3(r, h, offset).applyAxisAngle(T.Object3D.DEFAULT_UP, angle);
+        let last, edge;
+        for (let i = 0; i <= 14; i++) {
+            const t = i / 14, side = i % 2 ? 1 : -1;
+            const y = 3.04 - drop * Math.sin(Math.PI * t);
+            const r = 1.06 + .21 * Math.sin(6.28 * t);
+            const z = .96 * t - .48;
+            const a = point(r, y, z), b = point(r + .035, y + .02, z - .04);
+            if (i) {
+                triangle(last, edge, a, 0x64552a);
+                triangle(edge, b, a, 0x594522);
+            }
+            if (i > 1 && i < 13) {
+                const tip = point(r + side*.15, y - .24, z + .08);
+                triangle(a, point(r + side*.14, y - .08, z - .05), tip, 0x669836);
+                triangle(a, tip, point(r + side*.05, y - .08, z + .14), 0x398039);
+            }
+            last = a;
+            edge = b;
+        }
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    return geometry;
 }
 
 export function scenery(map, kit, time, tone) {
@@ -241,6 +289,7 @@ export function scenery(map, kit, time, tone) {
     };
     const stone = stillMat.clone();
     stone.onBeforeCompile = (shader) => {
+        shader.uniforms.limestone = { value: palette(map.area).stone };
         shader.vertexShader =
             'varying vec3 localPos;\n' +
             shader.vertexShader.replace(
@@ -248,7 +297,7 @@ export function scenery(map, kit, time, tone) {
                 '#include <begin_vertex>\nlocalPos=position;',
             );
         shader.fragmentShader =
-            'varying vec3 localPos;\n' +
+            'uniform float limestone; varying vec3 localPos;\n' +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
@@ -265,7 +314,9 @@ export function scenery(map, kit, time, tone) {
             diffuseColor.rgb *= mix(vec3(.44,.49,.5),vec3(1.34,1.23,1.14),
                                      smoothstep(.08,.98,localPos.y+mottling*.58));
             diffuseColor.rgb+=vec3(.14,.115,.09)*vein;
-            float moss=1.-smoothstep(.15,.26,localPos.y+mottling+grain*.07);
+            float grey=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+            diffuseColor.rgb=mix(diffuseColor.rgb,grey*vec3(1.,1.05,1.12),limestone);
+            float moss=(1.-limestone*.73)*(1.-smoothstep(.15,.26,localPos.y+mottling+grain*.07));
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.113,.184,.023)*(.52+grain*.73),.88*moss);
             `,
             );
@@ -331,27 +382,36 @@ export function scenery(map, kit, time, tone) {
         const r = random(x, z),
             a = r * Math.PI * 2;
         const y = height(x, z);
-        const coastal = southBeach(map, x, z);
-        if (coastal && !bridge && !isWater(t)) {
-            // Off-centre details leave walking and item centres clear.
+        const forest = t === 9 || t === 11;
+        const trail = t === 2 || t === 3 || t === 10;
+        const ford = map.area === 'cove' && t === 8;
+        const base = plant ? decoration(plant, t, r) : null;
+        if (!bridge && !ford && !isWater(t) && base !== 'chest') {
+            // Keep path centres and the tidal crossing free of tall grass.
             const edge = plant || rock;
-            if ((edge && r > .34) || r < .21) {
+            if (edge ? r > (forest ? .22 : .39) : !trail && t !== 4 && r < .12) {
                 place('strandGrass', x + .37 * Math.cos(a), z + .37 * Math.sin(a),
                     (edge ? 1.18 : .58) + .57 * r, a);
             }
         }
-        if (bridge) place('bridge', x, z, 1, 0, 0.29);
+        // On the reef the existing log itself becomes the deck.
+        if (bridge && map.area !== 'reef') place('bridge', x, z, 1, 0, 0.29);
         if (plant) {
-            const base = decoration(plant, t, r);
-            let name = base;
-            if (coastal && base === 'chest') name = 'southChest';
-            if (coastal && base === 'palm') name = 'southPalm';
-            const scale = base === 'palm' ? 0.74 + 0.28 * r : 0.88 + 0.39 * r;
+            const name = base === 'chest' ? 'southChest' : base === 'palm' ? 'southPalm' : base;
+            const scale = base === 'palm' ? 0.74 + 0.28 * r
+                : base === 'bamboo' ? (forest ? 1.14 : .74) + .56 * r
+                : forest && base === 'canopy' ? 1.13 + .48 * r : .88 + .39 * r;
             place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
             if (!isWater(t) && base !== 'chest') {
-                place(r < 0.5 ? 'fronds' : 'flower', x + 0.31 * Math.cos(a), z + 0.34 * Math.sin(a), 0.73, a);
+                const fern = forest && random(Math.floor(x/3), Math.floor(z/3)) > .32;
+                place(fern ? 'fern' : r < .5 ? 'fronds' : 'flower',
+                    x + .31 * Math.cos(a), z + .34 * Math.sin(a), fern ? .68 + .46*r : .73, a);
                 place('groundcover', x, z, 1.3, a);
                 if (base === 'palm') place('fronds', x, z, 0.94, a);
+                if (forest && base === 'canopy') {
+                    place('fronds', x - .24*Math.cos(a), z - .24*Math.sin(a), .96 + r*.43, a);
+                    place('lianas', x, z, scale, a, y - .045);
+                }
             }
         }
         if (rock && !isWater(t)) {
@@ -362,50 +422,74 @@ export function scenery(map, kit, time, tone) {
                     pz = z + 0.32 * Math.cos(angle);
                 place('groundcover', px, pz, 0.87 + r * 0.66, angle);
             }
-            if (r > 0.41) place('fronds', x + 0.33, z - 0.27, 0.58 + r * 0.46, a);
+            if (forest && r > .53) {
+                // Deep roots behind the boulder, clustered bamboo along the sides.
+                place('bamboo', x - .26, z + .18, .99 + r*.37, a);
+            } else if (r > .41) place('fronds', x + .33, z - .27, .58 + r*.46, a);
         }
         if (!ANDROID_GAME && id >= 0 && id !== 95) {
-            const name = finds[id];
+            const name = detailModels[id] ?? finds[id];
             if (!name) throw Error('Nincs modell: ' + id);
             const scale = itemScale(id);
             const angle = id === 18 ? 0.18 : id === 43 ? a + Math.PI : a;
             place(name, x, z, scale, angle, Math.max(y, 0.025));
         }
-        if (!isWater(t) && !bridge && !rock && id === -1) {
-            if ([1, 3, 9, 11].includes(t)) {
-                place('groundcover', x - 0.34, z + 0.34, 0.59 + r * 0.74, a);
-                place('tuft', x - 0.39, z + 0.34, 0.52 + r * 0.44, a);
-                if (r < 0.33) place('fern', x + 0.37, z + 0.38, 0.45, a);
-            } else if (r < 0.54) {
+        if (!isWater(t) && !bridge && !ford && !rock && id === -1) {
+            if (forest || t === 1) {
+                // Vary the corner, keeping a clear centre for wildlife and dropped items.
+                const dx = random(x + 2, z) > .5 ? .34 : -.34;
+                const dz = random(x, z + 2) > .5 ? .34 : -.34;
+                if (!forest || r > .26) place('groundcover', x + dx, z + dz, .57 + r*.68, a);
+                place('tuft', x + dx, z + dz, .52 + r*.44, a);
+                if (r < (forest ? .59 : .28)) place('fern', x - dx, z - dz, forest ? .45 + r*.61 : .45, a);
+            } else if (t !== 4 && r < .54) {
                 place('rock', x + 0.4, z + 0.35, 0.056 + 0.09 * r, a);
                 place('rock', x + 0.34, z + 0.29, 0.041 + 0.07 * r, a + 1);
             }
         }
     }
 
-    const swaying = ['fern', 'palm', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm'];
+    const ranges = { tuft: 7, flower: 7, groundcover: 4.7, fronds: 5, fern: 6, rock: 27,
+        canopy: 26, lianas: 6, southPalm: 32, strandGrass: 5, bamboo: 11 };
+    const swaying = ['fern', 'lianas', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm'];
+    const vines = instances.has('lianas') ? hangingVines() : null;
     for (const [name, list] of instances) {
-        const source = kit.getObjectByName(name);
-        if (!source?.geometry) throw Error('Hiányzó GLB: ' + name);
+        const geometry = name === 'lianas' ? vines : kit.getObjectByName(name)?.geometry;
+        if (!geometry) throw Error('Hiányzó GLB: ' + name);
         let material = stillMat;
-        if (name === 'southChest') material = weathered;
+        if (isWeathered(name)) material = weathered;
         if (name === 'rock') material = stone;
         if (name === 'log' || name === 'giantLog') material = bark;
         if (swaying.includes(name)) material = plantMat;
         if (animals.has(name)) material = breathing;
-        const mesh = new T.InstancedMesh(source.geometry, material, list.length);
-        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass'].includes(name);
+        // Instances are generated row by row. Skip distant rows when the camera moves.
+        const rows = new Uint32Array(size + 1);
+        for (const item of list) rows[Math.round(item.z) + 1]++;
+        for (let row = 1; row <= size; row++) rows[row] += rows[row - 1];
+        const mesh = new T.InstancedMesh(geometry, material, list.length);
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'lianas'].includes(name);
         if (material === plantMat && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         mesh.name = name;
         root.add(mesh);
-        meshes.set(name, mesh);
+        meshes.set(name, { mesh, rows });
     }
-    let previous;
-    function center(x, z) {
+    const frustum = new T.Frustum(), projection = new T.Matrix4(), bounds = new T.Sphere();
+    const previousRotation = new T.Quaternion(), previousPosition = new T.Vector3();
+    let previous, previousAspect;
+    function center(x, z, camera) {
         const key = Math.round(x) + size * Math.round(z);
-        if (key === previous) return;
+        if (key === previous && (!camera || (camera.aspect === previousAspect
+            && previousPosition.distanceToSquared(camera.position) < 1
+            && previousRotation.angleTo(camera.quaternion) < .024))) return;
+        if (camera) {
+            previousAspect = camera.aspect;
+            previousPosition.copy(camera.position);
+            previousRotation.copy(camera.quaternion);
+            frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+        }
         previous = key;
         // Limit the large island grid to the rows inside the fog distance.
         const side = size * 3 - 1;
@@ -413,20 +497,23 @@ export function scenery(map, kit, time, tone) {
         const start = Math.max(0, row - 112);
         ground.geometry.setDrawRange(start * side * 6, (Math.min(side, row + 112) - start) * side * 6);
         for (const [name, list] of instances) {
-            const mesh = meshes.get(name);
-            const radius =
-                { tuft: 7, flower: 8, groundcover: 4.7, fronds: 6, fern: 10, rock: 27, canopy: 35, palm: 32, southPalm: 32, strandGrass: 6 }[
-                    name
-                ] ?? 14;
+            const { mesh, rows } = meshes.get(name);
+            const radius = ranges[name] ?? 14;
+            const first = rows[Math.max(0, Math.round(z - radius))];
+            const last = rows[Math.min(size, Math.round(z + radius) + 1)];
             let count = 0;
-            for (const item of list) {
-                if ((x - item.x) ** 2 + (z - item.z) ** 2 >= radius ** 2) continue;
-                if (
-                    name === 'rock' &&
-                    item.matrix.elements[5] < 0.24 &&
-                    (x - item.x) ** 2 + (z - item.z) ** 2 > 25
-                )
-                    continue;
+            for (let i = first; i < last; i++) {
+                const item = list[i];
+                const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
+                if (distance >= radius ** 2) continue;
+                if (name === 'rock' && item.matrix.elements[5] < .24 && distance > 25) continue;
+                // Retain nearby shadow casters. Farther away only submit visible trees and
+                // rocks, allowing for wind and small camera movements between refreshes.
+                if (camera && distance > 81) {
+                    bounds.copy(mesh.geometry.boundingSphere).applyMatrix4(item.matrix);
+                    bounds.radius += 2 + .03 * bounds.center.distanceTo(camera.position);
+                    if (!frustum.intersectsSphere(bounds)) continue;
+                }
                 mesh.setMatrixAt(count++, item.matrix);
             }
             mesh.count = count;
@@ -435,7 +522,8 @@ export function scenery(map, kit, time, tone) {
         }
     }
     function dispose() {
-        meshes.forEach((mesh) => mesh.dispose());
+        vines?.dispose();
+        meshes.forEach(({mesh}) => mesh.dispose());
         for (const mesh of [ground, sea]) {
             mesh.geometry.dispose();
             mesh.material.dispose();
@@ -450,5 +538,5 @@ export function scenery(map, kit, time, tone) {
         weathered.dispose();
         field.dispose();
     }
-    return { root, ground, center, dispose, height, hearth, breathing, walking, stride, stillMat, weathered, bark, focus };
+    return { root, ground, center, dispose, height, hearth, breathing, walking, stride, stillMat, weathered, bark, stone, focus };
 }

@@ -2,7 +2,81 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { followCamera, followFocus } from './follow.js';
-import { liveObjects } from './live.js';
+import { decodeMap, liveObjects } from './live.js';
+import { landscape, palette, TILE } from './landscape.js';
+
+test('area colours do not shift native terrain or move the ford above water at high tide', () => {
+    const land = (area, tile) => {
+        const map = decodeMap(btoa(String.fromCharCode(tile, 0, 0).repeat(25)), area);
+        return landscape(map, {value: 0}, {value: new Vector3(1,1,1)});
+    };
+    const island = land('island', 0);
+    const reef = land('reef', 0);
+    assert.deepEqual(island.ground.geometry.attributes.position.array, reef.ground.geometry.attributes.position.array);
+    assert.notDeepEqual(island.ground.geometry.attributes.color.array, reef.ground.geometry.attributes.color.array);
+    assert.notDeepEqual(island.sea.material.uniforms.turquoise.value, reef.sea.material.uniforms.turquoise.value);
+    assert.equal(palette('unknown'), palette('island'));
+    assert.ok(land('cove', 8).height(2, 2) > 0);
+    assert.ok(land('cove', 6).height(2, 2) < 0);
+});
+
+test('forest canopy, vines and path stay separate as the visible rows change', async () => {
+    const { scenery, createMap } = await import('./world.js');
+    const kit = await loadKit();
+    const size = 40;
+    const cells = Array.from({length: size ** 2}, () => [3,0,0,-1,0]);
+    for (const z of [1, 38]) cells[z*size + 2] = [11, 33, 0, -1, 0];
+    globalThis.ANDROID_GAME = true;
+    try {
+        const world = scenery(createMap('island', cells), kit, {value:0}, {value:new Vector3(1,1,1)});
+        const vines = world.root.getObjectByName('lianas');
+        const { Matrix4 } = await import('three');
+        for (const z of [1, 20, 38, 1]) {
+            world.center(2, z);
+            assert.equal(vines.count, z === 20 ? 0 : 1);
+            if (vines.count) {
+                const matrix = new Matrix4();
+                vines.getMatrixAt(0, matrix);
+                assert.equal(Math.round(matrix.elements[14] / TILE), z);
+            }
+        }
+        const camera = new PerspectiveCamera(50, .5, .04, 150);
+        const canopy = world.root.getObjectByName('canopy');
+        camera.position.set(2*TILE, 3, 14*TILE);
+        for (const direction of [0, Math.PI, 0]) {
+            camera.rotation.y = direction;
+            camera.updateMatrixWorld();
+            world.center(2, 14, camera);
+            assert.equal(canopy.count, 1);
+            const matrix = new Matrix4();
+            canopy.getMatrixAt(0, matrix);
+            assert.equal(Math.round(matrix.elements[14] / TILE), direction ? 38 : 1);
+        }
+        world.dispose();
+    } finally {
+        delete globalThis.ANDROID_GAME;
+    }
+});
+
+test('reef log spans the channel only when open and retains its pick surface', async () => {
+    const kit = await loadKit();
+    const log = flag => {
+        const map = decodeMap(btoa(String.fromCharCode(6,0,flag)), 'reef');
+        const world = { root: new Group(), height: () => 0 };
+        liveObjects(map, world, kit).update({x:0, z:0, selected:-1, objects:btoa(String.fromCharCode(12))}, true);
+        world.root.updateMatrixWorld();
+        return world.root.children.find(o => o.userData.id === 11);
+    };
+    const closed = log(0), open = log(2);
+    const { Box3 } = await import('three');
+    assert.ok(new Box3().setFromObject(closed).getSize(new Vector3()).z < TILE);
+    assert.ok(new Box3().setFromObject(open).getSize(new Vector3()).z > TILE);
+    for (let i = -10; i <= 10; i++) {
+        const ray = new Raycaster(new Vector3(0, 3, i*.12), new Vector3(0,-1,0));
+        const distances = mesh => ray.intersectObject(mesh).map(h => h.distance);
+        assert.deepEqual(distances(open), distances(closed));
+    }
+});
 
 test('follow damping is time-based and clears on teleport and overhead return', () => {
     const feet = new Vector3(1, .2, 0);
@@ -96,7 +170,7 @@ test('every native item except placeholder 95 resolves to a dedicated exported m
     const { makeObject } = await import('./live.js');
     const scene = await loadKit();
     const seen = new Set();
-    const world = { stillMat: scene.getObjectByName('tent').material, breathing: null };
+    const world = { weathered: scene.getObjectByName('tent').material, breathing: null };
     for (let id = 0; id < 120; id++) {
         if (id === 95) continue;
         const mesh = makeObject(id, scene, world);
@@ -104,25 +178,23 @@ test('every native item except placeholder 95 resolves to a dedicated exported m
         seen.add(mesh.geometry);
         assert.ok(mesh.geometry.attributes.color.count > 0);
         assert.equal(!!mesh.getObjectByName('Flames'), id === 16);
-        if ([50, 54, 60].includes(id)) assert.equal(mesh.material, world.stillMat);
+        if ([10, 16, 18, 50, 54, 60, 84].includes(id)) assert.equal(mesh.material, world.weathered);
     }
 });
 
-test('coastal variants keep their scales, original hit surfaces and local scope', async () => {
+test('detailed items keep their original scales and hit surfaces throughout the world', async () => {
     const { makeObject } = await import('./live.js');
-    const { southBeach } = await import('./landscape.js');
-    const { MeshLambertMaterial, DoubleSide } = await import('three');
+    const { finds, itemScale } = await import('./world.js');
+    const { Mesh, MeshLambertMaterial, DoubleSide } = await import('three');
     const kit = await loadKit();
     const world = {
         stillMat: new MeshLambertMaterial({side: DoubleSide}),
         weathered: new MeshLambertMaterial({side: DoubleSide}),
     };
-    assert.ok(southBeach({area:'island'}, 8, 148));
-    assert.ok(!southBeach({area:'island'}, 82, 84));
-    assert.ok(!southBeach({area:'cove'}, 8, 148));
     for (const id of [5, 9, 94]) {
-        const old = makeObject(id, kit, world);
-        const model = makeObject(id, kit, world, true);
+        const old = new Mesh(kit.getObjectByName(finds[id]).geometry, world.stillMat);
+        old.scale.setScalar(itemScale(id));
+        const model = makeObject(id, kit, world);
         assert.notEqual(model.geometry, old.geometry);
         assert.deepEqual(model.scale, old.scale);
         assert.equal(model.material, world.weathered);

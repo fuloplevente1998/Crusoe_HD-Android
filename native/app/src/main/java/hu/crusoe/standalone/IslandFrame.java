@@ -6,7 +6,7 @@ import java.util.Base64;
 /** Snapshot for the renderer. Only the native engine changes game state. */
 final class IslandFrame {
     private GameEngine source;
-    private boolean cove, lowTide;
+    private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
     private long nextScan;
@@ -22,7 +22,8 @@ final class IslandFrame {
                 int ground = game.inCove() ? DriftwoodCove.terrainArt(x, y, game.coveLowTide())
                         : game.mapTile(GameData.TERRAIN, x, y);
                 int plant = game.mapTile(GameData.DECOR, x, y);
-                boolean bridge = game.inIsland() && IslandTrail.hasFootbridge(x, y);
+                boolean bridge = game.inIsland() && IslandTrail.hasFootbridge(x, y)
+                        || game.inReef() && game.reefShortcutOpen() && QuietReef.shortcutTile(x, y);
                 boolean rock = game.mapTile(GameData.ROCKS, x, y) > 0 && !game.passable(x, y)
                         && plant == 0 && game.objectAt(y * 180 + x) < 0;
                 cells[i++] = (byte) ground;
@@ -63,12 +64,15 @@ final class IslandFrame {
             json.append(']');
         }
         int size = game.mapSize();
-        boolean reset = source != game || areaId != game.areaId() || (cove && lowTide != game.coveLowTide());
+        boolean reset = source != game || areaId != game.areaId() || (cove && lowTide != game.coveLowTide())
+                || (game.inReef() && shortcut != game.reefShortcutOpen());
         if (reset) {
             source = game;
             cove = game.inCove();
             areaId = game.areaId();
             lowTide = game.coveLowTide();
+            shortcut = game.reefShortcutOpen();
+            json.append(",\"area\":\"").append(game.inReef() ? "reef" : cove ? "cove" : "island").append('"');
             json.append(",\"passage\":").append(game.passageTile());
             json.append(",\"terrain\":\"").append(terrain(game)).append('"');
             objects = new byte[size * size];

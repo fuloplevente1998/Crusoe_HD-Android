@@ -1,42 +1,49 @@
 import * as T from 'three';
-import { animals, createMap, finds, itemScale } from './world.js';
+import { animals, createMap, detailModels, finds, isWeathered, itemScale } from './world.js';
 import { flames } from './fire.js';
-import { southBeach, TILE } from './landscape.js';
+import { TILE } from './landscape.js';
 
-// Native cells use a 180-wide stride even in the 24-wide cove. The wire format is compact.
-export function decodeMap(encoded) {
+// Native indices use a 180-wide stride on every island. The wire format is compact.
+export function decodeMap(encoded, area = 'island') {
     const bytes = atob(encoded);
     const cells = [];
     for (let i = 0; i < bytes.length; i += 3) {
         const flags = bytes.charCodeAt(i + 2);
         cells.push([bytes.charCodeAt(i), bytes.charCodeAt(i + 1), flags & 1, -1, flags >> 1]);
     }
-    return createMap(cells.length === 180 * 180 ? 'island' : 'cove', cells);
+    return createMap(area, cells);
 }
 
 // The kit contains a single vertex-painted mesh per item. Only the fire needs
 // a second, animated material, shared by every live campfire.
 const flame = flames();
 
-const coastalModels = { 5: 'southHatchet', 9: 'southTent', 94: 'southRaft' };
-export function makeObject(id, kit, world, coastal = false) {
+// Picking keeps the original geometry, even across gaps in the new tent and raft.
+function keepPickSurface(model, geometry, fixed = false) {
+    const target = new T.Mesh(geometry, model.material);
+    if (fixed) {
+        model.updateMatrix();
+        target.matrix.copy(model.matrix);
+    }
+    model.raycast = (ray, hits) => {
+        if (fixed) target.matrixWorld.multiplyMatrices(model.parent.matrixWorld, target.matrix);
+        else target.matrixWorld.copy(model.matrixWorld);
+        const start = hits.length;
+        target.raycast(ray, hits);
+        for (let i = start; i < hits.length; i++) hits[i].object = model;
+    };
+}
+
+export function makeObject(id, kit, world) {
     const name = finds[id];
-    const variant = coastal && coastalModels[id];
+    const variant = detailModels[id];
     const source = kit.getObjectByName(variant || name);
     if (!source?.geometry) throw Error('Hiányzó tárgymodell: ' + id);
     const timber = id === 11 || id === 93;
-    const material = animals.has(name) ? world.breathing : timber ? world.bark : world.stillMat;
-    const model = new T.Mesh(source.geometry, variant ? world.weathered : material);
-    if (variant) {
-        // Keep the original picking surface, including gaps between logs and the tent opening.
-        const target = new T.Mesh(kit.getObjectByName(name).geometry, material);
-        model.raycast = (ray, hits) => {
-            target.matrixWorld.copy(model.matrixWorld);
-            const start = hits.length;
-            target.raycast(ray, hits);
-            for (let i = start; i < hits.length; i++) hits[i].object = model;
-        };
-    }
+    const material = animals.has(name) ? world.breathing : timber ? world.bark
+        : id === 21 ? world.stone : isWeathered(variant ?? name) ? world.weathered : world.stillMat;
+    const model = new T.Mesh(source.geometry, material);
+    if (variant) keepPickSurface(model, kit.getObjectByName(name).geometry);
     model.scale.setScalar(itemScale(id));
     if (id === 16) model.add(flame.clone());
     return model;
@@ -66,8 +73,7 @@ selection.rotation.x = -Math.PI / 2;
 export function liveObjects(map, world, kit) {
     const visible = new Map();
     const raft = makeObject(94, kit, world);
-    const beachRaft = map.area === 'island' ? makeObject(94, kit, world, true) : raft;
-    const originalDeck = raft.geometry;
+    buoy.visible = map.area !== 'reef';
     world.root.add(raft, buoy, selection);
     function withinRange(dx, dz, radius) {
         return dx * dx + dz * dz <= radius * radius;
@@ -118,9 +124,6 @@ export function liveObjects(map, world, kit) {
         }
         raft.visible = afloat;
         if (afloat) {
-            const coastal = southBeach(map, x, z);
-            raft.geometry = coastal ? beachRaft.geometry : originalDeck;
-            raft.material = coastal ? world.weathered : world.stillMat;
             raft.position.set(x * TILE, 0.021, z * TILE);
             raft.rotation.y = face;
         }
@@ -151,13 +154,19 @@ export function liveObjects(map, world, kit) {
                 const index = tz * map.size + tx;
                 const id = map.cells[index][3];
                 if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row, radius)) continue;
-                const model = makeObject(id, kit, world, southBeach(map, tx, tz));
+                const model = makeObject(id, kit, world);
                 model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
                 model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
                 // Keep one cut face readable when the follow camera looks north.
                 if (id === 11 || id === 93) {
                     const turn = model.rotation.y;
                     model.rotation.y = Math.sign(turn || 1) * (.44 + Math.abs(turn) * .55);
+                }
+                if (id === 11 && map.area === 'reef' && map.cells[index][4]) {
+                    // Align the opened log with the two banks. Keep its native tile and pick surface.
+                    keepPickSurface(model, model.geometry, true);
+                    model.rotation.y = Math.PI / 2;
+                    model.scale.set(2.42, .78, 1.65);
                 }
                 model.traverse((o) => {
                     o.castShadow = o.receiveShadow = o.name !== 'Flames';
@@ -168,14 +177,12 @@ export function liveObjects(map, world, kit) {
             }
         }
         let closest = 16, fire;
-        if (southBeach(map, x, z)) {
-            for (const model of visible.values()) {
-                if (model.userData.id !== 16) continue;
-                const distance = (model.userData.tx - x) ** 2 + (model.userData.tz - z) ** 2;
-                if (distance < closest) {
-                    closest = distance;
-                    fire = model;
-                }
+        for (const model of visible.values()) {
+            if (model.userData.id !== 16) continue;
+            const distance = (model.userData.tx - x) ** 2 + (model.userData.tz - z) ** 2;
+            if (distance < closest) {
+                closest = distance;
+                fire = model;
             }
         }
         // Warm the sand around the nearest real fire without lighting every mesh.

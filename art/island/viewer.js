@@ -196,7 +196,6 @@ const aim = new T.Vector3(),
     offset = new T.Vector3();
 function update3D(dt) {
     const { x, z, face, moving } = player;
-    world.center(x, z);
     const h = player.afloat ? 0.46 : map.cell(x, z)?.[4] ? 0.43 : world.height(x, z);
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
@@ -247,6 +246,7 @@ function update3D(dt) {
         camera.position.copy(aim).addScaledVector(offset, radius);
         camera.lookAt(aim);
     }
+    world.center(x, z, ANDROID_GAME ? camera : null);
     sun.position.copy(hero.position).addScaledVector(light.direction.value, 22);
     sun.target.position.copy(hero.position);
     renderer.render(scene, camera);
@@ -363,7 +363,7 @@ function connectGame() {
                 world.dispose();
             }
             focus.set(Infinity, Infinity, Infinity);
-            map = decodeMap(state.terrain);
+            map = decodeMap(state.terrain, state.area);
             world = scenery(map, kit, time, light.tone);
             items = liveObjects(map, world, kit);
             scene.add(world.root);

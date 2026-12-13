@@ -120,7 +120,60 @@ public class GameActivityTest {
         captureIslandViews(activity,scene);
     }
 
+    @Test public void worldArtPathsWreckAndReefCrossing()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.paused=true;
+        GameEngine game=activity.engine;
+        game.hour=10;
+        game.x=36.5f;game.y=26.5f;
+        walkTo(game,36,24);
+        captureIslandViews(activity,"world-jungle");
+        game.x=63.5f;game.y=86.5f;
+        walkTo(game,63,84);
+        captureIslandViews(activity,"world-bamboo");
+        int wreck=game.findObject(18);
+        game.x=wreck%180+.5f;game.y=wreck/180+4.5f;
+        walkTo(game,wreck%180,wreck/180+3);
+        captureIslandViews(activity,"world-wreck");
+        game.enterReef();
+        captureIslandViews(activity,"world-harbor");
+        walkTo(game,10,20);
+        captureIslandViews(activity,"world-reef");
+        int x=QuietReef.SHORTCUT_X,y=QuietReef.SHORTCUT_Y;
+        walkTo(game,x,y-1);
+        assertFalse(game.passable(x,y));
+        IslandFrame frame=new IslandFrame();
+        assertEquals(0,shortcutFlag(frame.update(game,0,0,1,15)));
+        game.openReefShortcut(()->{});
+        assertTrue(game.passable(x,y));
+        assertEquals(2,shortcutFlag(frame.update(game,10,0,1,15)));
+        assertFalse(new org.json.JSONObject(frame.update(game,20,0,1,15)).has("terrain"));
+        walkTo(game,x,y+1);
+        walkTo(game,x,y+3);
+        captureIslandViews(activity,"world-log");
+    }
+
+    private int shortcutFlag(String frame)throws Exception {
+        org.json.JSONObject snapshot=new org.json.JSONObject(frame);
+        assertEquals("reef",snapshot.getString("area"));
+        byte[] terrain=java.util.Base64.getDecoder().decode(snapshot.getString("terrain"));
+        return terrain[(QuietReef.SHORTCUT_Y*QuietReef.SIZE+QuietReef.SHORTCUT_X)*3+2];
+    }
+
+    private void walkTo(GameEngine game,int x,int y){
+        assertTrue("walk to "+x+","+y,game.navigate(x,y));
+        finishWalking(game);
+        assertEquals(x+.5f,game.x,0);
+        assertEquals(y+.5f,game.y,0);
+        game.say("");
+    }
+
     private void captureIslandViews(GameActivity activity,String scene)throws Exception {
+        captureIslandViews(activity,scene,0);
+    }
+
+    private void captureIslandViews(GameActivity activity,String scene,float yaw)throws Exception {
         GameView view=activity.gameView;
         GameEngine game=activity.engine;
         view.centerCamera();
@@ -136,7 +189,7 @@ public class GameActivityTest {
             view.closeIsland();
             activity.paused=true;
             screenshot(name+"-hud",overlay);
-            String frame=new IslandFrame().update(game,1000,0,1,h/48f);
+            String frame=new IslandFrame().update(game,1000,yaw,1,h/48f);
             try(FileOutputStream file=new FileOutputStream(new File(System.getProperty("crusoe.artifacts"),name+".json"))){
                 file.write(frame.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
@@ -1204,7 +1257,7 @@ public class GameActivityTest {
         assertEquals("Keresd fel a kalózhajóroncsot",JourneyJournal.current(explored.engine).title());
     }
 
-    @Test public void coveTideReroutesWalkingAndRestoresTheSavedPhase()throws Exception {
+    private GameActivity landInCove()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
@@ -1224,6 +1277,27 @@ public class GameActivityTest {
         game.useRaft(-1,()->{});
         assertFalse(game.afloat());
         assertTrue(game.coveLowTide());
+        return activity;
+    }
+
+    @Test public void worldArtFordAtBothTides()throws Exception {
+        GameActivity activity=landInCove();
+        activity.paused=true;
+        GameEngine game=activity.engine;
+        int x=DriftwoodCove.FORD_WEST,y=DriftwoodCove.FORD_ROW;
+        walkTo(game,x-1,y);
+        assertTrue(game.passable(x,y));
+        captureIslandViews(activity,"world-low",-(float)Math.PI/2);
+        game.hour=11.999f;
+        game.update(.1f,0,0);
+        assertFalse(game.passable(x,y));
+        game.say("");
+        captureIslandViews(activity,"world-high",-(float)Math.PI/2);
+    }
+
+    @Test public void coveTideReroutesWalkingAndRestoresTheSavedPhase()throws Exception {
+        GameActivity activity=landInCove();
+        GameEngine game=activity.engine;
 
         int west=DriftwoodCove.FORD_WEST,east=DriftwoodCove.FORD_EAST,row=DriftwoodCove.FORD_ROW;
         int fordTile=row*180+west;
