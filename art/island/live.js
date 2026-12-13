@@ -162,7 +162,15 @@ export function liveObjects(map, world, kit) {
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
             const raw = atob(objects);
-            for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
+            if (state.objectDelta) {
+                // IslandFrame sends big-endian compact indices and id+1 (zero clears).
+                for (let i = 0; i < raw.length; i += 3) {
+                    const index = raw.charCodeAt(i)*256 + raw.charCodeAt(i+1);
+                    map.cells[index][3] = raw.charCodeAt(i+2) - 1;
+                }
+            } else {
+                for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
+            }
         } else if (center === lastCenter && radius === lastRadius && sector === lastSector) {
             if (glide || walking.size) animate(state);
             return;

@@ -9,6 +9,9 @@ final class IslandFrame {
     private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
+    // At most 128 sparse edits. Index is in the compact map, not the
+    // 180-wide native grid. A reset always sends the complete snapshot.
+    private final byte[] edits = new byte[128 * 3];
     private long nextScan;
     private int wildlifeTurn;
     private static final long OBJECT_INTERVAL_MS = 100;
@@ -82,17 +85,27 @@ final class IslandFrame {
         if (reset || now >= nextScan || wildlifeTurn != game.wildlifeTurn()) {
             wildlifeTurn = game.wildlifeTurn();
             nextScan = now + OBJECT_INTERVAL_MS;
-            boolean changed = false;
+            int used = 0;
             for (int y = 0, i = 0; y < size; y++) {
                 for (int x = 0; x < size; x++, i++) {
                     byte value = (byte) (game.objectAt(y * 180 + x) + 1);
                     if (objects[i] != value) {
                         objects[i] = value;
-                        changed = true;
+                        if (!reset && used < edits.length) {
+                            edits[used] = (byte) (i >>> 8);
+                            edits[used + 1] = (byte) i;
+                            edits[used + 2] = value;
+                        }
+                        used += 3;
                     }
                 }
             }
-            if (changed) json.append(",\"objects\":\"").append(Base64.getEncoder().encodeToString(objects)).append('"');
+            if (reset || used > 0) {
+                boolean sparse = !reset && used <= edits.length && used < objects.length;
+                if (sparse) json.append(",\"objectDelta\":true");
+                byte[] layer = sparse ? Arrays.copyOf(edits, used) : objects;
+                json.append(",\"objects\":\"").append(Base64.getEncoder().encodeToString(layer)).append('"');
+            }
         }
         return json.append('}').toString();
     }
