@@ -27,8 +27,6 @@ public final class GameActivity extends Activity {
     // The reef continuation lives in its own save pair, so starting it
     // never overwrites the classic completed save.
     private boolean continuationMode;
-    private File continuationFile(){return new File(getFilesDir(),"story-continuation.save");}
-    private File continuationCheckpointFile(){return new File(getFilesDir(),"story-continuation-checkpoint.save");}
     boolean inContinuation(){return continuationMode;}
     // QA test entry exists only in the separate .qatest package; the
     // release/Fresh package name never matches, so no trace shows there.
@@ -41,8 +39,7 @@ public final class GameActivity extends Activity {
     }
     private void saveCurrent(GameEngine target)throws IOException {
         if(continuationMode){
-            target.save(continuationFile());
-            if(!target.isDead())target.save(continuationCheckpointFile());
+            SaveBackup.saveContinuation(getFilesDir(),target);
         }else{
             useSaveDirectory(SaveBackup.saveGame(getFilesDir(),target));
         }
@@ -204,7 +201,7 @@ public final class GameActivity extends Activity {
             }
         }else{
             try{
-                continuationFile().delete();continuationCheckpointFile().delete();
+                SaveBackup.deleteContinuation(getFilesDir());
                 useSaveDirectory(SaveBackup.saveGame(getFilesDir(),next));
             }catch(IOException e){
                 message("Az új kaland mentése nem sikerült. Ellenőrizd a szabad tárhelyet.");
@@ -277,10 +274,10 @@ public final class GameActivity extends Activity {
     public void restoreCheckpoint(){
         GameEngine next=new GameEngine(data);
         try{
-            next.load(continuationMode?continuationCheckpointFile():checkpointFile);
+            next.load(continuationMode?new File(getFilesDir(),SaveBackup.CONTINUATION_CHECKPOINT):checkpointFile);
             if(next.isDead())throw new IOException("Checkpoint is not alive");
             if(continuationMode){
-                next.save(continuationFile());
+                SaveBackup.saveContinuation(getFilesDir(),next);
             }else{
                 useSaveDirectory(SaveBackup.saveGame(getFilesDir(),next));
             }
@@ -320,11 +317,15 @@ public final class GameActivity extends Activity {
         if(continuationMode)return;
         GameEngine next=new GameEngine(data);
         try{
-            if(continuationFile().isFile()){
-                next.load(continuationFile());
-                if(next.isDead()&&continuationCheckpointFile().isFile()){
+            SaveBackup.Snapshot continuation=SaveBackup.readContinuation(getFilesDir(),data);
+            if(continuation!=null){
+                // readContinuation already salvages a damaged primary from
+                // the living checkpoint; a dead primary with a living
+                // checkpoint resumes from the checkpoint, as on the island.
+                next.load(continuation.primary());
+                if(next.isDead()&&continuation.checkpoint()!=null){
                     GameEngine living=new GameEngine(data);
-                    living.load(continuationCheckpointFile());
+                    living.load(continuation.checkpoint());
                     if(!living.isDead())next=living;
                 }
             }else{
@@ -360,7 +361,7 @@ public final class GameActivity extends Activity {
     void openQaReefTest(){
         if(!qaBuild()||continuationMode)return;
         if(gameView.screen!=GameView.TITLE&&!save()){message(engine.notice);return;}
-        if(continuationFile().isFile()){openContinuation();return;}
+        if(SaveBackup.hasContinuation(getFilesDir())){openContinuation();return;}
         GameEngine next=new GameEngine(data);
         continuationMode=true;
         try{
