@@ -546,6 +546,15 @@ public final class EngineChecks {
 
     static void joystickAndCoconuts()throws Exception {
         HarvestGame bow=new HarvestGame(81,0,4,7);float angle=bow.angle,power=bow.power;
+        HarvestGame coconut=new HarvestGame(HarvestGame.COCONUT,0,1,7);
+        float start=coconut.angle;
+        coconut.steer(.15f,0,.1f);
+        check(coconut.angle==start,"Thumb jitter stays in the minigame dead zone");
+        coconut.steer(.5f,0,.1f);
+        check(coconut.angle>start&&coconut.angle<start+1.5f,"Half travel gives fine aim");
+        float fine=coconut.angle;
+        coconut.steer(1,0,.1f);
+        check(Math.abs(coconut.angle-fine-5)<.001f,"Full deflection keeps the original turn rate");
         bow.steer(1,-1,.1f);check(bow.angle>angle&&bow.power>power,"Diagonal stick input changes both angle and power continuously");
         angle=bow.angle;power=bow.power;bow.steer(0,0,.1f);bow.steer(Float.NaN,1,.1f);
         check(bow.angle==angle&&bow.power==power,"Released stick retains aim and invalid input cannot corrupt it");
@@ -553,6 +562,9 @@ public final class EngineChecks {
         bow.aim(999,999);check(bow.angle==85&&bow.power==100,"Aim cannot exceed maximum angle or power");
         bow.action();bow.steer(-1,1,.1f);check(bow.angle==85&&bow.power==100,"In-flight shot keeps its launch aim");
         HarvestGame rod=new HarvestGame(14,-1,-1,7);float hx=rod.hookX,hy=rod.hookY;
+        rod.steer(.5f,0,.1f);
+        check(rod.hookX>hx&&rod.hookX<hx+8&&rod.hookY==hy,"Fine hook movement uses the same curve");
+        hx=rod.hookX;
         rod.steer(1,1,.1f);check(rod.hookX>hx&&rod.hookY>hy,"Fishing stick moves the hook on both axes");
         rod.moveHook(rod.fishX[0],rod.fishY[0]);
         check(rod.canHookFish()&&rod.rodSecondsLeft()==45,"The fishing cue uses the actual hookable area and round clock");

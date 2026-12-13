@@ -189,8 +189,9 @@ public final class GameView extends View {
         int width=getWidth()-getPaddingLeft()-getPaddingRight(),height=getHeight()-getPaddingTop()-getPaddingBottom();if(width<=0||height<=0)return;
         if(screen!=TITLE&&screen!=DEAD)activity.checkGameOver();
         boolean wideHarvest=screen==HARVEST&&width>height;
-        boolean wideScene=screen==WORLD||screen==TITLE||wideHarvest;
-        scale=Math.min(width/(wideHarvest?1220f:720f),height/(wideScene?720f:900f));
+        boolean wideMap=screen==MAP&&width>height;
+        boolean wideScene=screen==WORLD||screen==TITLE||wideHarvest||wideMap;
+        scale=Math.min(width/(wideHarvest?1220f:wideMap?1080f:720f),height/(wideScene?720f:900f));
         logicalHeight=height/scale;
         logicalWidth=wideScene?width/scale:720;
         if(screen==WORLD)hud.layout(logicalWidth,logicalHeight);
@@ -201,7 +202,7 @@ public final class GameView extends View {
         canvas.scale(scale,scale);
         // The scene and its night tint extend behind the display cutout.
         // Only interactive controls are confined to the safe rectangle.
-        if(screen!=WORLD||!landscape())canvas.clipRect(0,0,logicalWidth,logicalHeight);
+        if(!wideHarvest&&!wideMap&&(screen!=WORLD||!landscape()))canvas.clipRect(0,0,logicalWidth,logicalHeight);
         if(screen==TITLE)drawTitle(canvas);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)drawHarvest(canvas);else {
             long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
             if(!activity.paused){
@@ -618,21 +619,43 @@ public final class GameView extends View {
         mapFocus=-1;mapNotice=null;screen=WORLD;lastFrame=0;invalidate();
     }
 
-    private float mapSide(){return Math.min(672,logicalHeight-265);}
+    private static final float MAP_SIDE=672;
+    private final Path mapClip=new Path();
+    private final RectF mapBack=new RectF();
+    private float mapLeft(){return (logicalWidth-MAP_SIDE-(landscape()?360:0))/2;}
+    private float mapTop(){return (logicalHeight-MAP_SIDE)/2;}
     private static float mapPosition(int tile,float origin,float side,int size){return origin+(tile+.5f)*side/size;}
     private static float mapLabelLeft(float markerX,float labelWidth,float mapRight){
         return markerX+10+labelWidth>mapRight?markerX-10-labelWidth:markerX+10;
     }
     private void drawMap(Canvas c){
-        c.drawColor(INK);float side=mapSide(),left=(720-side)/2,top=130;
+        drawWorld(c);
+        c.drawColor(0xa5102425);
+        float side=MAP_SIDE,left=mapLeft(),top=mapTop(),right=left+side,bottom=top+side;
+        boolean wide=landscape();
         GameEngine e=activity.engine;
         int size=e.mapSize();
-        text(c,e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",28,61,30,GOLD);text(c,"VISSZA",580,60,20,WHITE);
-        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),28,98,19,e.coveLowTide()?GOLD:0xff9ddbdd);
-        dest.set(left,top,left+side,top+side);p.setColor(Color.WHITE);
+        float cardTop=top-(wide?14:100),cardRight=right+(wide?374:14),cardBottom=bottom+(wide?14:102);
+        box(c,left-14,cardTop,cardRight,cardBottom,32,0xffa38e62);
+        box(c,left-12,cardTop+2,cardRight-2,cardBottom-2,30,INK);
+        float titleX=wide?right+34:left+14,titleY=wide?top+90:top-(e.inCove()?59:37);
+        text(c,e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",titleX,titleY,29,GOLD);
+        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),titleX,titleY+34,19,e.coveLowTide()?GOLD:0xff9ddbdd);
+        if(wide)mapBack.set(titleX,bottom-110,cardRight-34,bottom-30);
+        else mapBack.set(right-165,top-86,right,top-14);
+        box(c,mapBack.left,mapBack.top,mapBack.right,mapBack.bottom,22,0xff234943);
+        centered(c,"VISSZA",mapBack.centerX(),mapBack.centerY()+8,22,WHITE);
+        box(c,left-2,top-2,right+2,bottom+2,20,0xffb49b69);
+        dest.set(left,top,right,bottom);
+        mapClip.rewind();
+        mapClip.addRoundRect(dest,18,18,Path.Direction.CW);
+        c.save();
+        c.clipPath(mapClip);
+        p.setColor(Color.WHITE);
         p.setFilterBitmap(e.inIsland());
         c.drawBitmap(currentMap(e),null,dest,p);
         p.setFilterBitmap(true);
+        c.restore();
         if(e.inIsland()){
             p.setStrokeCap(Paint.Cap.ROUND);
             for(IslandTrail.Footbridge bridge:IslandTrail.FOOTBRIDGES){
@@ -656,7 +679,9 @@ public final class GameView extends View {
             p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
             String name=activity.data.items[id].name;
             float labelX=mapLabelLeft(px,p.measureText(name),left+side);
+            p.setShadowLayer(3,0,1,INK);
             text(c,name,labelX,py-9,MAP_LABEL_SIZE,WHITE);
+            p.clearShadowLayer();
         }
         if(!e.inReef()){
             int passage=e.passageTile();
@@ -676,12 +701,13 @@ public final class GameView extends View {
             p.setColor(GOLD);c.drawCircle(markerX,markerY,10,p);
             text(c,name,labelX,markerY-9,MAP_LABEL_SIZE,GOLD);
         }
-        String hint=e.afloat()?"A fehér pont a tutaj helye. Az átjárót narancsszínű bója jelzi."
-            :"A fehér pont Robinson helye. Érints meg egy térképpontot vagy egy arany jelölőt, hogy odasétálj.";
-        wrapped(c,mapNotice==null?hint:mapNotice,28,top+side+47,660,21,mapNotice==null?WHITE:GOLD,3);
+        String hint=e.afloat()?"A fehér pont a tutajod, a narancssárga bója az átjáró."
+            :"A fehér pont Robinson. Koppints a célodra vagy egy arany jelölőre az induláshoz.";
+        wrapped(c,mapNotice==null?hint:mapNotice,titleX,wide?top+200:bottom+32,
+                wide?304:644,wide?24:21,mapNotice==null?WHITE:GOLD,wide?10:3);
     }
     private void navigateFromMap(float x,float y){
-        float side=mapSide(),left=(720-side)/2,top=130;
+        float side=MAP_SIDE,left=mapLeft(),top=mapTop();
         if(y<=top||y>=top+side||x<=left||x>=left+side)return;
         GameEngine engine=activity.engine;
         int size=engine.mapSize();
@@ -718,7 +744,7 @@ public final class GameView extends View {
 
     private double mapMarkerDistance(int tile,float x,float y,float left,float side,int size){
         if(activity.engine.objectAt(tile)<0)return Double.POSITIVE_INFINITY;
-        float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,130,side,size);
+        float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,mapTop(),side,size);
         p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
         float width=p.measureText(activity.data.items[activity.engine.objectAt(tile)].name);
         float labelX=mapLabelLeft(px,width,left+side);
@@ -847,29 +873,14 @@ public final class GameView extends View {
         }
         harvestScenery.end(c,GOLD);
         c.restore();
-        String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.canHookFish()?"Most akaszd meg!":g.missedHook?"A horog mellément. Próbáld újra.":activity.engine.fishingSpotName().isEmpty()?"Vezesd a horgot a halhoz.":activity.engine.fishingSpotName()+" – vezesd a horgot a halhoz.";
-        String hint=coconut?g.total+" / 5 kókusz · egy kókuszhoz két találat kell":net?"Egy burgonya egy teljes halászathoz.":ballistic?g.attempts>0&&!g.flying&&!g.finished?"Mellément. Állíts a szögön vagy az erőn.":"Az érintőkar elengedése megtartja a célzást.":"A felszínhez húzott hal a tarisznyába kerül.";
         String button=g.finished?finishedHarvestButton():net?(g.dropping?"MERÍTÉS…":"MERÍTÉS")
                 :coconut?(g.flying?"A KŐ REPÜL…":"DOBÁS"):ballistic?(g.flying?"A NYÍL REPÜL…":"LÖVÉS"):g.hooked?"HÚZD FEL!":"MEGAKASZTÁS";
         float jx=layout.stickX,jy=layout.stickY;
         if(wide){
-            float side=layout.side,right=logicalWidth-side;
-            float size=side<255?19:22;
-            float inner=side-64;
-            int lines=lineCount(help,inner,size);
-            box(c,14,16,side-14,96+lines*(size+6),22,0xe6102e2e);
-            fittedLabel(c,heading,side/2,58,side-50,26,GOLD);
-            wrapped(c,help,32,93,inner,size,WHITE,10);
-            RectF back=layout.back;
-            box(c,back.left,back.top,back.right,back.bottom,18,0xe6102e2e);
-            centered(c,"VISSZA",back.centerX(),back.centerY()+8,22,WHITE);
-            int statusLines=lineCount(status,inner,size);
-            float divider=147+statusLines*(size+6);
-            box(c,right+14,116,logicalWidth-14,divider+42+lineCount(hint,inner,size-2)*(size+4),22,0xe6102e2e);
-            wrapped(c,status,right+32,155,inner,size,WHITE,8);
-            box(c,right+32,divider,logicalWidth-32,divider+2,1,0x5577b6ac);
-            wrapped(c,hint,right+32,divider+33,inner,size-2,0xffc7dcd4,8);
+            drawWideHarvestHud(c,g,heading,layout);
         }else{
+            String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.canHookFish()?"Most akaszd meg!":g.missedHook?"A horog mellément. Próbáld újra.":activity.engine.fishingSpotName().isEmpty()?"Vezesd a horgot a halhoz.":activity.engine.fishingSpotName()+" – vezesd a horgot a halhoz.";
+            String hint=coconut?g.total+" / 5 kókusz · egy kókuszhoz két találat kell":net?"Egy burgonya egy teljes halászathoz.":ballistic?g.attempts>0&&!g.flying&&!g.finished?"Mellément. Állíts a szögön vagy az erőn.":"Az érintőkar elengedése megtartja a célzást.":"A felszínhez húzott hal a tarisznyába kerül.";
             fittedLabel(c,status,360,logicalHeight-250,660,21,WHITE);
             fittedLabel(c,hint,net?360:485,logicalHeight-83,net?650:418,16,0xffb9cdbb);
         }
@@ -883,6 +894,40 @@ public final class GameView extends View {
             centered(c,ballistic?"↔ szög · ↕ erő":"↔ ↕ horog",jx,jy+105,19,0xffb9cdbb);
         }
         if(g.finished)drawHarvestResult(c,g,layout);
+    }
+
+    private void drawWideHarvestHud(Canvas c,HarvestGame g,String heading,HarvestLayout layout){
+        float side=layout.side,inner=side-54;
+        boolean coconut=g.tool==HarvestGame.COCONUT,net=g.tool==HarvestGame.NET;
+        String progress,tip;
+        if(g.isBallistic()){
+            progress=(coconut?g.total+"/5 kókusz · ":"")+g.attempts+"/10 "+(coconut?"dobás":"lövés");
+            tip=coconut?"Két találat kell egy kókuszhoz.":"A lefelé tartó nyíl talál. Figyeld az arany kört!";
+        }else if(net){
+            progress=g.total+"/10 hal · "+g.attempts+"/5 merítés";
+            tip="Meríts, amikor a halak a háló alatt úsznak!";
+        }else{
+            progress=activity.engine.fishingSpotName();
+            tip=g.hooked?"Húzd fel a felszínre!":g.canHookFish()?"Most akaszd meg!":
+                    g.missedHook?"Mellément. Próbáld újra!":"Húzd a horgot a halhoz!";
+        }
+        box(c,14,16,side-14,progress.isEmpty()?76:111,22,0xe6102e2e);
+        fittedLabel(c,heading,side/2,55,inner,25,GOLD);
+        if(!progress.isEmpty())fittedLabel(c,progress,side/2,90,inner,22,WHITE);
+        RectF back=layout.back;
+        box(c,back.left,back.top,back.right,back.bottom,22,0xe6102e2e);
+        centered(c,"VISSZA",back.centerX(),back.centerY()+8,22,WHITE);
+        if(g.finished)return;
+        if(g.isBallistic()){
+            float cy=layout.stickY-118;
+            box(c,14,cy-24,side-14,cy+24,18,0xe6102e2e);
+            fittedLabel(c,"Szög "+(int)g.angle+"°  ·  Erő "+(int)g.power+"%",side/2,cy+7,inner,21,WHITE);
+        }
+        RectF action=layout.action;
+        float size=side<255?19:22;
+        float top=action.top-36-lineCount(tip,inner,size)*(size+6);
+        box(c,action.left,top,action.right,action.top-12,20,0xe6102e2e);
+        wrapped(c,tip,action.left+13,top+size+9,inner,size,WHITE,5);
     }
 
     static String harvestHeading(HarvestGame game,boolean saveFailed){
@@ -1029,7 +1074,7 @@ public final class GameView extends View {
                     else if(x>=40&&x<=680&&y>=first&&y<=first+78){if(activity.hasSave())activity.confirmNewGame();else activity.start(false);}
                     else if(x>=40&&x<=680&&y>=first+94&&y<=first+166&&activity.hasSave())activity.start(true);
                 }else{
-                    if(x>=560&&x<=720&&y<=100)closeMap();
+                    if(mapBack.contains(x,y))closeMap();
                     else navigateFromMap(x,y);
                 }invalidate();
             }return true;
