@@ -29,3 +29,41 @@ test('surf follows the beach without flooding dry tiles or raising the channel',
         }
     }
 });
+
+test('water darkens away from all four coasts without wrapping across map edges', () => {
+    const size = 11;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x0 = 5 - 5 * dx, z0 = 5 - 5 * dz;
+        const cells = Array.from({ length: size ** 2 }, (_, i) => {
+            const x = i % size, z = Math.floor(i / size);
+            return [(dx ? x === x0 : z === z0) ? 0 : 5, 0, 0, -1];
+        });
+        const { field, sea, height } = landscape({ size, cells }, { value: 0 }, { value: null });
+        assert.equal(sea.material.uniforms.field.value, field);
+        const { data, width } = field.image;
+        const sample = n => data[(3 * (z0 + n * dz) + 1) * width + 3 * (x0 + n * dx) + 1];
+        assert.ok(sample(0) > 204 && sample(1) < 204);
+        for (let n = 1; n <= 4; n++) {
+            assert.ok(sample(n) < sample(n - 1), 'optical depth increases offshore');
+            assert.ok(height(x0 + n * dx, z0 + n * dz) < -1, 'seabed height is unchanged');
+        }
+        assert.ok(sample(size - 1) < sample(3), 'the opposite edge stays deep');
+    }
+});
+
+test('flooding a cove ford removes its local shoal without changing the open sea', () => {
+    const size = 13, center = 6;
+    function tide(tile) {
+        const cells = Array.from({ length: size ** 2 }, (_, i) =>
+            [i === center * size + center ? tile : 6, 0, 0, -1]);
+        const { field, height } = landscape({ area: 'cove', size, cells }, { value: 0 }, { value: null });
+        const { data, width } = field.image;
+        const sample = (dx, dz) => data[(3 * (center + dz) + 1) * width + 3 * (center + dx) + 1];
+        return { sample, height };
+    }
+    const low = tide(8), high = tide(6);
+    assert.ok(low.height(center, center) > .068 && high.height(center, center) < -.068);
+    assert.ok(low.sample(1, 0) > low.sample(1, 1));
+    assert.ok(low.sample(1, 1) > high.sample(1, 1));
+    assert.equal(low.sample(5, 0), high.sample(5, 0));
+});

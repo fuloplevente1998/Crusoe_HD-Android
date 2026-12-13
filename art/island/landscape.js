@@ -97,6 +97,29 @@ export function sky(time, light) {
     return dome;
 }
 
+// Distance to the nearest shore, capped at four tiles. Two sweeps at native
+// map resolution keep the shelf continuous around headlands and in channels.
+const shelfTiles = 4;
+function shelfDistance(size, level) {
+    const distance = Float32Array.from(level, h => h < 0 ? shelfTiles : 0);
+    for (const step of [1, -1]) {
+        const row = step * size;
+        for (let i = step > 0 ? 0 : distance.length - 1; i >= 0 && i < distance.length; i += step) {
+            if (!distance[i]) continue;
+            const x = i % size, prev = i - row;
+            let d = distance[i];
+            if (x - step >= 0 && x - step < size) d = Math.min(d, 1 + distance[i - step]);
+            if (prev >= 0 && prev < distance.length) {
+                d = Math.min(d, 1 + distance[prev]);
+                if (x > 0) d = Math.min(d, Math.SQRT2 + distance[prev - 1]);
+                if (x + 1 < size) d = Math.min(d, Math.SQRT2 + distance[prev + 1]);
+            }
+            distance[i] = d;
+        }
+    }
+    return distance;
+}
+
 function ocean(field, width, time, tone, map) {
     const region = palette(map.area);
     const surface = new T.ShaderMaterial({
@@ -111,7 +134,9 @@ function ocean(field, width, time, tone, map) {
             uniform float time;
             void main(){
                 point=(modelMatrix*vec4(position,1.)).xyz;
-                point.y += .037*sin(point.x*1.6+time*1.7)+.031*sin(point.z*2.4-time*1.2);
+                // Long, crossing swells are resolved by the existing coarse mesh.
+                point.y += .042*sin(dot(point.xz,vec2(.31,.18))+time*1.35)
+                         + .026*sin(dot(point.xz,vec2(-.21,.35))-time*1.07);
                 gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
             }`,
         fragmentShader: `
@@ -124,37 +149,48 @@ function ocean(field, width, time, tone, map) {
             void main(){
                 vec2 p = point.xz;
                 vec2 uv = (p+${TILE * 0.5}) / width;
-                // Signed beach height interpolates across the waterline, even at low tide.
+                // Signed height at the waterline, optical depth farther offshore.
                 float bed = texture2D(field,clamp(uv,vec2(0.),vec2(1.))).r;
                 float depth = (point.y + (${seaLevel}.-255.*bed)/${heightScale}.)*.8;
                 float edge = max(abs(uv.x-.5),abs(uv.y-.5))-.5;
                 depth = mix(depth,1.,smoothstep(0.,7.,edge*width));
                 float dist = length(point-cameraPosition);
-                float n = fbm(p*vec2(.71,1.42)+vec2(.166,-.19)*time);
-                float bank=fbm(p*.41)-.46;
-                float pool=depth*(.59+.41*smoothstep(14.,55.,dist))+.26*bank+.12*n;
-                // A broken curling crest travels towards land and drains back in thin strands.
-                float shallows=1.-smoothstep(.13,.74,depth);
-                float curl=noise(p*vec2(3.2,4.1)+n*3.-time*.36);
-                float wash=depth+.14*bank+.12*(n-.5)+.07*(curl-.5);
-                float front=.08+.054*sin(1.68*time+bank*5.);
-                float foam=1.-smoothstep(front-.04,front+.012,wash);
-                float crest=sin(wash*14.+1.68*time+bank*2.);
-                foam+=shallows*smoothstep(.76,.985,crest)*smoothstep(.32,.68,curl);
-                foam+=.48*shallows*smoothstep(.59,.82,curl)*smoothstep(.4,.62,n);
-                vec2 flow=p*3.1+vec2(n*3.+time*.5,-n*2.-time*.37);
+                float detail=1.-smoothstep(.04,.21,length(fwidth(p)));
+                // Sandbars stay anchored to the seabed as the camera turns.
+                float bank=.72*noise(p*.32)+.28*noise(p*.94)-.5;
+                float pool=depth+.19*bank;
+                float shallows=1.-smoothstep(.17,.72,depth);
+                vec3 color=mix(sandbar*vec3(.69,.86,.92),turquoise,smoothstep(.0,.32,pool));
+                color=mix(color,deep*vec3(.82,.78,.85),smoothstep(.31,.97,pool));
+
+                // Crosswind breaks long ripples into short sky reflections.
+                vec2 wind=mat2(.94,-.34,.34,.94)*p;
+                float swell=noise(wind*vec2(.43,1.17)+vec2(.15,-.4)*time);
+                vec2 drift=wind*vec2(1.46,4.6)+vec2(.38*time,2.4*swell-time);
+                float ripple=noise(drift);
+                float glint=noise(drift*2.1+vec2(-time,swell*3.));
+                float sky=1.-clamp((cameraPosition.y-point.y)/max(dist,.01),0.,1.);
+                color+=vec3(.055,.16,.21)*(sky*sky+.51*smoothstep(.42,.81,swell));
+                color*=.79+.42*ripple;
+                color+=vec3(.76,.88,1.)*detail*smoothstep(.61,.95,glint)*smoothstep(.45,.82,ripple);
+
+                // Broken fronts roll toward decreasing depth. Fine lace dissolves
+                // behind each crest instead of tracing a fixed border around land.
+                float curl=noise(p*3.9+swell*2.8-time*.37);
+                float wash=depth+.11*bank+.092*(swell-.5)+.044*(curl-.5);
+                float phase=wash*20.+time*1.88+bank*2.;
+                float crest=sin(phase);
+                float breaker=smoothstep(.56,.98,crest)*smoothstep(.23,.74,curl+.28*(swell-.5));
+                float runup=1.-smoothstep(-.032,.073,wash-.05*sin(time*1.88+bank*2.));
+                float foam=shallows*max(breaker,.52*runup)*(.24+.76*curl);
+                vec2 flow=p*3.1+vec2(swell*3.+time*.5,-swell*2.-time*.37);
                 float light=abs(sin(flow.x+sin(flow.y))+cos(flow.y+sin(flow.x*.8)));
-                // Broad blue reflections survive at a distance. Fade subpixel sparkles.
-                float glint=noise(vec2(p.x*2.4+.67*time,p.y*9.+n*5.));
-                float sparkle=smoothstep(.72,.93,glint)*smoothstep(.38,.67,n);
-                // Sunlit sand showing through the water, with a second web of foam.
-                vec3 color=mix(sandbar,turquoise,smoothstep(.0,.32,pool));
-                color=mix(color,deep,smoothstep(.26,.88,pool+.17*bank));
-                float web=1.-smoothstep(.012,.14,light);
-                color+=vec3(.17,.24,.18)*web*(.19+.57*shallows);
-                color+=vec3(.94,.92,.79)*sparkle*.56*(1.-smoothstep(.07,.32,length(fwidth(p))))+vec3(.018,.1,.11)*smoothstep(.39,.75,n);
-                foam+=shallows*(web*.54+.52*smoothstep(.72,.93,crest)*curl);
-                color=mix(color,vec3(.94,1.,.97),clamp(foam*(.22+.83*curl),0.,1.));
+                float lace=1.-smoothstep(.012,.15,light);
+                color+=vec3(.21,.32,.19)*lace*shallows*detail*(.5+.5*crest);
+                foam+=shallows*detail*lace*smoothstep(.18,.86,crest)*.57;
+                // Thin out the foam where it meets the exposed tidal flat.
+                foam*=.21+.79*smoothstep(-.01,.14,depth+.065*(swell-.5));
+                color=mix(color,vec3(.91,.99,1.),min(foam,.92));
                 color=mix(color,vec3(.09,.51,.63),smoothstep(42.,192.,dist));
                 gl_FragColor=vec4(color*tone,1.);
                 #include <colorspace_fragment>
@@ -186,6 +222,7 @@ export function landscape(map, time, tone) {
     const tint = new T.Color();
     const index = (x, z) => clamp(z, 0, size - 1) * size + clamp(x, 0, size - 1);
     const level = cells.map(([t]) => (isWater(t) ? -1.32 : t === 4 ? 0.12 : t === 8 ? 0.26 : 0.5));
+    const shelf = shelfDistance(size, level);
     for (let j = 0; j < samples; j++)
         for (let i = 0; i < samples; i++) {
             const x = (i - 1) / step,
@@ -193,6 +230,7 @@ export function landscape(map, time, tone) {
             const ix = Math.floor(x),
                 iz = Math.floor(z);
             let h = 0,
+                offshore = 0,
                 leafWeight = 0,
                 waterWeight = 0,
                 weight = 0;
@@ -206,6 +244,7 @@ export function landscape(map, time, tone) {
                     const wet = isWater(t);
                     const base = soil[t] ?? sand;
                     h += level[k] * w;
+                    offshore += shelf[k] * w;
                     if (wet) waterWeight += w;
                     else if (cells[k][1] || cells[k][2]) leafWeight += w;
                     vertex.add(tint.copy(base).multiplyScalar(w));
@@ -228,7 +267,10 @@ export function landscape(map, time, tone) {
             h += grain * 0.071;
             if (!isWater(t)) h = Math.max(0.083, h);
             heights[j * samples + i] = h;
-            depth[j * samples + i] = clamp(Math.round(seaLevel + h * heightScale), 0, 255);
+            // Only compress submerged depths below the wave trough. The ground,
+            // tide, height queries and picking keep the original height samples.
+            const optical = h < -.08 ? -.08 + (h + .08) * (offshore / weight / shelfTiles) : h;
+            depth[j * samples + i] = clamp(Math.round(seaLevel + optical * heightScale), 0, 255);
             vertex.multiplyScalar((0.96 + 0.073 * grain) / weight);
             if (h < 0.24 && h > 0 && t !== 4) vertex.lerp(sand, 0.76);
             // Native wet sand marks the exposed ford. Keep the route clear of green edges.
@@ -311,8 +353,11 @@ export function landscape(map, time, tone) {
             coast=mix(coast,leafLitter*(.26+detail*1.1+tuft*.46),margin*.84);
             // Thin ripples over firm wet sand at the wreck, distinct from deep water.
             float tidalFilm=wet*smoothstep(.04,.16,diffuseColor.b-diffuseColor.r);
-            float wash=sin(ground.x*3.1+detail*4.+seconds)+cos(ground.z*4.4-seconds*.81);
-            coast=mix(coast,vec3(.23,.61,.49)*(.7+.4*detail)+.27*(1.-smoothstep(.0,.21,abs(wash))),tidalFilm*.73);
+            float wash=sin(ground.x*2.7+detail*5.+seconds)+cos(ground.z*4.4+detail*2.-seconds*.81);
+            float rippleLight=(1.-smoothstep(.0,.26,abs(wash)))*(.26+.74*closeUp);
+            vec3 tidalSand=vec3(.21,.57,.45)*(.64+.55*detail)+vec3(.17,.24,.21)*rippleLight;
+            tidalSand+=vec3(.17,.24,.19)*(1.-smoothstep(.01,.13,strand));
+            coast=mix(coast,tidalSand,tidalFilm*.73);
             // Broken patches of sunlight under the canopy, anchored in world space.
             float sun=smoothstep(.57,.84,noise(ground.xz*.52+.32*detail))*grassMask;
             diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.48,1.3,1.03),sun*dayTone.r);
