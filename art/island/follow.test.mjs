@@ -259,6 +259,39 @@ test('placed camp items have distinct, grounded 2.5D shapes', async () => {
     }
 });
 
+test('campfires share one flame mesh design, keep their tap target and move the light on removal', async () => {
+    const size = 9;
+    const map = decodeMap(btoa('\0'.repeat(3 * size * size)));
+    const world = { root: new Group(), ground: new Group(), height: () => 0, hearth: new Vector2() };
+    const items = liveObjects(map, world, await loadKit());
+    const tiles = new Uint8Array(size * size);
+    tiles[4 * size + 4] = tiles[4 * size + 6] = 16 + 1;
+    function sync() {
+        items.update({ x: 4, z: 4, selected: -1, objects: btoa(String.fromCharCode(...tiles)) }, true);
+        world.root.updateMatrixWorld(true);
+    }
+    sync();
+    const fires = world.root.children.filter(o => o.userData.id === 16);
+    assert.equal(fires.length, 2);
+    const [a, b] = fires.map(fire => fire.getObjectByName('Flames'));
+    assert.equal(a.geometry, b.geometry);
+    assert.equal(a.material, b.material);
+    assert.equal(a.castShadow, false);
+    assert.ok(a.geometry.index.count / 3 <= 448, 'exceeds the previous flame triangle budget');
+    assert.deepEqual(world.hearth.toArray(), [4 * TILE, 4 * TILE]);
+    const camera = new PerspectiveCamera(40, 1, .05, 30);
+    camera.position.set(4 * TILE, 3, 4 * TILE + 3);
+    camera.lookAt(4 * TILE, .5, 4 * TILE);
+    camera.updateMatrixWorld(true);
+    assert.equal(items.pick(camera, .5, .5), 4 * 180 + 4);
+    tiles[4 * size + 4] = 0;
+    sync();
+    assert.deepEqual(world.hearth.toArray(), [6 * TILE, 4 * TILE]);
+    tiles[4 * size + 6] = 0;
+    sync();
+    assert.deepEqual(world.hearth.toArray(), [-100, -100]);
+});
+
 test('the first frame without a glide settles the animal on its selectable tile', () => {
     const size = 48;
     const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };

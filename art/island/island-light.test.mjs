@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { daylight } from './daylight.js';
+import { fireClock, firePower, updateFirelight } from './fire.js';
 import { finishCastaway } from './castaway.js';
 
 test('clock drives one continuous light cycle across midnight, including after a jump', () => {
@@ -26,6 +27,24 @@ test('clock drives one continuous light cycle across midnight, including after a
     const end = sample(24);
     assert.ok(Math.abs(end.x - night.x) < 1e-6);
     assert.deepEqual(end.tone, night.tone);
+});
+
+test('firelight flickers, brightens at night and fades before leaving camp', () => {
+    const light = daylight(), sun = new T.DirectionalLight(), fill = new T.HemisphereLight();
+    const fog = new T.FogExp2();
+    function sample(hour, seconds, tiles) {
+        light.update(hour, sun, fill, fog);
+        fireClock.value = seconds;
+        updateFirelight(light.tone.value.r, tiles ** 2);
+        return firePower.value;
+    }
+    const noon = sample(12, 0, 1), night = sample(21, 0, 1);
+    assert.ok(noon > 0 && night > noon);
+    assert.notEqual(sample(21, .2, 1), night);
+    const edge = sample(21, 0, 3);
+    assert.ok(edge > 0 && edge < night);
+    assert.equal(sample(21, 0, 4), 0);
+    assert.equal(sample(21, 0, 1), night);
 });
 
 test('head details rotate with a rigged head and hiding the hat preserves the hair', () => {
