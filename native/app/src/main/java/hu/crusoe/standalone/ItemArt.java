@@ -34,13 +34,24 @@ public final class ItemArt {
     }
     public ItemArt(Context context,Bitmap objects,Bitmap fauna){
         atlases=new Bitmap[]{objects,fauna,load(context,"shore"),load(context,"gear"),load(context,"supplies"),
-            load(context,"broken-raft")};
+            load(context,"broken-raft"),loadCamp(context)};
     }
     private static Bitmap load(Context context,String name){
         try(InputStream in=context.getAssets().open("art/"+name+".png")){
             BitmapFactory.Options options=new BitmapFactory.Options();options.inScaled=false;
             Bitmap bitmap=BitmapFactory.decodeStream(in,null,options);if(bitmap==null)throw new IOException("Invalid image");return bitmap;
         }catch(IOException e){throw new IllegalStateException("Cannot load item art: "+name,e);}
+    }
+    // The camp atlas ships base64-encoded (camp.png.b64): the snapshot push
+    // that delivers this branch carries UTF-8 text only, no binary files.
+    private static Bitmap loadCamp(Context context){
+        try(InputStream in=context.getAssets().open("art/camp.png.b64")){
+            byte[] encoded=in.readAllBytes();
+            byte[] png=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT);
+            BitmapFactory.Options options=new BitmapFactory.Options();options.inScaled=false;
+            Bitmap bitmap=BitmapFactory.decodeByteArray(png,0,png.length,options);
+            if(bitmap==null)throw new IOException("Invalid image");return bitmap;
+        }catch(IOException e){throw new IllegalStateException("Cannot load item art: camp",e);}
     }
     static float brokenRaftWaterline(float bottom,float height){return bottom-height*.22f;}
 
@@ -94,21 +105,8 @@ public final class ItemArt {
             return;
         }
         switch(id){
-            case 10:rect(c,23,40,77,84,wood);for(int i=0;i<5;i++)line(c,24,45+i*7,76,45+i*7,light,2);Path roof=new Path();roof.moveTo(13,43);roof.lineTo(50,16);roof.lineTo(87,43);roof.close();paint.setColor(0xff704b2e);c.drawPath(roof,paint);rect(c,42,53,59,84,0xff3c3326);break;
             case 45:for(int i=0;i<3;i++){line(c,26+i*13,80,44+i*13,20,wood,3);line(c,44+i*13,20,37+i*13,31,steel,5);line(c,27+i*13,75,19+i*13,68,cloth,4);}break;
             case 14:line(c,22,86,66,16,wood,5);line(c,66,16,86,70,steel,1.5f);line(c,86,70,79,79,steel,3);break;
-            case 15:case 85:
-                line(c,15,40,15,85,wood,7);line(c,85,40,85,85,wood,7);rect(c,15,45,85,72,wood);rect(c,20,40,80,60,cloth);rect(c,23,39,41,50,steel);if(id==85)rect(c,50,39,72,50,steel);break;
-            case 34:case 88:case 117:
-                rect(c,20,20,28,87,wood);rect(c,72,20,80,87,wood);rect(c,17,20,83,28,light);rect(c,17,76,83,84,light);
-                if(id==88){oval(c,23,34,77,54,steel);rect(c,43,47,57,80,wood);oval(c,39,30,61,47,wood);}
-                else {for(int i=0;i<7;i++)line(c,32+i*6,30,32+i*6,74,cloth,2);for(int i=0;i<(id==117?6:3);i++)line(c,27,40+i*6,74,40+i*6,id==117?0xff799c85:0xffae6d58,4);}
-                break;
-            case 50:case 87:
-                oval(c,22,60,78,88,wood);rect(c,22,30,78,73,id==50?wood:0xffa56f49);oval(c,22,20,78,42,id==50?light:0xff64492f);
-                if(id==50){line(c,23,42,77,42,steel,6);line(c,23,69,77,69,steel,6);}else {line(c,20,40,10,45,wood,5);line(c,80,40,90,45,wood,5);}break;
-            case 60:rect(c,12,25,88,78,0xffa65c45);rect(c,22,34,78,69,cloth);line(c,25,51,74,51,0xff52877c,12);break;
-            case 82:line(c,18,26,18,83,wood,6);line(c,82,26,82,83,wood,6);line(c,12,36,89,36,steel,4);oval(c,34,31,67,54,0xffa66036);break;
             case 55: // Distinct shark silhouette, rather than a branch or coconut.
                 oval(c,13,38,80,68,0xff7399a4);Path fin=new Path();fin.moveTo(44,41);fin.lineTo(57,17);fin.lineTo(64,44);fin.close();paint.setColor(0xff527b89);c.drawPath(fin,paint);fin.reset();fin.moveTo(76,51);fin.lineTo(93,32);fin.lineTo(90,73);fin.close();c.drawPath(fin,paint);oval(c,24,46,28,50,0xff142f39);break;
             case 115:case 116:case 119:

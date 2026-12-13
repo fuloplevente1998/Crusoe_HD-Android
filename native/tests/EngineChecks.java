@@ -1543,6 +1543,15 @@ public final class EngineChecks {
         List<String> shared=new ArrayList<>();
         keys.forEach((key,count)->{if(count>1)shared.add(key+" x"+count);});
         check(shared.isEmpty(),"No two items share a picture identity, got "+shared);
+        // Camp items draw from the painted camp atlas, not Canvas shapes;
+        // bed/double bed and weaving frame/loom chair have distinct cells.
+        boolean campPainted=true;
+        for(int id:new int[]{82,10,15,85,34,117,88,50,87,60})
+            if(ItemArtMap.SHEET[id]!=ItemArtMap.CAMP_SHEET)campPainted=false;
+        check(campPainted
+            &&!ItemArtMap.artKey(15).equals(ItemArtMap.artKey(85))
+            &&!ItemArtMap.artKey(34).equals(ItemArtMap.artKey(117)),
+            "Camp items use painted atlas cells, bed and loom variants differ");
         check(!ItemArtMap.artKey(51).equals(ItemArtMap.artKey(52))
             &&!ItemArtMap.artKey(48).equals(ItemArtMap.artKey(49))
             &&!ItemArtMap.artKey(62).equals(ItemArtMap.artKey(63)),
