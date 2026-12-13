@@ -113,7 +113,7 @@ final class JourneyJournal {
                 "A jelzést észrevették, a következő hajó tudni fogja, hol köthet ki. "
                     +"A kaland lezárult; a főmenüből a klasszikus állás is elérhető.",
                 null,null,true);
-        if(!game.storyHas(GameEngine.STORY_CAMP_FOUND))
+        if(!game.storyHas(GameEngine.STORY_CAMP_FOUND)&&!game.storyHas(GameEngine.STORY_SIGNAL_LIT))
             return new Entry("Az elhagyott tábor",
                 "Füstöt láttam a zátony mögött. Mire a partra értem, már elült. "
                     +"Keresd meg az elhagyott tábort nyugat felé, és nézd meg a hordót.",

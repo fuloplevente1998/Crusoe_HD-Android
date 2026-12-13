@@ -2,6 +2,8 @@
 
 A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
 
+Mozgó állatnál koppints az állat képére. A közelségét a játék a látható helyzete alapján méri. Ha egy felvehető tárgy mellett állat is van, a **Felvétel** és a **Vadászat** egyszerre is megjelenhet. A címkén látod, melyik gomb mihez tartozik. Ha hiányzik a felszerelés, a **Vadászat** fölött megjelenik, mire van szükséged. Ilyenkor a koppintás csak üzenetet mutat, a készleted változatlan marad.
+
 ## Tájolás és nézetváltás
 
 Álló és fekvő helyzetben is játszhatsz. A **2,5D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
@@ -10,7 +12,9 @@ A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a 
 
 A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelzők alatt látható. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
 
-2,5D-ben a kamera követi a karaktert. A váltás után vízszintes húzással forgathatod körülötte, a dőlésszög állandó. Az érintőkar a kamerához képest irányít. Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
+2,5D-ben a kamera menetirányba fordul, és rövid lépés után is befejezi a fordulatot. A **Beállítások → Automatikus kameraforgatás** kapcsolóval ezt kikapcsolhatod. Vízszintes húzás után négy másodpercig a kézi beállítás marad érvényben. Az érintőkar lenyomásakor érvényes nézet határozza meg a haladási irányt, így a kamera forgása közben is egyenesen tudsz menni.
+
+Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
 
 Fekvő módban a minijátékok játéktere középen van. Az érintőkar balra, a műveletgomb és az eredmény utáni visszatérés jobbra kerül. Horgászatkor közvetlenül is húzhatod a horgot a vízben. Hálózáskor a jobb oldali **Merítés** gombot használd.
 

@@ -11,6 +11,22 @@ final class IslandHud {
     private final RectF area=new RectF();
     private float right, middle, mapX, mapY;
     private Bitmap source, base;
+    private final Bitmap menuIcons, actionIcons;
+    private final ItemArt itemArt;
+    private final Rect cell=new Rect();
+    private final Paint image=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private final Paint brass=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint honey=new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    IslandHud(Bitmap menuIcons,Bitmap actionIcons,ItemArt itemArt){
+        this.menuIcons=menuIcons;
+        this.actionIcons=actionIcons;
+        this.itemArt=itemArt;
+        brass.setShader(new LinearGradient(0,-R,0,R,
+            new int[]{0xffffefa9,0xffd7913b,0xff855122,0xffffce72},null,Shader.TileMode.CLAMP));
+        honey.setShader(new LinearGradient(0,0,0,64,
+            new int[]{0xffffe8a4,0xffffd17c,0xffe6a14c},null,Shader.TileMode.CLAMP));
+    }
 
     void layout(float width,float height){
         boolean wide=width>height;
@@ -45,32 +61,31 @@ final class IslandHud {
         c.drawCircle(0,0,radius,line(GOLD,2.4f));
         c.drawCircle(0,0,radius-4,line(0x5577b6a2,1));
     }
+    private void icon(Canvas c,Bitmap sheet,int count,int index,float radius){
+        int size=sheet.getWidth()/count, x=index%count*size, y=index/count*size;
+        cell.set(x,y,x+size,y+size);
+        area.set(-radius,-radius,radius,radius);
+        path.rewind();
+        path.addCircle(0,0,radius,Path.Direction.CW);
+        c.save();
+        c.clipPath(path);
+        c.drawBitmap(sheet,cell,area,image);
+        c.restore();
+    }
+
     void menu(Canvas c){
         for(int i=0;i<3;i++){
             c.save();c.translate(right,middle+(i-1)*STEP);
-            disc(c,R);
-            line(GOLD,3);
-            if(i==0){
-                c.drawRoundRect(-16,-14,16,19,7,7,pen);
-                c.drawArc(-7,-22,7,-6,180,180,false,pen);
-                c.drawRoundRect(-11,1,11,13,3,3,pen);
-                c.drawLine(-6,-6,6,-6,pen);
-                for(int s:new int[]{-1,1})shape(c,pen,s*16,-1,s*21,1,s*21,12,s*16,13);
-            }else if(i==1)hammer(c);
-            else{
-                c.drawRoundRect(-16,-19,16,16,4,4,pen);
-                c.drawLine(-8,-18,-8,15,pen);
-                c.drawLine(-2,-10,10,-10,pen);
-                shape(c,pen,1,12,1,23,6,19,11,23,11,12);
-                c.drawLine(-15,11,15,11,pen);
-            }
+            c.drawCircle(0,4,R+4,fill(0x73061215));
+            c.drawCircle(0,0,R+3,fill(0xff402514));
+            c.drawCircle(0,0,R+1,brass);
+            c.drawCircle(0,0,R-3,fill(0xff5d3415));
+            icon(c,menuIcons,2,i,R-5);
+            c.drawCircle(0,0,R-5,line(0xfff3bd65,1.5f));
             c.restore();
         }
     }
-    private void hammer(Canvas c){
-        shape(c,pen,-19,15,1,-5,-6,-12,1,-20,20,-1,13,6,6,-1,-14,20,-19,15);
-        c.drawLine(1,-5,6,-1,pen);
-    }
+
     // Static details are rasterized only on a change of map or tide.
     private Bitmap terrainLayer(GameEngine game,Bitmap terrain){
         if(source==terrain)return base;
@@ -137,7 +152,7 @@ final class IslandHud {
         }
         int goal=game.selected>=0?game.selected:game.route.isEmpty()?-1:game.route.peekLast();
         if(goal>=0){
-            float dx=x+(goal%180+.5f)*unit,dy=y+(goal/180+.5f)*unit;
+            float dx=x+game.visibleX(goal)*unit,dy=y+game.visibleY(goal)*unit;
             float distance=(float)Math.hypot(dx,dy);
             float k=distance>0?distance/Math.max(23,Math.min(distance,MAP-12)):1;
             c.drawCircle(dx/k,dy/k,7,line(INK,5));
@@ -155,55 +170,36 @@ final class IslandHud {
 
     void action(Canvas c,float x,float y,float width,float height,String name){
         c.save();c.translate(x,y);
-        c.drawRoundRect(-2,3,width+2,height+5,32,32,fill(0x66041313));
-        c.drawRoundRect(0,0,width,height,31,31,fill(0xffffcd78));
-        c.drawRoundRect(0,0,width,height,31,31,line(INK,3));
-        c.drawRoundRect(4,4,width-4,height-4,28,28,line(0x88fff1b7,2));
-        c.translate(33,height/2);c.scale(.87f,.87f);
-        line(INK,3);
-        switch(name){
-            case "Készítés","Építés" -> hammer(c);
-            case "Pihenés" -> {
-                path.rewind();path.moveTo(6,-18);path.cubicTo(-22,-18,-22,21,5,17);
-                path.quadTo(15,15,18,6);path.cubicTo(4,12,-7,-9,6,-18);c.drawPath(path,pen);
-            }
-            case "Levágás","Favágás","Bozótvágó" -> {
-                shape(c,pen,-14,18,6,-17,10,-14,-9,19,-14,18);
-                shape(c,pen,4,-13,17,-8,19,5,0,-6);
-            }
-            case "Főzés" -> {
-                shape(c,pen,-19,-2,-14,-2,-11,15,11,15,14,-2,19,-2);
-                c.drawLine(-14,-2,14,-2,pen);c.drawArc(-13,-12,13,6,180,180,false,pen);
-                c.drawLine(0,-12,0,-17,pen);
-            }
-            case "Kikötés","Felszállás","Átkelés" -> {
-                c.drawLine(-4,4,16,-16,pen);
-                shape(c,pen,-17,9,-7,1,-1,7,-9,17,-17,9);
-                c.drawLine(12,-20,20,-12,pen);
-            }
-            case "Horgászat","Horgászat ★" -> {
-                shape(c,pen,-15,17,-7,-10,9,-17,9,10);
-                c.drawArc(-3,4,9,16,0,180,false,pen);
-            }
-            case "Hálózás" -> {
-                c.drawOval(-10,-18,17,9,pen);c.drawLine(-16,18,-5,6,pen);
-                for(int i=-3;i<=10;i+=6){c.drawLine(i,-14,i,5,pen);c.drawLine(-6,i-5,13,i-5,pen);}
-            }
-            case "Vadászat" -> {
-                c.drawCircle(0,0,13,pen);c.drawLine(-18,0,18,0,pen);c.drawLine(0,-18,0,18,pen);
-            }
-            case "Tároló","Sátor bontása" -> {
-                c.drawRoundRect(-17,-11,17,14,4,4,pen);c.drawLine(-16,-3,16,-3,pen);
-                c.drawRect(-3,-3,3,4,pen);
-            }
-            case "Kókusz" -> {
-                c.drawCircle(0,1,16,pen);c.drawCircle(-5,-4,2,pen);c.drawCircle(3,-7,2,pen);c.drawCircle(2,1,2,pen);
-            }
-            case "Eredmény" -> shape(c,pen,-11,17,-11,-16,15,-8,-11,0);
-            default -> {
-                shape(c,pen,-20,6,-12,15,6,13,20,1,16,-2,6,4,-3,4,4,0,1,-4,-10,-2,-20,6);
-                shape(c,pen,-4,-13,0,-19,4,-13,0,-8,-4,-13);
-            }
+        float r=height/2;
+        c.drawRoundRect(-2,3,width+2,height+5,r,r,fill(0x66041313));
+        c.drawRoundRect(0,0,width,height,r,r,honey);
+        c.drawRoundRect(0,0,width,height,r,r,line(0xff52311c,3));
+        c.drawRoundRect(4,4,width-4,height-4,r-4,r-4,line(0xbafff2c5,2));
+        c.translate(r,r);
+        c.drawCircle(0,0,r-4,fill(0xff94561e));
+        c.drawCircle(0,0,r-6,fill(INK));
+        int index=switch(name){
+            case "Pihenés" -> 0;
+            case "Levágás","Favágás","Bozótvágó" -> 1;
+            case "Főzés" -> 2;
+            case "Kikötés","Felszállás","Átkelés" -> 3;
+            case "Horgászat","Horgászat ★" -> 4;
+            case "Hálózás" -> 5;
+            case "Vadászat" -> 6;
+            case "Tároló" -> 7;
+            case "Kókusz" -> 8;
+            default -> -1;
+        };
+        if(index>=0)icon(c,actionIcons,3,index,r-6);
+        else if(name.equals("Sátor bontása")){
+            itemArt.draw(c,GameEngine.TENT_ITEM,0,r-10,height-16,height-16);
+        }
+        else if(name.equals("Eredmény")){
+            c.drawLine(-10,-16,-10,16,line(GOLD,3));
+            shape(c,fill(0xffff6743),-9,-16,16,-8,-9,1);
+        }else{
+            boolean craft=name.equals("Készítés")||name.equals("Építés");
+            icon(c,menuIcons,2,craft?1:3,r-6);
         }
         c.restore();
     }

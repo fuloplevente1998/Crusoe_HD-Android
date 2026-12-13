@@ -20,6 +20,9 @@ final class PlayerArt {
         0xff754f3a,0xffb99453,0xffe4c371,0xffa18d83  // Headwear
     };
 
+    // The base atlas has blue knee-length cloth baked into every pose.
+    private final LightingColorFilter bareLegs=new LightingColorFilter(0xffff9955,0xff361b0b);
+    private final LightingColorFilter wrap=new LightingColorFilter(0xff71472e,0xff120800);
     private final Bitmap poses, clothing;
     private final Rect source=new Rect();
     private final RectF target=new RectF();
@@ -31,7 +34,7 @@ final class PlayerArt {
     PlayerArt(Bitmap poses,Bitmap clothing){
         this.poses=poses;
         this.clothing=clothing;
-        for(int i=0;i<materials.length;i++)materials[i]=new LightingColorFilter(GARMENT_COLORS[i],0);
+        for(int i=0;i<materials.length;i++)materials[i]=new LightingColorFilter(GARMENT_COLORS[i],i>=4&&i<12?0xff150f07:0);
         toolPaint.setStrokeCap(Paint.Cap.ROUND);
         toolPaint.setStrokeJoin(Paint.Join.ROUND);
     }
@@ -79,7 +82,17 @@ final class PlayerArt {
         drawCell(canvas,poses,row,frame,poses.getWidth()/COLUMNS);
         int sizeOfClothingCell=clothing.getWidth()/(2*COLUMNS);
         // Trousers first, so the shoe edge is visible on the ankle.
-        garment(canvas,game.wornItem(3),3,row,frame,sizeOfClothingCell);
+        int legs=game.wornItem(3);
+        if(legs<0||legs==104){
+            // Mask the old shorts, then restore a short wrap above the knees.
+            spritePaint.setColorFilter(bareLegs);
+            drawCell(canvas,clothing,ROWS+row,COLUMNS+frame,sizeOfClothingCell);
+            if(legs<0){
+                spritePaint.setColorFilter(wrap);
+                drawCell(canvas,clothing,2*ROWS+row,frame,sizeOfClothingCell);
+            }
+        }
+        garment(canvas,legs,3,row,frame,sizeOfClothingCell);
         garment(canvas,game.wornItem(2),2,row,frame,sizeOfClothingCell);
         garment(canvas,game.wornItem(1),1,row,frame,sizeOfClothingCell);
         garment(canvas,game.wornItem(0),0,row,frame,sizeOfClothingCell);
@@ -91,6 +104,13 @@ final class PlayerArt {
         if(item<99||item>=99+materials.length)return;
         if(item==104)layer=4;
         spritePaint.setColorFilter(materials[item-99]);
+        if(layer==2){
+            // Extend the sole mask up to a visible ankle cuff in the current pose.
+            canvas.save();
+            canvas.translate(0,-target.height()*.037f);
+            drawCell(canvas,clothing,ROWS+row,frame,size);
+            canvas.restore();
+        }
         drawCell(canvas,clothing,(layer/2)*ROWS+row,(layer%2)*COLUMNS+frame,size);
     }
 
@@ -146,6 +166,7 @@ final class PlayerArt {
         curve.reset();
         curve.moveTo(tipX,tipY);
         curve.quadTo((tipX+hookX)*.5f,hookY-(hooked?22:14),hookX,hookY);
+        stroke(canvas,curve,0xa0102e2e,4);
         stroke(canvas,curve,Color.rgb(231,231,211),1.6f);
     }
 

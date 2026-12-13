@@ -2,7 +2,92 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { followCamera, followFocus } from './follow.js';
-import { liveObjects } from './live.js';
+import { decodeMap, liveObjects } from './live.js';
+import { landscape, palette, TILE } from './landscape.js';
+
+test('area colours do not shift native terrain or move the ford above water at high tide', () => {
+    const land = (area, tile) => {
+        const map = decodeMap(btoa(String.fromCharCode(tile, 0, 0).repeat(25)), area);
+        return landscape(map, {value: 0}, {value: new Vector3(1,1,1)});
+    };
+    const island = land('island', 0);
+    const reef = land('reef', 0);
+    assert.deepEqual(island.ground.geometry.attributes.position.array, reef.ground.geometry.attributes.position.array);
+    assert.notDeepEqual(island.ground.geometry.attributes.color.array, reef.ground.geometry.attributes.color.array);
+    assert.notDeepEqual(island.sea.material.uniforms.turquoise.value, reef.sea.material.uniforms.turquoise.value);
+    assert.equal(palette('unknown'), palette('island'));
+    assert.ok(land('cove', 8).height(2, 2) > 0);
+    assert.ok(land('cove', 6).height(2, 2) < 0);
+});
+
+test('forest canopy, vines and path stay separate as the visible rows change', async () => {
+    const { scenery, createMap } = await import('./world.js');
+    const kit = await loadKit();
+    const size = 40;
+    const cells = Array.from({length: size ** 2}, () => [3,0,0,-1,0]);
+    for (const z of [1, 38]) cells[z*size + 2] = [11, 33, 0, -1, 0];
+    globalThis.ANDROID_GAME = true;
+    try {
+        const world = scenery(createMap('island', cells), kit, {value:0}, {value:new Vector3(1,1,1)});
+        const vines = world.root.getObjectByName('lianas');
+        const { Matrix4 } = await import('three');
+        for (const z of [1, 20, 38, 1]) {
+            world.center(2, z);
+            assert.equal(vines.count, z === 20 ? 0 : 1);
+            if (vines.count) {
+                const matrix = new Matrix4();
+                vines.getMatrixAt(0, matrix);
+                assert.equal(Math.round(matrix.elements[14] / TILE), z);
+            }
+        }
+        const camera = new PerspectiveCamera(50, .5, .04, 150);
+        const canopy = world.root.getObjectByName('canopy');
+        const far = world.root.getObjectByName('canopy-far');
+        assert.ok(far.geometry.index.count > 0 && far.geometry.index.count < canopy.geometry.index.count);
+        camera.position.set(2*TILE, 3, 14*TILE);
+        for (const direction of [0, Math.PI, 0]) {
+            camera.rotation.y = direction;
+            camera.updateMatrixWorld();
+            world.center(2, 14, camera);
+            assert.equal(canopy.count + far.count, 1);
+            const matrix = new Matrix4();
+            (direction ? far : canopy).getMatrixAt(0, matrix);
+            assert.equal(Math.round(matrix.elements[14] / TILE), direction ? 38 : 1);
+        }
+        // The opposite canopy used to be outside the 26-tile draw distance.
+        camera.position.z = TILE;
+        camera.rotation.y = Math.PI;
+        camera.updateMatrixWorld();
+        world.center(2, 1, camera);
+        assert.equal(far.count, 1);
+        const distant = new Matrix4();
+        far.getMatrixAt(0, distant);
+        assert.equal(Math.round(distant.elements[14]/TILE), 38);
+        world.dispose();
+    } finally {
+        delete globalThis.ANDROID_GAME;
+    }
+});
+
+test('reef log spans the channel only when open and retains its pick surface', async () => {
+    const kit = await loadKit();
+    const log = flag => {
+        const map = decodeMap(btoa(String.fromCharCode(6,0,flag)), 'reef');
+        const world = { root: new Group(), height: () => 0 };
+        liveObjects(map, world, kit).update({x:0, z:0, selected:-1, objects:btoa(String.fromCharCode(12))}, true);
+        world.root.updateMatrixWorld();
+        return world.root.children.find(o => o.userData.id === 11);
+    };
+    const closed = log(0), open = log(2);
+    const { Box3 } = await import('three');
+    assert.ok(new Box3().setFromObject(closed).getSize(new Vector3()).z < TILE);
+    assert.ok(new Box3().setFromObject(open).getSize(new Vector3()).z > TILE);
+    for (let i = -10; i <= 10; i++) {
+        const ray = new Raycaster(new Vector3(0, 3, i*.12), new Vector3(0,-1,0));
+        const distances = mesh => ray.intersectObject(mesh).map(h => h.distance);
+        assert.deepEqual(distances(open), distances(closed));
+    }
+});
 
 test('follow damping is time-based and clears on teleport and overhead return', () => {
     const feet = new Vector3(1, .2, 0);
@@ -49,7 +134,7 @@ test('distant items enter and leave the portrait view even when rotating on the 
     const world = { root: new Group(), height: () => 0 };
     const geometry = new BoxGeometry();
     const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
-    const state = { x: 24, z: 37, selected: -1 };
+    const state = { x: 24, z: 49, selected: -1, yaw: 0 };
     const index = 6 * size + 24;
     map.cells[index][3] = 3;
     const models = () => world.root.children.filter(o => o.userData.tx === 24 && o.userData.tz === 6);
@@ -57,10 +142,21 @@ test('distant items enter and leave the portrait view even when rotating on the 
     assert.equal(models().length, 0);
     items.update(state, true);
     assert.equal(models().length, 1);
+    const cached = models()[0];
+    items.update({...state, yaw: Math.PI}, true);
+    assert.equal(models().length, 0);
+    items.update(state, true);
+    assert.equal(models().length, 1);
     items.update(state, false);
     assert.equal(models().length, 0);
     items.update(state, true);
     assert.equal(models().length, 1);
+    assert.equal(models()[0], cached);
+    items.update({...state, z: 43}, false);
+    assert.equal(models().length, 1);
+    items.update({...state, z: 43, yaw: Math.PI}, false);
+    assert.equal(models().length, 0);
+    items.update(state, true);
     items.update({ ...state, objects: btoa('\0'.repeat(size ** 2)) }, true);
     assert.equal(models().length, 0);
 });
@@ -83,12 +179,76 @@ test('animals glide between tiles in the 2.5D view instead of teleporting', () =
     assert.deepEqual(positions, [23, 23.25, 23.5, 23.75, 24]);
 });
 
+async function loadKit() {
+    const { readFile } = await import('node:fs/promises');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    return scene;
+}
+
+test('every native item except placeholder 95 resolves to a dedicated exported mesh', async () => {
+    const { makeObject } = await import('./live.js');
+    const scene = await loadKit();
+    const seen = new Set();
+    const world = { weathered: scene.getObjectByName('tent').material, breathing: null };
+    for (let id = 0; id < 120; id++) {
+        if (id === 95) continue;
+        const mesh = makeObject(id, scene, world);
+        assert.ok(!seen.has(mesh.geometry), 'shared model for ' + id);
+        seen.add(mesh.geometry);
+        assert.ok(mesh.geometry.attributes.color.count > 0);
+        assert.equal(!!mesh.getObjectByName('Flames'), id === 16);
+        if ([10, 16, 18, 50, 54, 60, 84].includes(id)) assert.equal(mesh.material, world.weathered);
+    }
+});
+
+test('detailed items keep their original scales and hit surfaces throughout the world', async () => {
+    const { makeObject } = await import('./live.js');
+    const { finds, itemScale } = await import('./world.js');
+    const { Mesh, MeshLambertMaterial, DoubleSide } = await import('three');
+    const kit = await loadKit();
+    const world = {
+        stillMat: new MeshLambertMaterial({side: DoubleSide}),
+        weathered: new MeshLambertMaterial({side: DoubleSide}),
+    };
+    for (const id of [5, 9, 94]) {
+        const old = new Mesh(kit.getObjectByName(finds[id]).geometry, world.stillMat);
+        old.scale.setScalar(itemScale(id));
+        const model = makeObject(id, kit, world);
+        assert.notEqual(model.geometry, old.geometry);
+        assert.deepEqual(model.scale, old.scale);
+        assert.equal(model.material, world.weathered);
+        model.geometry.computeBoundingBox();
+        const b = model.geometry.boundingBox;
+        if (id === 9) assert.ok(b.min.y > -.02 && b.max.x - b.min.x <= 2.56 && b.max.z - b.min.z <= 2.56);
+        for (const obj of [old, model]) {
+            obj.position.set(1, .2, 1);
+            obj.rotation.y = .36;
+            obj.updateMatrixWorld();
+        }
+        let hits = 0;
+        for (let i = -10; i <= 10; i++) {
+            const ray = new Raycaster(new Vector3(1 + i*.12, 4, 1), new Vector3(0,-1,0));
+            const actual = ray.intersectObject(model);
+            const expected = ray.intersectObject(old);
+            assert.deepEqual(actual.map(h => h.distance), expected.map(h => h.distance));
+            assert.ok(actual.every(h => h.object === model));
+            hits += actual.length;
+        }
+        assert.ok(hits > 0);
+    }
+    assert.ok(kit.getObjectByName('southChest').geometry !== kit.getObjectByName('chest').geometry);
+});
+
 test('placed camp items have distinct, grounded 2.5D shapes', async () => {
-    const { structure } = await import('./live.js');
+    const { makeObject } = await import('./live.js');
+    const kit = await loadKit();
     const { Box3 } = await import('three');
     const seen = new Set();
     for (const id of [9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]) {
-        const box = new Box3().setFromObject(structure(id));
+        const box = new Box3().setFromObject(makeObject(id, kit, {}));
         assert.ok(box.min.y > -0.02, `id ${id} sinks below ground: ${box.min.y}`);
         assert.ok(box.max.x - box.min.x <= 2.56 && box.max.z - box.min.z <= 2.56,
             `id ${id} overflows its tile`);
@@ -114,4 +274,84 @@ test('the first frame without a glide settles the animal on its selectable tile'
     assert.equal(goat.position.x, 24*2.56);
     assert.equal(goat.position.y, .025);
     assert.equal(goat.rotation.z, 0);
+});
+
+test('both log sizes use distinct grounded meshes with bark and light end grain', async () => {
+    const scene = await loadKit();
+    const size = 8;
+    const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
+    const world = { root: new Group(), height: () => 0, bark: scene.getObjectByName('log').material };
+    map.cells[10][3] = 11;
+    map.cells[12][3] = 93;
+    liveObjects(map, world, scene).update({x: 2, z: 2, selected: -1}, false);
+    const logs = [11, 93].map(id => world.root.children.find(child => child.userData.id === id));
+    assert.notEqual(logs[0].geometry, logs[1].geometry);
+    assert.ok(logs[1].scale.x > logs[0].scale.x);
+    for (const log of logs) {
+        assert.equal(log.material, world.bark);
+        const { position, color } = log.geometry.attributes;
+        const ends = new Set();
+        for (let i = 0; i < position.count; i++) {
+            if (Math.abs(position.getX(i)) > .65 && color.getX(i) > .7 && color.getY(i) > .35)
+                ends.add(Math.sign(position.getX(i)));
+        }
+        assert.equal(ends.size, 2);
+        log.geometry.computeBoundingBox();
+        assert.ok(Math.abs(log.geometry.boundingBox.min.y) < .07);
+    }
+});
+
+test('sustained slow frames lower resolution, pauses and short spikes do not', async () => {
+    const {resolutionControl} = await import('./resolution.js');
+    const control = resolutionControl();
+    function feed(n,ms){for(let i=0;i<n;i++) control.sample(ms);}
+    feed(59,30); feed(1,500); feed(60,16.7);
+    assert.equal(control.scale,1);
+    feed(180,25);
+    assert.equal(control.scale,.75);
+    feed(300,16.7);
+    assert.equal(control.scale,.75);
+    feed(420,16.7);
+    assert.equal(control.scale,1);
+});
+
+test('real rig switches bare knees, trouser hems and footwear independently', async () => {
+    const { lowerWardrobe } = await import('./castaway.js');
+    const hero = (await loadKit()).getObjectByName('Robinson');
+    const wear = lowerWardrobe(hero), boots = hero.getObjectByName('Boots');
+    const colors = name => hero.getObjectByName(name).geometry.attributes.color.array.slice();
+    wear(-1,-1);
+    assert.equal(boots.visible,false);
+    const legs = colors('Trousers_and_limbs'), hem = colors('Beach');
+    wear(109,103);
+    assert.equal(boots.visible,true);
+    assert.notDeepEqual(colors('Trousers_and_limbs'),legs);
+    assert.notDeepEqual(colors('Beach'),hem);
+    const straw = colors('Boots');
+    wear(107,103);
+    assert.notDeepEqual(colors('Boots'),straw);
+    wear(-1,-1);
+    assert.equal(boots.visible,false);
+    assert.deepEqual(colors('Trousers_and_limbs'),legs);
+    assert.deepEqual(colors('Beach'),hem);
+});
+
+test('forward cache prepares without drawing and reuses a tile after a step', () => {
+    const size = 72;
+    const map = {size, cells:Array.from({length:size*size},()=>[0,0,0,-1])};
+    const world = {root:new Group(),height:()=>0};
+    const geometry = new BoxGeometry();
+    let reads = 0;
+    const items = liveObjects(map,world,{getObjectByName(){reads++;return {geometry};}});
+    const state = {x:23,z:50,selected:-1,yaw:0};
+    map.cells[9*size+23][3] = 3;
+    const before = reads;
+    items.update(state,false);
+    assert.ok(reads>before);
+    const warmed = reads;
+    const drawn = () => world.root.children.some(m=>m.userData.tz===9);
+    assert.equal(drawn(),false);
+    items.update({...state,z:49},false);
+    assert.equal(drawn(),true);
+    assert.equal(reads,warmed);
 });

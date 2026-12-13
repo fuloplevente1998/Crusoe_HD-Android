@@ -50,3 +50,38 @@ test('head details rotate with a rigged head and hiding the hat preserves the ha
     assert.ok(new T.Box3().setFromObject(hair).max.z > .35);
     assert.ok(new T.Box3().setFromObject(hat).max.y > 2.4);
 });
+
+test('moving animals keep the selectable mesh and gold ring together throughout a step', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const { liveObjects } = await import('./live.js');
+    const { TILE } = await import('./landscape.js');
+    const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    const size = 8, dest = 3 * 180 + 4;
+    const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]), cell: () => true };
+    const camera = new T.PerspectiveCamera(47, 1, .04, 100);
+    const world = { root: new T.Group(), ground: new T.Group(), height: () => 0,
+        breathing: new T.MeshLambertMaterial({side: T.DoubleSide}) };
+    const items = liveObjects(map, world, scene);
+    const marker = world.root.children.find(o => o.geometry?.type === 'RingGeometry');
+    for (const id of [4,41,42,43,44,46,47,48,49,51,52,53,61,62,63]) {
+        const objects = new Uint8Array(size ** 2);
+        objects[3 * size + 4] = id + 1;
+        const state = { x: 4, z: 5, selected: dest, objects: btoa(String.fromCharCode(...objects)) };
+        for (const left of [1, .5, 0]) {
+            items.update(left ? {...state, glide: [[dest, dest-1]], glideLeft: left} : state, true);
+            world.root.updateMatrixWorld(true);
+            const animal = world.root.children.find(o => o.userData.id === id);
+            assert.equal(marker.position.x, (4-left)*TILE);
+            assert.equal(animal.position.x, marker.position.x);
+            assert.equal(animal.position.z, marker.position.z);
+            const center = new T.Box3().setFromObject(animal).getCenter(new T.Vector3());
+            camera.position.copy(center).add(new T.Vector3(0, 3, 5));
+            camera.lookAt(center);
+            camera.updateMatrixWorld();
+            assert.equal(items.pick(camera, .5, .5), dest, 'animal ' + id + ', remaining ' + left);
+        }
+    }
+});

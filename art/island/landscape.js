@@ -2,8 +2,27 @@ import * as T from 'three';
 
 export const TILE = 2.56;
 export const isWater = (t) => [5, 6, 12, 13, 14].includes(t);
+// Reserve the top fifth of an 8-bit height sample for the dry side of the beach.
+const seaLevel = 204, heightScale = 154;
 const clamp = T.MathUtils.clamp;
-const noise = `
+// Soil colours are sRGB, water colours are linear shader values.
+const palettes = {
+    island: {
+        sand: 0xffdc96, grass: 0x9aba50, jungle: 0x488447, stone: 0,
+        shallows: [.48,.64,.41], lagoon: [.014,.54,.43], deep: [.004,.19,.32],
+    },
+    cove: {
+        sand: 0xf6e2b8, grass: 0xa7be54, jungle: 0x64853e, stone: .32,
+        shallows: [.54,.66,.48], lagoon: [.036,.49,.42], deep: [.008,.18,.29],
+    },
+    reef: {
+        sand: 0xffedc4, grass: 0x9aca57, jungle: 0x498457, stone: .78,
+        shallows: [.42,.82,.65], lagoon: [.012,.65,.59], deep: [.008,.23,.42],
+    },
+};
+export const palette = area => palettes[area] ?? palettes.island;
+
+export const noise = `
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * .1031);
     q += dot(q, q.yzx + 33.33);
@@ -78,9 +97,15 @@ export function sky(time, light) {
     return dome;
 }
 
-function ocean(field, width, time, tone) {
+function ocean(field, width, time, tone, map) {
+    const region = palette(map.area);
     const surface = new T.ShaderMaterial({
-        uniforms: { time, tone, field: { value: field }, width: { value: width } },
+        uniforms: {
+            time, tone, field: { value: field }, width: { value: width },
+            sandbar: { value: new T.Vector3(...region.shallows) },
+            turquoise: { value: new T.Vector3(...region.lagoon) },
+            deep: { value: new T.Vector3(...region.deep) },
+        },
         vertexShader: `
             varying vec3 point;
             uniform float time;
@@ -95,31 +120,42 @@ function ocean(field, width, time, tone) {
             uniform vec3 tone;
             uniform sampler2D field;
             ${noise}
+            uniform vec3 sandbar, turquoise, deep;
             void main(){
                 vec2 p = point.xz;
                 vec2 uv = (p+${TILE * 0.5}) / width;
-                float depth = 1.-texture2D(field,clamp(uv,vec2(0.),vec2(1.))).r;
+                // Signed beach height interpolates across the waterline, even at low tide.
+                float bed = texture2D(field,clamp(uv,vec2(0.),vec2(1.))).r;
+                float depth = (point.y + (${seaLevel}.-255.*bed)/${heightScale}.)*.8;
                 float edge = max(abs(uv.x-.5),abs(uv.y-.5))-.5;
                 depth = mix(depth,1.,smoothstep(0.,7.,edge*width));
                 float dist = length(point-cameraPosition);
                 float n = fbm(p*vec2(.71,1.42)+vec2(.166,-.19)*time);
-                depth *= .64+.36*smoothstep(14.,55.,dist);
-                depth += .12*(fbm(p*.41)-.46);
-                vec3 color=mix(vec3(.174,.94,.696),vec3(.012,.621,.643),smoothstep(.0,.52,depth+.19*n));
-                color=mix(color,vec3(.003,.166,.39),smoothstep(.49,1.16,depth+.21*n));
-                float crest=sin(21.*depth + 4.*n - 1.67*time);
-                float foam=1.-smoothstep(.042,.084,depth+.066*(n-.57));
-                foam+=smoothstep(.81,.985,crest)*(1.-smoothstep(.08,.64,depth))*smoothstep(.31,.67,n);
-                float glint=noise(vec2(p.x*4.+.91*time,p.y*16.+n*9.));
-                // Rippling caustics in the shallows and a second retreating foam line.
+                float bank=fbm(p*.41)-.46;
+                float pool=depth*(.59+.41*smoothstep(14.,55.,dist))+.26*bank+.12*n;
+                // A broken curling crest travels towards land and drains back in thin strands.
+                float shallows=1.-smoothstep(.13,.74,depth);
+                float curl=noise(p*vec2(3.2,4.1)+n*3.-time*.36);
+                float wash=depth+.14*bank+.12*(n-.5)+.07*(curl-.5);
+                float front=.08+.054*sin(1.68*time+bank*5.);
+                float foam=1.-smoothstep(front-.04,front+.012,wash);
+                float crest=sin(wash*14.+1.68*time+bank*2.);
+                foam+=shallows*smoothstep(.76,.985,crest)*smoothstep(.32,.68,curl);
+                foam+=.48*shallows*smoothstep(.59,.82,curl)*smoothstep(.4,.62,n);
                 vec2 flow=p*3.1+vec2(n*3.+time*.5,-n*2.-time*.37);
                 float light=abs(sin(flow.x+sin(flow.y))+cos(flow.y+sin(flow.x*.8)));
-                color+=vec3(.18,.24,.17)*(1.-smoothstep(.02,.16,light))*(1.-smoothstep(.14,.66,depth));
-                foam+=.47*(1.-smoothstep(.008,.045,abs(depth-.14-.045*sin(time*1.67+n*5.))))*smoothstep(.25,.65,n);
-                color += .064*n + smoothstep(.82,.99,glint)*.54*smoothstep(.35,.68,n);
-                color += .18*smoothstep(.65,.74,n)*smoothstep(.16,.71,depth);
-                color=mix(color,vec3(.908,1.,.919),clamp(foam,0.,1.));
-                color=mix(color,vec3(.302,.624,.686),smoothstep(30.,191.,dist));
+                // Broad blue reflections survive at a distance. Fade subpixel sparkles.
+                float glint=noise(vec2(p.x*2.4+.67*time,p.y*9.+n*5.));
+                float sparkle=smoothstep(.72,.93,glint)*smoothstep(.38,.67,n);
+                // Sunlit sand showing through the water, with a second web of foam.
+                vec3 color=mix(sandbar,turquoise,smoothstep(.0,.32,pool));
+                color=mix(color,deep,smoothstep(.26,.88,pool+.17*bank));
+                float web=1.-smoothstep(.012,.14,light);
+                color+=vec3(.17,.24,.18)*web*(.19+.57*shallows);
+                color+=vec3(.94,.92,.79)*sparkle*.56*(1.-smoothstep(.07,.32,length(fwidth(p))))+vec3(.018,.1,.11)*smoothstep(.39,.75,n);
+                foam+=shallows*(web*.54+.52*smoothstep(.72,.93,crest)*curl);
+                color=mix(color,vec3(.94,1.,.97),clamp(foam*(.22+.83*curl),0.,1.));
+                color=mix(color,vec3(.09,.51,.63),smoothstep(42.,192.,dist));
                 gl_FragColor=vec4(color*tone,1.);
                 #include <colorspace_fragment>
             }`,
@@ -138,10 +174,15 @@ export function landscape(map, time, tone) {
     const depth = new Uint8Array(samples ** 2);
     const colors = [];
     const vertex = new T.Color();
-    const water = new T.Color(0x508781),
-        sand = new T.Color(0xffda8c);
-    const grass = new T.Color(0x86b949),
-        jungle = new T.Color(0x39874b);
+    const region = palette(map.area);
+    // Same tile order as the 4x4 retro atlas. The tidal flat (4) stays walkable.
+    const soil = [
+        region.sand, region.grass, 0xd19160, 0xcbb671,
+        0xa2dfd8, 0x508781, 0x508781, 0xb5aa94,
+        0xe4c593, region.jungle, 0xa07048, 0x2d683a,
+        0x508781, 0x508781, 0x508781, 0x796256,
+    ].map(rgb => new T.Color(rgb));
+    const sand = soil[0], grass = soil[1], mud = soil[8], jungle = soil[9];
     const tint = new T.Color();
     const index = (x, z) => clamp(z, 0, size - 1) * size + clamp(x, 0, size - 1);
     const level = cells.map(([t]) => (isWater(t) ? -1.32 : t === 4 ? 0.12 : t === 8 ? 0.26 : 0.5));
@@ -152,6 +193,8 @@ export function landscape(map, time, tone) {
             const ix = Math.floor(x),
                 iz = Math.floor(z);
             let h = 0,
+                leafWeight = 0,
+                waterWeight = 0,
                 weight = 0;
             vertex.set(0);
             for (let b = iz - 1; b <= iz + 2; b++)
@@ -160,14 +203,11 @@ export function landscape(map, time, tone) {
                         t = cells[k][0];
                     const w = Math.exp(-2.9 * ((x - a) ** 2 + (z - b) ** 2));
                     if (w < 0.001) continue;
-                    const base = isWater(t)
-                        ? water
-                        : [1, 3].includes(t)
-                          ? grass
-                          : [9, 11].includes(t)
-                            ? jungle
-                            : sand;
+                    const wet = isWater(t);
+                    const base = soil[t] ?? sand;
                     h += level[k] * w;
+                    if (wet) waterWeight += w;
+                    else if (cells[k][1] || cells[k][2]) leafWeight += w;
                     vertex.add(tint.copy(base).multiplyScalar(w));
                     weight += w;
                 }
@@ -176,13 +216,26 @@ export function landscape(map, time, tone) {
                 Math.sin(x * 0.72 + z * 0.18) * Math.cos(0.64 * z) + 0.27 * Math.sin(x * 3.1 + z * 0.85);
             const ridge = 0.5 + 0.5 * Math.sin(0.28 * x + 0.41 * z) * Math.cos(0.44 * x - 0.32 * z);
             const [t, plant, rock, id] = cells[index(Math.round(x), Math.round(z))];
+            // Shape only the transition between cells. Preserve all tile centers,
+            // where the native game places Robinson, the raft and interactable items.
+            const coast = waterWeight / weight;
+            if (coast > 0.1 && coast < 0.9 && (i % step !== 1 || j % step !== 1)) {
+                const cove = Math.sin(1.6 * x + 0.8 * z) * Math.cos(1.4 * z - 0.6 * x);
+                const beach = 0.47 - coast + 0.23 * cove + 0.095 * grain;
+                h += (beach - h) * 4 * coast * (1 - coast);
+            }
             if ([7, 9, 10, 11, 15].includes(t)) h += ridge * 0.43;
             h += grain * 0.071;
             if (!isWater(t)) h = Math.max(0.083, h);
             heights[j * samples + i] = h;
-            depth[j * samples + i] = clamp(Math.round(255 + h * 168), 0, 255);
+            depth[j * samples + i] = clamp(Math.round(seaLevel + h * heightScale), 0, 255);
             vertex.multiplyScalar((0.96 + 0.073 * grain) / weight);
-            if (h < 0.24 && h > 0) vertex.lerp(sand, 0.76);
+            if (h < 0.24 && h > 0 && t !== 4) vertex.lerp(sand, 0.76);
+            // Native wet sand marks the exposed ford. Keep the route clear of green edges.
+            if (t === 8 && map.area === 'cove') vertex.lerp(mud, .85);
+            else if (t === 9 || t === 11) vertex.lerp(jungle, Math.min(.72, leafWeight / weight));
+            else vertex.lerp(grass, Math.min(t === 7 ? .38 : .95, 2.8 * leafWeight / weight));
+            vertex.multiplyScalar(1 - Math.min(.45, coast * 1.24));
             const radial = Math.hypot(x - Math.round(x), z - Math.round(z));
             if (plant || rock) {
                 vertex.lerp(jungle, 0.61 * (1 - radial));
@@ -201,15 +254,23 @@ export function landscape(map, time, tone) {
     grid.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     grid.computeVertexNormals();
     const mat = new T.MeshLambertMaterial({ vertexColors: true });
+    const hearth = new T.Vector2(-100, -100);
     mat.onBeforeCompile = (shader) => {
+        shader.uniforms.hearth = { value: hearth };
+        shader.uniforms.dayTone = tone;
+        shader.uniforms.seconds = time;
         shader.vertexShader =
-            'varying vec3 ground;\n' +
+            'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
-                '#include <begin_vertex>\nground=position;',
+                `#include <begin_vertex>
+                ground=position;
+                vec2 delta=ground.xz-hearth;
+                warmth=max(0.,1.-dot(delta,delta)/22.);
+                warmth=warmth*warmth*warmth;`,
             );
         shader.fragmentShader =
-            'varying vec3 ground;\n' +
+            'uniform float seconds; uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
             noise +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
@@ -230,18 +291,38 @@ export function landscape(map, time, tone) {
             vec2 blades=mat2(.91,-.41,.41,.91)*ground.xz*vec2(16.,5.);
             float tuft=noise(blades+detail*2.);
             diffuseColor.rgb*=1.+grassMask*closeUp*(.57*tuft-.29);
-            diffuseColor.rgb*=1.+sandMask*(.09*ridges-.12*smoothstep(.65,.89,detail));
+            diffuseColor.rgb*=1.+sandMask*((.03+.06*closeUp)*ridges-.12*smoothstep(.65,.89,detail));
             diffuseColor.rgb+=vec3(.11,.092,.055)*sandMask*wet*max(0.,ridges);
             diffuseColor.rgb*=mix(vec3(.85,.96,.93),vec3(1.07,1.,.91),smoothstep(.17,.8,detail));
             vec2 ripple=ground.xz*vec2(5.,3.);
             diffuseColor.rgb *= 1.+.037*sin(ripple.x+detail*6.)*cos(ripple.y+detail*3.);
             diffuseColor.rgb *= mix(vec3(1.),vec3(.58,.65,.68),wet);
+            // Sand drifts and tiny pieces of shell. Stable over camera movement.
+            float dune=detail;
+            float damp=1.-smoothstep(.09,.27,strand+.135*(dune-.5));
+            vec3 coast=diffuseColor.rgb*vec3(.99,.835,.704)*(.74+.46*dune);
+            coast*=1.+.26*closeUp*(grit-.5)-.28*damp;
+            float chips=smoothstep(.79,.91,tuft)*closeUp;
+            coast=mix(coast,vec3(.18,.091,.044),chips*.39);
+            coast+=vec3(.29,.215,.125)*smoothstep(.72,.87,grit)*closeUp;
+            float margin=smoothstep(.02,.23,diffuseColor.g-diffuseColor.r+.32*(dune-.56));
+            float canopy=1.-smoothstep(.15,.43,diffuseColor.g);
+            vec3 leafLitter=mix(vec3(.095,.22,.022),vec3(.024,.135,.042),canopy);
+            coast=mix(coast,leafLitter*(.26+detail*1.1+tuft*.46),margin*.84);
+            // Thin ripples over firm wet sand at the wreck, distinct from deep water.
+            float tidalFilm=wet*smoothstep(.04,.16,diffuseColor.b-diffuseColor.r);
+            float wash=sin(ground.x*3.1+detail*4.+seconds)+cos(ground.z*4.4-seconds*.81);
+            coast=mix(coast,vec3(.23,.61,.49)*(.7+.4*detail)+.27*(1.-smoothstep(.0,.21,abs(wash))),tidalFilm*.73);
+            // Broken patches of sunlight under the canopy, anchored in world space.
+            float sun=smoothstep(.57,.84,noise(ground.xz*.52+.32*detail))*grassMask;
+            diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.48,1.3,1.03),sun*dayTone.r);
+            diffuseColor.rgb+=vec3(.79,.231,.038)*warmth*(1.15-dayTone.r);
             `,
             );
     };
     const ground = new T.Mesh(grid, mat);
     ground.receiveShadow = true;
-    const sea = ocean(field, size * TILE, time, tone);
+    const sea = ocean(field, size * TILE, time, tone, map);
     function height(x, z) {
         const u = clamp(x * step + 1, 0, samples - 1.001),
             v = clamp(z * step + 1, 0, samples - 1.001);
@@ -250,5 +331,5 @@ export function landscape(map, time, tone) {
         const row = (n) => lerp(heights[n], heights[n + 1], u % 1);
         return lerp(row(k), row(k + samples), v % 1);
     }
-    return { ground, sea, height, field };
+    return { ground, sea, height, field, hearth };
 }

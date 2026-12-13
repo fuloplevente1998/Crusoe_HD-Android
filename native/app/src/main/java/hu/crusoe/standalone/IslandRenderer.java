@@ -20,7 +20,6 @@ final class IslandRenderer {
     private final IslandFrame snapshot = new IslandFrame();
     private WebView page;
     private boolean ready, sending, rendered;
-    private long nextFrame;
     final IslandCamera camera;
     private long previousFrame;
     private int overheadAlpha=255;
@@ -112,8 +111,8 @@ final class IslandRenderer {
 
     int draw(GameEngine game, float viewRows) {
         long now = SystemClock.uptimeMillis();
-        if (ready && !sending && now >= nextFrame && !owner.activity.paused) {
-            nextFrame = now + 33;
+        if (ready && !sending && !owner.activity.paused) {
+            // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
             if (!rendered) owner.postDelayed(timeout, 20000);
             if(rendered)camera.advance(now-previousFrame);

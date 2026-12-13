@@ -29,21 +29,157 @@ public class GameActivityTest {
         File dir=new File(System.getProperty("crusoe.artifacts", "build/verification"));dir.mkdirs();
         try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
     }
+    @Test public void itemArtReferenceForIslandModels()throws Exception {
+        GameActivity activity=create();
+        Bitmap sheet=Bitmap.createBitmap(10*150,12*152,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(sheet);
+        canvas.drawColor(0xff20413f);
+        Paint label=new Paint(Paint.ANTI_ALIAS_FLAG);
+        label.setTextSize(13);
+        label.setColor(Color.WHITE);
+        for(int id=0;id<120;id++){
+            int x=id%10*150, y=id/10*152;
+            activity.gameView.itemArt.draw(canvas,id,x+75,y+124,123,123);
+            canvas.drawText(id+" "+activity.data.items[id].name,x+3,y+143,label);
+        }
+        screenshot("island-items",sheet);
+        activity.start(false);
+        activity.paused=true;
+        GameEngine game=activity.engine;
+        game.hour=10;
+        game.x=14.5f;
+        game.y=147.5f;
+        game.say("");
+        int center=147*180+14;
+        game.objects[center+1]=10;   // Tent
+        game.objects[center-1]=17;   // Campfire
+        game.objects[center-181]=51; // Barrel
+        game.objects[center-180]=61; // Rug
+        game.selected=center+1;
+        captureIslandViews(activity,"camp");
+    }
+
+    @Test public void southBeachPilotCampAndLaunch()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.paused=true;
+        GameEngine game=activity.engine;
+        game.x=8.5f;
+        game.y=148.5f;
+        game.say("");
+        int center=148*180+8;
+        game.objects[center+1]=GameEngine.TENT_ITEM+1;
+        game.objects[center-181]=GameEngine.CAMPFIRE_ITEM+1;
+        game.objects[center+180]=6; // Item 5 on the sand.
+        game.selected=center+180;
+        for(int hour:new int[]{10,21}){
+            game.hour=hour;
+            captureIslandViews(activity,"pilot-"+hour);
+        }
+        game.hour=10;
+        game.x=12.5f;
+        game.y=144.5f;
+        int boat=144*180+11;
+        game.objects[boat]=GameEngine.RAFT_ITEM+1;
+        game.selected=boat;
+        captureIslandViews(activity,"pilot-raft");
+        game.useRaft(boat,()->{});
+        assertTrue(game.afloat());
+        float start=game.y;
+        for(int i=0;i<6;i++)game.update(.1f,0,-1);
+        assertTrue(game.y<start);
+        assertTrue(game.landingTile()>=0);
+        game.useRaft(-1,()->{});
+        assertFalse(game.afloat());
+    }
+
     @Test public void hudComparisonOnTheSameBeach()throws Exception {
+        captureBeach("beach",10,false);
+    }
+
+    @Test public void islandArtComparisonOnTheSameBeach()throws Exception {
+        captureBeach("timber-day",10,true);
+        captureBeach("timber-night",21,true);
+    }
+
+    private void captureBeach(String scene,int hour,boolean timber)throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
-        GameView view=activity.gameView;
         activity.paused=true;
-        game.hour=10;
+        game.hour=hour;
+        if(timber){game.x=8.5f;game.y=148.5f;}
         game.say("");
         int tile=(int)game.y*180+(int)game.x+1;
         game.objects[tile]=9;
+        if(timber){
+            game.objects[tile-182]=12; // Log and giant log are stored as item + 1.
+            game.objects[tile-360]=94;
+        }
         game.selected=tile;
+        captureIslandViews(activity,scene);
+    }
+
+    @Test public void worldArtPathsWreckAndReefCrossing()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.paused=true;
+        GameEngine game=activity.engine;
+        game.hour=10;
+        game.x=36.5f;game.y=26.5f;
+        walkTo(game,36,24);
+        captureIslandViews(activity,"world-jungle");
+        game.x=63.5f;game.y=86.5f;
+        walkTo(game,63,84);
+        captureIslandViews(activity,"world-bamboo");
+        int wreck=game.findObject(18);
+        game.x=wreck%180+.5f;game.y=wreck/180+4.5f;
+        walkTo(game,wreck%180,wreck/180+3);
+        captureIslandViews(activity,"world-wreck");
+        game.enterReef();
+        captureIslandViews(activity,"world-harbor");
+        walkTo(game,10,20);
+        captureIslandViews(activity,"world-reef");
+        int x=QuietReef.SHORTCUT_X,y=QuietReef.SHORTCUT_Y;
+        walkTo(game,x,y-1);
+        assertFalse(game.passable(x,y));
+        IslandFrame frame=new IslandFrame();
+        assertEquals(0,shortcutFlag(frame.update(game,0,0,1,15)));
+        game.openReefShortcut(()->{});
+        assertTrue(game.passable(x,y));
+        assertEquals(2,shortcutFlag(frame.update(game,10,0,1,15)));
+        assertFalse(new org.json.JSONObject(frame.update(game,20,0,1,15)).has("terrain"));
+        walkTo(game,x,y+1);
+        walkTo(game,x,y+3);
+        captureIslandViews(activity,"world-log");
+    }
+
+    private int shortcutFlag(String frame)throws Exception {
+        org.json.JSONObject snapshot=new org.json.JSONObject(frame);
+        assertEquals("reef",snapshot.getString("area"));
+        byte[] terrain=java.util.Base64.getDecoder().decode(snapshot.getString("terrain"));
+        return terrain[(QuietReef.SHORTCUT_Y*QuietReef.SIZE+QuietReef.SHORTCUT_X)*3+2];
+    }
+
+    private void walkTo(GameEngine game,int x,int y){
+        assertTrue("walk to "+x+","+y,game.navigate(x,y));
+        finishWalking(game);
+        assertEquals(x+.5f,game.x,0);
+        assertEquals(y+.5f,game.y,0);
+        game.say("");
+    }
+
+    private void captureIslandViews(GameActivity activity,String scene)throws Exception {
+        captureIslandViews(activity,scene,0);
+    }
+
+    private void captureIslandViews(GameActivity activity,String scene,float yaw)throws Exception {
+        GameView view=activity.gameView;
+        GameEngine game=activity.engine;
         view.centerCamera();
         for(int[] size:new int[][]{{720,1500},{1500,720}}){
             int w=size[0],h=size[1];
-            String name="beach-"+(w<h?"portrait":"landscape");
+            String name=scene+"-"+(w<h?"portrait":"landscape");
             screenshot(name,render(activity,w,h));
             Bitmap overlay=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
             activity.paused=false;
@@ -53,7 +189,7 @@ public class GameActivityTest {
             view.closeIsland();
             activity.paused=true;
             screenshot(name+"-hud",overlay);
-            String frame=new IslandFrame().update(game,1000,0,1,h/48f);
+            String frame=new IslandFrame().update(game,1000,yaw,1,h/48f);
             try(FileOutputStream file=new FileOutputStream(new File(System.getProperty("crusoe.artifacts"),name+".json"))){
                 file.write(frame.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
@@ -1121,7 +1257,7 @@ public class GameActivityTest {
         assertEquals("Keresd fel a kalózhajóroncsot",JourneyJournal.current(explored.engine).title());
     }
 
-    @Test public void coveTideReroutesWalkingAndRestoresTheSavedPhase()throws Exception {
+    private GameActivity landInCove()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
@@ -1141,6 +1277,27 @@ public class GameActivityTest {
         game.useRaft(-1,()->{});
         assertFalse(game.afloat());
         assertTrue(game.coveLowTide());
+        return activity;
+    }
+
+    @Test public void worldArtFordAtBothTides()throws Exception {
+        GameActivity activity=landInCove();
+        activity.paused=true;
+        GameEngine game=activity.engine;
+        int x=DriftwoodCove.FORD_WEST,y=DriftwoodCove.FORD_ROW;
+        walkTo(game,x-1,y);
+        assertTrue(game.passable(x,y));
+        captureIslandViews(activity,"world-low",-(float)Math.PI/2);
+        game.hour=11.999f;
+        game.update(.1f,0,0);
+        assertFalse(game.passable(x,y));
+        game.say("");
+        captureIslandViews(activity,"world-high",-(float)Math.PI/2);
+    }
+
+    @Test public void coveTideReroutesWalkingAndRestoresTheSavedPhase()throws Exception {
+        GameActivity activity=landInCove();
+        GameEngine game=activity.engine;
 
         int west=DriftwoodCove.FORD_WEST,east=DriftwoodCove.FORD_EAST,row=DriftwoodCove.FORD_ROW;
         int fordTile=row*180+west;
@@ -1928,8 +2085,9 @@ public class GameActivityTest {
         reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
         activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Jelzőtűz"));
         assertTrue(reef.storyHas(GameEngine.STORY_ANSWER_SEEN));
-        assertTrue(containsText(activity.panels.top(),"A túloldalról fény válaszolt."));
-        activity.panels.top().dismiss();
+        assertEquals("Döntés a kikötőben",JourneyJournal.current(reef).title());
+        assertTrue(containsText(activity.panels,"A túloldalról fény válaszolt."));
+        assertNull(activity.panels.top()); // A notice leaves the path to the harbour open.
 
         reef.x=QuietReef.HARBOR_TILE%180+.5f;reef.y=QuietReef.HARBOR_TILE/180+.5f;
         activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Döntés"));
@@ -2025,6 +2183,73 @@ public class GameActivityTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,a.engine.inventory[5]);assertEquals(1,a.engine.inventory[76]);assertEquals(0,a.engine.inventory[3]);
         a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
     }
+    @Test public void harvestSceneryInBothOrientations()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.paused=true;
+        activity.gameView.screen=GameView.HARVEST;
+        for(int tool:new int[]{HarvestGame.COCONUT,HarvestGame.BOW,HarvestGame.ROD,HarvestGame.NET}){
+            HarvestGame game=new HarvestGame(tool,0,4,42);
+            activity.engine.harvest=game;
+            if(tool==HarvestGame.COCONUT)game.coconutHits[2]=1;
+            if(tool==HarvestGame.NET)game.action();
+            for(int step=0;step<15;step++)game.update(.1f);
+            Bitmap portrait=render(activity,720,1280);
+            Bitmap wide=render(activity,1280,720);
+            screenshot("harvest-"+tool+"-portrait",portrait);
+            screenshot("harvest-"+tool+"-landscape",wide);
+            assertTrue(portrait.sameAs(render(activity,720,1280)));
+            // A rounded clip, shared by the scenery and the moving foreground.
+            assertEquals(0xff102e2e,portrait.getPixel(22,207));
+            assertNotEquals(0xff102e2e,portrait.getPixel(56,240));
+            assertNotEquals(wide.getPixel(260,2),wide.getPixel(300,45));
+            assertNotEquals(portrait.getPixel(85,410),portrait.getPixel(345,410));
+            game.update(.1f);
+            assertRegionChanged(portrait,render(activity,720,1280),20,205,680,800);
+        }
+    }
+
+    @Test public void harvestResultsUseTheActivityAndFitShortAndLongMessages()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.paused=true;
+        activity.gameView.screen=GameView.HARVEST;
+        for(int tool:new int[]{HarvestGame.COCONUT,HarvestGame.BOW,HarvestGame.ROD,HarvestGame.NET}){
+            HarvestGame game=new HarvestGame(tool,0,4,42);
+            assertEquals("PRÓBÁLD ÚJRA",GameView.harvestHeading(game,false));
+            game.won=true;
+            assertEquals("MENTÉSRE VÁR",GameView.harvestHeading(game,true));
+            String expected=tool==HarvestGame.COCONUT?"SIKERES KÓKUSZSZÜRET":
+                tool==HarvestGame.BOW?"SIKERES VADÁSZAT":"SIKERES FOGÁS";
+            assertEquals(expected,GameView.harvestHeading(game,false));
+        }
+        HarvestGame coconut=new HarvestGame(HarvestGame.COCONUT,0,1,42);
+        activity.engine.harvest=coconut;
+        coconut.attempts=7;
+        coconut.total=5;
+        for(int i=0;i<5;i++){
+            coconut.coconutHits[i]=2;
+            coconut.coconutFall[i]=580-coconut.coconutY[i];
+        }
+        coconut.finished=coconut.won=true;
+        Bitmap result=render(activity,360,760);
+        screenshot("harvest-coconut-success",result);
+        assertNull(activity.engine.harvest);
+        assertEquals(0xff102e2e,result.getPixel(180,206));
+        assertNotEquals(0xff102e2e,result.getPixel(50,206));
+        assertNotEquals(0xff102e2e,result.getPixel(180,268));
+        HarvestGame rod=new HarvestGame(HarvestGame.ROD,0,1,42);
+        activity.engine.harvest=rod;
+        rod.elapsed=45;
+        rod.finished=true;
+        Bitmap timeout=render(activity,800,600);
+        screenshot("harvest-rod-timeout",timeout);
+        // The second line of the long message still fits on the card.
+        assertEquals(0xff102e2e,timeout.getPixel(400,233));
+        assertNotEquals(0xff102e2e,timeout.getPixel(400,260));
+        assertNull(activity.engine.harvest);
+    }
+
     @Test public void wideHarvestRodUsesTheVisibleFieldWithInsetsAndRestoresAfterRotation()throws Exception {
         GameActivity a=create();a.start(false);shore(a.engine,5);
         a.engine.inventory[14]=1;a.engine.inventory[90]=2;
@@ -2185,6 +2410,162 @@ public class GameActivityTest {
         assertEquals(1,game.inventory[GameEngine.BAMBOO_ITEM]);
         assertEquals(1,game.inventory[GameEngine.MACHETE_ITEM]);
         assertEquals(-1,game.objectAt(bamboo));
+    }
+
+    private static final int GOAT_HOME=15*180+43;
+    private GameActivity movingGoat(){
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        game.x=42.5f;game.y=15.5f;game.say("");
+        game.inventory[81]=1;game.inventory[45]=1;
+        for(int i=0;i<40&&game.objectAt(GOAT_HOME)==4;i++)game.update(.1f,0,0);
+        assertEquals(GOAT_HOME+180,game.wildlifeTapTarget(GOAT_HOME));
+        activity.gameView.centerCamera();
+        return activity;
+    }
+
+    @Test public void visibleAnimalInReachCanBeChosenAcrossTheRangeBoundary(){
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        g.x=43.5f;g.y=14.5f;
+        a.gameView.centerCamera();
+        render(a,720,1280);
+        tap(a,500,1112);
+        assertNotNull(g.harvest);
+        assertEquals(GOAT_HOME+180,g.harvest.targetTile);
+        assertEquals(0,g.inventory[45]);
+    }
+
+    @Test public void visibleAnimalOutOfReachCannotStartAnEarlyHunt(){
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        g.x=43.5f;g.y=17.5f;
+        g.selected=GOAT_HOME+180;
+        assertFalse(g.startHarvest(81,g.selected,7).isEmpty());
+        assertEquals(1,g.inventory[45]);
+        for(int i=0;i<12;i++)g.update(.1f,0,0);
+        assertEquals("",g.startHarvest(81,g.selected,7));
+    }
+
+    @Test public void visibleAnimalExplainsMissingEquipmentWithoutSpendingAnything()throws Exception {
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        g.inventory[81]=0;
+        screenshot("animal-missing",render(a,720,1280));
+        tap(a,500,1112);
+        assertTrue(containsText(a.panels,g.data.items[81].name));
+        assertNull(g.harvest);
+        assertEquals(1,g.inventory[45]);
+        g.inventory[81]=1;g.inventory[45]=0;
+        render(a,1280,720);
+        tap(a,1060,650);
+        assertTrue(containsText(a.panels,g.data.items[45].name));
+        assertNull(g.harvest);
+        assertEquals(0,g.inventory[45]);
+    }
+
+    @Test public void visibleAnimalAndPickupCanSwapWithADistantSelection()throws Exception {
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        int branch=GOAT_HOME-2;
+        g.objects[branch]=9;
+        g.selected=g.findObject(76);
+        assertFalse(g.near(g.selected,1.8f));
+        screenshot("animal-choice",render(a,720,1280));
+        assertTrue(g.interactionTarget()==branch||g.interactionTarget()==GOAT_HOME+180);
+        tap(a,312,627);
+        assertEquals(branch,g.interactionTarget());
+        render(a,720,1280);
+        tap(a,408,601); // Upper body crosses into the tile above the animal's feet.
+        assertEquals(GOAT_HOME+180,g.selected);
+        assertEquals(g.selected,g.interactionTarget());
+        render(a,720,1280);
+        tap(a,500,1112);
+        assertNotNull(g.harvest);
+        assertEquals(8,g.objectAt(branch));
+    }
+
+    @Test public void visibleAnimalDoesNotReplaceAPickupOrGetHiddenByADistantPalm(){
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        int branch=GOAT_HOME-2;
+        g.objects[branch]=9;
+        g.selected=branch;
+        int before=g.inventory[8];
+        render(a,720,1280);
+        tap(a,500,1112);
+        assertEquals(before+1,g.inventory[8]);
+        assertNull(g.harvest);
+        assertEquals(1,g.inventory[45]);
+        for(int tile=0;tile<g.objects.length;tile++){
+            if(g.coconutPalm(tile)&&!g.near(tile,5)){g.selected=tile;break;}
+        }
+        assertTrue(g.coconutPalm(g.selected));
+        render(a,720,1280);
+        tap(a,500,1112);
+        assertNotNull(g.harvest);
+        assertEquals(GOAT_HOME+180,g.harvest.targetTile);
+    }
+
+    @Test public void visibleAnimalSecondButtonTargetsAnimalAndNotNearbyPickup(){
+        GameActivity a=movingGoat();
+        GameEngine g=a.engine;
+        int branch=GOAT_HOME-2;
+        g.objects[branch]=9;
+        g.selected=branch;
+        render(a,720,1280);
+        tap(a,320,1112);
+        assertNotNull(g.harvest);
+        assertEquals(GOAT_HOME+180,g.harvest.targetTile);
+        assertEquals(8,g.objectAt(branch));
+    }
+
+    @Test public void visibleAnimalAllSpeciesFollowTheSpriteOnBothApproaches(){
+        GameActivity a=create();
+        a.start(false);
+        // Give every roaming species the same unobstructed southbound step.
+        byte[] seeds=a.data.layers[GameData.OBJECTS];
+        byte original=seeds[GOAT_HOME];
+        int tested=0;
+        try{
+            for(int id=0;id<a.data.items.length;id++){
+                if(id==55||a.data.items[id].attributes[2]!=HarvestGame.BOW)continue;
+                seeds[GOAT_HOME]=(byte)(id+1);
+                int dest=GOAT_HOME+180;
+                for(boolean manual:new boolean[]{false,true}){
+                    GameEngine g=a.engine=new GameEngine(a.data);
+                    g.x=40.5f;g.y=16.5f;
+                    g.inventory[81]=1;g.inventory[45]=1;
+                    int far=g.findObject(76);
+                    for(int i=0;i<40&&g.objectAt(GOAT_HOME)==id;i++)g.update(.1f,0,0);
+                    assertEquals(id,g.objectAt(dest));
+                    for(int phase=0;phase<3;phase++){
+                        g.selected=far;
+                        if(phase>0)for(int i=0;i<6;i++)g.update(.1f,0,0);
+                        a.gameView.centerCamera();
+                        render(a,360,640);
+                        float remaining=phase==2?0:g.wildlifeStepRemaining();
+                        float spriteY=640*.49f+12-24*remaining-GameView.sizeFor(id)/4;
+                        tap(a,252,spriteY);
+                        assertEquals(a.data.items[id].name+" phase "+phase,dest,g.selected);
+                        if(phase<2)g.stop();
+                    }
+                    assertFalse(g.route.isEmpty());
+                    if(manual)g.selected=far;
+                    if(manual){
+                        for(int i=0;i<8;i++)g.update(.1f,1,0);
+                    }else{
+                        for(int i=0;i<12&&!g.route.isEmpty();i++)g.update(.1f,0,0);
+                    }
+                    assertTrue(g.route.isEmpty());
+                    assertEquals(dest,g.interactionTarget());
+                    assertEquals("",g.harvestRequirement(81,dest));
+                }
+                tested++;
+            }
+        }finally{seeds[GOAT_HOME]=original;}
+        assertEquals(15,tested);
     }
 
     @Test public void wildlifeMoveAndDestinationArriveTogetherBetweenObjectScans()throws Exception {
