@@ -1,3 +1,4 @@
+import { leafTexture } from './foliage.js';
 import * as T from 'three';
 
 export const TILE = 2.56;
@@ -171,6 +172,7 @@ export function landscape(map, time, tone) {
     const step = 3;
     const samples = size * step;
     const heights = new Float32Array(samples ** 2);
+    const shade = new Uint8Array(samples ** 2);
     const depth = new Uint8Array(samples ** 2);
     const colors = [];
     const vertex = new T.Color();
@@ -239,8 +241,9 @@ export function landscape(map, time, tone) {
             const radial = Math.hypot(x - Math.round(x), z - Math.round(z));
             if (plant || rock) {
                 vertex.lerp(jungle, 0.61 * (1 - radial));
-                vertex.multiplyScalar(0.26 + 0.79 * radial);
+                vertex.multiplyScalar(.16 + .84 * T.MathUtils.smoothstep(radial, 0, .68));
             } else if (id >= 0) vertex.multiplyScalar(0.54 + Math.min(0.46, radial * 1.1));
+            shade[j * samples + i] = 170 * leafWeight / weight;
             colors.push(vertex.r, vertex.g, vertex.b);
         }
     const field = new T.DataTexture(depth, samples, samples, T.RedFormat);
@@ -252,19 +255,38 @@ export function landscape(map, time, tone) {
     grid.translate(w / 2 - TILE / step, 0, w / 2 - TILE / step);
     for (let i = 0; i < heights.length; i++) grid.attributes.position.setY(i, heights[i]);
     grid.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    grid.setAttribute('shade', new T.BufferAttribute(shade, 1, true));
     grid.computeVertexNormals();
+    // Ground the low plants that do not cast into the directional shadow map.
+    // Stamp once at placement, keeping overlapping clumps from going black.
+    function shadeRoots(x, z, scale) {
+        const u = x * step + 1, v = z * step + 1;
+        const radius = Math.min(1.7, .82 + scale * .58);
+        for (let j = Math.max(0, Math.ceil(v - radius)); j <= Math.min(samples - 1, v + radius); j++) {
+            for (let i = Math.max(0, Math.ceil(u - radius)); i <= Math.min(samples - 1, u + radius); i++) {
+                const d2 = (i - u) ** 2 + (j - v) ** 2;
+                const occlusion = 255 * Math.min(scale, 1) * (1 - d2 / (radius * radius));
+                const index = j * samples + i;
+                shade[index] = Math.max(shade[index], occlusion);
+            }
+        }
+    }
+    const leaves = leafTexture();
     const mat = new T.MeshLambertMaterial({ vertexColors: true });
     const hearth = new T.Vector2(-100, -100);
     mat.onBeforeCompile = (shader) => {
         shader.uniforms.hearth = { value: hearth };
         shader.uniforms.dayTone = tone;
         shader.uniforms.seconds = time;
+        shader.uniforms.leaves = { value: leaves };
         shader.vertexShader =
+            'attribute float shade; varying float cover;\n' +
             'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
                 `#include <begin_vertex>
                 ground=position;
+                cover=shade;
                 vec2 delta=ground.xz-hearth;
                 warmth=max(0.,1.-dot(delta,delta)/22.);
                 warmth=warmth*warmth*warmth;`,
@@ -272,6 +294,7 @@ export function landscape(map, time, tone) {
         shader.fragmentShader =
             'uniform float seconds; uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
             noise +
+            'uniform sampler2D leaves; varying float cover;\n' +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
@@ -307,8 +330,16 @@ export function landscape(map, time, tone) {
             coast+=vec3(.29,.215,.125)*smoothstep(.72,.87,grit)*closeUp;
             float margin=smoothstep(.02,.23,diffuseColor.g-diffuseColor.r+.32*(dune-.56));
             float canopy=1.-smoothstep(.15,.43,diffuseColor.g);
-            vec3 leafLitter=mix(vec3(.095,.22,.022),vec3(.024,.135,.042),canopy);
-            coast=mix(coast,leafLitter*(.26+detail*1.1+tuft*.46),margin*.84);
+            // Small leaf clusters break up the grass in the shade. Keep the
+            // open sand and walkable tidal flats free of forest litter.
+            vec2 fallen=texture2D(leaves,ground.xz*.19).rg;
+            vec3 leafLitter=mix(vec3(.14,.28,.028),vec3(.013,.083,.045),canopy);
+            float flecks=fallen.r-.49*fallen.g;
+            leafLitter*=.32+detail*1.1+tuft*.38+flecks*.98;
+            float litter=smoothstep(.57,.91,fallen.r)*(.23+.77*canopy);
+            leafLitter+=vec3(.31,.14,.012)*litter;
+            coast=mix(coast,leafLitter,margin*grassMask*.91);
+            coast*=1.-vec3(.56,.45,.28)*cover*(.8+.4*detail);
             // Thin ripples over firm wet sand at the wreck, distinct from deep water.
             float tidalFilm=wet*smoothstep(.04,.16,diffuseColor.b-diffuseColor.r);
             float wash=sin(ground.x*3.1+detail*4.+seconds)+cos(ground.z*4.4-seconds*.81);
@@ -331,5 +362,5 @@ export function landscape(map, time, tone) {
         const row = (n) => lerp(heights[n], heights[n + 1], u % 1);
         return lerp(row(k), row(k + samples), v % 1);
     }
-    return { ground, sea, height, field, hearth };
+    return { ground, sea, height, field, hearth, leaves, shadeRoots };
 }

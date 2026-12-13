@@ -69,6 +69,48 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
     }
 });
 
+test('palm roots stay anchored and the sun casts the same moving fronds', async () => {
+    const { scenery, createMap } = await import('./world.js');
+    const kit = await loadKit(), time = { value: 0 };
+    const cells = Array.from({length: 81}, () => [0, 0, 0, -1, 0]);
+    cells[40][1] = 5;
+    globalThis.ANDROID_GAME = true;
+    let world;
+    try {
+        world = scenery(createMap('island', cells), kit, time, { value: new Vector3(1,1,1) });
+        const palm = world.root.getObjectByName('southPalm');
+        for (const mesh of [palm, world.root.getObjectByName('southPalm-far')]) {
+            const { position, foliage } = mesh.geometry.attributes;
+            assert.equal(foliage.count, position.count);
+            assert.ok(foliage.normalized);
+            let roots = 0, tips = 0;
+            for (let i = 0; i < position.count; i++) {
+                if (position.getY(i) <= .01) {
+                    assert.equal(foliage.getX(i) + foliage.getY(i), 0);
+                    roots++;
+                }
+                if (foliage.getY(i) > .7) tips++;
+            }
+            assert.ok(roots && tips, mesh.name);
+        }
+        const compile = material => {
+            const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
+            material.onBeforeCompile(shader);
+            return shader;
+        };
+        const lit = compile(palm.material), depth = compile(palm.customDepthMaterial);
+        assert.equal(lit.uniforms.seconds, time);
+        assert.equal(depth.uniforms.seconds, time);
+        assert.equal(lit.uniforms.leaves.value, compile(world.ground.material).uniforms.leaves.value);
+        const bend = shader => shader.vertexShader.split('float phase =').at(-1);
+        assert.match(bend(depth), /transformed\.xz/);
+        assert.equal(bend(depth), bend(lit));
+    } finally {
+        world?.dispose();
+        delete globalThis.ANDROID_GAME;
+    }
+});
+
 test('reef log spans the channel only when open and retains its pick surface', async () => {
     const kit = await loadKit();
     const log = flag => {

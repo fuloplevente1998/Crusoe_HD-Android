@@ -13,6 +13,20 @@ test('waterline foliage stays low without replacing explicit map features', () =
     assert.equal(decoration(64, 0, 0.9), 'canopy');
 });
 
+test('undergrowth contact shading stays local and leaves the terrain untouched', () => {
+    const cells = Array.from({ length: 25 }, () => [1, 0, 0, -1]);
+    const { ground, shadeRoots } = landscape({ size: 5, cells }, { value: 0 }, { value: null });
+    const { shade, position } = ground.geometry.attributes;
+    const original = position.array.slice();
+    shadeRoots(0, 0, 1);
+    const first = shade.array.slice();
+    assert.ok(first[16] > first[17] && first[17] > 0);
+    assert.equal(first[14], 0);
+    shadeRoots(0, 0, .6);
+    assert.deepEqual(shade.array, first);
+    assert.deepEqual(position.array, original);
+});
+
 test('surf follows the beach without flooding dry tiles or raising the channel', () => {
     const size = 12;
     const cells = Array.from({ length: size ** 2 }, (_, i) =>

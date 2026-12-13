@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { landscape, TILE, isWater, noise, palette } from './landscape.js';
+import { prepareFoliage, sway } from './foliage.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -256,7 +257,7 @@ function distantGeometry(source, spacing) {
 
 export function scenery(map, kit, time, tone) {
     const { size, cells } = map;
-    const { ground, sea, height, field, hearth } = landscape(map, time, tone);
+    const { ground, sea, height, field, hearth, leaves, shadeRoots } = landscape(map, time, tone);
     const root = new T.Group();
     root.add(ground, sea);
     const instances = new Map();
@@ -367,39 +368,28 @@ export function scenery(map, kit, time, tone) {
     };
     if (ANDROID_GAME) plantMat.defines = { FOLLOW_ISLAND: 1 };
     const windDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
-    // Share the bend with the shadow pass so leaves and their shadows sway together.
-    function bend(shader) {
-        shader.uniforms.seconds = time;
-        shader.vertexShader =
-            'uniform float seconds;\n' +
-            shader.vertexShader.replace(
-                '#include <begin_vertex>',
-                `#include <begin_vertex>
-            float wind = seconds * 1.35 + instanceMatrix[3].x * 1.6 + instanceMatrix[3].z * .65;
-            float height = max(position.y,0.);
-            float tips = smoothstep(2.8,4.9,height);
-            transformed.x += sin(wind)*.035*height;
-            transformed.z += .021*cos(wind*1.3)*height;
-            transformed.y += .035*tips*sin(wind*2.+position.x*3.+position.z);
-            `,
-            );
-    }
-    windDepth.onBeforeCompile = bend;
+    windDepth.onBeforeCompile = shader => sway(shader, time);
     plantMat.onBeforeCompile = (shader) => {
-        bend(shader);
-        shader.vertexShader = 'varying vec3 leaf; varying float hue;\n' +
+        sway(shader, time);
+        shader.vertexShader = 'varying vec3 leaf; varying float blade;\n' +
             shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
             leaf = position;
-            hue = sin(dot(instanceMatrix[3].xz, vec2(3.21,1.27)));`);
+            blade = foliage.w;
+            float hue = sin(dot(instanceMatrix[3].xz, vec2(3.21,1.27)));
+            // Keep the flowers and the bark distinct from the cool inner leaves.
+            vec3 tint = mix(vec3(.32,.54,.73), vec3(1.64,1.29,.79),foliage.z);
+            tint *= 1. + vec3(.32,.095,-.16)*hue;
+            vColor.rgb *= mix(vec3(.87,.86,.84),tint,blade);`);
         shader.uniforms.focus = { value: focus };
-        shader.fragmentShader = 'uniform vec3 focus; varying vec3 leaf; varying float hue;\n' +
+        shader.uniforms.leaves = { value: leaves };
+        shader.fragmentShader = 'uniform vec3 focus; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
             shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-                // Sunlit tips and cooler leaf undersides; texture stays anchored to the plant.
-                float veins = sin(leaf.y*19. + sin(leaf.x*6. + leaf.z*4.)*2.);
-                float light = smoothstep(.08, 2.8, leaf.y + .09*veins);
-                diffuseColor.rgb *= mix(vec3(.58,.78,.85),vec3(1.34,1.14,.86),light);
-                diffuseColor.rgb *= 1. + vec3(.145,.055,-.084)*hue;
-                diffuseColor.rgb *= .97 + .055*veins + .08*cos(leaf.x*12.-leaf.z*14.);
+                // Project the overlapping leaf marks in model space so they move with each crown.
+                vec2 patchUV = (leaf.xz + leaf.y*vec2(.48,-.64))*.46;
+                vec2 paint = texture2D(leaves,patchUV).rg;
+                float light = .81 + .86*paint.r - .19*paint.g;
+                float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
+                diffuseColor.rgb *= mix(1.+.11*grain,light,blade);
                 #ifdef FOLLOW_ISLAND
                     // Cut a soft, dithered sightline only through foreground foliage.
                     vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
@@ -413,6 +403,9 @@ export function scenery(map, kit, time, tone) {
     };
     function place(name, x, z, scale, angle, base = height(x, z)) {
         if (!instances.has(name)) instances.set(name, []);
+        if (name === 'fronds' || name === 'fern' || name === 'groundcover' || name === 'flower') {
+            shadeRoots(x, z, scale);
+        }
         transform.position.set(x * TILE, base, z * TILE);
         transform.rotation.y = angle;
         transform.scale.setScalar(scale);
@@ -505,7 +498,10 @@ export function scenery(map, kit, time, tone) {
         if (isWeathered(name)) material = weathered;
         if (name === 'rock') material = stone;
         if (name === 'log' || name === 'giantLog') material = bark;
-        if (swaying.includes(name)) material = plantMat;
+        if (swaying.includes(name)) {
+            prepareFoliage(geometry, name);
+            material = plantMat;
+        }
         if (animals.has(name)) material = breathing;
         // Instances are generated row by row. Skip distant rows when the camera moves.
         const rows = new Uint32Array(size + 1);
@@ -522,6 +518,7 @@ export function scenery(map, kit, time, tone) {
         let far;
         if (spacing[name]) {
             far = new T.InstancedMesh(distantGeometry(geometry, spacing[name]), material, list.length);
+            if (material === plantMat) prepareFoliage(far.geometry, name);
             far.frustumCulled = false;
             far.name = name + '-far';
             root.add(far);
@@ -607,6 +604,7 @@ export function scenery(map, kit, time, tone) {
         stillMat.dispose();
         weathered.dispose();
         field.dispose();
+        leaves.dispose();
     }
     return { root, ground, center, dispose, height, hearth, breathing, walking, stride, stillMat, weathered, bark, stone, focus };
 }
