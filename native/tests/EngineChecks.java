@@ -147,6 +147,24 @@ public final class EngineChecks {
         restored.load(empty);
         check(restored.campAmount(rope)==0&&restored.inventory[rope]==3,"CSV5 loads an empty camp without losing the backpack");
     }
+    private static void journalStoredCampChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int flag=game.findObject(17),knife=game.findObject(76);
+        check(flag>=0&&knife>=0,"Journal storage fixture starts with the flag camp and the knife");
+        game.objects[knife]=0;
+        game.inventory[76]=1;
+        game.x=flag%180+.5f;game.y=flag/180+1.5f;
+        check(game.transferCampItems(flag,76,1,false,()->{}),"The knife can be stored at the flag camp");
+        JourneyJournal.Entry storedKnife=JourneyJournal.current(game);
+        check(storedKnife.title().contains("tároló")&&storedKnife.guidance().contains("késed"),
+            "Journal sends the player to the stored knife instead of skipping it: "+storedKnife.title());
+        check(game.transferCampItems(flag,76,1,true,()->{}),"The stored knife can be taken back");
+        game.inventory[9]=1;
+        check(game.transferCampItems(flag,9,1,false,()->{}),"The tent can be stored at the flag camp");
+        JourneyJournal.Entry storedTent=JourneyJournal.current(game);
+        check(storedTent.title().contains("tároló")&&storedTent.guidance().contains("sátrad"),
+            "Journal sends the player to the stored tent instead of crafting a new one: "+storedTent.title());
+    }
     // A roaming animal may step onto the planned route, stop the walker, or briefly
     // close the only path. Wait a moment and re-plan instead of failing the walkthrough.
     static final int APPROACH_REPLANS=60;
@@ -1525,6 +1543,15 @@ public final class EngineChecks {
         List<String> shared=new ArrayList<>();
         keys.forEach((key,count)->{if(count>1)shared.add(key+" x"+count);});
         check(shared.isEmpty(),"No two items share a picture identity, got "+shared);
+        // Camp items draw from the painted camp atlas, not Canvas shapes;
+        // bed/double bed and weaving frame/loom chair have distinct cells.
+        boolean campPainted=true;
+        for(int id:new int[]{82,10,15,85,34,117,88,50,87,60})
+            if(ItemArtMap.SHEET[id]!=ItemArtMap.CAMP_SHEET)campPainted=false;
+        check(campPainted
+            &&!ItemArtMap.artKey(15).equals(ItemArtMap.artKey(85))
+            &&!ItemArtMap.artKey(34).equals(ItemArtMap.artKey(117)),
+            "Camp items use painted atlas cells, bed and loom variants differ");
         check(!ItemArtMap.artKey(51).equals(ItemArtMap.artKey(52))
             &&!ItemArtMap.artKey(48).equals(ItemArtMap.artKey(49))
             &&!ItemArtMap.artKey(62).equals(ItemArtMap.artKey(63)),
@@ -1781,20 +1808,31 @@ public final class EngineChecks {
             "Signal fire opens the saved answer state");
         check(reef.lightSignalFire(()->{}).contains("már ég"),
             "Signal fire does not relight or consume again");
+        // Saving while standing on the lit fire must load back: the fire
+        // object makes its tile impassable, but it is a reachable state.
+        GameEngine onFire=new GameEngine(data);
+        onFire.load(reef.encodeSave());
+        check(onFire.inReef()&&onFire.storyHas(GameEngine.STORY_ANSWER_SEEN)
+            &&(int)onFire.x==QuietReef.SIGNAL_TILE%180
+            &&(int)onFire.y==QuietReef.SIGNAL_TILE/180,
+            "Save standing on the signal fire loads back");
         // Shortcut from the bluff side, then both finale choices.
         reef.x=QuietReef.SHORTCUT_NORTH_TILE%180+.5f;reef.y=QuietReef.SHORTCUT_NORTH_TILE/180+.5f;
         check(reef.storyAction()==2&&reef.openReefShortcut(()->{}).contains("járható")
             &&reef.reefShortcutOpen(),"Log shortcut opens from the bluff side");
         reef.x=QuietReef.HARBOR_TILE%180+.5f;reef.y=QuietReef.HARBOR_TILE/180+.5f;
-        check(reef.storyAction()==3,"Harbor offers the finale decision");
+        check(reef.storyAction()==6,"Harbor offers the glowing-path observation first");
+        check(reef.observeGlowingPath(()->{}).contains("kikötőparton")
+            &&reef.glowingPathCount()==1,"Harbor observation recorded once");
+        check(reef.storyAction()==3,"Harbor then offers the finale decision");
         check(reef.chooseFinale(false,()->{}).contains("Maradok még")
             &&reef.storyHas(GameEngine.STORY_STAY),
             "Staying records free play");
         GameEngine stayed=new GameEngine(data);
         stayed.load(reef.encodeSave());
         check(stayed.inReef()&&stayed.storyHas(GameEngine.STORY_STAY)
-            &&JourneyJournal.current(stayed).title().equals("Szabad játék a zátonyon"),
-            "Free play and journal survive reload");
+            &&JourneyJournal.current(stayed).title().equals("A világító ösvény"),
+            "Free play and glowing-path journal survive reload");
         stayed.x=QuietReef.HARBOR_TILE%180+.5f;stayed.y=QuietReef.HARBOR_TILE/180+.5f;
         check(stayed.chooseFinale(true,()->{}).contains("Ideje hazamennem")
             &&stayed.storyHas(GameEngine.STORY_HOME),
@@ -1871,6 +1909,39 @@ public final class EngineChecks {
         check(qaRestored.inReef()
             &&qaRestored.storyHas(GameEngine.STORY_REEF_STARTED),
             "QA continuation state survives save/load");
+        // Glowing path: any order, journal entries, reload, home stays open.
+        GameEngine path=new GameEngine(data);
+        path.startQaGlowingPath(()->{});
+        check(path.inReef()&&path.storyHas(GameEngine.STORY_ANSWER_SEEN)
+            &&path.glowingPathCount()==0,"QA glowing path starts after the answer");
+        path.x=QuietReef.SIGNAL_TILE%180+.5f;path.y=QuietReef.SIGNAL_TILE/180+.5f;
+        check(path.storyAction()==7&&path.observeGlowingPath(()->{}).contains("szirtről"),
+            "Signal observation in any order");
+        path.x=QuietReef.CAMP_TILE%180+.5f;path.y=QuietReef.CAMP_TILE/180+.5f;
+        check(path.storyAction()==5,"Camp observation offered");
+        try{
+            path.observeGlowingPath(()->{throw new IOException("test");});
+            throw new AssertionError("Failed observation save must propagate");
+        }catch(IOException expected){
+            check(path.glowingPathCount()==1,"Failed observation save records nothing");
+        }
+        path.observeGlowingPath(()->{});
+        path.x=QuietReef.HARBOR_TILE%180+.5f;path.y=QuietReef.HARBOR_TILE/180+.5f;
+        check(path.observeGlowingPath(()->{}).contains("berajzoltam")
+            &&path.glowingPathCount()==3,"Third observation completes the journal drawing");
+        check(path.storyAction()==3,"Homecoming decision still available after the path");
+        GameEngine pathReload=new GameEngine(data);
+        pathReload.load(path.encodeSave());
+        check(pathReload.glowingPathCount()==3
+            &&JourneyJournal.current(pathReload).title().equals("Döntés a kikötőben"),
+            "Glowing path survives CSV8 reload");
+        // Corrupt story bits beyond the known mask are rejected.
+        byte[] corrupt=path.encodeSave();
+        corrupt[corrupt.length-30]^=0x40;
+        GameEngine corruptLoad=new GameEngine(data);
+        boolean rejected=false;
+        try{corruptLoad.load(corrupt);}catch(IOException expected){rejected=true;}
+        check(rejected,"Corrupt save bytes are rejected, not partially loaded");
         // Normal rule unchanged: no reef without the classic ending.
         GameEngine normal=new GameEngine(data);
         check(normal.startReefAdventure(()->{}).contains("Előbb fejezd be")
@@ -1951,7 +2022,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();survivalRestChecks();saveVersionChecks();campStorageChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
+        file.delete();survivalRestChecks();saveVersionChecks();campStorageChecks();journalStoredCampChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
         wildlifeChecks();
         animalProtectionChecks();
         walkerAnimalBlockChecks();

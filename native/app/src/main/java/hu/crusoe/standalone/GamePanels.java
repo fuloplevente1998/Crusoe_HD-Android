@@ -46,7 +46,7 @@ final class GamePanels extends FrameLayout {
         notice.setBackground(surface(INK, 12, EDGE));
         LayoutParams position = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
             Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        position.setMargins(dp(20), dp(12), dp(20), 0);
+        position.setMargins(dp(20), dp(noticeTopMarginDp(false)), dp(20), 0);
         layers.addView(notice, position);
         clearNotice = () -> notice.setVisibility(GONE);
         setOnApplyWindowInsetsListener((view, insets) -> {
@@ -83,8 +83,27 @@ final class GamePanels extends FrameLayout {
         activity.panelVisibilityChanged(false);
     }
 
+    /** Below the status HUD (and its notice bar) in both orientations. */
+    static int noticeTopMarginDp(boolean landscape) {
+        return landscape ? 92 : 112;
+    }
+
+    TextView noticeView() {
+        return notice;
+    }
+
     void showNotice(String text) {
         removeCallbacks(clearNotice);
+        // The HUD already shows the engine notice in the world; the pill is
+        // only for panels and messages the HUD does not carry.
+        if (top() == null && scene.screen == GameView.WORLD
+                && text != null && text.equals(activity.engine.notice)) {
+            notice.setVisibility(GONE);
+            return;
+        }
+        LayoutParams position = (LayoutParams) notice.getLayoutParams();
+        position.topMargin = dp(noticeTopMarginDp(getWidth() > getHeight()));
+        notice.setLayoutParams(position);
         notice.setText(text);
         notice.setVisibility(VISIBLE);
         postDelayed(clearNotice, 3500);

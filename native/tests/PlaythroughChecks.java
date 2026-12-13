@@ -60,6 +60,17 @@ final class PlaythroughChecks {
         approach(game,10*180+24); // Bluff slope beside the log north side.
         check(game.openReefShortcut(()->{}).contains("járható")&&game.reefShortcutOpen(),
             "[PT #11] Rönkös rövidítés szirt felől megnyitva");
+        // Glowing path on foot, any order: harbor, camp, signal.
+        approach(game,QuietReef.HARBOR_TILE);
+        check(game.storyAction()==6&&game.observeGlowingPath(()->{}).contains("kikötőparton"),
+            "[PT #5] Világító ösvény: kikötői megfigyelés gyalog");
+        approach(game,QuietReef.CAMP_TILE);
+        check(game.storyAction()==5&&game.observeGlowingPath(()->{}).contains("tábor"),
+            "[PT #5] Világító ösvény: tábori megfigyelés gyalog");
+        approach(game,QuietReef.SIGNAL_TILE);
+        check(game.storyAction()==7&&game.observeGlowingPath(()->{}).contains("berajzoltam")
+            &&game.glowingPathCount()==3,
+            "[PT #5] Világító ösvény: szirti megfigyelés, naplórajz kész");
         approach(game,QuietReef.HARBOR_TILE);
         check(game.chooseFinale(false,()->{}).contains("Maradok még")
             &&game.storyHas(GameEngine.STORY_STAY),

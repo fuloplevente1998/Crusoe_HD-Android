@@ -1358,7 +1358,8 @@ public final class GameEngine {
     // thread, the reef finale and the daily-task state.
     static final int STORY_COVE_LANDED=1, STORY_COVE_LOG=2, STORY_CLASSIC_DONE=4,
         STORY_REEF_STARTED=8, STORY_CAMP_FOUND=16, STORY_SIGNAL_LIT=32,
-        STORY_ANSWER_SEEN=64, STORY_HOME=128, STORY_STAY=256;
+        STORY_ANSWER_SEEN=64, STORY_HOME=128, STORY_STAY=256,
+        STORY_PATH_CAMP=512, STORY_PATH_HARBOR=1024, STORY_PATH_SIGNAL=2048;
     static final int DAILY_STONE=0, DAILY_FISHING=1, DAILY_COCONUT=2;
     private int storyFlags;
     private int dailyDay;
@@ -1478,8 +1479,12 @@ public final class GameEngine {
         if(!inReef())return 0;
         if(!storyHas(STORY_SIGNAL_LIT)&&near(QuietReef.SIGNAL_TILE,1.8f))return 1;
         if(!reefShortcutOpen&&near(QuietReef.SHORTCUT_NORTH_TILE,1.8f))return 2;
-        if(storyHas(STORY_ANSWER_SEEN)&&!storyHas(STORY_HOME)
-                &&near(QuietReef.HARBOR_TILE,1.8f))return 3;
+        if(storyHas(STORY_ANSWER_SEEN)&&!storyHas(STORY_HOME)){
+            if(!storyHas(STORY_PATH_CAMP)&&near(QuietReef.CAMP_TILE,1.8f))return 5;
+            if(!storyHas(STORY_PATH_HARBOR)&&near(QuietReef.HARBOR_TILE,1.8f))return 6;
+            if(!storyHas(STORY_PATH_SIGNAL)&&near(QuietReef.SIGNAL_TILE,1.8f))return 7;
+            if(near(QuietReef.HARBOR_TILE,1.8f))return 3;
+        }
         return 0;
     }
     String storyActionLabel(){
@@ -1488,6 +1493,7 @@ public final class GameEngine {
             case 2->"Rönk átfordítása";
             case 3->"Döntés";
             case 4->"Hajónapló-lap";
+            case 5,6,7->"Megfigyelés";
             default->"";
         };
     }
@@ -1551,6 +1557,59 @@ public final class GameEngine {
         }
         say("A túloldalról fény válaszolt.");
         return "A túloldalról fény válaszolt. A kikötőben dönthetsz: hazatérsz, vagy maradsz még.";
+    }
+
+    // Optional side story (new native content, not an original rule):
+    // after the answering light, three observation points on existing
+    // reef locations, in any order. Going home stays available.
+    int glowingPathCount(){
+        int count=0;
+        if(storyHas(STORY_PATH_CAMP))count++;
+        if(storyHas(STORY_PATH_HARBOR))count++;
+        if(storyHas(STORY_PATH_SIGNAL))count++;
+        return count;
+    }
+    String observeGlowingPath(SaveCommit save)throws IOException {
+        int action=storyAction();
+        if(action<5||action>7)return "A megfigyelőpontok a válaszfény után nyílnak meg a zátonyon.";
+        int flag=action==5?STORY_PATH_CAMP:action==6?STORY_PATH_HARBOR:STORY_PATH_SIGNAL;
+        StorySnapshot before=storySnapshot();
+        storyFlags|=flag;
+        try {
+            save.commit();
+        }catch(IOException e){
+            storyRestore(before);
+            throw e;
+        }
+        String text=switch(action){
+            case 5->"Napló: a tábor kihűlt tűzhelye körül apró, világító kövek sorakoznak nyugat felé. Valaki utat jelölt ki magának a sötétben.";
+            case 6->"Napló: a kikötőparton a dagályvonal fölött három lapos kő áll egymásra téve. Aki itt várt, a víz felől várta a fényt.";
+            default->"Napló: a szirtről a jelzőtűz fénye és a túloldali válasz egy vonalba esik. A világító ösvény nem út a térképen, hanem ígéret: valaki figyelt.";
+        };
+        if(glowingPathCount()==3)
+            text+=" Mindhárom megfigyelés kész: a Naplóba berajzoltam a világító ösvényt, a tábor dísze lett.";
+        say(text);
+        return text;
+    }
+    /** QA-only: reef with the answering light already seen. */
+    String startQaGlowingPath(SaveCommit save)throws IOException {
+        if(!storyHas(STORY_REEF_STARTED)){
+            String arrival=startQaReefAdventure(save);
+            if(!storyHas(STORY_REEF_STARTED))return arrival;
+        }
+        if(storyHas(STORY_ANSWER_SEEN))return "A világító ösvény már elérhető.";
+        StorySnapshot before=storySnapshot();
+        byte previous=reefObjects[QuietReef.SIGNAL_TILE];
+        reefObjects[QuietReef.SIGNAL_TILE]=(byte)(CAMPFIRE_ITEM+1);
+        storyFlags|=STORY_SIGNAL_LIT|STORY_ANSWER_SEEN;
+        try {
+            save.commit();
+        }catch(IOException e){
+            reefObjects[QuietReef.SIGNAL_TILE]=previous;
+            storyRestore(before);
+            throw e;
+        }
+        return "Teszt: a válaszfény már megérkezett, a világító ösvény megfigyelőpontjai nyitva vannak.";
     }
 
     String chooseFinale(boolean home,SaveCommit save)throws IOException {
@@ -1722,7 +1781,7 @@ public final class GameEngine {
         int[] loadedTasks={-1,-1},loadedProgress=new int[2];
         if(version>=SAVE_V8){
             loadedStory=in.readInt();
-            if(loadedStory<0||(loadedStory&~0x1ff)!=0)throw new IOException("Invalid story state");
+            if(loadedStory<0||(loadedStory&~0xfff)!=0)throw new IOException("Invalid story state");
             loadedDailyDay=in.readInt();
             if(loadedDailyDay<0||loadedDailyDay>nd)throw new IOException("Invalid daily task day");
             for(int slot=0;slot<2;slot++){
@@ -1750,7 +1809,11 @@ public final class GameEngine {
         // The shortcut flag must be known before checking a landing on the log.
         boolean previousShortcut=reefShortcutOpen;
         reefShortcutOpen=loadedShortcut;
-        boolean reefLandingOk=loadedArea!=Area.REEF||passable(loadedArea,reef,tx,ty,nh);
+        // Standing on the lit signal fire is a reachable state (the fire
+        // appears under the player, who can walk off it), so its tile is
+        // a valid landing even though the fire object blocks entry.
+        boolean reefLandingOk=loadedArea!=Area.REEF||passable(loadedArea,reef,tx,ty,nh)
+            ||(reef[ty*180+tx]&255)==CAMPFIRE_ITEM+1;
         reefShortcutOpen=previousShortcut;
         if(!reefLandingOk)throw new IOException("Invalid saved reef landing");
         if(in.read()!=-1)throw new IOException("Unexpected trailing save data");

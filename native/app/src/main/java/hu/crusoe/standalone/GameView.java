@@ -111,8 +111,8 @@ public final class GameView extends View {
     }
     private float menuLeft(){return Math.max(0,logicalWidth-720);}
     private float menuTop(){return logicalWidth>=1100 ? logicalHeight*.5f-45 : logicalHeight-243;}
-    private int joyPointer=-1,tapPointer=-1;
-    private float tapStartX,tapStartY;
+    private int joyPointer=-1,tapPointer=-1,resultPointer=-1;
+    private float tapStartX,tapStartY,resultStartX,resultStartY;
     private WorldAction pressedAction;
     private final ArrayList<WorldAction> worldActions=new ArrayList<>(5);
     private float saveSeconds;
@@ -173,7 +173,7 @@ public final class GameView extends View {
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
-    public void resetInput(){joyPointer=tapPointer=hookPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;}
+    public void resetInput(){joyPointer=tapPointer=hookPointer=resultPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;}
     private void text(Canvas c,String s,float x,float y,float size,int color){p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
     private void centered(Canvas c,String s,float x,float y,float size,int color){p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
     private void box(Canvas c,float l,float t,float r,float b,float radius,int color){p.setShader(null);p.setColor(color);dest.set(l,t,r,b);c.drawRoundRect(dest,radius,radius,p);}
@@ -927,7 +927,8 @@ public final class GameView extends View {
     }
 
     private void harvestButton(Canvas c,RectF hit,String label,boolean primary){
-        boolean pressed=tapPointer>=0&&hit.contains(tapStartX,tapStartY);
+        boolean pressed=tapPointer>=0&&hit.contains(tapStartX,tapStartY)
+                ||resultPointer>=0&&hit.contains(resultStartX,resultStartY);
         float inset=primary?0:8;
         float l=hit.left+inset,r=hit.right-inset,b=hit.bottom-inset;
         float top=hit.top+inset+(pressed?4:0);
@@ -1066,10 +1067,18 @@ public final class GameView extends View {
         HarvestLayout layout=harvestLayout;
         boolean actionArea=layout.action.contains(x,y),back=layout.back.contains(x,y);
         if(g.finished){
-            resetInput();
-            if(up&&(actionArea||back)){
-                if(actionArea&&activity.engine.harvest==g)settleHarvest(g);
-                else closeHarvest();
+            // Only a press that begins on the result itself may dismiss it.
+            // A button held through the finish, or a finger sliding onto the
+            // button from elsewhere, must not hide the unseen result.
+            joyPointer=hookPointer=-1;joyX=joyY=0;
+            if(down&&(actionArea||back)&&resultPointer<0){
+                resultPointer=pointer;resultStartX=x;resultStartY=y;
+            }else if(up&&pointer==resultPointer){
+                resultPointer=-1;
+                if((actionArea||back)&&Math.hypot(x-resultStartX,y-resultStartY)<45){
+                    if(actionArea&&activity.engine.harvest==g)settleHarvest(g);
+                    else closeHarvest();
+                }
             }
             return true;
         }
