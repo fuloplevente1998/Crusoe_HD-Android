@@ -4,7 +4,9 @@
 
 Hajótörést szenvedtél egy lakatlan szigeten. Gyűjts, építs, vadássz, készíts eszközöket, javítsd meg a tutajt, építs hajót – és találd meg a hazavezető utat. Ez a klasszikus mobilos túlélőjáték modern, saját motoros Android-változata, magyar felülettel.
 
-![Játékkép](native/docs/play-console/screen-game.png)
+| 2D nézet – tábor a déli parton | 2,5D nézet | Horgász-minijáték |
+|---|---|---|
+| <img src="native/docs/readme/2d-camp.svg" width="260" alt="2D nézet: tábor sátorral és tűzzel, új HUD minitérképpel"> | <img src="native/docs/readme/25d-view.svg" width="260" alt="Forgatható 2,5D nézet automatikus kamerával"> | <img src="native/docs/readme/minigame-fishing.svg" width="260" alt="Horgász-minijáték lebegő álló panelen"> |
 
 ## A játékról
 
@@ -58,7 +60,9 @@ Ez a projekt a [GNU General Public License v3.0](LICENSE) (GPL-3.0) feltételei 
 
 Shipwrecked on a deserted island, you gather, build, hunt and craft your way from a broken raft to a seaworthy ship – and find your way home. A modern, native Android take on the classic mobile survival game, with a Hungarian interface.
 
-![Gameplay](native/docs/play-console/screen-cove.png)
+| 2D view – camp on the south shore | 2.5D view | Fishing minigame |
+|---|---|---|
+| <img src="native/docs/readme/2d-camp.svg" width="260" alt="2D view: camp with tent and fire, current HUD with minimap"> | <img src="native/docs/readme/25d-view.svg" width="260" alt="Rotatable 2.5D view with automatic camera"> | <img src="native/docs/readme/minigame-fishing.svg" width="260" alt="Fishing minigame on the floating portrait panel"> |
 
 ## About the game
 
