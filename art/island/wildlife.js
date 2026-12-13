@@ -193,10 +193,9 @@ function step(weights, index, cycle, stride, lift, amount) {
     weights[index+1] = 16*swing*swing*(1-swing)*(1-swing)*lift*amount;
 }
 
-export function startAnimal(model, name, tile) {
-    const seed = Math.sin((tile+1)*12.9898 + model.userData.id*78.233)*43758.5453;
+export function startAnimal(model, name) {
     model.userData.motion = {
-        name, seed: seed-Math.floor(seed), from: -1, heading: model.rotation.y,
+        name, seed: 0, from: -1, heading: model.rotation.y,
         turn: 0, direction: 1, frame: -1,
     };
 }
@@ -207,6 +206,10 @@ export function faceTravel(model, origin, dx, dz, retained) {
     const motion = model.userData.motion;
     if (origin === motion.from) return;
     motion.from = origin;
+    // The native step survives a view change, the mesh may not. Pick the
+    // same lead foot on both paths without ever advancing a local counter.
+    const seed = Math.sin((origin+1)*12.9898 + model.userData.id*78.233)*43758.5453;
+    motion.seed = seed - Math.floor(seed);
     let yaw = Math.atan2(dx,dz);
     motion.direction = 1;
     if (motion.name === 'crab') {
@@ -230,7 +233,10 @@ export function poseAnimal(model, seconds, progress=1) {
     }
     const weights = model.morphTargetInfluences;
     if (!weights) return;
-    const clock = seconds*(.91+.18*seed)+seed*tau;
+    // A continuous offset at the interpolated position also survives
+    // recreation. Keep breathing independent of the footfall seed.
+    const {x,z} = model.position;
+    const clock = seconds + .9*Math.sin(.28*seconds + .31*x - .25*z + model.userData.id);
     const amount = smooth(progress,0,.085)*(1-smooth(progress,.915,1));
     const distance = progress*TILE/model.scale.x;
     const profile = gait[name];

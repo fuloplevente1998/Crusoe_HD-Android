@@ -70,7 +70,8 @@ test('each mammal plants a real forefoot through contact, independent of render 
     for (const id of [4,43,44,46]) {
         const animal = makeObject(id, kit, world);
         animal.userData.id = id;
-        startAnimal(animal, finds[id], 189);
+        startAnimal(animal, finds[id]);
+        faceTravel(animal, 189, 0, 1, false);
         const {position} = animal.geometry.attributes;
         let toe = -1;
         for (let i=0; i<position.count; i++) {
@@ -114,7 +115,7 @@ test('sidesteps, wing beats, travelling coils and a stationary shark animate the
         const animal = makeObject(id, kit, world);
         const name = finds[id];
         animal.userData.id = id;
-        startAnimal(animal, name, 244);
+        startAnimal(animal, name);
         if (id !== 55) faceTravel(animal, 243, 1, 0, false);
         const shape = animal.geometry.morphAttributes.position;
         const weights = animal.morphTargetInfluences;
@@ -174,10 +175,13 @@ test('moving animals keep the selectable mesh and gold ring together throughout 
             assert.equal(animal.position.x, marker.position.x);
             assert.equal(animal.position.z, marker.position.z);
             const center = new T.Box3().setFromObject(animal).getCenter(new T.Vector3());
-            camera.position.copy(center).add(new T.Vector3(0, 3, 5));
-            camera.lookAt(center);
-            camera.updateMatrixWorld();
-            assert.equal(items.pick(camera, .5, .5), dest, 'animal ' + id + ', remaining ' + left);
+            for (let view=0; view<8; view++) {
+                const yaw = view*Math.PI/4;
+                camera.position.copy(center).add(new T.Vector3(5*Math.sin(yaw), 3, 5*Math.cos(yaw)));
+                camera.lookAt(center);
+                camera.updateMatrixWorld();
+                assert.equal(items.pick(camera, .5, .5), dest, 'animal ' + id + ', remaining ' + left + ', view ' + view);
+            }
         }
     }
 });

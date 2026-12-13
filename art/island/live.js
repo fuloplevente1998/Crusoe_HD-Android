@@ -109,11 +109,11 @@ export function liveObjects(map, world, kit) {
             o.castShadow = o.receiveShadow = o.name !== 'Flames';
         });
         model.userData = { tx, tz, id };
-        if (animals.has(finds[id])) startAnimal(model, finds[id], tz*180+tx);
+        if (animals.has(finds[id])) startAnimal(model, finds[id]);
         return model;
     }
     // Only the engine moves an animal. Re-key the existing mesh before
-    // normal object reconciliation so its individual phase and heading survive.
+    // normal object reconciliation so its previous heading survives.
     function moveAnimals(glide) {
         for (let i=0; i<glide.length; i++) {
             const dest = glide[i][0], origin = glide[i][1];

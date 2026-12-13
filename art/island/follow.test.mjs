@@ -208,11 +208,13 @@ test('a turn keeps the same animal, settles skipped motion and reopens mid-step 
     assert.equal(goat().rotation.y, 0);
     assert.ok(Math.abs(goat().position.y-.64) < 1e-6);
     const position = goat().position.clone();
+    const feet = goat().morphTargetInfluences.slice(0,8);
     world.root.clear();
     const reopened = make();
     reopened.update(mid, false);
     const marker = world.root.children.find(o => o.geometry?.type === 'RingGeometry');
     assert.deepEqual(goat().position, position);
+    assert.deepEqual(goat().morphTargetInfluences.slice(0,8), feet, 'stride changed after reopening');
     assert.equal(goat().rotation.y, 0);
     const camera = new PerspectiveCamera(45, 1, .04, 100);
     function tap() {
