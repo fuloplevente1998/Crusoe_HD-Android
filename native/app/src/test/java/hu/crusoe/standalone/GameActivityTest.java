@@ -31,6 +31,16 @@ public class GameActivityTest {
         activity.settings();
         assertTrue(containsText(activity.panels.top(),"Settings"));
         assertNotNull(button(activity.panels.top(),"Language / Nyelv: English"));
+        button(activity.panels.top(),"Language / Nyelv: English").performClick();
+        assertFalse(Texts.english);
+        assertTrue(containsText(activity.panels.top(),"Beállítások"));
+        GameActivity reopened=Robolectric.buildActivity(GameActivity.class).setup().get();
+        assertFalse(Texts.english);
+        reopened.settings();
+        button(reopened.panels.top(),"Nyelv / Language: Magyar").performClick();
+        assertTrue(Texts.english);
+        assertTrue(containsText(reopened.panels.top(),"Settings"));
+        assertEquals("en",reopened.getSharedPreferences("game-settings",0).getString("language",""));
     }
     private Bitmap render(GameActivity a,int width,int height){
         GameView v=a.gameView;
@@ -2739,12 +2749,20 @@ public class GameActivityTest {
         int home=15*180+43;
         game.x=42.5f;game.y=15.5f;
         IslandFrame frame=new IslandFrame();
-        frame.update(game,0,0,1,15);
+        org.json.JSONObject initial=new org.json.JSONObject(frame.update(game,0,0,1,15));
+        byte[] objects=java.util.Base64.getDecoder().decode(initial.getString("objects"));
+        assertEquals(5,objects[home]);
         for(int i=0;i<40&&game.objectAt(home)==4;i++)game.update(.1f,0,0);
         int target=game.wildlifeTapTarget(home);
         assertNotEquals(home,target);
         org.json.JSONObject start=new org.json.JSONObject(frame.update(game,33,0,1,15));
-        byte[] objects=java.util.Base64.getDecoder().decode(start.getString("objects"));
+        assertTrue(start.getBoolean("objectDelta"));
+        byte[] edits=java.util.Base64.getDecoder().decode(start.getString("objects"));
+        assertEquals(0,edits.length%3);
+        for(int i=0;i<edits.length;i+=3){
+            int index=((edits[i]&255)<<8)|(edits[i+1]&255);
+            objects[index]=edits[i+2];
+        }
         assertEquals(5,objects[target]);assertEquals(0,objects[home]);
         assertTrue(start.getDouble("glideLeft")>.9);
         for(int i=0;i<5;i++)game.update(.1f,0,0);
