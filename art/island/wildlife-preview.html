@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Local visual fixture only. Place beside the island/ directory generated
+     by android.mjs and serve both over localhost. No assets or engine edits. -->
+<meta charset="utf-8">
+<title>Crusoe · 2,5D</title>
+<style>body { margin: 0; background: #102928 } iframe { display: block; width: 100vw; height: 100vh; border: 0 }</style>
+<iframe title="Crusoe" src="island/index.html"></iframe>
+<script type="module">
+const view = document.querySelector('iframe').contentWindow;
+const size = 24;
+const encode = bytes => btoa(String.fromCharCode(...bytes));
+const terrain = new Uint8Array(size*size*3);
+for (let z=0; z<size; z++) {
+    for (let x=0; x<size; x++) {
+        const i = (z*size+x)*3;
+        if (z <= 7) terrain[i] = z < 6 ? 6 : 5;
+        else if (x < 7 || x > 15) terrain[i] = 1;
+    }
+}
+for (const [x,z] of [[7,10],[16,11],[14,9],[6,15],[9,9]]) {
+    const i = (z*size+x)*3;
+    terrain[i] = 0;
+    terrain[i+1] = 5;
+}
+
+// id, column, row, first step. The second step turns towards the beach.
+const groups = [
+    [[4,9,15,1],[43,12,15,1],[44,10,13,-1],[46,13,13,-1],[51,9,11,1],[63,12,11,1]],
+    [[49,10,15,-1],[41,12,15,1],[48,12,13,1],[61,10,13,-1],[47,9,11,1],[42,12,11,1]],
+    [[62,9,15,1],[63,13,15,-1],[53,10,13,-1],[51,12,13,1],[52,10,11,1]],
+];
+const state = {
+    x: 11, z: 16, hour: 10.17, face: Math.PI, yaw: 0, tilt: 1, viewRows: 15,
+    moving: false, afloat: false, selected: -1, wear: [-1,-1,-1,-1],
+    area: 'island', terrain: encode(terrain),
+};
+let epoch, lastStep = -1;
+function render(now) {
+    if (view.islandStatus === -1) throw Error('WebGL');
+    if (view.islandStatus === 1) {
+        epoch ??= now;
+        const seconds = (now-epoch)*.001;
+        const step = Math.floor(seconds/1.5);
+        if (step !== lastStep) {
+            const objects = new Uint8Array(size*size);
+            state.glide = [];
+            const turn = step%2;
+            for (const [id,x,z,dx] of groups[Math.floor(step/2)%groups.length]) {
+                const col = x+dx, row = z+turn;
+                objects[row*size+col] = id+1;
+                state.glide.push([row*180+col,z*180+(turn ? col : x)]);
+            }
+            state.objects = encode(objects);
+            lastStep = step;
+        }
+        const t = Math.min(1, (seconds-step*1.5)/1.15);
+        state.glideLeft = 1-t*t*(3-2*t);
+        if (t === 1) state.glide = undefined;
+        view.drawIsland(state);
+        state.terrain = state.objects = undefined;
+    }
+    requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>

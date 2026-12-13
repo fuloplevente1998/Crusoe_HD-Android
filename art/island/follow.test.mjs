@@ -221,6 +221,85 @@ test('animals glide between tiles in the 2.5D view instead of teleporting', () =
     assert.deepEqual(positions, [23, 23.25, 23.5, 23.75, 24]);
 });
 
+test('a turn keeps the same animal, settles skipped motion and reopens mid-step on the right tile', async () => {
+    const kit = await loadKit();
+    const world = {root: new Group(), ground: new Group(), height: (x,z) => (x+z)*.1};
+    const make = () => liveObjects(decodeMap(btoa('\0'.repeat(8*8*3))), world, kit);
+    const items = make();
+    function state(x, z, from, left) {
+        const bytes = new Uint8Array(64);
+        bytes[z*8+x] = 5; // goat
+        const selected = z*180+x;
+        return { x: 4, z: 5, selected, objects: btoa(String.fromCharCode(...bytes)),
+            glide: [[selected,from]], glideLeft: left };
+    }
+    const a = 3*180+2, b = a+1;
+    items.update(state(3,3,a,.27), true);
+    const goat = () => world.root.children.find(o => o.userData.id === 4);
+    const original = goat();
+    assert.equal(original.rotation.y, Math.PI/2);
+    // Miss the first step's end entirely. The next one starts at B and turns south.
+    items.update(state(3,4,b,1), false);
+    assert.equal(goat(), original);
+    assert.equal(goat().rotation.y, Math.PI/2);
+    assert.equal(goat().position.z, 3*TILE);
+    items.update(state(3,4,b,.92), false);
+    assert.ok(goat().rotation.y > 0 && goat().rotation.y < Math.PI/2);
+    const mid = state(3,4,b,.6);
+    items.update(mid, true);
+    assert.equal(goat().rotation.y, 0);
+    assert.ok(Math.abs(goat().position.y-.64) < 1e-6);
+    const position = goat().position.clone();
+    const feet = goat().morphTargetInfluences.slice(0,8);
+    world.root.clear();
+    const reopened = make();
+    reopened.update(mid, false);
+    const marker = world.root.children.find(o => o.geometry?.type === 'RingGeometry');
+    assert.deepEqual(goat().position, position);
+    assert.deepEqual(goat().morphTargetInfluences.slice(0,8), feet, 'stride changed after reopening');
+    assert.equal(goat().rotation.y, 0);
+    const camera = new PerspectiveCamera(45, 1, .04, 100);
+    function tap() {
+        world.root.updateMatrixWorld(true);
+        const point = goat().position.clone().add(new Vector3(0,.82,0));
+        camera.position.copy(point).add(new Vector3(4,2,0));
+        camera.lookAt(point);
+        camera.updateMatrixWorld();
+        assert.equal(reopened.pick(camera,.5,.5), mid.selected);
+        assert.equal(marker.position.z, goat().position.z);
+        assert.equal(marker.position.x, goat().position.x);
+    }
+    tap();
+    reopened.update({x:4, z:5, selected:mid.selected}, false);
+    assert.equal(goat().position.z, 4*TILE);
+    assert.ok(goat().morphTargetInfluences.slice(0,8).every(v => v === 0));
+    tap();
+});
+
+test('two glides share a mesh resource but keep independent phases and stop separately', async () => {
+    const kit = await loadKit();
+    const world = {root: new Group(), height: () => 0, stillMat: kit.getObjectByName('jaguar').material};
+    const items = liveObjects(decodeMap(btoa('\0'.repeat(8*8*3))), world, kit);
+    const bytes = new Uint8Array(64);
+    bytes[2*8+3] = bytes[4*8+5] = 44;
+    const a = 2*180+3, b = 4*180+5;
+    const state = {x: 4, z: 5, selected: b};
+    items.update({...state, objects: btoa(String.fromCharCode(...bytes)),
+        glide: [[a,a-1],[b,b+1]], glideLeft: .7}, true);
+    const [east,west] = world.root.children.filter(o => o.userData.id === 43);
+    assert.equal(east.geometry, west.geometry);
+    assert.equal(east.material, world.stillMat);
+    assert.equal(west.material, world.stillMat);
+    assert.notDeepEqual(east.morphTargetInfluences.slice(0,8),west.morphTargetInfluences.slice(0,8));
+    assert.equal(east.rotation.y, Math.PI/2);
+    assert.equal(west.rotation.y, -Math.PI/2);
+    items.update({...state, glide:[[b,b+1]], glideLeft:.31}, true);
+    assert.equal(east.position.x, 3*TILE);
+    assert.ok(east.morphTargetInfluences.slice(0,8).every(v => v === 0));
+    assert.equal(west.position.x, 5.31*TILE);
+    assert.equal(world.root.children.find(o => o.geometry?.type === 'RingGeometry').position.x, west.position.x);
+});
+
 async function loadKit() {
     const { readFile } = await import('node:fs/promises');
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
