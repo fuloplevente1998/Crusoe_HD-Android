@@ -19,10 +19,11 @@ final class HarvestLayout {
             action.set(width-side+14,stickY-51,width-14,stickY+51);
             back.set(width-172,16,width-14,92);
         }else{
-            sx=1;
-            sy=Math.max(320,Math.min(1040,height-480))/640f;
-            left=0;
-            top=205;
+            // Fit the field between the instructions and controls without stretching it.
+            float available=height-480;
+            sx=sy=Math.min((width-40)/680,available/640);
+            left=width/2-360*sx;
+            top=205+(available-640*sy)/2;
             stickX=128;
             stickY=height-153;
             action.set(net?30:300,height-210,net?690:694,height-122);
