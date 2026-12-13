@@ -335,6 +335,19 @@ public class GameActivityTest {
         assertTrue(view.onHud(80,130));
     }
 
+    @Test public void noticePillSitsBelowHudAndDoesNotDuplicateHudNotice(){
+        GameActivity activity=create();activity.start(false);
+        activity.engine.say("+1 Osztriga");
+        activity.message("+1 Osztriga");
+        assertEquals(View.GONE,activity.panels.noticeView().getVisibility());
+        activity.message("A műveletet nem sikerült menteni. Próbáld újra.");
+        assertEquals(View.VISIBLE,activity.panels.noticeView().getVisibility());
+        assertTrue(GamePanels.noticeTopMarginDp(false)>=112);
+        assertTrue(GamePanels.noticeTopMarginDp(true)>=92);
+        android.widget.FrameLayout.LayoutParams position=(android.widget.FrameLayout.LayoutParams)activity.panels.noticeView().getLayoutParams();
+        assertTrue(position.topMargin>0);
+    }
+
     @Test public void rotateAndSwitchRendererKeepsTheSameGameAndTouchTargets()throws Exception {
         GameActivity activity=create();
         GameView view=activity.gameView;
@@ -2203,6 +2216,35 @@ public class GameActivityTest {
         GameEngine classic=new GameEngine(activity.data);
         classic.load(activity.localBackup().primary());
         assertTrue(classic.inIsland());
+    }
+
+    @Test public void damagedContinuationPrimaryRecoversFromLivingCheckpoint()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        assertTrue(activity.save());
+        byte[] classicBefore=activity.localBackup().primary();
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
+        try{
+            activity.openQaReefTest();
+            assertTrue(activity.inContinuation());
+            activity.engine.inventory[7]=5;
+            assertTrue(activity.save());
+            // Simulate a torn/corrupt continuation primary beside a valid
+            // living checkpoint: reopening must salvage the checkpoint,
+            // exactly like the classic save pair, not refuse the finale.
+            File primary=new File(activity.getFilesDir(),SaveBackup.CONTINUATION);
+            Files.write(primary.toPath(),new byte[]{1,2,3});
+            GameActivity reopened=create();
+            reopened.start(true);
+            reopened.openContinuation();
+            assertTrue(reopened.inContinuation());
+            assertTrue(reopened.engine.inReef());
+            assertEquals(5,reopened.engine.inventory[7]);
+            assertFalse(reopened.engine.isDead());
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
+        assertTrue(Arrays.equals(classicBefore,activity.localBackup().primary()));
     }
 
     private GamePanels.Panel openJourneyJournal(GameActivity activity){
