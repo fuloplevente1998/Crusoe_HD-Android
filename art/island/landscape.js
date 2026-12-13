@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { firePower } from './fire.js';
 
 export const TILE = 2.56;
 export const isWater = (t) => [5, 6, 12, 13, 14].includes(t);
@@ -256,6 +257,7 @@ export function landscape(map, time, tone) {
     const mat = new T.MeshLambertMaterial({ vertexColors: true });
     const hearth = new T.Vector2(-100, -100);
     mat.onBeforeCompile = (shader) => {
+        shader.uniforms.firePower = firePower;
         shader.uniforms.hearth = { value: hearth };
         shader.uniforms.dayTone = tone;
         shader.uniforms.seconds = time;
@@ -270,7 +272,7 @@ export function landscape(map, time, tone) {
                 warmth=warmth*warmth*warmth;`,
             );
         shader.fragmentShader =
-            'uniform float seconds; uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
+            'uniform float firePower, seconds; uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
             noise +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
@@ -316,7 +318,9 @@ export function landscape(map, time, tone) {
             // Broken patches of sunlight under the canopy, anchored in world space.
             float sun=smoothstep(.57,.84,noise(ground.xz*.52+.32*detail))*grassMask;
             diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.48,1.3,1.03),sun*dayTone.r);
-            diffuseColor.rgb+=vec3(.79,.231,.038)*warmth*(1.15-dayTone.r);
+            // Firelight is independent of the sun and its shadow map.
+            totalEmissiveRadiance += vec3(1.05,.31,.045)*warmth*firePower
+                *(.24+diffuseColor.rgb)*(.75+.48*detail);
             `,
             );
     };

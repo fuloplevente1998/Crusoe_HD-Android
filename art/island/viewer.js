@@ -1,5 +1,5 @@
 import { resolutionControl } from './resolution.js';
-import { fireClock } from './fire.js';
+import { updateFire } from './fire.js';
 import { finishCastaway, lowerWardrobe } from './castaway.js';
 import { daylight } from './daylight.js';
 import { followCamera, followFocus } from './follow.js';
@@ -200,6 +200,8 @@ const aim = new T.Vector3(),
     offset = new T.Vector3();
 function update3D(dt) {
     const { x, z, face, moving } = player;
+    const fireDistanceSq = (x - world.hearth.x / TILE) ** 2 + (z - world.hearth.y / TILE) ** 2;
+    updateFire(time.value, light.tone.value.r, fireDistanceSq);
     const h = player.afloat ? 0.46 : map.cell(x, z)?.[4] ? 0.43 : world.height(x, z);
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
@@ -358,7 +360,6 @@ function connectGame() {
             items = liveObjects(map, world, kit);
             scene.add(world.root);
         }
-        fireClock.value = time.value;
         items.update(state, camera.aspect < 1);
         dress(state.wear);
         ({ yaw, tilt, viewRows } = state);

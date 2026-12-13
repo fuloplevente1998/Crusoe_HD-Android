@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { firePower } from './fire.js';
 import { landscape, TILE, isWater, noise, palette } from './landscape.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
@@ -267,9 +268,20 @@ export function scenery(map, kit, time, tone) {
     const stillMat = plantMat.clone();
     const weathered = stillMat.clone();
     weathered.onBeforeCompile = shader => {
-        shader.vertexShader = 'varying vec3 grainPoint;\n' + shader.vertexShader.replace(
-            '#include <begin_vertex>', '#include <begin_vertex>\ngrainPoint=position;');
-        shader.fragmentShader = 'varying vec3 grainPoint;\n' + noise + shader.fragmentShader.replace(
+        shader.uniforms.hearth = { value: hearth };
+        shader.uniforms.firePower = firePower;
+        shader.vertexShader = 'uniform vec2 hearth; varying float firelight; varying vec3 grainPoint;\n' +
+            shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+            grainPoint=position;
+            vec4 local = vec4(position,1.);
+            #ifdef USE_INSTANCING
+                local = instanceMatrix * local;
+            #endif
+            vec2 delta = (modelMatrix*local).xz - hearth;
+            float d2 = dot(delta,delta) + position.y*position.y;
+            firelight = max(0.,1.-d2/22.) / (1.+2.5*d2);`);
+        shader.fragmentShader = 'uniform float firePower; varying float firelight; varying vec3 grainPoint;\n' +
+            noise + shader.fragmentShader.replace(
             '#include <color_fragment>', `#include <color_fragment>
             // One material for sun-bleached canvas, weathered timber and iron.
             vec2 p=grainPoint.xy+grainPoint.z*vec2(.42,.75);
@@ -284,6 +296,7 @@ export function scenery(map, kit, time, tone) {
             diffuseColor.rgb*=mix(vec3(.54,.44,.36),vec3(1.09,1.05,.96),
                 smoothstep(-.06,.53,grainPoint.y+.1*weather));
             diffuseColor.rgb+=vec3(.094,.082,.065)*smoothstep(.62,.85,weather);
+            totalEmissiveRadiance += vec3(1.,.285,.036)*firelight*firePower*(.36+diffuseColor.rgb);
             `);
     };
     const breathing = stillMat.clone();
