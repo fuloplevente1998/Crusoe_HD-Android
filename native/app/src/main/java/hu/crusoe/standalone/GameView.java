@@ -122,9 +122,9 @@ public final class GameView extends View {
     public GameView(GameActivity activity){
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
         terrain=load("terrain.png");objects=load("objects.png");title=load("title.png");fauna=load("fauna.png");
-        hud=new IslandHud(load("menu.webp"),load("actions.webp"));
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
         itemArt=new ItemArt(activity,objects,fauna);
+        hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
         map=makeMap(false,false);
         coveMap=makeMap(true,false);
         coveLowTideMap=makeMap(true,true);
@@ -501,8 +501,10 @@ public final class GameView extends View {
             float widthAction=actionWidth();
             hud.action(c,left,top,widthAction,ACTION_HEIGHT,action.label());
             p.setTypeface(body);p.setTextSize(22);
-            float font=Math.min(22,22*(widthAction-65)/p.measureText(action.label()));
-            centered(c,action.label(),left+widthAction/2+21,top+32+font*.33f,font,INK);
+            // Reserve the entire icon circle and an inset at the rounded right edge.
+            float labelLeft=left+ACTION_HEIGHT, labelRight=left+widthAction-12;
+            float font=Math.min(22,22*(labelRight-labelLeft)/p.measureText(action.label()));
+            centered(c,action.label(),(labelLeft+labelRight)/2,top+32+font*.33f,font,INK);
         }
     }
 

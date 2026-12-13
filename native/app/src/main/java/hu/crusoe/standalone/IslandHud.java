@@ -12,14 +12,16 @@ final class IslandHud {
     private float right, middle, mapX, mapY;
     private Bitmap source, base;
     private final Bitmap menuIcons, actionIcons;
+    private final ItemArt itemArt;
     private final Rect cell=new Rect();
     private final Paint image=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Paint brass=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint honey=new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    IslandHud(Bitmap menuIcons,Bitmap actionIcons){
+    IslandHud(Bitmap menuIcons,Bitmap actionIcons,ItemArt itemArt){
         this.menuIcons=menuIcons;
         this.actionIcons=actionIcons;
+        this.itemArt=itemArt;
         brass.setShader(new LinearGradient(0,-R,0,R,
             new int[]{0xffffefa9,0xffd7913b,0xff855122,0xffffce72},null,Shader.TileMode.CLAMP));
         honey.setShader(new LinearGradient(0,0,0,64,
@@ -184,11 +186,14 @@ final class IslandHud {
             case "Horgászat","Horgászat ★" -> 4;
             case "Hálózás" -> 5;
             case "Vadászat" -> 6;
-            case "Tároló","Sátor bontása" -> 7;
+            case "Tároló" -> 7;
             case "Kókusz" -> 8;
             default -> -1;
         };
         if(index>=0)icon(c,actionIcons,3,index,r-6);
+        else if(name.equals("Sátor bontása")){
+            itemArt.draw(c,GameEngine.TENT_ITEM,0,r-10,height-16,height-16);
+        }
         else if(name.equals("Eredmény")){
             c.drawLine(-10,-16,-10,16,line(GOLD,3));
             shape(c,fill(0xffff6743),-9,-16,16,-8,-9,1);
