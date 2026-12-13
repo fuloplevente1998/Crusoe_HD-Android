@@ -21,10 +21,17 @@ def leaf(m, start, angle, reach, rise, arch, width, paint, feather=False):
         if last:
             a, b = m.points([last[0], p])
             for s in (-1, 1):
-                gap = m.rng.uniform(0.098, 0.17) * reach if feather else 0
-                f = side * s - UP * (m.rng.uniform(0.5, 0.91) if feather else 0.25)
-                c, d = m.points([last[0] + f * last[1] + axis * gap, p + f * span + axis * gap * 0.63])
-                col = tint(paint, (0.83 + 0.22 * u) * m.rng.uniform(0.95, 1.08))
+                if feather:
+                    # Individual pinnae sweep forward and droop beyond the central rib.
+                    spread = (last[1] + span) * m.rng.uniform(0.46, 0.61)
+                    sweep = side * s + axis * (0.49 + 0.65 * u)
+                    tip = p + (sweep - UP * m.rng.uniform(0.68, 1.12)) * spread
+                    heel = last[0] + (sweep - UP * 0.38) * spread * 0.65
+                    c, d = m.points([heel, tip])
+                else:
+                    f = side * s - UP * 0.25
+                    c, d = m.points([last[0] + f * last[1], p + f * span])
+                col = tint(paint, (0.76 + 0.34 * u) * m.rng.uniform(0.92, 1.12))
                 m.face([a, b, d, c] if s > 0 else [c, d, b, a], col)
         last = (p, span)
 
@@ -54,12 +61,55 @@ def palm():
         a = i * 2.4
         reach = m.rng.uniform(2.28, 3.2) if i < 11 else 1.65
         rise = -1.68 + i * 0.182
-        leaf(m, path[-1], a, reach, rise, 0.92, 0.49, CANOPY[(i // 3 + i) % 5], True)
+        paint = ['277542', '388C36', '52A734', '79B82B', 'A3C935'][min(4, i // 4)]
+        leaf(m, path[-1], a, reach, rise, 0.92, 0.46, paint, True)
         curve = [
             path[-1] + radial(a) * reach * u + UP * (rise * u + 0.92 * sin(pi * u))
             for u in (0, 0.2, 0.4, 0.6, 0.8, 1)
         ]
         m.tube(curve, [0.049, 0.044, 0.032, 0.025, 0.013, 0.002], '8AB844', 5)
+    return m
+
+
+def crown(m, center, size, angle, palette):
+    # A dark inner volume keeps the crown full from below. Two staggered
+    # layers of folded leaves break its silhouette without alpha textures.
+    m.ball(center, (size * 0.83, size * 0.81, size * 0.6), palette[0], 7, 4, wobble=0.15)
+    for row, count in enumerate((13, 9)):
+        for j in range(count):
+            a = angle + j * 2 * pi / count + row * 0.87 + m.rng.uniform(-0.09, 0.09)
+            axis = radial(a) * size
+            side = radial(a + pi / 2) * size
+            base = center + UP * size * (0.35 + row * 0.31)
+            mid = base + axis * (0.73 - row * 0.24) - UP * size * m.rng.uniform(-0.06, 0.13)
+            tip = base + axis * (m.rng.uniform(1, 1.28) - row * 0.33)
+            tip += size * UP * (row * 0.14 - m.rng.uniform(0.29, 0.74)) + side * 0.13
+            wing = side * m.rng.uniform(0.18, 0.32)
+            fold = UP * size * 0.15
+            color = tint(palette[row + 1], m.rng.uniform(0.81, 1.14))
+            m.patch([base, mid - wing - fold, tip, mid], color)
+            m.patch([base, mid, tip, mid + wing - fold], tint(color, 0.79))
+
+
+def shade_tree(m):
+    bark = ['533123', '84482B', '693822']
+    m.tube([(0, 0, -0.16), (-0.08, 0, 0.56), (0.14, 0.06, 1.8), (-0.09, 0, 3.75)],
+           [0.45, 0.31, 0.22, 0.09], bark, 9, 0.14)
+    for i in range(5):
+        foot = radial(i * 2.4) * m.rng.uniform(0.55, 0.81)
+        m.tube([foot - UP * 0.09, foot * 0.46 + UP * 0.27, UP * 0.93],
+               [0.065, 0.16, 0.14], bark[1], 5, 0.14)
+    shades = [('155537', '228143', '519C34'), ('226635', '459735', '7CBC2F'),
+              ('347835', '6DAD2A', '98C537')]
+    for i in range(9):
+        a = i * 2.4
+        layer = 0 if i < 5 else 1 if i < 8 else 2
+        distance = (1.13, 0.94, 0.23)[layer]
+        center = radial(a) * distance + UP * (2.89 + 0.59 * layer + 0.26 * sin(a))
+        fork = radial(a) * distance * 0.75 + UP * (2.19 + layer * 0.62)
+        m.tube([(0.1, 0, 1.32 + layer * 0.59), fork, center],
+               [0.15, 0.092, 0.043], bark[2], 5, 0.12)
+        crown(m, center, m.rng.uniform(0.85, 1.05), a, shades[layer])
     return m
 
 
@@ -83,13 +133,7 @@ def bush(kind):
                 m.ball(end, 0.041, m.rng.choice(['FFD634', 'FFDA3B', 'FFE28E']), 5, 3)
         return m
     if kind == 'canopy':
-        m.tube([(0, 0, -0.2), (0.07, 0, 1.75), (0.2, 0, 3.8)], [0.44, 0.21, 0.08], '63362A')
-        for i in range(7):
-            a = i * 2.4
-            p = radial(a) * (0.97 if i < 6 else 0) + UP * (3.25 + 0.29 * (i % 3) + 0.89 * (i == 6))
-            m.tube([(0, 0, 1.45), p], [0.14, 0.055], '684235', 6)
-            m.ball(p, (1.18, 1.03, 1.04), CANOPY[i % 5], 8, 5, wobble=0.17)
-        return m
+        return shade_tree(m)
     if kind == 'bamboo':
         for i in range(5):
             p = radial(i * 2.4) * 0.26

@@ -77,6 +77,18 @@ const animals = new Set(
 );
 export const isPalm = (plant) => palms.includes(plant);
 
+export function decoration(plant, terrain, variation) {
+    if (isPalm(plant)) return 'palm';
+    if (plant === 35) return 'bamboo';
+    if ([68, 69].includes(plant)) return 'chest';
+    if ([50, 51, 52].includes(plant)) return 'log';
+    if ([55, 56, 57, 58, 62, 63, 65].includes(plant)) return 'rock';
+    // Keep the generic low vegetation at the tideline out of the dry-land tree pool.
+    if (isWater(terrain)) return 'fronds';
+    if (variation > 0.57 && terrain !== 7) return 'canopy';
+    return variation > 0.28 ? 'flower' : 'fern';
+}
+
 function random(x, z) {
     const n = Math.sin(38.1 * x + 73.79 * z) * 43758.5453;
     return n - Math.floor(n);
@@ -242,21 +254,7 @@ export function scenery(map, kit, time, tone) {
         const y = height(x, z);
         if (bridge) place('bridge', x, z, 1, 0, 0.29);
         if (plant) {
-            const name = isPalm(plant)
-                ? 'palm'
-                : plant === 35
-                  ? 'bamboo'
-                  : [68, 69].includes(plant)
-                    ? 'chest'
-                    : [50, 51, 52].includes(plant)
-                      ? 'log'
-                      : [55, 56, 57, 58, 62, 63, 65].includes(plant)
-                        ? 'rock'
-                        : r > 0.57 && t !== 7
-                          ? 'canopy'
-                          : r > 0.28
-                            ? 'flower'
-                            : 'fern';
+            const name = decoration(plant, t, r);
             const scale = name === 'palm' ? 0.74 + 0.28 * r : 0.88 + 0.39 * r;
             place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
             if (!isWater(t) && name !== 'chest') {
