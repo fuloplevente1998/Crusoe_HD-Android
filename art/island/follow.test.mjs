@@ -169,7 +169,7 @@ test('continuous walking direction survives release, clipping and angle wrap', (
     for (let i=0;i<60;i++) step(stop);
     assert.ok(Math.abs(player.heading-Math.atan2(.012,.04))<1e-5);
     const previous = player.heading;
-    assert.ok(Math.abs(step({...stop,face:Math.PI})-previous)<=8*dt+1e-12);
+    assert.ok(Math.abs(step({...stop,face:Math.PI})-previous)<=4.5*dt+1e-12);
     assert.equal(step({...start,x:12,face:Math.PI-.02}), Math.PI-.02);
     const next = step({...start,x:12,face:-Math.PI+.02});
     assert.ok(next>Math.PI-.02 && next<Math.PI+.02);

@@ -44,6 +44,6 @@ export function travelHeading(player, state, dt) {
     }
     const angle = player.course-player.heading;
     const arc = Math.atan2(Math.sin(angle), Math.cos(angle));
-    const turn = arc*(1-Math.exp(-dt*12));
-    return player.heading + MathUtils.clamp(turn, -dt*8, dt*8);
+    const turn = arc*(1-Math.exp(-dt*7));
+    return player.heading + MathUtils.clamp(turn, -dt*4.5, dt*4.5);
 }

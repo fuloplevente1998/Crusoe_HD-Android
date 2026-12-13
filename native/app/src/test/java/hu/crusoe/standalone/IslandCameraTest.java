@@ -105,7 +105,7 @@ public class IslandCameraTest {
             float before=camera.yaw();
             camera.follow(i<30?.04f:-.04f,0,dt);
             float next=(camera.yaw()-before)/dt;
-            assertTrue(Math.abs(next-speed)<=6.25f*dt+.001f);
+            assertTrue(Math.abs(next-speed)<=4.5f*dt+.001f);
             speed=next;
         }
     }
