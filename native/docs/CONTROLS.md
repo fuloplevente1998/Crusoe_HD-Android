@@ -2,6 +2,8 @@
 
 A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
 
+Mozgó állatnál koppints az állat képére. A közelségét a játék a látható helyzete alapján méri. Ha egy felvehető tárgy mellett állat is van, a **Felvétel** és a **Vadászat** egyszerre is megjelenhet. A címkén látod, melyik gomb mihez tartozik. Ha hiányzik a felszerelés, a **Vadászat** fölött megjelenik, mire van szükséged. Ilyenkor a koppintás csak üzenetet mutat, a készleted változatlan marad.
+
 ## Tájolás és nézetváltás
 
 Álló és fekvő helyzetben is játszhatsz. A **2,5D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.

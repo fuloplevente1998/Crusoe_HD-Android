@@ -150,7 +150,7 @@ final class IslandHud {
         }
         int goal=game.selected>=0?game.selected:game.route.isEmpty()?-1:game.route.peekLast();
         if(goal>=0){
-            float dx=x+(goal%180+.5f)*unit,dy=y+(goal/180+.5f)*unit;
+            float dx=x+game.visibleX(goal)*unit,dy=y+game.visibleY(goal)*unit;
             float distance=(float)Math.hypot(dx,dy);
             float k=distance>0?distance/Math.max(23,Math.min(distance,MAP-12)):1;
             c.drawCircle(dx/k,dy/k,7,line(INK,5));

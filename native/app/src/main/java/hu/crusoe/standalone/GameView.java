@@ -330,9 +330,8 @@ public final class GameView extends View {
                 if(id>=0){
                     int origin=e.wildlifeStepOrigin(i);
                     if(origin!=i){
-                        float remaining=e.wildlifeStepRemaining();
-                        px+=(origin%180-xx)*TILE*remaining;
-                        py+=(origin/180-yy)*TILE*remaining;
+                        px=ox+e.visibleX(i)*TILE;
+                        py=oy+(e.visibleY(i)+.5f)*TILE;
                     }
                     float size=sizeFor(id);
                     if(e.selected==i){
@@ -477,16 +476,21 @@ public final class GameView extends View {
         hud.minimap(c,e,currentMap(e));
         hud.menu(c);
         updateWorldActions();
-        if(!worldActions.isEmpty()){
-            int tile=worldActions.get(0).target();
-            if(tile>=0){
-                String name=e.coconutPalm(tile)?"Kókuszpálma":activity.data.items[e.objectAt(tile)].name;
-                float cx=actionLeft(0)+actionWidth()/2,base=actionTop(worldActions.size()-1)-6;
-                p.setTypeface(body);p.setTextSize(20);
-                float half=Math.min(actionWidth()/2,Math.max(44,p.measureText(name)/2+18));
-                box(c,cx-half,base-32,cx+half,base,16,0xe7102e2e);
-                centered(c,name,cx,base-9,Math.min(20,(half*2-12)*20/p.measureText(name)),WHITE);
+        for(int i=0;i<Math.min(2,worldActions.size());i++){
+            WorldAction action=worldActions.get(i);
+            if(i>0&&action.tool()!=HarvestGame.BOW)continue;
+            int tile=action.target();
+            if(tile<0)continue;
+            String name=action.tool()==HarvestGame.COCONUT?"Kókuszpálma":activity.data.items[e.objectAt(tile)].name;
+            if(action.tool()==HarvestGame.BOW){
+                String missing=e.harvestRequirement(action.tool(),tile);
+                if(!missing.isEmpty())name=missing;
             }
+            float cx=actionLeft(i)+actionWidth()/2,base=actionTop(worldActions.size()-1)-6;
+            p.setTypeface(body);p.setTextSize(20);
+            float half=Math.min(actionWidth()/2,Math.max(44,p.measureText(name)/2+18));
+            box(c,cx-half,base-32,cx+half,base,16,0xe7102e2e);
+            centered(c,name,cx,base-9,Math.min(20,(half*2-12)*20/p.measureText(name)),WHITE);
         }
         // Joystick uses its own pointer; a second finger can press the action button.
         float jx=112,jy=stickY();box(c,27,jy-82,197,jy+82,70,0x55102e2e);p.setColor(0x88ebd4a1);c.drawCircle(jx,jy,58,p);
@@ -511,6 +515,8 @@ public final class GameView extends View {
                 boolean gather=a.label().equals("Felvétel")||a.label().equals("Favágás");
                 yield game.near(a.target(),1.8f)&&(!gather||required<=0||game.inventory[required]>0);
             }
+            // A tap on an unequipped hunt explains the requirement via startHarvest.
+            case HarvestGame.BOW -> game.withinReach(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
             case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK -> true; // Already gated by the engine.
@@ -533,7 +539,7 @@ public final class GameView extends View {
         }
         int target=engine.interactionTarget();
         int palm=engine.nearestPalm();
-        boolean selectedPalm=engine.coconutPalm(engine.selected);
+        boolean selectedPalm=palm>=0&&palm==engine.selected;
         if(selectedPalm)worldActions.add(new WorldAction(HarvestGame.COCONUT,engine.selected,"Kókusz"));
         if(target>=0&&(!selectedPalm||engine.selected==target)){
             int item=engine.objectAt(target);
@@ -550,6 +556,10 @@ public final class GameView extends View {
                     :item==18||item==84?"Építés":GameEngine.isWorkshop(item)?"Készítés"
                     :item==11?"Favágás":item==GameEngine.PIRATE_SHIP?"Eredmény":tool>0?"Használat":"Felvétel";
                 worldActions.add(new WorldAction(INTERACT,target,label));
+                if(label.equals("Felvétel")||label.equals("Favágás")){
+                    int animal=engine.nearestAnimal();
+                    if(animal>=0)worldActions.add(new WorldAction(HarvestGame.BOW,animal,"Vadászat"));
+                }
             }
         }
         if(engine.nearWater(5))worldActions.add(new WorldAction(HarvestGame.ROD,-1,engine.fishingSpotQuality()==2?"Horgászat ★":"Horgászat"));
@@ -1086,7 +1096,22 @@ public final class GameView extends View {
         }
         float ox=worldX(),oy=worldY();int tx=(int)Math.floor((x-ox)/TILE),ty=(int)Math.floor((y-oy)/TILE);
         if(tx<0||tx>=e.mapSize()||ty<0||ty>=e.mapSize())return;
-        navigateTo(ty*180+tx);
+        // The centre of a moving sprite can cross a tile boundary before its feet.
+        int target=ty*180+tx;
+        double closest=Double.POSITIVE_INFINITY;
+        for(int tile:e.wildlifeGlides().keySet()){
+            int item=e.objectAt(tile);
+            if(item<0)continue;
+            float size=sizeFor(item);
+            float cx=ox+e.visibleX(tile)*TILE;
+            float cy=oy+(e.visibleY(tile)+.5f)*TILE-size/2;
+            double distance=Math.hypot(x-cx,y-cy);
+            if(distance<Math.min(size*.45f,TILE*.55f)&&distance<closest){
+                target=tile;
+                closest=distance;
+            }
+        }
+        navigateTo(target);
     }
     private void navigateTo(int target){
         GameEngine e=activity.engine;
