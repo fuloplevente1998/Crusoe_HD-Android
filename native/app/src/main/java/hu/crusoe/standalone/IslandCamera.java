@@ -5,8 +5,8 @@ final class IslandCamera {
     static final int DURATION_MS=1500;
     /** How long a manual orbit suppresses the automatic follow. */
     static final float MANUAL_HOLD_SECONDS=4f;
-    static final float MAX_FOLLOW_RATE=1.65f;
-    private static final float MAX_ACCELERATION=9f;
+    static final float MAX_FOLLOW_RATE=1.40f;
+    private static final float MAX_ACCELERATION=6.25f;
     private float turnRate;
     private int elapsed;
     private boolean returning;
@@ -105,7 +105,7 @@ final class IslandCamera {
     }
 
     private void rotateToward(float diff,float step){
-        float desired=Math.max(-MAX_FOLLOW_RATE,Math.min(MAX_FOLLOW_RATE,diff*5f));
+        float desired=Math.max(-MAX_FOLLOW_RATE,Math.min(MAX_FOLLOW_RATE,diff*4.4f));
         float change=MAX_ACCELERATION*step;
         turnRate+=Math.max(-change,Math.min(change,desired-turnRate));
         float turn=turnRate*step;
