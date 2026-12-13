@@ -210,6 +210,50 @@ function hangingVines() {
     return geometry;
 }
 
+// Cluster neighbouring vertices of the painted GLB once per species. Only
+// distant instances use the reduced mesh, never hero, items or picking surfaces.
+function distantGeometry(source, spacing) {
+    const { position, color } = source.attributes;
+    const clusters = new Map(), points = [], colors = [], weights = [], triangles = [];
+    const indices = new Uint32Array(position.count);
+    for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+        const key = [x, y, z].map(n => Math.round(n / spacing)).join(',');
+        if (!clusters.has(key)) {
+            clusters.set(key, weights.length);
+            points.push(0,0,0);
+            colors.push(0,0,0);
+            weights.push(0);
+        }
+        const index = clusters.get(key), offset = 3 * index;
+        indices[i] = index;
+        weights[index]++;
+        points[offset] += x;
+        points[offset+1] += y;
+        points[offset+2] += z;
+        colors[offset] += color.getX(i);
+        colors[offset+1] += color.getY(i);
+        colors[offset+2] += color.getZ(i);
+    }
+    for (let i = 0; i < points.length; i++) {
+        const count = weights[Math.floor(i/3)];
+        points[i] /= count;
+        colors[i] /= count;
+    }
+    const faces = source.index?.array;
+    for (let i = 0; i < (faces?.length ?? position.count); i += 3) {
+        const a = indices[faces ? faces[i] : i], b = indices[faces ? faces[i+1] : i+1],
+            c = indices[faces ? faces[i+2] : i+2];
+        if (a !== b && b !== c && a !== c) triangles.push(a,b,c);
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+    geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    geometry.setIndex(triangles);
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
 export function scenery(map, kit, time, tone) {
     const { size, cells } = map;
     const { ground, sea, height, field, hearth } = landscape(map, time, tone);
@@ -449,8 +493,9 @@ export function scenery(map, kit, time, tone) {
         }
     }
 
-    const ranges = { tuft: 7, flower: 7, groundcover: 4.7, fronds: 5, fern: 6, rock: 27,
-        canopy: 26, lianas: 6, southPalm: 32, strandGrass: 5, bamboo: 11 };
+    const ranges = { tuft: 10, flower: 10, groundcover: 6, fronds: 7, fern: 8, rock: 48,
+        canopy: 52, lianas: 9, southPalm: 52, strandGrass: 7, bamboo: 24 };
+    const spacing = { rock: .21, canopy: .36, southPalm: .26, bamboo: .16 };
     const swaying = ['fern', 'lianas', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm'];
     const vines = instances.has('lianas') ? hangingVines() : null;
     for (const [name, list] of instances) {
@@ -474,7 +519,14 @@ export function scenery(map, kit, time, tone) {
         mesh.frustumCulled = false;
         mesh.name = name;
         root.add(mesh);
-        meshes.set(name, { mesh, rows });
+        let far;
+        if (spacing[name]) {
+            far = new T.InstancedMesh(distantGeometry(geometry, spacing[name]), material, list.length);
+            far.frustumCulled = false;
+            far.name = name + '-far';
+            root.add(far);
+        }
+        meshes.set(name, { mesh, far, rows });
     }
     const frustum = new T.Frustum(), projection = new T.Matrix4(), bounds = new T.Sphere();
     const previousRotation = new T.Quaternion(), previousPosition = new T.Vector3();
@@ -491,17 +543,20 @@ export function scenery(map, kit, time, tone) {
             frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         }
         previous = key;
-        // Limit the large island grid to the rows inside the fog distance.
+        // Bias the terrain strip toward the horizon, retaining ground behind
+        // the camera for shadows and the transition to the overhead view.
         const side = size * 3 - 1;
         const row = Math.floor(z) * 3 + 1;
-        const start = Math.max(0, row - 112);
-        ground.geometry.setDrawRange(start * side * 6, (Math.min(side, row + 112) - start) * side * 6);
+        const forward = camera ? -camera.matrixWorld.elements[10] : 0;
+        const start = Math.max(0, row - Math.round(134 - 40 * forward));
+        const end = Math.min(side, row + Math.round(134 + 40 * forward));
+        ground.geometry.setDrawRange(start * side * 6, (end - start) * side * 6);
         for (const [name, list] of instances) {
-            const { mesh, rows } = meshes.get(name);
-            const radius = ranges[name] ?? 14;
+            const { mesh, far, rows } = meshes.get(name);
+            const radius = ranges[name] ?? 20;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
-            let count = 0;
+            let count = 0, distant = 0;
             for (let i = first; i < last; i++) {
                 const item = list[i];
                 const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
@@ -514,16 +569,26 @@ export function scenery(map, kit, time, tone) {
                     bounds.radius += 2 + .03 * bounds.center.distanceTo(camera.position);
                     if (!frustum.intersectsSphere(bounds)) continue;
                 }
-                mesh.setMatrixAt(count++, item.matrix);
+                if (far && distance > 14 * 14) far.setMatrixAt(distant++, item.matrix);
+                else mesh.setMatrixAt(count++, item.matrix);
             }
             mesh.count = count;
             mesh.visible = count > 0;
             mesh.instanceMatrix.needsUpdate = true;
+            if (far) {
+                far.count = distant;
+                far.visible = distant > 0;
+                far.instanceMatrix.needsUpdate = true;
+            }
         }
     }
     function dispose() {
         vines?.dispose();
-        meshes.forEach(({mesh}) => mesh.dispose());
+        meshes.forEach(({mesh, far}) => {
+            mesh.dispose();
+            far?.dispose();
+            far?.geometry.dispose();
+        });
         for (const mesh of [ground, sea]) {
             mesh.geometry.dispose();
             mesh.material.dispose();

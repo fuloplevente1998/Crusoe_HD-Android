@@ -42,16 +42,27 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
         }
         const camera = new PerspectiveCamera(50, .5, .04, 150);
         const canopy = world.root.getObjectByName('canopy');
+        const far = world.root.getObjectByName('canopy-far');
+        assert.ok(far.geometry.index.count > 0 && far.geometry.index.count < canopy.geometry.index.count);
         camera.position.set(2*TILE, 3, 14*TILE);
         for (const direction of [0, Math.PI, 0]) {
             camera.rotation.y = direction;
             camera.updateMatrixWorld();
             world.center(2, 14, camera);
-            assert.equal(canopy.count, 1);
+            assert.equal(canopy.count + far.count, 1);
             const matrix = new Matrix4();
-            canopy.getMatrixAt(0, matrix);
+            (direction ? far : canopy).getMatrixAt(0, matrix);
             assert.equal(Math.round(matrix.elements[14] / TILE), direction ? 38 : 1);
         }
+        // The opposite canopy used to be outside the 26-tile draw distance.
+        camera.position.z = TILE;
+        camera.rotation.y = Math.PI;
+        camera.updateMatrixWorld();
+        world.center(2, 1, camera);
+        assert.equal(far.count, 1);
+        const distant = new Matrix4();
+        far.getMatrixAt(0, distant);
+        assert.equal(Math.round(distant.elements[14]/TILE), 38);
         world.dispose();
     } finally {
         delete globalThis.ANDROID_GAME;
@@ -123,7 +134,7 @@ test('distant items enter and leave the portrait view even when rotating on the 
     const world = { root: new Group(), height: () => 0 };
     const geometry = new BoxGeometry();
     const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
-    const state = { x: 24, z: 37, selected: -1 };
+    const state = { x: 24, z: 49, selected: -1, yaw: 0 };
     const index = 6 * size + 24;
     map.cells[index][3] = 3;
     const models = () => world.root.children.filter(o => o.userData.tx === 24 && o.userData.tz === 6);
@@ -131,10 +142,19 @@ test('distant items enter and leave the portrait view even when rotating on the 
     assert.equal(models().length, 0);
     items.update(state, true);
     assert.equal(models().length, 1);
+    items.update({...state, yaw: Math.PI}, true);
+    assert.equal(models().length, 0);
+    items.update(state, true);
+    assert.equal(models().length, 1);
     items.update(state, false);
     assert.equal(models().length, 0);
     items.update(state, true);
     assert.equal(models().length, 1);
+    items.update({...state, z: 43}, false);
+    assert.equal(models().length, 1);
+    items.update({...state, z: 43, yaw: Math.PI}, false);
+    assert.equal(models().length, 0);
+    items.update(state, true);
     items.update({ ...state, objects: btoa('\0'.repeat(size ** 2)) }, true);
     assert.equal(models().length, 0);
 });

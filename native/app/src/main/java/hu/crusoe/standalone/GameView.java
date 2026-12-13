@@ -55,7 +55,7 @@ public final class GameView extends View {
     // Joystick directions stay anchored to the camera angle at touch-down
     // while the automatic follow turns the view, so holding the stick still
     // keeps one world direction instead of spiralling with the camera.
-    private float joyYaw,lastPlayerX,lastPlayerY;
+    private float joyYaw;
 
     boolean islandOpen(){return island!=null;}
 
@@ -172,7 +172,7 @@ public final class GameView extends View {
         return engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
-    public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;lastPlayerX=activity.engine.x;lastPlayerY=activity.engine.y;}
+    public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
     public void resetInput(){joyPointer=tapPointer=hookPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;}
     private void text(Canvas c,String s,float x,float y,float size,int color){p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
     private void centered(Canvas c,String s,float x,float y,float size,int color){p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
@@ -210,14 +210,11 @@ public final class GameView extends View {
                 if(island!=null)island.camera.setAutoFollow(autoCamera);
                 float inputAngle=autoCamera&&joyPointer>=0?joyYaw:angle;
                 float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
+                // Only this simulation step counts as travel. Loading, landing and
+                // changing maps between frames must not steer the camera.
+                float startX=activity.engine.x,startY=activity.engine.y;
                 activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
-                if(island!=null){
-                    float movedX=activity.engine.x-lastPlayerX,movedY=activity.engine.y-lastPlayerY;
-                    // A jump over a tile in one frame is a teleport or an
-                    // area change, not a heading worth following.
-                    if(Math.hypot(movedX,movedY)<=1)island.camera.follow(movedX,movedY,dt);
-                }
-                lastPlayerX=activity.engine.x;lastPlayerY=activity.engine.y;
+                if(island!=null)island.camera.follow(activity.engine.x-startX,activity.engine.y-startY,dt);
                 sceneryTime+=dt;
                 saveSeconds+=dt;
                 if(saveSeconds>20){activity.save();saveSeconds=0;}

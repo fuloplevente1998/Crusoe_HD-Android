@@ -12,7 +12,9 @@ A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a 
 
 A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelzők alatt látható. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
 
-2,5D-ben a kamera követi a karaktert. A váltás után vízszintes húzással forgathatod körülötte, a dőlésszög állandó. Az érintőkar a kamerához képest irányít. Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
+2,5D-ben a kamera menetirányba fordul, és rövid lépés után is befejezi a fordulatot. A **Beállítások → Automatikus kameraforgatás** kapcsolóval ezt kikapcsolhatod. Vízszintes húzás után négy másodpercig a kézi beállítás marad érvényben. Az érintőkar lenyomásakor érvényes nézet határozza meg a haladási irányt, így a kamera forgása közben is egyenesen tudsz menni.
+
+Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
 
 Fekvő módban a minijátékok játéktere középen van. Az érintőkar balra, a műveletgomb és az eredmény utáni visszatérés jobbra kerül. Horgászatkor közvetlenül is húzhatod a horgot a vízben. Hálózáskor a jobb oldali **Merítés** gombot használd.
 

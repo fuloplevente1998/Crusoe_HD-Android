@@ -75,10 +75,7 @@ export function liveObjects(map, world, kit) {
     const raft = makeObject(94, kit, world);
     buoy.visible = map.area !== 'reef';
     world.root.add(raft, buoy, selection);
-    function withinRange(dx, dz, radius) {
-        return dx * dx + dz * dz <= radius * radius;
-    }
-    let lastCenter, lastRadius;
+    let lastCenter, lastRadius, lastSector;
     const walking = new Set();
     function animate({ glide, glideLeft, selected }) {
         // Settle exactly at the logical tile even if the last fraction was skipped.
@@ -130,21 +127,29 @@ export function liveObjects(map, world, kit) {
         const col = Math.round(x),
             row = Math.round(z),
             center = row * map.size + col;
-        // Cull beyond the new camera's fog band. Trim the corners
-        // of the extra area and refresh even on device rotation without a change of tile.
-        const radius = portrait ? 34 : 29;
+        // Keep the original all-round range. Preload a broad sector beyond it
+        // so turns and taps are ready before the player reaches a new tile.
+        const near = portrait ? 34 : 29;
+        const radius = portrait ? 48 : 40;
+        const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
             const raw = atob(objects);
             for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
-        } else if (center === lastCenter && radius === lastRadius) {
+        } else if (center === lastCenter && radius === lastRadius && sector === lastSector) {
             if (glide || walking.size) animate(state);
             return;
         }
         lastCenter = center;
         lastRadius = radius;
+        lastSector = sector;
+        const forwardX = -Math.sin(sector * Math.PI / 8), forwardZ = -Math.cos(sector * Math.PI / 8);
+        function withinRange(dx, dz) {
+            const d2 = dx*dx + dz*dz;
+            return d2 <= near*near || (d2 <= radius*radius && dx*forwardX + dz*forwardZ > .35*Math.sqrt(d2));
+        }
         for (const [index, model] of visible) {
             const { tx, tz, id } = model.userData;
-            if (map.cells[index][3] !== id || !withinRange(tx - col, tz - row, radius)) {
+            if (map.cells[index][3] !== id || !withinRange(tx - col, tz - row)) {
                 world.root.remove(model);
                 visible.delete(index);
             }
@@ -153,7 +158,7 @@ export function liveObjects(map, world, kit) {
             for (let tx = Math.max(0, col - radius); tx <= Math.min(map.size - 1, col + radius); tx++) {
                 const index = tz * map.size + tx;
                 const id = map.cells[index][3];
-                if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row, radius)) continue;
+                if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row)) continue;
                 const model = makeObject(id, kit, world);
                 model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
                 model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;

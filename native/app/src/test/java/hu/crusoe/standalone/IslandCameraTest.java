@@ -34,9 +34,9 @@ public class IslandCameraTest {
         return camera;
     }
 
-    @Test public void followTurnsSlowlyBehindMovementAndStopsWhenStanding(){
+    @Test public void followTurnsBehindMovementAndStaysStillOnceAligned(){
         // Facing north (heading 0), then walking east: the camera must end
-        // behind the hero, heading -PI/2, but only turn slowly.
+        // behind the hero, heading -PI/2, without snapping.
         IslandCamera camera=settledCamera(6);
         assertEquals(0,camera.yaw(),.001);
         camera.follow(.05f,0,.016f);
@@ -46,6 +46,43 @@ public class IslandCameraTest {
         float aligned=camera.yaw();
         for(int i=0;i<120;i++)camera.follow(0,0,.016f);
         assertEquals("standing still never rotates",aligned,camera.yaw(),.0001);
+    }
+
+    @Test public void shortWalkFinishesTurningAfterReleaseAtDifferentFrameRates(){
+        for(int fps:new int[]{15,30,60,120}){
+            IslandCamera camera=settledCamera(6);
+            float dt=1f/fps;
+            for(int i=0;i<fps;i++){
+                float previous=camera.yaw();
+                camera.follow(i<fps/4?2.8f*dt:0,0,dt);
+                assertTrue(Math.abs(previous-camera.yaw())<=IslandCamera.MAX_FOLLOW_RATE*dt+.0001f);
+                if(i==fps/4)assertTrue(camera.yaw()<-.44f);
+            }
+            assertEquals(-Math.PI/2,camera.yaw(),.018);
+        }
+    }
+
+    @Test public void continuousTurnsFollowBothCornersAndReversals(){
+        IslandCamera camera=settledCamera(6);
+        for(float[] leg:new float[][]{{0,-1},{1,0},{-1,0},{0,1},{1,1}}){
+            for(int i=0;i<90;i++)camera.follow(leg[0]*.03f,leg[1]*.03f,1f/60);
+            double target=Math.atan2(-leg[0],-leg[1]);
+            assertEquals(0,Math.IEEEremainder(camera.yaw()-target,2*Math.PI),.025);
+        }
+    }
+
+    @Test public void manualOrbitDisableAndTeleportCancelPendingTurns(){
+        for(int cause=0;cause<3;cause++){
+            IslandCamera camera=settledCamera(6);
+            for(int i=0;i<10;i++)camera.follow(.05f,0,.016f);
+            assertTrue(camera.yaw()<-.1f);
+            if(cause==0)camera.orbit(.7f);
+            if(cause==1)camera.setAutoFollow(false);
+            if(cause==2)camera.follow(2,0,.016f);
+            float angle=camera.yaw();
+            for(int i=0;i<360;i++)camera.follow(0,0,.016f);
+            assertEquals(angle,camera.yaw(),0);
+        }
     }
 
     @Test public void manualOrbitOverridesFollowForAFewSeconds(){
