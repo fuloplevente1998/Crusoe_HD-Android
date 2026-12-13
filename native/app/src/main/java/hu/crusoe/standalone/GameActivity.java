@@ -40,8 +40,19 @@ public final class GameActivity extends Activity {
     boolean qaBuild(){
         return isQaPackage(qaPackageForTest!=null?qaPackageForTest:getPackageName());
     }
-    private void startPerfProbe(){
-        if(gameView.screen!=GameView.WORLD){message("A méréshez előbb indítsd el a játékot.");return;}
+    void startPerfProbe(){
+        if(!qaBuild())return;
+        // Like the other QA entries, start directly from Settings: from
+        // the title screen resume the existing save, or begin a fresh
+        // game when there is none, then start measuring. An existing
+        // save is resumed, never overwritten with a new game.
+        if(gameView.screen==GameView.TITLE){
+            start(hasSave());
+            if(gameView.screen!=GameView.WORLD)return;
+            if(panels.top()!=null)return;
+        }else if(gameView.screen!=GameView.WORLD){
+            gameView.screen=GameView.WORLD;gameView.lastFrame=0;
+        }
         perfProbe.start(System.nanoTime(),90);
         paused=!foreground;
         gameView.invalidate();

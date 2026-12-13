@@ -2258,6 +2258,23 @@ public class GameActivityTest {
         }
     }
 
+    @Test public void perfProbeEntryStartsGameDirectlyFromTitle()throws Exception {
+        GameActivity activity=create();
+        assertEquals(GameView.TITLE,activity.gameView.screen);
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
+        try{
+            activity.settings();
+            pressDialogButton(activity.panels.top(),"Teszt: Mérés indítása (90 mp)");
+            // No prior game start needed: entry enters the world and records.
+            assertEquals(GameView.WORLD,activity.gameView.screen);
+            assertTrue(activity.perfProbe.recording());
+            activity.finishPerfProbe();
+            assertFalse(activity.perfProbe.recording());
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
+    }
+
     @Test public void damagedContinuationPrimaryRecoversFromLivingCheckpoint()throws Exception {
         GameActivity activity=create();
         activity.start(false);
