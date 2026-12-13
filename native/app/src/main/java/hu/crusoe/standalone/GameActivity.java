@@ -20,6 +20,9 @@ public final class GameActivity extends Activity {
     public boolean paused;
     public String versionLabel="alpha";
     GamePanels panels;
+    // QA frame measurement; inert unless started from the .qatest-only
+    // settings entry below. Never enabled in the release package.
+    final PerfProbe perfProbe=new PerfProbe();
     private GamePanels.Panel shortRestPanel;
     private boolean foreground=true;
     private File saveFile;
@@ -36,6 +39,59 @@ public final class GameActivity extends Activity {
     static String qaPackageForTest;
     boolean qaBuild(){
         return isQaPackage(qaPackageForTest!=null?qaPackageForTest:getPackageName());
+    }
+    private void startPerfProbe(){
+        if(gameView.screen!=GameView.WORLD){message("A méréshez előbb indítsd el a játékot.");return;}
+        perfProbe.start(System.nanoTime(),90);
+        paused=!foreground;
+        gameView.invalidate();
+        message("Mérés indul: 90 mp. Játssz a megszokott útvonalon.");
+    }
+    void finishPerfProbe(){
+        if(!perfProbe.recording())return;
+        perfProbe.stop(gameView.islandSending());
+        // JS results are fetched once, after recording stopped; no bridge
+        // is added and nothing runs per frame for the export.
+        gameView.post(()->gameView.fetchQaMeasure(js->{
+            perfProbe.jsResult=js==null?"":js.replace("\\\"","\"").replaceAll("^\"|\"$","");
+            showPerfSummary();
+        }));
+    }
+    private String webViewVersion(){
+        android.content.pm.PackageInfo info=android.webkit.WebView.getCurrentWebViewPackage();
+        return info==null?"ismeretlen":info.packageName+" "+info.versionName;
+    }
+    private void showPerfSummary(){
+        String device=android.os.Build.MANUFACTURER+" "+android.os.Build.MODEL
+            +" · Android "+android.os.Build.VERSION.RELEASE
+            +" · "+gameView.getWidth()+"x"+gameView.getHeight()
+            +" · "+(gameView.getWidth()>gameView.getHeight()?"fekvő":"álló")
+            +" · WebView "+webViewVersion();
+        String summary=perfProbe.summary(device);
+        File dir=getExternalFilesDir(null);
+        if(dir==null)dir=getFilesDir();
+        File outDir=new File(dir,"perf");
+        String stamp=new java.text.SimpleDateFormat("yyyyMMdd-HHmmss",java.util.Locale.ROOT)
+            .format(new java.util.Date());
+        String path="";
+        try{
+            if(!outDir.exists())outDir.mkdirs();
+            File txt=new File(outDir,"crusoe-perf-"+stamp+".txt");
+            File csv=new File(outDir,"crusoe-perf-"+stamp+".csv");
+            try(FileWriter w=new FileWriter(txt)){w.write(summary);}
+            try(FileWriter w=new FileWriter(csv)){w.write(perfProbe.csv());}
+            path=txt.getAbsolutePath();
+        }catch(IOException ignored){path="(fájlírás nem sikerült)";}
+        LinearLayout content=list();
+        content.addView(label(summary+"\nFájl: "+path,14,GamePanels.IVORY));
+        settingButton(content,"Összesítő megosztása",()->{
+            Intent share=new Intent(Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(Intent.EXTRA_SUBJECT,"Crusoe QA mérés");
+            share.putExtra(Intent.EXTRA_TEXT,summary);
+            startActivity(Intent.createChooser(share,"Crusoe QA mérés"));
+        });
+        panel("Mérés összesítő",content,false);
     }
     private void saveCurrent(GameEngine target)throws IOException {
         if(continuationMode){
@@ -109,6 +165,9 @@ public final class GameActivity extends Activity {
         settingButton(content,"Google Drive · Felhőmentés",()->{dialog.dismiss();drive.show();});
         if(qaBuild())settingButton(content,"Teszt: Csendes-zátony",
             ()->{dialog.dismiss();openQaReefTest();});
+        if(qaBuild())settingButton(content,perfProbe.recording()
+            ?"Teszt: Mérés leállítása és összesítő":"Teszt: Mérés indítása (90 mp)",
+            ()->{dialog.dismiss();if(perfProbe.recording())finishPerfProbe();else startPerfProbe();});
         if(qaBuild())settingButton(content,"Teszt: Világító ösvény",
             ()->{dialog.dismiss();openQaGlowingPathTest();});
         if(ads.enabled())settingButton(content,"Hirdetési adatvédelem",()->ads.privacy(this));

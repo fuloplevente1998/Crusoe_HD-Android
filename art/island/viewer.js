@@ -250,10 +250,19 @@ function update3D(dt) {
         camera.position.copy(aim).addScaledVector(offset, radius);
         camera.lookAt(aim);
     }
+    const qaCenterStart = qaTiming ? performance.now() : 0;
     world.center(x, z, ANDROID_GAME ? camera : null);
+    if (qaTiming) qaTiming.centerMs = performance.now() - qaCenterStart;
     sun.position.copy(hero.position).addScaledVector(light.direction.value, 22);
     sun.target.position.copy(hero.position);
+    const qaRenderStart = qaTiming ? performance.now() : 0;
     renderer.render(scene, camera);
+    if (qaTiming) {
+        // CPU-side return only; this does not prove GPU completion.
+        qaTiming.renderMs = performance.now() - qaRenderStart;
+        qaTiming.calls = renderer.info.render.calls;
+        qaTiming.triangles = renderer.info.render.triangles;
+    }
 }
 
 let last = 0;
@@ -269,6 +278,10 @@ function frame(now) {
 }
 
 let kit;
+// QA measurement state; only created when a state carries qa sequence
+// numbers, which only the .qatest package sends while recording.
+let qaTiming = null;
+let qaSamples = null;
 async function start() {
     renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
     renderer.shadowMap.enabled = true;
@@ -345,8 +358,27 @@ function connectGame() {
         window.islandStatus = -1;
     });
     window.pickIsland = (x, y) => items?.pick(camera, x, y) ?? -1;
+    window.qaMeasure = () => {
+        if (!qaSamples) return '';
+        const n = qaSamples.length;
+        const avg = (key) => n ? qaSamples.reduce((a, s) => a + s[key], 0) / n : 0;
+        const max = (key) => qaSamples.reduce((a, s) => Math.max(a, s[key]), 0);
+        const f = (v) => Math.round(v * 100) / 100;
+        const live = items?.stats ?? {};
+        return `JS minták ${n}, túlcsordulás ${qaOverflow}; items.update átlag ${f(avg('items'))} max ${f(max('items'))} ms; `
+            + `world.center átlag ${f(avg('center'))} max ${f(max('center'))} ms; `
+            + `renderer.render CPU átlag ${f(avg('render'))} max ${f(max('render'))} ms; `
+            + `rajzolási hívás átlag ${Math.round(avg('calls'))} max ${max('calls')}, háromszög átlag ${Math.round(avg('triangles'))}; `
+            + `rajzpuffer ${canvas.width}x${canvas.height}, resolution.scale ${resolution.scale}, váltás ${qaScaleChanges}; `
+            + `tárgyréteg-dekódolás ${live.decodeCount ?? 0}x átlag ${live.decodeCount ? f(live.decodeMs / live.decodeCount) : '-'} max ${f(live.decodeMaxMs ?? 0)} ms; `
+            + `glide-interpoláció ${live.animateCount ?? 0}x átlag ${live.animateCount ? f(live.animateMs / live.animateCount) : '-'} max ${f(live.animateMaxMs ?? 0)} ms; `
+            + `terep-reset ${qaResets}x max ${f(qaResetMaxMs)} ms`;
+    };
+    let qaOverflow = 0, qaScaleChanges = 0, qaResets = 0, qaResetMaxMs = 0, qaLastScale = resolution.scale;
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
+        const qaStart = state.qa ? performance.now() : 0;
+        if (state.qa && !qaSamples) { qaSamples = []; qaOverflow = 0; qaScaleChanges = 0; qaResets = 0; qaResetMaxMs = 0; }
         if (state.terrain) {
             if (world) {
                 scene.remove(world.root);
@@ -357,9 +389,12 @@ function connectGame() {
             world = scenery(map, kit, time, light.tone);
             items = liveObjects(map, world, kit);
             scene.add(world.root);
+            if (state.qa) { qaResets++; qaResetMaxMs = Math.max(qaResetMaxMs, performance.now() - qaStart); }
         }
         fireClock.value = time.value;
+        const qaItemsStart = state.qa ? performance.now() : 0;
         items.update(state, camera.aspect < 1);
+        const qaItemsMs = state.qa ? performance.now() - qaItemsStart : 0;
         dress(state.wear);
         ({ yaw, tilt, viewRows } = state);
         light.update(state.hour, sun, fill, scene.fog);
@@ -376,7 +411,18 @@ function connectGame() {
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         time.value += dt;
+        if (state.qa) {
+            if (resolution.scale !== qaLastScale) { qaScaleChanges++; qaLastScale = resolution.scale; }
+            qaTiming = {};
+        }
         update3D(dt);
+        if (state.qa && qaSamples) {
+            if (qaSamples.length >= 20000) qaOverflow++;
+            else qaSamples.push({ seq: state.qa, items: qaItemsMs,
+                center: qaTiming.centerMs ?? 0, render: qaTiming.renderMs ?? 0,
+                calls: qaTiming.calls ?? 0, triangles: qaTiming.triangles ?? 0 });
+            qaTiming = null;
+        }
         return true;
     };
     window.islandStatus = 1;

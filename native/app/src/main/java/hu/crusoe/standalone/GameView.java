@@ -58,6 +58,10 @@ public final class GameView extends View {
     private float joyYaw;
 
     boolean islandOpen(){return island!=null;}
+    boolean islandSending(){return island!=null&&island.sending();}
+    void fetchQaMeasure(java.util.function.Consumer<String> done){
+        if(island==null)done.accept("");else island.fetchQaMeasure(done);
+    }
 
     void closeIsland(){
         if(island==null)return;
@@ -116,6 +120,10 @@ public final class GameView extends View {
     private WorldAction pressedAction;
     private final ArrayList<WorldAction> worldActions=new ArrayList<>(5);
     private float saveSeconds;
+    // QA PerfProbe facts for the current frame (set by IslandRenderer).
+    int lastIslandFlags;
+    private boolean probeIslandWasOpen;
+    private long probeLastDrawNanos;
     private final Typeface serif=GamePanels.HEADING;
     private final Typeface body=GamePanels.BODY;
 
@@ -204,7 +212,21 @@ public final class GameView extends View {
         // Only interactive controls are confined to the safe rectangle.
         if(!wideHarvest&&!wideMap&&(screen!=WORLD||!landscape()))canvas.clipRect(0,0,logicalWidth,logicalHeight);
         if(screen==TITLE)drawTitle(canvas);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)drawHarvest(canvas);else {
-            long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
+            long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);
+            // QA measurement: raw gap from a monotonic clock, before the
+            // 100 ms dt clamp used for gameplay. Inert unless recording.
+            PerfProbe probe=activity.perfProbe;
+            boolean measuring=probe.recording();
+            if(!measuring)probeLastDrawNanos=0;
+            long probeGapUs=measuring&&probeLastDrawNanos!=0?(now-probeLastDrawNanos)/1000:0;
+            long probeUpdateUs=0,probeSaveUs=0;int probeFlags=0;
+            if(measuring){
+                if(activity.paused)probeFlags|=PerfProbe.FLAG_PAUSED;
+                if(island!=null)probeFlags|=PerfProbe.FLAG_ISLAND;
+                if((island!=null)!=probeIslandWasOpen)probeFlags|=PerfProbe.FLAG_VIEW_SWITCH;
+                probeIslandWasOpen=island!=null;
+            }
+            lastFrame=now;
             if(!activity.paused){
                 float angle=island==null?0:island.yaw();
                 boolean autoCamera=island!=null&&activity.autoCamera();
@@ -214,11 +236,17 @@ public final class GameView extends View {
                 // Only this simulation step counts as travel. Loading, landing and
                 // changing maps between frames must not steer the camera.
                 float startX=activity.engine.x,startY=activity.engine.y;
+                long probeUpdateStart=measuring?System.nanoTime():0;
                 activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
                 if(island!=null)island.camera.follow(activity.engine.x-startX,activity.engine.y-startY,dt);
+                if(measuring)probeUpdateUs=(System.nanoTime()-probeUpdateStart)/1000;
                 sceneryTime+=dt;
                 saveSeconds+=dt;
-                if(saveSeconds>20){activity.save();saveSeconds=0;}
+                if(saveSeconds>20){
+                    long probeSaveStart=measuring?System.nanoTime():0;
+                    activity.save();saveSeconds=0;
+                    if(measuring){probeSaveUs=(System.nanoTime()-probeSaveStart)/1000;probeFlags|=PerfProbe.FLAG_SAVE;}
+                }
             }
             float mix=1-(float)Math.exp(-dt*9);cameraX+=(activity.engine.x*TILE-cameraX)*mix;cameraY+=(activity.engine.y*TILE-cameraY)*mix;
             if(activity.checkGameOver()){invalidate();}
@@ -235,6 +263,17 @@ public final class GameView extends View {
                 if(activity.engine.hour<6||activity.engine.hour>19)canvas.drawColor(0x5513234a);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
                 drawHUD(canvas,activity.paused?0:dt);
+            }
+            if(measuring){
+                long probeEnd=System.nanoTime();
+                probe.frame(probeGapUs,probeUpdateUs,probeSaveUs,(probeEnd-now)/1000,
+                        probeFlags|lastIslandFlags);
+                lastIslandFlags=0;
+                probeLastDrawNanos=now;
+                // QA countdown overlay; only while recording in .qatest.
+                p.setColor(GOLD);p.setTextSize(28);
+                canvas.drawText("Mérés: "+probe.remainingSeconds(probeEnd)+" mp",24,44,p);
+                if(probe.expired(probeEnd))activity.finishPerfProbe();
             }
         }
         canvas.restore();

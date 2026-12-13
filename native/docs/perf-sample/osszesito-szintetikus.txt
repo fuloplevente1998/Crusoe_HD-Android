@@ -1,0 +1,20 @@
+SZINTETIKUS MINTAEXPORT – nem telefonos mérés, csak a formátum bemutatása.
+180 köz: minden harmincadik 200 ms (mentéssel jelölve), a többi 16,67 ms.
+
+Crusoe QA mérés összesítő
+szintetikus készülék · álló
+Minták: 180 képkocka, túlcsordulás: 0, aktív közök: 180
+Képkockaköz ms: medián 16.67, p95 16.67, p99 200.00, legrosszabb 200.00
+Frissítés: 43.9/s; 33,3 ms felett: 6, 100 ms felett: 6, 150 ms felett: 6
+Automatikus mentések: 6, átlag 45.00 ms, max 45.00 ms
+2,5D: natív hívás 180, elküldve 150, sending miatt kihagyva 30, nem kész 0, visszahívás ok/hiba 150/0, függő lezáráskor 0
+IslandFrame.update: átlag - ms, max 0.00 ms; evaluateJavascript oda-vissza: átlag - ms, max 0.00 ms
+Világátadás: reset 0 (terep 0 karakter), tárgyellenőrzés 18, változás 6, tárgyréteg-küldés 6 (259200 karakter), glide 40
+Öt legnagyobb tüske (köz/update/mentés/keret-CPU ms, jelzők):
+  #29 200.00/0.30/45.00/60.00 2,5D MENTÉS
+  #59 200.00/0.30/45.00/60.00 2,5D MENTÉS
+  #89 200.00/0.30/45.00/60.00 2,5D MENTÉS
+  #119 200.00/0.30/45.00/60.00 2,5D MENTÉS
+  #149 200.00/0.30/45.00/60.00 2,5D MENTÉS
+JS oldal: SZINTETIKUS JS minta (nem telefonos mérés)
+Megjegyzés: a natív köz, a natív rajz és a JS-frissítés külön mutató; a GPU befejezése és a kijelzett képkocka ebből nem igazolt (ismeretlen).
