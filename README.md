@@ -1,32 +1,105 @@
-# Crusoe – saját motoros Android-fejlesztés
+# Robinson Crusoe – Új kaland
 
-**0.7.0-s alpha:** saját Android/Canvas-motor, natív felületek. Az eredeti öt térképréteg, 120 tárgy és 45 recept mellett mozgás, mentés, halászat, vadászat és kókuszdobálás működik. A teljes történeti port még fejlesztés alatt áll.
+*[English version below](#robinson-crusoe--a-new-adventure-english)*
 
-Új: folyamatos érintőkaros célzás és horogmozgatás, külön akciógombbal és kétujjas használattal. Az oldalirány a szöget, a fel/le irány az erőt változtatja; az elengedett kar megtartja a beállítást. A kókuszos játékban két találat kell egy kókuszhoz, tíz dobásból legalább ötöt kell leverni. [Irányítás képekkel](native/docs/CONTROLS.md).
+Hajótörést szenvedtél egy lakatlan szigeten. Gyűjts, építs, vadássz, készíts eszközöket, javítsd meg a tutajt, építs hajót – és találd meg a hazavezető utat. Ez a klasszikus mobilos túlélőjáték modern, saját motoros Android-változata, magyar felülettel.
 
-Helyben ellenőrizve: 18 Android/Skia felületi teszt és 323 motorfeltétel, 61 erőforrás-feltétel és 22 új túlélési feltétel, a 0.3.1-es és 0.5.0-s motorral készült helyi mentések visszatöltésével. A két régi mentési fájl helyi tesztbemenet. Az öt pályaréteg változatlan, az APK aláírója megegyezik a korábbi natív alpha aláírójával. Fizikai telefonos teljesítménymérés még nincs.
+![Játékkép](native/docs/play-console/screen-game.png)
 
-Új: **36 természetes erőforrástípus 1 024 eredeti lelőhelye naponta 04:00-kor megújul**, ha a mező szabad. A kőhiányos régi mentés biztonságos helyreállítása is része a frissítésnek. A helyi és GitHub buildek csomagneve, tanúsítványa és verziózása közös: [Frissítő APK készítése és egyszeri Actions-titok](native/docs/ANDROID_UPDATES.md). A telefonos mentéspróba még hátra van.
+## A játékról
 
-Új a **0.7.0-ban**: valódi halálállapot és halálképernyő, utolsó élő mentés visszatöltése, ételhatások/eszközök/mérgezés jelzése a tarisznyában, pihenés előtti megerősítés és készletelőnézet. A teljes eredeti túlélési képlet még nincs átültetve. [Túlélési rendszer](native/planning/SURVIVAL.md).
+- **Natív Android-játék** saját Java/Canvas motorral, emulátor és Java ME futtató nélkül. Android 8.0 (API 26) vagy újabb szükséges.
+- **Két nézet, egy világ:** klasszikus 2D felülnézet és forgatható 2,5D nézet automatikus kamerával – ugyanaz a térkép, ugyanazok a tárgyak és állatok.
+- **120 tárgy és 45 recept:** eszközök, ruházat, műhelyek, tábor, ételek és gyógyszerek készítése nyersanyagokból.
+- **Túlélés:** élet, élelem, víz és erő; evés, ivás, pihenés, sérülés és halálállapot, utolsó élő mentésből való visszatéréssel.
+- **Minijátékok:** horgászat, vadászat, kókuszdobálás és hálózás érintőkaros célzással, álló és fekvő módban is.
+- **Történet:** naplóvezetés útpontokkal a kezdőparttól a tutajjavításon és hajóépítésen át a klasszikus befejezésig, majd opcionális folytatás a **Csendes-zátonyon** jelzőtűzzel és a „Világító ösvény” melléktörténettel.
+- **Élő sziget:** árapály az Uszadék-öbölben, naponta megújuló erőforrások, mozgó állatok, napi opcionális feladatok.
+- **Mentések:** helyi mentéspárok ellenőrzőponttal és helyreállítással, kézi mentésfájlok, Google Drive-szinkron a rendszer fájlválasztóján keresztül. A régi mentések betölthetők maradnak.
+- **Magyar felület:** teljes magyarítás, helyzetfüggő visszajelzések és naplószövegek.
 
-## Letöltés és projektanyagok
+## Letöltés és telepítés
 
-- [0.7.0 natív Android-frissítő tesztkiadás](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases/tag/native-v0.7.0-alpha)
-- [Natív forrás és helyi fordítás](native/README.md)
-- [Generált grafikák](native/app/src/main/assets/art) és [előnézetek](native/docs/ARTWORK.md)
-- [Minijátékok eredetihez viszonyított eltérései](native/planning/MINIGAMES.md)
+Az aláírt APK a [GitHub Releases](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases) oldalon érhető el. Töltsd le a legújabb kiadást, és telepítsd Androidon (a rendszer kérheti az ismeretlen forrásból való telepítés engedélyezését). A frissítések ugyanazzal az aláírással készülnek, így a meglévő telepítés és mentések megmaradnak.
 
-## Hátralévő fejlesztések
+Jelenlegi állapot: **0.9.5**, aktív fejlesztés alatt. A játék végigjátszható; egyes részletek (telefonos teljesítmény, további grafika) még finomítás alatt állnak. Részletek: [kiadási jegyzetek](native/docs/releases/0.9.5.md) · [roadmap](native/planning/ROADMAP.md).
 
-[Részletes ROADMAP](native/planning/ROADMAP.md) · [GitHub-összesítő #4](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/4). Tizenkét részfeladat P0/P1 prioritással, jelenlegi állapottal, függőségekkel és ellenőrizhető befejezési feltételekkel.
+## Fejlesztőknek
 
-## Development rules
+A játék forrása a [`native/`](native/) mappában van (Java, Gradle). Motorellenőrzés Android SDK nélkül is fut:
 
-1. Preserve original gameplay rules when porting; explicitly document behavior that is still simplified or absent.
-2. Keep original game assets, extracted resources, and ROM/JAR files out of the public repository and CI artifacts.
-3. Separate the original 180×180 tile map and game coordinates from physical screen pixel density.
-4. Keep changes on feature branches, review them in draft PRs and test on Android before release.
-5. A passing build or synthetic rendering test does not establish full game compatibility or measured phone performance.
+```bash
+cd native
+bash scripts/test_engine.sh        # motor-, erőforrás- és túlélési próbák
+./gradlew testDebugUnitTest        # Android felületi tesztek (JDK 21, SDK 36)
+```
 
-The source branch excludes the original commercial JAR/JAD, directly extracted raw resources, local world-data package and signing keys. Generated project art and native UI previews are included. The native alpha APK is published separately on a download branch and linked from the prerelease. The Java ME game is not executed by this implementation.
+Az aláírt build és a tesztek GitHub Actionsben futnak ([workflow-k](.github/workflows/)). További dokumentáció:
+
+- [Natív forrás és fordítás](native/README.md)
+- [Irányítás képekkel](native/docs/CONTROLS.md)
+- [Frissítő APK és aláírás](native/docs/ANDROID_UPDATES.md)
+- [Kódtérkép](native/docs/CODEMAP.md) · [Munkarend](native/docs/AGENT_WORKFLOW.md)
+- [Aktuális kézátadás](HANDOFF.md)
+
+## Közreműködés
+
+Hibajelentés és ötlet: [GitHub Issues](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues) – az összesítő feladat a [#4](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/4). Változást külön ágon, PR-ban kérünk, a mentések és receptek kompatibilitásának megőrzésével. Az eredeti kereskedelmi játék fájljai (JAR/JAD, nyers erőforrások) és az aláírókulcsok nem kerülnek a repóba.
+
+## Licenc
+
+A repóban jelenleg nincs külön licencfájl; a kód és a generált grafikák felhasználásáról a tulajdonos dönt. Az eredeti játék jogai a jogtulajdonosukat illetik, ez a projekt saját megvalósítás, nem tartalmazza az eredeti programot.
+
+---
+
+# Robinson Crusoe – A New Adventure (English)
+
+*[Magyar változat fent](#robinson-crusoe--új-kaland)*
+
+Shipwrecked on a deserted island, you gather, build, hunt and craft your way from a broken raft to a seaworthy ship – and find your way home. A modern, native Android take on the classic mobile survival game, with a Hungarian interface.
+
+![Gameplay](native/docs/play-console/screen-cove.png)
+
+## About the game
+
+- **Native Android game** with its own Java/Canvas engine – no emulator, no Java ME runtime. Requires Android 8.0 (API 26) or newer.
+- **Two views, one world:** classic 2D top-down and a rotatable 2.5D view with an automatic camera, sharing the same map, items and animals.
+- **120 items and 45 recipes:** tools, clothing, workshops, camp structures, food and medicine crafted from raw materials.
+- **Survival:** health, food, water and stamina; eating, drinking, resting, injuries and a death state with restore from the last living save.
+- **Minigames:** fishing, hunting, coconut throwing and netting with touch-stick aiming, in portrait and landscape.
+- **Story:** a journal with waypoints from the starting shore through raft repair and shipbuilding to the classic ending, plus an optional continuation on the **Quiet Reef** with a signal fire and the “Lighted Path” side story.
+- **Living island:** tides in the Driftwood Cove, daily-renewing resources, roaming animals and optional daily tasks.
+- **Saves:** local save pairs with checkpoints and recovery, manual save files, and Google Drive sync via the system file picker. Older saves remain loadable.
+- **Hungarian interface:** full Hungarian localisation with contextual feedback and journal texts.
+
+## Download and install
+
+The signed APK is available from [GitHub Releases](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases). Download the latest release and install it on Android (you may need to allow installs from unknown sources). Updates use the same signing key, so your installation and saves carry over.
+
+Current state: **0.9.5**, under active development. The game is playable end to end; some details (phone performance, further artwork) are still being refined. See the [release notes](native/docs/releases/0.9.5.md) and the [roadmap](native/planning/ROADMAP.md).
+
+## For developers
+
+The game source lives in [`native/`](native/) (Java, Gradle). Engine checks run without the Android SDK:
+
+```bash
+cd native
+bash scripts/test_engine.sh        # engine, resource and survival checks
+./gradlew testDebugUnitTest        # Android UI tests (JDK 21, SDK 36)
+```
+
+Signed builds and tests run in GitHub Actions ([workflows](.github/workflows/)). More documentation:
+
+- [Native source and building](native/README.md)
+- [Controls with pictures](native/docs/CONTROLS.md)
+- [Update APK and signing](native/docs/ANDROID_UPDATES.md)
+- [Code map](native/docs/CODEMAP.md) · [Workflow](native/docs/AGENT_WORKFLOW.md)
+- [Current handoff](HANDOFF.md)
+
+## Contributing
+
+Bug reports and ideas: [GitHub Issues](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues) – the umbrella task is [#4](https://github.com/fuloplevente1998/Crusoe_HD-Android/issues/4). Please send changes on a feature branch as a PR, preserving save and recipe compatibility. The original commercial game's files (JAR/JAD, raw resources) and signing keys stay out of this repository.
+
+## License
+
+There is currently no separate license file in this repository; use of the code and generated artwork is at the owner's discretion. Rights to the original game belong to its rights holders; this project is an original implementation and does not contain the original program.
