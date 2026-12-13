@@ -227,10 +227,65 @@ def gear(kind):
     return m
 
 
+def timber(giant):
+    """Split bark ridges along a bowed trunk, with recessed end grain at both cuts."""
+    m = Shape(seed=93 if giant else 11)
+    n = 20
+    radius = .32 if giant else .27
+    bark = ['613820', '9F6039', '815035', 'AC7748', '844426',
+            '673C23', '945831', 'AD6536', '81472D', '9F5D32']
+    rings = []
+    for row, (x, girth, bend) in enumerate([
+        (-.69, 1.12, .02), (-.57, 1.03, .002), (-.21, 1, -.02),
+        (.13, .94, -.025), (.52, .95, .015), (.69, .93, .018)
+    ]):
+        points = []
+        for i in range(n):
+            angle = tau * i / n + .07 * sin(1.7 * row + i * .4)
+            r = radius * girth * (.93 if i % 5 == 0 else 1) * (1 + .044 * sin(i * 4 + row))
+            cut = .025 if row in (0, 5) else .063
+            points.append((x + cut * sin(i * 2.3), bend + r * cos(angle), radius + r * sin(angle)))
+        rings.append(m.points(points))
+    for j, (left, right) in enumerate(zip(rings, rings[1:])):
+        for i in range(n):
+            color = bark[i % len(bark)] if i % 5 == 0 or j % 3 else bark[(i + 2) % len(bark)]
+            if giant and i in (4, 5, 6) and j in (1, 2):
+                color = ['61742B', '93A43E', '738930'][i - 4]
+            m.face([left[i - 1], left[i], right[i], right[i - 1]], color, .16)
+
+    for sign, rim, girth in [(-1, rings[0][::-1], 1.12), (1, rings[-1], .93)]:
+        previous = rim
+        for scale, color in [(.83, '794124'), (.66, 'FFD88C'), (.60, 'C67B39'),
+                             (.37, 'F4B661'), (.31, 'B86730'), (.12, 'EFA955')]:
+            ring = []
+            for i in range(n):
+                a = tau * i / n
+                r = radius * girth * scale * (1 + .034 * sin(3 * a))
+                ring.append((sign * .69, .02 + r * cos(a), radius + r * sin(a) + .022 * (1 - scale)))
+            inner = m.points(ring[::sign])
+            m.skin([previous, inner], color, caps=False)
+            previous = inner
+        m.face(previous, '934524')
+
+    def knot(x, side, r):
+        base = (x, side * .11, radius * 1.42)
+        joint = (x + .046, side * .214, radius * 1.73)
+        tip = (x + .103, side * .32, radius * 2.13)
+        m.tube([base, joint, tip], [r * 1.42, r, r * .78], [WOOD, 'AD6331'], 9, .18)
+        m.tube([tip, (tip[0] + .006, tip[1] + side * .009, tip[2] + .012)], r * .64, 'FFD485', 9)
+
+    knot(-.24, -1, .104)
+    if giant:
+        knot(.29, 1, .127)
+    return m
+
+
 def find(kind):
+    if kind in ('log', 'giantLog'):
+        return timber(kind == 'giantLog')
     m = Shape()
-    if kind in ('log', 'branch', 'root'):
-        r = {'branch': 0.071, 'log': 0.271, 'root': 0.117}[kind]
+    if kind in ('branch', 'root'):
+        r = {'branch': 0.071, 'root': 0.117}[kind]
         m.tube([(-0.651, 0, r), (0.687, 0, r)], r, WOOD)
         m.tube([(0.68, 0, r), (0.7, 0, r)], r * 0.86, ROPE)
         m.tube([(0.035, 0, r), (0.224, 0.349, r * 1.6)], [r * 0.71, r * 0.41], DARK)

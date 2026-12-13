@@ -30,20 +30,34 @@ public class GameActivityTest {
         try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
     }
     @Test public void hudComparisonOnTheSameBeach()throws Exception {
+        captureBeach("beach",10,false);
+    }
+
+    @Test public void islandArtComparisonOnTheSameBeach()throws Exception {
+        captureBeach("timber-day",10,true);
+        captureBeach("timber-night",21,true);
+    }
+
+    private void captureBeach(String scene,int hour,boolean timber)throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
         GameView view=activity.gameView;
         activity.paused=true;
-        game.hour=10;
+        game.hour=hour;
+        if(timber){game.x=8.5f;game.y=148.5f;}
         game.say("");
         int tile=(int)game.y*180+(int)game.x+1;
         game.objects[tile]=9;
+        if(timber){
+            game.objects[tile-182]=12; // Log and giant log are stored as item + 1.
+            game.objects[tile-360]=94;
+        }
         game.selected=tile;
         view.centerCamera();
         for(int[] size:new int[][]{{720,1500},{1500,720}}){
             int w=size[0],h=size[1];
-            String name="beach-"+(w<h?"portrait":"landscape");
+            String name=scene+"-"+(w<h?"portrait":"landscape");
             screenshot(name,render(activity,w,h));
             Bitmap overlay=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
             activity.paused=false;

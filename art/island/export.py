@@ -52,7 +52,7 @@ variants(
     salvage, gear, "hammer saw knife machete plane needle nails shears anchor compass sextant map canvas powder"
 )
 variants(
-    harvest, find, "log branch root banana vine star urchin shell worm capFFF1CE capE04228 capE2B36E capF88736"
+    harvest, find, "log giantLog branch root banana vine star urchin shell worm capFFF1CE capE04228 capE2B36E capF88736"
 )
 variants(harvest, find, "mango coconut clay berry potato egg cotton papaya pineapple moss")
 

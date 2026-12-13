@@ -157,7 +157,9 @@ function makeObject(id, kit, world) {
     }
     const source = kit.getObjectByName(name);
     const animal = id === 4 || (id >= 41 && id <= 63);
-    const model = new T.Mesh(source.geometry, animal ? world.breathing : world.stillMat);
+    const timber = id === 11 || id === 93;
+    const material = animal ? world.breathing : timber ? world.bark : world.stillMat;
+    const model = new T.Mesh(source.geometry, material);
     model.scale.setScalar({ 3: 0.28, 21: 1.71, 38: 0.5, 93: 2, 94: 1 }[id] ?? 1.18);
     if (id === 94) {
         if (!buildings.has(id)) buildings.set(id, structure(id));
@@ -271,6 +273,11 @@ export function liveObjects(map, world, kit) {
                 const model = makeObject(id, kit, world);
                 model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
                 model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
+                // Keep one cut face readable when the follow camera looks north.
+                if (id === 11 || id === 93) {
+                    const turn = model.rotation.y;
+                    model.rotation.y = Math.sign(turn || 1) * (.44 + Math.abs(turn) * .55);
+                }
                 model.traverse((o) => {
                     o.castShadow = o.receiveShadow = o.name !== 'Flames';
                 });
