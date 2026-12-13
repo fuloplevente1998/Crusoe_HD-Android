@@ -356,7 +356,7 @@ public class GameActivityTest {
         tap(activity,103,282);
         assertEquals(GameView.MAP,view.screen);
         render(activity,1600,720);
-        tap(activity,1020,48);
+        tap(activity,1142,626); // Centre of Vissza in the landscape side panel.
         assertEquals(GameView.WORLD,view.screen);
         screenshot("native-wide",render(activity,1600,720));
     }
