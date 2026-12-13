@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
-import { followCamera, followFocus } from './follow.js';
+import { followCamera, followFocus, travelHeading } from './follow.js';
 import { decodeMap, liveObjects } from './live.js';
 import { landscape, palette, TILE } from './landscape.js';
 
@@ -151,6 +151,29 @@ test('reef log spans the channel only when open and retains its pick surface', a
         const distances = mesh => ray.intersectObject(mesh).map(h => h.distance);
         assert.deepEqual(distances(open), distances(closed));
     }
+});
+
+test('continuous walking direction survives release, clipping and angle wrap', () => {
+    const dt = 1/60;
+    const player = {x:0,z:0,face:0,afloat:false};
+    function step(state) {
+        const heading = travelHeading(player, state, dt);
+        Object.assign(player,state,{heading});
+        return heading;
+    }
+    const start = {...player, moving:false};
+    assert.equal(step(start),0);
+    const diagonal = {...start, moving:true, x:.012, z:.04};
+    step(diagonal);
+    const stop = {...diagonal,moving:false};
+    for (let i=0;i<60;i++) step(stop);
+    assert.ok(Math.abs(player.heading-Math.atan2(.012,.04))<1e-5);
+    const previous = player.heading;
+    assert.ok(Math.abs(step({...stop,face:Math.PI})-previous)<=11*dt+1e-12);
+    assert.equal(step({...start,x:12,face:Math.PI-.02}), Math.PI-.02);
+    const next = step({...start,x:12,face:-Math.PI+.02});
+    assert.ok(next>Math.PI-.02 && next<Math.PI+.02);
+    assert.equal(step({...start,x:12,terrain:'new'}),0);
 });
 
 test('follow damping is time-based and clears on teleport and overhead return', () => {

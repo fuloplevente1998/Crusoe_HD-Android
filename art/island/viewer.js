@@ -2,7 +2,7 @@ import { resolutionControl } from './resolution.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { finishCastaway, lowerWardrobe } from './castaway.js';
 import { daylight } from './daylight.js';
-import { followCamera, followFocus } from './follow.js';
+import { followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMap, scenery, isPalm } from './world.js';
@@ -205,10 +205,7 @@ function update3D(dt) {
     const h = player.afloat ? 0.46 : map.cell(x, z)?.[4] ? 0.43 : world.height(x, z);
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
-    if (ANDROID_GAME && moving) {
-        const angle = face - hero.rotation.y;
-        hero.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 17));
-    } else hero.rotation.y = face;
+    hero.rotation.y = ANDROID_GAME ? player.heading : face;
     const weight = T.MathUtils.damp(walk.getEffectiveWeight(), Number(moving), 13, dt);
     walk.setEffectiveWeight(weight);
     idle.setEffectiveWeight(1 - weight);
@@ -366,18 +363,21 @@ function connectGame() {
         dress(state.wear);
         ({ yaw, tilt, viewRows } = state);
         light.update(state.hour, sun, fill, scene.fog);
-        Object.assign(player, {
-            x: state.x,
-            z: state.z,
-            face: state.face,
-            moving: state.moving,
-            afloat: state.afloat,
-        });
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
         if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
+        player.heading = travelHeading(player, state, dt);
+        player.x = state.x;
+        player.z = state.z;
+        player.face = state.face;
+        player.moving = state.moving;
+        player.afloat = state.afloat;
+        // Seek the GLB walk cycle directly so skipped WebView calls cannot
+        // change its cadence. The idle clip and crossfade still run on time.
+        walk.paused = state.stride !== undefined;
+        if (walk.paused) walk.time = state.stride * walk.getClip().duration;
         time.value += dt;
         update3D(dt);
         return true;

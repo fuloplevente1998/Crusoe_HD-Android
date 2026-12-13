@@ -453,7 +453,9 @@ public class GameActivityTest {
         GameEngine game=activity.engine;
         IslandFrame frame=new IslandFrame();
         int knife=game.findObject(76);
+        game.animation=3.5f;
         org.json.JSONObject start=new org.json.JSONObject(frame.update(game,0,0,0,15));
+        assertEquals(3.5/8,start.getDouble("stride"),1e-6);
         assertEquals(game.x-.5,start.getDouble("x"),1e-5);
         assertEquals(game.passageTile(),start.getInt("passage"));
         game.selected=knife;
