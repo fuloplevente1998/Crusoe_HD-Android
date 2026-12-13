@@ -795,7 +795,6 @@ public final class GameView extends View {
         String help=coconut?"Érintőkar: szög és erő. Két találat / kókusz. Cél: 5 kókusz, legfeljebb 10 dobás.":ballistic?"Érintőkar: szög és erő. A lefelé tartó nyíl talál. Az arany karika várható találatot jelez.":net?"Bökj a Merítés gombra. Fogj 10 halat legfeljebb 5 merítéssel!":"Vezesd a horgot a halhoz. Az arany jelzésnél akaszd meg, majd húzd a felszínre.";
         if(!wide){
             text(c,heading,30,60,28,GOLD);
-            text(c,"VISSZA",588,60,20,WHITE);
             wrapped(c,help,30,layout.top-99,655,22,WHITE,3);
         }
         c.save();c.translate(layout.left,layout.top);c.scale(layout.sx,layout.sy);
@@ -909,9 +908,8 @@ public final class GameView extends View {
             fittedLabel(c,status,360,layout.top+640*layout.sy+29,660,21,WHITE);
             fittedLabel(c,hint,net?360:485,logicalHeight-83,net?650:418,16,0xffb9cdbb);
         }
-        RectF action=layout.action;
-        box(c,action.left,action.top,action.right,action.bottom,20,GOLD);
-        fittedLabel(c,button,action.centerX(),action.centerY()+9,action.width()-20,net?25:23,INK);
+        harvestButton(c,layout.back,"VISSZA",false);
+        harvestButton(c,layout.action,button,true);
         if(!net&&!g.finished){
             p.setColor(0xff274e47);c.drawCircle(jx,jy,76,p);p.setColor(0xff58776a);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(jx,jy,58,p);c.drawLine(jx-60,jy,jx+60,jy,p);c.drawLine(jx,jy-60,jx,jy+60,p);p.setStyle(Paint.Style.FILL);
             p.setColor(0xffe8d4a8);c.drawCircle(jx+joyX*34,jy+joyY*34,27,p);
@@ -919,6 +917,26 @@ public final class GameView extends View {
             centered(c,ballistic?"↔ szög · ↕ erő":"↔ ↕ horog",jx,jy+105,19,0xffb9cdbb);
         }
         if(g.finished)drawHarvestResult(c,g,layout);
+    }
+
+    private void harvestButton(Canvas c,RectF hit,String label,boolean primary){
+        boolean pressed=tapPointer>=0&&hit.contains(tapStartX,tapStartY);
+        float inset=primary?0:8;
+        float l=hit.left+inset,r=hit.right-inset,b=hit.bottom-inset;
+        float top=hit.top+inset+(pressed?4:0);
+        box(c,l-2,top-2,r+2,b+4,22,0x99081e1c);
+        box(c,l,top,r,b,20,primary?0xffffe2a5:GOLD);
+        box(c,l+2,top+2,r-2,b-2,18,primary?0xffad7036:0xff102e2e);
+        box(c,l+2,top+2,r-2,b-(pressed?2:6),18,
+                primary?(pressed?0xffdfa65d:GOLD):(pressed?0xff34645b:0xff1a403d));
+        p.setTypeface(serif);
+        float size=primary?25:21;
+        p.setTextSize(size);
+        p.setTextSize(size*Math.min(1,(r-l-20)/p.measureText(label)));
+        p.setColor(primary?INK:WHITE);
+        c.drawText(label,hit.centerX()-p.measureText(label)/2,
+                (top+b-p.ascent()-p.descent())/2-(pressed?0:2),p);
+        p.setTypeface(body);
     }
 
     private void drawWideHarvestHud(Canvas c,HarvestGame g,String heading,HarvestLayout layout){
@@ -939,9 +957,6 @@ public final class GameView extends View {
         box(c,14,16,side-14,progress.isEmpty()?76:111,22,0xe6102e2e);
         fittedLabel(c,heading,side/2,55,inner,25,GOLD);
         if(!progress.isEmpty())fittedLabel(c,progress,side/2,90,inner,22,WHITE);
-        RectF back=layout.back;
-        box(c,back.left,back.top,back.right,back.bottom,22,0xe6102e2e);
-        centered(c,"VISSZA",back.centerX(),back.centerY()+8,22,WHITE);
         if(g.finished)return;
         if(g.isBallistic()){
             float cy=layout.stickY-118;

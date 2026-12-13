@@ -2277,6 +2277,11 @@ public class GameActivityTest {
             screenshot("harvest-"+tool+"-portrait",portrait);
             screenshot("harvest-"+tool+"-tall",render(activity,616,1280));
             screenshot("harvest-"+tool+"-landscape",wide);
+            // Both orientations use the same inset gold rim and filled action.
+            assertEquals(0xffedc37e,portrait.getPixel(645,9));
+            assertEquals(0xffedc37e,wide.getPixel(1187,25));
+            assertEquals(0xffedc37e,portrait.getPixel(650,1090));
+            assertEquals(0xffedc37e,wide.getPixel(1220,543));
             assertTrue(portrait.sameAs(render(activity,720,1280)));
             // A rounded clip, shared by the scenery and the moving foreground.
             assertEquals(0xff102e2e,portrait.getPixel(22,287));
