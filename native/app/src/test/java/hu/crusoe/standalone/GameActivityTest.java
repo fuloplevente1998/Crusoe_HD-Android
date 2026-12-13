@@ -19,7 +19,19 @@ import org.robolectric.annotation.*;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class GameActivityTest {
     private static final int MAP_TOP=(1280-672)/2;
-    private GameActivity create(){return Robolectric.buildActivity(GameActivity.class).setup().get();}
+    // The game defaults to English; these tests assert Hungarian labels, so
+    // pin the saved language to Hungarian before onCreate reads it.
+    private GameActivity create(){
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").commit();
+        return Robolectric.buildActivity(GameActivity.class).setup().get();
+    }
+    @Test public void defaultsToEnglishWithLanguageToggle(){
+        GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        assertTrue(Texts.english);
+        activity.settings();
+        assertTrue(containsText(activity.panels.top(),"Settings"));
+        assertNotNull(button(activity.panels.top(),"Language / Nyelv: English"));
+    }
     private Bitmap render(GameActivity a,int width,int height){
         GameView v=a.gameView;
         v.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
