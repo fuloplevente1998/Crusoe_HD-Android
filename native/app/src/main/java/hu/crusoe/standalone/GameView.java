@@ -621,6 +621,7 @@ public final class GameView extends View {
 
     private static final float MAP_SIDE=672;
     private final Path mapClip=new Path();
+    private final ReliefMap reliefMap=new ReliefMap();
     private final RectF mapBack=new RectF();
     private float mapLeft(){return (logicalWidth-MAP_SIDE-(landscape()?360:0))/2;}
     private float mapTop(){return (logicalHeight-MAP_SIDE)/2;}
@@ -632,14 +633,16 @@ public final class GameView extends View {
         drawWorld(c);
         c.drawColor(0xa5102425);
         float side=MAP_SIDE,left=mapLeft(),top=mapTop(),right=left+side,bottom=top+side;
-        boolean wide=landscape();
+        boolean wide=landscape(),relief=islandOpen();
         GameEngine e=activity.engine;
         int size=e.mapSize();
         float cardTop=top-(wide?14:100),cardRight=right+(wide?374:14),cardBottom=bottom+(wide?14:102);
         box(c,left-14,cardTop,cardRight,cardBottom,32,0xffa38e62);
         box(c,left-12,cardTop+2,cardRight-2,cardBottom-2,30,INK);
         float titleX=wide?right+34:left+14,titleY=wide?top+90:top-(e.inCove()?59:37);
-        text(c,e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",titleX,titleY,29,GOLD);
+        if(relief)hud.compass(c,titleX+22,titleY-10);
+        text(c,e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",
+                titleX+(relief?58:0),titleY,wide&&relief?25:29,GOLD);
         if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),titleX,titleY+34,19,e.coveLowTide()?GOLD:0xff9ddbdd);
         if(wide)mapBack.set(titleX,bottom-110,cardRight-34,bottom-30);
         else mapBack.set(right-165,top-86,right,top-14);
@@ -652,8 +655,9 @@ public final class GameView extends View {
         c.save();
         c.clipPath(mapClip);
         p.setColor(Color.WHITE);
-        p.setFilterBitmap(e.inIsland());
-        c.drawBitmap(currentMap(e),null,dest,p);
+        p.setFilterBitmap(e.inIsland()||relief);
+        Bitmap classic=currentMap(e);
+        c.drawBitmap(relief?reliefMap.terrain(e,classic,objects):classic,null,dest,p);
         p.setFilterBitmap(true);
         c.restore();
         if(e.inIsland()){
@@ -675,10 +679,16 @@ public final class GameView extends View {
         for(int id:landmarks(e)){
             int i=e.findObject(id);if(i<0||i==mapFocus)continue;
             float px=mapPosition(i%180,left,side,size),py=mapPosition(i/180,top,side,size);
-            p.setColor(GOLD);c.drawCircle(px,py,6,p);
+            if(relief){p.setColor(0x99152d23);c.drawCircle(px,py+1,9,p);}
+            p.setColor(GOLD);c.drawCircle(px,py,relief?7:6,p);
             p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
             String name=activity.data.items[id].name;
             float labelX=mapLabelLeft(px,p.measureText(name),left+side);
+            if(relief){
+                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
+                text(c,name,labelX,py-9,MAP_LABEL_SIZE,0xbe122b24);
+                p.setStyle(Paint.Style.FILL);
+            }
             p.setShadowLayer(3,0,1,INK);
             text(c,name,labelX,py-9,MAP_LABEL_SIZE,WHITE);
             p.clearShadowLayer();
@@ -690,7 +700,12 @@ public final class GameView extends View {
             p.setColor(BUOY);c.drawCircle(buoyX,buoyY,5,p);
             text(c,e.inCove()?"Átjáró a szigetre":"Átjáró az öbölbe",buoyX+11,buoyY+19,MAP_LABEL_SIZE,WHITE);
         }
-        float px=left+e.x/size*side,py=top+e.y/size*side;p.setColor(WHITE);c.drawCircle(px,py,7,p);p.setColor(0xffcf785b);c.drawCircle(px,py,4,p);
+        float px=left+e.x/size*side,py=top+e.y/size*side;
+        if(relief)hud.mapArrow(c,px,py,90+45*e.playerFacing());
+        else{
+            p.setColor(WHITE);c.drawCircle(px,py,7,p);
+            p.setColor(0xffcf785b);c.drawCircle(px,py,4,p);
+        }
         if(mapFocus>=0&&e.objectAt(mapFocus)>=0){
             float markerX=mapPosition(mapFocus%180,left,side,size),markerY=mapPosition(mapFocus/180,top,side,size);
             String name=activity.data.items[e.objectAt(mapFocus)].name;
@@ -700,6 +715,16 @@ public final class GameView extends View {
             p.setColor(INK);c.drawCircle(markerX,markerY,14,p);
             p.setColor(GOLD);c.drawCircle(markerX,markerY,10,p);
             text(c,name,labelX,markerY-9,MAP_LABEL_SIZE,GOLD);
+        }
+        if(relief&&mapNotice==null){
+            float cx=wide?titleX+152:left+side/2,cy=wide?top+226:bottom+31;
+            hud.mapArrow(c,cx-129,cy,0);
+            text(c,e.afloat()?"Tutaj":"Robinson",cx-99,cy+7,21,WHITE);
+            p.setColor(GOLD);c.drawCircle(cx+37,cy,7,p);
+            text(c,"Célpont",cx+56,cy+7,21,WHITE);
+            wrapped(c,e.afloat()?"A narancssárga bója az átjáró.":"Koppints a célra az induláshoz.",
+                    wide?titleX:cx-150,cy+(wide?64:43),wide?304:440,20,WHITE,3);
+            return;
         }
         String hint=e.afloat()?"A fehér pont a tutajod, a narancssárga bója az átjáró."
             :"A fehér pont Robinson. Koppints a célodra vagy egy arany jelölőre az induláshoz.";

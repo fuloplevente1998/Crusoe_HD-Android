@@ -458,6 +458,36 @@ public class GameActivityTest {
         assertTrue(Arrays.asList(permissions).contains(android.Manifest.permission.INTERNET));
         assertFalse(Arrays.asList(permissions).contains(android.Manifest.permission.MANAGE_EXTERNAL_STORAGE));
     }
+    @Test public void reliefMapUsesClassicCoordinatesAndOnlyAppearsInTiltedView()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameView view=activity.gameView;
+        view.openMap(-1);
+        Bitmap classic=render(activity,720,1280);
+        view.closeMap();
+        render(activity,720,1280);
+        tap(activity,572,60);
+        assertTrue(view.islandOpen());
+        tap(activity,615,190);
+        assertEquals(GameView.MAP,view.screen);
+        Bitmap relief=render(activity,720,1280);
+        screenshot("native-relief",relief);
+        assertRegionChanged(classic,relief,90,MAP_TOP+90,480,480);
+        assertTrue(relief.sameAs(render(activity,720,1280)));
+        int saw=activity.engine.findObject(78);
+        float x=24+(saw%180+.5f)*672/180,y=MAP_TOP+(saw/180+.5f)*672/180;
+        assertEquals(0xffedc37e,relief.getPixel(Math.round(x),Math.round(y)));
+        tap(activity,x,y);
+        assertEquals(saw,activity.engine.selected);
+        assertFalse(activity.engine.route.isEmpty());
+        assertTrue(view.islandOpen());
+        view.openMap(-1);
+        screenshot("native-relief-wide",render(activity,1280,720));
+        view.closeIsland();
+        Bitmap flat=render(activity,720,1280);
+        assertEquals(classic.getPixel(180,MAP_TOP+230),flat.getPixel(180,MAP_TOP+230));
+    }
+
     @Test public void wideMapRoutesFromVisibleMarkerAndClosesFromSidePanel()throws Exception {
         GameActivity activity=create();
         activity.start(false);
