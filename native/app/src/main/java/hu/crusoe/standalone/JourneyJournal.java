@@ -43,6 +43,9 @@ final class JourneyJournal {
             waypoint("Út a tutajhoz",raft),null,false);
 
         int knife=game.findObject(KNIFE);
+        if(game.inventory[KNIFE]==0&&game.campAmount(KNIFE)>0)return new Entry("Vedd ki a kést a tárolóból",
+            "A késed a tábori tárolóban van. Vedd ki a zászlónál, sátornál vagy kunyhónál: kell a sátorhoz és a lián begyűjtéséhez.",
+            waypoint("Út a táborhoz",campTile(game)),null,false);
         if(game.inventory[KNIFE]==0&&knife>=0)return new Entry("Keresd meg a kést",
             "A kezdőparton egy láda mellett hever. A kés kell a sátorhoz és a lián begyűjtéséhez.",
             waypoint("Út a késhez",knife),null,false);
@@ -50,6 +53,9 @@ final class JourneyJournal {
             if(game.inventory[TENT]>0)return new Entry("Állítsd fel a sátrad",
                 "A sátrad a tarisznyában van. Szabad talaj mellett válaszd a Felállítás gombot a sátor adatlapján.",
                 null,null,false);
+            if(game.campAmount(TENT)>0)return new Entry("Vedd ki a sátrad a tárolóból",
+                "A sátrad a tábori tárolóban van. Vedd ki a zászlónál, sátornál vagy kunyhónál, majd szabad talaj mellett állítsd fel.",
+                waypoint("Út a táborhoz",campTile(game)),null,false);
             int sailcloth=game.inventory[GameEngine.SAILCLOTH_ITEM]==0?game.findObject(GameEngine.SAILCLOTH_ITEM):-1;
             return new Entry("Állíts sátrat",
                 "Készíts sátrat ágakból és vitorlavászonból. A sátornál kötelet és deszkát készíthetsz a tutajhoz. "
@@ -89,6 +95,9 @@ final class JourneyJournal {
     private static Entry sailPlan(GameEngine game){
         if(!has(game,FABRIC)){
             int cabin=game.findObject(CABIN);
+            if(cabin<0&&game.campAmount(CABIN)>0)return new Entry("Vedd ki a kunyhót a tárolóból",
+                "A kunyhód a tábori tárolóban van. Vedd ki és állítsd fel, mert a szövőszékhez és a szövethez kunyhó kell.",
+                waypoint("Út a táborhoz",campTile(game)),null,true);
             if(cabin<0&&!has(game,CABIN))return new Entry("Építs kunyhót a szövéshez",
                 "A kunyhó receptjéhez a sátornál dolgozz. A szövőszékhez és a szövethez később a kunyhó kell.",
                 waypoint("Út a sátorhoz",game.findObject(TENT)),game.data.recipe(CABIN),true);
@@ -124,6 +133,15 @@ final class JourneyJournal {
                     +"a tűzhöz 3 száraz fű, 2 ág és 2 kő kell, mind beszerezhető a zátonyon. "
                     +"Útközben a csatorna rönkjét is átfordíthatod rövidítésnek.",
                 waypoint("Út a jelzőhelyhez",QuietReef.SIGNAL_TILE),null,true);
+        if(game.glowingPathCount()<3)
+            return new Entry("A világító ösvény",
+                "Opcionális melléktörténet: a válaszfény után három megfigyelőpont vár "
+                    +"tetszőleges sorrendben — az elhagyott tábor, a kikötőpart és a szirt jelzőhelye. "
+                    +"Kész: "+game.glowingPathCount()+"/3. A hazatérés a kikötőben bármikor elérhető marad.",
+                waypoint("Út a következő megfigyelőponthoz",
+                    !game.storyHas(GameEngine.STORY_PATH_CAMP)?QuietReef.CAMP_TILE
+                    :!game.storyHas(GameEngine.STORY_PATH_HARBOR)?QuietReef.HARBOR_TILE
+                    :QuietReef.SIGNAL_TILE),null,true);
         if(game.storyHas(GameEngine.STORY_STAY))
             return new Entry("Szabad játék a zátonyon",
                 "A jelzésre fény válaszolt. A megnyitott helyszínek szabadon bejárhatók; "
@@ -155,6 +173,13 @@ final class JourneyJournal {
 
     private static Entry atSea(String title,String guidance){
         return new Entry(title,guidance,null,null,true);
+    }
+
+    private static int campTile(GameEngine game){
+        int tile=game.findObject(17);
+        if(tile<0)tile=game.findObject(TENT);
+        if(tile<0)tile=game.findObject(CABIN);
+        return tile;
     }
 
     private static Waypoint waypoint(String label,int tile){
