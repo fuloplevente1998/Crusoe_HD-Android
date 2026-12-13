@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { landscape, TILE, isWater, noise } from './landscape.js';
+import { landscape, TILE, isWater, noise, southBeach } from './landscape.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -164,7 +164,7 @@ export function createMap(area, cells = ASSETS.areas[area]) {
 
 export function scenery(map, kit, time, tone) {
     const { size, cells } = map;
-    const { ground, sea, height, field } = landscape(map, time, tone);
+    const { ground, sea, height, field, hearth } = landscape(map, time, tone);
     const root = new T.Group();
     root.add(ground, sea);
     const instances = new Map();
@@ -173,6 +173,27 @@ export function scenery(map, kit, time, tone) {
     const focus = new T.Vector3();
     const plantMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
     const stillMat = plantMat.clone();
+    const weathered = stillMat.clone();
+    weathered.onBeforeCompile = shader => {
+        shader.vertexShader = 'varying vec3 grainPoint;\n' + shader.vertexShader.replace(
+            '#include <begin_vertex>', '#include <begin_vertex>\ngrainPoint=position;');
+        shader.fragmentShader = 'varying vec3 grainPoint;\n' + noise + shader.fragmentShader.replace(
+            '#include <color_fragment>', `#include <color_fragment>
+            // One material for sun-bleached canvas, weathered timber and iron.
+            vec2 p=grainPoint.xy+grainPoint.z*vec2(.42,.75);
+            float closeUp=1.-smoothstep(.026,.092,length(fwidth(grainPoint)));
+            float cloth=smoothstep(.41,.72,diffuseColor.g);
+            float fleck=noise(p*59.);
+            float weather=noise(p*5.2);
+            float stripe=noise(vec2(p.x*6.,p.y*65.+3.9*weather));
+            float weave=.5+.23*sin(p.x*125.)+.23*sin(p.y*123.);
+            float finish=mix(stripe,weave,cloth);
+            diffuseColor.rgb*=.79+.41*weather+closeUp*(.55*(finish-.5)+.39*(fleck-.5));
+            diffuseColor.rgb*=mix(vec3(.54,.44,.36),vec3(1.09,1.05,.96),
+                smoothstep(-.06,.53,grainPoint.y+.1*weather));
+            diffuseColor.rgb+=vec3(.094,.082,.065)*smoothstep(.62,.85,weather);
+            `);
+    };
     const breathing = stillMat.clone();
     breathing.onBeforeCompile = (shader) => {
         shader.uniforms.seconds = time;
@@ -310,15 +331,27 @@ export function scenery(map, kit, time, tone) {
         const r = random(x, z),
             a = r * Math.PI * 2;
         const y = height(x, z);
+        const coastal = southBeach(map, x, z);
+        if (coastal && !bridge && !isWater(t)) {
+            // Off-centre details leave walking and item centres clear.
+            const edge = plant || rock;
+            if ((edge && r > .34) || r < .21) {
+                place('strandGrass', x + .37 * Math.cos(a), z + .37 * Math.sin(a),
+                    (edge ? 1.18 : .58) + .57 * r, a);
+            }
+        }
         if (bridge) place('bridge', x, z, 1, 0, 0.29);
         if (plant) {
-            const name = decoration(plant, t, r);
-            const scale = name === 'palm' ? 0.74 + 0.28 * r : 0.88 + 0.39 * r;
+            const base = decoration(plant, t, r);
+            let name = base;
+            if (coastal && base === 'chest') name = 'southChest';
+            if (coastal && base === 'palm') name = 'southPalm';
+            const scale = base === 'palm' ? 0.74 + 0.28 * r : 0.88 + 0.39 * r;
             place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
-            if (!isWater(t) && name !== 'chest') {
+            if (!isWater(t) && base !== 'chest') {
                 place(r < 0.5 ? 'fronds' : 'flower', x + 0.31 * Math.cos(a), z + 0.34 * Math.sin(a), 0.73, a);
                 place('groundcover', x, z, 1.3, a);
-                if (name === 'palm') place('fronds', x, z, 0.94, a);
+                if (base === 'palm') place('fronds', x, z, 0.94, a);
             }
         }
         if (rock && !isWater(t)) {
@@ -350,17 +383,18 @@ export function scenery(map, kit, time, tone) {
         }
     }
 
-    const swaying = ['fern', 'palm', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds'];
+    const swaying = ['fern', 'palm', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm'];
     for (const [name, list] of instances) {
         const source = kit.getObjectByName(name);
         if (!source?.geometry) throw Error('Hiányzó GLB: ' + name);
         let material = stillMat;
+        if (name === 'southChest') material = weathered;
         if (name === 'rock') material = stone;
         if (name === 'log' || name === 'giantLog') material = bark;
         if (swaying.includes(name)) material = plantMat;
         if (animals.has(name)) material = breathing;
         const mesh = new T.InstancedMesh(source.geometry, material, list.length);
-        mesh.castShadow = !['groundcover', 'tuft', 'fronds'].includes(name);
+        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass'].includes(name);
         if (material === plantMat && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
@@ -381,7 +415,7 @@ export function scenery(map, kit, time, tone) {
         for (const [name, list] of instances) {
             const mesh = meshes.get(name);
             const radius =
-                { tuft: 7, flower: 8, groundcover: 4.7, fronds: 6, fern: 10, rock: 27, canopy: 35, palm: 32 }[
+                { tuft: 7, flower: 8, groundcover: 4.7, fronds: 6, fern: 10, rock: 27, canopy: 35, palm: 32, southPalm: 32, strandGrass: 6 }[
                     name
                 ] ?? 14;
             let count = 0;
@@ -413,7 +447,8 @@ export function scenery(map, kit, time, tone) {
         windDepth.dispose();
         plantMat.dispose();
         stillMat.dispose();
+        weathered.dispose();
         field.dispose();
     }
-    return { root, ground, center, dispose, height, breathing, walking, stride, stillMat, bark, focus };
+    return { root, ground, center, dispose, height, hearth, breathing, walking, stride, stillMat, weathered, bark, focus };
 }

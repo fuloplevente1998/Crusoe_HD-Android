@@ -108,6 +108,46 @@ test('every native item except placeholder 95 resolves to a dedicated exported m
     }
 });
 
+test('coastal variants keep their scales, original hit surfaces and local scope', async () => {
+    const { makeObject } = await import('./live.js');
+    const { southBeach } = await import('./landscape.js');
+    const { MeshLambertMaterial, DoubleSide } = await import('three');
+    const kit = await loadKit();
+    const world = {
+        stillMat: new MeshLambertMaterial({side: DoubleSide}),
+        weathered: new MeshLambertMaterial({side: DoubleSide}),
+    };
+    assert.ok(southBeach({area:'island'}, 8, 148));
+    assert.ok(!southBeach({area:'island'}, 82, 84));
+    assert.ok(!southBeach({area:'cove'}, 8, 148));
+    for (const id of [5, 9, 94]) {
+        const old = makeObject(id, kit, world);
+        const model = makeObject(id, kit, world, true);
+        assert.notEqual(model.geometry, old.geometry);
+        assert.deepEqual(model.scale, old.scale);
+        assert.equal(model.material, world.weathered);
+        model.geometry.computeBoundingBox();
+        const b = model.geometry.boundingBox;
+        if (id === 9) assert.ok(b.min.y > -.02 && b.max.x - b.min.x <= 2.56 && b.max.z - b.min.z <= 2.56);
+        for (const obj of [old, model]) {
+            obj.position.set(1, .2, 1);
+            obj.rotation.y = .36;
+            obj.updateMatrixWorld();
+        }
+        let hits = 0;
+        for (let i = -10; i <= 10; i++) {
+            const ray = new Raycaster(new Vector3(1 + i*.12, 4, 1), new Vector3(0,-1,0));
+            const actual = ray.intersectObject(model);
+            const expected = ray.intersectObject(old);
+            assert.deepEqual(actual.map(h => h.distance), expected.map(h => h.distance));
+            assert.ok(actual.every(h => h.object === model));
+            hits += actual.length;
+        }
+        assert.ok(hits > 0);
+    }
+    assert.ok(kit.getObjectByName('southChest').geometry !== kit.getObjectByName('chest').geometry);
+});
+
 test('placed camp items have distinct, grounded 2.5D shapes', async () => {
     const { makeObject } = await import('./live.js');
     const kit = await loadKit();

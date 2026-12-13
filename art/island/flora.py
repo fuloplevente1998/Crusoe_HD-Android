@@ -36,12 +36,13 @@ def leaf(m, start, angle, reach, rise, arch, width, paint, feather=False):
         last = (p, span)
 
 
-def palm():
+def palm(coastal=False):
     m = Shape(19)
     path, radii, colors = [], [], []
     for i in range(12):
         t = i / 11
-        path.append(Vector((0.98 * t * t, 0.22 * sin(t * 4), 5.25 * t)))
+        bend = 1.48*t*t - .28*sin(t*pi) if coastal else .98*t*t
+        path.append(Vector((bend, 0.22 * sin(t * 4), 5.25 * t)))
         radii.append(0.125 + 0.11 * (1 - t) ** 2)
         colors.append(['885339', '9F6140', 'AF6C43'][i % 3])
     m.tube(path, radii, colors, 9, 0.09)
@@ -62,7 +63,24 @@ def palm():
         reach = m.rng.uniform(2.28, 3.2) if i < 11 else 1.65
         rise = -1.68 + i * 0.182
         paint = ['277542', '388C36', '52A734', '79B82B', 'A3C935'][min(4, i // 4)]
-        leaf(m, path[-1], a, reach, rise, 0.92, 0.46, paint, True)
+        if coastal:
+            paint = ['164838', '286124', '537D21', '729126', '8FA839'][min(4, i // 4)]
+            # Narrow, individually cut pinnae with a few missing tips.
+            side = radial(a + pi / 2)
+            for j in range(15):
+                u = j / 15
+                p = path[-1] + radial(a) * reach * u + UP * (rise * u + 0.92 * sin(pi * u))
+                v = (j + 1.12) / 15
+                q = path[-1] + radial(a) * reach * v + UP * (rise * v + 0.92 * sin(pi * v))
+                for s in (-1, 1):
+                    w = (0.09 + 0.41 * sin(pi * u) ** 0.7) * m.rng.uniform(0.73, 1.14)
+                    tip = q + (s * side + radial(a) * (0.6 + u) - UP * (0.8 + 0.41 * u)) * w
+                    m.patch(
+                        [p, q, tip, p + (tip - p) * 0.71 + UP * 0.066],
+                        tint(paint, m.rng.uniform(0.74, 1.25) + 0.12 * u),
+                    )
+        else:
+            leaf(m, path[-1], a, reach, rise, 0.92, 0.46, paint, True)
         curve = [
             path[-1] + radial(a) * reach * u + UP * (rise * u + 0.92 * sin(pi * u))
             for u in (0, 0.2, 0.4, 0.6, 0.8, 1)

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { animals, createMap, finds, itemScale } from './world.js';
 import { flames } from './fire.js';
-import { TILE } from './landscape.js';
+import { southBeach, TILE } from './landscape.js';
 
 // Native cells use a 180-wide stride even in the 24-wide cove. The wire format is compact.
 export function decodeMap(encoded) {
@@ -18,13 +18,25 @@ export function decodeMap(encoded) {
 // a second, animated material, shared by every live campfire.
 const flame = flames();
 
-export function makeObject(id, kit, world) {
+const coastalModels = { 5: 'southHatchet', 9: 'southTent', 94: 'southRaft' };
+export function makeObject(id, kit, world, coastal = false) {
     const name = finds[id];
-    const source = kit.getObjectByName(name);
+    const variant = coastal && coastalModels[id];
+    const source = kit.getObjectByName(variant || name);
     if (!source?.geometry) throw Error('Hiányzó tárgymodell: ' + id);
     const timber = id === 11 || id === 93;
     const material = animals.has(name) ? world.breathing : timber ? world.bark : world.stillMat;
-    const model = new T.Mesh(source.geometry, material);
+    const model = new T.Mesh(source.geometry, variant ? world.weathered : material);
+    if (variant) {
+        // Keep the original picking surface, including gaps between logs and the tent opening.
+        const target = new T.Mesh(kit.getObjectByName(name).geometry, material);
+        model.raycast = (ray, hits) => {
+            target.matrixWorld.copy(model.matrixWorld);
+            const start = hits.length;
+            target.raycast(ray, hits);
+            for (let i = start; i < hits.length; i++) hits[i].object = model;
+        };
+    }
     model.scale.setScalar(itemScale(id));
     if (id === 16) model.add(flame.clone());
     return model;
@@ -54,6 +66,8 @@ selection.rotation.x = -Math.PI / 2;
 export function liveObjects(map, world, kit) {
     const visible = new Map();
     const raft = makeObject(94, kit, world);
+    const beachRaft = map.area === 'island' ? makeObject(94, kit, world, true) : raft;
+    const originalDeck = raft.geometry;
     world.root.add(raft, buoy, selection);
     function withinRange(dx, dz, radius) {
         return dx * dx + dz * dz <= radius * radius;
@@ -104,6 +118,9 @@ export function liveObjects(map, world, kit) {
         }
         raft.visible = afloat;
         if (afloat) {
+            const coastal = southBeach(map, x, z);
+            raft.geometry = coastal ? beachRaft.geometry : originalDeck;
+            raft.material = coastal ? world.weathered : world.stillMat;
             raft.position.set(x * TILE, 0.021, z * TILE);
             raft.rotation.y = face;
         }
@@ -134,7 +151,7 @@ export function liveObjects(map, world, kit) {
                 const index = tz * map.size + tx;
                 const id = map.cells[index][3];
                 if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row, radius)) continue;
-                const model = makeObject(id, kit, world);
+                const model = makeObject(id, kit, world, southBeach(map, tx, tz));
                 model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
                 model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
                 // Keep one cut face readable when the follow camera looks north.
@@ -150,6 +167,20 @@ export function liveObjects(map, world, kit) {
                 visible.set(index, model);
             }
         }
+        let closest = 16, fire;
+        if (southBeach(map, x, z)) {
+            for (const model of visible.values()) {
+                if (model.userData.id !== 16) continue;
+                const distance = (model.userData.tx - x) ** 2 + (model.userData.tz - z) ** 2;
+                if (distance < closest) {
+                    closest = distance;
+                    fire = model;
+                }
+            }
+        }
+        // Warm the sand around the nearest real fire without lighting every mesh.
+        if (fire) world.hearth?.set(fire.position.x, fire.position.z);
+        else world.hearth?.set(-100, -100);
         animate(state);
     }
 

@@ -12,6 +12,7 @@ from flora import palm, rock, bush
 from props import nautical, chest, find, gear
 from camp import CAMP, camp
 from supplies import FISH, SHELLS, SUPPLIES, CLOTHES, fish, shell, supplies, clothes
+from south import coastal_tent, stone_tool, sea_chest, lash_raft, beach_grass
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -33,6 +34,7 @@ salvage = collection("05 Felszerelés")
 harvest = collection("06 Gyűjthető tárgyak")
 village = collection("07 Tábor")
 goods = collection("08 Készletek")
+south = collection("09 Déli part · mintaszakasz")
 
 
 def variants(group, build, names):
@@ -57,6 +59,12 @@ variants(goods, shell, SHELLS)
 variants(goods, supplies, SUPPLIES)
 variants(goods, clothes, " ".join(CLOTHES))
 chest().object("chest", harbor)
+coastal_tent().object("southTent", south)
+stone_tool().object("southHatchet", south)
+sea_chest().object("southChest", south)
+lash_raft().object("southRaft", south)
+beach_grass().object("strandGrass", south)
+palm(coastal=True).object("southPalm", south)
 variants(
     salvage,
     gear,
@@ -78,6 +86,7 @@ for group, y, step, width in [
     (harvest, -7, 1.71, 8),
     (village, -15, 3.2, 6),
     (goods, -21, 1.85, 10),
+    (south, -32, 3.5, 5),
 ]:
     for i, obj in enumerate(group.objects):
         obj.location = ((i % width - width / 2 + 0.5) * step, y - i // width * step, 0)

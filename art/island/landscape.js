@@ -5,6 +5,16 @@ export const isWater = (t) => [5, 6, 12, 13, 14].includes(t);
 // Reserve the top fifth of an 8-bit height sample for the dry side of the beach.
 const seaLevel = 204, heightScale = 154;
 const clamp = T.MathUtils.clamp;
+// Region in tile coordinates. A soft rim blends into the untouched island.
+const south = { x: 10, z: 147, inner: 11, outer: 16 };
+export function southBeach(map, x, z) {
+    return map.area === 'island' && (x - south.x) ** 2 + (z - south.z) ** 2 <= south.inner ** 2;
+}
+const beachMask = (map) => map.area === 'island' ? `
+    float beach(vec2 p) {
+        return 1.-smoothstep(${south.inner}.,${south.outer}.,
+            length(p / ${TILE} - vec2(${south.x}.,${south.z}.)));
+    }` : 'float beach(vec2 p){return 0.;}';
 export const noise = `
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * .1031);
@@ -80,7 +90,7 @@ export function sky(time, light) {
     return dome;
 }
 
-function ocean(field, width, time, tone) {
+function ocean(field, width, time, tone, map) {
     const surface = new T.ShaderMaterial({
         uniforms: { time, tone, field: { value: field }, width: { value: width } },
         vertexShader: `
@@ -97,6 +107,7 @@ function ocean(field, width, time, tone) {
             uniform vec3 tone;
             uniform sampler2D field;
             ${noise}
+            ${beachMask(map)}
             void main(){
                 vec2 p = point.xz;
                 vec2 uv = (p+${TILE * 0.5}) / width;
@@ -128,6 +139,15 @@ function ocean(field, width, time, tone) {
                 float sparkle=smoothstep(.72,.93,glint)*smoothstep(.38,.67,n);
                 color += vec3(.04,.12,.15)*smoothstep(.4,.73,n);
                 color += vec3(.79,.76,.62)*sparkle*(1.-smoothstep(.07,.32,length(fwidth(p))));
+                float bay=beach(p);
+                // Sunlit sand showing through the water, with a second web of foam.
+                vec3 lagoon=mix(vec3(.48,.64,.41),vec3(.014,.54,.43),smoothstep(.0,.32,pool));
+                lagoon=mix(lagoon,vec3(.004,.19,.32),smoothstep(.26,.88,pool+.17*bank));
+                float web=1.-smoothstep(.012,.14,light);
+                lagoon+=vec3(.17,.24,.18)*web*(.19+.57*shallows);
+                lagoon+=vec3(.94,.92,.79)*sparkle*.56+vec3(.018,.1,.11)*smoothstep(.39,.75,n);
+                color=mix(color,lagoon,bay);
+                foam+=bay*shallows*(web*.54+.52*smoothstep(.72,.93,crest)*curl);
                 color=mix(color,vec3(.94,1.,.97),clamp(foam*(.22+.83*curl),0.,1.));
                 color=mix(color,vec3(.09,.51,.63),smoothstep(42.,192.,dist));
                 gl_FragColor=vec4(color*tone,1.);
@@ -162,6 +182,7 @@ export function landscape(map, time, tone) {
             const ix = Math.floor(x),
                 iz = Math.floor(z);
             let h = 0,
+                leafWeight = 0,
                 waterWeight = 0,
                 weight = 0;
             vertex.set(0);
@@ -181,6 +202,7 @@ export function landscape(map, time, tone) {
                             : sand;
                     h += level[k] * w;
                     if (wet) waterWeight += w;
+                    else if (cells[k][1] || cells[k][2]) leafWeight += w;
                     vertex.add(tint.copy(base).multiplyScalar(w));
                     weight += w;
                 }
@@ -204,6 +226,12 @@ export function landscape(map, time, tone) {
             depth[j * samples + i] = clamp(Math.round(seaLevel + h * heightScale), 0, 255);
             vertex.multiplyScalar((0.96 + 0.073 * grain) / weight);
             if (h < 0.24 && h > 0) vertex.lerp(sand, 0.76);
+            if (map.area === 'island' && Math.abs(z - south.z) < south.outer && x < south.x + south.outer) {
+                const falloff = 1 - T.MathUtils.smoothstep(Math.hypot(x - south.x, z - south.z),
+                    south.inner, south.outer);
+                vertex.lerp(grass, falloff * Math.min(.95, 2.8 * leafWeight / weight));
+                vertex.multiplyScalar(1 - falloff * Math.min(.45, coast * 1.24));
+            }
             const radial = Math.hypot(x - Math.round(x), z - Math.round(z));
             if (plant || rock) {
                 vertex.lerp(jungle, 0.61 * (1 - radial));
@@ -222,15 +250,23 @@ export function landscape(map, time, tone) {
     grid.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     grid.computeVertexNormals();
     const mat = new T.MeshLambertMaterial({ vertexColors: true });
+    const hearth = new T.Vector2(-100, -100);
     mat.onBeforeCompile = (shader) => {
+        shader.uniforms.hearth = { value: hearth };
+        shader.uniforms.dayTone = tone;
         shader.vertexShader =
-            'varying vec3 ground;\n' +
+            'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
-                '#include <begin_vertex>\nground=position;',
+                `#include <begin_vertex>
+                ground=position;
+                vec2 delta=ground.xz-hearth;
+                warmth=max(0.,1.-dot(delta,delta)/22.);
+                warmth=warmth*warmth*warmth;`,
             );
         shader.fragmentShader =
-            'varying vec3 ground;\n' +
+            'uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
+            beachMask(map) +
             noise +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
@@ -257,12 +293,25 @@ export function landscape(map, time, tone) {
             vec2 ripple=ground.xz*vec2(5.,3.);
             diffuseColor.rgb *= 1.+.037*sin(ripple.x+detail*6.)*cos(ripple.y+detail*3.);
             diffuseColor.rgb *= mix(vec3(1.),vec3(.58,.65,.68),wet);
+            float bay=beach(ground.xz);
+            // Sand drifts and tiny pieces of shell. Stable over camera movement.
+            float dune=detail;
+            float damp=1.-smoothstep(.09,.27,strand+.135*(dune-.5));
+            vec3 coast=diffuseColor.rgb*vec3(.99,.835,.704)*(.74+.46*dune);
+            coast*=1.+.26*closeUp*(grit-.5)-.28*damp;
+            float chips=smoothstep(.79,.91,tuft)*closeUp;
+            coast=mix(coast,vec3(.18,.091,.044),chips*.39);
+            coast+=vec3(.29,.215,.125)*smoothstep(.72,.87,grit)*closeUp;
+            float margin=smoothstep(.02,.23,diffuseColor.g-diffuseColor.r+.32*(dune-.56));
+            coast=mix(coast,vec3(.095,.22,.022)*(.26+detail*1.1+tuft*.46),margin*.84);
+            diffuseColor.rgb=mix(diffuseColor.rgb,coast,bay);
+            diffuseColor.rgb+=vec3(.79,.231,.038)*warmth*(1.15-dayTone.r);
             `,
             );
     };
     const ground = new T.Mesh(grid, mat);
     ground.receiveShadow = true;
-    const sea = ocean(field, size * TILE, time, tone);
+    const sea = ocean(field, size * TILE, time, tone, map);
     function height(x, z) {
         const u = clamp(x * step + 1, 0, samples - 1.001),
             v = clamp(z * step + 1, 0, samples - 1.001);
@@ -271,5 +320,5 @@ export function landscape(map, time, tone) {
         const row = (n) => lerp(heights[n], heights[n + 1], u % 1);
         return lerp(row(k), row(k + samples), v % 1);
     }
-    return { ground, sea, height, field };
+    return { ground, sea, height, field, hearth };
 }

@@ -28,7 +28,7 @@ def pennant(m, x, height):
         m.patch([edge(i, 0), edge(i, 1), edge(i + 1, 1), edge(i + 1, 0)], 'EB4027')
 
 
-def nautical(kind):
+def nautical(kind, coastal=False):
     m = Shape()
     if kind == 'bridge':
         for j in range(8):
@@ -142,7 +142,8 @@ def nautical(kind):
             tip = 1.51 - 0.191 * (i % 3)
             if broken and i in (1, 4, 5):
                 tip -= 0.89
-            m.tube([(x, -1.23, 0.193), (x, tip, 0.193)], 0.184, tint(WOOD, 1 + i % 3 * 0.143))
+            radius = .176 + .014*sin(i*1.8) if coastal else .184
+            m.tube([(x, -1.23, 0.193), (x, tip, 0.193)], radius, tint(WOOD, 1 + i % 3 * 0.143))
             m.tube([(x, -1.24, 0.193), (x, -1.25, 0.193)], 0.14, ROPE)
         for y in (-0.81, 0.91):
             m.tube([(-1.21, y, 0.421), (1.21, y, 0.421)], 0.094, DECK)

@@ -9,7 +9,7 @@ CAMP = "tent cabin bed hearth weavingFrame barrel rug spit doubleBed clayPot whe
 LINEN = 'EED6A5'
 
 
-def tent(m):
+def tent(m, coastal=False):
     # A sagging ridge and scalloped cloth panels, with a folded open entrance.
     m.box((0, 0, 0.057), (1.84, 1.87, 0.096), '80502B')
     m.box((0, -0.09, 0.12), (1.32, 1.62, 0.05), 'BC823B')
@@ -25,7 +25,8 @@ def tent(m):
         for end in (-1, 1):
             y = end * 1.026
             m.tube([(s * 1.03, y, 0.039), (-s * 0.16, y + s * 0.054, 2.084)], [0.066, 0.047], WOOD, 8, 0.14)
-            m.tube([(s * 1.15, y, 0.016), (s * 1.222, y, 0.28)], 0.046, DARK, 6)
+            if not coastal:
+                m.tube([(s * 1.15, y, 0.016), (s * 1.222, y, 0.28)], 0.046, DARK, 6)
             m.tube([(s * 0.62, y, 0.79), (s * 1.192, y, 0.19)], 0.019, ROPE, 5)
             m.ball((s * 1.065, 0.79 * y, 0.108), (0.173, 0.15, 0.12), '908169', 7, 4)
         for k in range(3):
@@ -37,13 +38,23 @@ def tent(m):
             def seam(j, t):
                 y = j / 6 - 1
                 sag = (1 - y * y) * 0.071
+                if coastal:
+                    sag *= 1.65 + s * 0.44
+                    sag += 0.039 * t * sin(j * 1.6 + s)
+                    # The anchored hem sits above the sand even at the lowest fold.
+                    sag = min(sag, .084 + .12 * (1 - t))
                 x = 1.077 * t - (0.07 + 0.041 * cos(j * pi)) * sin(pi * t)
                 return (s * (x + 0.016), y, 1.817 - 1.674 * t - sag + 0.036 * t * sin(j * 2))
 
             for a, b in ((0, 0.31), (0.31, 0.75), (0.75, 1)):
+                fabric = tint('FFE8B7', (0.98 if k % 2 else 0.91) - 0.055 * b)
+                if coastal:
+                    fabric = tint(
+                        ['FFF1CB', 'F5DDAE', 'D4B481'][int(a > 0) + int(a > 0.5)], 0.94 + 0.072 * sin(k * 2.7)
+                    )
                 m.patch(
                     [seam(k, a), seam(k + 1, a), seam(k + 1, b), seam(k, b)],
-                    tint('FFE8B7', (0.98 if k % 2 else 0.91) - 0.055 * b),
+                    fabric,
                 )
             if k % 4 == 0:
                 m.tube([seam(k, t) for t in (0, 0.31, 0.75, 1)], 0.016, 'BC8A51', 5)

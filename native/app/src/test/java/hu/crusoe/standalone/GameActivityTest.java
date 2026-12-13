@@ -59,6 +59,40 @@ public class GameActivityTest {
         captureIslandViews(activity,"camp");
     }
 
+    @Test public void southBeachPilotCampAndLaunch()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.paused=true;
+        GameEngine game=activity.engine;
+        game.x=8.5f;
+        game.y=148.5f;
+        game.say("");
+        int center=148*180+8;
+        game.objects[center+1]=GameEngine.TENT_ITEM+1;
+        game.objects[center-181]=GameEngine.CAMPFIRE_ITEM+1;
+        game.objects[center+180]=6; // Item 5 on the sand.
+        game.selected=center+180;
+        for(int hour:new int[]{10,21}){
+            game.hour=hour;
+            captureIslandViews(activity,"pilot-"+hour);
+        }
+        game.hour=10;
+        game.x=12.5f;
+        game.y=144.5f;
+        int boat=144*180+11;
+        game.objects[boat]=GameEngine.RAFT_ITEM+1;
+        game.selected=boat;
+        captureIslandViews(activity,"pilot-raft");
+        game.useRaft(boat,()->{});
+        assertTrue(game.afloat());
+        float start=game.y;
+        for(int i=0;i<6;i++)game.update(.1f,0,-1);
+        assertTrue(game.y<start);
+        assertTrue(game.landingTile()>=0);
+        game.useRaft(-1,()->{});
+        assertFalse(game.afloat());
+    }
+
     @Test public void hudComparisonOnTheSameBeach()throws Exception {
         captureBeach("beach",10,false);
     }
