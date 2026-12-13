@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { animals, createMap, detailModels, finds, isWeathered, itemScale } from './world.js';
+import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
 
@@ -18,6 +19,10 @@ export function decodeMap(encoded, area = 'island') {
 // a second, animated material, shared by every live campfire.
 const flame = flames();
 
+// Even at full extension the gap between two bends should accept a tap
+// in the middle of the ring. This small target is never added to the scene.
+const coil = new T.SphereGeometry(.21, 8, 6).translate(0, .23, 0);
+
 // Picking keeps the original geometry, even across gaps in the new tent and raft.
 function keepPickSurface(model, geometry, fixed = false) {
     const target = new T.Mesh(geometry, model.material);
@@ -26,9 +31,13 @@ function keepPickSurface(model, geometry, fixed = false) {
         target.matrix.copy(model.matrix);
     }
     model.raycast = (ray, hits) => {
+        const start = hits.length;
+        if (geometry === coil) {
+            T.Mesh.prototype.raycast.call(model, ray, hits);
+            if (hits.length > start) return;
+        }
         if (fixed) target.matrixWorld.multiplyMatrices(model.parent.matrixWorld, target.matrix);
         else target.matrixWorld.copy(model.matrixWorld);
-        const start = hits.length;
         target.raycast(ray, hits);
         for (let i = start; i < hits.length; i++) hits[i].object = model;
     };
@@ -40,10 +49,12 @@ export function makeObject(id, kit, world) {
     const source = kit.getObjectByName(variant || name);
     if (!source?.geometry) throw Error('Hiányzó tárgymodell: ' + id);
     const timber = id === 11 || id === 93;
-    const material = animals.has(name) ? world.breathing : timber ? world.bark
+    const animal = animals.has(name);
+    const material = animal ? world.stillMat : timber ? world.bark
         : id === 21 ? world.stone : isWeathered(variant ?? name) ? world.weathered : world.stillMat;
-    const model = new T.Mesh(source.geometry, material);
+    const model = new T.Mesh(animal ? wildlifeGeometry(name, source.geometry) : source.geometry, material);
     if (variant) keepPickSurface(model, kit.getObjectByName(name).geometry);
+    if (name === 'snake' || name === 'boa') keepPickSurface(model, coil);
     model.scale.setScalar(itemScale(id));
     if (id === 16) model.add(flame.clone());
     return model;
@@ -98,42 +109,61 @@ export function liveObjects(map, world, kit) {
             o.castShadow = o.receiveShadow = o.name !== 'Flames';
         });
         model.userData = { tx, tz, id };
+        if (animals.has(finds[id])) startAnimal(model, finds[id], tz*180+tx);
         return model;
+    }
+    // Only the engine moves an animal. Re-key the existing mesh before
+    // normal object reconciliation so its individual phase and heading survive.
+    function moveAnimals(glide) {
+        for (let i=0; i<glide.length; i++) {
+            const dest = glide[i][0], origin = glide[i][1];
+            const from = Math.floor(origin/180)*map.size + origin%180;
+            const tx = dest%180, tz = Math.floor(dest/180), to = tz*map.size + tx;
+            const model = visible.get(from);
+            if (!model?.userData.motion || visible.has(to) || map.cells[to]?.[3] !== model.userData.id
+                || map.cells[from][3] === model.userData.id) continue;
+            visible.delete(from);
+            model.userData.tx = tx;
+            model.userData.tz = tz;
+            visible.set(to, model);
+        }
     }
     const raft = makeObject(94, kit, world);
     buoy.visible = map.area !== 'reef';
     world.root.add(raft, buoy, selection);
     let lastCenter, lastRadius, lastSector;
     const walking = new Set();
+    let poseFrame = 0;
     function animate({ glide, glideLeft, selected }) {
-        // Settle exactly at the logical tile even if the last fraction was skipped.
-        for (const model of walking) {
-            const { tx, tz } = model.userData;
-            model.position.set(tx*TILE, Math.max(.025, world.height(tx, tz)), tz*TILE);
-            model.rotation.z = 0;
-            model.material = world.breathing;
-        }
-        walking.clear();
-        if (!glide) return;
+        const seconds = performance.now() * .001;
         const left = T.MathUtils.clamp(glideLeft ?? 0, 0, 1);
-        const stride = Math.sin((1-left)*Math.PI*4);
-        if (world.stride) world.stride.value = stride;
-        for (const [dest, origin] of glide) {
+        poseFrame++;
+        if (glide) for (let i=0; i<glide.length; i++) {
+            const dest = glide[i][0], origin = glide[i][1];
             const dx = dest % 180, dz = Math.floor(dest / 180);
             const ox = origin % 180, oz = Math.floor(origin / 180);
             const model = visible.get(dz * map.size + dx);
-            if (!model || (dx === ox && dz === oz)) continue;
-            const id = model.userData.id;
-            const snake = id === 48 || id === 49;
+            const motion = model?.userData.motion;
+            if (!motion || motion.name === 'shark' || dest === origin) continue;
             const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
-            const lift = snake ? 0 : .053 * Math.abs(stride);
             const ground = world.height(gx, gz);
-            model.position.set(gx*TILE, Math.max(.025,ground) + lift, gz*TILE);
+            model.position.set(gx*TILE, Math.max(.025,ground), gz*TILE);
             if (dest === selected) selection.position.set(gx*TILE, Math.max(0,ground) + .1, gz*TILE);
-            model.rotation.y = Math.atan2(dx - ox, dz - oz) + (snake ? stride*.28 : 0);
-            model.rotation.z = .048 * stride;
-            if (world.walking && [4,43,44,46].includes(id)) model.material = world.walking;
+            faceTravel(model, origin, dx-ox, dz-oz, motion.frame >= 0);
             walking.add(model);
+            motion.frame = poseFrame;
+            poseAnimal(model, seconds, 1-left);
+        }
+        // A dropped end frame, a new turn or a paused view must settle at
+        // the logical tile, never at the last interpolated point.
+        for (const model of walking) {
+            const {tx,tz,motion} = model.userData;
+            if (motion.frame === poseFrame) continue;
+            if (motion.from !== -1) {
+                model.position.set(tx*TILE, Math.max(.025,world.height(tx,tz)), tz*TILE);
+            }
+            motion.frame = poseFrame;
+            poseAnimal(model, seconds);
         }
     }
     function update(state, portrait) {
@@ -175,6 +205,7 @@ export function liveObjects(map, world, kit) {
             const d2 = dx*dx + dz*dz;
             return d2 <= near*near || (d2 <= radius*radius && dx*forwardX + dz*forwardZ > .35*Math.sqrt(d2));
         }
+        if (glide && objects) moveAnimals(glide);
         for (const [index, model] of visible) {
             const { tx, tz, id } = model.userData;
             if (map.cells[index][3] !== id || !withinRange(tx - col, tz - row)) {
@@ -218,8 +249,14 @@ export function liveObjects(map, world, kit) {
                 budget--;
             }
         }
+        // Native wildlife moves within eight cells. Limit resting poses to
+        // nearby animals and retain unfinished glides until they have settled.
+        walking.clear();
         let closest = 16, fire;
         for (const model of visible.values()) {
+            const {tx,tz,motion} = model.userData;
+            if (motion && (motion.from !== -1 || Math.max(Math.abs(tx-col),Math.abs(tz-row)) <= 12))
+                walking.add(model);
             if (model.userData.id !== 16) continue;
             const distance = (model.userData.tx - x) ** 2 + (model.userData.tz - z) ** 2;
             if (distance < closest) {
