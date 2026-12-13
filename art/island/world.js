@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { landscape, TILE, isWater } from './landscape.js';
+import { landscape, TILE, isWater, noise } from './landscape.js';
 
 export const finds = {
     0: 'mango',
@@ -66,7 +66,7 @@ export const finds = {
     89: 'plane',
     90: 'worm',
     92: 'powder',
-    93: 'log',
+    93: 'giantLog',
     96: 'machete',
     97: 'shears',
     98: 'cotton',
@@ -128,6 +128,25 @@ export function scenery(map, kit, time, tone) {
             float stepOffset = stride * sign(position.x*position.z) * (1.-smoothstep(.06,.43,position.y));
             transformed.z += .14 * stepOffset;
             transformed.y += .059 * max(0.,stepOffset);`);
+    };
+    const bark = stillMat.clone();
+    bark.onBeforeCompile = (shader) => {
+        shader.vertexShader = 'varying vec3 woodPos;\n' + shader.vertexShader.replace(
+            '#include <begin_vertex>', '#include <begin_vertex>\nwoodPos=position;');
+        shader.fragmentShader = 'varying vec3 woodPos;\n' + noise + shader.fragmentShader.replace(
+            '#include <color_fragment>', `#include <color_fragment>
+            // Object space keeps the split fibres attached to each rotated trunk.
+            vec2 grain = vec2(woodPos.x,woodPos.y+.74*woodPos.z);
+            float drift = noise(grain * vec2(4.,8.));
+            vec2 uv = vec2(grain.x,grain.y+.079*drift);
+            float ridge = noise(uv * vec2(7.,46.));
+            float fibre = noise(uv * vec2(13.,115.));
+            float detail = 1.-smoothstep(.013,.056,length(fwidth(grain)));
+            float split = smoothstep(.57,.76,ridge+.19*(fibre-.5));
+            float shell = 1.-smoothstep(.64,.68,abs(woodPos.x));
+            diffuseColor.rgb *= mix(1.,.75+.46*drift+.49*(fibre-.5)-.55*split,detail*shell);
+            diffuseColor.rgb *= mix(.72,1.08,smoothstep(.0,.44,woodPos.y));
+            `);
     };
     const stone = stillMat.clone();
     stone.onBeforeCompile = (shader) => {
@@ -281,6 +300,7 @@ export function scenery(map, kit, time, tone) {
         if (!source?.geometry) throw Error('Hiányzó GLB: ' + name);
         let material = stillMat;
         if (name === 'rock') material = stone;
+        if (name === 'log' || name === 'giantLog') material = bark;
         if (swaying.includes(name)) material = plantMat;
         if (animals.has(name)) material = breathing;
         const mesh = new T.InstancedMesh(source.geometry, material, list.length);
@@ -333,10 +353,11 @@ export function scenery(map, kit, time, tone) {
         breathing.dispose();
         walking.dispose();
         stone.dispose();
+        bark.dispose();
         windDepth.dispose();
         plantMat.dispose();
         stillMat.dispose();
         field.dispose();
     }
-    return { root, ground, center, dispose, height, breathing, walking, stride, stillMat, focus };
+    return { root, ground, center, dispose, height, breathing, walking, stride, stillMat, bark, focus };
 }

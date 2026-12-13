@@ -3,7 +3,7 @@ import * as T from 'three';
 export const TILE = 2.56;
 export const isWater = (t) => [5, 6, 12, 13, 14].includes(t);
 const clamp = T.MathUtils.clamp;
-const noise = `
+export const noise = `
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * .1031);
     q += dot(q, q.yzx + 33.33);
@@ -105,8 +105,8 @@ function ocean(field, width, time, tone) {
                 float n = fbm(p*vec2(.71,1.42)+vec2(.166,-.19)*time);
                 depth *= .64+.36*smoothstep(14.,55.,dist);
                 depth += .12*(fbm(p*.41)-.46);
-                vec3 color=mix(vec3(.174,.94,.696),vec3(.012,.621,.643),smoothstep(.0,.52,depth+.19*n));
-                color=mix(color,vec3(.003,.166,.39),smoothstep(.49,1.16,depth+.21*n));
+                vec3 color=mix(vec3(.205,.96,.797),vec3(.009,.645,.733),smoothstep(.0,.52,depth+.19*n));
+                color=mix(color,vec3(.002,.25,.535),smoothstep(.49,1.16,depth+.21*n));
                 float crest=sin(21.*depth + 4.*n - 1.67*time);
                 float foam=1.-smoothstep(.042,.084,depth+.066*(n-.57));
                 foam+=smoothstep(.81,.985,crest)*(1.-smoothstep(.08,.64,depth))*smoothstep(.31,.67,n);
@@ -119,7 +119,7 @@ function ocean(field, width, time, tone) {
                 color += .064*n + smoothstep(.82,.99,glint)*.54*smoothstep(.35,.68,n);
                 color += .18*smoothstep(.65,.74,n)*smoothstep(.16,.71,depth);
                 color=mix(color,vec3(.908,1.,.919),clamp(foam,0.,1.));
-                color=mix(color,vec3(.302,.624,.686),smoothstep(30.,191.,dist));
+                color=mix(color,vec3(.09,.51,.63),smoothstep(42.,192.,dist));
                 gl_FragColor=vec4(color*tone,1.);
                 #include <colorspace_fragment>
             }`,
@@ -139,9 +139,9 @@ export function landscape(map, time, tone) {
     const colors = [];
     const vertex = new T.Color();
     const water = new T.Color(0x508781),
-        sand = new T.Color(0xffda8c);
-    const grass = new T.Color(0x86b949),
-        jungle = new T.Color(0x39874b);
+        sand = new T.Color(0xffdc96);
+    const grass = new T.Color(0x94bb43),
+        jungle = new T.Color(0x548831);
     const tint = new T.Color();
     const index = (x, z) => clamp(z, 0, size - 1) * size + clamp(x, 0, size - 1);
     const level = cells.map(([t]) => (isWater(t) ? -1.32 : t === 4 ? 0.12 : t === 8 ? 0.26 : 0.5));

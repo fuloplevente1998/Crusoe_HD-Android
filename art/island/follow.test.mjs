@@ -115,3 +115,32 @@ test('the first frame without a glide settles the animal on its selectable tile'
     assert.equal(goat.position.y, .025);
     assert.equal(goat.rotation.z, 0);
 });
+
+test('both log sizes use distinct grounded meshes with bark and light end grain', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    const size = 8;
+    const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
+    const world = { root: new Group(), height: () => 0, bark: scene.getObjectByName('log').material };
+    map.cells[10][3] = 11;
+    map.cells[12][3] = 93;
+    liveObjects(map, world, scene).update({x: 2, z: 2, selected: -1}, false);
+    const logs = [11, 93].map(id => world.root.children.find(child => child.userData.id === id));
+    assert.notEqual(logs[0].geometry, logs[1].geometry);
+    assert.ok(logs[1].scale.x > logs[0].scale.x);
+    for (const log of logs) {
+        assert.equal(log.material, world.bark);
+        const { position, color } = log.geometry.attributes;
+        const ends = new Set();
+        for (let i = 0; i < position.count; i++) {
+            if (Math.abs(position.getX(i)) > .65 && color.getX(i) > .7 && color.getY(i) > .35)
+                ends.add(Math.sign(position.getX(i)));
+        }
+        assert.equal(ends.size, 2);
+        log.geometry.computeBoundingBox();
+        assert.ok(Math.abs(log.geometry.boundingBox.min.y) < .07);
+    }
+});

@@ -91,7 +91,7 @@ public final class GameView extends View {
     }
 
     private float touchX(float pixel){return (pixel-getPaddingLeft())/scale-contentLeft;}
-    private final IslandHud hud=new IslandHud();
+    private final IslandHud hud;
     private final RectF statusBounds=new RectF(),noticeBounds=new RectF();
     private GameEngine noticeOwner;
     private int shownNoticeRevision;
@@ -122,6 +122,7 @@ public final class GameView extends View {
     public GameView(GameActivity activity){
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
         terrain=load("terrain.png");objects=load("objects.png");title=load("title.png");fauna=load("fauna.png");
+        hud=new IslandHud(load("menu.webp"),load("actions.webp"));
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
         itemArt=new ItemArt(activity,objects,fauna);
         map=makeMap(false,false);
