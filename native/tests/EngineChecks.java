@@ -555,11 +555,18 @@ public final class EngineChecks {
         check(slow>0&&game.x-startX>slow&&game.animation>slowFrame,
             "Partial joystick travel walks and animates slower than full travel");
         game.x=startX;game.y=startY;
-        game.update(.1f,1,1);
-        check(game.playerFacing()==1&&Math.abs(Math.hypot(game.x-startX,game.y-startY)-.28)<.001,
+        for(int i=0;i<20;i++)game.update(.05f,1,1);
+        float diagX=game.x,diagY=game.y;game.update(.1f,1,1);
+        check(game.playerFacing()==1&&Math.abs(Math.hypot(game.x-diagX,game.y-diagY)-.28)<.01,
             "Diagonal walking has its own facing and the same top speed");
-        game.update(.1f,0,0);
-        check(!game.walking&&game.playerFacing()==1,"Releasing the joystick holds the last facing while idle");
+        // Sharp U-turn: velocity arcs through a slowdown instead of snapping.
+        float prevX=game.x,prevY=game.y,maxStep=0;boolean slowed=false;
+        for(int i=0;i<30;i++){game.update(1f/60,-1,-1);
+            float step=(float)Math.hypot(game.x-prevX,game.y-prevY);
+            maxStep=Math.max(maxStep,step);if(step<.035f)slowed=true;prevX=game.x;prevY=game.y;}
+        check(slowed&&maxStep<=2.8f/60+.001f,"Sharp turn slows down and never exceeds top speed");
+        int facing=game.playerFacing();game.update(.1f,0,0);
+        check(!game.walking&&game.playerFacing()==facing,"Releasing the joystick holds the last facing while idle");
     }
 
     static void joystickAndCoconuts()throws Exception {

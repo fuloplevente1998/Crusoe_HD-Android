@@ -28,3 +28,22 @@ export function followCamera(camera, feet, yaw, tilt, viewRows) {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
 }
+
+// Native face is an eight-way sprite direction. Keep the actual course when
+// the stick is released, but honour explicit turns, boarding and map changes.
+export function travelHeading(player, state, dt) {
+    const dx = state.x-player.x, dz = state.z-player.z;
+    const distanceSq = dx*dx + dz*dz;
+    if (state.terrain || distanceSq > 1 || player.course === undefined) {
+        player.course = state.face;
+        return state.face;
+    }
+    if (state.moving && distanceSq > 1e-8) player.course = Math.atan2(dx, dz);
+    else if (state.afloat || state.face !== player.face || player.afloat !== state.afloat) {
+        player.course = state.face;
+    }
+    const angle = player.course-player.heading;
+    const arc = Math.atan2(Math.sin(angle), Math.cos(angle));
+    const turn = arc*(1-Math.exp(-dt*7));
+    return player.heading + MathUtils.clamp(turn, -dt*4.5, dt*4.5);
+}

@@ -74,6 +74,8 @@ public final class GameEngine {
     public int day=1,direction=0,selected=-1;
     public boolean walking;
     private int spriteFacing=-1;
+    // Smoothed manual velocity (tiles/s); transient, never saved.
+    private float velX,velY;
     private boolean afloat;
     // Game day of the last zero-stone rescue spawn; 0 = never (default for CSV1-CSV6).
     private int lastStoneRecoveryDay;
@@ -425,15 +427,33 @@ public final class GameEngine {
                 if(Math.hypot(dx,dy)>=.015)break;
                 x=next%180+.5f;y=next/180+.5f;route.remove();dx=dy=0;
             }
-        }else{dx=dy=0;}
+        }else{dx=dy=0;velX=velY=0;}
         float length=(float)Math.hypot(dx,dy);
         if(length>.01){
             float speed=(energy>0?2.8f:1.4f)*dt;
             float step=manual?speed*(Math.min(1,input)-.12f)/.88f:Math.min(length,speed);
             dx=dx/length*step;dy=dy/length*step;
+            if(manual&&dt<.04f){
+                // Blend the velocity vector instead of snapping to the new
+                // stick direction: sharp turns arc and briefly slow down
+                // (a U-turn passes through near-zero speed), top speed and
+                // route walking are unchanged.
+                float wantX=dx/dt,wantY=dy/dt;
+                float want=(float)Math.hypot(wantX,wantY);
+                float have=(float)Math.hypot(velX,velY);
+                // Slow into sharp turns: full speed straight, ~45% in a
+                // U-turn, recovering as the heading aligns.
+                float align=have<.01f?1:Math.max(-1,Math.min(1,(velX*wantX+velY*wantY)/(have*want)));
+                float factor=1-.4f*(1-align)/2;
+                float blend=1-(float)Math.exp(-dt/.09f);
+                velX+=(wantX-velX)*blend;velY+=(wantY-velY)*blend;
+                float blended=(float)Math.hypot(velX,velY);
+                if(blended>.01f){velX*=want*factor/blended;velY*=want*factor/blended;}
+                dx=velX*dt;dy=velY*dt;
+            }else{velX=dx/dt;velY=dy/dt;}
             float previousX=x,previousY=y;
-            if(canMoveTo(x+dx,y))x+=dx;
-            if(canMoveTo(x,y+dy))y+=dy;
+            if(canMoveTo(x+dx,y))x+=dx;else velX=0;
+            if(canMoveTo(x,y+dy))y+=dy;else velY=0;
             float movedX=x-previousX,movedY=y-previousY;
             walking=movedX!=0||movedY!=0;
             if(walking){

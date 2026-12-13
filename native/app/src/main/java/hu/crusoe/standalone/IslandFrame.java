@@ -42,6 +42,8 @@ final class IslandFrame {
         json.append("{\"x\":").append(game.x - .5f).append(",\"z\":").append(game.y - .5f)
                 .append(",\"hour\":").append(game.hour)
                 .append(",\"face\":").append((2 - game.playerFacing()) * Math.PI / 4)
+                // Native walking phase advances with actual travel, including partial stick input.
+                .append(",\"stride\":").append(game.animation / 8f)
                 .append(",\"moving\":").append(game.walking && !game.afloat())
                 .append(",\"afloat\":").append(game.afloat())
                 .append(",\"selected\":").append(game.selected)

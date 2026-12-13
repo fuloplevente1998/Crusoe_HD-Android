@@ -83,10 +83,40 @@ public class IslandCameraTest {
         }
     }
 
+    @Test public void noisyAboutFaceKeepsOneTurnDirection(){
+        for(int fps:new int[]{30,60,120}){
+            IslandCamera camera=settledCamera(6);
+            float dt=1f/fps, total=0;
+            // Two seconds: jerk-limited acceleration turns slower at first,
+            // but the chosen side must never flip and progress stays real.
+            for(int i=0;i<fps*2;i++){
+                float previous=camera.yaw();
+                camera.follow((i%2==0?.04f:-.04f)*dt,2*dt,dt);
+                float turn=(float)Math.IEEEremainder(camera.yaw()-previous,2*Math.PI);
+                assertTrue(total*turn>=0);
+                total+=turn;
+            }
+            assertTrue(Math.abs(total)>1);
+        }
+    }
+
+    @Test public void reversingWhileTurningBrakesInsteadOfFreezing(){
+        IslandCamera camera=settledCamera(6);
+        float dt=1f/60, speed=0;
+        for(int i=0;i<50;i++){
+            float before=camera.yaw();
+            camera.follow(i<30?.04f:-.04f,0,dt);
+            float next=(camera.yaw()-before)/dt;
+            assertTrue(Math.abs(next-speed)<=4.5f*dt+.001f);
+            speed=next;
+        }
+    }
+
     @Test public void manualOrbitDisableAndTeleportCancelPendingTurns(){
         for(int cause=0;cause<3;cause++){
             IslandCamera camera=settledCamera(6);
-            for(int i=0;i<18;i++)camera.follow(.05f,0,.016f);
+            // Longer lead-in: the jerk-limited start turns slower than before.
+            for(int i=0;i<30;i++)camera.follow(.05f,0,.016f);
             assertTrue(camera.yaw()<-.1f);
             if(cause==0)camera.orbit(.7f);
             if(cause==1)camera.setAutoFollow(false);

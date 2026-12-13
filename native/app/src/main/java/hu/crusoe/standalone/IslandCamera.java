@@ -5,16 +5,18 @@ final class IslandCamera {
     static final int DURATION_MS=1500;
     /** How long a manual orbit suppresses the automatic follow. */
     static final float MANUAL_HOLD_SECONDS=4f;
-    static final float MAX_FOLLOW_RATE=1.65f;
-    private static final float MAX_ACCELERATION=9f;
-    private float turnRate;
+    static final float MAX_FOLLOW_RATE=1.25f;
+    private static final float MAX_ACCELERATION=4.5f;
+    private static final float MAX_JERK=18f;
+    private float turnRate,turnAccel;
     private int elapsed;
     private boolean returning;
     private float heading;
     private boolean autoFollow=true;
     private float manualHold;
     private float followX,followY,targetHeading;
-    private boolean aligning, pendingTurn;
+    private boolean aligning;
+    private float turnIntent;
 
     IslandCamera(int facing){
         // The native hero faces +Z at facing 2. Start behind the hero.
@@ -33,7 +35,7 @@ final class IslandCamera {
     float tilt(){return smooth(elapsed/(float)DURATION_MS);}
     float yaw(){return heading*smooth(Math.max(0,(tilt()-.08f)/.92f));}
     float heading(){return heading;}
-    void cancelFollow(){followX=followY=turnRate=0;aligning=pendingTurn=false;}
+    void cancelFollow(){followX=followY=turnRate=turnAccel=turnIntent=0;aligning=false;}
     void setAutoFollow(boolean enabled){
         if(autoFollow==enabled)return;
         autoFollow=enabled;
@@ -67,33 +69,58 @@ final class IslandCamera {
             followY+=(moveY/length-followY)*mix;
             // Ignore accidental taps and the ambiguous middle of a reversal.
             if(Math.hypot(followX,followY)<.45f){
-                turnRate=0;
+                turnIntent=0;
+                // Brake through the uncertain middle of a reversal.
+                if(aligning)rotateToward(0,step);
                 return;
             }
             targetHeading=(float)Math.atan2(-followX,-followY);
             // A small steering wobble must not restart a settled camera.
             if(!aligning){
-                boolean turning=Math.abs(Math.IEEEremainder(targetHeading-heading,2*Math.PI))>=.075;
-                boolean confirmed=turning&&pendingTurn;
-                pendingTurn=turning;
-                if(!confirmed)return;
-                pendingTurn=false;
+                if(Math.abs(Math.IEEEremainder(targetHeading-heading,2*Math.PI))<.075){
+                    turnIntent=0;
+                    return;
+                }
+                // Require sustained steering, independent of display refresh rate.
+                turnIntent+=step;
+                if(turnIntent<.045f || turnIntent==step)return;
+                turnIntent=0;
             }
             aligning=true;
         }else{
             followX=followY=0;
-            pendingTurn=false;
+            turnIntent=0;
         }
         if(!aligning)return;
         float diff=(float)Math.IEEEremainder(targetHeading-heading,2*Math.PI);
-        if(Math.abs(diff)<.012f){aligning=false;turnRate=0;return;}
-        float desired=Math.max(-MAX_FOLLOW_RATE,Math.min(MAX_FOLLOW_RATE,diff*5f));
-        float change=MAX_ACCELERATION*step;
-        turnRate+=Math.max(-change,Math.min(change,desired-turnRate));
+        // Near a U-turn a few pixels of stick noise can swap the shortest arc.
+        // Keep the side already chosen until there is a clear shorter route.
+        if(Math.abs(diff)>Math.PI-.20 && Math.abs(turnRate)>.001f
+                && Math.signum(turnRate)!=Math.signum(diff)){
+            diff+=Math.copySign((float)(2*Math.PI),turnRate);
+        }
+        if(Math.abs(diff)<.012f && Math.abs(turnRate)<=MAX_ACCELERATION*step){
+            aligning=false;turnRate=turnAccel=0;return;
+        }
+        rotateToward(diff,step);
+    }
+
+    private void rotateToward(float diff,float step){
+        // Braking profile: desired rate falls with sqrt(distance) so the
+        // camera eases into the target instead of stopping abruptly, and
+        // jerk limiting ramps the acceleration itself at turn start/end.
+        float desired=(float)Math.copySign(
+            Math.min(MAX_FOLLOW_RATE,Math.sqrt(2*MAX_ACCELERATION*Math.abs(diff))*.9),diff);
+        float accel=Math.max(-MAX_ACCELERATION,Math.min(MAX_ACCELERATION,
+            (desired-turnRate)/Math.max(step,.001f)));
+        float jerk=MAX_JERK*step;
+        turnAccel+=Math.max(-jerk,Math.min(jerk,accel-turnAccel));
+        turnRate+=turnAccel*step;
+        turnRate=Math.max(-MAX_FOLLOW_RATE,Math.min(MAX_FOLLOW_RATE,turnRate));
         float turn=turnRate*step;
         if(Math.signum(turn)==Math.signum(diff)&&Math.abs(turn)>=Math.abs(diff)){
             turn=diff;
-            turnRate=0;
+            turnRate=turnAccel=0;
         }
         heading=(float)Math.IEEEremainder(heading+turn,2*Math.PI);
     }
