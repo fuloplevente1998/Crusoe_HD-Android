@@ -2249,6 +2249,18 @@ public class GameActivityTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,a.engine.inventory[5]);assertEquals(1,a.engine.inventory[76]);assertEquals(0,a.engine.inventory[3]);
         a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
     }
+    @Test public void harvestPortraitPreservesProportionsAndTouchCoordinates(){
+        HarvestLayout layout=new HarvestLayout();
+        for(int height:new int[]{900,1120,1280,1496,1600}){
+            layout.update(720,height,false);
+            assertEquals(layout.sx,layout.sy,.001);
+            assertEquals(360,layout.fieldX(360),.001);
+            assertEquals(320,layout.fieldY((height-70)/2f),.001);
+            assertTrue(layout.top>=205);
+            assertTrue(layout.top+640*layout.sy<=layout.action.top-65);
+        }
+    }
+
     @Test public void harvestSceneryInBothOrientations()throws Exception {
         GameActivity activity=create();
         activity.start(false);
@@ -2263,17 +2275,18 @@ public class GameActivityTest {
             Bitmap portrait=render(activity,720,1280);
             Bitmap wide=render(activity,1280,720);
             screenshot("harvest-"+tool+"-portrait",portrait);
+            screenshot("harvest-"+tool+"-tall",render(activity,616,1280));
             screenshot("harvest-"+tool+"-landscape",wide);
             assertTrue(portrait.sameAs(render(activity,720,1280)));
             // A rounded clip, shared by the scenery and the moving foreground.
-            assertEquals(0xff102e2e,portrait.getPixel(22,207));
-            assertNotEquals(0xff102e2e,portrait.getPixel(56,240));
+            assertEquals(0xff102e2e,portrait.getPixel(22,287));
+            assertNotEquals(0xff102e2e,portrait.getPixel(56,320));
             assertNotEquals(wide.getPixel(260,2),wide.getPixel(300,45));
             // No second framed panel at the old field boundary (640 - 340 * 720/640).
             assertNotEquals(0xffedc37e,wide.getPixel(257,360));
             assertNotEquals(portrait.getPixel(85,410),portrait.getPixel(345,410));
             game.update(.1f);
-            assertRegionChanged(portrait,render(activity,720,1280),20,205,680,800);
+            assertRegionChanged(portrait,render(activity,720,1280),20,285,680,640);
         }
     }
 
@@ -2303,9 +2316,9 @@ public class GameActivityTest {
         Bitmap result=render(activity,360,760);
         screenshot("harvest-coconut-success",result);
         assertNull(activity.engine.harvest);
-        assertEquals(0xff102e2e,result.getPixel(180,206));
-        assertNotEquals(0xff102e2e,result.getPixel(50,206));
-        assertNotEquals(0xff102e2e,result.getPixel(180,268));
+        assertEquals(0xff102e2e,result.getPixel(180,269));
+        assertNotEquals(0xff102e2e,result.getPixel(50,269));
+        assertNotEquals(0xff102e2e,result.getPixel(180,331));
         HarvestGame rod=new HarvestGame(HarvestGame.ROD,0,1,42);
         activity.engine.harvest=rod;
         rod.elapsed=45;
@@ -2858,10 +2871,10 @@ public class GameActivityTest {
         tap(a,500,1110);
         assertFalse(g.finished);assertFalse(g.hooked);
         assertEquals(1,a.engine.inventory[90]);
-        touch(a,MotionEvent.ACTION_DOWN,g.fishX[0],205+1.25f*g.fishY[0]);
-        touch(a,MotionEvent.ACTION_UP,g.fishX[0],205+1.25f*g.fishY[0]);assertTrue(g.hooked);
-        touch(a,MotionEvent.ACTION_DOWN,g.hookX,205+1.25f*g.hookY);
-        touch(a,MotionEvent.ACTION_MOVE,360,245);touch(a,MotionEvent.ACTION_UP,360,245);
+        touch(a,MotionEvent.ACTION_DOWN,g.fishX[0],285+g.fishY[0]);
+        touch(a,MotionEvent.ACTION_UP,g.fishX[0],285+g.fishY[0]);assertTrue(g.hooked);
+        touch(a,MotionEvent.ACTION_DOWN,g.hookX,285+g.hookY);
+        touch(a,MotionEvent.ACTION_MOVE,360,325);touch(a,MotionEvent.ACTION_UP,360,325);
         GameEngine beforeNextFrame=new GameEngine(a.data);
         beforeNextFrame.load(a.localBackup().primary());
         assertEquals(1,beforeNextFrame.inventory[reward]);
@@ -2878,7 +2891,7 @@ public class GameActivityTest {
         assertEquals(GameView.HARVEST,a.gameView.screen);
         assertEquals(0,a.engine.inventory[90]);
         render(a,720,1280);HarvestGame g=a.engine.harvest;
-        float fishY=205+1.25f*g.fishY[0];
+        float fishY=285+g.fishY[0];
         touch(a,MotionEvent.ACTION_DOWN,g.fishX[0],fishY);
         touch(a,MotionEvent.ACTION_CANCEL,g.fishX[0],fishY);
         touch(a,MotionEvent.ACTION_UP,g.fishX[0],fishY);

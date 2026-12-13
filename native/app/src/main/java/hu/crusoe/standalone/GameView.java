@@ -796,7 +796,7 @@ public final class GameView extends View {
         if(!wide){
             text(c,heading,30,60,28,GOLD);
             text(c,"VISSZA",588,60,20,WHITE);
-            wrapped(c,help,30,106,655,22,WHITE,3);
+            wrapped(c,help,30,layout.top-99,655,22,WHITE,3);
         }
         c.save();c.translate(layout.left,layout.top);c.scale(layout.sx,layout.sy);
         if(harvestScenery==null)harvestScenery=new HarvestScenery(load("harvest.webp"));
@@ -906,7 +906,7 @@ public final class GameView extends View {
         }else{
             String status=ballistic?"SZÖG "+(int)g.angle+"°   ERŐ "+(int)g.power+"%   "+g.attempts+"/10 "+(coconut?"dobás":"lövés"):net?g.total+" / 10 hal     "+g.attempts+" / 5 merítés":g.hooked?"Kapás! Húzd fel a felszínre.":g.canHookFish()?"Most akaszd meg!":g.missedHook?"A horog mellément. Próbáld újra.":activity.engine.fishingSpotName().isEmpty()?"Vezesd a horgot a halhoz.":activity.engine.fishingSpotName()+" – vezesd a horgot a halhoz.";
             String hint=coconut?g.total+" / 5 kókusz · egy kókuszhoz két találat kell":net?"Egy burgonya egy teljes halászathoz.":ballistic?g.attempts>0&&!g.flying&&!g.finished?"Mellément. Állíts a szögön vagy az erőn.":"Az érintőkar elengedése megtartja a célzást.":"A felszínhez húzott hal a tarisznyába kerül.";
-            fittedLabel(c,status,360,logicalHeight-250,660,21,WHITE);
+            fittedLabel(c,status,360,layout.top+640*layout.sy+29,660,21,WHITE);
             fittedLabel(c,hint,net?360:485,logicalHeight-83,net?650:418,16,0xffb9cdbb);
         }
         RectF action=layout.action;
