@@ -335,6 +335,19 @@ public class GameActivityTest {
         assertTrue(view.onHud(80,130));
     }
 
+    @Test public void noticePillSitsBelowHudAndDoesNotDuplicateHudNotice(){
+        GameActivity activity=create();activity.start(false);
+        activity.engine.say("+1 Osztriga");
+        activity.message("+1 Osztriga");
+        assertEquals(View.GONE,activity.panels.noticeView().getVisibility());
+        activity.message("A műveletet nem sikerült menteni. Próbáld újra.");
+        assertEquals(View.VISIBLE,activity.panels.noticeView().getVisibility());
+        assertTrue(GamePanels.noticeTopMarginDp(false)>=112);
+        assertTrue(GamePanels.noticeTopMarginDp(true)>=92);
+        android.widget.FrameLayout.LayoutParams position=(android.widget.FrameLayout.LayoutParams)activity.panels.noticeView().getLayoutParams();
+        assertTrue(position.topMargin>0);
+    }
+
     @Test public void rotateAndSwitchRendererKeepsTheSameGameAndTouchTargets()throws Exception {
         GameActivity activity=create();
         GameView view=activity.gameView;
@@ -2151,11 +2164,20 @@ public class GameActivityTest {
         reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
         activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Jelzőtűz"));
         assertTrue(reef.storyHas(GameEngine.STORY_ANSWER_SEEN));
-        assertEquals("Döntés a kikötőben",JourneyJournal.current(reef).title());
+        // After the answer the journal offers the optional glowing path,
+        // while stating that the harbour decision stays available.
+        assertEquals("A világító ösvény",JourneyJournal.current(reef).title());
+        assertTrue(JourneyJournal.current(reef).guidance()
+            .contains("hazatérés a kikötőben bármikor elérhető"));
         assertTrue(containsText(activity.panels,"A túloldalról fény válaszolt."));
         assertNull(activity.panels.top()); // A notice leaves the path to the harbour open.
 
         reef.x=QuietReef.HARBOR_TILE%180+.5f;reef.y=QuietReef.HARBOR_TILE/180+.5f;
+        // At the harbour the glowing-path observation comes first,
+        // then the finale decision is offered at the same spot.
+        activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Megfigyelés"));
+        assertEquals(1,reef.glowingPathCount());
+        assertNull(activity.panels.top());
         activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Döntés"));
         GamePanels.Panel decision=activity.panels.top();
         assertTrue(containsText(decision,"Hazatérek"));
@@ -2163,7 +2185,10 @@ public class GameActivityTest {
         assertTrue(reef.storyHas(GameEngine.STORY_STAY));
 
         activity.journal();
-        assertTrue(containsText(activity.panels.top(),"Szabad játék a zátonyon"));
+        // Staying keeps the unfinished optional path in the journal (1/3);
+        // free play is shown once the path is complete.
+        assertTrue(containsText(activity.panels.top(),"A világító ösvény"));
+        assertTrue(containsText(activity.panels.top(),"Kész: 1/3"));
     }
 
     @Test public void qaReefEntryOnlyInQaPackageAndKeepsClassicSave()throws Exception {
@@ -2203,6 +2228,35 @@ public class GameActivityTest {
         GameEngine classic=new GameEngine(activity.data);
         classic.load(activity.localBackup().primary());
         assertTrue(classic.inIsland());
+    }
+
+    @Test public void damagedContinuationPrimaryRecoversFromLivingCheckpoint()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        assertTrue(activity.save());
+        byte[] classicBefore=activity.localBackup().primary();
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
+        try{
+            activity.openQaReefTest();
+            assertTrue(activity.inContinuation());
+            activity.engine.inventory[7]=5;
+            assertTrue(activity.save());
+            // Simulate a torn/corrupt continuation primary beside a valid
+            // living checkpoint: reopening must salvage the checkpoint,
+            // exactly like the classic save pair, not refuse the finale.
+            File primary=new File(activity.getFilesDir(),SaveBackup.CONTINUATION);
+            Files.write(primary.toPath(),new byte[]{1,2,3});
+            GameActivity reopened=create();
+            reopened.start(true);
+            reopened.openContinuation();
+            assertTrue(reopened.inContinuation());
+            assertTrue(reopened.engine.inReef());
+            assertEquals(5,reopened.engine.inventory[7]);
+            assertFalse(reopened.engine.isDead());
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
+        assertTrue(Arrays.equals(classicBefore,activity.localBackup().primary()));
     }
 
     private GamePanels.Panel openJourneyJournal(GameActivity activity){
@@ -2914,6 +2968,34 @@ public class GameActivityTest {
         assertEquals(GameView.WORLD,a.gameView.screen);
         assertNull(a.engine.harvest);
         assertEquals(0,a.engine.inventory[90]);
+    }
+
+    @Test public void holdingTheActionButtonThroughTheFinishKeepsTheResultOpen(){
+        GameActivity a=create();a.start(false);shore(a.engine,5);
+        a.engine.inventory[14]=1;a.engine.inventory[90]=1;
+        assertEquals("",a.engine.startHarvest(14,-1,42));
+        a.gameView.screen=GameView.HARVEST;
+        render(a,720,1280);
+        HarvestGame g=a.engine.harvest;int reward=g.reward;
+        g.moveHook(g.fishX[0],g.fishY[0]);g.action();
+        assertTrue(g.hooked);
+        // The press starts before the result exists; releasing it afterwards
+        // must not dismiss the result the player has not seen yet.
+        touch(a,MotionEvent.ACTION_DOWN,500,1110);
+        g.moveHook(360,40);
+        assertTrue(g.finished&&g.won);
+        render(a,720,1280);
+        touch(a,MotionEvent.ACTION_UP,500,1110);
+        assertEquals(GameView.HARVEST,a.gameView.screen);
+        assertEquals(1,a.engine.inventory[reward]);
+        // A press that starts outside the button and slides onto it neither.
+        touch(a,MotionEvent.ACTION_DOWN,500,1000);
+        touch(a,MotionEvent.ACTION_UP,500,1110);
+        assertEquals(GameView.HARVEST,a.gameView.screen);
+        // A fresh tap on the result button closes it, reward stays single.
+        tap(a,500,1110);
+        assertEquals(GameView.WORLD,a.gameView.screen);
+        assertEquals(1,a.engine.inventory[reward]);
     }
 
     @Test public void completedHuntRetriesSaveWithoutDuplicatingTheReward()throws Exception {
