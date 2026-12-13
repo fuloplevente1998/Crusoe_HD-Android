@@ -29,6 +29,36 @@ public class GameActivityTest {
         File dir=new File(System.getProperty("crusoe.artifacts", "build/verification"));dir.mkdirs();
         try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
     }
+    @Test public void itemArtReferenceForIslandModels()throws Exception {
+        GameActivity activity=create();
+        Bitmap sheet=Bitmap.createBitmap(10*150,12*152,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(sheet);
+        canvas.drawColor(0xff20413f);
+        Paint label=new Paint(Paint.ANTI_ALIAS_FLAG);
+        label.setTextSize(13);
+        label.setColor(Color.WHITE);
+        for(int id=0;id<120;id++){
+            int x=id%10*150, y=id/10*152;
+            activity.gameView.itemArt.draw(canvas,id,x+75,y+124,123,123);
+            canvas.drawText(id+" "+activity.data.items[id].name,x+3,y+143,label);
+        }
+        screenshot("island-items",sheet);
+        activity.start(false);
+        activity.paused=true;
+        GameEngine game=activity.engine;
+        game.hour=10;
+        game.x=14.5f;
+        game.y=147.5f;
+        game.say("");
+        int center=147*180+14;
+        game.objects[center+1]=10;   // Tent
+        game.objects[center-1]=17;   // Campfire
+        game.objects[center-181]=51; // Barrel
+        game.objects[center-180]=61; // Rug
+        game.selected=center+1;
+        captureIslandViews(activity,"camp");
+    }
+
     @Test public void hudComparisonOnTheSameBeach()throws Exception {
         captureBeach("beach",10,false);
     }
@@ -42,7 +72,6 @@ public class GameActivityTest {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
-        GameView view=activity.gameView;
         activity.paused=true;
         game.hour=hour;
         if(timber){game.x=8.5f;game.y=148.5f;}
@@ -54,6 +83,12 @@ public class GameActivityTest {
             game.objects[tile-360]=94;
         }
         game.selected=tile;
+        captureIslandViews(activity,scene);
+    }
+
+    private void captureIslandViews(GameActivity activity,String scene)throws Exception {
+        GameView view=activity.gameView;
+        GameEngine game=activity.engine;
         view.centerCamera();
         for(int[] size:new int[][]{{720,1500},{1500,720}}){
             int w=size[0],h=size[1];

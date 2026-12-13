@@ -83,12 +83,38 @@ test('animals glide between tiles in the 2.5D view instead of teleporting', () =
     assert.deepEqual(positions, [23, 23.25, 23.5, 23.75, 24]);
 });
 
+async function loadKit() {
+    const { readFile } = await import('node:fs/promises');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    return scene;
+}
+
+test('every native item except placeholder 95 resolves to a dedicated exported mesh', async () => {
+    const { makeObject } = await import('./live.js');
+    const scene = await loadKit();
+    const seen = new Set();
+    const world = { stillMat: scene.getObjectByName('tent').material, breathing: null };
+    for (let id = 0; id < 120; id++) {
+        if (id === 95) continue;
+        const mesh = makeObject(id, scene, world);
+        assert.ok(!seen.has(mesh.geometry), 'shared model for ' + id);
+        seen.add(mesh.geometry);
+        assert.ok(mesh.geometry.attributes.color.count > 0);
+        assert.equal(!!mesh.getObjectByName('Flames'), id === 16);
+        if ([50, 54, 60].includes(id)) assert.equal(mesh.material, world.stillMat);
+    }
+});
+
 test('placed camp items have distinct, grounded 2.5D shapes', async () => {
-    const { structure } = await import('./live.js');
+    const { makeObject } = await import('./live.js');
+    const kit = await loadKit();
     const { Box3 } = await import('three');
     const seen = new Set();
     for (const id of [9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]) {
-        const box = new Box3().setFromObject(structure(id));
+        const box = new Box3().setFromObject(makeObject(id, kit, {}));
         assert.ok(box.min.y > -0.02, `id ${id} sinks below ground: ${box.min.y}`);
         assert.ok(box.max.x - box.min.x <= 2.56 && box.max.z - box.min.z <= 2.56,
             `id ${id} overflows its tile`);
@@ -117,11 +143,7 @@ test('the first frame without a glide settles the animal on its selectable tile'
 });
 
 test('both log sizes use distinct grounded meshes with bark and light end grain', async () => {
-    const { readFile } = await import('node:fs/promises');
-    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-    const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
-    const { scene } = await new GLTFLoader().parseAsync(
-        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    const scene = await loadKit();
     const size = 8;
     const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
     const world = { root: new Group(), height: () => 0, bark: scene.getObjectByName('log').material };

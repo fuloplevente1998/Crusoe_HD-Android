@@ -10,6 +10,8 @@ from castaway import character
 from fauna import bird, mammal, reptile, crab, snake, shark
 from flora import palm, rock, bush
 from props import nautical, chest, find, gear
+from camp import CAMP, camp
+from supplies import FISH, SHELLS, SUPPLIES, CLOTHES, fish, shell, supplies, clothes
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -29,6 +31,8 @@ grove = collection("03 Növények és sziklák")
 harbor = collection("04 Kikötő")
 salvage = collection("05 Felszerelés")
 harvest = collection("06 Gyűjthető tárgyak")
+village = collection("07 Tábor")
+goods = collection("08 Készletek")
 
 
 def variants(group, build, names):
@@ -46,13 +50,22 @@ shark().object("shark", wildlife)
 palm().object("palm", grove)
 rock().object("rock", grove)
 variants(grove, bush, "canopy flower fern tuft bamboo groundcover fronds")
-variants(harbor, nautical, "bridge flag wreck raft")
+variants(harbor, nautical, "bridge flag wreck ship raft brokenRaft")
+variants(village, camp, CAMP)
+variants(goods, fish, " ".join(FISH))
+variants(goods, shell, SHELLS)
+variants(goods, supplies, SUPPLIES)
+variants(goods, clothes, " ".join(CLOTHES))
 chest().object("chest", harbor)
 variants(
-    salvage, gear, "hammer saw knife machete plane needle nails shears anchor compass sextant map canvas powder"
+    salvage,
+    gear,
+    "hammer saw knife machete plane needle nails shears anchor compass sextant map canvas powder",
 )
 variants(
-    harvest, find, "log giantLog branch root banana vine star urchin shell worm capFFF1CE capE04228 capE2B36E capF88736"
+    harvest,
+    find,
+    "log giantLog branch root banana vine star urchin worm capFFF1CE capE04228 capE2B36E capF88736",
 )
 variants(harvest, find, "mango coconut clay berry potato egg cotton papaya pineapple moss")
 
@@ -63,6 +76,8 @@ for group, y, step, width in [
     (harbor, 20, 7, 5),
     (salvage, -3, 1.66, 8),
     (harvest, -7, 1.71, 8),
+    (village, -15, 3.2, 6),
+    (goods, -21, 1.85, 10),
 ]:
     for i, obj in enumerate(group.objects):
         obj.location = ((i % width - width / 2 + 0.5) * step, y - i // width * step, 0)
