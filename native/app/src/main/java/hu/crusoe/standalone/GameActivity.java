@@ -526,21 +526,26 @@ public final class GameActivity extends Activity {
         return panels.show("Mentésszinkron",content,false,null);
     }
 
-    private android.graphics.drawable.GradientDrawable panel(int color){
-        return panels.surface(color,13,Color.TRANSPARENT);
-    }
     private ImageView icon(int id,int size){
         ImageView image=new ImageView(this);image.setImageDrawable(gameView.itemArt.icon(id));
         image.setContentDescription(Texts.t(data.items[id].name));image.setTag("icon:"+id);
         image.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));return image;
     }
-    private LinearLayout itemCard(int id,String subtitle,boolean ready){
+    private enum CardStyle { NORMAL, HIGHLIGHT, MISSING }
+
+    private LinearLayout itemCard(int id,String subtitle,CardStyle style){
+        boolean highlighted=style==CardStyle.HIGHLIGHT;
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(dp(4),dp(4),dp(4),dp(5));card.setBackground(panel(ready?0xff294f43:0xff193b38));
+        card.setPadding(dp(4),dp(4),dp(4),dp(5));
+        card.setBackground(new android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(0x44edc37e),
+            highlighted?panels.shaded(0xff365947,0xff193d35,13,GamePanels.GOLD)
+                :panels.shaded(0xff1d433f,0xff102f30,13,0xff45665b),null));
         card.addView(icon(id,40));
         TextView title=label(data.items[id].name,14,GamePanels.IVORY);
         title.setPadding(0,0,0,0);title.setGravity(Gravity.CENTER);card.addView(title);
-        TextView status=label(subtitle,12,ready?0xffb7d2a1:0xffd0ab88);
+        int tint=highlighted?GamePanels.GOLD:style==CardStyle.MISSING?0xffe6bc9a:0xffbddbc9;
+        TextView status=label(subtitle,12,tint);
         status.setPadding(0,dp(1),0,0);status.setGravity(Gravity.CENTER);card.addView(status);
         card.setClickable(true);card.setFocusable(true);return card;
     }
@@ -562,7 +567,7 @@ public final class GameActivity extends Activity {
         LinearLayout content=list();ArrayList<LinearLayout> cards=new ArrayList<>();
         for(int id=0;id<120;id++)if(engine.inventory[id]>0||engine.isWorn(id)){
             final int item=id;String status=engine.isWorn(id)?"Viselve":"Nálad: "+engine.inventory[id];
-            LinearLayout card=itemCard(id,status,true);card.setTag("inventory:"+id);
+            LinearLayout card=itemCard(id,status,engine.isWorn(id)?CardStyle.HIGHLIGHT:CardStyle.NORMAL);card.setTag("inventory:"+id);
             card.setContentDescription(Texts.t(data.items[id].name+", "+status));
             card.setOnClickListener(v->itemDetails(item,card));cards.add(card);
         }
@@ -950,7 +955,7 @@ public final class GameActivity extends Activity {
         for(int item=0;item<data.items.length;item++){
             if(engine.inventory[item]<=0||!engine.isCampfireFood(item))continue;
             int id=item;
-            LinearLayout card=itemCard(id,"× "+engine.inventory[id],true);
+            LinearLayout card=itemCard(id,"× "+engine.inventory[id],CardStyle.NORMAL);
             card.setTag("camp-food:"+id);
             card.setOnClickListener(v->campfireFoodDetails(tile,id,listing));
             cards.add(card);
@@ -992,7 +997,7 @@ public final class GameActivity extends Activity {
             int amount=take?engine.campAmount(item):engine.inventory[item];
             if(amount==0)continue;
             int id=item;
-            LinearLayout card=itemCard(id,"× "+amount,true);
+            LinearLayout card=itemCard(id,"× "+amount,CardStyle.NORMAL);
             card.setTag("camp-item:"+id);
             card.setOnClickListener(v->campItem(tile,id,take,()->showCampItems(tile,take,listing,pack,stored)));
             cards.add(card);
@@ -1066,7 +1071,7 @@ public final class GameActivity extends Activity {
         ArrayList<LinearLayout> cards=new ArrayList<>();
         for(GameData.Recipe r:recipes){
             boolean ready=engine.missing(r).isEmpty();if(readyOnly&&!ready)continue;
-            LinearLayout card=itemCard(r.item,ready?"Elkészíthető":"Hiányos",ready);card.setTag("recipe:"+r.item);
+            LinearLayout card=itemCard(r.item,ready?"Elkészíthető":"Hiányos",ready?CardStyle.HIGHLIGHT:CardStyle.MISSING);card.setTag("recipe:"+r.item);
             card.setContentDescription(Texts.t(data.items[r.item].name+", "+(ready?"elkészíthető":"hozzávalók hiányoznak")));
             card.setOnClickListener(v->recipeDetails(r,readyOnly,workshop));cards.add(card);
         }
@@ -1156,7 +1161,7 @@ public final class GameActivity extends Activity {
         LinearLayout guide=new LinearLayout(this);
         guide.setOrientation(LinearLayout.VERTICAL);
         guide.setPadding(dp(13),dp(8),dp(13),dp(10));
-        guide.setBackground(panel(0xff21453f));
+        guide.setBackground(panels.shaded(0xff244e45,0xff123532,16,0xff84906a));
         content.addView(guide);
         guide.addView(label(entry.title(),20,0xffefcf94));
         guide.addView(label(entry.guidance(),16,Color.WHITE));
@@ -1180,7 +1185,21 @@ public final class GameActivity extends Activity {
                 String line=engine.dailyTaskLabel(slot)+" · "
                     +engine.dailyTaskProgress(slot)+"/"+engine.dailyTaskTarget(slot)
                     +(engine.dailyTaskClaimed(slot)?" · jutalom átvéve":"");
-                content.addView(label(line,15,Color.WHITE));
+                content.addView(label(line,15,GamePanels.IVORY));
+                LinearLayout track=new LinearLayout(this);
+                track.setTag("daily-progress:"+slot);
+                track.setBackground(panels.surface(0xff345851,3,Color.TRANSPARENT));
+                LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(-1,dp(5));
+                bar.bottomMargin=dp(6);
+                content.addView(track,bar);
+                int target=engine.dailyTaskTarget(slot);
+                int progress=Math.min(target,engine.dailyTaskProgress(slot));
+                track.setWeightSum(target);
+                if(progress>0){
+                    View fill=new View(this);
+                    fill.setBackground(panels.surface(progress==target?GamePanels.GOLD:0xff91c8ad,3,Color.TRANSPARENT));
+                    track.addView(fill,new LinearLayout.LayoutParams(0,-1,progress));
+                }
                 if(!engine.dailyTaskClaimed(slot)
                         &&engine.dailyTaskProgress(slot)>=engine.dailyTaskTarget(slot)){
                     Button claim=sheetButton(content,"Jutalom átvétele: +1 Mangó",false);

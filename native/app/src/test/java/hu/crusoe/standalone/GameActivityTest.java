@@ -1889,6 +1889,7 @@ public class GameActivityTest {
         GamePanels.Panel bag=activity.panels.top();
         assertEquals("Tarisznya",bag.title);
         assertTrue(activity.paused);
+        assertTrue(bag.findViewWithTag("inventory:76").getBackground() instanceof android.graphics.drawable.RippleDrawable);
         bag.findViewWithTag("inventory:76").performClick();
         assertEquals(View.GONE,bag.getVisibility());
         activity.onBackPressed();
@@ -1909,6 +1910,7 @@ public class GameActivityTest {
         activity.crafting();
         GamePanels.Panel crafting=activity.panels.top();
         View wideRecipe=crafting.findViewWithTag("recipe:5");
+        assertTrue(wideRecipe.getBackground() instanceof android.graphics.drawable.RippleDrawable);
         assertEquals(4,((ViewGroup)wideRecipe.getParent()).getChildCount());
         for(int[] size:new int[][]{{540,960},{1080,2400}}){
             Bitmap preview=renderPanels(activity,size[0],size[1]);
@@ -1970,6 +1972,30 @@ public class GameActivityTest {
             Rect after=new Rect(0,0,action.getWidth(),action.getHeight());
             detail.card.offsetDescendantRectToMyCoords(action,after);
             assertEquals(bounds,after);
+        }
+    }
+
+    @Test public void journalBarMatchesCollectedStones()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        game.ensureDailyTasks();
+        assertEquals(GameEngine.DAILY_STONE,game.dailyTaskId(0));
+        int tile=(int)game.y*180+(int)game.x+1;
+        for(int count=0;count<=3;count++){
+            if(count>0){
+                game.objects[tile]=4;
+                game.selected=tile;
+                assertTrue(game.interact().startsWith("+1"));
+            }
+            activity.journal();
+            Bitmap preview=renderPanels(activity,720,1280);
+            ViewGroup track=activity.panels.top().findViewWithTag("daily-progress:0");
+            assertTrue(track.getWidth()>0);
+            int filled=track.getChildCount()==0?0:track.getChildAt(0).getWidth();
+            assertEquals(track.getWidth()*count/3f,filled,1f);
+            if(count==2)screenshot("compass-journal",preview);
+            activity.onBackPressed();
         }
     }
 

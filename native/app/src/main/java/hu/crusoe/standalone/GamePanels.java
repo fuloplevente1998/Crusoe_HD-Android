@@ -166,7 +166,7 @@ final class GamePanels extends FrameLayout {
             if (onCancel != null) setOnClickListener(v -> cancel());
             setBackgroundColor(bottom ? 0x30091311 : 0x55091311);
             boolean settings = title.equals("Beállítások");
-            boolean menu = settings || title.equals("Pihenő");
+            boolean menu = bottom || settings || title.equals("Pihenő");
             card = new LinearLayout(activity) {
                 @Override protected void onMeasure(int widthSpec, int heightSpec) {
                     boolean wide = MeasureSpec.getSize(widthSpec) > MeasureSpec.getSize(heightSpec);
@@ -179,7 +179,8 @@ final class GamePanels extends FrameLayout {
             };
             card.setOrientation(LinearLayout.VERTICAL);
             card.setClickable(true);
-            card.setPadding(dp(3), dp(3), dp(3), dp(3));
+            // Keep the divider within the existing bottom sheet inset.
+            card.setPadding(dp(3), dp(3) - (bottom ? dp(1) : 0), dp(3), dp(3));
             card.setBackground(menu ? shaded(0xff184440, 0xff092426, 21, GOLD) : surface(INK, 21, EDGE));
             LinearLayout header = new LinearLayout(activity);
             header.setGravity(Gravity.CENTER_VERTICAL);
