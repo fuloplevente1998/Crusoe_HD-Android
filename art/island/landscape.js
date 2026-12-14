@@ -23,6 +23,11 @@ const palettes = {
         sand: 0xffedc4, grass: 0x9aca57, jungle: 0x498457, stone: .78,
         shallows: [.42,.82,.65], lagoon: [.012,.65,.59], deep: [.008,.23,.42],
     },
+    // Fog Island: cooler, mistier greens and grey rock.
+    fog: {
+        sand: 0xf2e3bc, grass: 0x8fb573, jungle: 0x3f7355, stone: .9,
+        shallows: [.4,.68,.6], lagoon: [.02,.42,.42], deep: [.01,.16,.3],
+    },
 };
 export const palette = area => palettes[area] ?? palettes.island;
 

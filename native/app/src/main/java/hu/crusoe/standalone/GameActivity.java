@@ -193,6 +193,10 @@ public final class GameActivity extends Activity {
             ()->{dialog.dismiss();openQaGlowingPathTest();});
         if(qaBuild())settingButton(saves,"Teszt: Küldetések",
             ()->{dialog.dismiss();openQaQuestTest();});
+        if(qaBuild())settingButton(saves,"Teszt: Ködsziget",
+            ()->{dialog.dismiss();openQaFogTest();});
+        if(qaBuild())settingButton(saves,"Teszt: Időjárás és végjáték",
+            ()->{dialog.dismiss();openQaWeatherTest();});
         if(ads.enabled())settingButton(saves,"Hirdetési adatvédelem",()->ads.privacy(this));
         settingButton(saves,"Adatvédelem",()->{
             dialog.dismiss();
@@ -473,6 +477,26 @@ public final class GameActivity extends Activity {
         }
         gameView.invalidate();
     }
+    /** QA-only: Fog Island with supplies, in the QA package's own save. */
+    void openQaFogTest(){
+        if(!qaBuild())return;
+        try{
+            message(engine.startQaFogIsland(()->saveCurrent(engine)));
+        }catch(IOException e){
+            message("A tesztállást nem sikerült menteni. A klasszikus mentésed változatlan.");
+        }
+        gameView.screen=GameView.WORLD;gameView.centerCamera();gameView.invalidate();
+    }
+    /** QA-only: storm weather and lighthouse parts ready. */
+    void openQaWeatherTest(){
+        if(!qaBuild())return;
+        try{
+            message(engine.startQaWeatherEndgame(()->saveCurrent(engine)));
+        }catch(IOException e){
+            message("A tesztállást nem sikerült menteni. A klasszikus mentésed változatlan.");
+        }
+        journal();
+    }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
     TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(Texts.t(text));t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
@@ -589,7 +613,7 @@ public final class GameActivity extends Activity {
     }
     public void inventory(){
         LinearLayout content=list();ArrayList<LinearLayout> cards=new ArrayList<>();
-        for(int id=0;id<120;id++)if(engine.inventory[id]>0||engine.isWorn(id)){
+        for(int id=0;id<data.items.length;id++)if(engine.inventory[id]>0||engine.isWorn(id)){
             final int item=id;String status=engine.isWorn(id)?"Viselve":"Nálad: "+engine.inventory[id];
             LinearLayout card=itemCard(id,status,engine.isWorn(id)?CardStyle.HIGHLIGHT:CardStyle.NORMAL);card.setTag("inventory:"+id);
             card.setContentDescription(Texts.t(data.items[id].name+", "+status));
@@ -774,6 +798,11 @@ public final class GameActivity extends Activity {
                     engine.say(result);message(result);
                 }
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
+                case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
+                case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
+                case 10->{String result=engine.repairLighthouse(()->saveCurrent(engine));engine.say(result);message(result);}
+                case 11->{String result=engine.signalRescueShip(()->saveCurrent(engine));engine.say(result);message(result);}
+                case 12->{String result=engine.drinkSpring(()->saveCurrent(engine));engine.say(result);message(result);}
                 case 3->choice("Döntés a kikötőben",
                     "A jelzésre fény válaszolt. Hazatérsz, vagy maradsz még a szigeten?",
                     "Hazatérek",()->finaleChoice(true),()->{},
@@ -1128,7 +1157,7 @@ public final class GameActivity extends Activity {
         overview.addView(status,new LinearLayout.LayoutParams(0,-2,1));
         content.addView(overview);
         content.addView(label("Alapanyagok · felhasználódnak",18,0xffefcf94));
-        int[] consumed=new int[120];for(int[] pair:recipe.ingredients)consumed[pair[0]]+=pair[1];
+        int[] consumed=new int[data.items.length];for(int[] pair:recipe.ingredients)consumed[pair[0]]+=pair[1];
         for(int[] pair:recipe.ingredients){
             int item=pair[0],have=engine.inventory[item];
             LinearLayout row=requirement(content,item,pair[1],have,"Nálad / szükséges");
@@ -1285,6 +1314,44 @@ public final class GameActivity extends Activity {
             content.addView(label("A napi feladatok opcionálisak; napváltáskor újak jönnek, "
                 +"a be nem fejezett vagy át nem vett feladat lejár.",13,Color.LTGRAY));
         }
+        content.addView(label("Időjárás",18,0xffefcf94));
+        content.addView(label("Most: "+engine.weatherName()
+            +" · Következő: "+WeatherSystem.NAMES[engine.forecastWeather()],15,GamePanels.IVORY));
+        String weatherWarning=WeatherSystem.warning(engine.forecastWeather());
+        if(!weatherWarning.isEmpty())
+            content.addView(label(weatherWarning,14,0xfff0c3a0));
+        content.addView(label("Statisztika",18,0xffefcf94));
+        content.addView(label("Túlélt napok: "+engine.day
+            +" · Felfedezett helyszínek: "+engine.expansion.placesVisited()+"/4"
+            +" · Felfedezés: "+engine.explorationPercent()+"%",15,GamePanels.IVORY));
+        content.addView(label("Készített egyedi tárgyak: "+engine.expansion.uniqueCrafted()
+            +" · Teljesített küldetések: "+engine.quests.completedCount()
+            +" · Expedíciók: "+engine.expansion.expeditions,15,GamePanels.IVORY));
+        content.addView(label("Megtett távolság: "
+            +(engine.expansion.distanceHundredths/100)+" mező"
+            +" · Gyűjtés: "+engine.expansion.pickups
+            +" · Készítés: "+engine.expansion.crafts,15,GamePanels.IVORY));
+        content.addView(label("Végjáték-célok",18,0xffefcf94));
+        content.addView(label("Világítótorony: "
+            +(engine.expansion.endgame(ExpansionState.END_LIGHTHOUSE)?"működik":"helyreállításra vár")
+            +" · Mentőhajó: "
+            +(engine.expansion.endgame(ExpansionState.END_RESCUE_SIGNAL)?"jelzést kapott":"még nincs jelzés"),15,GamePanels.IVORY));
+        content.addView(label("Önellátó tábor: "
+            +(engine.expansion.endgame(ExpansionState.END_SELF_SUFFICIENT)?"kész":"menedék, esővízgyűjtő, láda és szárítóállvány kell")
+            +" · Kincs: "
+            +(engine.expansion.endgame(ExpansionState.END_TREASURE)?"megtalálva":"a barlangban rejtőzik"),15,GamePanels.IVORY));
+        if(!engine.expansion.endgame(ExpansionState.END_ENDLESS)){
+            Button endless=sheetButton(content,"Végtelen túlélés indítása",false);
+            endless.setOnClickListener(v->{
+                try{
+                    String result=engine.chooseEndless(()->saveCurrent(engine));
+                    engine.say(result);message(result);
+                }catch(IOException e){
+                    message("A választást nem sikerült menteni. Próbáld újra.");
+                }
+                journal();
+            });
+        }else content.addView(label("Végtelen túlélés aktív; a mentésed megmarad.",15,0xffb7d2a1));
         if(!engine.seen.isEmpty())content.addView(label("A sziget feljegyzései",18,0xffefcf94));
         for(int i=0;i<data.events.length;i++)if(engine.seen.get(i)){
             content.addView(label(data.events[i].title,16,0xffefcf94));
