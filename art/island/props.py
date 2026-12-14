@@ -145,6 +145,10 @@ def nautical(kind, coastal=False):
             radius = .176 + .014*sin(i*1.8) if coastal else .184
             m.tube([(x, -1.23, 0.193), (x, tip, 0.193)], radius, tint(WOOD, 1 + i % 3 * 0.143))
             m.tube([(x, -1.24, 0.193), (x, -1.25, 0.193)], 0.14, ROPE)
+            # Worn end grain and salt-darkened checks on every log.
+            for r, paint in ((0.105, 'E8B978'), (0.062, 'B97A45'), (0.026, '7A4A2A')):
+                m.tube([(x, -1.253, 0.193), (x, -1.258, 0.193)], r, paint, 10)
+            m.tube([(x - 0.07, -0.55, 0.365), (x + 0.05, 0.25, 0.372)], 0.012, DARK, 4)
         for y in (-0.81, 0.91):
             m.tube([(-1.21, y, 0.421), (1.21, y, 0.421)], 0.094, DECK)
             for i in range(6):
@@ -170,6 +174,12 @@ def nautical(kind, coastal=False):
                 m.patch(
                     [sail(i, 0), sail(i + 1, 0), sail(i + 1, 1), sail(i, 1)], tint(CREAM, 1 - 0.055 * (i % 2))
                 )
+            # Salvaged patch, rope hem and hand stitches on the sail.
+            m.patch([(-0.05, 0.205, 2.06), (0.48, 0.255, 1.83), (0.55, 0.19, 1.48), (0.02, 0.14, 1.68)], 'B88351')
+            for j in range(7):
+                x = -0.02 + j * 0.085
+                m.tube([(x, 0.27, 1.98 - j * 0.035), (x + 0.045, 0.285, 1.93 - j * 0.035)], 0.009, DARK, 4)
+            m.tube([sail(j, 1) for j in range(9)], 0.018, ROPE, 5)
     return m
 
 
@@ -198,11 +208,21 @@ def gear(kind):
         if kind == 'hammer':
             m.box((0, 0.153, 0.104), (0.127, 0.569, 0.127), WOOD)
             m.box((0, 0.441, 0.16), (0.61, 0.211, 0.281), '476173')
+            for x in (-0.24, 0.24):
+                m.box((x, 0.441, 0.16), (0.055, 0.225, 0.295), DARK)
+            m.ball((0, 0.441, 0.31), (0.055, 0.075, 0.018), DECK, 6, 3)  # wooden wedge
         elif kind == 'plane':
             m.box((0, 0, 0.097), (0.291, 0.86, 0.162), DECK)
             m.box((0, 0.062, 0.197), (0.196, 0.118, 0.218), STEEL)
+            m.ball((0, 0.31, 0.22), (0.085, 0.085, 0.1), WOOD, 8, 5)  # front knob
+            m.tube([(0, -0.28, 0.17), (0, -0.2, 0.34), (0, -0.34, 0.36)], [0.045, 0.04, 0.035], WOOD, 7)
+            for x in (-0.09, 0, 0.09):
+                m.tube([(x, -0.4, 0.183), (x + 0.02, 0.38, 0.183)], 0.008, DARK, 4)
         elif kind == 'saw':
             m.box((0, 0.254, 0.068), (0.24, 0.764, 0.06), STEEL)
+            m.box((-0.105, 0.254, 0.075), (0.035, 0.76, 0.075), '476173')  # stiffening spine
+            for y in (-0.42, -0.3):
+                m.ball((0, y, 0.175), 0.028, BRASS, 6, 3)
             for i in range(10):
                 m.patch(
                     [
@@ -216,12 +236,17 @@ def gear(kind):
             for s in (-1, 1):
                 m.tube([(s * 0.11, -0.167, 0.094), (-s * 0.17, 0.49, 0.089)], [0.067, 0.006], STEEL)
                 m.ball((s * 0.115, -0.25, 0.126), 0.105, BRASS)
+                ring = [(s * 0.13 + 0.085 * cos(tau * j / 12), -0.36 + 0.11 * sin(tau * j / 12), 0.11) for j in range(13)]
+                m.tube(ring, 0.024, DARK, 5)
+            m.ball((0, -0.02, 0.14), 0.04, BRASS, 7, 4)  # pivot screw
         elif kind in ('nails', 'needle'):
             m = Shape()
             for i in range(3 if kind == 'nails' else 1):
                 m.tube([(i * 0.11, -0.214, 0.04), (i * 0.11, 0.295, 0.052)], [0.031, 0.003], STEEL)
                 m.ball((i * 0.11, -0.214, 0.049), 0.057, STEEL)
+                m.tube([(i * 0.11, -0.1, 0.055), (i * 0.11, 0.05, 0.06)], 0.036, '8A5A3A', 6)
             if kind == 'needle':
+                m.ball((0, -0.19, 0.055), (0.018, 0.045, 0.012), DARK, 6, 3)  # thread eye
                 m.tube(
                     [
                         (0, -0.214, 0.049),
@@ -237,6 +262,13 @@ def gear(kind):
                 )
         else:
             width = 0.088 if kind == 'knife' else 0.142
+            # Cord-wrapped grip, brass rivets and a shallow fuller.
+            for j in range(5):
+                y = -0.48 + j * 0.075
+                m.tube([(-0.075, y, 0.16), (0.075, y + 0.035, 0.16)], 0.018, ROPE, 5)
+            for y in (-0.42, -0.25):
+                m.ball((0, y, 0.168), 0.024, BRASS, 6, 3)
+            m.tube([(0, -0.05, 0.19), (width * 0.25, 0.38, 0.19)], 0.012, '476173', 4)
             m.tube(
                 [(0, -0.121, 0.097), (0, 0.31, 0.097), (width * 0.63, 0.563, 0.097)],
                 [width, width, 0.002],
@@ -256,6 +288,11 @@ def gear(kind):
             0.041,
             BRASS,
         )
+        for s in (-1, 1):  # flukes, rust freckles and a rope wrap
+            m.patch([(s * 0.49, 0, 0.464), (s * 0.34, 0, 0.34), (s * 0.56, 0, 0.24)], '354151')
+            m.ball((s * 0.2, 0.055, 0.72), 0.035, '8A4B2A', 6, 3)
+        for j in range(4):
+            m.tube([(-0.085, 0, 0.78 + j * 0.055), (0.085, 0, 0.81 + j * 0.055)], 0.02, ROPE, 5)
     elif kind in ('compass', 'sextant'):
         m.tube([(0, 0, 0.023), (0, 0, 0.13)], 0.269, BRASS, 14)
         m.tube([(0, 0, 0.131), (0, 0, 0.156)], 0.229, CREAM, 14)
@@ -264,6 +301,10 @@ def gear(kind):
         if kind == 'sextant':
             m.tube([(-0.239, 0, 0.123), (0, 0, 0.544), (0.235, 0, 0.123)], 0.046, BRASS)
             m.tube([(-0.18, 0, 0.444), (0.262, 0, 0.444)], [0.046, 0.072], DECK)
+            for j in range(7):
+                a = -0.9 + j * 0.3
+                m.tube([(0.24 * sin(a), 0, 0.16 + 0.24 * cos(a)), (0.27 * sin(a), 0, 0.16 + 0.27 * cos(a))], 0.012, DARK, 4)
+            m.ball((0, 0, 0.56), 0.045, BRASS, 7, 5)
         else:
             for i in range(12):
                 axis = radial(i * tau / 12)
@@ -274,6 +315,11 @@ def gear(kind):
                 BRASS,
                 5,
             )
+            for a in (0, pi / 2, pi, 3 * pi / 2):  # cardinal points
+                p = radial(a)
+                m.patch([p * 0.15 + UP * 0.164, p * 0.21 + UP * 0.164,
+                         radial(a + 0.18) * 0.16 + UP * 0.164], BRASS)
+            m.ball((0, 0, 0.175), 0.032, DARK, 7, 4)
     elif kind in ('map', 'canvas'):
         m.box((0, 0, 0.078), (0.816, 0.598, 0.068), CREAM)
         for x in (-0.39, 0.39):
@@ -283,17 +329,27 @@ def gear(kind):
                 m.ball((x, y, 0.11), (0.094, 0.068, 0.011), '6B9E57', 7, 4)
             for s in (-1, 1):
                 m.tube([(-0.101, -0.104 * s, 0.119), (0.101, 0.104 * s, 0.119)], 0.021, 'B03E24')
+            m.tube([(-0.3, 0.18, 0.115), (-0.05, 0.05, 0.115), (0.22, -0.16, 0.115)], 0.012, '7A5A34', 4)
+            for x, y in [(-0.3, -0.2), (0.28, 0.2)]:
+                m.ball((x, y, 0.115), 0.03, 'B03E24', 6, 4)
         else:
             for i in range(2):
                 m.box((0, 0, 0.17 + 0.093 * i), (0.66, 0.568, 0.099), tint(CREAM, 0.83 + 0.14 * i), 0.045)
             m.tube([(-0.294, -0.216, 0.3), (-0.294, -0.216, 0.33)], 0.042, BRASS)
-    else:
+    else:  # powder keg: iron hoops, stave seams, lid and warning band
         m.tube(
             [(0, 0, 0), (0, 0, 0.082), (0, 0, 0.412), (0, 0, 0.501)],
             [0.207, 0.25, 0.25, 0.207],
             [DARK, WOOD, DARK],
-            10,
+            12,
         )
+        for z in (0.09, 0.25, 0.41):
+            m.tube([(0, 0, z - 0.025), (0, 0, z + 0.025)], 0.258, '354151', 14)
+        for i in range(10):
+            a = tau * i / 10
+            m.tube([(0.252 * cos(a), 0.252 * sin(a), 0.05), (0.252 * cos(a), 0.252 * sin(a), 0.45)], 0.008, DARK, 4)
+        m.tube([(0, 0, 0.5), (0, 0, 0.53)], 0.19, DECK, 12)
+        m.box((0, -0.252, 0.25), (0.2, 0.015, 0.09), 'B03E24')
     return m
 
 
@@ -369,6 +425,11 @@ def timber(giant):
     knot(-0.24, -1, 0.104)
     if giant:
         knot(0.29, 1, 0.127)
+        for i in range(9):  # moss pads and bracket fungi
+            x = -0.55 + i * 0.13
+            m.ball((x, 0.18 * sin(i * 2), radius * 1.72), (0.09, 0.07, 0.035), '61742B', 7, 4, wobble=0.2)
+            if i % 3 == 0:
+                m.ball((x, -radius * 0.92, radius * 1.05), (0.11, 0.035, 0.06), 'D9B380', 7, 4)
     return m
 
 
@@ -389,6 +450,7 @@ def find(kind):
             )
             m.tube([p, p + axis * 0.081 + radial(1.47 + i) * 0.238 + UP * 0.089], [0.049, 0.021], DARK, 6)
             m.ball(p + axis * 0.57, 0.034, ROPE, 6, 3)
+            leaf(m, p + axis * 0.3 + UP * 0.06, 0.38 * i + 0.7, 0.22, 0.1, 0.08, 0.07, '6E9A3A')
     elif kind == 'root':
         m.tube(
             [(-0.39, 0.31, 0.351), (-0.21, 0.23, 0.195), (0, 0, 0.131), (0.41, -0.196, 0.08)],
@@ -414,21 +476,30 @@ def find(kind):
         for i in range(6):
             a = tau * i / 6
             leaf(m, radial(a) * 0.24 + UP * 0.133, a, 0.25, -0.04, 0.098, 0.091, '779834')
+        for j in range(8):
+            a = j * 0.9
+            m.ball(radial(a) * 0.27 + UP * (0.09 + j * 0.012), 0.028, tint('568334', 1.25), 6, 4)
     elif kind == 'star':
         for i in range(5):
             m.tube([(0, 0, 0.094), radial(i * tau / 5) * 0.326 + UP * 0.04], [0.103, 0.008], 'F66628', 6)
+            for j in range(4):
+                m.ball(radial(i * tau / 5) * (0.07 + j * 0.07) + UP * (0.16 - j * 0.025), 0.026, 'FFD166', 6, 3)
     elif kind == 'urchin':
         m.ball((0, 0, 0.129), 0.15, '47254F')
-        for i in range(22):
+        for i in range(34):
             m.tube(
-                [(0, 0, 0.129), radial(i * 2.4) * 0.246 + UP * m.rng.uniform(0.069, 0.425)],
-                [0.027, 0.001],
-                '47254F',
+                [(0, 0, 0.129), radial(i * 2.4) * (0.2 + 0.07 * sin(i * 3)) + UP * m.rng.uniform(0.069, 0.425)],
+                [0.024, 0.001],
+                '5B3566' if i % 3 else '2E1B38',
                 5,
             )
     elif kind.startswith('cap'):
         paint = kind[3:]
         m.tube([(0, 0, 0.014), (0.03, 0, 0.089), (0, 0, 0.274)], [0.068, 0.094, 0.049], CREAM)
+        m.ball((0, 0, 0.245), (0.19, 0.185, 0.03), 'E8D9B8', 10, 4)
+        for j in range(8):
+            a = tau * j / 8
+            m.tube([radial(a) * 0.05 + UP * 0.26, radial(a) * 0.17 + UP * 0.255], 0.008, 'C9B48A', 4)
         if paint == 'F88736':
             m.loft(
                 [
@@ -464,6 +535,8 @@ def find(kind):
                     )
     elif kind == 'worm':
         m.tube([(i * 0.042, 0.071 * sin(i), 0.04) for i in range(10)], 0.041, 'CA6B56')
+        for i in range(9):  # segment rings
+            m.tube([(i * 0.042, 0.071 * sin(i), 0.005), (i * 0.042, 0.071 * sin(i), 0.078)], 0.043, 'A34A3E', 7)
     elif kind == 'banana':
         for j in range(4):
             x = (j - 1.5) * 0.123
@@ -475,11 +548,18 @@ def find(kind):
                     (x * 0.14, 0.27, 0.218),
                 ],
                 [0.026, 0.069, 0.061, 0.022],
-                'FFC73F',
+                tint('FFC73F', 0.94 + j * 0.04),
                 7,
             )
+            m.tube([(x * 1.2, -0.2, 0.2), (x * 0.85, 0.05, 0.15), (x * 0.3, 0.24, 0.24)], 0.012, 'D99A26', 4)
+        m.tube([(0, 0.27, 0.22), (0, 0.34, 0.32)], [0.045, 0.03], '6E7A2E', 6)
     elif kind == 'coconut':
         m.ball((-0.124, 0.062, 0.243), (0.258, 0.242, 0.252), '804123', 11, 7, wobble=0.068)
+        for j in range(14):
+            a = j * 2.4
+            m.tube([(-0.124 + 0.2 * cos(a), 0.062 + 0.19 * sin(a), 0.16), (-0.124 + 0.24 * cos(a + 0.4), 0.062 + 0.23 * sin(a + 0.4), 0.34)], 0.011, tint('804123', 1.3), 4)
+        for dx, dy in [(-0.05, 0), (0.05, 0.03), (0, -0.06)]:
+            m.ball((-0.124 + dx, 0.062 + dy, 0.48), 0.028, '3E2415', 6, 4)
         m.loft(
             [
                 (0.193, -0.134, 0.014, 0.075, 0.075),
@@ -496,6 +576,7 @@ def find(kind):
         m.ball((0, 0, 0.211), (0.215, 0.344, 0.084), 'FF8124', 12, 6)
         for i in range(22):
             m.ball((0.077 * cos(i * 2.4), 0.183 * sin(i * 2.4), 0.296), 0.029, '422423', 5, 3)
+        m.tube([(0, -0.34, 0.2), (0, -0.42, 0.3)], [0.04, 0.025], '6E7A2E', 6)
     elif kind == 'pineapple':
         m.ball((0, 0, 0.284), (0.228, 0.228, 0.29), 'D67816', 10, 7)
         for i in range(5):
@@ -505,6 +586,9 @@ def find(kind):
                 m.ball(p, (0.055, 0.055, 0.062), 'F7B328', 5, 3)
         for i in range(9):
             leaf(m, (0, 0, 0.5), i * 2.4, 0.202, 0.045 + 0.034 * i, 0.051, 0.059, '548738')
+        for j in range(12):
+            a = j * 2.4
+            m.ball((0.2 * cos(a), 0.2 * sin(a), 0.18 + 0.04 * (j % 4)), 0.03, '8A4E12', 5, 3)
     elif kind == 'moss':
         for i in range(14):
             m.ball(
@@ -524,6 +608,9 @@ def find(kind):
             'FFF7DC',
             12,
         )
+        for i in range(14):  # speckled shell
+            a = i * 2.4
+            m.ball((0.14 * cos(a), 0.14 * sin(a), 0.16 + 0.16 * abs(sin(i))), 0.018, 'C9A86A', 5, 3)
     else:
         colors = {
             'mango': 'FFA92C',
@@ -536,7 +623,27 @@ def find(kind):
         r = 0.114 if bunch else 0.226
         for i in range(4 if bunch else 1):
             p = radial(2 * i) * r if bunch else UP * 0
-            m.ball(p + UP * r, (r, r, r * 1.2), colors[kind])
+            m.ball(p + UP * r, (r, r * 0.92, r * 1.2), colors[kind], 11, 7, wobble=0.05 if kind in ('potato', 'clay') else 0.02)
+        if kind == 'mango':
+            m.ball((0.1, -0.12, 0.34), (0.13, 0.12, 0.1), 'F07D2E', 9, 6)
+            m.tube([(0, 0, 0.48), (0.03, 0.05, 0.6)], [0.035, 0.02], '6E7A2E', 6)
+        if kind == 'potato':
+            for x, y, z in [(-0.12, -0.15, 0.32), (0.14, -0.1, 0.4), (0.02, 0.18, 0.36), (-0.16, 0.08, 0.22)]:
+                m.ball((x, y, z), 0.032, 'A96F35', 6, 4)
+        if kind == 'clay':
+            for j in range(6):
+                a = j * 2.4
+                m.ball(radial(a) * 0.19 + UP * 0.18, 0.09, tint(colors[kind], 0.9 + j * 0.03), 7, 5, wobble=0.12)
+        if kind == 'berry':
+            m.tube([(0, 0, 0.22), (0, 0, 0.42)], [0.03, 0.018], '4E6E2E', 6)
+            for i in range(4):
+                p = radial(2 * i) * r
+                m.ball((p.x * 0.7, p.y * 0.7, 0.26), 0.035, 'FF7A6B', 6, 4)
+        if kind == 'cotton':  # open bolls with dark seeds
+            for i in range(4):
+                p = radial(2 * i) * r + UP * (r * 1.55)
+                m.ball(p, 0.075, 'FFFFFF', 7, 4, wobble=0.18)
+                m.ball(p + UP * 0.045, 0.028, '4C302C', 5, 3)
         if kind in ('berry', 'mango', 'cotton'):
             for i in range(5):
                 leaf(

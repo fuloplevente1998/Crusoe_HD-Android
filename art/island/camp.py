@@ -20,6 +20,9 @@ def tent(m, coastal=False):
     m.tube([(-0.44, -0.56, 0.258), (0.44, -0.56, 0.258)], 0.114, '985536')
     for x in (-0.28, 0.28):
         m.tube([(x - 0.026, -0.56, 0.258), (x + 0.026, -0.56, 0.258)], 0.124, ROPE)
+    m.box((0.62, -0.72, 0.92), (0.34, 0.03, 0.3), 'C9A86B', 0.01)
+    for j in range(5):
+        m.tube([(0.48 + j * 0.07, -0.745, 0.8), (0.5 + j * 0.07, -0.745, 0.86)], 0.01, ROPE, 4)
     m.tube([(0, -1.18, 1.84), (0, 1.18, 1.84)], 0.059, WOOD)
     for s in (-1, 1):
         for end in (-1, 1):
@@ -91,6 +94,13 @@ def cabin(m):
             m.box(
                 (s * x * 1.235, 0, 2.12 - 0.91 * x), (0.248, 2.2, 0.085), tint('78472A', 1 + 0.04 * j), 0.02
             )
+    for s in (-1, 1):
+        for j in range(9):
+            y = -1 + j * 0.25
+            m.tube([(s * 0.15, y, 2.02), (s * 1.2, y, 1.28)], 0.028, tint('8A5A34', 0.9 + j * 0.02), 5)
+    m.box((0.55, -0.92, 1.05), (0.34, 0.04, 0.34), 'FFE8B7')
+    m.box((0.55, -0.95, 1.05), (0.05, 0.03, 0.34), WOOD)
+    m.box((0.55, -0.95, 1.05), (0.34, 0.03, 0.05), WOOD)
     m.tube([(0, -1.15, 2.14), (0, 1.15, 2.14)], 0.078, DARK)
 
 
@@ -110,6 +120,14 @@ def bed(m, double):
     m.box((0, -0.36, 0.661), (w, 0.93, 0.079), CREAM, 0.035)
     for y in (-0.72, -0.66):
         m.box((0, y, 0.703), (w - 0.055, 0.035, 0.01), 'C79B62')
+    # Woven blanket stripes, pillow seams and lashed post joints.
+    for i, paint in enumerate(('AC5037', '458F81', 'C79B62', 'AC5037')):
+        m.box((0, -0.62 + i * 0.18, 0.705), (w - 0.08, 0.07, 0.012), paint)
+    for s in (-1, 1):
+        for end in (-1, 1):
+            x, y = s * w * 0.47, end * 0.89
+            for j in range(3):
+                m.tube([(x, y, 0.36 + j * 0.05), (x, y, 0.39 + j * 0.05)], 0.09, ROPE, 8)
 
 
 def workshop(m, kind):
@@ -129,6 +147,11 @@ def workshop(m, kind):
             [(0, -0.19, z, r, r) for z, r in [(0.74, 0.12), (0.85, 0.21), (0.96, 0.14), (1, 0.16)]], 'B6693A'
         )
         m.tube([(0, -0.19, 1), (0, -0.19, 1.01)], 0.12, DARK)
+        for i in range(8):  # wheel spokes and wet clay throwing rings
+            a = tau * i / 8
+            m.tube([(0, -0.19, 0.69), (0.42 * cos(a), -0.19 + 0.42 * sin(a), 0.69)], 0.022, WOOD, 5)
+        for z, r in ((0.8, 0.185), (0.9, 0.2), (0.97, 0.155)):
+            m.tube([(0, -0.19, z), (0, -0.19, z + 0.012)], r, 'D08A55', 12)
     else:
         for i in range(11):
             x = (i - 5) * (w - 0.29) / 10
@@ -136,6 +159,7 @@ def workshop(m, kind):
         for i in range(7 if loom else 3):
             z = h * 0.39 + i * 0.095
             m.box((0, -0.018, z), (w - 0.12, 0.056, 0.075), '609D81' if loom else 'B9684C')
+        m.tube([(-0.3, -0.12, h * 0.55), (0.3, -0.12, h * 0.55)], [0.02, 0.05, 0.02], DECK, 6)
         if loom:
             m.box((0, -0.53, 0.39), (1.2, 0.31, 0.11), DECK)
             for x in (-0.48, 0.48):
@@ -151,12 +175,23 @@ def vessel(m, barrel):
         for z in (0.2, 0.91):
             m.tube([(0, 0, z - 0.045), (0, 0, z + 0.045)], 0.498, STEEL, 16)
         m.tube([(0, 0, 1.12), (0, 0, 1.14)], 0.4, ROPE, 16)
+        m.tube([(0.18, 0, 1.13), (0.18, 0, 1.2)], 0.07, DARK, 10)
+        for j in range(8):
+            a = tau * j / 8
+            m.ball(radial(a) * 0.5 + UP * 0.56, 0.022, STEEL, 6, 4)
     else:
         heights = [(0, 0.28), (0.11, 0.42), (0.38, 0.47), (0.64, 0.39), (0.71, 0.445), (0.76, 0.44)]
         m.loft([(0, 0, z, r, r) for z, r in heights], 'B8693C', 16)
         m.tube([(0, 0, 0.76), (0, 0, 0.767)], 0.38, '533222', 16)
         for s in (-1, 1):
             m.tube([(s * 0.39, -0.11, 0.56), (s * 0.59, 0, 0.49), (s * 0.39, 0.11, 0.56)], 0.048, WOOD)
+        # Incised bands, soot foot and a repaired crack laced with cord.
+        for z, r in ((0.24, 0.465), (0.52, 0.435), (0.7, 0.45)):
+            m.tube([(0, 0, z), (0, 0, z + 0.018)], r, '8A4B2A', 16)
+        m.tube([(0, 0, 0.01), (0, 0, 0.09)], 0.36, '3A2A24', 14)
+        for j in range(4):
+            z = 0.28 + j * 0.1
+            m.tube([(-0.07, -0.455, z), (0.07, -0.455, z + 0.05)], 0.014, ROPE, 4)
 
 
 def camp(kind):
@@ -177,6 +212,14 @@ def camp(kind):
         for s in (-1, 1):
             for j in range(13):
                 m.tube([(s * 0.94, 0.1 * (j - 6), 0.022), (s * 1.074, 0.1 * (j - 6), 0.021)], 0.02, LINEN, 4)
+                m.ball((s * 0.96, 0.1 * (j - 6), 0.03), 0.028, 'AC5037', 5, 3)
+        # Hand-woven diamond medallion and border stripes.
+        for i in range(5):
+            x = -0.6 + i * 0.3
+            m.patch([(x, -0.22, 0.075), (x + 0.14, 0, 0.075), (x, 0.22, 0.075), (x - 0.14, 0, 0.075)],
+                    'AC5037' if i % 2 else '458F81')
+        for y in (-0.52, 0.52):
+            m.box((0, y, 0.07), (1.55, 0.05, 0.012), 'C79B62')
     elif kind == 'hearth':
         m.tube([(0, 0, 0.01), (0, 0, 0.1)], 0.52, DARK)
         for i in range(11):
@@ -192,6 +235,8 @@ def camp(kind):
             axis = radial(i * tau / 6)
             m.tube([axis * 0.47 + UP * 0.12, axis * 0.044 + UP * 0.64], [0.08, 0.054], WOOD, 7)
             m.ball(axis * 0.28 + UP * 0.14, 0.077, 'F45018', 6, 4)
+            m.ball(axis * 0.16 + UP * 0.12, 0.05, 'FFB03A', 6, 4)
+        m.ball((0, 0, 0.11), (0.34, 0.34, 0.05), '6B5A4E', 10, 5, wobble=0.15)
     elif kind == 'spit':
         for s in (-1, 1):
             x = s * 0.74
@@ -199,6 +244,13 @@ def camp(kind):
             m.tube([(x, 0, 0.78), (x, 0.16, 1.08)], 0.057, WOOD)
         m.tube([(-0.96, 0, 0.979), (0.96, 0, 0.979)], 0.033, STEEL)
         m.ball((0, 0, 0.9), (0.4, 0.226, 0.223), 'AC5830')
+        for s in (-1, 1):  # lashed forks, crank handle, scored roast
+            for j in range(3):
+                m.tube([(s * 0.74, 0, 0.72 + j * 0.05), (s * 0.74, 0, 0.75 + j * 0.05)], 0.075, ROPE, 7)
+        m.tube([(0.96, 0, 0.979), (1.08, 0, 0.86), (1.08, 0.14, 0.86)], 0.028, WOOD, 6)
+        for j in range(5):
+            x = -0.28 + j * 0.14
+            m.tube([(x, -0.2, 1.02), (x + 0.05, 0.2, 1.02)], 0.014, '6E3520', 4)
     else:
         raise ValueError(kind)
     return m

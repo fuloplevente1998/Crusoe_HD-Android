@@ -13,6 +13,7 @@ from props import nautical, chest, find, gear
 from camp import CAMP, camp
 from supplies import FISH, SHELLS, SUPPLIES, CLOTHES, fish, shell, supplies, clothes
 from south import coastal_tent, stone_tool, sea_chest, lash_raft, beach_grass
+from expedition import EXPEDITION, expedition
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -35,6 +36,7 @@ harvest = collection("06 Gyűjthető tárgyak")
 village = collection("07 Tábor")
 goods = collection("08 Készletek")
 south = collection("09 Déli part · mintaszakasz")
+expedition_goods = collection("10 Expedíciós tárgyak")
 
 
 def variants(group, build, names):
@@ -77,6 +79,8 @@ variants(
 )
 variants(harvest, find, "mango coconut clay berry potato egg cotton papaya pineapple moss")
 
+variants(expedition_goods, expedition, EXPEDITION)
+
 # Keep the kit laid out for editing. The viewer instances only local mesh geometry.
 for group, y, step, width in [
     (grove, 12, 6, 7),
@@ -87,6 +91,7 @@ for group, y, step, width in [
     (village, -15, 3.2, 6),
     (goods, -21, 1.85, 10),
     (south, -32, 3.5, 5),
+    (expedition_goods, -40, 3.2, 6),
 ]:
     for i, obj in enumerate(group.objects):
         obj.location = ((i % width - width / 2 + 0.5) * step, y - i // width * step, 0)

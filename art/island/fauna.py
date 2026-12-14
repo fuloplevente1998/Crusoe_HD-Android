@@ -61,6 +61,23 @@ def bird(kind):
     )
     if kind == 'pelican':
         m.ball((0, -0.56, z - 0.07), (0.09, 0.2, 0.073), GOLD)
+    for j in range(4):
+        m.tube([(-0.09, -0.24, h - 0.08 + j * 0.07), (0, -0.285, h - 0.11 + j * 0.07), (0.09, -0.24, h - 0.08 + j * 0.07)], 0.012, tint(chest, 0.82), 4)
+    for j in range(5):
+        a = (j - 2) * 0.22
+        m.tube([(0, 0.24, h), (a * 0.5, 0.62, h - 0.12)], [0.055, 0.012], tint(wing, 0.9 + j * 0.04), 5)
+    if kind == 'parrot':
+        m.tube([(0, -0.2, z + 0.16), (0, -0.08, z + 0.34)], [0.05, 0.01], CORAL, 5)
+    if kind in ('toucan', 'ibis'):  # scalloped back feathers and leg scales
+        for j in range(5):
+            m.ball((0, -0.02 + j * 0.09, h + 0.19 - j * 0.02), (0.13, 0.07, 0.045),
+                   tint(color, 1.18 - j * 0.05), 7, 4)
+        for s in (-1, 1):
+            for j in range(4):
+                m.tube([(s * 0.075, 0, 0.06 + j * h / 5), (s * 0.075, 0, 0.09 + j * h / 5)],
+                       0.028, tint('DB8034', 0.8), 6)
+        if kind == 'toucan':  # orange blaze on the great bill
+            m.ball((0, -0.62, z + 0.02), (0.055, 0.16, 0.075), CORAL, 7, 4)
     return m
 
 
@@ -109,6 +126,16 @@ def mammal(kind):
         for s in (-1, 1):
             for i in range(5):
                 m.ball((s * (0.026 + 0.036 * i), -0.811 + i * 0.016, z + 0.144), 0.026, INK, 6, 4)
+    if kind == 'peccary':
+        for i in range(42):
+            x = m.rng.uniform(-0.2, 0.2); y = m.rng.uniform(-0.35, 0.45)
+            m.tube([(x, y, h + 0.16), (x * 1.3, y + 0.12, h + 0.38)], [0.03, 0.004], tint(coat, 1.35), 4)
+        for s in (-1, 1):
+            m.tube([(s * 0.09, -0.88, z - 0.12), (s * 0.13, -0.96, z + 0.02)], [0.028, 0.004], CREAM, 5)
+        m.ball((0, -0.93, z - 0.04), (0.11, 0.06, 0.09), '8A5A4A', 8, 5)
+    if goat:
+        for s in (-1, 1):
+            m.ball((s * 0.24, 0.1, h + 0.05), (0.07, 0.3, 0.18), tint(coat, 0.82), 7, 5)
     if kind == 'porcupine':
         for i in range(80):
             x = m.rng.uniform(-0.21, 0.21)
@@ -139,6 +166,9 @@ def reptile(kind):
     eyes(m, 0.11, -0.594, 0.311, 0.036)
     if turtle:
         m.ball((0, 0, 0.265), (0.411, 0.495, 0.267), 'B98536', 12, 7)
+        for i in range(12):
+            a = tau * i / 12
+            m.ball((0.36 * cos(a), 0.44 * sin(a), 0.34), (0.09, 0.11, 0.05), '8A6238', 6, 4)
         for i in range(7):
             p = radial(i * tau / 6) * (0.25 if i else 0)
             m.ball((p.x, p.y * 1.22, 0.416 if i else 0.497), (0.149, 0.175, 0.064), '755438', 6, 4)
@@ -152,9 +182,25 @@ def reptile(kind):
             y = 0.098 * j - 0.246
             z = 0.315 - 0.21 * max(y, 0)
             m.tube([(0, y, z), (0, y + 0.056, z + 0.184)], [0.077, 0.002], '8DA63C', 5)
+        if kind == 'iguana':  # banded tail, dewlap, claws and flank stripes
+            for j in range(6):
+                y = 0.35 + j * 0.17
+                m.tube([(0.03 * j, y, 0.2 - j * 0.02), (0.03 * j, y + 0.05, 0.2 - j * 0.02)],
+                       0.16 - j * 0.018, '4E7A34', 8)
+            m.patch([(0, -0.52, 0.24), (0, -0.34, 0.3), (0, -0.42, 0.02)], 'D98E4A')
+            for s in (-1, 1):
+                for j in range(4):
+                    m.ball((s * 0.3, -0.25 + j * 0.18, 0.3), (0.05, 0.09, 0.1), '5E8F3E', 6, 4)
+                    m.tube([(s * 0.47, -0.28 + j * 0.03, 0.04), (s * 0.54, -0.34 + j * 0.03, 0.015)],
+                           [0.02, 0.003], CREAM, 4)
         if kind == 'gator':
             m.box((0, -0.755, 0.199), (0.328, 0.566, 0.109), 'E0BD68', 0.046)
             m.box((0, -0.747, 0.278), (0.321, 0.587, 0.094), color, 0.04)
+            for j in range(5):
+                for s in (-1, 1):
+                    m.ball((s * 0.09, -0.95 + j * 0.13, 0.34), (0.06, 0.07, 0.035), tint(color, 0.8), 6, 4)
+            for s in (-1, 1):
+                m.ball((s * 0.12, -0.52, 0.42), 0.055, color, 7, 5)
             for i in range(6):
                 for s in (-1, 1):
                     m.tube(
@@ -178,6 +224,8 @@ def snake(boa):
         7,
     )
     m.ball((0, -0.23, 0.624), (0.112, 0.147, 0.089), color)
+    for s in (-1, 1):
+        m.tube([(0, -0.36, 0.6), (s * 0.05, -0.48, 0.58)], [0.012, 0.004], CORAL, 4)
     eyes(m, 0.075, -0.316, 0.65, 0.023)
     return m
 
@@ -206,16 +254,55 @@ def crab():
                 'FF873D',
             )
         m.tube([(s * 0.093, -0.126, 0.277), (s * 0.098, -0.144, 0.399)], 0.024, CORAL)
+    for j in range(4):
+        m.tube([(-0.2, -0.12 + j * 0.08, 0.34), (0, -0.16 + j * 0.08, 0.37), (0.2, -0.12 + j * 0.08, 0.34)], 0.014, tint(CORAL, 0.72), 4)
     eyes(m, 0.097, -0.15, 0.403, 0.043)
     return m
 
 
 def shark():
-    m = Shape()
-    m.ball((0, 0, 0.02), (0.32, 1.075, 0.392), '487484', 12, 7)
-    m.ball((0, -0.233, -0.115), (0.295, 0.68, 0.26), 'D7EACF')
-    m.tube([(0, 0.074, 0.285), (0, 0.367, 0.831)], [0.19, 0.007], '355468', 5)
-    for side in [-1, 1]:
+    """Scarred reef shark: gill slits, teeth, notched fins, countershading."""
+    m = Shape(55)
+    m.ball((0, 0, 0.02), (0.32, 1.075, 0.392), '487484', 14, 8)
+    m.ball((0, -0.233, -0.115), (0.295, 0.68, 0.26), 'D7EACF', 12, 7)
+    # Snout taper and jaw
+    m.ball((0, -0.92, -0.02), (0.2, 0.3, 0.24), '527F8F', 10, 6)
+    m.ball((0, -0.88, -0.2), (0.17, 0.26, 0.1), 'D7EACF', 9, 5)
+    # Mouth line with triangular teeth
+    for side in (-1, 1):
+        m.tube([(side * 0.02, -1.08, -0.14), (side * 0.17, -0.88, -0.16),
+                (side * 0.21, -0.68, -0.13)], 0.014, '2C3E46', 5)
+        for k in range(6):
+            t = k / 5
+            x, y = side * (0.05 + 0.13 * t), -1.02 + 0.3 * t
+            m.patch([(x - 0.018, y, -0.15), (x + 0.018, y, -0.15), (x, y + 0.03, -0.21)], 'F2EAD2')
+        # Gill slits
+        for k in range(4):
+            y = -0.52 + k * 0.09
+            m.tube([(side * 0.29, y, 0.16), (side * 0.315, y + 0.03, -0.05),
+                    (side * 0.27, y, -0.22)], 0.012, '355468', 4)
+        # Pectoral fin with pale trailing edge
         m.tube([(0, 0, 0), (side * 0.774, 0.31, -0.047)], [0.178, 0.004], '355468', 5)
+        m.tube([(side * 0.3, 0.12, -0.03), (side * 0.74, 0.3, -0.045)], [0.05, 0.006], '7FA3AD', 4)
+        # Tail fin lobes
         m.tube([(0, 0.743, 0), (0, 1.351, side * 0.403)], [0.185, 0.011], '355468', 5)
+    # Dorsal fin, scarred notch, small second dorsal and anal fin
+    m.tube([(0, 0.074, 0.285), (0, 0.367, 0.831)], [0.19, 0.007], '355468', 5)
+    m.tube([(0, 0.3, 0.68), (0, 0.42, 0.6)], [0.03, 0.01], 'D7EACF', 4)
+    m.tube([(0, 0.62, 0.24), (0, 0.78, 0.44)], [0.09, 0.006], '355468', 5)
+    m.tube([(0, 0.66, -0.22), (0, 0.8, -0.4)], [0.08, 0.006], '527F8F', 5)
+    # Lateral line and old bite scars
+    for side in (-1, 1):
+        m.tube([(side * 0.31, -0.45, 0.05), (side * 0.32, 0.1, 0.06),
+                (side * 0.2, 0.65, 0.04)], 0.009, '7FA3AD', 4)
+    for k in range(3):
+        y = -0.1 + k * 0.09
+        m.tube([(0.3, y, 0.18 - k * 0.05), (0.315, y + 0.14, 0.1 - k * 0.05)], 0.01, 'C9D8C8', 4)
+    eyes(m, 0.19, -0.82, 0.06, 0.04)
+    for j in range(4):
+        for s in (-1, 1):
+            m.tube([(s * 0.3, -0.55 + j * 0.09, -0.12), (s * 0.32, -0.5 + j * 0.09, 0.18)], 0.014, '2E4A56', 4)
+    for j in range(7):
+        x = (j - 3) * 0.07
+        m.tube([(x, -1.02, -0.08), (x, -1.06, -0.2)], [0.026, 0.003], CREAM, 4)
     return m
