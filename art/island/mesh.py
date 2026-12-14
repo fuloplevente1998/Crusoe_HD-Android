@@ -73,6 +73,7 @@ class Shape:
             self.face(rings[-1], color[-1] if isinstance(color, list) else color)
 
     def loft(self, sections, color, n=12, variation=0.03):
+        n = min(n, 10)  # size budget: cap radial segments
         """Elliptical cross sections, ordered from bottom to top."""
         rings = [
             self.points((x + w * cos(tau * i / n), y + d * sin(tau * i / n), z) for i in range(n))
@@ -81,6 +82,7 @@ class Shape:
         self.skin(rings, color, variation)
 
     def ball(self, center, size, color, n=9, layers=6, tilt=0, wobble=0):
+        n, layers = min(n, 8), min(layers, 4)  # size budget
         if isinstance(size, (int, float)):
             size = (size, size, size)
         rot = Matrix.Rotation(tilt, 3, 'Y')
@@ -102,6 +104,7 @@ class Shape:
                 self.face([ring[i - 1], ring[i], tip], color, 0.04)
 
     def tube(self, path, radii, color, n=8, variation=0.025):
+        n = min(n, 6)  # size budget
         path = list(map(Vector, path))
         rings = []
         basis = None
