@@ -124,7 +124,7 @@ public final class GameActivity extends Activity {
     private LinearLayout settingsGroup(LinearLayout parent){
         LinearLayout group=list();
         group.setPadding(dp(12),dp(6),dp(12),dp(10));
-        group.setBackground(panels.surface(0xff183c39,16,0xff36594e));
+        group.setBackground(panels.shaded(0xff204b45,0xff113331,16,0xff537266));
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
         params.bottomMargin=dp(10);
         parent.addView(group,params);
@@ -132,8 +132,31 @@ public final class GameActivity extends Activity {
     }
 
     void settings(){
-        LinearLayout content=list();
-        LinearLayout general=settingsGroup(content);
+        LinearLayout content=new LinearLayout(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                boolean wide=MeasureSpec.getSize(widthSpec)>=dp(590);
+                int direction=wide?HORIZONTAL:VERTICAL;
+                if(getOrientation()!=direction){
+                    setOrientation(direction);
+                    for(int i=0;i<getChildCount();i++){
+                        LayoutParams params=(LayoutParams)getChildAt(i).getLayoutParams();
+                        params.width=wide?0:LayoutParams.MATCH_PARENT;
+                        params.weight=wide?1:0;
+                        params.setMarginStart(wide && i==1?dp(10):0);
+                    }
+                }
+                super.onMeasure(widthSpec,heightSpec);
+            }
+        };
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(14),dp(10),dp(14),dp(4));
+        LinearLayout controls=new LinearLayout(this);
+        LinearLayout saves=new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        saves.setOrientation(LinearLayout.VERTICAL);
+        content.addView(controls,new LinearLayout.LayoutParams(-1,-2));
+        content.addView(saves,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout general=settingsGroup(controls);
         LinearLayout effects=new LinearLayout(this);
         general.addView(effects);
         effects.addView(settingSwitch("Hang","sound"),new LinearLayout.LayoutParams(0,-2,1));
@@ -147,8 +170,8 @@ public final class GameActivity extends Activity {
             if(gameView.screen==GameView.WORLD)pauseMenu();
             settings();gameView.invalidate();
         });
-        cameraModes(settingsGroup(content));
-        LinearLayout storage=settingsGroup(content);
+        cameraModes(settingsGroup(controls));
+        LinearLayout storage=settingsGroup(saves);
         storage.addView(label("Mentésfájl",17,GamePanels.GOLD));
         TextView status=label(saveSync.status(),15,Color.LTGRAY);
         status.setMinLines(2);
@@ -157,19 +180,19 @@ public final class GameActivity extends Activity {
         boolean connected=saveSync.connected();
         LinearLayout files=new LinearLayout(this);
         storage.addView(files);
-        fileButton(files,"Fájl választása",true,()->{dialog.dismiss();saveSync.pickDocument(false);});
-        fileButton(files,"Új mentésfájl",hasSave(),()->{dialog.dismiss();saveSync.pickDocument(true);});
+        rowButton(files,"Fájl választása",true,()->{dialog.dismiss();saveSync.pickDocument(false);});
+        rowButton(files,"Új mentésfájl",hasSave(),()->{dialog.dismiss();saveSync.pickDocument(true);});
         LinearLayout sync=new LinearLayout(this);
         storage.addView(sync);
-        fileButton(sync,"Szinkronizálás",connected,()->{dialog.dismiss();saveSync.synchronize();});
-        fileButton(sync,"Fájl leválasztása",connected,()->{dialog.dismiss();saveSync.disconnect();settings();});
+        rowButton(sync,"Szinkronizálás",connected,()->{dialog.dismiss();saveSync.synchronize();});
+        rowButton(sync,"Fájl leválasztása",connected,()->{dialog.dismiss();saveSync.disconnect();settings();});
         settingButton(storage,"Google Drive · Felhőmentés",()->{dialog.dismiss();drive.show();});
-        if(qaBuild())settingButton(content,"Teszt: Csendes-zátony",
+        if(qaBuild())settingButton(saves,"Teszt: Csendes-zátony",
             ()->{dialog.dismiss();openQaReefTest();});
-        if(qaBuild())settingButton(content,"Teszt: Világító ösvény",
+        if(qaBuild())settingButton(saves,"Teszt: Világító ösvény",
             ()->{dialog.dismiss();openQaGlowingPathTest();});
-        if(ads.enabled())settingButton(content,"Hirdetési adatvédelem",()->ads.privacy(this));
-        settingButton(content,"Adatvédelem",()->{
+        if(ads.enabled())settingButton(saves,"Hirdetési adatvédelem",()->ads.privacy(this));
+        settingButton(saves,"Adatvédelem",()->{
             dialog.dismiss();
             LinearLayout privacy=list();
             privacy.addView(label(ads.enabled()?"A választható teszthirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.":getString(R.string.privacy_text),16,Color.WHITE));
@@ -193,7 +216,7 @@ public final class GameActivity extends Activity {
         return control;
     }
 
-    private void fileButton(LinearLayout row,String title,boolean enabled,Runnable action){
+    private void rowButton(LinearLayout row,String title,boolean enabled,Runnable action){
         Button button=panels.button(title,false);
         button.setPadding(dp(4),dp(6),dp(4),dp(6));
         button.setEnabled(enabled);
@@ -1211,14 +1234,15 @@ public final class GameActivity extends Activity {
     public void pauseMenu(){
         LinearLayout content=list();
         Button resume=sheetButton(content,"Játék folytatása",true);
-        Runnable refresh=gameView.islandOpen()?cameraModes(content):null;
-        settingButton(content,"Beállítások",this::settings);
-        Button save=sheetButton(content,"Mentés",false);
+        Runnable refresh=gameView.islandOpen()?cameraModes(settingsGroup(content)):null;
+        LinearLayout shortcuts=new LinearLayout(this);
+        content.addView(shortcuts);
         Button title=sheetButton(content,"Vissza a főmenübe",false);
         GamePanels.Panel pause=panel("Pihenő",content,false);
         pause.onReveal=refresh;
         resume.setOnClickListener(v->pause.dismiss());
-        save.setOnClickListener(v->{pause.dismiss();if(save())engine.say("A kalandot elmentettem.");});
+        rowButton(shortcuts,"Beállítások",true,this::settings);
+        rowButton(shortcuts,"Mentés",true,()->{pause.dismiss();if(save())engine.say("A kalandot elmentettem.");});
         title.setOnClickListener(v->{pause.dismiss();returnToTitle();});
     }
     @Override public void onBackPressed(){

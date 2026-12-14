@@ -771,6 +771,20 @@ public class GameActivityTest {
         tap(a,1140,270);
         assertEquals("Beállítások",a.panels.top().title);
         screenshot("home-settings",renderPanels(a,720,1500));
+        View manual=button(a.panels.top(),"Kézi");
+        View file=button(a.panels.top(),"Fájl választása");
+        int[] cameraPos=new int[2],filePos=new int[2];
+        manual.getLocationInWindow(cameraPos);
+        file.getLocationInWindow(filePos);
+        assertTrue(filePos[1]>cameraPos[1]);
+        screenshot("compass-wide",renderPanels(a,1500,720));
+        manual.getLocationInWindow(cameraPos);
+        file.getLocationInWindow(filePos);
+        assertTrue(filePos[0]>=cameraPos[0]+manual.getWidth());
+        renderPanels(a,720,1500);
+        file.getLocationInWindow(filePos);
+        manual.getLocationInWindow(cameraPos);
+        assertEquals(cameraPos[0],filePos[0]);
         a.onBackPressed();
         assertNull(a.panels.top());
         a.start(false);
@@ -790,7 +804,7 @@ public class GameActivityTest {
         assertSame(original,a.engine);
     }
 
-    @Test public void cameraModesPersistAcrossMenusAndRestart(){
+    @Test public void cameraModesPersistAcrossMenusAndRestart()throws Exception {
         GameActivity a=create();
         a.settings();
         GamePanels.Panel settings=a.panels.top();
@@ -809,6 +823,7 @@ public class GameActivityTest {
         render(resumed,720,1500);
         tap(resumed,675,60);
         GamePanels.Panel pause=resumed.panels.top();
+        screenshot("compass-camera",renderPanels(resumed,720,1500));
         assertTrue(button(pause,"Kézi").isSelected());
         button(pause,"Beállítások").performClick();
         button(resumed.panels.top(),"Követés").performClick();

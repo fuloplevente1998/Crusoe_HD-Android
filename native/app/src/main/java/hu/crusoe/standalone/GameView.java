@@ -92,6 +92,14 @@ public final class GameView extends View {
 
     private float touchX(float pixel){return (pixel-getPaddingLeft())/scale-contentLeft;}
     private final IslandHud hud;
+
+    void drawMenuCompass(Canvas canvas,float size){
+        canvas.save();
+        canvas.translate(size/2,size/2);
+        canvas.scale(size/52,size/52);
+        hud.compass(canvas,0,0);
+        canvas.restore();
+    }
     private final RectF statusBounds=new RectF(),noticeBounds=new RectF();
     private GameEngine noticeOwner;
     private int shownNoticeRevision;
