@@ -249,6 +249,8 @@ public final class GameEngine {
         // deferred in the cove or on the raft can appear on reachable land.
         int previousRecoveryDay=lastStoneRecoveryDay;
         int recovery=wasAfloat?maybeStoneRecovery():-1;
+        if(!wasAfloat)recordQuestEvent(QuestManager.EV_SAIL,-1);
+        if(firstCoveLanding)recordQuestEvent(QuestManager.EV_COVE,-1);
         try {
             save.commit();
         } catch(IOException e) {
@@ -263,9 +265,7 @@ public final class GameEngine {
         animalContact.clear();
         String message=wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
             :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
-        if(!wasAfloat)recordQuestEvent(QuestManager.EV_SAIL,-1);
-        if(firstCoveLanding){recordQuestEvent(QuestManager.EV_COVE,-1);
-            message+=" Apálykor valami megcsillant a gázlón túl.";}
+        if(firstCoveLanding)message+=" Apálykor valami megcsillant a gázlón túl.";
         if(recovery>=0)message+=" A kimerült kőlelőhelyek egyikén új kő jelent meg: "
                 +(recovery%180+1)+", "+(recovery/180+1)+".";
         return message;
@@ -299,19 +299,21 @@ public final class GameEngine {
         float previousX=x,previousY=y;
         int previousSelection=selected,previousDirection=direction,previousFacing=spriteFacing;
         boolean previouslyVisited=visitedCove;
+        StorySnapshot before=storySnapshot();
         area=destination;
         visitedCove=true;
         x=area.passageX+.5f;y=area.passageY+.5f;
         selected=-1;direction=inCove()?3:1;spriteFacing=-1;
         stop();
+        if(inCove())recordQuestEvent(QuestManager.EV_COVE,-1);
         try {
             save.commit();
         } catch(IOException e) {
+            storyRestore(before);
             area=previousArea;visitedCove=previouslyVisited;
             x=previousX;y=previousY;selected=previousSelection;direction=previousDirection;spriteFacing=previousFacing;
             throw e;
         }
-        if(inCove())recordQuestEvent(QuestManager.EV_COVE,-1);
         return inCove()?"Megérkeztél az Uszadék-öbölbe. Észak felé, a homokos partnál köthetsz ki."
             :"Visszaértél a szigethez. A roncs helye nyugatra van.";
     }
@@ -926,6 +928,7 @@ public final class GameEngine {
         float recovery=restedHealth(tile);
         advanceTime(restHours(tile));energy=100;health=recovery;
         food=longRestFood();water=longRestWater();
+        recordQuestEvent(QuestManager.EV_REST,-1);
         try {
             save.commit();
         }catch(IOException e){
@@ -940,7 +943,6 @@ public final class GameEngine {
             System.arraycopy(previousReefObjects,0,reefObjects,0,reefObjects.length);
             throw e;
         }
-        recordQuestEvent(QuestManager.EV_REST,-1);
         return "Megpihentél a táborban. Az erőd helyreállt.";
     }
     public boolean restTarget(){
@@ -959,14 +961,15 @@ public final class GameEngine {
     boolean shortRest(int tile,SaveCommit save)throws IOException {
         if(!canUseCamp(tile))return false;
         float previousHealth=health;
+        StorySnapshot before=storySnapshot();
         health=shortRestHealth();
+        recordQuestEvent(QuestManager.EV_REST,-1);
         try {
             save.commit();
         }catch(IOException e){
-            health=previousHealth;
+            health=previousHealth;storyRestore(before);
             throw e;
         }
-        recordQuestEvent(QuestManager.EV_REST,-1);
         return true;
     }
 
@@ -1093,6 +1096,7 @@ public final class GameEngine {
         if(buildAt>=0)placed[buildAt]=(byte)(id+1);else inventory[id]++;
         if(id==PIRATE_SHIP)storyFlags|=STORY_CLASSIC_DONE;
         if(id==RAFT_ITEM)selected=buildAt;
+        recordQuestEvent(QuestManager.EV_CRAFT,id);
         try {
             save.commit();
         }catch(IOException e){
@@ -1102,7 +1106,6 @@ public final class GameEngine {
             selected=previousSelection;
             throw e;
         }
-        recordQuestEvent(QuestManager.EV_CRAFT,id);
         return "Elkészült: "+data.items[id].name;
     }
 
@@ -1185,20 +1188,21 @@ public final class GameEngine {
     String eatAndSave(int id,SaveCommit save)throws IOException {
         String need=consumptionRequirement(id);if(!need.isEmpty())return need;
         float previousFood=food,previousWater=water,previousHealth=health;
+        StorySnapshot before=storySnapshot();
         GameData.Item item=data.items[id];inventory[id]--;
         // -1 in the original nutrition columns means no effect, not -1 point.
         food=clamp(food+nutritionEffect(item.attributes[3]));water=clamp(water+nutritionEffect(item.attributes[4]));
         health=clamp(health+item.attributes[6]);
+        recordQuestEvent(QuestManager.EV_EAT,id);
         try{
             save.commit();
         }catch(IOException e){
             inventory[id]++;
             food=previousFood;
             water=previousWater;
-            health=previousHealth;
+            health=previousHealth;storyRestore(before);
             throw e;
         }
-        recordQuestEvent(QuestManager.EV_EAT,id);
         if(isDead()){stop();harvest=null;}
         return "Elfogyasztottad: "+item.name+(isDead()?". Az életerőd elfogyott.":"");
     }
@@ -1452,15 +1456,20 @@ public final class GameEngine {
     boolean storyHas(int flag){return (storyFlags&flag)!=0;}
     int storyFlags(){return storyFlags;}
 
-    private record StorySnapshot(int flags,int dailyDay,int[] tasks,int[] progress,int claimed) {}
+    // Progress and its completion notice belong to the same transaction as the action.
+    private record StorySnapshot(int flags,int dailyDay,int[] tasks,int[] progress,int claimed,
+                                 QuestManager.Snapshot quests,String notice,int revision) {}
     private StorySnapshot storySnapshot(){
-        return new StorySnapshot(storyFlags,dailyDay,dailyTask.clone(),dailyProgress.clone(),dailyClaimed);
+        return new StorySnapshot(storyFlags,dailyDay,dailyTask.clone(),dailyProgress.clone(),dailyClaimed,
+            quests.snapshot(),notice,noticeRevision);
     }
     private void storyRestore(StorySnapshot snapshot){
         storyFlags=snapshot.flags();dailyDay=snapshot.dailyDay();
         System.arraycopy(snapshot.tasks(),0,dailyTask,0,2);
         System.arraycopy(snapshot.progress(),0,dailyProgress,0,2);
         dailyClaimed=snapshot.claimed();
+        quests.restore(snapshot.quests());
+        notice=snapshot.notice();noticeRevision=snapshot.revision();
     }
 
     /** Two optional tasks per game day, from activities already available. */
@@ -1522,13 +1531,13 @@ public final class GameEngine {
         if(inventory[0]>=MAX_ITEM_AMOUNT)return "A jutalom nem fér a tarisznyádba: Mangó";
         StorySnapshot before=storySnapshot();
         dailyClaimed|=1<<slot;inventory[0]++;
+        recordQuestEvent(QuestManager.EV_DAILY,slot);
         try {
             save.commit();
         }catch(IOException e){
             storyRestore(before);inventory[0]--;
             throw e;
         }
-        recordQuestEvent(QuestManager.EV_DAILY,slot);
         return "Napi feladat kész: +1 Mangó";
     }
 
@@ -1556,6 +1565,7 @@ public final class GameEngine {
         storyFlags|=STORY_CLASSIC_DONE|STORY_REEF_STARTED;
         enterReef();
         ensureDailyTasks();
+        recordQuestEvent(QuestManager.EV_REEF,-1);
         try {
             save.commit();
         }catch(IOException e){
@@ -1567,7 +1577,6 @@ public final class GameEngine {
         }
         String arrival="Füstöt láttam a zátony mögött. Mire a partra értem, már elült. "
             +"A Csendes-zátony kikötőpartján állsz; az elhagyott tábor nyugat felé van.";
-        recordQuestEvent(QuestManager.EV_REEF,-1);
         say(arrival);
         return arrival;
     }

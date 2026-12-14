@@ -2049,7 +2049,8 @@ public class GameActivityTest {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
-        game.ensureDailyTasks();
+        // The expanded daily rotation no longer starts with stones on day one.
+        for(game.day=1;game.day<=10 && game.dailyTaskId(0)!=GameEngine.DAILY_STONE;game.day++){}
         assertEquals(GameEngine.DAILY_STONE,game.dailyTaskId(0));
         int tile=(int)game.y*180+(int)game.x+1;
         for(int count=0;count<=3;count++){

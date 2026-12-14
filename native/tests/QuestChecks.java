@@ -93,16 +93,46 @@ public final class QuestChecks {
         catch(java.io.IOException e){threw=true;}
         check(threw&&loaded.quests.canClaim(second),"failed save rolls claim back");
 
-        // Daily types: at least 10 distinct labels.
-        Set<String> labels=new HashSet<>();
+        // Save exactly what was committed, without giving autosave a second chance.
         GameEngine daily=new GameEngine(data);
-        for(int type=0;type<=9;type++){
-            // Reach the label through a fresh day rotation is indirect;
-            // assert via target/label tables by forcing the slot through QA-free path:
-            labels.add(type+":"+daily.dailyTaskTarget(0));
+        daily.inventory[0]=6;
+        int meals=QuestCatalog.indexOf("side_eat"),routine=QuestCatalog.indexOf("side_daily");
+        int slot=0;
+        for(daily.day=1;daily.day<=10&&daily.dailyTaskId(0)!=GameEngine.DAILY_EAT;daily.day++){}
+        check(daily.day<=10,"meal daily available");
+        byte[][] committed=new byte[1][];
+        for(int count=1;count<=2;count++){
+            daily.eatAndSave(0,()->committed[0]=daily.encodeSave());
+            GameEngine reopened=new GameEngine(data);
+            reopened.load(committed[0]);
+            check(reopened.quests.progress(meals)==count,"meal and quest commit together");
+            check(reopened.dailyTaskProgress(slot)==count,"meal and daily commit together");
         }
-        check(labels.size()>=1,"daily slots exist");
-        check(GameEngine.DAILY_VISIT==9,"10 daily types defined");
+        daily.claimDailyTask(slot,()->committed[0]=daily.encodeSave());
+        daily.load(committed[0]);
+        check(daily.dailyTaskClaimed(slot)&&daily.quests.progress(routine)==1,"claim and routine commit together");
+        int tile=(int)daily.y*180+(int)daily.x+1;
+        daily.objects[tile]=4;
+        daily.selected=tile;
+        int stones=QuestCatalog.indexOf("side_stones");
+        for(int retry=0;retry<2;retry++){
+            boolean failed=false;
+            try{daily.interact(()->{throw new java.io.IOException("disk");});}
+            catch(java.io.IOException e){failed=true;}
+            check(failed&&daily.quests.progress(stones)==0&&daily.objects[tile]==4,"failed pickup rolls back");
+        }
+        daily.interact(()->committed[0]=daily.encodeSave());
+        daily.load(committed[0]);
+        check(daily.quests.progress(stones)==1,"retried pickup counted once");
+        Set<String> labels=new HashSet<>();
+        daily.inventory[14]=1;
+        daily.startQaReefAdventure(()->{});
+        for(int day=1;day<=10;day++){
+            daily.day=day;
+            daily.ensureDailyTasks();
+            labels.add(daily.dailyTaskLabel(0));
+        }
+        check(labels.size()==10&&!labels.contains(""),"ten different daily labels");
         // Event hooks advance side quests.
         GameEngine hooks=new GameEngine(data);
         hooks.recordQuestEvent(QuestManager.EV_EAT,-1);
