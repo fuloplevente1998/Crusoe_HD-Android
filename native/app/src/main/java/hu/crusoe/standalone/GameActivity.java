@@ -191,6 +191,8 @@ public final class GameActivity extends Activity {
             ()->{dialog.dismiss();openQaReefTest();});
         if(qaBuild())settingButton(saves,"Teszt: Világító ösvény",
             ()->{dialog.dismiss();openQaGlowingPathTest();});
+        if(qaBuild())settingButton(saves,"Teszt: Küldetések",
+            ()->{dialog.dismiss();openQaQuestTest();});
         if(ads.enabled())settingButton(saves,"Hirdetési adatvédelem",()->ads.privacy(this));
         settingButton(saves,"Adatvédelem",()->{
             dialog.dismiss();
@@ -1177,6 +1179,16 @@ public final class GameActivity extends Activity {
         });
     }
 
+    /** QA-only: quest chains ready to test from the journal. */
+    void openQaQuestTest(){
+        if(!qaBuild())return;
+        try{
+            message(engine.startQaQuests(()->saveCurrent(engine)));
+        }catch(IOException e){
+            message("A tesztállást nem sikerült menteni. A klasszikus mentésed változatlan.");
+        }
+        journal();
+    }
     public void journal(){
         LinearLayout content=list();
         JourneyJournal.Entry entry=JourneyJournal.current(engine);
@@ -1199,6 +1211,40 @@ public final class GameActivity extends Activity {
         if(engine.storyHas(GameEngine.STORY_COVE_LOG))
             content.addView(label("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. "
                 +"A hajóról csak apálykor látni a jelet.",15,0xffb7d2a1));
+        engine.quests.syncStory(engine.storyFlags());
+        content.addView(label("Küldetések · "+engine.quests.completedCount()
+            +"/"+QuestCatalog.DEFS.length,18,0xffefcf94));
+        for(int qi=0;qi<QuestCatalog.DEFS.length;qi++){
+            if(!engine.quests.visible(qi)||!engine.quests.active(qi)&&!engine.quests.done(qi))continue;
+            QuestCatalog.Def def=QuestCatalog.DEFS[qi];
+            String title=Texts.english?def.titleEn():def.titleHu();
+            String desc=Texts.english?def.descEn():def.descHu();
+            String state=engine.quests.claimed(qi)?" · jutalom átvéve"
+                :engine.quests.done(qi)?" · kész":" · "+engine.quests.progress(qi)+"/"+def.target();
+            content.addView(label(title+state,16,0xffefcf94));
+            content.addView(label(desc,14,Color.LTGRAY));
+            int questIndex=qi;
+            if(engine.quests.canClaim(qi)){
+                Button claim=sheetButton(content,"Jutalom átvétele: +"+def.rewardCount()
+                    +" "+data.items[def.rewardItem()].name,false);
+                claim.setOnClickListener(v->{
+                    try{
+                        String result=engine.claimQuestReward(questIndex,()->saveCurrent(engine));
+                        engine.say(result);message(result);
+                    }catch(IOException e){
+                        message("A jutalmat nem sikerült menteni. Próbáld újra.");
+                    }
+                    journal();
+                });
+            }else if(def.markerItem()>=0&&engine.findObject(def.markerItem())>=0){
+                Button marker=sheetButton(content,"Térképjelölő: "
+                    +data.items[def.markerItem()].name,false);
+                marker.setOnClickListener(v->{
+                    int tile=engine.findObject(def.markerItem());
+                    if(tile>=0){gameView.openMap(tile);panels.dismissAll();}
+                });
+            }
+        }
         int dailyCount=engine.dailyTaskCount();
         if(dailyCount>0){
             content.addView(label("Napi feladatok · "+engine.day+". nap",18,0xffefcf94));
