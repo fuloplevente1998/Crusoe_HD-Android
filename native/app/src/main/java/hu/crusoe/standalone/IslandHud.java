@@ -16,12 +16,14 @@ final class IslandHud {
     private final Rect cell=new Rect();
     private final Paint image=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Paint brass=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint enamel=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint honey=new Paint(Paint.ANTI_ALIAS_FLAG);
 
     IslandHud(Bitmap menuIcons,Bitmap actionIcons,ItemArt itemArt){
         this.menuIcons=menuIcons;
         this.actionIcons=actionIcons;
         this.itemArt=itemArt;
+        enamel.setShader(new LinearGradient(0,0,0,100,0xf21e4944,0xf2092629,Shader.TileMode.CLAMP));
         brass.setShader(new LinearGradient(0,-R,0,R,
             new int[]{0xffffefa9,0xffd7913b,0xff855122,0xffffce72},null,Shader.TileMode.CLAMP));
         honey.setShader(new LinearGradient(0,0,0,64,
@@ -75,6 +77,65 @@ final class IslandHud {
         c.restore();
     }
 
+    void statusPanel(Canvas c,float width,float bottom){
+        c.save();
+        c.translate(16,14);
+        float h=bottom-14;
+        c.drawRoundRect(0,0,width,h,20,20,enamel);
+        c.drawRoundRect(1,1,width-1,h-1,19,19,line(0xc9e4b773,2));
+        c.restore();
+    }
+
+    void meter(Canvas c,float x,float y,float width,float value,int color){
+        c.drawRoundRect(x,y,x+width,y+9,4,4,fill(0xff081f22));
+        c.drawRoundRect(x,y,x+width,y+9,4,4,line(0x8078a49a,1));
+        float w=width*Math.max(0,Math.min(1,value/100f));
+        if(w<=0)return;
+        c.drawRoundRect(x,y,x+w,y+9,4,4,fill(color));
+        if(w>6)c.drawLine(x+3,y+2,x+w-3,y+2,line(0x66ffffff,1.5f));
+    }
+
+    void cameraControls(Canvas c){
+        c.save();
+        c.translate(532,29);
+        c.drawRoundRect(0,0,80,60,16,16,honey);
+        c.drawRoundRect(1,1,79,59,15,15,line(0xff895d30,2));
+        c.drawRoundRect(4,4,76,56,12,12,line(0xaafff3cc,1.5f));
+        c.translate(94,0);
+        c.drawRoundRect(0,0,58,60,16,16,enamel);
+        c.drawRoundRect(1,1,57,59,15,15,line(GOLD,2));
+        c.drawRoundRect(19,18,26,42,2,2,brass);
+        c.drawRoundRect(32,18,39,42,2,2,brass);
+        c.restore();
+    }
+
+    void joystick(Canvas c,float x,float y,float stickX,float stickY,float dx,float dy,float yaw){
+        c.save();
+        c.translate(x,y);
+        c.drawCircle(0,0,81,fill(0x88102f30));
+        c.drawCircle(0,0,79,line(0xc0ffd182,2));
+        c.drawCircle(0,0,59,line(0x70fff0bb,1.5f));
+        for(int tick=0;tick<8;tick++){
+            c.drawLine(0,-73,0,tick%2==0?-63:-69,line(0xbbffdf9a,2));
+            c.rotate(45);
+        }
+        // The thumb stays under the finger. Only the rim marker turns with the view.
+        if(dx*dx+dy*dy>=.0005f*.0005f){
+            c.save();
+            c.rotate((float)Math.toDegrees(Math.atan2(dy,dx)+yaw));
+            path.rewind();path.moveTo(84,0);path.lineTo(65,-11);path.lineTo(65,11);path.close();
+            c.drawPath(path,line(INK,4));
+            c.drawPath(path,fill(GOLD));
+            c.restore();
+        }
+        c.translate(stickX*34,stickY*34);
+        c.drawCircle(0,3,30,fill(0x66041214));
+        c.drawCircle(0,0,28,brass);
+        c.drawCircle(0,0,24,fill(INK));
+        compass(c,0,0);
+        c.restore();
+    }
+
     private void disc(Canvas c,float radius){
         c.drawCircle(0,4,radius+4,fill(0x55061215));
         c.drawCircle(0,0,radius+2,fill(INK));
@@ -91,6 +152,11 @@ final class IslandHud {
         c.clipPath(path);
         c.drawBitmap(sheet,cell,area,image);
         c.restore();
+    }
+
+    void panelIcon(Canvas c,int index,float radius){
+        icon(c,menuIcons,2,index,radius);
+        c.drawCircle(0,0,radius,line(0xffcd9954,radius*.055f));
     }
 
     void menu(Canvas c){

@@ -1,6 +1,7 @@
+import { softenIsland } from './soft-light.js';
 import { resolutionControl } from './resolution.js';
 import { fireClock, updateFirelight } from './fire.js';
-import { finishCastaway, lowerWardrobe } from './castaway.js';
+import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { daylight } from './daylight.js';
 import { followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
@@ -217,7 +218,9 @@ function update3D(dt) {
         followFocus(focus, hero.position, tilt, dt);
         followCamera(camera, focus, yaw, tilt, viewRows);
         // Preserve contrast as the camera moves farther behind the hero.
-        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt;
+        const weatherFog = player.weather === 4 ? 2.6 : player.weather === 3 ? 1.7
+            : player.weather === 2 ? 1.35 : 1;
+        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog;
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
     } else if (first) {
@@ -283,6 +286,7 @@ async function start() {
         : await loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
+    softenIsland(kit);
     hero = kit.getObjectByName('Robinson');
     hero.traverse((mesh) => {
         if (['Linen', 'Boots', 'Rucksack'].includes(mesh.name)) mesh.visible = false;
@@ -311,7 +315,7 @@ async function start() {
     mixer = new T.AnimationMixer(hero);
     const clip = (name) => mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play();
     idle = clip('Idle');
-    walk = clip('Walk').setEffectiveWeight(0);
+    walk = mixer.clipAction(groundedWalk(T.AnimationClip.findByName(gltf.animations, 'Walk'))).play().setEffectiveWeight(0);
     sun = new T.DirectionalLight(0xffebc3, 2.62);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -330,13 +334,11 @@ async function start() {
 }
 function connectGame() {
     let items;
-    const shirt = hero.getObjectByName('Linen');
-    const dressLower = lowerWardrobe(hero);
+    const dressBody = lowerWardrobe(hero);
     const bandana = hero.getObjectByName('Bandana');
     const hat = finishCastaway(hero);
     function dress([head, top, feet, legs]) {
-        shirt.visible = top >= 0;
-        dressLower(feet, legs);
+        dressBody(feet, legs, top);
         hat.visible = head >= 0;
         bandana.visible = !hat.visible;
     }
@@ -362,7 +364,8 @@ function connectGame() {
         items.update(state, camera.aspect < 1);
         dress(state.wear);
         ({ yaw, tilt, viewRows } = state);
-        light.update(state.hour, sun, fill, scene.fog);
+        light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
+        player.weather = state.weather ?? 0;
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
         if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);

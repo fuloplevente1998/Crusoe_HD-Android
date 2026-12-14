@@ -9,32 +9,41 @@ export function finishCastaway(hero) {
     details.position.copy(hero.worldToLocal(head.getWorldPosition(new T.Vector3())));
     head.attach(details);
 
-    // One mesh for the loose, tapered locks below the headscarf.
+    // Hair, side locks and beard share the head bone and a single draw.
     const positions = [], colors = [], indices = [];
     const shade = new T.Color();
-    for (let i = 0; i < 13; i++) {
-        const angle = .16 + i * .235;
-        const length = .29 + .06 * Math.sin(i * 4.1) + .08 * Math.sin(angle);
-        const width = .085 + .011 * Math.cos(i * 3);
-        for (let j = 0; j < 5; j++) {
+    function lock(x, y, z, length, width, sweep, curl, pigment) {
+        const first = positions.length / 3;
+        for (let j = 0; j <= 4; j++) {
             const t = j / 4;
-            const a = angle + .18 * Math.sin(t * Math.PI) + .14 * t;
-            const root = .215 + .088 * Math.sin(t * 2.8);
+            const bend = Math.sin(t * Math.PI);
+            const r = width * (1 - .97 * t * t);
             for (let k = 0; k < 6; k++) {
-                const b = k * Math.PI / 3;
-                const r = width * (1 - .97 * t * t);
-                const x = Math.cos(a) * root + Math.cos(b) * r;
-                const z = -Math.sin(a) * (root + .13 * t * t) + Math.sin(b) * r;
-                positions.push(x, .41 - t * length, z);
-                shade.setHex(i % 3 === 0 ? 0x562e20 : 0x392020);
-                shade.multiplyScalar(.67 + .43 * (1 - t) + .38 * Math.cos(b + a));
+                const b = k * Math.PI / 3 + .55 * t;
+                positions.push(x + sweep * t + r * Math.cos(b), y - length * t,
+                    z + curl * (.6 * t + .4 * bend) + r * Math.sin(b));
+                shade.setHex(pigment).multiplyScalar(.64 + .41 * (1 - t) + .38 * Math.cos(b + x * 5));
                 colors.push(shade.r, shade.g, shade.b);
-                if (j === 0) continue;
-                const start = (i * 5 + j - 1) * 6;
+                if (!j) continue;
+                const start = first + (j - 1) * 6;
                 const u = start + k, v = start + (k + 1) % 6;
                 indices.push(u, v, u + 6, v, v + 6, u + 6);
             }
         }
+    }
+    for (let i = 0; i < 15; i++) {
+        const a = .05 + i * (Math.PI - .1) / 14;
+        const crown = Math.sin(a);
+        lock(.232 * Math.cos(a), .42, -.23 * crown,
+            .31 + .05 * Math.sin(i * 4.1) + .11 * crown, .081 + .012 * Math.cos(i * 3),
+            .074 * Math.cos(a) - .042 * crown, -.19 * crown - .03, i % 3 ? 0x41231d : 0x683824);
+    }
+    // A longer centre below the chin and shorter tufts along both cheeks.
+    for (let i = -5; i <= 5; i++) {
+        const side = Math.abs(i / 5);
+        lock(i * .041, .15 + .106 * side * side, .226 - .108 * side * side,
+            .205 - .071 * side + .012 * Math.cos(i * 4), .044,
+            -.007 * i, .043, i % 3 ? 0x45231a : 0x5c3022);
     }
     const hair = new T.BufferGeometry();
     hair.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
@@ -42,6 +51,7 @@ export function finishCastaway(hero) {
     hair.setIndex(indices);
     hair.computeVertexNormals();
     const locks = new T.Mesh(hair, new T.MeshLambertMaterial({ vertexColors: true }));
+    locks.name = 'HairAndBeard';
     locks.castShadow = locks.receiveShadow = true;
     details.add(locks);
 
@@ -68,6 +78,29 @@ export function finishCastaway(hero) {
 
 // Both skinned meshes contain blue fabric. Beach also carries the bare toes.
 export function lowerWardrobe(hero) {
+    // Beach contains the bare chest, arms and pendant above the belt, and
+    // shins and toes below it. Keep each half contiguous in one draw call.
+    const beach = hero.getObjectByName('Beach');
+    const shirt = hero.getObjectByName('Linen');
+    const { index, attributes } = beach.geometry;
+    const upperBody = [], lowerBody = [];
+    for (let i = 0; i < index.count; i += 3) {
+        const part = attributes.position.getY(index.getX(i)) > .7 ? upperBody : lowerBody;
+        part.push(index.getX(i), index.getX(i+1), index.getX(i+2));
+    }
+    index.array.set(upperBody);
+    index.array.set(lowerBody, upperBody.length);
+    index.needsUpdate = true;
+    // Paint the folds once in bind space, so highlights move with the cloth.
+    const linen = shirt.geometry.attributes;
+    for (let i = 0; i < linen.position.count; i++) {
+        const { position, color } = linen;
+        if (color.getY(i) < .43) continue; // leather, buckle and neckline
+        const x = position.getX(i), y = position.getY(i);
+        const fold = .94 + .075 * Math.cos(36 * x + 5 * y) + .055 * Math.sin(29 * y - 4 * x);
+        color.setXYZ(i, color.getX(i) * fold, color.getY(i) * fold, color.getZ(i) * fold);
+    }
+    linen.color.needsUpdate = true;
     const boots = hero.getObjectByName('Boots');
     const cloth = [0x649bbd, 0xd5a35b, 0x554b6a, 0x949c72].map(c => new T.Color(c));
     const shoes = [0x8f5737, 0xd0dbd9, 0xe7b257, 0x9b8176].map(c => new T.Color(c));
@@ -78,7 +111,8 @@ export function lowerWardrobe(hero) {
         for (let i = 0; i < color.count; i++) {
             const blue = color.getZ(i);
             if (blue > color.getX(i)*2 && blue > color.getY(i))
-                vertices.push([i, position.getY(i), Math.min(1.3, blue/.185)]);
+                vertices.push([i, position.getY(i), Math.min(1.3, blue/.185),
+                    .95 + .1 * Math.cos(43 * position.getX(i) + 8 * position.getY(i))]);
         }
         return { color, vertices };
     });
@@ -86,8 +120,16 @@ export function lowerWardrobe(hero) {
     const upper = [];
     for (let i = 0; i < leather.count; i++)
         if (leather.getX(i) > .12) upper.push([i, Math.min(1.2, leather.getX(i)/.227)]);
-    let previousFeet, previousLegs;
-    return (feet, legs) => {
+    let previousFeet, previousLegs, previousTop;
+    return (feet, legs, top = -1) => {
+        if (feet !== previousFeet || top !== previousTop) {
+            previousTop = top;
+            shirt.visible = top >= 0;
+            const start = shirt.visible ? upperBody.length : 0;
+            const end = shoes[feet-107] ? upperBody.length : index.count;
+            beach.geometry.setDrawRange(start, end - start);
+            beach.visible = end > start;
+        }
         if (feet !== previousFeet) {
             previousFeet = feet;
             const shoe = shoes[feet-107];
@@ -100,11 +142,28 @@ export function lowerWardrobe(hero) {
         if (legs === previousLegs) return;
         previousLegs = legs;
         for (const {color, vertices} of panels) {
-            for (const [i,y,k] of vertices) {
+            for (const [i,y,base,fold] of vertices) {
                 const c = (legs < 0 || legs === 104) && y < .70 ? skin : cloth[legs-103] ?? wrap;
+                const k = base * (c === skin ? 1 : fold);
                 color.setXYZ(i,c.r*k,c.g*k,c.b*k);
             }
             color.needsUpdate = true;
         }
     };
+}
+
+// Sole clearance sampled from the 24-frame Walk clip, averaged between boots
+// and bare feet. Both legs repeat this contact curve half a cycle apart.
+export function groundedWalk(clip) {
+    const hips = clip.tracks.find(track => track.name === 'Hips.position');
+    const lift = [-.007, -.020, -.018, -.003, .018, .035, .041, .020, -.001, -.006, .008, -.002];
+    if (!hips || hips.times.length !== 2 * lift.length + 1) return clip;
+    const walk = clip.clone();
+    // Blender starts the exported cycle on frame one. Remove the empty lead-in
+    // so the two steps occupy equal halves of the distance-driven stride.
+    for (const track of walk.tracks) track.shift(-hips.times[0]);
+    walk.resetDuration();
+    const keys = walk.tracks.find(track => track.name === hips.name);
+    for (let i = 0; i < keys.times.length; i++) keys.values[3*i+1] -= lift[i % lift.length];
+    return walk;
 }

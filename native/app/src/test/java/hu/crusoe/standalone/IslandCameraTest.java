@@ -77,7 +77,8 @@ public class IslandCameraTest {
     @Test public void continuousTurnsFollowBothCornersAndReversals(){
         IslandCamera camera=settledCamera(6);
         for(float[] leg:new float[][]{{0,-1},{1,0},{-1,0},{0,1},{1,1}}){
-            for(int i=0;i<180;i++)camera.follow(leg[0]*.03f,leg[1]*.03f,1f/60);
+            // At 0.95 rad/s a half-turn needs at least 3.31 s before easing.
+            for(int i=0;i<270;i++)camera.follow(leg[0]*.03f,leg[1]*.03f,1f/60);
             double target=Math.atan2(-leg[0],-leg[1]);
             assertEquals(0,Math.IEEEremainder(camera.yaw()-target,2*Math.PI),.025);
         }
@@ -94,6 +95,7 @@ public class IslandCameraTest {
                 camera.follow((i%2==0?.04f:-.04f)*dt,2*dt,dt);
                 float turn=(float)Math.IEEEremainder(camera.yaw()-previous,2*Math.PI);
                 assertTrue(total*turn>=0);
+                assertTrue(Math.abs(turn)<=.95f*dt+.0001f);
                 total+=turn;
             }
             assertTrue(Math.abs(total)>1);

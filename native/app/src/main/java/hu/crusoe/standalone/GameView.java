@@ -27,6 +27,7 @@ public final class GameView extends View {
     private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,79,80,22,23,92,96,GameEngine.RAFT_ITEM};
     private static final int[] COVE_LANDMARKS={12,GameEngine.RAFT_ITEM};
     private static final int[] REEF_LANDMARKS={9,16,50,11};
+    private static final int[] FOG_LANDMARKS={9,16,18,ExpansionCatalog.TREASURE,ExpansionCatalog.LIGHTHOUSE_LENS};
     private static final int[] PALETTE={0xffe6d798,0xff6e9d41,0xffb77d4a,0xff777b3b,0xff78d8c2,0xff33bcd3,0xff1789bf,0xff73715a,0xffb5a26c,0xff3e732b,0xff8a603b,0xff2c502a,0xff237b85,0xff1a607a,0xff10436c,0xff4b4030};
     public final GameActivity activity;
     public final ItemArt itemArt;
@@ -35,7 +36,7 @@ public final class GameView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF();
-    private final Bitmap terrain,objects,title,map,coveMap,coveLowTideMap,reefMap,fauna;
+    private final Bitmap terrain,objects,title,map,coveMap,coveLowTideMap,reefMap,fogMap,fauna;
     private final PlayerArt playerArt;
     private HarvestScenery harvestScenery;
     private HarvestGame shownHarvest;
@@ -55,7 +56,7 @@ public final class GameView extends View {
     // Joystick directions stay anchored to the camera angle at touch-down
     // while the automatic follow turns the view, so holding the stick still
     // keeps one world direction instead of spiralling with the camera.
-    private float joyYaw;
+    private float joyYaw,travelX,travelY;
 
     boolean islandOpen(){return island!=null;}
 
@@ -92,6 +93,22 @@ public final class GameView extends View {
 
     private float touchX(float pixel){return (pixel-getPaddingLeft())/scale-contentLeft;}
     private final IslandHud hud;
+
+    void drawPanelIcon(Canvas canvas,int tab,float size){
+        if(tab==2){drawMenuCompass(canvas,size);return;}
+        canvas.save();
+        canvas.translate(size/2,size/2);
+        hud.panelIcon(canvas,tab==3?2:tab,size*.46f);
+        canvas.restore();
+    }
+
+    void drawMenuCompass(Canvas canvas,float size){
+        canvas.save();
+        canvas.translate(size/2,size/2);
+        canvas.scale(size/52,size/52);
+        hud.compass(canvas,0,0);
+        canvas.restore();
+    }
     private final RectF statusBounds=new RectF(),noticeBounds=new RectF();
     private GameEngine noticeOwner;
     private int shownNoticeRevision;
@@ -129,6 +146,7 @@ public final class GameView extends View {
         coveMap=makeMap(true,false);
         coveLowTideMap=makeMap(true,true);
         reefMap=makeReefMap();
+        fogMap=makeFogMap();
         Bitmap mask=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
         Paint maskPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
         maskPaint.setShader(new RadialGradient(24,24,34,new int[]{0xbaffffff,0x00ffffff},new float[]{.2f,1},Shader.TileMode.CLAMP));
@@ -163,13 +181,21 @@ public final class GameView extends View {
             pixels[y*size+x]=PALETTE[QuietReef.tile(GameData.TERRAIN,x,y)&15];
         return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
     }
+    private Bitmap makeFogMap(){
+        int size=FogIsland.SIZE;
+        int[] pixels=new int[size*size];
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            pixels[y*size+x]=PALETTE[FogIsland.tile(GameData.TERRAIN,x,y)&15];
+        return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
+    }
     private Bitmap currentMap(GameEngine engine){
+        if(engine.inFog())return fogMap;
         if(engine.inReef())return reefMap;
         if(!engine.inCove())return map;
         return engine.coveLowTide()?coveLowTideMap:coveMap;
     }
     private int[] landmarks(GameEngine engine){
-        return engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
+        return engine.inFog()?FOG_LANDMARKS:engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
@@ -215,7 +241,9 @@ public final class GameView extends View {
                 // changing maps between frames must not steer the camera.
                 float startX=activity.engine.x,startY=activity.engine.y;
                 activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
-                if(island!=null)island.camera.follow(activity.engine.x-startX,activity.engine.y-startY,dt);
+                travelX=activity.engine.x-startX;
+                travelY=activity.engine.y-startY;
+                if(island!=null)island.camera.follow(travelX,travelY,dt);
                 sceneryTime+=dt;
                 saveSeconds+=dt;
                 if(saveSeconds>20){activity.save();saveSeconds=0;}
@@ -256,23 +284,70 @@ public final class GameView extends View {
         box(c,40,first+188,680,first+264,17,0xff193b38);centered(c,"FŐMENÜ",360,first+236,23,WHITE);
     }
     private void drawTitle(Canvas c){
-        float h=logicalHeight;
-        p.setColor(Color.WHITE);float imageScale=Math.max(logicalWidth/title.getWidth(),h/title.getHeight());
-        float w=title.getWidth()*imageScale,drawHeight=title.getHeight()*imageScale;
-        float left=(logicalWidth-w)*.72f,top=(h-drawHeight)*.28f;
-        dest.set(left,top,left+w,top+drawHeight);c.drawBitmap(title,null,dest,p);
-        p.setShader(new LinearGradient(0,h*.18f,0,h,new int[]{0x00102e2e,0xe6102e2e,INK},new float[]{0,.65f,1},Shader.TileMode.CLAMP));c.drawRect(0,0,logicalWidth,h,p);p.setShader(null);
-        float heading=logicalWidth>=1100?h*.37f:Math.min(h*.49f,h-564);
-        text(c,"AZ ISMERETLEN SZIGET",44,heading,19,GOLD);
-        p.setTypeface(serif);p.setTextSize(65);p.setColor(WHITE);c.drawText("ROBINSON",40,heading+76,p);c.drawText("CRUSOE",40,heading+146,p);
-        text(c,"HAJÓTÖRÖTT",44,heading+188,23,GOLD);
-        text(c,"Egy sziget. Egy esély a túlélésre.",44,heading+236,23,WHITE);
+        float h=logicalHeight,w=logicalWidth,first=menuTop();
+        boolean wide=w>=1100;
+        float zoom=Math.max(w/title.getWidth(),h/title.getHeight());
+        float iw=title.getWidth()*zoom,ih=title.getHeight()*zoom;
+        float left=(w-iw)*.72f,top=(h-ih)*(wide?.22f:.28f);
+        p.setShader(null);p.setColor(Color.WHITE);
+        dest.set(left,top,left+iw,top+ih);c.drawBitmap(title,null,dest,p);
+        p.setShader(new LinearGradient(0,h*.14f,0,h,new int[]{0x00102e2e,0x65102e2e,0xf5092829,0xff081f21},
+            new float[]{0,.32f,.79f,1},Shader.TileMode.CLAMP));
+        c.drawRect(0,0,w,h,p);
+        p.setShader(new LinearGradient(0,0,w,0,wide?0xeb082526:0x77082526,0x00082526,Shader.TileMode.CLAMP));
+        c.drawRect(0,0,w,h,p);p.setShader(null);
+        float size=wide?Math.min(1.15f,(w-732)/480):Math.min(1,(first-147)/400);
+        float y=wide?h*.5f-122*size:Math.min(h*.49f,first-388*size-80);
+        c.save();c.translate(46,y);c.scale(size,size);
+        hud.compass(c,21,0);
+        p.setLetterSpacing(.10f);
+        text(c,"AZ ISMERETLEN SZIGET",61,7,19,GOLD);
+        p.setLetterSpacing(0);
+        p.setShadowLayer(7,0,4,0xc5001414);
+        p.setTypeface(serif);p.setTextSize(68);p.setColor(WHITE);
+        c.drawText("ROBINSON",-3,88,p);
+        p.setTextSize(86);c.drawText("CRUSOE",-3,168,p);
+        p.clearShadowLayer();
+        p.setLetterSpacing(.14f);
+        text(c,"HAJÓTÖRÖTT",0,214,21,GOLD);
+        float line=p.measureText(Texts.t("HAJÓTÖRÖTT"))+17;
+        p.setLetterSpacing(0);c.drawLine(line,206,390,206,p);
+        text(c,"Egy sziget. Egy esély a túlélésre.",0,263,23,WHITE);
+        c.restore();
         c.save();c.translate(menuLeft(),0);
-        float first=menuTop();box(c,40,first,680,first+78,17,GOLD);centered(c,"ÚJ KALAND",360,first+49,25,INK);
-        box(c,214,first-72,506,first-12,16,0xdd294f43);
-        centered(c,"BEÁLLÍTÁSOK",360,first-33,21,WHITE);
-        box(c,40,first+94,680,first+166,17,0x884b756c);centered(c,"FOLYTATÁS",360,first+139,24,activity.hasSave()?WHITE:0xff83978e);
-        centered(c,"Verzió "+activity.versionLabel,360,h-27,18,0xffa6beb3);c.restore();
+        box(c,214,first-72,506,first-12,30,0xf018403d);
+        p.setColor(GOLD);p.setStrokeWidth(2);
+        for(int i=0;i<3;i++){
+            float y0=first-53+i*11;
+            c.drawLine(248,y0,278,y0,p);
+            c.drawCircle(i==1?268:257,y0,4,p);
+        }
+        p.setStrokeWidth(0);
+        centered(c,"BEÁLLÍTÁSOK",381,first-35,20,WHITE);
+        titleAction(c,first,78,"ÚJ KALAND",true,true);
+        titleAction(c,first+94,72,"FOLYTATÁS",false,activity.hasSave());
+        centered(c,"Verzió "+activity.versionLabel,360,h-27,18,0xffa6beb3);
+        c.restore();
+    }
+
+    private void titleAction(Canvas c,float y,float height,String name,boolean primary,boolean enabled){
+        float mid=y+height/2;
+        box(c,40,y+5,680,y+height+5,20,0x66031516);
+        box(c,40,y,680,y+height,20,primary?0xffffe3a8:enabled?GOLD:0xff365553);
+        dest.inset(2,2);
+        int start=primary?0xffffda92:enabled?0xff28554e:0xff213f3d;
+        int end=primary?0xffe6aa56:enabled?0xff163d39:0xff193432;
+        p.setShader(new LinearGradient(0,y,0,y+height,start,end,Shader.TileMode.CLAMP));
+        c.drawRoundRect(dest,18,18,p);p.setShader(null);
+        p.setColor(primary?INK:enabled?WHITE:0xff9cb2ab);
+        p.setTextSize(24);p.setTypeface(serif);
+        String label=Texts.t(name);
+        c.drawText(label,360-p.measureText(label)/2,mid+9,p);
+        if(enabled){
+            p.setStrokeWidth(3);
+            c.drawLine(628,mid-10,639,mid,p);c.drawLine(639,mid,628,mid+10,p);
+            p.setStrokeWidth(0);
+        }
     }
     private void drawWorld(Canvas c){
         GameEngine e=activity.engine;
@@ -353,7 +428,7 @@ public final class GameView extends View {
                         float labelBottom=py-(id==84?size*.73f:size);
                         box(c,px-half,labelBottom-31,px+half,labelBottom-1,10,0xdd102e2e);centered(c,name,px,labelBottom-10,17,GOLD);}
                 }
-                if(!e.inReef()&&i==e.passageTile())drawBuoy(c,px,py);
+                if(!e.inReef()&&!e.inFog()&&i==e.passageTile())drawBuoy(c,px,py);
             }
         }
         if(!playerDrawn)drawPlayer(c,ox,oy);
@@ -404,7 +479,11 @@ public final class GameView extends View {
         if(id==1)return 43;
         if(id==29||id>=77&&id<=80||id==86||id==89||id==96||id==97)return 82;
         if(id==18||id==19)return 285;if(id==9||id==10)return 195;if(id==17)return 122;if(id==38)return 145;
-        if(id==GameEngine.RAFT_ITEM)return 123;
+        if(id==GameEngine.RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT)return 123;
+        if(id==ExpansionCatalog.SHELTER)return 195;
+        if(id==ExpansionCatalog.RAIN_COLLECTOR||id==ExpansionCatalog.DRYING_RACK||id==ExpansionCatalog.BIG_CHEST||id==ExpansionCatalog.HAMMOCK||id==ExpansionCatalog.FISH_TRAP)return 110;
+        if(id==ExpansionCatalog.TREASURE)return 86;
+        if(id>=ExpansionCatalog.FIRST_ID)return 52;
         if(id==84||id==93)return 150;if(id==6)return 115;if(id==16)return 120;
         // Items sharing one atlas cell stay tellable apart by size as well
         // as by tint: a collectible stone is not the blocking rock, a log is
@@ -419,7 +498,8 @@ public final class GameView extends View {
     void drawHUD(Canvas c,float dt){
         GameEngine e=activity.engine;
 
-        String zone=e.inReef()?"CSENDES-ZÁTONY"
+        String zone=e.inFog()?"KÖDSZIGET"
+            :e.inReef()?"CSENDES-ZÁTONY"
             :e.inCove()?(e.afloat()?"USZADÉK-ÖBÖL · TUTAJON":"USZADÉK-ÖBÖL")
             :e.afloat()?"TUTAJON":e.y>120?"DÉLI PART":e.x>115?"KELETI RENGETEG":"A SZIGET BELSEJE";
         String time=e.day+". nap  ·  "+String.format(Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60));
@@ -432,26 +512,24 @@ public final class GameView extends View {
         float clockX=width-p.measureText(time);
         p.setTextSize(17);
         boolean split=!wide&&p.measureText(zone)*.86f>clockX-42;
-        float barY=84+(e.inCove()?24:0)+(split?24:0);
+        float barY=84+24+(split?24:0);
         float bottom=barY+22;
         if(!warning.isEmpty())bottom+=24*lineCount(warning,inner,18);
-        box(c,16,14,16+width,bottom,20,0xef102e2e);
+        hud.statusPanel(c,width,bottom);
         text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/p.measureText(zone)),GOLD);
         text(c,time,split?32:clockX,split?69:45,20,WHITE);
-        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),32,barY-39,17,e.coveLowTide()?GOLD:0xff9ddbdd);
+        text(c,e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.weatherName():e.weatherName(),32,barY-39,17,e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
         c.save();c.translate(controlsLeft(),0);
-        box(c,532,29,612,89,16,GOLD);
+        hud.cameraControls(c);
         boolean overhead=island==null||island.camera.returning();
         centered(c,overhead?"2,5D":"2D",572,67,overhead?22:25,INK);
-        box(c,626,29,684,89,16,0xff33544b);centered(c,"Ⅱ",655,67,25,WHITE);
         c.restore();
         String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
         for(int i=0;i<4;i++){
             float stride=(inner+12)/4;
             float x=32+i*stride,w=stride-12;
-            text(c,labels[i],x,barY-10,wide?16:15,0xffced9ca);
-            box(c,x,barY,x+w,barY+9,4,0xff2d5049);
-            box(c,x,barY,x+w*values[i]/100f,barY+9,4,colors[i]);
+            text(c,labels[i],x,barY-10,wide?16:15,0xfff5e9cf);
+            hud.meter(c,x,barY,w,values[i],colors[i]);
         }
         if(!warning.isEmpty())wrapped(c,warning,32,barY+33,inner,18,GOLD,3);
         if(noticeOwner!=e||shownNoticeRevision!=e.noticeRevision){
@@ -491,8 +569,8 @@ public final class GameView extends View {
             centered(c,name,cx,base-9,Math.min(20,(half*2-12)*20/p.measureText(name)),WHITE);
         }
         // Joystick uses its own pointer; a second finger can press the action button.
-        float jx=112,jy=stickY();box(c,27,jy-82,197,jy+82,70,0x55102e2e);p.setColor(0x88ebd4a1);c.drawCircle(jx,jy,58,p);
-        p.setColor(0xffe8d4a8);c.drawCircle(jx+joyX*34,jy+joyY*34,28,p);
+        boolean moving=joyPointer>=0 && e.walking && (joyX!=0 || joyY!=0);
+        hud.joystick(c,112,stickY(),joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw());
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
             float left=actionLeft(i),top=actionTop(i);
@@ -544,7 +622,7 @@ public final class GameView extends View {
         if(target>=0&&(!selectedPalm||engine.selected==target)){
             int item=engine.objectAt(target);
             int tool=activity.data.items[item].attributes[2];
-            if(item==GameEngine.RAFT_ITEM)worldActions.add(new WorldAction(RAFT,target,"Felszállás"));
+            if(item==GameEngine.RAFT_ITEM||item==ExpansionCatalog.SAIL_RAFT)worldActions.add(new WorldAction(RAFT,target,"Felszállás"));
             else if(tool==HarvestGame.BOW)worldActions.add(new WorldAction(tool,target,"Vadászat"));
             else if(item==GameEngine.BAMBOO_ITEM){
                 boolean canCut=engine.inventory[GameEngine.MACHETE_ITEM]>0;
@@ -552,7 +630,9 @@ public final class GameView extends View {
                     canCut?"Levágás":"Bozótvágó"));
             }
             else{
-                String label=item==17||item==9||item==10?"Pihenés"
+                String label=item==17||item==9||item==10||item==ExpansionCatalog.HAMMOCK||item==ExpansionCatalog.SHELTER?"Pihenés"
+                    :item==ExpansionCatalog.RAIN_COLLECTOR||item==ExpansionCatalog.FISH_TRAP||item==ExpansionCatalog.TREASURE?"Használat"
+                    :item==ExpansionCatalog.BIG_CHEST?"Tároló"
                     :item==18||item==84?"Építés":GameEngine.isWorkshop(item)?"Készítés"
                     :item==11?"Favágás":item==GameEngine.PIRATE_SHIP?"Eredmény":tool>0?"Használat":"Felvétel";
                 worldActions.add(new WorldAction(INTERACT,target,label));
@@ -612,16 +692,17 @@ public final class GameView extends View {
     private String mapNotice;
 
     void openMap(int focus){
-        mapFocus=focus;mapNotice=null;screen=MAP;resetInput();invalidate();
+        mapFocus=focus;mapNotice=null;screen=MAP;activity.panels.mapNavigation(true);resetInput();invalidate();
     }
 
     void closeMap(){
-        mapFocus=-1;mapNotice=null;screen=WORLD;lastFrame=0;invalidate();
+        mapFocus=-1;mapNotice=null;screen=WORLD;activity.panels.mapNavigation(false);lastFrame=0;invalidate();
     }
 
     private static final float MAP_SIDE=672;
     private final Path mapClip=new Path();
     private final ReliefMap reliefMap=new ReliefMap();
+    private final PanelRope mapRope=new PanelRope(1.7f);
     private final RectF mapBack=new RectF();
     private float mapLeft(){return (logicalWidth-MAP_SIDE-(landscape()?360:0))/2;}
     private float mapTop(){return (logicalHeight-MAP_SIDE)/2;}
@@ -629,6 +710,19 @@ public final class GameView extends View {
     private static float mapLabelLeft(float markerX,float labelWidth,float mapRight){
         return markerX+10+labelWidth>mapRight?markerX-10-labelWidth:markerX+10;
     }
+    // The atlas is a legend. Only the current area accepts route targets.
+    private void atlasEntry(Canvas c,Bitmap terrain,String name,boolean active,float x,float y,float width){
+        box(c,x,y,x+width,y+73,12,active?GOLD:0xff43665c);
+        box(c,x+3,y+3,x+width-3,y+70,10,active?0xff354b36:INK);
+        dest.set(x+10,y+11,x+61,y+62);
+        p.setColor(WHITE);
+        c.drawBitmap(terrain,null,dest,p);
+        p.setTextSize(21);
+        p.setTypeface(body);
+        float size=21*Math.min(1,(width-85)/p.measureText(Texts.t(name)));
+        text(c,name,x+72,y+43,size,active?GOLD:WHITE);
+    }
+
     private void drawMap(Canvas c){
         drawWorld(c);
         c.drawColor(0xa5102425);
@@ -639,11 +733,12 @@ public final class GameView extends View {
         float cardTop=top-(wide?14:100),cardRight=right+(wide?374:14),cardBottom=bottom+(wide?14:102);
         box(c,left-14,cardTop,cardRight,cardBottom,32,0xffa38e62);
         box(c,left-12,cardTop+2,cardRight-2,cardBottom-2,30,INK);
-        float titleX=wide?right+34:left+14,titleY=wide?top+90:top-(e.inCove()?59:37);
+        mapRope.draw(c,left-11,cardTop+3,cardRight-3,cardBottom-3,29);
+        float titleX=wide?right+34:left+14,titleY=wide?top+90:top-59;
         if(relief)hud.compass(c,titleX+22,titleY-10);
-        text(c,e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",
+        text(c,e.inFog()?"KÖDSZIGET":e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",
                 titleX+(relief?58:0),titleY,wide&&relief?25:29,GOLD);
-        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),titleX,titleY+34,19,e.coveLowTide()?GOLD:0xff9ddbdd);
+        text(c,e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.weatherName():e.weatherName(),titleX,titleY+34,19,e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
         if(wide)mapBack.set(titleX,bottom-110,cardRight-34,bottom-30);
         else mapBack.set(right-165,top-86,right,top-14);
         box(c,mapBack.left,mapBack.top,mapBack.right,mapBack.bottom,22,0xff234943);
@@ -693,7 +788,7 @@ public final class GameView extends View {
             text(c,name,labelX,py-9,MAP_LABEL_SIZE,WHITE);
             p.clearShadowLayer();
         }
-        if(!e.inReef()){
+        if(!e.inReef()&&!e.inFog()){
             int passage=e.passageTile();
             float buoyX=mapPosition(passage%180,left,side,size),buoyY=mapPosition(passage/180,top,side,size);
             p.setColor(INK);c.drawCircle(buoyX,buoyY,8,p);
@@ -715,6 +810,14 @@ public final class GameView extends View {
             p.setColor(INK);c.drawCircle(markerX,markerY,14,p);
             p.setColor(GOLD);c.drawCircle(markerX,markerY,10,p);
             text(c,name,labelX,markerY-9,MAP_LABEL_SIZE,GOLD);
+        }
+        if(wide ? left>=350 : cardBottom+182<logicalHeight){
+            float x=wide?left-342:left, y=wide?top+178:cardBottom+12;
+            float w=wide?310:330, step=wide?0:w+12;
+            atlasEntry(c,map,"A sziget",e.inIsland(),x,y,w);
+            atlasEntry(c,reefMap,"Csendes-zátony",e.inReef(),x+step,y+(wide?80:0),w);
+            atlasEntry(c,coveMap,"Uszadék-öböl",e.inCove(),x,y+(wide?160:80),w);
+            atlasEntry(c,fogMap,"Ködsziget",e.inFog(),x+step,y+(wide?240:80),w);
         }
         if(relief&&mapNotice==null){
             float cx=wide?titleX+152:left+side/2,cy=wide?top+226:bottom+31;

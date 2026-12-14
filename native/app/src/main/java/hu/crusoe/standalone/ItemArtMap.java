@@ -1,7 +1,7 @@
 package hu.crusoe.standalone;
 
 /**
- * Which picture identifies each of the 120 items, independent of Android so
+ * Which picture identifies each item (120 original + expansion), independent of Android so
  * the engine checks can audit it. The world, backpack, recipe cards and
  * ingredient rows all draw through this one mapping, so an item cannot look
  * like one thing on the map and another in a recipe.
@@ -18,7 +18,7 @@ package hu.crusoe.standalone;
 final class ItemArtMap {
     static final int BROKEN_RAFT_SHEET = 5;
     static final int CAMP_SHEET = 6;
-    static final int[] SHEET = new int[120], CELL = new int[120], TINT = new int[120];
+    static final int[] SHEET = new int[ExpansionCatalog.TOTAL_ITEMS], CELL = new int[ExpansionCatalog.TOTAL_ITEMS], TINT = new int[ExpansionCatalog.TOTAL_ITEMS];
 
     // Tint kinds, interpreted by ItemArt as color filters.
     static final int TINT_NONE = 0, TINT_PALE = 1, TINT_RED = 2, TINT_DARK = 3, TINT_BROWN = 4, TINT_WARM = 5;
@@ -52,7 +52,7 @@ final class ItemArtMap {
 
     /** Identity of the picture an item is drawn with; equal keys look alike. */
     static String artKey(int id) {
-        if (id < 0 || id >= 120) return "none";
+        if (id < 0 || id >= ExpansionCatalog.TOTAL_ITEMS) return "none";
         if (SHEET[id] < 0) return "canvas:" + id;
         return "sheet" + SHEET[id] + ":cell" + CELL[id] + ":tint" + TINT[id];
     }
