@@ -1966,6 +1966,13 @@ public class GameActivityTest {
             screenshot(prefix+"map",renderPanels(activity,width,height));
             View dock=activity.panels.findViewWithTag("panel-navigation");
             assertTrue(((View)dock.getParent()).getTop()>=activity.gameView.getBottom());
+            // #145: the map dock sits in the same inset card as the other
+            // panels, not flush with the screen edges.
+            View mapDock=activity.panels.findViewWithTag("map-navigation-dock");
+            assertTrue(mapDock.getLeft()>0);
+            assertTrue(mapDock.getRight()<width);
+            assertTrue(mapDock.getBottom()<height);
+            assertEquals(dock,mapDock.findViewWithTag("panel-navigation"));
             dock.findViewWithTag("panel-tab:3").performClick();
             assertEquals(GameView.WORLD,activity.gameView.screen);
             screenshot(prefix+"journal",renderPanels(activity,width,height));
