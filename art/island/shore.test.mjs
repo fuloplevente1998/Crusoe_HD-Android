@@ -81,3 +81,24 @@ test('flooding a cove ford removes its local shoal without changing the open sea
     assert.ok(low.sample(1, 1) > high.sample(1, 1));
     assert.equal(low.sample(5, 0), high.sample(5, 0));
 });
+
+test('both rock layers leave a sandy apron instead of a patch of jungle', () => {
+    const patch = (plant, rock, terrain = 0) => {
+        const cells = Array.from({ length: 25 }, () => [terrain, 0, 0, -1]);
+        cells[12] = [terrain, plant, rock, -1];
+        return landscape({ size: 5, cells, area: 'island' }, { value: 0 }, { value: null })
+            .ground.geometry.attributes;
+    };
+    const bare = patch(0, 0), block = patch(0, 1), decor = patch(57, 0), palm = patch(5, 0);
+    const edge = 7 * 15 + 8;
+    assert.deepEqual(block.position.array, bare.position.array);
+    assert.deepEqual(block.color.array, decor.color.array);
+    assert.ok(block.color.getX(edge) > block.color.getY(edge));
+    assert.ok(block.color.getX(edge) < bare.color.getX(edge));
+    assert.ok(palm.color.getY(edge) > palm.color.getX(edge));
+    assert.ok(block.shade.getX(edge) > 0);
+    assert.equal(block.color.getX(0), bare.color.getX(0));
+    const wet = patch(0, 0, 4), ford = patch(0, 1, 4);
+    assert.deepEqual(wet.position.array, ford.position.array);
+    assert.equal(wet.color.getX(edge), ford.color.getX(edge));
+});

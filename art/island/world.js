@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { firePower } from './fire.js';
-import { landscape, TILE, isWater, noise, palette } from './landscape.js';
+import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landscape.js';
 import { prepareFoliage, sway } from './foliage.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
@@ -150,7 +150,7 @@ export function decoration(plant, terrain, variation) {
     if (plant === 35) return 'bamboo';
     if ([68, 69].includes(plant)) return 'chest';
     if ([50, 51, 52].includes(plant)) return 'log';
-    if ([55, 56, 57, 58, 62, 63, 65].includes(plant)) return 'rock';
+    if (isRockDecor(plant)) return 'rock';
     // Keep the generic low vegetation at the tideline out of the dry-land tree pool.
     if (isWater(terrain)) return 'fronds';
     // Broadleaf crowns belong on existing forest obstacles, never on a new walkable tile.
