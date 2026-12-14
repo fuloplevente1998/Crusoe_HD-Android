@@ -27,6 +27,7 @@ public final class GameView extends View {
     private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,79,80,22,23,92,96,GameEngine.RAFT_ITEM};
     private static final int[] COVE_LANDMARKS={12,GameEngine.RAFT_ITEM};
     private static final int[] REEF_LANDMARKS={9,16,50,11};
+    private static final int[] FOG_LANDMARKS={9,16,18,ExpansionCatalog.TREASURE,ExpansionCatalog.LIGHTHOUSE_LENS};
     private static final int[] PALETTE={0xffe6d798,0xff6e9d41,0xffb77d4a,0xff777b3b,0xff78d8c2,0xff33bcd3,0xff1789bf,0xff73715a,0xffb5a26c,0xff3e732b,0xff8a603b,0xff2c502a,0xff237b85,0xff1a607a,0xff10436c,0xff4b4030};
     public final GameActivity activity;
     public final ItemArt itemArt;
@@ -35,7 +36,7 @@ public final class GameView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF();
-    private final Bitmap terrain,objects,title,map,coveMap,coveLowTideMap,reefMap,fauna;
+    private final Bitmap terrain,objects,title,map,coveMap,coveLowTideMap,reefMap,fogMap,fauna;
     private final PlayerArt playerArt;
     private HarvestScenery harvestScenery;
     private HarvestGame shownHarvest;
@@ -137,6 +138,7 @@ public final class GameView extends View {
         coveMap=makeMap(true,false);
         coveLowTideMap=makeMap(true,true);
         reefMap=makeReefMap();
+        fogMap=makeFogMap();
         Bitmap mask=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
         Paint maskPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
         maskPaint.setShader(new RadialGradient(24,24,34,new int[]{0xbaffffff,0x00ffffff},new float[]{.2f,1},Shader.TileMode.CLAMP));
@@ -171,13 +173,21 @@ public final class GameView extends View {
             pixels[y*size+x]=PALETTE[QuietReef.tile(GameData.TERRAIN,x,y)&15];
         return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
     }
+    private Bitmap makeFogMap(){
+        int size=FogIsland.SIZE;
+        int[] pixels=new int[size*size];
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            pixels[y*size+x]=PALETTE[FogIsland.tile(GameData.TERRAIN,x,y)&15];
+        return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
+    }
     private Bitmap currentMap(GameEngine engine){
+        if(engine.inFog())return fogMap;
         if(engine.inReef())return reefMap;
         if(!engine.inCove())return map;
         return engine.coveLowTide()?coveLowTideMap:coveMap;
     }
     private int[] landmarks(GameEngine engine){
-        return engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
+        return engine.inFog()?FOG_LANDMARKS:engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
@@ -410,7 +420,7 @@ public final class GameView extends View {
                         float labelBottom=py-(id==84?size*.73f:size);
                         box(c,px-half,labelBottom-31,px+half,labelBottom-1,10,0xdd102e2e);centered(c,name,px,labelBottom-10,17,GOLD);}
                 }
-                if(!e.inReef()&&i==e.passageTile())drawBuoy(c,px,py);
+                if(!e.inReef()&&!e.inFog()&&i==e.passageTile())drawBuoy(c,px,py);
             }
         }
         if(!playerDrawn)drawPlayer(c,ox,oy);
@@ -461,7 +471,11 @@ public final class GameView extends View {
         if(id==1)return 43;
         if(id==29||id>=77&&id<=80||id==86||id==89||id==96||id==97)return 82;
         if(id==18||id==19)return 285;if(id==9||id==10)return 195;if(id==17)return 122;if(id==38)return 145;
-        if(id==GameEngine.RAFT_ITEM)return 123;
+        if(id==GameEngine.RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT)return 123;
+        if(id==ExpansionCatalog.SHELTER)return 195;
+        if(id==ExpansionCatalog.RAIN_COLLECTOR||id==ExpansionCatalog.DRYING_RACK||id==ExpansionCatalog.BIG_CHEST||id==ExpansionCatalog.HAMMOCK||id==ExpansionCatalog.FISH_TRAP)return 110;
+        if(id==ExpansionCatalog.TREASURE)return 86;
+        if(id>=ExpansionCatalog.FIRST_ID)return 52;
         if(id==84||id==93)return 150;if(id==6)return 115;if(id==16)return 120;
         // Items sharing one atlas cell stay tellable apart by size as well
         // as by tint: a collectible stone is not the blocking rock, a log is
@@ -476,7 +490,8 @@ public final class GameView extends View {
     void drawHUD(Canvas c,float dt){
         GameEngine e=activity.engine;
 
-        String zone=e.inReef()?"CSENDES-ZÁTONY"
+        String zone=e.inFog()?"KÖDSZIGET"
+            :e.inReef()?"CSENDES-ZÁTONY"
             :e.inCove()?(e.afloat()?"USZADÉK-ÖBÖL · TUTAJON":"USZADÉK-ÖBÖL")
             :e.afloat()?"TUTAJON":e.y>120?"DÉLI PART":e.x>115?"KELETI RENGETEG":"A SZIGET BELSEJE";
         String time=e.day+". nap  ·  "+String.format(Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60));
@@ -489,13 +504,13 @@ public final class GameView extends View {
         float clockX=width-p.measureText(time);
         p.setTextSize(17);
         boolean split=!wide&&p.measureText(zone)*.86f>clockX-42;
-        float barY=84+(e.inCove()?24:0)+(split?24:0);
+        float barY=84+24+(split?24:0);
         float bottom=barY+22;
         if(!warning.isEmpty())bottom+=24*lineCount(warning,inner,18);
         hud.statusPanel(c,width,bottom);
         text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/p.measureText(zone)),GOLD);
         text(c,time,split?32:clockX,split?69:45,20,WHITE);
-        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),32,barY-39,17,e.coveLowTide()?GOLD:0xff9ddbdd);
+        text(c,e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.weatherName():e.weatherName(),32,barY-39,17,e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
         c.save();c.translate(controlsLeft(),0);
         hud.cameraControls(c);
         boolean overhead=island==null||island.camera.returning();
@@ -599,7 +614,7 @@ public final class GameView extends View {
         if(target>=0&&(!selectedPalm||engine.selected==target)){
             int item=engine.objectAt(target);
             int tool=activity.data.items[item].attributes[2];
-            if(item==GameEngine.RAFT_ITEM)worldActions.add(new WorldAction(RAFT,target,"Felszállás"));
+            if(item==GameEngine.RAFT_ITEM||item==ExpansionCatalog.SAIL_RAFT)worldActions.add(new WorldAction(RAFT,target,"Felszállás"));
             else if(tool==HarvestGame.BOW)worldActions.add(new WorldAction(tool,target,"Vadászat"));
             else if(item==GameEngine.BAMBOO_ITEM){
                 boolean canCut=engine.inventory[GameEngine.MACHETE_ITEM]>0;
@@ -607,7 +622,9 @@ public final class GameView extends View {
                     canCut?"Levágás":"Bozótvágó"));
             }
             else{
-                String label=item==17||item==9||item==10?"Pihenés"
+                String label=item==17||item==9||item==10||item==ExpansionCatalog.HAMMOCK||item==ExpansionCatalog.SHELTER?"Pihenés"
+                    :item==ExpansionCatalog.RAIN_COLLECTOR||item==ExpansionCatalog.FISH_TRAP||item==ExpansionCatalog.TREASURE?"Használat"
+                    :item==ExpansionCatalog.BIG_CHEST?"Tároló"
                     :item==18||item==84?"Építés":GameEngine.isWorkshop(item)?"Készítés"
                     :item==11?"Favágás":item==GameEngine.PIRATE_SHIP?"Eredmény":tool>0?"Használat":"Felvétel";
                 worldActions.add(new WorldAction(INTERACT,target,label));
@@ -694,11 +711,11 @@ public final class GameView extends View {
         float cardTop=top-(wide?14:100),cardRight=right+(wide?374:14),cardBottom=bottom+(wide?14:102);
         box(c,left-14,cardTop,cardRight,cardBottom,32,0xffa38e62);
         box(c,left-12,cardTop+2,cardRight-2,cardBottom-2,30,INK);
-        float titleX=wide?right+34:left+14,titleY=wide?top+90:top-(e.inCove()?59:37);
+        float titleX=wide?right+34:left+14,titleY=wide?top+90:top-59;
         if(relief)hud.compass(c,titleX+22,titleY-10);
-        text(c,e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",
+        text(c,e.inFog()?"KÖDSZIGET":e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",
                 titleX+(relief?58:0),titleY,wide&&relief?25:29,GOLD);
-        if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),titleX,titleY+34,19,e.coveLowTide()?GOLD:0xff9ddbdd);
+        text(c,e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.weatherName():e.weatherName(),titleX,titleY+34,19,e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
         if(wide)mapBack.set(titleX,bottom-110,cardRight-34,bottom-30);
         else mapBack.set(right-165,top-86,right,top-14);
         box(c,mapBack.left,mapBack.top,mapBack.right,mapBack.bottom,22,0xff234943);
@@ -748,7 +765,7 @@ public final class GameView extends View {
             text(c,name,labelX,py-9,MAP_LABEL_SIZE,WHITE);
             p.clearShadowLayer();
         }
-        if(!e.inReef()){
+        if(!e.inReef()&&!e.inFog()){
             int passage=e.passageTile();
             float buoyX=mapPosition(passage%180,left,side,size),buoyY=mapPosition(passage/180,top,side,size);
             p.setColor(INK);c.drawCircle(buoyX,buoyY,8,p);
