@@ -69,7 +69,12 @@ export function prepareFoliage(geometry, name) {
             weights[4 * i] = 255 * (.78 * bend + .19 * free);
             weights[4 * i + 1] = 255 * free * tip * blade * .42;
         }
-        weights[4 * i + 2] = 255 * clamp(.5 * bend + .28 * free + .42 * tip, 0, 1);
+        // The old height ramp saturated most of the crown. Bake a cool interior
+        // and sunlit tips into the existing tint byte, including the distant mesh.
+        const exposure = palm ? .34 + .41 * smoothstep(y, 3.4, 6.7) + .25 * tip
+            : name === 'canopy' ? .26 + .51 * smoothstep(y, 2.2, 4.9) + .23 * tip
+            : .5 * bend + .28 * free + .42 * tip;
+        weights[4 * i + 2] = 255 * clamp(exposure, 0, 1);
         weights[4 * i + 3] = 255 * blade;
     }
     geometry.setAttribute('foliage', new T.BufferAttribute(weights, 4, true));

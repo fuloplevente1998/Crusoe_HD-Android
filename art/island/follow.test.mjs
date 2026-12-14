@@ -41,7 +41,7 @@ function checkTreeWind(mesh) {
     const { position, color, foliage } = mesh.geometry.attributes;
     assert.equal(foliage.count, position.count);
     assert.ok(foliage.normalized);
-    let wood = 0, leaves = 0;
+    let wood = 0, leaves = 0, dim = 1, bright = 0;
     for (let i = 0; i < position.count; i++) {
         const gust = foliage.getX(i), flutter = foliage.getY(i);
         const bark = color.getY(i) <= color.getX(i);
@@ -52,9 +52,14 @@ function checkTreeWind(mesh) {
         // Worst case from the shared colour and depth shader.
         assert.ok(.207 * gust * 1.32 + .093 * flutter < .04, mesh.name);
         assert.ok((.18 + .084 * 1.32) * flutter < .025, mesh.name);
-        if (flutter > .03) leaves++;
+        if (flutter > .03) {
+            leaves++;
+            dim = Math.min(dim, foliage.getZ(i));
+            bright = Math.max(bright, foliage.getZ(i));
+        }
     }
     assert.ok(wood && leaves, mesh.name);
+    assert.ok(bright - dim > .2, mesh.name + " keeps shade and highlights");
 }
 
 test('forest canopy, vines and path stay separate as the visible rows change', async () => {
@@ -591,4 +596,30 @@ test('forward cache prepares without drawing and reuses a tile after a step', ()
     items.update({...state,z:49},false);
     assert.equal(drawn(),true);
     assert.equal(reads,warmed);
+});
+
+test('soft lighting preserves painted vertices, rig and triangle counts', async () => {
+    const { softenIsland } = await import('./soft-light.js');
+    const kit = await loadKit();
+    const parts = ['Face', 'Trousers_and_limbs', 'canopy', 'southPalm'].map(name => {
+        const g = kit.getObjectByName(name).geometry;
+        return { name, g, normal: g.attributes.normal.clone(), index: g.index.array.slice(),
+            fixed: ['position','color','skinWeight','skinIndex'].filter(key => g.attributes[key])
+                .map(key => [key, g.attributes[key].array.slice()]) };
+    });
+    softenIsland(kit);
+    for (const { name, g, normal, index, fixed } of parts) {
+        assert.deepEqual(g.index.array, index);
+        for (const [key, data] of fixed) assert.deepEqual(g.attributes[key].array, data);
+        let changed = 0;
+        const before = new Vector3(), after = new Vector3();
+        for (let i = 0; i < normal.count; i++) {
+            before.fromBufferAttribute(normal, i);
+            after.fromBufferAttribute(g.attributes.normal, i);
+            assert.ok(Math.abs(after.length() - 1) < .001, name);
+            assert.ok(before.dot(after) > .4, name);
+            if (before.dot(after) < .999) changed++;
+        }
+        assert.ok(changed > 0, name);
+    }
 });

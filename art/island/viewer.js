@@ -1,3 +1,4 @@
+import { softenIsland } from './soft-light.js';
 import { resolutionControl } from './resolution.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { finishCastaway, lowerWardrobe } from './castaway.js';
@@ -283,6 +284,7 @@ async function start() {
         : await loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
+    softenIsland(kit);
     hero = kit.getObjectByName('Robinson');
     hero.traverse((mesh) => {
         if (['Linen', 'Boots', 'Rucksack'].includes(mesh.name)) mesh.visible = false;
