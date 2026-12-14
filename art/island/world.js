@@ -124,9 +124,19 @@ export const finds = {
     117: 'loom',
     118: 'fabric',
     119: 'wool',
+    // Gameplay expansion (120-143): own 2D icons in ItemArt; in 2.5D they
+    // reuse the closest existing kit geometry at a distinct scale until
+    // dedicated models land (see GRAPHICS_REQUESTS.md). No new geometry,
+    // so draw calls and memory stay unchanged.
+    120: 'moss', 121: 'berry', 122: 'vine', 123: 'pebbles',
+    124: 'brownFish', 125: 'clayPot', 126: 'clam', 127: 'brownFish',
+    128: 'mango', 129: 'barrel', 130: 'weavingFrame', 131: 'barrel',
+    132: 'rug', 133: 'net', 134: 'clayPot', 135: 'barrel',
+    136: 'hide', 137: 'tent', 138: 'raft', 139: 'compass',
+    140: 'hearth', 141: 'hide', 142: 'sextant', 143: 'barrel',
 };
 
-const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]);
+const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 143]);
 // These GLB names retain the pilot prefix for compatibility with the generator.
 export const detailModels = { 5: 'southHatchet', 9: 'southTent', 94: 'southRaft' };
 const weatheredNames = new Set([
@@ -136,8 +146,11 @@ const weatheredNames = new Set([
 ]);
 export const isWeathered = name => weatheredNames.has(name);
 export function itemScale(id) {
-    if (campIds.has(id) || id === 94) return 1;
-    return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2 })[id] ?? 1.18;
+    if (campIds.has(id) || id === 94 || id === 138) return 1;
+    return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
+        120: 0.8, 121: 0.55, 122: 0.7, 123: 0.6, 124: 0.8, 125: 0.7,
+        126: 0.6, 127: 0.9, 128: 0.7, 134: 0.75, 135: 0.8, 136: 0.8,
+        139: 0.7, 140: 0.9, 141: 0.9, 142: 0.8 })[id] ?? 1.18;
 }
 const palms = [5, 13, 18, 21, 22, 49];
 export const animals = new Set(

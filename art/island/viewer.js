@@ -217,7 +217,9 @@ function update3D(dt) {
         followFocus(focus, hero.position, tilt, dt);
         followCamera(camera, focus, yaw, tilt, viewRows);
         // Preserve contrast as the camera moves farther behind the hero.
-        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt;
+        const weatherFog = player.weather === 4 ? 2.6 : player.weather === 3 ? 1.7
+            : player.weather === 2 ? 1.35 : 1;
+        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog;
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
     } else if (first) {
@@ -362,7 +364,8 @@ function connectGame() {
         items.update(state, camera.aspect < 1);
         dress(state.wear);
         ({ yaw, tilt, viewRows } = state);
-        light.update(state.hour, sun, fill, scene.fog);
+        light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
+        player.weather = state.weather ?? 0;
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
         if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);
