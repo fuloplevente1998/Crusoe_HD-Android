@@ -183,7 +183,10 @@ test('continuous walking direction survives release, clipping and angle wrap', (
     step(diagonal);
     const stop = {...diagonal,moving:false};
     for (let i=0;i<60;i++) step(stop);
-    assert.ok(Math.abs(player.heading-Math.atan2(.012,.04))<1e-5);
+    // One moving frame and 60 idle frames of exponential damping. The
+    // initial offset is small enough not to reach the angular speed cap.
+    const expected = Math.atan2(.012,.04) * (1 - Math.exp(-7 * dt * 61));
+    assert.ok(Math.abs(player.heading - expected) < 1e-10);
     const previous = player.heading;
     assert.ok(Math.abs(step({...stop,face:Math.PI})-previous)<=4.5*dt+1e-12);
     assert.equal(step({...start,x:12,face:Math.PI-.02}), Math.PI-.02);
@@ -388,13 +391,16 @@ test('two glides share a mesh resource but keep independent phases and stop sepa
     assert.equal(world.root.children.find(o => o.geometry?.type === 'RingGeometry').position.x, west.position.x);
 });
 
-async function loadKit() {
+async function loadRig() {
     const { readFile } = await import('node:fs/promises');
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
-    const { scene } = await new GLTFLoader().parseAsync(
+    return new GLTFLoader().parseAsync(
         bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
-    return scene;
+}
+
+async function loadKit() {
+    return (await loadRig()).scene;
 }
 
 test('every native item except placeholder 95 resolves to a dedicated exported mesh', async () => {
@@ -621,5 +627,58 @@ test('soft lighting preserves painted vertices, rig and triangle counts', async 
             if (before.dot(after) < .999) changed++;
         }
         assert.ok(changed > 0, name);
+    }
+});
+
+test('walk starts immediately and keeps the supporting sole near ground throughout the stride', async () => {
+    const { AnimationMixer, AnimationClip } = await import('three');
+    const { groundedWalk, finishCastaway, lowerWardrobe } = await import('./castaway.js');
+    const { scene, animations } = await loadRig();
+    const hero = scene.getObjectByName('Robinson');
+    const original = AnimationClip.findByName(animations, 'Walk');
+    const walk = groundedWalk(original);
+    assert.ok(Math.abs(walk.duration - 1) < 1e-6);
+    assert.ok(original.duration > walk.duration);
+    const hat = finishCastaway(hero);
+    const locks = hero.getObjectByName('HairAndBeard');
+    assert.equal(locks.parent, hat.parent);
+    assert.equal(locks.parent.parent.name, 'Head');
+    const dress = lowerWardrobe(hero);
+    const mixer = new AnimationMixer(hero);
+    mixer.clipAction(walk).play();
+    const point = new Vector3();
+    for (const [part, shoes] of [['Beach', -1], ['Boots', 107]]) {
+        dress(shoes, -1);
+        const mesh = hero.getObjectByName(part);
+        const feet = mesh.geometry.attributes.position;
+        for (let frame = 0; frame < 48; frame++) {
+            mixer.setTime(frame / 48);
+            hero.updateMatrixWorld(true);
+            mesh.skeleton.update();
+            let sole = Infinity;
+            for (let i = 0; i < feet.count; i++) {
+                if (feet.getY(i) < .3) sole = Math.min(sole, mesh.getVertexPosition(i, point).y);
+            }
+            // The renderer lowers the root by .012 relative to the terrain.
+            assert.ok(Math.abs(sole - .012) < .025, part + ' frame ' + frame + ' height ' + sole);
+        }
+    }
+});
+
+test('shirt and footwear hide only the matching bare skin and restore it on removal', async () => {
+    const { lowerWardrobe } = await import('./castaway.js');
+    const hero = (await loadKit()).getObjectByName('Robinson');
+    const dress = lowerWardrobe(hero);
+    const beach = hero.getObjectByName('Beach');
+    const { index, attributes, drawRange } = beach.geometry;
+    for (const [shirt, shoes] of [[true,false],[true,true],[false,true],[false,false]]) {
+        dress(shoes ? 107 : -1, -1, shirt ? 1 : -1);
+        assert.equal(hero.getObjectByName('Linen').visible, shirt);
+        assert.equal(hero.getObjectByName('Boots').visible, shoes);
+        assert.equal(beach.visible, !(shirt && shoes));
+        for (let i = 0; i < index.count; i++) {
+            const covered = attributes.position.getY(index.getX(i)) > .7 ? shirt : shoes;
+            assert.equal(i >= drawRange.start && i < drawRange.start + drawRange.count, !covered);
+        }
     }
 });

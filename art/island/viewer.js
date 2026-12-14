@@ -1,7 +1,7 @@
 import { softenIsland } from './soft-light.js';
 import { resolutionControl } from './resolution.js';
 import { fireClock, updateFirelight } from './fire.js';
-import { finishCastaway, lowerWardrobe } from './castaway.js';
+import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { daylight } from './daylight.js';
 import { followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
@@ -313,7 +313,7 @@ async function start() {
     mixer = new T.AnimationMixer(hero);
     const clip = (name) => mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play();
     idle = clip('Idle');
-    walk = clip('Walk').setEffectiveWeight(0);
+    walk = mixer.clipAction(groundedWalk(T.AnimationClip.findByName(gltf.animations, 'Walk'))).play().setEffectiveWeight(0);
     sun = new T.DirectionalLight(0xffebc3, 2.62);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -332,13 +332,11 @@ async function start() {
 }
 function connectGame() {
     let items;
-    const shirt = hero.getObjectByName('Linen');
-    const dressLower = lowerWardrobe(hero);
+    const dressBody = lowerWardrobe(hero);
     const bandana = hero.getObjectByName('Bandana');
     const hat = finishCastaway(hero);
     function dress([head, top, feet, legs]) {
-        shirt.visible = top >= 0;
-        dressLower(feet, legs);
+        dressBody(feet, legs, top);
         hat.visible = head >= 0;
         bandana.visible = !hat.visible;
     }
