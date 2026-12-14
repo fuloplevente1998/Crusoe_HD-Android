@@ -175,7 +175,7 @@ export function createMap(area, cells = ASSETS.areas[area]) {
 }
 
 // A pair of looping vines with alternating folded leaves. One small instanced
-// mesh in the canopy's local coordinates, using the same wind as its branches.
+// mesh in the canopy's local coordinates, with only the leaves responding to wind.
 function hangingVines() {
     const positions = [], colors = [];
     function triangle(a, b, c, tint) {
@@ -214,13 +214,16 @@ function hangingVines() {
 
 // Cluster neighbouring vertices of the painted GLB once per species. Only
 // distant instances use the reduced mesh, never hero, items or picking surfaces.
-function distantGeometry(source, spacing) {
+function distantGeometry(source, spacing, name) {
+    const tree = name === 'canopy' || name === 'southPalm';
     const { position, color } = source.attributes;
     const clusters = new Map(), points = [], colors = [], weights = [], triangles = [];
     const indices = new Uint32Array(position.count);
     for (let i = 0; i < position.count; i++) {
         const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-        const key = [x, y, z].map(n => Math.round(n / spacing)).join(',');
+        // A merged leaf and branch would let the wind move the distant trunk.
+        const cell = [x, y, z].map(n => Math.round(n / spacing)).join(',');
+        const key = tree && source.attributes.foliage.getW(i) > 0 ? cell + 'L' : cell;
         if (!clusters.has(key)) {
             clusters.set(key, weights.length);
             points.push(0,0,0);
@@ -519,7 +522,7 @@ export function scenery(map, kit, time, tone) {
         root.add(mesh);
         let far;
         if (spacing[name]) {
-            far = new T.InstancedMesh(distantGeometry(geometry, spacing[name]), material, list.length);
+            far = new T.InstancedMesh(distantGeometry(geometry, spacing[name], name), material, list.length);
             if (material === plantMat) prepareFoliage(far.geometry, name);
             far.frustumCulled = false;
             far.name = name + '-far';

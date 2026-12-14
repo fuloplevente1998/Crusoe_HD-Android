@@ -37,6 +37,26 @@ test('large terrain keeps row-major triangles and the native heights across 16-b
     }
 });
 
+function checkTreeWind(mesh) {
+    const { position, color, foliage } = mesh.geometry.attributes;
+    assert.equal(foliage.count, position.count);
+    assert.ok(foliage.normalized);
+    let wood = 0, leaves = 0;
+    for (let i = 0; i < position.count; i++) {
+        const gust = foliage.getX(i), flutter = foliage.getY(i);
+        const bark = color.getY(i) <= color.getX(i);
+        if (bark || position.getY(i) < 1.8) {
+            assert.equal(gust + flutter, 0, mesh.name + ' trunk and branches');
+            if (bark && position.getY(i) > 1.8) wood++;
+        }
+        // Worst case from the shared colour and depth shader.
+        assert.ok(.207 * gust * 1.32 + .093 * flutter < .04, mesh.name);
+        assert.ok((.18 + .084 * 1.32) * flutter < .025, mesh.name);
+        if (flutter > .03) leaves++;
+    }
+    assert.ok(wood && leaves, mesh.name);
+}
+
 test('forest canopy, vines and path stay separate as the visible rows change', async () => {
     const { scenery, createMap } = await import('./world.js');
     const kit = await loadKit();
@@ -60,6 +80,8 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
         const camera = new PerspectiveCamera(50, .5, .04, 150);
         const canopy = world.root.getObjectByName('canopy');
         const far = world.root.getObjectByName('canopy-far');
+        checkTreeWind(canopy);
+        checkTreeWind(far);
         assert.ok(far.geometry.index.count > 0 && far.geometry.index.count < canopy.geometry.index.count);
         camera.position.set(2*TILE, 3, 9*TILE);
         camera.updateMatrixWorld();
@@ -102,18 +124,7 @@ test('palm roots stay anchored and the sun casts the same moving fronds', async 
         world = scenery(createMap('island', cells), kit, time, { value: new Vector3(1,1,1) });
         const palm = world.root.getObjectByName('southPalm');
         for (const mesh of [palm, world.root.getObjectByName('southPalm-far')]) {
-            const { position, foliage } = mesh.geometry.attributes;
-            assert.equal(foliage.count, position.count);
-            assert.ok(foliage.normalized);
-            let roots = 0, tips = 0;
-            for (let i = 0; i < position.count; i++) {
-                if (position.getY(i) <= .01) {
-                    assert.equal(foliage.getX(i) + foliage.getY(i), 0);
-                    roots++;
-                }
-                if (foliage.getY(i) > .7) tips++;
-            }
-            assert.ok(roots && tips, mesh.name);
+            checkTreeWind(mesh);
         }
         const compile = material => {
             const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
