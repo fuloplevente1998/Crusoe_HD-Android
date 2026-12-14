@@ -5,7 +5,7 @@ final class IslandCamera {
     static final int DURATION_MS=1500;
     /** How long a manual orbit suppresses the automatic follow. */
     static final float MANUAL_HOLD_SECONDS=4f;
-    static final float MAX_FOLLOW_RATE=1.25f;
+    static final float MAX_FOLLOW_RATE=.95f;
     private static final float MAX_ACCELERATION=4.5f;
     private static final float MAX_JERK=18f;
     private float turnRate,turnAccel;
