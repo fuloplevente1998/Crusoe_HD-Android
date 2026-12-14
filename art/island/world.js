@@ -143,6 +143,8 @@ const weatheredNames = new Set([
     ...Object.values(detailModels), 'southChest', 'bridge',
     ...[...campIds, 8, 12, 14, 17, 18, 19, 36, 37, 38, 45, 54, 76, 77, 78, 81, 83, 84, 89, 91]
         .map(id => finds[id]),
+    ...Object.keys(finds).filter(id => id >= 99).map(id => finds[id]),
+    ...[0,1,3,6,7,13,20,22,23,24,25,26,27,28,29,30,31,32,33,35,39,64,65,66,67,68,69,70,71,72,73,74,75,79,80,86,90,92,96,97,98].map(id => finds[id]),
 ]);
 export const isWeathered = name => weatheredNames.has(name);
 export function itemScale(id) {
@@ -309,6 +311,12 @@ export function scenery(map, kit, time, tone) {
             float stripe=noise(vec2(p.x*6.,p.y*65.+3.9*weather));
             float weave=.5+.23*sin(p.x*125.)+.23*sin(p.y*123.);
             float finish=mix(stripe,weave,cloth);
+            // Irregular fine lines in the grain. Fade them before they can alias in motion.
+            float fiber=sin(119.*p.y+13.*weather+4.*stripe+1.3*fleck);
+            float pore=smoothstep(.71,.91,fleck);
+            float wear=(.19*fiber-.31*pore)*closeUp;
+            diffuseColor.rgb*=1.+wear;
+            diffuseColor.rgb+=vec3(.054,.039,.018)*closeUp*smoothstep(.67,.89,stripe);
             diffuseColor.rgb*=.79+.41*weather+closeUp*(.55*(finish-.5)+.39*(fleck-.5));
             diffuseColor.rgb*=mix(vec3(.54,.44,.36),vec3(1.09,1.05,.96),
                 smoothstep(-.06,.53,grainPoint.y+.1*weather));

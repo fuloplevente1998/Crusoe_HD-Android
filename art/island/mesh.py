@@ -151,6 +151,9 @@ class Shape:
         for face, color in zip(mesh.polygons, self.colors):
             for i in face.loop_indices:
                 paint.data[i].color_srgb = (*color, 1)
+        for face in mesh.polygons:
+            face.use_smooth = True
+        mesh.set_sharp_from_angle(angle=.87)
         mesh.update()
         obj = bpy.data.objects.new(name, mesh)
         collection.objects.link(obj)
