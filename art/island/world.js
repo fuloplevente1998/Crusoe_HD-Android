@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { firePower } from './fire.js';
-import { landscape, TILE, isWater, noise, palette } from './landscape.js';
+import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landscape.js';
 import { prepareFoliage, sway } from './foliage.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
@@ -124,9 +124,19 @@ export const finds = {
     117: 'loom',
     118: 'fabric',
     119: 'wool',
+    // Gameplay expansion (120-143): own 2D icons in ItemArt; in 2.5D they
+    // reuse the closest existing kit geometry at a distinct scale until
+    // dedicated models land (see GRAPHICS_REQUESTS.md). No new geometry,
+    // so draw calls and memory stay unchanged.
+    120: 'moss', 121: 'berry', 122: 'vine', 123: 'pebbles',
+    124: 'brownFish', 125: 'clayPot', 126: 'clam', 127: 'brownFish',
+    128: 'mango', 129: 'barrel', 130: 'weavingFrame', 131: 'barrel',
+    132: 'rug', 133: 'net', 134: 'clayPot', 135: 'barrel',
+    136: 'hide', 137: 'tent', 138: 'raft', 139: 'compass',
+    140: 'hearth', 141: 'hide', 142: 'sextant', 143: 'barrel',
 };
 
-const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]);
+const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 143]);
 // These GLB names retain the pilot prefix for compatibility with the generator.
 export const detailModels = { 5: 'southHatchet', 9: 'southTent', 94: 'southRaft' };
 const weatheredNames = new Set([
@@ -136,8 +146,11 @@ const weatheredNames = new Set([
 ]);
 export const isWeathered = name => weatheredNames.has(name);
 export function itemScale(id) {
-    if (campIds.has(id) || id === 94) return 1;
-    return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2 })[id] ?? 1.18;
+    if (campIds.has(id) || id === 94 || id === 138) return 1;
+    return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
+        120: 0.8, 121: 0.55, 122: 0.7, 123: 0.6, 124: 0.8, 125: 0.7,
+        126: 0.6, 127: 0.9, 128: 0.7, 134: 0.75, 135: 0.8, 136: 0.8,
+        139: 0.7, 140: 0.9, 141: 0.9, 142: 0.8 })[id] ?? 1.18;
 }
 const palms = [5, 13, 18, 21, 22, 49];
 export const animals = new Set(
@@ -150,7 +163,7 @@ export function decoration(plant, terrain, variation) {
     if (plant === 35) return 'bamboo';
     if ([68, 69].includes(plant)) return 'chest';
     if ([50, 51, 52].includes(plant)) return 'log';
-    if ([55, 56, 57, 58, 62, 63, 65].includes(plant)) return 'rock';
+    if (isRockDecor(plant)) return 'rock';
     // Keep the generic low vegetation at the tideline out of the dry-land tree pool.
     if (isWater(terrain)) return 'fronds';
     // Broadleaf crowns belong on existing forest obstacles, never on a new walkable tile.
@@ -175,7 +188,7 @@ export function createMap(area, cells = ASSETS.areas[area]) {
 }
 
 // A pair of looping vines with alternating folded leaves. One small instanced
-// mesh in the canopy's local coordinates, using the same wind as its branches.
+// mesh in the canopy's local coordinates, with only the leaves responding to wind.
 function hangingVines() {
     const positions = [], colors = [];
     function triangle(a, b, c, tint) {
@@ -214,13 +227,16 @@ function hangingVines() {
 
 // Cluster neighbouring vertices of the painted GLB once per species. Only
 // distant instances use the reduced mesh, never hero, items or picking surfaces.
-function distantGeometry(source, spacing) {
+function distantGeometry(source, spacing, name) {
+    const tree = name === 'canopy' || name === 'southPalm';
     const { position, color } = source.attributes;
     const clusters = new Map(), points = [], colors = [], weights = [], triangles = [];
     const indices = new Uint32Array(position.count);
     for (let i = 0; i < position.count; i++) {
         const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-        const key = [x, y, z].map(n => Math.round(n / spacing)).join(',');
+        // A merged leaf and branch would let the wind move the distant trunk.
+        const cell = [x, y, z].map(n => Math.round(n / spacing)).join(',');
+        const key = tree && source.attributes.foliage.getW(i) > 0 ? cell + 'L' : cell;
         if (!clusters.has(key)) {
             clusters.set(key, weights.length);
             points.push(0,0,0);
@@ -519,7 +535,7 @@ export function scenery(map, kit, time, tone) {
         root.add(mesh);
         let far;
         if (spacing[name]) {
-            far = new T.InstancedMesh(distantGeometry(geometry, spacing[name]), material, list.length);
+            far = new T.InstancedMesh(distantGeometry(geometry, spacing[name], name), material, list.length);
             if (material === plantMat) prepareFoliage(far.geometry, name);
             far.frustumCulled = false;
             far.name = name + '-far';

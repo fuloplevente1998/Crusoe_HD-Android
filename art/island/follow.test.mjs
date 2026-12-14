@@ -37,6 +37,31 @@ test('large terrain keeps row-major triangles and the native heights across 16-b
     }
 });
 
+function checkTreeWind(mesh) {
+    const { position, color, foliage } = mesh.geometry.attributes;
+    assert.equal(foliage.count, position.count);
+    assert.ok(foliage.normalized);
+    let wood = 0, leaves = 0, dim = 1, bright = 0;
+    for (let i = 0; i < position.count; i++) {
+        const gust = foliage.getX(i), flutter = foliage.getY(i);
+        const bark = color.getY(i) <= color.getX(i);
+        if (bark || position.getY(i) < 1.8) {
+            assert.equal(gust + flutter, 0, mesh.name + ' trunk and branches');
+            if (bark && position.getY(i) > 1.8) wood++;
+        }
+        // Worst case from the shared colour and depth shader.
+        assert.ok(.207 * gust * 1.32 + .093 * flutter < .04, mesh.name);
+        assert.ok((.18 + .084 * 1.32) * flutter < .025, mesh.name);
+        if (flutter > .03) {
+            leaves++;
+            dim = Math.min(dim, foliage.getZ(i));
+            bright = Math.max(bright, foliage.getZ(i));
+        }
+    }
+    assert.ok(wood && leaves, mesh.name);
+    assert.ok(bright - dim > .2, mesh.name + " keeps shade and highlights");
+}
+
 test('forest canopy, vines and path stay separate as the visible rows change', async () => {
     const { scenery, createMap } = await import('./world.js');
     const kit = await loadKit();
@@ -60,6 +85,8 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
         const camera = new PerspectiveCamera(50, .5, .04, 150);
         const canopy = world.root.getObjectByName('canopy');
         const far = world.root.getObjectByName('canopy-far');
+        checkTreeWind(canopy);
+        checkTreeWind(far);
         assert.ok(far.geometry.index.count > 0 && far.geometry.index.count < canopy.geometry.index.count);
         camera.position.set(2*TILE, 3, 9*TILE);
         camera.updateMatrixWorld();
@@ -102,18 +129,7 @@ test('palm roots stay anchored and the sun casts the same moving fronds', async 
         world = scenery(createMap('island', cells), kit, time, { value: new Vector3(1,1,1) });
         const palm = world.root.getObjectByName('southPalm');
         for (const mesh of [palm, world.root.getObjectByName('southPalm-far')]) {
-            const { position, foliage } = mesh.geometry.attributes;
-            assert.equal(foliage.count, position.count);
-            assert.ok(foliage.normalized);
-            let roots = 0, tips = 0;
-            for (let i = 0; i < position.count; i++) {
-                if (position.getY(i) <= .01) {
-                    assert.equal(foliage.getX(i) + foliage.getY(i), 0);
-                    roots++;
-                }
-                if (foliage.getY(i) > .7) tips++;
-            }
-            assert.ok(roots && tips, mesh.name);
+            checkTreeWind(mesh);
         }
         const compile = material => {
             const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
@@ -167,7 +183,10 @@ test('continuous walking direction survives release, clipping and angle wrap', (
     step(diagonal);
     const stop = {...diagonal,moving:false};
     for (let i=0;i<60;i++) step(stop);
-    assert.ok(Math.abs(player.heading-Math.atan2(.012,.04))<1e-5);
+    // One moving frame and 60 idle frames of exponential damping. The
+    // initial offset is small enough not to reach the angular speed cap.
+    const expected = Math.atan2(.012,.04) * (1 - Math.exp(-7 * dt * 61));
+    assert.ok(Math.abs(player.heading - expected) < 1e-10);
     const previous = player.heading;
     assert.ok(Math.abs(step({...stop,face:Math.PI})-previous)<=4.5*dt+1e-12);
     assert.equal(step({...start,x:12,face:Math.PI-.02}), Math.PI-.02);
@@ -372,13 +391,16 @@ test('two glides share a mesh resource but keep independent phases and stop sepa
     assert.equal(world.root.children.find(o => o.geometry?.type === 'RingGeometry').position.x, west.position.x);
 });
 
-async function loadKit() {
+async function loadRig() {
     const { readFile } = await import('node:fs/promises');
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
-    const { scene } = await new GLTFLoader().parseAsync(
+    return new GLTFLoader().parseAsync(
         bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
-    return scene;
+}
+
+async function loadKit() {
+    return (await loadRig()).scene;
 }
 
 test('every native item except placeholder 95 resolves to a dedicated exported mesh', async () => {
@@ -580,4 +602,83 @@ test('forward cache prepares without drawing and reuses a tile after a step', ()
     items.update({...state,z:49},false);
     assert.equal(drawn(),true);
     assert.equal(reads,warmed);
+});
+
+test('soft lighting preserves painted vertices, rig and triangle counts', async () => {
+    const { softenIsland } = await import('./soft-light.js');
+    const kit = await loadKit();
+    const parts = ['Face', 'Trousers_and_limbs', 'canopy', 'southPalm'].map(name => {
+        const g = kit.getObjectByName(name).geometry;
+        return { name, g, normal: g.attributes.normal.clone(), index: g.index.array.slice(),
+            fixed: ['position','color','skinWeight','skinIndex'].filter(key => g.attributes[key])
+                .map(key => [key, g.attributes[key].array.slice()]) };
+    });
+    softenIsland(kit);
+    for (const { name, g, normal, index, fixed } of parts) {
+        assert.deepEqual(g.index.array, index);
+        for (const [key, data] of fixed) assert.deepEqual(g.attributes[key].array, data);
+        let changed = 0;
+        const before = new Vector3(), after = new Vector3();
+        for (let i = 0; i < normal.count; i++) {
+            before.fromBufferAttribute(normal, i);
+            after.fromBufferAttribute(g.attributes.normal, i);
+            assert.ok(Math.abs(after.length() - 1) < .001, name);
+            assert.ok(before.dot(after) > .4, name);
+            if (before.dot(after) < .999) changed++;
+        }
+        assert.ok(changed > 0, name);
+    }
+});
+
+test('walk starts immediately and keeps the supporting sole near ground throughout the stride', async () => {
+    const { AnimationMixer, AnimationClip } = await import('three');
+    const { groundedWalk, finishCastaway, lowerWardrobe } = await import('./castaway.js');
+    const { scene, animations } = await loadRig();
+    const hero = scene.getObjectByName('Robinson');
+    const original = AnimationClip.findByName(animations, 'Walk');
+    const walk = groundedWalk(original);
+    assert.ok(Math.abs(walk.duration - 1) < 1e-6);
+    assert.ok(original.duration > walk.duration);
+    const hat = finishCastaway(hero);
+    const locks = hero.getObjectByName('HairAndBeard');
+    assert.equal(locks.parent, hat.parent);
+    assert.equal(locks.parent.parent.name, 'Head');
+    const dress = lowerWardrobe(hero);
+    const mixer = new AnimationMixer(hero);
+    mixer.clipAction(walk).play();
+    const point = new Vector3();
+    for (const [part, shoes] of [['Beach', -1], ['Boots', 107]]) {
+        dress(shoes, -1);
+        const mesh = hero.getObjectByName(part);
+        const feet = mesh.geometry.attributes.position;
+        for (let frame = 0; frame < 48; frame++) {
+            mixer.setTime(frame / 48);
+            hero.updateMatrixWorld(true);
+            mesh.skeleton.update();
+            let sole = Infinity;
+            for (let i = 0; i < feet.count; i++) {
+                if (feet.getY(i) < .3) sole = Math.min(sole, mesh.getVertexPosition(i, point).y);
+            }
+            // The renderer lowers the root by .012 relative to the terrain.
+            assert.ok(Math.abs(sole - .012) < .025, part + ' frame ' + frame + ' height ' + sole);
+        }
+    }
+});
+
+test('shirt and footwear hide only the matching bare skin and restore it on removal', async () => {
+    const { lowerWardrobe } = await import('./castaway.js');
+    const hero = (await loadKit()).getObjectByName('Robinson');
+    const dress = lowerWardrobe(hero);
+    const beach = hero.getObjectByName('Beach');
+    const { index, attributes, drawRange } = beach.geometry;
+    for (const [shirt, shoes] of [[true,false],[true,true],[false,true],[false,false]]) {
+        dress(shoes ? 107 : -1, -1, shirt ? 1 : -1);
+        assert.equal(hero.getObjectByName('Linen').visible, shirt);
+        assert.equal(hero.getObjectByName('Boots').visible, shoes);
+        assert.equal(beach.visible, !(shirt && shoes));
+        for (let i = 0; i < index.count; i++) {
+            const covered = attributes.position.getY(index.getX(i)) > .7 ? shirt : shoes;
+            assert.equal(i >= drawRange.start && i < drawRange.start + drawRange.count, !covered);
+        }
+    }
 });

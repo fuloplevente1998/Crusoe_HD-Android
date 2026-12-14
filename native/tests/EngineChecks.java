@@ -565,6 +565,7 @@ public final class EngineChecks {
             float step=(float)Math.hypot(game.x-prevX,game.y-prevY);
             maxStep=Math.max(maxStep,step);if(step<.035f)slowed=true;prevX=game.x;prevY=game.y;}
         check(slowed&&maxStep<=2.8f/60+.001f,"Sharp turn slows down and never exceeds top speed");
+        check(game.x<diagX&&game.y<diagY,"A held diagonal reversal actually changes travel direction");
         int facing=game.playerFacing();game.update(.1f,0,0);
         check(!game.walking&&game.playerFacing()==facing,"Releasing the joystick holds the last facing while idle");
     }
@@ -1541,12 +1542,12 @@ public final class EngineChecks {
         // tint, or a dedicated Canvas drawing; no two items share one.
         Map<String,Integer> keys=new HashMap<>();
         boolean allAssigned=true;
-        for(int id=0;id<120;id++){
+        for(int id=0;id<data.items.length;id++){
             String key=ItemArtMap.artKey(id);
             if(key.equals("none"))allAssigned=false;
             keys.merge(key,1,Integer::sum);
         }
-        check(allAssigned,"All 120 items have an assigned picture, no generic placeholder");
+        check(allAssigned,"All items have an assigned picture, no generic placeholder");
         List<String> shared=new ArrayList<>();
         keys.forEach((key,count)->{if(count>1)shared.add(key+" x"+count);});
         check(shared.isEmpty(),"No two items share a picture identity, got "+shared);
@@ -1567,7 +1568,7 @@ public final class EngineChecks {
         // pinned pack's English is replaced at load, clothing included.
         String[] englishWords={" the "," this "," you "," your "," with "," from ","PRESS","TOUCH","STAND","CHOOSE"};
         int englishDescriptions=0,blankDescriptions=0;
-        for(int id=0;id<120;id++){
+        for(int id=0;id<data.items.length;id++){
             String description=data.items[id].description;
             if(description.isBlank())blankDescriptions++;
             for(String word:englishWords)if((" "+description+" ").contains(word))englishDescriptions++;
@@ -1584,7 +1585,7 @@ public final class EngineChecks {
         // One Hungarian name per item, used on map, backpack and recipes.
         Set<String> names=new HashSet<>();
         for(GameData.Item item:data.items)names.add(item.name);
-        check(names.size()==120,"All 120 item names are distinct Hungarian names");
+        check(names.size()==data.items.length,"All item names are distinct Hungarian names");
     }
 
     /** The optional cove find stays off the critical route and is reachable at high tide without the ford. */
@@ -1889,8 +1890,12 @@ public final class EngineChecks {
         check(daily.dailyTaskProgress(0)==0&&!daily.dailyTaskClaimed(0),
             "Day change expires unfinished and unclaimed daily tasks");
         GameEngine few=new GameEngine(data);
-        check(few.dailyTaskCount()==1&&few.dailyTaskId(0)==GameEngine.DAILY_STONE,
-            "Without rod or stone only the valid task is offered");
+        check(few.dailyTaskCount()==2
+            &&few.dailyTaskId(0)!=GameEngine.DAILY_FISHING
+            &&few.dailyTaskId(1)!=GameEngine.DAILY_FISHING
+            &&few.dailyTaskId(0)!=GameEngine.DAILY_COCONUT
+            &&few.dailyTaskId(1)!=GameEngine.DAILY_COCONUT,
+            "Without rod or stone, tool-bound daily tasks are not offered");
 
         // Migration: an already-won older save marks the classic milestone.
         GameEngine won=new GameEngine(data);
@@ -1979,7 +1984,9 @@ public final class EngineChecks {
     }
     public static void main(String[] args)throws Exception {
         data=new GameData(new FileInputStream(args[0]));
-        check(data.items.length==120&&data.recipes.length==45,"Complete original item and recipe catalog");
+        check(data.items.length==ExpansionCatalog.TOTAL_ITEMS
+            &&data.recipes.length==45+ExpansionCatalog.RECIPES.length,
+            "Original 120/45 catalog plus expansion items and recipes");
         check(data.sourceHash.equals("f7066eacb94da5e624d488a9b0e058b1f1b70f8c3cb39c6a37a8b8e8e68c74a8"),"Expected original source fingerprint");
         GameEngine e=new GameEngine(data);
         check(e.passable((int)e.x,(int)e.y),"Spawn is on a walkable tile");

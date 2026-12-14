@@ -129,7 +129,7 @@ export function liveObjects(map, world, kit) {
         }
     }
     const raft = makeObject(94, kit, world);
-    buoy.visible = map.area !== 'reef';
+    buoy.visible = map.area !== 'reef' && map.area !== 'fog';
     world.root.add(raft, buoy, selection);
     let lastCenter, lastRadius, lastSector;
     const walking = new Set();

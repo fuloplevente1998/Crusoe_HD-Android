@@ -89,37 +89,116 @@ public final class GameActivity extends Activity {
 
     boolean autoCamera(){return settings.getBoolean("autoCamera",true);}
 
+    private Runnable cameraModes(LinearLayout content){
+        content.addView(label("2,5D kamera",17,GamePanels.GOLD));
+        LinearLayout row=new LinearLayout(this);
+        content.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        Button manual=panels.button("Kézi",false);
+        Button follow=panels.button("Követés",false);
+        row.addView(manual,new LinearLayout.LayoutParams(0,-1,1));
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);
+        right.setMarginStart(dp(6));
+        row.addView(follow,right);
+        TextView hint=label("",14,Color.LTGRAY);
+        content.addView(hint);
+        Runnable refresh=()->{
+            boolean enabled=autoCamera();
+            manual.setSelected(!enabled);
+            follow.setSelected(enabled);
+            hint.setText(Texts.t(enabled
+                ?"A kamera menetirányba fordul. Húzás után 4 másodpercig vár."
+                :"A kamera szögét vízszintes húzással állíthatod."));
+        };
+        View.OnClickListener choose=v->{
+            if(v.isSelected())return;
+            settings.edit().putBoolean("autoCamera",v==follow).apply();
+            refresh.run();
+            feedback();
+        };
+        manual.setOnClickListener(choose);
+        follow.setOnClickListener(choose);
+        refresh.run();
+        return refresh;
+    }
+
+    private LinearLayout settingsGroup(LinearLayout parent){
+        LinearLayout group=list();
+        group.setPadding(dp(12),dp(6),dp(12),dp(10));
+        group.setBackground(panels.shaded(0xff204b45,0xff113331,16,0xff537266));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+        params.bottomMargin=dp(10);
+        parent.addView(group,params);
+        return group;
+    }
+
     void settings(){
-        LinearLayout content=list();
-        content.addView(settingSwitch("Hang","sound"));
-        content.addView(settingSwitch("Rezgés","vibration"));
-        content.addView(settingSwitch("Automatikus kameraforgatás","autoCamera"));
-        settingButton(content,"Nyelv / Language: "+(Texts.english?"English":"Magyar"),()->{
+        LinearLayout content=new LinearLayout(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                boolean wide=MeasureSpec.getSize(widthSpec)>=dp(590);
+                int direction=wide?HORIZONTAL:VERTICAL;
+                if(getOrientation()!=direction){
+                    setOrientation(direction);
+                    for(int i=0;i<getChildCount();i++){
+                        LayoutParams params=(LayoutParams)getChildAt(i).getLayoutParams();
+                        params.width=wide?0:LayoutParams.MATCH_PARENT;
+                        params.weight=wide?1:0;
+                        params.setMarginStart(wide && i==1?dp(10):0);
+                    }
+                }
+                super.onMeasure(widthSpec,heightSpec);
+            }
+        };
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(14),dp(10),dp(14),dp(4));
+        LinearLayout controls=new LinearLayout(this);
+        LinearLayout saves=new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        saves.setOrientation(LinearLayout.VERTICAL);
+        content.addView(controls,new LinearLayout.LayoutParams(-1,-2));
+        content.addView(saves,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout general=settingsGroup(controls);
+        LinearLayout effects=new LinearLayout(this);
+        general.addView(effects);
+        effects.addView(settingSwitch("Hang","sound"),new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(0,-2,1);
+        second.setMarginStart(dp(12));
+        effects.addView(settingSwitch("Rezgés","vibration"),second);
+        settingButton(general,"Nyelv / Language: "+(Texts.english?"English":"Magyar"),()->{
             Texts.english=!Texts.english;
             settings.edit().putString("language",Texts.english?"en":"hu").apply();
-            panels.dismissAll();settings();gameView.invalidate();
+            panels.dismissAll();
+            if(gameView.screen==GameView.WORLD)pauseMenu();
+            settings();gameView.invalidate();
         });
-        content.addView(label("Mentésfájl",20,GamePanels.GOLD));
+        cameraModes(settingsGroup(controls));
+        LinearLayout storage=settingsGroup(saves);
+        storage.addView(label("Mentésfájl",17,GamePanels.GOLD));
         TextView status=label(saveSync.status(),15,Color.LTGRAY);
         status.setMinLines(2);
-        content.addView(status);
+        storage.addView(status);
         GamePanels.Panel dialog=panel("Beállítások",content,false);
         boolean connected=saveSync.connected();
         LinearLayout files=new LinearLayout(this);
-        content.addView(files);
-        fileButton(files,"Fájl választása",true,()->{dialog.dismiss();saveSync.pickDocument(false);});
-        fileButton(files,"Új mentésfájl",hasSave(),()->{dialog.dismiss();saveSync.pickDocument(true);});
+        storage.addView(files);
+        rowButton(files,"Fájl választása",true,()->{dialog.dismiss();saveSync.pickDocument(false);});
+        rowButton(files,"Új mentésfájl",hasSave(),()->{dialog.dismiss();saveSync.pickDocument(true);});
         LinearLayout sync=new LinearLayout(this);
-        content.addView(sync);
-        fileButton(sync,"Szinkronizálás",connected,()->{dialog.dismiss();saveSync.synchronize();});
-        fileButton(sync,"Fájl leválasztása",connected,()->{dialog.dismiss();saveSync.disconnect();settings();});
-        settingButton(content,"Google Drive · Felhőmentés",()->{dialog.dismiss();drive.show();});
-        if(qaBuild())settingButton(content,"Teszt: Csendes-zátony",
+        storage.addView(sync);
+        rowButton(sync,"Szinkronizálás",connected,()->{dialog.dismiss();saveSync.synchronize();});
+        rowButton(sync,"Fájl leválasztása",connected,()->{dialog.dismiss();saveSync.disconnect();settings();});
+        settingButton(storage,"Google Drive · Felhőmentés",()->{dialog.dismiss();drive.show();});
+        if(qaBuild())settingButton(saves,"Teszt: Csendes-zátony",
             ()->{dialog.dismiss();openQaReefTest();});
-        if(qaBuild())settingButton(content,"Teszt: Világító ösvény",
+        if(qaBuild())settingButton(saves,"Teszt: Világító ösvény",
             ()->{dialog.dismiss();openQaGlowingPathTest();});
-        if(ads.enabled())settingButton(content,"Hirdetési adatvédelem",()->ads.privacy(this));
-        settingButton(content,"Adatvédelem",()->{
+        if(qaBuild())settingButton(saves,"Teszt: Küldetések",
+            ()->{dialog.dismiss();openQaQuestTest();});
+        if(qaBuild())settingButton(saves,"Teszt: Ködsziget",
+            ()->{dialog.dismiss();openQaFogTest();});
+        if(qaBuild())settingButton(saves,"Teszt: Időjárás és végjáték",
+            ()->{dialog.dismiss();openQaWeatherTest();});
+        if(ads.enabled())settingButton(saves,"Hirdetési adatvédelem",()->ads.privacy(this));
+        settingButton(saves,"Adatvédelem",()->{
             dialog.dismiss();
             LinearLayout privacy=list();
             privacy.addView(label(ads.enabled()?"A választható teszthirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.":getString(R.string.privacy_text),16,Color.WHITE));
@@ -143,7 +222,7 @@ public final class GameActivity extends Activity {
         return control;
     }
 
-    private void fileButton(LinearLayout row,String title,boolean enabled,Runnable action){
+    private void rowButton(LinearLayout row,String title,boolean enabled,Runnable action){
         Button button=panels.button(title,false);
         button.setPadding(dp(4),dp(6),dp(4),dp(6));
         button.setEnabled(enabled);
@@ -398,6 +477,26 @@ public final class GameActivity extends Activity {
         }
         gameView.invalidate();
     }
+    /** QA-only: Fog Island with supplies, in the QA package's own save. */
+    void openQaFogTest(){
+        if(!qaBuild())return;
+        try{
+            message(engine.startQaFogIsland(()->saveCurrent(engine)));
+        }catch(IOException e){
+            message("A tesztállást nem sikerült menteni. A klasszikus mentésed változatlan.");
+        }
+        gameView.screen=GameView.WORLD;gameView.centerCamera();gameView.invalidate();
+    }
+    /** QA-only: storm weather and lighthouse parts ready. */
+    void openQaWeatherTest(){
+        if(!qaBuild())return;
+        try{
+            message(engine.startQaWeatherEndgame(()->saveCurrent(engine)));
+        }catch(IOException e){
+            message("A tesztállást nem sikerült menteni. A klasszikus mentésed változatlan.");
+        }
+        journal();
+    }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
     TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(Texts.t(text));t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
@@ -453,48 +552,75 @@ public final class GameActivity extends Activity {
         return panels.show("Mentésszinkron",content,false,null);
     }
 
-    private android.graphics.drawable.GradientDrawable panel(int color){
-        return panels.surface(color,13,Color.TRANSPARENT);
-    }
     private ImageView icon(int id,int size){
         ImageView image=new ImageView(this);image.setImageDrawable(gameView.itemArt.icon(id));
         image.setContentDescription(Texts.t(data.items[id].name));image.setTag("icon:"+id);
         image.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));return image;
     }
-    private LinearLayout itemCard(int id,String subtitle,boolean ready){
+    private enum CardStyle { NORMAL, HIGHLIGHT, MISSING }
+
+    private LinearLayout itemCard(int id,String subtitle,CardStyle style){
+        boolean highlighted=style==CardStyle.HIGHLIGHT;
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(dp(4),dp(4),dp(4),dp(5));card.setBackground(panel(ready?0xff294f43:0xff193b38));
+        card.setPadding(dp(4),dp(4),dp(4),dp(5));
+        card.setBackground(new android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(0x44edc37e),
+            highlighted?panels.shaded(0xff365947,0xff193d35,13,GamePanels.GOLD)
+                :panels.shaded(0xff1d433f,0xff102f30,13,0xff45665b),null));
         card.addView(icon(id,40));
         TextView title=label(data.items[id].name,14,GamePanels.IVORY);
         title.setPadding(0,0,0,0);title.setGravity(Gravity.CENTER);card.addView(title);
-        TextView status=label(subtitle,12,ready?0xffb7d2a1:0xffd0ab88);
+        int tint=highlighted?GamePanels.GOLD:style==CardStyle.MISSING?0xffe6bc9a:0xffbddbc9;
+        TextView status=label(subtitle,12,tint);
         status.setPadding(0,dp(1),0,0);status.setGravity(Gravity.CENTER);card.addView(status);
         card.setClickable(true);card.setFocusable(true);return card;
     }
-    private void addCards(LinearLayout list,java.util.List<LinearLayout> cards){
-        int width=panels.getWidth();
-        if(width==0)width=getResources().getDisplayMetrics().widthPixels;
-        int insideWidth=Math.min(dp(520),width-dp(24))-dp(34);
-        float fontScale=getResources().getConfiguration().fontScale;
-        int columns=Math.min(4,Math.max(2,insideWidth/dp(94*Math.max(1,fontScale))));
-        for(int i=0;i<cards.size();i+=columns){
-            LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
-            for(int n=0;n<columns;n++){
-                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);params.setMargins(dp(3),dp(3),dp(3),dp(3));
-                if(i+n<cards.size())row.addView(cards.get(i+n),params);else row.addView(new View(this),params);
-            }list.addView(row,new LinearLayout.LayoutParams(-1,-2));
+    private void addCards(LinearLayout list,java.util.List<LinearLayout> cards,boolean compact){
+        if(compact)list.setPadding(dp(6),list.getPaddingTop(),dp(6),list.getPaddingBottom());
+        LinearLayout grid=new LinearLayout(this){
+            private int columns;
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                float scale=Math.max(1,getResources().getConfiguration().fontScale);
+                int cell=dp((compact?78:94)*scale);
+                int count=Math.max(2,Math.min(compact?6:4,MeasureSpec.getSize(widthSpec)/cell));
+                if(columns!=count){
+                    columns=count;
+                    removeAllViews();
+                    int gap=dp(compact?2:3);
+                    for(int i=0;i<cards.size();i+=columns){
+                        LinearLayout row=new LinearLayout(getContext());
+                        row.setWeightSum(columns);
+                        for(int n=i;n<Math.min(i+columns,cards.size());n++){
+                            LinearLayout card=cards.get(n);
+                            if(card.getParent()!=null)((ViewGroup)card.getParent()).removeView(card);
+                            LayoutParams params=new LayoutParams(0,-1,1);
+                            params.setMargins(gap,gap,gap,gap);
+                            row.addView(card,params);
+                        }
+                        addView(row,new LayoutParams(-1,-2));
+                    }
+                }
+                super.onMeasure(widthSpec,heightSpec);
+            }
+        };
+        grid.setOrientation(LinearLayout.VERTICAL);
+        // Keep cards accessible before the first layout pass.
+        for(LinearLayout card:cards){
+            if(compact)card.setPadding(dp(2),dp(3),dp(2),dp(4));
+            grid.addView(card);
         }
+        list.addView(grid,new LinearLayout.LayoutParams(-1,-2));
     }
     public void inventory(){
         LinearLayout content=list();ArrayList<LinearLayout> cards=new ArrayList<>();
-        for(int id=0;id<120;id++)if(engine.inventory[id]>0||engine.isWorn(id)){
+        for(int id=0;id<data.items.length;id++)if(engine.inventory[id]>0||engine.isWorn(id)){
             final int item=id;String status=engine.isWorn(id)?"Viselve":"Nálad: "+engine.inventory[id];
-            LinearLayout card=itemCard(id,status,true);card.setTag("inventory:"+id);
+            LinearLayout card=itemCard(id,status,engine.isWorn(id)?CardStyle.HIGHLIGHT:CardStyle.NORMAL);card.setTag("inventory:"+id);
             card.setContentDescription(Texts.t(data.items[id].name+", "+status));
             card.setOnClickListener(v->itemDetails(item,card));cards.add(card);
         }
         if(cards.isEmpty()){content.addView(label("Még üres a tarisznyád.",20,Color.WHITE));content.addView(label("Sétálj egy tárgyhoz, majd koppints a Felvétel gombra. A kés a parton lévő láda mellett hever.",16,Color.LTGRAY));}
-        else addCards(content,cards);
+        else addCards(content,cards,true);
         panel("Tarisznya",content,true);
     }
     private void itemDetails(int id,LinearLayout card){
@@ -672,6 +798,11 @@ public final class GameActivity extends Activity {
                     engine.say(result);message(result);
                 }
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
+                case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
+                case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
+                case 10->{String result=engine.repairLighthouse(()->saveCurrent(engine));engine.say(result);message(result);}
+                case 11->{String result=engine.signalRescueShip(()->saveCurrent(engine));engine.say(result);message(result);}
+                case 12->{String result=engine.drinkSpring(()->saveCurrent(engine));engine.say(result);message(result);}
                 case 3->choice("Döntés a kikötőben",
                     "A jelzésre fény válaszolt. Hazatérsz, vagy maradsz még a szigeten?",
                     "Hazatérek",()->finaleChoice(true),()->{},
@@ -877,14 +1008,14 @@ public final class GameActivity extends Activity {
         for(int item=0;item<data.items.length;item++){
             if(engine.inventory[item]<=0||!engine.isCampfireFood(item))continue;
             int id=item;
-            LinearLayout card=itemCard(id,"× "+engine.inventory[id],true);
+            LinearLayout card=itemCard(id,"× "+engine.inventory[id],CardStyle.NORMAL);
             card.setTag("camp-food:"+id);
             card.setOnClickListener(v->campfireFoodDetails(tile,id,listing));
             cards.add(card);
         }
         if(cards.isEmpty()){
             listing.addView(label("Nincs nálad tűzön elkészíthető étel.",16,GamePanels.IVORY));
-        }else addCards(listing,cards);
+        }else addCards(listing,cards,false);
     }
 
     private void campfireFoodDetails(int tile,int id,LinearLayout listing){
@@ -919,14 +1050,14 @@ public final class GameActivity extends Activity {
             int amount=take?engine.campAmount(item):engine.inventory[item];
             if(amount==0)continue;
             int id=item;
-            LinearLayout card=itemCard(id,"× "+amount,true);
+            LinearLayout card=itemCard(id,"× "+amount,CardStyle.NORMAL);
             card.setTag("camp-item:"+id);
             card.setOnClickListener(v->campItem(tile,id,take,()->showCampItems(tile,take,listing,pack,stored)));
             cards.add(card);
         }
         if(cards.isEmpty()){
             listing.addView(label(take?"A tároló üres.":"A tarisznya üres.",16,GamePanels.IVORY));
-        }else addCards(listing,cards);
+        }else addCards(listing,cards,false);
     }
 
     private void campItem(int tile,int item,boolean take,Runnable refresh){
@@ -993,12 +1124,12 @@ public final class GameActivity extends Activity {
         ArrayList<LinearLayout> cards=new ArrayList<>();
         for(GameData.Recipe r:recipes){
             boolean ready=engine.missing(r).isEmpty();if(readyOnly&&!ready)continue;
-            LinearLayout card=itemCard(r.item,ready?"Elkészíthető":"Hiányos",ready);card.setTag("recipe:"+r.item);
+            LinearLayout card=itemCard(r.item,ready?"Elkészíthető":"Hiányos",ready?CardStyle.HIGHLIGHT:CardStyle.MISSING);card.setTag("recipe:"+r.item);
             card.setContentDescription(Texts.t(data.items[r.item].name+", "+(ready?"elkészíthető":"hozzávalók hiányoznak")));
             card.setOnClickListener(v->recipeDetails(r,readyOnly,workshop));cards.add(card);
         }
         if(cards.isEmpty())content.addView(label("Még nincs elég alapanyagod vagy eszközöd. Az összes receptnél láthatod, mire van szükséged.",16,Color.WHITE));
-        else addCards(content,cards);
+        else addCards(content,cards,true);
         currentCraft=panel(workshop<0?"Készítés":data.items[workshop].name,content,true);
         toggle.setOnClickListener(v->{currentCraft.dismiss();showCrafting(!readyOnly,workshop);});
     }
@@ -1026,7 +1157,7 @@ public final class GameActivity extends Activity {
         overview.addView(status,new LinearLayout.LayoutParams(0,-2,1));
         content.addView(overview);
         content.addView(label("Alapanyagok · felhasználódnak",18,0xffefcf94));
-        int[] consumed=new int[120];for(int[] pair:recipe.ingredients)consumed[pair[0]]+=pair[1];
+        int[] consumed=new int[data.items.length];for(int[] pair:recipe.ingredients)consumed[pair[0]]+=pair[1];
         for(int[] pair:recipe.ingredients){
             int item=pair[0],have=engine.inventory[item];
             LinearLayout row=requirement(content,item,pair[1],have,"Nálad / szükséges");
@@ -1077,13 +1208,23 @@ public final class GameActivity extends Activity {
         });
     }
 
+    /** QA-only: quest chains ready to test from the journal. */
+    void openQaQuestTest(){
+        if(!qaBuild())return;
+        try{
+            message(engine.startQaQuests(()->saveCurrent(engine)));
+        }catch(IOException e){
+            message("A tesztállást nem sikerült menteni. A klasszikus mentésed változatlan.");
+        }
+        journal();
+    }
     public void journal(){
         LinearLayout content=list();
         JourneyJournal.Entry entry=JourneyJournal.current(engine);
         LinearLayout guide=new LinearLayout(this);
         guide.setOrientation(LinearLayout.VERTICAL);
         guide.setPadding(dp(13),dp(8),dp(13),dp(10));
-        guide.setBackground(panel(0xff21453f));
+        guide.setBackground(panels.shaded(0xff244e45,0xff123532,16,0xff84906a));
         content.addView(guide);
         guide.addView(label(entry.title(),20,0xffefcf94));
         guide.addView(label(entry.guidance(),16,Color.WHITE));
@@ -1099,6 +1240,40 @@ public final class GameActivity extends Activity {
         if(engine.storyHas(GameEngine.STORY_COVE_LOG))
             content.addView(label("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. "
                 +"A hajóról csak apálykor látni a jelet.",15,0xffb7d2a1));
+        engine.quests.syncStory(engine.storyFlags());
+        content.addView(label("Küldetések · "+engine.quests.completedCount()
+            +"/"+QuestCatalog.DEFS.length,18,0xffefcf94));
+        for(int qi=0;qi<QuestCatalog.DEFS.length;qi++){
+            if(!engine.quests.visible(qi)||!engine.quests.active(qi)&&!engine.quests.done(qi))continue;
+            QuestCatalog.Def def=QuestCatalog.DEFS[qi];
+            String title=Texts.english?def.titleEn():def.titleHu();
+            String desc=Texts.english?def.descEn():def.descHu();
+            String state=engine.quests.claimed(qi)?" · jutalom átvéve"
+                :engine.quests.done(qi)?" · kész":" · "+engine.quests.progress(qi)+"/"+def.target();
+            content.addView(label(title+state,16,0xffefcf94));
+            content.addView(label(desc,14,Color.LTGRAY));
+            int questIndex=qi;
+            if(engine.quests.canClaim(qi)){
+                Button claim=sheetButton(content,"Jutalom átvétele: +"+def.rewardCount()
+                    +" "+data.items[def.rewardItem()].name,false);
+                claim.setOnClickListener(v->{
+                    try{
+                        String result=engine.claimQuestReward(questIndex,()->saveCurrent(engine));
+                        engine.say(result);message(result);
+                    }catch(IOException e){
+                        message("A jutalmat nem sikerült menteni. Próbáld újra.");
+                    }
+                    journal();
+                });
+            }else if(def.markerItem()>=0&&engine.findObject(def.markerItem())>=0){
+                Button marker=sheetButton(content,"Térképjelölő: "
+                    +data.items[def.markerItem()].name,false);
+                marker.setOnClickListener(v->{
+                    int tile=engine.findObject(def.markerItem());
+                    if(tile>=0){gameView.openMap(tile);panels.dismissAll();}
+                });
+            }
+        }
         int dailyCount=engine.dailyTaskCount();
         if(dailyCount>0){
             content.addView(label("Napi feladatok · "+engine.day+". nap",18,0xffefcf94));
@@ -1107,7 +1282,21 @@ public final class GameActivity extends Activity {
                 String line=engine.dailyTaskLabel(slot)+" · "
                     +engine.dailyTaskProgress(slot)+"/"+engine.dailyTaskTarget(slot)
                     +(engine.dailyTaskClaimed(slot)?" · jutalom átvéve":"");
-                content.addView(label(line,15,Color.WHITE));
+                content.addView(label(line,15,GamePanels.IVORY));
+                LinearLayout track=new LinearLayout(this);
+                track.setTag("daily-progress:"+slot);
+                track.setBackground(panels.surface(0xff345851,3,Color.TRANSPARENT));
+                LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(-1,dp(5));
+                bar.bottomMargin=dp(6);
+                content.addView(track,bar);
+                int target=engine.dailyTaskTarget(slot);
+                int progress=Math.min(target,engine.dailyTaskProgress(slot));
+                track.setWeightSum(target);
+                if(progress>0){
+                    View fill=new View(this);
+                    fill.setBackground(panels.surface(progress==target?GamePanels.GOLD:0xff91c8ad,3,Color.TRANSPARENT));
+                    track.addView(fill,new LinearLayout.LayoutParams(0,-1,progress));
+                }
                 if(!engine.dailyTaskClaimed(slot)
                         &&engine.dailyTaskProgress(slot)>=engine.dailyTaskTarget(slot)){
                     Button claim=sheetButton(content,"Jutalom átvétele: +1 Mangó",false);
@@ -1125,6 +1314,44 @@ public final class GameActivity extends Activity {
             content.addView(label("A napi feladatok opcionálisak; napváltáskor újak jönnek, "
                 +"a be nem fejezett vagy át nem vett feladat lejár.",13,Color.LTGRAY));
         }
+        content.addView(label("Időjárás",18,0xffefcf94));
+        content.addView(label("Most: "+engine.weatherName()
+            +" · Következő: "+WeatherSystem.NAMES[engine.forecastWeather()],15,GamePanels.IVORY));
+        String weatherWarning=WeatherSystem.warning(engine.forecastWeather());
+        if(!weatherWarning.isEmpty())
+            content.addView(label(weatherWarning,14,0xfff0c3a0));
+        content.addView(label("Statisztika",18,0xffefcf94));
+        content.addView(label("Túlélt napok: "+engine.day
+            +" · Felfedezett helyszínek: "+engine.expansion.placesVisited()+"/4"
+            +" · Felfedezés: "+engine.explorationPercent()+"%",15,GamePanels.IVORY));
+        content.addView(label("Készített egyedi tárgyak: "+engine.expansion.uniqueCrafted()
+            +" · Teljesített küldetések: "+engine.quests.completedCount()
+            +" · Expedíciók: "+engine.expansion.expeditions,15,GamePanels.IVORY));
+        content.addView(label("Megtett távolság: "
+            +(engine.expansion.distanceHundredths/100)+" mező"
+            +" · Gyűjtés: "+engine.expansion.pickups
+            +" · Készítés: "+engine.expansion.crafts,15,GamePanels.IVORY));
+        content.addView(label("Végjáték-célok",18,0xffefcf94));
+        content.addView(label("Világítótorony: "
+            +(engine.expansion.endgame(ExpansionState.END_LIGHTHOUSE)?"működik":"helyreállításra vár")
+            +" · Mentőhajó: "
+            +(engine.expansion.endgame(ExpansionState.END_RESCUE_SIGNAL)?"jelzést kapott":"még nincs jelzés"),15,GamePanels.IVORY));
+        content.addView(label("Önellátó tábor: "
+            +(engine.expansion.endgame(ExpansionState.END_SELF_SUFFICIENT)?"kész":"menedék, esővízgyűjtő, láda és szárítóállvány kell")
+            +" · Kincs: "
+            +(engine.expansion.endgame(ExpansionState.END_TREASURE)?"megtalálva":"a barlangban rejtőzik"),15,GamePanels.IVORY));
+        if(!engine.expansion.endgame(ExpansionState.END_ENDLESS)){
+            Button endless=sheetButton(content,"Végtelen túlélés indítása",false);
+            endless.setOnClickListener(v->{
+                try{
+                    String result=engine.chooseEndless(()->saveCurrent(engine));
+                    engine.say(result);message(result);
+                }catch(IOException e){
+                    message("A választást nem sikerült menteni. Próbáld újra.");
+                }
+                journal();
+            });
+        }else content.addView(label("Végtelen túlélés aktív; a mentésed megmarad.",15,0xffb7d2a1));
         if(!engine.seen.isEmpty())content.addView(label("A sziget feljegyzései",18,0xffefcf94));
         for(int i=0;i<data.events.length;i++)if(engine.seen.get(i)){
             content.addView(label(data.events[i].title,16,0xffefcf94));
@@ -1161,11 +1388,15 @@ public final class GameActivity extends Activity {
     public void pauseMenu(){
         LinearLayout content=list();
         Button resume=sheetButton(content,"Játék folytatása",true);
-        Button save=sheetButton(content,"Mentés",false);
+        Runnable refresh=gameView.islandOpen()?cameraModes(settingsGroup(content)):null;
+        LinearLayout shortcuts=new LinearLayout(this);
+        content.addView(shortcuts);
         Button title=sheetButton(content,"Vissza a főmenübe",false);
         GamePanels.Panel pause=panel("Pihenő",content,false);
+        pause.onReveal=refresh;
         resume.setOnClickListener(v->pause.dismiss());
-        save.setOnClickListener(v->{pause.dismiss();if(save())engine.say("A kalandot elmentettem.");});
+        rowButton(shortcuts,"Beállítások",true,this::settings);
+        rowButton(shortcuts,"Mentés",true,()->{pause.dismiss();if(save())engine.say("A kalandot elmentettem.");});
         title.setOnClickListener(v->{pause.dismiss();returnToTitle();});
     }
     @Override public void onBackPressed(){

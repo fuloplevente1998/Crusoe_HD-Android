@@ -12,7 +12,12 @@ A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a 
 
 A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelzők alatt látható. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
 
-2,5D-ben a kamera menetirányba fordul, és rövid lépés után is befejezi a fordulatot. A **Beállítások → Automatikus kameraforgatás** kapcsolóval ezt kikapcsolhatod. Vízszintes húzás után négy másodpercig a kézi beállítás marad érvényben. Az érintőkar lenyomásakor érvényes nézet határozza meg a haladási irányt, így a kamera forgása közben is egyenesen tudsz menni.
+A szünetgombbal elérhető **Pihenő → Beállítások** menüben játék közben is állíthatsz a hangon, a rezgésen, a nyelven, a kamerán és a mentési lehetőségeken. Bezáráskor a Pihenőbe térsz vissza.
+
+A **Beállítások → 2,5D kamera** alatt választhatsz módot. A 2,5D nézetben a **Pihenő** menüben is válthatsz. Az aranyszínű gomb jelzi az aktív módot. A játék megjegyzi a választást.
+
+- **Kézi** módban a kamera Robinsonnal halad, a szöget vízszintes húzással állíthatod.
+- **Követés** módban a kamera menetirányba fordul. Vízszintes húzás után négy másodpercig megtartja a kézzel beállított szöget. Az érintőkar lenyomásakor érvényes nézet határozza meg a haladási irányt, így a kamera forgása közben is egyenesen tudsz menni.
 
 Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
 

@@ -1,0 +1,234 @@
+package hu.crusoe.standalone;
+
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+
+/** Gameplay expansion stages 2-5: Fog Island, crafting/camp, weather, endgame. */
+public final class ExpansionChecks {
+    private static int checks;
+    private static void check(boolean ok,String what){
+        checks++;if(!ok)throw new AssertionError(what);
+    }
+    public static void main(String[] args)throws Exception{
+        GameData data=new GameData(Files.newInputStream(Path.of(args[0])));
+
+        // Catalog: original 120/45 preserved, 24 new items, 19 new recipes, HU+EN.
+        check(data.items.length==144,"144 items");
+        check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
+        check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
+            "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);
+        Set<String> names=new HashSet<>();
+        for(int id=0;id<144;id++){
+            check(names.add(data.items[id].name),"distinct name "+id);
+            check(!data.items[id].description.isBlank(),"description "+id);
+            check(!ItemArtMap.artKey(id).equals("none"),"art key "+id);
+        }
+        for(ExpansionCatalog.ItemDef def:ExpansionCatalog.ITEMS)
+            check(!def.hu().isEmpty()&&!def.en().isEmpty()
+                &&!def.descHu().isEmpty()&&!def.descEn().isEmpty(),"HU/EN "+def.hu());
+        for(ExpansionCatalog.RecipeDef r:ExpansionCatalog.RECIPES){
+            check(r.item()>=120&&r.item()<144,"recipe result "+r.item());
+            for(int[] pair:r.ingredients())
+                check(pair[0]>=0&&pair[0]<144&&pair[1]>0,"ingredient "+r.item());
+            for(int[] pair:r.tools())
+                check(pair[0]>=0&&pair[0]<144&&pair[1]>0,"tool "+r.item());
+        }
+        check(QuestCatalog.DEFS.length==38,"38 quests with endgame");
+
+        // Weather: deterministic schedule, calm day 1, forecast, gentle factors.
+        check(WeatherSystem.scheduled(1,0)==WeatherSystem.SUNNY,"day1 sunny");
+        for(int day=2;day<60;day++)for(int block=0;block<4;block++){
+            int w=WeatherSystem.scheduled(day,block);
+            check(w>=0&&w<=5,"weather range");
+            check(w==WeatherSystem.scheduled(day,block),"weather deterministic");
+        }
+        check(WeatherSystem.next(3,23)==WeatherSystem.scheduled(4,0),"forecast wraps day");
+        check(WeatherSystem.waterFactor(WeatherSystem.HEAT)>1f,"heat thirsts");
+        check(WeatherSystem.sailingBlocked(WeatherSystem.STORM),"storm blocks sailing");
+        check(WeatherSystem.needsLight(WeatherSystem.FOG),"fog needs light");
+        check(!WeatherSystem.warning(WeatherSystem.STORM).isEmpty(),"storm warning");
+        for(int w=0;w<6;w++)
+            check(!WeatherSystem.NAMES[w].isEmpty()&&!WeatherSystem.NAMES_EN[w].isEmpty(),
+                "weather HU/EN "+w);
+
+        // Fog Island connectivity: BFS over passable tiles from the harbor.
+        GameEngine fog=new GameEngine(data);
+        fog.startQaFogIsland(()->{});
+        check(fog.inFog(),"QA lands on Fog Island");
+        Set<Integer> seen=new HashSet<>();
+        ArrayDeque<int[]> queue=new ArrayDeque<>();
+        queue.add(new int[]{FogIsland.ARRIVAL_X,FogIsland.ARRIVAL_Y});
+        seen.add(FogIsland.HARBOR_TILE);
+        while(!queue.isEmpty()){
+            int[] cur=queue.poll();
+            for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
+                int nx=cur[0]+d[0],ny=cur[1]+d[1];
+                int tile=ny*180+nx;
+                if(nx<0||ny<0||nx>=FogIsland.SIZE||ny>=FogIsland.SIZE||seen.contains(tile))continue;
+                // Objects block their own tile; reachable means passable or
+                // adjacent to a reachable tile (interaction reach).
+                if(fog.passable(nx,ny)){seen.add(tile);queue.add(new int[]{nx,ny});}
+            }
+        }
+        int[][] targets={{8,29},{6,15},{24,19},{18,11},{30,7},{34,24},{20,35}};
+        String[] labels={"camp","forest","spring","cave mouth","lighthouse","wreck","harbor"};
+        for(int i=0;i<targets.length;i++){
+            int tx=targets[i][0],ty=targets[i][1];
+            boolean near=false;
+            for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)
+                if(seen.contains((ty+dy)*180+tx+dx))near=true;
+            check(near,"Fog Island reachable: "+labels[i]);
+        }
+        check(fog.navigate(FogIsland.LIGHTHOUSE_X,FogIsland.LIGHTHOUSE_Y+1)
+            ||seen.contains((FogIsland.LIGHTHOUSE_Y+1)*180+FogIsland.LIGHTHOUSE_X),
+            "pathfinding to lighthouse approach");
+
+        // Spring drink, treasure one-time, lighthouse chain, rescue, endless.
+        fog.x=FogIsland.SPRING_X+.5f;fog.y=FogIsland.SPRING_Y+.5f;fog.water=20;
+        check(fog.drinkSpring(()->{}).contains("forrásból")&&fog.water==100,"spring drink");
+        fog.x=FogIsland.CAVE_X+.5f;fog.y=FogIsland.CAVE_Y+1.5f;fog.selected=FogIsland.CAVE_TILE;
+        String treasure=fog.interact(()->{});
+        check(fog.inventory[ExpansionCatalog.TREASURE]==1,"treasure picked: "+treasure);
+        check(fog.expansion.endgame(ExpansionState.END_TREASURE),"treasure flag");
+        fog.x=FogIsland.LIGHTHOUSE_X+.5f;fog.y=FogIsland.LIGHTHOUSE_Y+.5f;
+        check(fog.repairLighthouse(()->{}).contains("hiányzik"),"lighthouse needs parts");
+        fog.inventory[ExpansionCatalog.SIGNAL_PART]++;
+        fog.inventory[ExpansionCatalog.LIGHTHOUSE_LENS]++;
+        fog.inventory[ExpansionCatalog.CHARCOAL]+=2;
+        fog.inventory[ExpansionCatalog.RESIN]++;
+        check(fog.signalRescueShip(()->{}).contains("Előbb"),"rescue needs lighthouse");
+        check(fog.repairLighthouse(()->{}).contains("fénye"),"lighthouse repaired");
+        check(fog.inventory[ExpansionCatalog.CHARCOAL]==0,"parts consumed");
+        check(fog.repairLighthouse(()->{}).contains("már működik"),"repair one-time");
+        check(fog.signalRescueShip(()->{}).contains("Jelzést"),"rescue signal");
+        check(fog.signalRescueShip(()->{}).contains("már tudja"),"rescue one-time");
+        check(fog.chooseEndless(()->{}).contains("Végtelen"),"endless chosen");
+        check(fog.explorationPercent()>0&&fog.explorationPercent()<=100,"exploration %");
+
+        // Return always works, even in a storm.
+        fog.expansion.weatherOverride=WeatherSystem.STORM;
+        fog.x=FogIsland.ARRIVAL_X+.5f;fog.y=FogIsland.ARRIVAL_Y+.5f;
+        check(fog.returnFromFogIsland(()->{}).contains("Visszaértél"),"storm return");
+        check(fog.inReef(),"back on reef");
+
+        // Expedition preparation gates.
+        GameEngine reef=new GameEngine(data);
+        reef.startQaReefAdventure(()->{});
+        reef.x=QuietReef.ARRIVAL_X+.5f;reef.y=QuietReef.ARRIVAL_Y+.5f;
+        reef.expansion.weatherOverride=WeatherSystem.SUNNY;
+        check(!reef.expeditionRequirement().isEmpty(),"expedition needs supplies");
+        reef.inventory[ExpansionCatalog.EXPEDITION_PACK]++;
+        check(reef.expeditionRequirement().isEmpty(),"pack satisfies expedition");
+        reef.expansion.weatherOverride=WeatherSystem.STORM;
+        check(reef.sailToFogIsland(()->{}).contains("Viharban"),"storm blocks expedition");
+        reef.expansion.weatherOverride=WeatherSystem.SUNNY;
+        boolean rolledBack=false;
+        try{reef.sailToFogIsland(()->{throw new IOException("disk");});}
+        catch(IOException e){rolledBack=true;}
+        check(rolledBack&&reef.inReef()
+            &&reef.inventory[ExpansionCatalog.EXPEDITION_PACK]==1,"expedition rollback");
+        int sailing=QuestCatalog.indexOf("side_sail");
+        check(reef.expansion.expeditions==0&&reef.expansion.sails==0
+            &&reef.quests.progress(sailing)==0,"failed expedition restores counters and quest");
+        byte[][] committed=new byte[1][];
+        check(reef.sailToFogIsland(()->committed[0]=reef.encodeSave()).contains("Ködsziget"),"expedition sails");
+        GameEngine reopened=new GameEngine(data);
+        reopened.load(committed[0]);
+        check(reopened.inFog()&&reopened.expansion.expeditions==1&&reopened.expansion.sails==1
+            &&reopened.quests.progress(sailing)==1,"retry persists arrival and quest exactly once");
+        check(reef.inventory[ExpansionCatalog.EXPEDITION_PACK]==0,"pack consumed");
+        check(reef.expansion.expeditions==1,"expedition counted");
+
+        // Crafting: ingredient consumption + structure placement + unique stat.
+        GameEngine craft=new GameEngine(data);
+        craft.inventory[38]=4;craft.inventory[91]=1;
+        String made=craft.craftAndSave(ExpansionCatalog.DRYING_RACK,()->{});
+        check(made.contains("Szárítóállvány"),"rack crafted: "+made);
+        check(craft.inventory[38]==0&&craft.inventory[91]==0,"ingredients consumed");
+        check(craft.findObject(ExpansionCatalog.DRYING_RACK)>=0,"rack placed");
+        check(craft.expansion.uniqueCrafted()>=1,"unique crafted stat");
+        craft.inventory[1]=1;craft.inventory[76]=1;
+        craft.craftAndSave(ExpansionCatalog.COIR,()->{});
+        check(craft.inventory[ExpansionCatalog.COIR]==1&&craft.inventory[76]==1,
+            "coir crafted, knife kept");
+
+        // Camp storage capacity grows with the reinforced chest nearby.
+        GameEngine camp=new GameEngine(data);
+        int flag=camp.findObject(17);
+        camp.x=flag%180+.5f;camp.y=flag/180+1.5f;
+        check(camp.campStorageCapacity()==300,"base storage 300");
+        camp.inventory[ExpansionCatalog.BIG_CHEST]=1;
+        // Place chest beside the flag through the crafting placement path.
+        camp.inventory[37]=4;camp.inventory[ExpansionCatalog.RESIN]=1;
+        camp.inventory[13]=2;camp.inventory[77]=1;
+        camp.craftAndSave(ExpansionCatalog.BIG_CHEST,()->{});
+        check(camp.findObject(ExpansionCatalog.BIG_CHEST)>=0,"chest placed");
+        check(camp.campStorageCapacity()==1000,"chest storage 1000");
+
+        // Rain collector and fish trap interactions.
+        GameEngine rain=new GameEngine(data);
+        rain.startQaFogIsland(()->{});
+        rain.expansion.weatherOverride=WeatherSystem.RAIN;
+        int rackTile=rain.findObject(9);
+        rain.objects[0]=0; // keep arrays untouched; place via fog objects below
+        // Use interact on a collector placed next to the player on Fog Island.
+        rain.x=20.5f;rain.y=35.5f;
+        // fogObjects is private; place through craft instead.
+        rain.inventory[38]=3;rain.inventory[12]=1;rain.inventory[91]=1;
+        rain.craftAndSave(ExpansionCatalog.RAIN_COLLECTOR,()->{});
+        int collector=rain.findObject(ExpansionCatalog.RAIN_COLLECTOR);
+        check(collector>=0,"collector placed");
+        rain.x=collector%180+.5f;rain.y=collector/180+1.5f;rain.selected=collector;
+        String collected=rain.interact(()->{});
+        check(rain.inventory[ExpansionCatalog.RAINWATER]>=1,"rain collected: "+collected);
+        rain.expansion.weatherOverride=WeatherSystem.SUNNY;
+        String dry=rain.interact(()->{});
+        check(dry.contains("száraz")||dry.contains("eső"),"dry collector message: "+dry);
+
+        // CSV10 round trip + untouched save stays older + corrupt rejection.
+        GameEngine fresh=new GameEngine(data);
+        byte[] untouched=fresh.encodeSave();
+        int version=new DataInputStream(new ByteArrayInputStream(untouched)).readInt();
+        check(version!=0x43535640,"untouched save is not CSV10");
+        GameEngine fromOld=new GameEngine(data);
+        fromOld.load(untouched);
+        check(fromOld.expansion.isDefault()&&!fromOld.inFog(),"old save defaults");
+        fog.expansion.weatherOverride=WeatherSystem.FOG;
+        fog.inventory[ExpansionCatalog.HERB]=3;
+        byte[] saved=fog.encodeSave();
+        check(new DataInputStream(new ByteArrayInputStream(saved)).readInt()==0x43535640,
+            "expansion save is CSV10");
+        GameEngine restored=new GameEngine(data);
+        restored.load(saved);
+        check(restored.inventory[ExpansionCatalog.HERB]==3,"new item survives save");
+        check(restored.expansion.endgame(ExpansionState.END_LIGHTHOUSE),"endgame survives");
+        check(restored.expansion.weatherOverride==WeatherSystem.FOG,"weather override survives");
+        byte[] corrupt=saved.clone();
+        corrupt[corrupt.length-20]^=0x5a;
+        // Fix CRC so only the expansion block validation can reject it.
+        java.util.zip.CRC32 crc=new java.util.zip.CRC32();
+        crc.update(corrupt,0,corrupt.length-8);
+        java.nio.ByteBuffer.wrap(corrupt).putLong(corrupt.length-8,crc.getValue());
+        boolean rejected=false;
+        try{new GameEngine(data).load(corrupt);}catch(IOException e){rejected=true;}
+        check(rejected,"corrupt CSV10 block rejected");
+
+        // Statistics hooks via quest events.
+        GameEngine stats=new GameEngine(data);
+        stats.recordQuestEvent(QuestManager.EV_PICKUP,0);
+        stats.recordQuestEvent(QuestManager.EV_CRAFT,ExpansionCatalog.LANTERN);
+        stats.recordQuestEvent(QuestManager.EV_EAT,-1);
+        check(stats.expansion.pickups==1&&stats.expansion.crafts==1
+            &&stats.expansion.eats==1,"statistics counted");
+        check(stats.expansion.uniqueCrafted()==1,"unique crafted counted");
+
+        // QA weather entry.
+        GameEngine qa=new GameEngine(data);
+        qa.startQaWeatherEndgame(()->{});
+        check(qa.weather()==WeatherSystem.STORM,"QA storm");
+        check(qa.inventory[ExpansionCatalog.SIGNAL_PART]==1,"QA parts ready");
+
+        System.out.println("ExpansionChecks OK "+checks);
+    }
+}

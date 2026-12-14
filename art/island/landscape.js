@@ -3,6 +3,8 @@ import * as T from 'three';
 import { firePower } from './fire.js';
 
 export const TILE = 2.56;
+const rockDecor = new Set([55, 56, 57, 58, 62, 63, 65]);
+export const isRockDecor = id => rockDecor.has(id);
 export const isWater = (t) => [5, 6, 12, 13, 14].includes(t);
 // Reserve the top fifth of an 8-bit height sample for the dry side of the beach.
 const seaLevel = 204, heightScale = 154;
@@ -20,6 +22,11 @@ const palettes = {
     reef: {
         sand: 0xffedc4, grass: 0x9aca57, jungle: 0x498457, stone: .78,
         shallows: [.42,.82,.65], lagoon: [.012,.65,.59], deep: [.008,.23,.42],
+    },
+    // Fog Island: cooler, mistier greens and grey rock.
+    fog: {
+        sand: 0xf2e3bc, grass: 0x8fb573, jungle: 0x3f7355, stone: .9,
+        shallows: [.4,.68,.6], lagoon: [.02,.42,.42], deep: [.01,.16,.3],
     },
 };
 export const palette = area => palettes[area] ?? palettes.island;
@@ -229,6 +236,10 @@ export function landscape(map, time, tone) {
     const tint = new T.Color();
     const index = (x, z) => clamp(z, 0, size - 1) * size + clamp(x, 0, size - 1);
     const level = cells.map(([t]) => (isWater(t) ? -1.32 : t === 4 ? 0.12 : t === 8 ? 0.26 : 0.5));
+    // The native map stores boulders in two layers. Classify them once, before
+    // sampling the surrounding tiles, so bare stones never seed green ground.
+    const stones = Uint8Array.from(cells, cell => cell[2] || isRockDecor(cell[1]));
+    const gravel = new T.Color(0xad8562).lerp(soil[7], region.stone);
     const shelf = shelfDistance(size, level);
     for (let j = 0; j < samples; j++)
         for (let i = 0; i < samples; i++) {
@@ -238,7 +249,7 @@ export function landscape(map, time, tone) {
                 iz = Math.floor(z);
             let h = 0,
                 offshore = 0,
-                leafWeight = 0,
+                leafWeight = 0, stoneWeight = 0,
                 waterWeight = 0,
                 weight = 0;
             vertex.set(0);
@@ -254,7 +265,8 @@ export function landscape(map, time, tone) {
                     h += level[k] * w;
                     offshore += shelf[k] * w;
                     if (wet) waterWeight += w;
-                    else if (cells[k][1] || cells[k][2]) leafWeight += w;
+                    else if (stones[k]) stoneWeight += w;
+                    else if (cells[k][1]) leafWeight += w;
                     vertex.add(tint.copy(base).multiplyScalar(w));
                     weight += w;
                 }
@@ -285,13 +297,21 @@ export function landscape(map, time, tone) {
             if (t === 8 && map.area === 'cove') vertex.lerp(mud, .85);
             else if (t === 9 || t === 11) vertex.lerp(jungle, Math.min(.72, leafWeight / weight));
             else vertex.lerp(grass, Math.min(t === 7 ? .38 : .95, 2.8 * leafWeight / weight));
+            const dry = t !== 4 && !(t === 8 && map.area === 'cove') && h > .24;
+            if (stoneWeight && dry) {
+                // A broken mineral fringe follows the rock, fading into the native soil.
+                const apron = T.MathUtils.smoothstep(stoneWeight / weight, .035, .82);
+                vertex.lerp(gravel, apron * (.61 + .13 * grain));
+            }
             vertex.multiplyScalar(1 - Math.min(.45, coast * 1.24));
             const radial = Math.hypot(x - Math.round(x), z - Math.round(z));
             if (plant || rock) {
-                vertex.lerp(jungle, 0.61 * (1 - radial));
-                vertex.multiplyScalar(.16 + .84 * T.MathUtils.smoothstep(radial, 0, .68));
+                if (!stones[index(Math.round(x), Math.round(z))]) {
+                    vertex.lerp(jungle, .61 * (1 - radial));
+                    vertex.multiplyScalar(.16 + .84 * T.MathUtils.smoothstep(radial, 0, .68));
+                }
             } else if (id >= 0) vertex.multiplyScalar(0.54 + Math.min(0.46, radial * 1.1));
-            shade[j * samples + i] = 170 * leafWeight / weight;
+            shade[j * samples + i] = (170 * leafWeight + 220 * stoneWeight) / weight;
             vertex.toArray(colors, (j*samples + i)*3);
         }
     const field = new T.DataTexture(depth, samples, samples, T.RedFormat);
@@ -397,7 +417,10 @@ export function landscape(map, time, tone) {
             float chips=smoothstep(.79,.91,tuft)*closeUp;
             coast=mix(coast,vec3(.18,.091,.044),chips*.39);
             coast+=vec3(.29,.215,.125)*smoothstep(.72,.87,grit)*closeUp;
-            float margin=smoothstep(.02,.23,diffuseColor.g-diffuseColor.r+.32*(dune-.56));
+            // Reuse world-space blade noise to break up straight grass edges.
+            // Fine strands fade with distance, leaving the broad colour transition.
+            float verge=diffuseColor.g-diffuseColor.r+.32*(dune-.56);
+            float margin=smoothstep(.02,.23,verge+closeUp*.24*(tuft-.5));
             float canopy=1.-smoothstep(.15,.43,diffuseColor.g);
             // Small leaf clusters break up the grass in the shade. Keep the
             // open sand and walkable tidal flats free of forest litter.

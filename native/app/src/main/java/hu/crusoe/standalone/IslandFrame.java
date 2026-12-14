@@ -41,6 +41,8 @@ final class IslandFrame {
         StringBuilder json = new StringBuilder(192);
         json.append("{\"x\":").append(game.x - .5f).append(",\"z\":").append(game.y - .5f)
                 .append(",\"hour\":").append(game.hour)
+                .append(",\"weather\":").append(game.weather())
+                .append(",\"forecast\":").append(game.forecastWeather())
                 .append(",\"face\":").append((2 - game.playerFacing()) * Math.PI / 4)
                 // Native walking phase advances with actual travel, including partial stick input.
                 .append(",\"stride\":").append(game.animation / 8f)
@@ -77,7 +79,7 @@ final class IslandFrame {
             areaId = game.areaId();
             lowTide = game.coveLowTide();
             shortcut = game.reefShortcutOpen();
-            json.append(",\"area\":\"").append(game.inReef() ? "reef" : cove ? "cove" : "island").append('"');
+            json.append(",\"area\":\"").append(game.inFog() ? "fog" : game.inReef() ? "reef" : cove ? "cove" : "island").append('"');
             json.append(",\"passage\":").append(game.passageTile());
             json.append(",\"terrain\":\"").append(terrain(game)).append('"');
             objects = new byte[size * size];

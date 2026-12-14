@@ -1,0 +1,100 @@
+package hu.crusoe.standalone;
+
+import java.util.Arrays;
+
+/**
+ * Saved expansion state (stages 2-5): statistics, endgame goals, the
+ * last dynamic-world event and an optional QA weather override.
+ * Pure logic with strict encode/decode, like QuestManager; the block
+ * only exists in CSV10 saves and only once it differs from defaults.
+ * Statistics count from this build onward (old saves have no counters
+ * to migrate, only provable milestones: day, quests, story flags).
+ */
+final class ExpansionState {
+    static final int END_LIGHTHOUSE=1, END_RESCUE_SIGNAL=2, END_ENDLESS=4,
+        END_SELF_SUFFICIENT=8, END_FOG_VISITED=16, END_TREASURE=32, SAILING_RAFT=64;
+    static final int EVENT_NONE=0, EVENT_CRATE=1, EVENT_FRUIT=2, EVENT_BIRDS=3,
+        EVENT_FISH=4, EVENT_WRECK=5, EVENT_SHELL=6, EVENT_BOTTLE=7, EVENT_SHIP=8;
+    private static final int MAX_COUNT=10_000_000;
+
+    int pickups, crafts, eats, rests, sails, minigames, expeditions;
+    int distanceHundredths, areasVisited; // bitmask: island/cove/reef/fog
+    final long[] craftedUnique=new long[3]; // one bit per item id < 144
+    int endgameFlags, lastEventDay, lastEventKind;
+    int weatherOverride=-1; // QA only; -1 = follow the schedule
+    int fishTrapDay;
+
+    record Snapshot(int[] counters,long[] unique,int flags,int eventDay,int eventKind,int override,int trapDay) {}
+    Snapshot snapshot(){
+        return new Snapshot(new int[]{pickups,crafts,eats,rests,sails,minigames,
+            expeditions,distanceHundredths,areasVisited},craftedUnique.clone(),
+            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay);
+    }
+    void restore(Snapshot s){
+        pickups=s.counters()[0];crafts=s.counters()[1];eats=s.counters()[2];
+        rests=s.counters()[3];sails=s.counters()[4];minigames=s.counters()[5];
+        expeditions=s.counters()[6];distanceHundredths=s.counters()[7];
+        areasVisited=s.counters()[8];
+        System.arraycopy(s.unique(),0,craftedUnique,0,3);
+        endgameFlags=s.flags();lastEventDay=s.eventDay();
+        lastEventKind=s.eventKind();weatherOverride=s.override();fishTrapDay=s.trapDay();
+    }
+    boolean isDefault(){
+        Snapshot s=snapshot();
+        for(int c:s.counters())if(c!=0)return false;
+        for(long u:craftedUnique)if(u!=0)return false;
+        return endgameFlags==0&&lastEventDay==0&&weatherOverride<0&&fishTrapDay==0;
+    }
+    private static int clampCount(int value){return Math.max(0,Math.min(MAX_COUNT,value));}
+    void countPickup(){pickups=clampCount(pickups+1);}
+    void countCraft(int item){
+        crafts=clampCount(crafts+1);
+        if(item>=0&&item<144)craftedUnique[item/64]|=1L<<(item%64);
+    }
+    void countEat(){eats=clampCount(eats+1);}
+    void countRest(){rests=clampCount(rests+1);}
+    void countSail(){sails=clampCount(sails+1);}
+    void countMinigame(){minigames=clampCount(minigames+1);}
+    void countExpedition(){expeditions=clampCount(expeditions+1);}
+    void addDistance(float tiles){
+        if(Float.isFinite(tiles)&&tiles>0)
+            distanceHundredths=clampCount(distanceHundredths+Math.round(tiles*100));
+    }
+    void visitArea(int areaId){if(areaId>=0&&areaId<4)areasVisited|=1<<areaId;}
+    int uniqueCrafted(){int n=0;for(long u:craftedUnique)n+=Long.bitCount(u);return n;}
+    int placesVisited(){return Integer.bitCount(areasVisited&15);}
+    boolean endgame(int flag){return (endgameFlags&flag)!=0;}
+
+    int[] encode(){
+        int[] out=new int[21];
+        out[0]=1; // block version
+        out[1]=pickups;out[2]=crafts;out[3]=eats;out[4]=rests;out[5]=sails;
+        out[6]=minigames;out[7]=expeditions;out[8]=distanceHundredths;
+        out[9]=areasVisited;out[10]=endgameFlags;out[11]=lastEventDay;
+        out[12]=lastEventKind;out[13]=weatherOverride+1;
+        for(int i=0;i<3;i++){out[14+i*2]=(int)craftedUnique[i];out[15+i*2]=(int)(craftedUnique[i]>>>32);}
+        out[20]=fishTrapDay;
+        return out;
+    }
+    void decode(int[] data){
+        if(data.length!=21||data[0]!=1)throw new IllegalArgumentException("expansion block");
+        for(int i=1;i<=8;i++)if(data[i]<0||data[i]>MAX_COUNT)
+            throw new IllegalArgumentException("expansion counter");
+        if(data[9]<0||data[9]>15)throw new IllegalArgumentException("expansion areas");
+        if(data[10]<0||(data[10]&~127)!=0)throw new IllegalArgumentException("expansion endgame");
+        if(data[11]<0||data[12]<0||data[12]>8)throw new IllegalArgumentException("expansion event");
+        if(data[13]<0||data[13]>6)throw new IllegalArgumentException("expansion weather");
+        pickups=data[1];crafts=data[2];eats=data[3];rests=data[4];sails=data[5];
+        minigames=data[6];expeditions=data[7];distanceHundredths=data[8];
+        areasVisited=data[9];endgameFlags=data[10];lastEventDay=data[11];
+        lastEventKind=data[12];weatherOverride=data[13]-1;
+        for(int i=0;i<3;i++)
+            craftedUnique[i]=(data[14+i*2]&0xffffffffL)|((long)data[15+i*2]<<32);
+        // Bits above the item catalog are never written by the encoder.
+        if((craftedUnique[2]>>>16)!=0)throw new IllegalArgumentException("expansion unique");
+        if(data[20]<0)throw new IllegalArgumentException("expansion trap");
+        fishTrapDay=data[20];
+    }
+    void reset(){restore(new ExpansionState().snapshot());}
+    @Override public String toString(){return Arrays.toString(encode());}
+}

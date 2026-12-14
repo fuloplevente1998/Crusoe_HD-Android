@@ -12,7 +12,10 @@ export function daylight() {
     return {
         direction: { value: direction },
         tone: { value: tone },
-        update(hour, sun, fill, fog) {
+        // weather: 0 sunny, 1 cloudy, 2 rain, 3 storm, 4 fog, 5 heat
+        // (WeatherSystem). Only light/fog tint changes here; gameplay
+        // effects stay in the native engine.
+        update(hour, sun, fill, fog, weather = 0) {
             const angle = (hour - 6.5) * Math.PI / 12;
             const altitude = Math.sin(angle);
             const day = MathUtils.smoothstep(altitude, -.21, .10);
@@ -21,10 +24,14 @@ export function daylight() {
             direction.set(Math.cos(angle), .47 + .93 * Math.abs(altitude), .46).normalize();
             sun.color.copy(moon).lerp(dawn, day).lerp(noon, high);
             // Android also applies the same translucent night tint as the overhead map.
-            sun.intensity = 1.14 + day * .92 + high * .48;
-            fill.intensity = 1.65 + day * .06 + high * .07;
+            const dim = weather === 3 ? .55 : weather === 2 ? .72
+                : weather === 1 || weather === 4 ? .85 : weather === 5 ? 1.08 : 1;
+            sun.intensity = (1.14 + day * .92 + high * .48) * dim;
+            fill.intensity = (1.65 + day * .06 + high * .07) * (weather === 3 ? .8 : 1);
             fill.color.setHex(0xc5deff).lerp(clear, .64 * day);
             fog.color.copy(dusk).lerp(haze, day).lerp(mist, high);
+            if (weather === 4) fog.color.lerp(new Color(0xcfe0dc), .65);
+            if (weather === 2 || weather === 3) fog.color.lerp(new Color(0x7d93a3), .5);
             tone.copy(cool).lerp(warm, day).lerp(clear, high);
         },
     };

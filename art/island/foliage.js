@@ -48,6 +48,7 @@ export function prepareFoliage(geometry, name) {
     const weights = new Uint8Array(position.count * 4);
     const { clamp, smoothstep } = T.MathUtils;
     const palm = name === 'southPalm';
+    const tree = palm || name === 'canopy';
     for (let i = 0; i < position.count; i++) {
         const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
         // The coastal palm crown is offset by its curved trunk (flora.py).
@@ -56,9 +57,24 @@ export function prepareFoliage(geometry, name) {
         const free = smoothstep(y, .02, .38);
         const tip = palm ? smoothstep(reach, .35, 3.2) : smoothstep(reach, .08, 1.4);
         const bend = palm ? smoothstep(y, 0, 4.7) : smoothstep(y, 0, 3.9);
-        weights[4 * i] = 255 * (palm ? bend : .78 * bend + .19 * free);
-        weights[4 * i + 1] = 255 * free * tip * blade * (palm ? 1 : .42);
-        weights[4 * i + 2] = 255 * clamp(.5 * bend + .28 * free + .42 * tip, 0, 1);
+        // Keep the wood rigid even high in the crown. The curved palm's
+        // attachment point and its coconuts sit inside the inner half metre.
+        if (tree || name === 'lianas') {
+            const edge = palm ? smoothstep(reach, .5, 3.2) : tip;
+            const crown = tree ? smoothstep(y, 1.8, 2.7) : free;
+            const leaf = blade * edge * crown;
+            weights[4 * i] = 255 * .10 * leaf;
+            weights[4 * i + 1] = 255 * .075 * leaf;
+        } else {
+            weights[4 * i] = 255 * (.78 * bend + .19 * free);
+            weights[4 * i + 1] = 255 * free * tip * blade * .42;
+        }
+        // The old height ramp saturated most of the crown. Bake a cool interior
+        // and sunlit tips into the existing tint byte, including the distant mesh.
+        const exposure = palm ? .34 + .41 * smoothstep(y, 3.4, 6.7) + .25 * tip
+            : name === 'canopy' ? .26 + .51 * smoothstep(y, 2.2, 4.9) + .23 * tip
+            : .5 * bend + .28 * free + .42 * tip;
+        weights[4 * i + 2] = 255 * clamp(exposure, 0, 1);
         weights[4 * i + 3] = 255 * blade;
     }
     geometry.setAttribute('foliage', new T.BufferAttribute(weights, 4, true));
