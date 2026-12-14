@@ -308,6 +308,20 @@ public class GameActivityTest {
         a.gameView.screen=GameView.MAP;screenshot("native-map",render(a,720,1280));
         assertEquals(32400,a.data.layers[0].length);
     }
+    @Test public void hudMetersKeepEmptyHalfAndFullValuesDistinct(){
+        IslandHud hud=new IslandHud(null,null,null);
+        Bitmap image=Bitmap.createBitmap(120,50,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(image);
+        int color=0xff70c6d1;
+        hud.meter(canvas,10,0,100,0,color);
+        hud.meter(canvas,10,15,100,50,color);
+        hud.meter(canvas,10,30,100,100,color);
+        assertNotEquals(color,image.getPixel(20,5));
+        assertEquals(color,image.getPixel(55,20));
+        assertNotEquals(color,image.getPixel(65,20));
+        assertEquals(color,image.getPixel(105,35));
+    }
+
     @Test public void portraitStatusKeepsCentreClearWithWarningsAndNotices()throws Exception {
         GameActivity activity=create();activity.start(false);
         GameView view=activity.gameView;

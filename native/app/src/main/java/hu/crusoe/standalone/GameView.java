@@ -492,23 +492,21 @@ public final class GameView extends View {
         float barY=84+(e.inCove()?24:0)+(split?24:0);
         float bottom=barY+22;
         if(!warning.isEmpty())bottom+=24*lineCount(warning,inner,18);
-        box(c,16,14,16+width,bottom,20,0xef102e2e);
+        hud.statusPanel(c,width,bottom);
         text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/p.measureText(zone)),GOLD);
         text(c,time,split?32:clockX,split?69:45,20,WHITE);
         if(e.inCove())text(c,DriftwoodCove.tideStatus(e.hour),32,barY-39,17,e.coveLowTide()?GOLD:0xff9ddbdd);
         c.save();c.translate(controlsLeft(),0);
-        box(c,532,29,612,89,16,GOLD);
+        hud.cameraControls(c);
         boolean overhead=island==null||island.camera.returning();
         centered(c,overhead?"2,5D":"2D",572,67,overhead?22:25,INK);
-        box(c,626,29,684,89,16,0xff33544b);centered(c,"Ⅱ",655,67,25,WHITE);
         c.restore();
         String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
         for(int i=0;i<4;i++){
             float stride=(inner+12)/4;
             float x=32+i*stride,w=stride-12;
-            text(c,labels[i],x,barY-10,wide?16:15,0xffced9ca);
-            box(c,x,barY,x+w,barY+9,4,0xff2d5049);
-            box(c,x,barY,x+w*values[i]/100f,barY+9,4,colors[i]);
+            text(c,labels[i],x,barY-10,wide?16:15,0xfff5e9cf);
+            hud.meter(c,x,barY,w,values[i],colors[i]);
         }
         if(!warning.isEmpty())wrapped(c,warning,32,barY+33,inner,18,GOLD,3);
         if(noticeOwner!=e||shownNoticeRevision!=e.noticeRevision){
