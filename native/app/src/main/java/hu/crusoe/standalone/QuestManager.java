@@ -11,7 +11,8 @@ import java.util.Arrays;
  */
 final class QuestManager {
     static final int EV_PICKUP=1, EV_CRAFT=2, EV_EAT=3, EV_REST=4, EV_SAIL=5,
-        EV_COVE=6, EV_REEF=7, EV_STORY=8, EV_MINIGAME=9, EV_DAILY=10;
+        EV_COVE=6, EV_REEF=7, EV_STORY=8, EV_MINIGAME=9, EV_DAILY=10,
+        EV_FOG=11, EV_ENDGAME=12;
 
     private final int[] progress=new int[QuestCatalog.DEFS.length];
     private final boolean[] done=new boolean[QuestCatalog.DEFS.length];

@@ -18,6 +18,7 @@ final class JourneyJournal {
     }
 
     static Entry current(GameEngine game){
+        if(game.inFog())return inFog(game);
         if(game.inReef())return inReef(game);
         if(game.voyageCompleted()){
             int ship=game.findObject(GameEngine.PIRATE_SHIP);
@@ -114,6 +115,26 @@ final class JourneyJournal {
         return new Entry("Készíts nagy vitorlát",
             "A kezdőparton hajnalban új vitorlavászon jelenik meg. A többi hozzávalót és eszközt a recept mutatja.",
             null,game.data.recipe(GameEngine.LARGE_SAIL_ITEM),true);
+    }
+
+    private static Entry inFog(GameEngine game){
+        if(!game.expansion.endgame(ExpansionState.END_LIGHTHOUSE))
+            return new Entry("A Ködsziget világítótornya",
+                "A kikötőtől északkeletre, a sziklás magaslaton áll a jelzőállomás. "
+                    +"A táborban jelzőfény-alkatrész, a keleti roncsnál lencse vár; "
+                    +"a javításhoz faszén és gyanta is kell. A forrás a sziget közepén "
+                    +"ivóvizet ad, a barlangban kincs rejtőzik. A kikötőből bármikor "
+                    +"visszatérhetsz a Csendes-zátonyra.",
+                waypoint("Út a világítótoronyhoz",FogIsland.LIGHTHOUSE_TILE),null,true);
+        if(!game.expansion.endgame(ExpansionState.END_RESCUE_SIGNAL))
+            return new Entry("Jelzés a mentőhajónak",
+                "A világítótorony újra működik. A jelzőállomásnál jelezhetsz a "
+                    +"mentőhajónak; a játék utána is folytatódik, a mentésed megmarad.",
+                waypoint("Út a világítótoronyhoz",FogIsland.LIGHTHOUSE_TILE),null,true);
+        return new Entry("Szabad játék a Ködszigeten",
+            "A mentőhajó megkapta a jelzést. A sziget szabadon bejárható; "
+                +"a kikötőből bármikor visszatérhetsz a Csendes-zátonyra.",
+            waypoint("Út a kikötőhöz",FogIsland.HARBOR_TILE),null,true);
     }
 
     private static Entry inReef(GameEngine game){

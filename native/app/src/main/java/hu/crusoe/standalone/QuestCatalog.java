@@ -42,6 +42,13 @@ final class QuestCatalog {
         new Def("secret_compass","secret","",1,80,1,"",0,3,80,"Az iránytű","The compass","Szerezd meg az iránytűt.","Obtain the compass."),
         new Def("secret_machete","secret","",1,96,1,"",0,3,96,"A bozótvágó","The machete","Találd meg a bozótvágót.","Find the machete."),
         new Def("secret_path","secret","",8,512,1,"",0,3,-1,"Világító ösvény","Glowing path","Figyeld meg a tábort a világító ösvényen.","Observe the camp on the glowing path."),
+        // Endgame goals (stages 2-5), appended so saved indices stay valid.
+        new Def("end_fog","main","endgame",11,-1,1,"expedition_route",0,3,-1,"A Ködsziget","Fog Island","Expedícióval érkezz meg a Ködszigetre.","Reach Fog Island on an expedition."),
+        new Def("end_lighthouse","main","endgame",12,1,1,"end_fog",0,5,-1,"A világítótorony","The lighthouse","Állítsd helyre a Ködsziget világítótornyát.","Restore the Fog Island lighthouse."),
+        new Def("end_rescue","main","endgame",12,2,1,"end_lighthouse",0,5,-1,"Mentőhajó jelzése","Signalling a rescue ship","Adj jelzést a helyreállított világítótoronyból.","Signal from the restored lighthouse."),
+        new Def("end_selfsufficient","side","endgame",12,8,1,"",0,5,-1,"Önellátó tábor","Self-sufficient camp","Legyen menedéked, esővízgyűjtőd, ládád és szárítóállványod.","Have a shelter, rain collector, chest and drying rack."),
+        new Def("end_treasure","secret","endgame",1,143,1,"",0,5,-1,"A barlang kincse","The cave treasure","Találd meg a Ködsziget barlangjának kincsét.","Find the treasure in the Fog Island cave."),
+        new Def("end_expeditions","side","endgame",11,-1,3,"end_fog",0,5,-1,"Tengeri expedíciók","Sea expeditions","Tegyél három expedíciót a Ködszigetre.","Make three expeditions to Fog Island."),
     };
     static int indexOf(String id){
         for(int i=0;i<DEFS.length;i++)if(DEFS[i].id().equals(id))return i;
