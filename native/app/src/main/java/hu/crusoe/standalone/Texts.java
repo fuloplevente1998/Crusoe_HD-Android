@@ -688,6 +688,7 @@ final class Texts {
         put("Táborparti ","Camp shore ");
         put("Tároló","Storage");
         put("Térj vissza a szigetre","Return to the island");
+        put("Térkép","Map");
         put("Térkép megnyitása","Open map");
         put("Térképen","On map");
         put("Túlélt napok: ","Days survived: ");

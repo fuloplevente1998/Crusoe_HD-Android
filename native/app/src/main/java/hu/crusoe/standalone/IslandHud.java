@@ -154,6 +154,11 @@ final class IslandHud {
         c.restore();
     }
 
+    void panelIcon(Canvas c,int index,float radius){
+        icon(c,menuIcons,2,index,radius);
+        c.drawCircle(0,0,radius,line(0xffcd9954,radius*.055f));
+    }
+
     void menu(Canvas c){
         for(int i=0;i<3;i++){
             c.save();c.translate(right,middle+(i-1)*STEP);

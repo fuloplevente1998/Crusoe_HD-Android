@@ -1943,6 +1943,47 @@ public class GameActivityTest {
         }
     }
 
+    @Test public void hudDockSwitchesPanelsAndMapWithoutStacking()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        for(int id:new int[]{0,3,5,6,8,11,14,31,42,67,76,78,120,121})activity.engine.inventory[id]=id%5+1;
+        activity.engine.inventory[109]=1;
+        activity.engine.toggleClothing(109,()->{});
+        for(boolean english:new boolean[]{false,true})for(boolean wide:new boolean[]{false,true}){
+            Texts.english=english;
+            int width=wide?800:360, height=wide?360:800;
+            String prefix=(english?"hud-en-":"hud-hu-")+(wide?"wide-":"portrait-");
+            renderPanels(activity,width,height);
+            activity.inventory();
+            screenshot(prefix+"bag",renderPanels(activity,width,height));
+            assertTrue(activity.panels.top().findViewWithTag("panel-tab:0").isSelected());
+            activity.panels.top().findViewWithTag("panel-tab:1").performClick();
+            screenshot(prefix+"craft",renderPanels(activity,width,height));
+            assertEquals("Készítés",activity.panels.top().title);
+            activity.panels.top().findViewWithTag("panel-tab:2").performClick();
+            assertEquals(GameView.MAP,activity.gameView.screen);
+            assertNull(activity.panels.top());
+            screenshot(prefix+"map",renderPanels(activity,width,height));
+            View dock=activity.panels.findViewWithTag("panel-navigation");
+            assertTrue(((View)dock.getParent()).getTop()>=activity.gameView.getBottom());
+            dock.findViewWithTag("panel-tab:3").performClick();
+            assertEquals(GameView.WORLD,activity.gameView.screen);
+            screenshot(prefix+"journal",renderPanels(activity,width,height));
+            assertEquals("Napló",activity.panels.top().title);
+            View heading=activity.panels.top().findViewWithTag("quest-heading");
+            android.widget.ScrollView scroll=(android.widget.ScrollView)heading.getParent().getParent();
+            scroll.scrollTo(0,heading.getTop());
+            screenshot(prefix+"quests",renderPanels(activity,width,height));
+            assertTrue(scroll.getScrollY()>0);
+            activity.onBackPressed();
+            assertNull(activity.panels.top());
+            assertNull(activity.panels.findViewWithTag("panel-navigation"));
+            activity.settings();
+            screenshot(prefix+"settings",renderPanels(activity,width,height));
+            activity.onBackPressed();
+        }
+    }
+
     @Test public void inGamePanelsStayCompactAndBackReturnsToThePreviousView()throws Exception {
         GameActivity activity=create();
         activity.start(false);
