@@ -128,7 +128,15 @@ public final class ExpansionChecks {
         catch(IOException e){rolledBack=true;}
         check(rolledBack&&reef.inReef()
             &&reef.inventory[ExpansionCatalog.EXPEDITION_PACK]==1,"expedition rollback");
-        check(reef.sailToFogIsland(()->{}).contains("Ködsziget"),"expedition sails");
+        int sailing=QuestCatalog.indexOf("side_sail");
+        check(reef.expansion.expeditions==0&&reef.expansion.sails==0
+            &&reef.quests.progress(sailing)==0,"failed expedition restores counters and quest");
+        byte[][] committed=new byte[1][];
+        check(reef.sailToFogIsland(()->committed[0]=reef.encodeSave()).contains("Ködsziget"),"expedition sails");
+        GameEngine reopened=new GameEngine(data);
+        reopened.load(committed[0]);
+        check(reopened.inFog()&&reopened.expansion.expeditions==1&&reopened.expansion.sails==1
+            &&reopened.quests.progress(sailing)==1,"retry persists arrival and quest exactly once");
         check(reef.inventory[ExpansionCatalog.EXPEDITION_PACK]==0,"pack consumed");
         check(reef.expansion.expeditions==1,"expedition counted");
 
