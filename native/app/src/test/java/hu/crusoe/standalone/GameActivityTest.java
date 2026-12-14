@@ -1874,6 +1874,42 @@ public class GameActivityTest {
         return image;
     }
 
+    @Test public void compactGridsAllowLargerText(){
+        RuntimeEnvironment.setFontScale(1.3f);
+        try{
+            GameActivity activity=create();
+            activity.start(false);
+            activity.crafting();
+            renderPanels(activity,360,800);
+            View card=activity.panels.top().findViewWithTag("recipe:5");
+            assertEquals(3,((ViewGroup)card.getParent()).getChildCount());
+        }finally{
+            RuntimeEnvironment.setFontScale(1f);
+        }
+    }
+
+    @Test public void compactGridsReflowWhileOpen()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        for(int id=1;id<=13;id++)activity.engine.inventory[id]=1;
+        for(String kind:new String[]{"inventory","recipe"}){
+            if(kind.equals("inventory"))activity.inventory();else activity.crafting();
+            View card=activity.panels.top().findViewWithTag(kind+":5");
+            for(int[] size:new int[][]{{320,640,3},{360,800,4},{450,900,5},{800,360,6},{360,800,4}}){
+                Bitmap image=renderPanels(activity,size[0],size[1]);
+                ViewGroup row=(ViewGroup)card.getParent();
+                assertEquals(size[2],row.getChildCount());
+                assertTrue(card.getWidth()>=48 && card.getHeight()>=48);
+                assertTrue(card.getRight()<=row.getWidth());
+                if(size[0]==360||size[0]==800)screenshot("grid-"+kind+"-"+size[0],image);
+            }
+            card.performClick();
+            activity.onBackPressed();
+            assertSame(card,activity.panels.top().findViewWithTag(kind+":5"));
+            activity.onBackPressed();
+        }
+    }
+
     @Test public void inGamePanelsStayCompactAndBackReturnsToThePreviousView()throws Exception {
         GameActivity activity=create();
         activity.start(false);
@@ -1902,16 +1938,18 @@ public class GameActivityTest {
 
         renderPanels(activity,360,640);
         activity.crafting();
+        renderPanels(activity,360,640);
         View phoneRecipe=activity.panels.top().findViewWithTag("recipe:5");
-        assertEquals(3,((ViewGroup)phoneRecipe.getParent()).getChildCount());
+        assertEquals(4,((ViewGroup)phoneRecipe.getParent()).getChildCount());
         activity.onBackPressed();
 
         renderPanels(activity,540,960);
         activity.crafting();
         GamePanels.Panel crafting=activity.panels.top();
+        renderPanels(activity,540,960);
         View wideRecipe=crafting.findViewWithTag("recipe:5");
         assertTrue(wideRecipe.getBackground() instanceof android.graphics.drawable.RippleDrawable);
-        assertEquals(4,((ViewGroup)wideRecipe.getParent()).getChildCount());
+        assertEquals(6,((ViewGroup)wideRecipe.getParent()).getChildCount());
         for(int[] size:new int[][]{{540,960},{1080,2400}}){
             Bitmap preview=renderPanels(activity,size[0],size[1]);
             assertTrue(crafting.card.getHeight()<=size[1]*.55f);

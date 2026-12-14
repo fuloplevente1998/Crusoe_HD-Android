@@ -549,19 +549,41 @@ public final class GameActivity extends Activity {
         status.setPadding(0,dp(1),0,0);status.setGravity(Gravity.CENTER);card.addView(status);
         card.setClickable(true);card.setFocusable(true);return card;
     }
-    private void addCards(LinearLayout list,java.util.List<LinearLayout> cards){
-        int width=panels.getWidth();
-        if(width==0)width=getResources().getDisplayMetrics().widthPixels;
-        int insideWidth=Math.min(dp(520),width-dp(24))-dp(34);
-        float fontScale=getResources().getConfiguration().fontScale;
-        int columns=Math.min(4,Math.max(2,insideWidth/dp(94*Math.max(1,fontScale))));
-        for(int i=0;i<cards.size();i+=columns){
-            LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
-            for(int n=0;n<columns;n++){
-                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);params.setMargins(dp(3),dp(3),dp(3),dp(3));
-                if(i+n<cards.size())row.addView(cards.get(i+n),params);else row.addView(new View(this),params);
-            }list.addView(row,new LinearLayout.LayoutParams(-1,-2));
+    private void addCards(LinearLayout list,java.util.List<LinearLayout> cards,boolean compact){
+        if(compact)list.setPadding(dp(6),list.getPaddingTop(),dp(6),list.getPaddingBottom());
+        LinearLayout grid=new LinearLayout(this){
+            private int columns;
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                float scale=Math.max(1,getResources().getConfiguration().fontScale);
+                int cell=dp((compact?78:94)*scale);
+                int count=Math.max(2,Math.min(compact?6:4,MeasureSpec.getSize(widthSpec)/cell));
+                if(columns!=count){
+                    columns=count;
+                    removeAllViews();
+                    int gap=dp(compact?2:3);
+                    for(int i=0;i<cards.size();i+=columns){
+                        LinearLayout row=new LinearLayout(getContext());
+                        row.setWeightSum(columns);
+                        for(int n=i;n<Math.min(i+columns,cards.size());n++){
+                            LinearLayout card=cards.get(n);
+                            if(card.getParent()!=null)((ViewGroup)card.getParent()).removeView(card);
+                            LayoutParams params=new LayoutParams(0,-1,1);
+                            params.setMargins(gap,gap,gap,gap);
+                            row.addView(card,params);
+                        }
+                        addView(row,new LayoutParams(-1,-2));
+                    }
+                }
+                super.onMeasure(widthSpec,heightSpec);
+            }
+        };
+        grid.setOrientation(LinearLayout.VERTICAL);
+        // Keep cards accessible before the first layout pass.
+        for(LinearLayout card:cards){
+            if(compact)card.setPadding(dp(2),dp(3),dp(2),dp(4));
+            grid.addView(card);
         }
+        list.addView(grid,new LinearLayout.LayoutParams(-1,-2));
     }
     public void inventory(){
         LinearLayout content=list();ArrayList<LinearLayout> cards=new ArrayList<>();
@@ -572,7 +594,7 @@ public final class GameActivity extends Activity {
             card.setOnClickListener(v->itemDetails(item,card));cards.add(card);
         }
         if(cards.isEmpty()){content.addView(label("Még üres a tarisznyád.",20,Color.WHITE));content.addView(label("Sétálj egy tárgyhoz, majd koppints a Felvétel gombra. A kés a parton lévő láda mellett hever.",16,Color.LTGRAY));}
-        else addCards(content,cards);
+        else addCards(content,cards,true);
         panel("Tarisznya",content,true);
     }
     private void itemDetails(int id,LinearLayout card){
@@ -962,7 +984,7 @@ public final class GameActivity extends Activity {
         }
         if(cards.isEmpty()){
             listing.addView(label("Nincs nálad tűzön elkészíthető étel.",16,GamePanels.IVORY));
-        }else addCards(listing,cards);
+        }else addCards(listing,cards,false);
     }
 
     private void campfireFoodDetails(int tile,int id,LinearLayout listing){
@@ -1004,7 +1026,7 @@ public final class GameActivity extends Activity {
         }
         if(cards.isEmpty()){
             listing.addView(label(take?"A tároló üres.":"A tarisznya üres.",16,GamePanels.IVORY));
-        }else addCards(listing,cards);
+        }else addCards(listing,cards,false);
     }
 
     private void campItem(int tile,int item,boolean take,Runnable refresh){
@@ -1076,7 +1098,7 @@ public final class GameActivity extends Activity {
             card.setOnClickListener(v->recipeDetails(r,readyOnly,workshop));cards.add(card);
         }
         if(cards.isEmpty())content.addView(label("Még nincs elég alapanyagod vagy eszközöd. Az összes receptnél láthatod, mire van szükséged.",16,Color.WHITE));
-        else addCards(content,cards);
+        else addCards(content,cards,true);
         currentCraft=panel(workshop<0?"Készítés":data.items[workshop].name,content,true);
         toggle.setOnClickListener(v->{currentCraft.dismiss();showCrafting(!readyOnly,workshop);});
     }
