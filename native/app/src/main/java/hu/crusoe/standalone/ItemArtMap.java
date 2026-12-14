@@ -18,6 +18,8 @@ package hu.crusoe.standalone;
 final class ItemArtMap {
     static final int BROKEN_RAFT_SHEET = 5;
     static final int CAMP_SHEET = 6;
+    static final int EXPANSION_SHEET = 7;
+    static final int EXPANSION2_SHEET = 8;
     static final int[] SHEET = new int[ExpansionCatalog.TOTAL_ITEMS], CELL = new int[ExpansionCatalog.TOTAL_ITEMS], TINT = new int[ExpansionCatalog.TOTAL_ITEMS];
 
     // Tint kinds, interpreted by ItemArt as color filters.
@@ -34,6 +36,10 @@ final class ItemArtMap {
         // spit, hut, bed, double bed, weaving frame, loom chair, pottery
         // wheel, barrel, pot, carpet — each its own cell, no Canvas shapes.
         assign(CAMP_SHEET, new int[][]{{82,0},{10,1},{15,2},{85,3},{34,4},{117,5},{88,6},{50,7},{87,8},{60,9}});
+        // Painted expansion items (native/scripts/build_expansion_atlas.py):
+        // sheet 7 holds ids 120-135, sheet 8 ids 136-143, each its own cell.
+        for(int id=120;id<=135;id++){SHEET[id]=EXPANSION_SHEET;CELL[id]=id-120;}
+        for(int id=136;id<=143;id++){SHEET[id]=EXPANSION2_SHEET;CELL[id]=id-136;}
         SHEET[84]=BROKEN_RAFT_SHEET;
         // Shared cells, told apart by tint (and by world size in GameView):
         TINT[52] = TINT_PALE;   // Seagull: pale grey-white, not parrot green.

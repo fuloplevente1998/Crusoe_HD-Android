@@ -36,6 +36,33 @@ public final class ExpansionChecks {
         }
         check(QuestCatalog.DEFS.length==38,"38 quests with endgame");
 
+        // Painted expansion atlases: every new item has its own cell on
+        // sheet 7 (120-135) or 8 (136-143), no Canvas fallback, no sharing.
+        Set<String> expansionArt=new HashSet<>();
+        for(int id=120;id<144;id++){
+            check(ItemArtMap.SHEET[id]==(id<136?ItemArtMap.EXPANSION_SHEET:ItemArtMap.EXPANSION2_SHEET),
+                "expansion sheet "+id);
+            check(ItemArtMap.CELL[id]==(id<136?id-120:id-136),"expansion cell "+id);
+            check(expansionArt.add(ItemArtMap.artKey(id)),"own painted cell "+id);
+        }
+
+        // QA FPS meter statistics (device numbers only exist after a real
+        // phone measurement; here the maths is audited on synthetic frames).
+        PerfMeter perf=new PerfMeter();
+        perf.start("2D");
+        for(int i=0;i<600;i++)perf.record(16_666_667L); // steady 60 FPS
+        perf.record(900_000_000L); // pause gap must be ignored
+        check(perf.frames()==600,"perf frames "+perf.frames());
+        check(Math.abs(perf.avgFps()-60)<0.1,"perf avg fps "+perf.avgFps());
+        check(Math.abs(perf.p95FrameMs()-16.67)<0.01,"perf p95 "+perf.p95FrameMs());
+        perf.record(100_000_000L); // one 100 ms stutter
+        check(perf.worstFrameMs()==100,"perf worst "+perf.worstFrameMs());
+        check(perf.lowFps()<60,"perf low fps "+perf.lowFps());
+        perf.stop();
+        perf.record(16_666_667L);
+        check(perf.frames()==601,"perf stops recording");
+        check(perf.summary().contains("FPS"),"perf summary");
+
         // Weather: deterministic schedule, calm day 1, forecast, gentle factors.
         check(WeatherSystem.scheduled(1,0)==WeatherSystem.SUNNY,"day1 sunny");
         for(int day=2;day<60;day++)for(int block=0;block<4;block++){
