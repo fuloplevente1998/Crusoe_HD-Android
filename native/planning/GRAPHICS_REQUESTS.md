@@ -26,3 +26,36 @@ A mockupok a munkaanyagban vannak; a játékba ebben a szakaszban
 - Meglévő sziget grafika, kamera, animáció, HUD és teljesítmény (#87).
 - A fatörzsek és ágak maradjanak mozdulatlanok; csak a lomb mozogjon enyhén (#136).
 - 60 FPS csak készülékes méréssel állítható; ebben a körben mérés nem történt.
+
+## 2–5. szakasz
+
+### Elkészült mockupok (nem játékbeli képek)
+- `native/docs/interface/gameplay-expansion/mockup-fog-island.png`
+- `native/docs/interface/gameplay-expansion/mockup-camp.png`
+- `native/docs/interface/gameplay-expansion/mockup-items-endgame.png`
+Mindegyik ikon / térképi / kártya / 2,5D vázlat / karakter melletti
+méret nézetet mutat tartalmi csoportonként.
+
+### Megvalósított és integrált grafika
+- 24 új tárgy (120–143) saját Canvas-rajzzal `ItemArt.java`-ban:
+  világban, Tarisznyában és Készítés-kártyán azonos identitás,
+  `ItemArtMap` kulcs mindegyikhez, motor-teszttel ellenőrizve.
+- Vitorlás tutaj: tutajrajz + vitorla; építmények nagyobb világméret.
+- Ködsziget 2D térkép/minimap, terep, zónanév, HUD időjárás-sor.
+- 2,5D: `fog` terület és ködös paletta (`landscape.js`), új tárgyak
+  meglévő kit-geometriára képezve eltérő méretben (`world.js` finds),
+  bója Ködszigeten rejtve, időjárás fény/ködhatás
+  (`IslandFrame` weather/forecast → `daylight.js`, `viewer.js`).
+- Új geometria nem került be: rajzolási hívás és memória nem nő;
+  60 FPS továbbra is csak készülékes méréssel állítható.
+
+### Még hiányzó / Codexnek
+- Dedikált festett 2D atlasz és 2,5D modellek az új tárgyakhoz
+  (esővízgyűjtő, szárítóállvány, függőágy, halcsapda, menedék,
+  világítótorony-alkatrészek, kincsesláda), talajkapcsolattal,
+  árnyékkal, minden kameraállásból olvashatóan.
+- Ködsziget saját 2,5D elemei: barlangnyílás, jelzőállomás-torony,
+  forrásfelszín. Eső/vihar részecske-effekt, ha a teljesítmény engedi.
+- Meglévő sziget grafika, kamera, mozgás, UI, render-optimalizálás
+  továbbra is Codexé (#87); törzsek/ágak mozdulatlanok, csak lomb
+  mozog enyhén (#136).
