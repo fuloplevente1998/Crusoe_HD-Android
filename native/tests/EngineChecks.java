@@ -1890,8 +1890,12 @@ public final class EngineChecks {
         check(daily.dailyTaskProgress(0)==0&&!daily.dailyTaskClaimed(0),
             "Day change expires unfinished and unclaimed daily tasks");
         GameEngine few=new GameEngine(data);
-        check(few.dailyTaskCount()==1&&few.dailyTaskId(0)==GameEngine.DAILY_STONE,
-            "Without rod or stone only the valid task is offered");
+        check(few.dailyTaskCount()==2
+            &&few.dailyTaskId(0)!=GameEngine.DAILY_FISHING
+            &&few.dailyTaskId(1)!=GameEngine.DAILY_FISHING
+            &&few.dailyTaskId(0)!=GameEngine.DAILY_COCONUT
+            &&few.dailyTaskId(1)!=GameEngine.DAILY_COCONUT,
+            "Without rod or stone, tool-bound daily tasks are not offered");
 
         // Migration: an already-won older save marks the classic milestone.
         GameEngine won=new GameEngine(data);

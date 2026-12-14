@@ -15,6 +15,7 @@ public final class GameEngine {
     private static final int SAVE_V6 = 0x43535636; // CSV6
     private static final int SAVE_V7 = 0x43535637; // CSV7: camp storage + last stone-recovery day
     private static final int SAVE_V8 = 0x43535638; // CSV8: Csendes-zátony objects + log shortcut
+    private static final int SAVE_V9 = 0x43535639; // CSV9: CSV8 + quest state (gameplay expansion)
     private static final int MAX_ITEM_AMOUNT = 1_000_000;
     private static final int CLOTHING_SLOTS = 4;
     static final int BAMBOO_ITEM = 38;
@@ -262,7 +263,9 @@ public final class GameEngine {
         animalContact.clear();
         String message=wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
             :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
-        if(firstCoveLanding)message+=" Apálykor valami megcsillant a gázlón túl.";
+        if(!wasAfloat)recordQuestEvent(QuestManager.EV_SAIL,-1);
+        if(firstCoveLanding){recordQuestEvent(QuestManager.EV_COVE,-1);
+            message+=" Apálykor valami megcsillant a gázlón túl.";}
         if(recovery>=0)message+=" A kimerült kőlelőhelyek egyikén új kő jelent meg: "
                 +(recovery%180+1)+", "+(recovery/180+1)+".";
         return message;
@@ -308,6 +311,7 @@ public final class GameEngine {
             x=previousX;y=previousY;selected=previousSelection;direction=previousDirection;spriteFacing=previousFacing;
             throw e;
         }
+        if(inCove())recordQuestEvent(QuestManager.EV_COVE,-1);
         return inCove()?"Megérkeztél az Uszadék-öbölbe. Észak felé, a homokos partnál köthetsz ki."
             :"Visszaértél a szigethez. A roncs helye nyugatra van.";
     }
@@ -814,6 +818,7 @@ public final class GameEngine {
         if(inventory[id]>=MAX_ITEM_AMOUNT)return "Ebből már nem fér több a tarisznyádba: "+item.name;
         currentObjects()[index]=0;inventory[id]++;energy=Math.max(0,energy+Math.min(0,item.attributes[6]));
         if(id==3)recordDailyEvent(DAILY_STONE);
+        recordQuestEvent(QuestManager.EV_PICKUP,id);
         selected=-1;return "+1 "+item.name;
     }
     int interactionTarget(){
@@ -935,6 +940,7 @@ public final class GameEngine {
             System.arraycopy(previousReefObjects,0,reefObjects,0,reefObjects.length);
             throw e;
         }
+        recordQuestEvent(QuestManager.EV_REST,-1);
         return "Megpihentél a táborban. Az erőd helyreállt.";
     }
     public boolean restTarget(){
@@ -960,6 +966,7 @@ public final class GameEngine {
             health=previousHealth;
             throw e;
         }
+        recordQuestEvent(QuestManager.EV_REST,-1);
         return true;
     }
 
@@ -1095,6 +1102,7 @@ public final class GameEngine {
             selected=previousSelection;
             throw e;
         }
+        recordQuestEvent(QuestManager.EV_CRAFT,id);
         return "Elkészült: "+data.items[id].name;
     }
 
@@ -1190,6 +1198,7 @@ public final class GameEngine {
             health=previousHealth;
             throw e;
         }
+        recordQuestEvent(QuestManager.EV_EAT,id);
         if(isDead()){stop();harvest=null;}
         return "Elfogyasztottad: "+item.name+(isDead()?". Az életerőd elfogyott.":"");
     }
@@ -1329,6 +1338,7 @@ public final class GameEngine {
             inventory[game.reward]++;
             if(game.tool==14)recordDailyEvent(DAILY_FISHING);
             if(game.tool==HarvestGame.COCONUT)recordDailyEvent(DAILY_COCONUT);
+            recordQuestEvent(QuestManager.EV_MINIGAME,game.tool);
             return "Siker! +1 "+data.items[game.reward].name;
         }
         if(game.tool==81){
@@ -1384,12 +1394,60 @@ public final class GameEngine {
         STORY_REEF_STARTED=8, STORY_CAMP_FOUND=16, STORY_SIGNAL_LIT=32,
         STORY_ANSWER_SEEN=64, STORY_HOME=128, STORY_STAY=256,
         STORY_PATH_CAMP=512, STORY_PATH_HARBOR=1024, STORY_PATH_SIGNAL=2048;
-    static final int DAILY_STONE=0, DAILY_FISHING=1, DAILY_COCONUT=2;
+    static final int DAILY_STONE=0, DAILY_FISHING=1, DAILY_COCONUT=2,
+        DAILY_CRAFT=3, DAILY_EAT=4, DAILY_REST=5, DAILY_SAIL=6,
+        DAILY_PICKUP=7, DAILY_MINIGAME=8, DAILY_VISIT=9;
     private int storyFlags;
     private int dailyDay;
     private final int[] dailyTask={-1,-1};
     private final int[] dailyProgress=new int[2];
     private int dailyClaimed;
+    final QuestManager quests=new QuestManager();
+    /** Feed a gameplay event to quests (and matching daily types). */
+    void recordQuestEvent(int event,int item){
+        int completed=quests.record(event,item);
+        if(completed>0)say("Küldetés teljesítve! A Naplóban veheted át a jutalmat.");
+        switch(event){
+            case QuestManager.EV_CRAFT->recordDailyEvent(DAILY_CRAFT);
+            case QuestManager.EV_EAT->recordDailyEvent(DAILY_EAT);
+            case QuestManager.EV_REST->recordDailyEvent(DAILY_REST);
+            case QuestManager.EV_SAIL->recordDailyEvent(DAILY_SAIL);
+            case QuestManager.EV_PICKUP->recordDailyEvent(DAILY_PICKUP);
+            case QuestManager.EV_MINIGAME->recordDailyEvent(DAILY_MINIGAME);
+            case QuestManager.EV_COVE,QuestManager.EV_REEF->recordDailyEvent(DAILY_VISIT);
+            default->{}
+        }
+    }
+    String claimQuestReward(int index,SaveCommit save)throws IOException {
+        if(index<0||index>=QuestCatalog.DEFS.length||!quests.canClaim(index))
+            return "Ehhez a küldetéshez nincs átvehető jutalom.";
+        QuestCatalog.Def def=QuestCatalog.DEFS[index];
+        if(inventory[def.rewardItem()]+def.rewardCount()>MAX_ITEM_AMOUNT)
+            return "A jutalom nem fér a tarisznyádba: "+data.items[def.rewardItem()].name;
+        QuestManager.Snapshot before=quests.snapshot();
+        quests.markClaimed(index);
+        inventory[def.rewardItem()]+=def.rewardCount();
+        try{save.commit();}
+        catch(IOException e){
+            quests.restore(before);
+            inventory[def.rewardItem()]-=def.rewardCount();
+            throw e;
+        }
+        return "Küldetésjutalom: +"+def.rewardCount()+" "+data.items[def.rewardItem()].name;
+    }
+    /** QA-only: make quest chains testable without a full playthrough. */
+    String startQaQuests(SaveCommit save)throws IOException {
+        QuestManager.Snapshot before=quests.snapshot();
+        // Complete the first quest of each chain ready-to-claim, sync story.
+        for(String id:new String[]{"expedition_log","lighthouse_ruins","storm_cargo"}){
+            int i=QuestCatalog.indexOf(id);
+            quests.record(QuestCatalog.DEFS[i].event(),QuestCatalog.DEFS[i].item());
+        }
+        quests.syncStory(storyFlags);
+        try{save.commit();}
+        catch(IOException e){quests.restore(before);throw e;}
+        return "Teszt: küldetések előkészítve. Nyisd meg a Naplót.";
+    }
 
     boolean storyHas(int flag){return (storyFlags&flag)!=0;}
     int storyFlags(){return storyFlags;}
@@ -1414,6 +1472,12 @@ public final class GameEngine {
         available.add(DAILY_STONE);
         if(inventory[14]>0)available.add(DAILY_FISHING);
         if(inventory[3]>0)available.add(DAILY_COCONUT);
+        available.add(DAILY_CRAFT);available.add(DAILY_EAT);
+        available.add(DAILY_REST);available.add(DAILY_PICKUP);
+        if(visitedCove||storyHas(STORY_REEF_STARTED)){
+            available.add(DAILY_SAIL);available.add(DAILY_VISIT);
+        }
+        available.add(DAILY_MINIGAME);
         int start=available.isEmpty()?0:Math.floorMod(day,available.size());
         for(int i=0;i<Math.min(2,available.size());i++)
             dailyTask[i]=available.get((start+i)%available.size());
@@ -1421,7 +1485,11 @@ public final class GameEngine {
     int dailyTaskCount(){ensureDailyTasks();return dailyTask[1]<0?(dailyTask[0]<0?0:1):2;}
     int dailyTaskId(int slot){ensureDailyTasks();return dailyTask[slot];}
     int dailyTaskTarget(int slot){
-        return dailyTask[slot]==DAILY_STONE?3:1;
+        return switch(dailyTask[slot]){
+            case DAILY_STONE,DAILY_PICKUP->3;
+            case DAILY_EAT->2;
+            default->1;
+        };
     }
     int dailyTaskProgress(int slot){ensureDailyTasks();return dailyProgress[slot];}
     boolean dailyTaskClaimed(int slot){ensureDailyTasks();return (dailyClaimed&(1<<slot))!=0;}
@@ -1430,6 +1498,13 @@ public final class GameEngine {
             case DAILY_STONE->"Gyűjts 3 követ";
             case DAILY_FISHING->"Fogj halat horgászbottal";
             case DAILY_COCONUT->"Verj le kókuszt dobálással";
+            case DAILY_CRAFT->"Készíts egy tárgyat";
+            case DAILY_EAT->"Egyél kétszer";
+            case DAILY_REST->"Pihenj egyet";
+            case DAILY_SAIL->"Szállj tutajra";
+            case DAILY_PICKUP->"Gyűjts 3 tárgyat";
+            case DAILY_MINIGAME->"Nyerj egy minijátékot";
+            case DAILY_VISIT->"Látogass meg egy másik területet";
             default->"";
         };
     }
@@ -1453,6 +1528,7 @@ public final class GameEngine {
             storyRestore(before);inventory[0]--;
             throw e;
         }
+        recordQuestEvent(QuestManager.EV_DAILY,slot);
         return "Napi feladat kész: +1 Mangó";
     }
 
@@ -1491,6 +1567,7 @@ public final class GameEngine {
         }
         String arrival="Füstöt láttam a zátony mögött. Mire a partra értem, már elült. "
             +"A Csendes-zátony kikötőpartján állsz; az elhagyott tábor nyugat felé van.";
+        recordQuestEvent(QuestManager.EV_REEF,-1);
         say(arrival);
         return arrival;
     }
@@ -1683,13 +1760,15 @@ public final class GameEngine {
         // initial data; it carries the CSV7 fields plus the reef objects
         // and the log-shortcut state. CSV1-CSV7 load with reef defaults.
         ensureDailyTasks();
-        boolean version8=area==Area.REEF||reefShortcutOpen||storyFlags!=0
+        quests.syncStory(storyFlags);
+        boolean version9=!quests.isDefault();
+        boolean version8=version9||area==Area.REEF||reefShortcutOpen||storyFlags!=0
             ||dailyProgress[0]>0||dailyProgress[1]>0||dailyClaimed!=0
             ||!Arrays.equals(reefObjects,QuietReef.initialObjects());
         boolean version7=version8||lastStoneRecoveryDay>0;
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         DataOutputStream out=new DataOutputStream(bytes);
-        out.writeInt(version8?SAVE_V8:version7?SAVE_V7:hasStorage?SAVE_V6:SAVE_V5);
+        out.writeInt(version9?SAVE_V9:version8?SAVE_V8:version7?SAVE_V7:hasStorage?SAVE_V6:SAVE_V5);
         out.writeUTF(data.sourceHash);
         out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
         out.writeInt(day);
@@ -1715,6 +1794,11 @@ public final class GameEngine {
             out.writeByte(dailyTask[0]+1);out.writeByte(dailyTask[1]+1);
             out.writeInt(dailyProgress[0]);out.writeInt(dailyProgress[1]);
             out.writeByte(dailyClaimed);
+        }
+        if(version9){
+            int[] questData=quests.encode();
+            out.writeInt(questData.length);
+            for(int value:questData)out.writeInt(value);
         }
         byte[] payload=bytes.toByteArray();
         CRC32 crc=new CRC32();
@@ -1743,7 +1827,7 @@ public final class GameEngine {
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));
         int version=in.readInt();
-        if(version<SAVE_V1||version>SAVE_V8||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
+        if(version<SAVE_V1||version>SAVE_V9||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
         float nx=in.readFloat(),ny=in.readFloat(),nh=in.readFloat();int nd=in.readInt();
         float[] stats=new float[4];for(int i=0;i<4;i++){stats[i]=in.readFloat();if(!Float.isFinite(stats[i])||stats[i]<0||stats[i]>100)throw new IOException("Invalid stats");}
         int[] inv=readItemAmounts(in);
@@ -1810,7 +1894,7 @@ public final class GameEngine {
             if(loadedDailyDay<0||loadedDailyDay>nd)throw new IOException("Invalid daily task day");
             for(int slot=0;slot<2;slot++){
                 loadedTasks[slot]=in.readUnsignedByte()-1;
-                if(loadedTasks[slot]<-1||loadedTasks[slot]>2)
+                if(loadedTasks[slot]<-1||loadedTasks[slot]>9)
                     throw new IOException("Invalid daily task");
             }
             for(int slot=0;slot<2;slot++){
@@ -1820,6 +1904,16 @@ public final class GameEngine {
             }
             loadedClaimed=in.readUnsignedByte();
             if(loadedClaimed>3)throw new IOException("Invalid daily claim");
+        }
+        QuestManager loadedQuests=new QuestManager();
+        if(version>=SAVE_V9){
+            int questLength=in.readInt();
+            if(questLength<1||questLength>1+QuestCatalog.DEFS.length*3)
+                throw new IOException("Invalid quest state");
+            int[] questData=new int[questLength];
+            for(int i=0;i<questLength;i++)questData[i]=in.readInt();
+            try{loadedQuests.decode(questData);}
+            catch(IllegalArgumentException e){throw new IOException("Invalid quest state");}
         }
         if(facing>3||target<-1||target>=world.length)throw new IOException("Invalid saved direction or target");
         if(!loadedArea.contains(nx,ny)||!Float.isFinite(nh)||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
@@ -1856,7 +1950,9 @@ public final class GameEngine {
         System.arraycopy(loadedProgress,0,dailyProgress,0,2);
         // Migration marks only provable milestones, without retroactive
         // rewards: a built ship is the classic ending.
+        quests.restore(loadedQuests.snapshot());
         if(voyageCompleted())storyFlags|=STORY_CLASSIC_DONE;
+        quests.syncStory(storyFlags);
         ensureDailyTasks();
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
