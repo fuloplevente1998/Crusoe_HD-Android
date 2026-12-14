@@ -75,6 +75,33 @@ final class IslandHud {
         c.restore();
     }
 
+    void joystick(Canvas c,float x,float y,float stickX,float stickY,float dx,float dy,float yaw){
+        c.save();
+        c.translate(x,y);
+        c.drawCircle(0,0,81,fill(0x88102f30));
+        c.drawCircle(0,0,79,line(0xc0ffd182,2));
+        c.drawCircle(0,0,59,line(0x70fff0bb,1.5f));
+        for(int tick=0;tick<8;tick++){
+            c.drawLine(0,-73,0,tick%2==0?-63:-69,line(0xbbffdf9a,2));
+            c.rotate(45);
+        }
+        // The thumb stays under the finger. Only the rim marker turns with the view.
+        if(dx*dx+dy*dy>=.0005f*.0005f){
+            c.save();
+            c.rotate((float)Math.toDegrees(Math.atan2(dy,dx)+yaw));
+            path.rewind();path.moveTo(84,0);path.lineTo(65,-11);path.lineTo(65,11);path.close();
+            c.drawPath(path,line(INK,4));
+            c.drawPath(path,fill(GOLD));
+            c.restore();
+        }
+        c.translate(stickX*34,stickY*34);
+        c.drawCircle(0,3,30,fill(0x66041214));
+        c.drawCircle(0,0,28,brass);
+        c.drawCircle(0,0,24,fill(INK));
+        compass(c,0,0);
+        c.restore();
+    }
+
     private void disc(Canvas c,float radius){
         c.drawCircle(0,4,radius+4,fill(0x55061215));
         c.drawCircle(0,0,radius+2,fill(INK));

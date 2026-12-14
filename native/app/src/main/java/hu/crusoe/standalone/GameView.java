@@ -55,7 +55,7 @@ public final class GameView extends View {
     // Joystick directions stay anchored to the camera angle at touch-down
     // while the automatic follow turns the view, so holding the stick still
     // keeps one world direction instead of spiralling with the camera.
-    private float joyYaw;
+    private float joyYaw,travelX,travelY;
 
     boolean islandOpen(){return island!=null;}
 
@@ -223,7 +223,9 @@ public final class GameView extends View {
                 // changing maps between frames must not steer the camera.
                 float startX=activity.engine.x,startY=activity.engine.y;
                 activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
-                if(island!=null)island.camera.follow(activity.engine.x-startX,activity.engine.y-startY,dt);
+                travelX=activity.engine.x-startX;
+                travelY=activity.engine.y-startY;
+                if(island!=null)island.camera.follow(travelX,travelY,dt);
                 sceneryTime+=dt;
                 saveSeconds+=dt;
                 if(saveSeconds>20){activity.save();saveSeconds=0;}
@@ -546,8 +548,8 @@ public final class GameView extends View {
             centered(c,name,cx,base-9,Math.min(20,(half*2-12)*20/p.measureText(name)),WHITE);
         }
         // Joystick uses its own pointer; a second finger can press the action button.
-        float jx=112,jy=stickY();box(c,27,jy-82,197,jy+82,70,0x55102e2e);p.setColor(0x88ebd4a1);c.drawCircle(jx,jy,58,p);
-        p.setColor(0xffe8d4a8);c.drawCircle(jx+joyX*34,jy+joyY*34,28,p);
+        boolean moving=joyPointer>=0 && e.walking && (joyX!=0 || joyY!=0);
+        hud.joystick(c,112,stickY(),joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw());
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
             float left=actionLeft(i),top=actionTop(i);

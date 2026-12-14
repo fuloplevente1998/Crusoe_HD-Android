@@ -372,7 +372,7 @@ public final class GameEngine {
         }
         if(goal>=0&&navigate(goal%180,goal/180))say("A dagály elöntötte a gázlót. A felső ösvényen folytatod.");
     }
-    public void stop(){route.clear();walking=false;}
+    public void stop(){route.clear();walking=false;velX=velY=0;}
     /**
      * Spawns at most one rescue stone per game day when the backpack has none
      * and no approachable stone remains on the island. Returns its tile, or
@@ -441,14 +441,18 @@ public final class GameEngine {
                 float wantX=dx/dt,wantY=dy/dt;
                 float want=(float)Math.hypot(wantX,wantY);
                 float have=(float)Math.hypot(velX,velY);
-                // Slow into sharp turns: full speed straight, ~45% in a
-                // U-turn, recovering as the heading aligns.
-                float align=have<.01f?1:Math.max(-1,Math.min(1,(velX*wantX+velY*wantY)/(have*want)));
+                // While braking, restoring the old direction to a fixed speed
+                // every frame can prevent an exact reversal from crossing zero.
+                float align=have==0?1:Math.max(-1,Math.min(1,(velX*wantX+velY*wantY)/(have*want)));
                 float factor=1-.4f*(1-align)/2;
                 float blend=1-(float)Math.exp(-dt/.09f);
                 velX+=(wantX-velX)*blend;velY+=(wantY-velY)*blend;
                 float blended=(float)Math.hypot(velX,velY);
-                if(blended>.01f){velX*=want*factor/blended;velY*=want*factor/blended;}
+                float speedLimit=want*factor;
+                if(blended>.01f && (align>=0 || blended>speedLimit)){
+                    velX*=speedLimit/blended;
+                    velY*=speedLimit/blended;
+                }
                 dx=velX*dt;dy=velY*dt;
             }else{velX=dx/dt;velY=dy/dt;}
             float previousX=x,previousY=y;

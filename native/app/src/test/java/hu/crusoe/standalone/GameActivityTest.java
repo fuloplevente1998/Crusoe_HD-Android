@@ -484,6 +484,23 @@ public class GameActivityTest {
         assertEquals(77,java.util.Base64.getDecoder().decode(reset.getString("objects"))[knife]);
     }
 
+    @Test public void joystickMarkerTracksScreenTravelDuringCameraRotation(){
+        IslandHud hud=new IslandHud(null,null,null);
+        Bitmap image=Bitmap.createBitmap(200,200,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(image);
+        hud.joystick(canvas,100,100,1,0,.04f,0,0);
+        assertEquals(0xffffd182,image.getPixel(172,100));
+        int thumb=image.getPixel(134,100);
+        image.eraseColor(0);
+        hud.joystick(canvas,100,100,1,0,.04f,0,-(float)Math.PI/2);
+        assertEquals(0xffffd182,image.getPixel(100,28));
+        assertNotEquals(0xffffd182,image.getPixel(172,100));
+        assertEquals(thumb,image.getPixel(134,100));
+        image.eraseColor(0);
+        hud.joystick(canvas,100,100,1,0,0,0,0);
+        assertNotEquals(0xffffd182,image.getPixel(172,100));
+    }
+
     @Test public void joystickTouchMovesPlayerWithoutDesktopOrJavaMeRuntime()throws Exception {
         GameActivity a=create();a.start(false);render(a,720,1280);
         GameEngine e=a.engine;
@@ -493,6 +510,7 @@ public class GameActivityTest {
         long now=android.os.SystemClock.uptimeMillis();
         a.gameView.onTouchEvent(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,164,1119,0));
         for(int n=0;n<8;n++){a.gameView.lastFrame=System.nanoTime()-50_000_000;render(a,720,1280);}
+        screenshot("joystick-travel",render(a,720,1280));
         a.gameView.onTouchEvent(MotionEvent.obtain(now,now+500,MotionEvent.ACTION_UP,164,1119,0));
         assertTrue(e.x>before+.2);
     }
@@ -2995,6 +3013,32 @@ public class GameActivityTest {
         assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);assertEquals(0,a.engine.inventory[90]);
         tap(a,500,1110);assertEquals(GameView.WORLD,a.gameView.screen);a.start(true);assertEquals(1,a.engine.inventory[reward]);
     }
+    @Test public void oppositeStickReversesTravelAndCamera(){
+        GameActivity activity=create();activity.start(false);
+        GameEngine game=activity.engine;
+        float x=game.x,y=game.y;
+        for(int fps:new int[]{60,120,30,24}){
+            game.stop();
+            IslandCamera camera=new IslandCamera(0);
+            while(!camera.settled())camera.advance(100);
+            float dt=1f/fps,travel=0;
+            for(int i=0;i<fps*5;i++){
+                // Keep each step on open ground while feeding real engine deltas to the camera.
+                game.x=x;game.y=y;
+                game.update(dt,i<fps?1:-1,0);
+                float dx=game.x-x;
+                camera.follow(dx,game.y-y,dt);
+                if(i>=fps && i<fps*2)travel+=dx;
+                if(i==fps*2-1)assertTrue("fps="+fps+" displacement="+travel,travel < -2);
+            }
+            assertEquals("fps="+fps,Math.PI/2,camera.yaw(),.025);
+            game.stop();
+            float restartX=game.x;
+            game.update(dt,1,0);
+            assertTrue("A new gesture must start in its own direction",game.x>restartX);
+        }
+    }
+
     @Test public void walkingKeepsItsPoseAcrossJoystickSeamsAndZeroTimeFrames(){
         GameActivity activity=create();activity.start(false);
         GameEngine game=activity.engine;

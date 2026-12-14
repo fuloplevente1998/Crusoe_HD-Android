@@ -565,6 +565,7 @@ public final class EngineChecks {
             float step=(float)Math.hypot(game.x-prevX,game.y-prevY);
             maxStep=Math.max(maxStep,step);if(step<.035f)slowed=true;prevX=game.x;prevY=game.y;}
         check(slowed&&maxStep<=2.8f/60+.001f,"Sharp turn slows down and never exceeds top speed");
+        check(game.x<diagX&&game.y<diagY,"A held diagonal reversal actually changes travel direction");
         int facing=game.playerFacing();game.update(.1f,0,0);
         check(!game.walking&&game.playerFacing()==facing,"Releasing the joystick holds the last facing while idle");
     }
