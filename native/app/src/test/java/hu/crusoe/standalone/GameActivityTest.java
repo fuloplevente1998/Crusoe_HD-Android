@@ -298,7 +298,7 @@ public class GameActivityTest {
         a.gameView.onTouchEvent(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,360,1070,0));
         a.gameView.onTouchEvent(MotionEvent.obtain(now,now+20,MotionEvent.ACTION_UP,360,1070,0));
         assertEquals(GameView.WORLD,a.gameView.screen);
-        assertEquals(45,a.data.recipes.length);
+        assertEquals(45+ExpansionCatalog.RECIPES.length,a.data.recipes.length);
         screenshot("native-game",render(a,720,1280));
     }
     @Test public void portraitAtTwoPhysicalResolutionsRendersAndMapShowsOriginalIsland()throws Exception {
@@ -337,11 +337,11 @@ public class GameActivityTest {
         tap(activity,110,50);
         render(activity,720,1280);
         assertTrue(view.onHud(100,125));
-        assertFalse(view.onHud(100,180));
+        assertFalse(view.onHud(100,192));
         assertEquals("A mentést betöltöttem.",game.notice);
         tap(activity,110,50);
         render(activity,720,1280);
-        assertTrue(view.onHud(100,180));
+        assertTrue(view.onHud(100,192));
         view.setPadding(0,40,0,20);
         render(activity,1080,2400);
         tap(activity,858,130);
@@ -358,17 +358,17 @@ public class GameActivityTest {
         GameView view=activity.gameView;
         activity.engine.say("+1 Mangó");
         Bitmap bitmap=render(activity,360,640);
-        assertTrue(view.onHud(80,130));
+        assertTrue(view.onHud(80,168));
         Canvas canvas=new Canvas(bitmap);
         for(int i=0;i<56;i++){
             view.lastFrame=System.nanoTime()-110_000_000;
             view.draw(canvas);
         }
-        assertFalse(view.onHud(80,130));
+        assertFalse(view.onHud(80,168));
         assertTrue(view.onHud(80,70));
         activity.engine.say("+1 Mangó");
         view.draw(canvas);
-        assertTrue(view.onHud(80,130));
+        assertTrue(view.onHud(80,168));
     }
 
     @Test public void noticePillSitsBelowHudAndDoesNotDuplicateHudNotice(){
@@ -709,7 +709,8 @@ public class GameActivityTest {
         out.writeInt(game.day);
         out.writeFloat(game.health);out.writeFloat(game.food);
         out.writeFloat(game.water);out.writeFloat(game.energy);
-        for(int amount:game.inventory)out.writeInt(amount);
+        // CSV1 predates the expansion. Its inventory always has 120 slots.
+        for(int i=0;i<120;i++)out.writeInt(game.inventory[i]);
         out.write(game.objects);
         long[] events=game.seen.toLongArray();
         out.writeLong(events.length==0?0:events[0]);
