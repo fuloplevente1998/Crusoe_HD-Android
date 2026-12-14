@@ -94,6 +94,14 @@ public final class GameView extends View {
     private float touchX(float pixel){return (pixel-getPaddingLeft())/scale-contentLeft;}
     private final IslandHud hud;
 
+    void drawPanelIcon(Canvas canvas,int tab,float size){
+        if(tab==2){drawMenuCompass(canvas,size);return;}
+        canvas.save();
+        canvas.translate(size/2,size/2);
+        hud.panelIcon(canvas,tab==3?2:tab,size*.46f);
+        canvas.restore();
+    }
+
     void drawMenuCompass(Canvas canvas,float size){
         canvas.save();
         canvas.translate(size/2,size/2);
@@ -684,16 +692,17 @@ public final class GameView extends View {
     private String mapNotice;
 
     void openMap(int focus){
-        mapFocus=focus;mapNotice=null;screen=MAP;resetInput();invalidate();
+        mapFocus=focus;mapNotice=null;screen=MAP;activity.panels.mapNavigation(true);resetInput();invalidate();
     }
 
     void closeMap(){
-        mapFocus=-1;mapNotice=null;screen=WORLD;lastFrame=0;invalidate();
+        mapFocus=-1;mapNotice=null;screen=WORLD;activity.panels.mapNavigation(false);lastFrame=0;invalidate();
     }
 
     private static final float MAP_SIDE=672;
     private final Path mapClip=new Path();
     private final ReliefMap reliefMap=new ReliefMap();
+    private final PanelRope mapRope=new PanelRope(1.7f);
     private final RectF mapBack=new RectF();
     private float mapLeft(){return (logicalWidth-MAP_SIDE-(landscape()?360:0))/2;}
     private float mapTop(){return (logicalHeight-MAP_SIDE)/2;}
@@ -701,6 +710,19 @@ public final class GameView extends View {
     private static float mapLabelLeft(float markerX,float labelWidth,float mapRight){
         return markerX+10+labelWidth>mapRight?markerX-10-labelWidth:markerX+10;
     }
+    // The atlas is a legend. Only the current area accepts route targets.
+    private void atlasEntry(Canvas c,Bitmap terrain,String name,boolean active,float x,float y,float width){
+        box(c,x,y,x+width,y+73,12,active?GOLD:0xff43665c);
+        box(c,x+3,y+3,x+width-3,y+70,10,active?0xff354b36:INK);
+        dest.set(x+10,y+11,x+61,y+62);
+        p.setColor(WHITE);
+        c.drawBitmap(terrain,null,dest,p);
+        p.setTextSize(21);
+        p.setTypeface(body);
+        float size=21*Math.min(1,(width-85)/p.measureText(Texts.t(name)));
+        text(c,name,x+72,y+43,size,active?GOLD:WHITE);
+    }
+
     private void drawMap(Canvas c){
         drawWorld(c);
         c.drawColor(0xa5102425);
@@ -711,6 +733,7 @@ public final class GameView extends View {
         float cardTop=top-(wide?14:100),cardRight=right+(wide?374:14),cardBottom=bottom+(wide?14:102);
         box(c,left-14,cardTop,cardRight,cardBottom,32,0xffa38e62);
         box(c,left-12,cardTop+2,cardRight-2,cardBottom-2,30,INK);
+        mapRope.draw(c,left-11,cardTop+3,cardRight-3,cardBottom-3,29);
         float titleX=wide?right+34:left+14,titleY=wide?top+90:top-59;
         if(relief)hud.compass(c,titleX+22,titleY-10);
         text(c,e.inFog()?"KÖDSZIGET":e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",
@@ -787,6 +810,14 @@ public final class GameView extends View {
             p.setColor(INK);c.drawCircle(markerX,markerY,14,p);
             p.setColor(GOLD);c.drawCircle(markerX,markerY,10,p);
             text(c,name,labelX,markerY-9,MAP_LABEL_SIZE,GOLD);
+        }
+        if(wide ? left>=350 : cardBottom+182<logicalHeight){
+            float x=wide?left-342:left, y=wide?top+178:cardBottom+12;
+            float w=wide?310:330, step=wide?0:w+12;
+            atlasEntry(c,map,"A sziget",e.inIsland(),x,y,w);
+            atlasEntry(c,reefMap,"Csendes-zátony",e.inReef(),x+step,y+(wide?80:0),w);
+            atlasEntry(c,coveMap,"Uszadék-öböl",e.inCove(),x,y+(wide?160:80),w);
+            atlasEntry(c,fogMap,"Ködsziget",e.inFog(),x+step,y+(wide?240:80),w);
         }
         if(relief&&mapNotice==null){
             float cx=wide?titleX+152:left+side/2,cy=wide?top+226:bottom+31;
