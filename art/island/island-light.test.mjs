@@ -59,7 +59,7 @@ test('head details rotate with a rigged head and hiding the hat preserves the ha
     head.rotation.y = Math.PI;
     hero.add(head);
     const hat = finishCastaway(hero);
-    const hair = hat.parent.children.find(child => child !== hat);
+    const hair = head.getObjectByName('HairAndBeard');
     hat.visible = false;
     assert.ok(hair.visible);
     for (const mesh of [hair, hat]) {
@@ -67,10 +67,13 @@ test('head details rotate with a rigged head and hiding the hat preserves the ha
         assert.ok(mesh.castShadow && mesh.receiveShadow);
     }
     const bounds = new T.Box3().setFromObject(hair);
-    assert.ok(bounds.max.z < .1 && bounds.min.z < -.35);
+    // The beard now projects in front of the face in the same mesh as the hair.
+    assert.ok(bounds.max.z > .2 && bounds.min.z < -.35);
     head.rotation.y += Math.PI;
     hero.updateMatrixWorld(true);
-    assert.ok(new T.Box3().setFromObject(hair).max.z > .35);
+    const rotated = new T.Box3().setFromObject(hair);
+    assert.ok(Math.abs(rotated.max.z + bounds.min.z) < 1e-6);
+    assert.ok(Math.abs(rotated.min.z + bounds.max.z) < 1e-6);
     assert.ok(new T.Box3().setFromObject(hat).max.y > 2.4);
 });
 
