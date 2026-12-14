@@ -34,7 +34,7 @@ public final class ItemArt {
     }
     public ItemArt(Context context,Bitmap objects,Bitmap fauna){
         atlases=new Bitmap[]{objects,fauna,load(context,"shore"),load(context,"gear"),load(context,"supplies"),
-            load(context,"broken-raft"),loadB64(context,"camp"),loadB64(context,"expansion1"),loadB64(context,"expansion2")};
+            load(context,"broken-raft"),loadB64(context,"camp"),loadB64(context,"expansion1"),loadB64(context,"expansion2"),loadB64(context,"worn1"),loadB64(context,"worn2")};
     }
     private static Bitmap load(Context context,String name){
         try(InputStream in=context.getAssets().open("art/"+name+".png")){
