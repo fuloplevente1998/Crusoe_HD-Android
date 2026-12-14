@@ -5,9 +5,14 @@ final class IslandCamera {
     static final int DURATION_MS=1500;
     /** How long a manual orbit suppresses the automatic follow. */
     static final float MANUAL_HOLD_SECONDS=4f;
-    static final float MAX_FOLLOW_RATE=.95f;
-    private static final float MAX_ACCELERATION=4.5f;
-    private static final float MAX_JERK=18f;
+    // Deliberately calm follow: small steering changes should not swing
+    // the view immediately, and a quarter turn takes a few seconds.
+    static final float MAX_FOLLOW_RATE=.52f;
+    private static final float MAX_ACCELERATION=2.4f;
+    private static final float MAX_JERK=8f;
+    private static final float TURN_INTENT_SECONDS=.12f;
+    private static final float TURN_DEAD_ZONE_RADIANS=.12f;
+    private static final float FOLLOW_SMOOTHING_SECONDS=.28f;
     private float turnRate,turnAccel;
     private int elapsed;
     private boolean returning;
@@ -64,7 +69,7 @@ final class IslandCamera {
         float length=(float)Math.hypot(moveX,moveY);
         if(!Float.isFinite(length)||length>1){cancelFollow();return;}
         if(length>=.0005f){
-            float mix=1-(float)Math.exp(-step/.16f);
+            float mix=1-(float)Math.exp(-step/FOLLOW_SMOOTHING_SECONDS);
             followX+=(moveX/length-followX)*mix;
             followY+=(moveY/length-followY)*mix;
             // Ignore accidental taps and the ambiguous middle of a reversal.
@@ -77,13 +82,13 @@ final class IslandCamera {
             targetHeading=(float)Math.atan2(-followX,-followY);
             // A small steering wobble must not restart a settled camera.
             if(!aligning){
-                if(Math.abs(Math.IEEEremainder(targetHeading-heading,2*Math.PI))<.075){
+                if(Math.abs(Math.IEEEremainder(targetHeading-heading,2*Math.PI))<TURN_DEAD_ZONE_RADIANS){
                     turnIntent=0;
                     return;
                 }
                 // Require sustained steering, independent of display refresh rate.
                 turnIntent+=step;
-                if(turnIntent<.045f || turnIntent==step)return;
+                if(turnIntent<TURN_INTENT_SECONDS || turnIntent==step)return;
                 turnIntent=0;
             }
             aligning=true;

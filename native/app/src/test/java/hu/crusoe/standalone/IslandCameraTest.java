@@ -52,7 +52,7 @@ public class IslandCameraTest {
         for(int fps:new int[]{15,30,60,120}){
             IslandCamera camera=settledCamera(6);
             float dt=1f/fps;
-            for(int i=0;i<fps*3;i++){
+            for(int i=0;i<fps*6;i++){
                 float previous=camera.yaw();
                 camera.follow(i<fps/4?2.8f*dt:0,0,dt);
                 assertTrue(Math.abs(previous-camera.yaw())<=IslandCamera.MAX_FOLLOW_RATE*dt+.0001f);
@@ -77,8 +77,8 @@ public class IslandCameraTest {
     @Test public void continuousTurnsFollowBothCornersAndReversals(){
         IslandCamera camera=settledCamera(6);
         for(float[] leg:new float[][]{{0,-1},{1,0},{-1,0},{0,1},{1,1}}){
-            // At 0.95 rad/s a half-turn needs at least 3.31 s before easing.
-            for(int i=0;i<270;i++)camera.follow(leg[0]*.03f,leg[1]*.03f,1f/60);
+            // At 0.52 rad/s a half-turn needs over 6 s before easing.
+            for(int i=0;i<480;i++)camera.follow(leg[0]*.03f,leg[1]*.03f,1f/60);
             double target=Math.atan2(-leg[0],-leg[1]);
             assertEquals(0,Math.IEEEremainder(camera.yaw()-target,2*Math.PI),.025);
         }
@@ -95,7 +95,7 @@ public class IslandCameraTest {
                 camera.follow((i%2==0?.04f:-.04f)*dt,2*dt,dt);
                 float turn=(float)Math.IEEEremainder(camera.yaw()-previous,2*Math.PI);
                 assertTrue(total*turn>=0);
-                assertTrue(Math.abs(turn)<=.95f*dt+.0001f);
+                assertTrue(Math.abs(turn)<=IslandCamera.MAX_FOLLOW_RATE*dt+.0001f);
                 total+=turn;
             }
             assertTrue(Math.abs(total)>1);
@@ -109,7 +109,7 @@ public class IslandCameraTest {
             float before=camera.yaw();
             camera.follow(i<30?.04f:-.04f,0,dt);
             float next=(camera.yaw()-before)/dt;
-            assertTrue(Math.abs(next-speed)<=4.5f*dt+.001f);
+            assertTrue(Math.abs(next-speed)<=2.4f*dt+.001f);
             speed=next;
         }
     }
@@ -118,7 +118,7 @@ public class IslandCameraTest {
         for(int cause=0;cause<3;cause++){
             IslandCamera camera=settledCamera(6);
             // Longer lead-in: the jerk-limited start turns slower than before.
-            for(int i=0;i<30;i++)camera.follow(.05f,0,.016f);
+            for(int i=0;i<60;i++)camera.follow(.05f,0,.016f);
             assertTrue(camera.yaw()<-.1f);
             if(cause==0)camera.orbit(.7f);
             if(cause==1)camera.setAutoFollow(false);
@@ -134,7 +134,7 @@ public class IslandCameraTest {
         camera.orbit(.8f);
         for(int i=0;i<120;i++)camera.follow(.05f,0,.016f); // ~1.9 s east
         assertEquals("manual view is not dragged back",.8f,camera.yaw(),.0001);
-        for(int i=0;i<600;i++)camera.follow(.05f,0,.016f); // hold expires
+        for(int i=0;i<900;i++)camera.follow(.05f,0,.016f); // hold expires
         assertEquals(-Math.PI/2,camera.yaw(),.07);
     }
 
