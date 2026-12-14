@@ -220,6 +220,8 @@ public final class GameView extends View {
         int width=getWidth()-getPaddingLeft()-getPaddingRight(),height=getHeight()-getPaddingTop()-getPaddingBottom();if(width<=0||height<=0)return;
         if(screen!=TITLE&&screen!=DEAD)activity.checkGameOver();
         boolean wideHarvest=screen==HARVEST&&width>height;
+        // Reserve room only in the map projection. The island continues behind the floating tabs.
+        if(screen==MAP)height=Math.max(1,height-activity.panels.mapInset());
         boolean wideMap=screen==MAP&&width>height;
         boolean wideScene=screen==WORLD||screen==TITLE||wideHarvest||wideMap;
         scale=Math.min(width/(wideHarvest?1220f:wideMap?1080f:720f),height/(wideScene?720f:900f));
@@ -233,7 +235,7 @@ public final class GameView extends View {
         canvas.scale(scale,scale);
         // The scene and its night tint extend behind the display cutout.
         // Only interactive controls are confined to the safe rectangle.
-        if(!wideHarvest&&!wideMap&&(screen!=WORLD||!landscape()))canvas.clipRect(0,0,logicalWidth,logicalHeight);
+        if(!wideHarvest&&screen!=MAP&&(screen!=WORLD||!landscape()))canvas.clipRect(0,0,logicalWidth,logicalHeight);
         if(screen==TITLE)drawTitle(canvas);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)drawHarvest(canvas);else {
             long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
             if(!activity.paused){
@@ -366,7 +368,7 @@ public final class GameView extends View {
         float ox=worldX(),oy=worldY();
         float x0=worldLeft()-ox,y0=worldTop()-oy;
         float x1=x0+(landscape()?getWidth()/scale:logicalWidth);
-        float y1=y0+(landscape()?getHeight()/scale:logicalHeight);
+        float y1=y0+(landscape()||screen==MAP?getHeight()/scale:logicalHeight);
         int mapSize=e.mapSize();
         c.drawColor(e.inIsland()?0xff1a8caf:PALETTE[5]);
         int left=Math.max(0,(int)Math.floor(x0/TILE)),right=Math.min(mapSize-1,(int)Math.ceil(x1/TILE));
