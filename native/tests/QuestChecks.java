@@ -106,6 +106,7 @@ public final class QuestChecks {
             GameEngine reopened=new GameEngine(data);
             reopened.load(committed[0]);
             check(reopened.quests.progress(meals)==count,"meal and quest commit together");
+            check(reopened.expansion.eats==count,"meal counter persisted");
             check(reopened.dailyTaskProgress(slot)==count,"meal and daily commit together");
         }
         daily.claimDailyTask(slot,()->committed[0]=daily.encodeSave());
@@ -120,6 +121,7 @@ public final class QuestChecks {
             try{daily.interact(()->{throw new java.io.IOException("disk");});}
             catch(java.io.IOException e){failed=true;}
             check(failed&&daily.quests.progress(stones)==0&&daily.objects[tile]==4,"failed pickup rolls back");
+            check(daily.expansion.pickups==0,"failed pickup restores counter");
         }
         daily.interact(()->committed[0]=daily.encodeSave());
         daily.load(committed[0]);
