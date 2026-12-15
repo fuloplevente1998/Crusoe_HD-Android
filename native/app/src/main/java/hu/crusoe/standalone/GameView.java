@@ -36,7 +36,7 @@ public final class GameView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF();
-    private final Bitmap terrain,objects,title,map,coveMap,coveLowTideMap,reefMap,fogMap,fauna;
+    private final Bitmap terrain,objects,title,map,coveMap,coveLowTideMap,reefMap,fogMap;
     private final PlayerArt playerArt;
     private HarvestScenery harvestScenery;
     private HarvestGame shownHarvest;
@@ -143,9 +143,9 @@ public final class GameView extends View {
 
     public GameView(GameActivity activity){
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
-        terrain=load("terrain.png");objects=load("objects.png");title=load("title.png");fauna=load("fauna.png");
+        terrain=load("terrain.png");objects=load("objects.png");title=load("title.png");
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
-        itemArt=new ItemArt(activity,objects,fauna);
+        itemArt=new ItemArt(activity,objects);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
         map=makeMap(false,false);
         coveMap=makeMap(true,false);

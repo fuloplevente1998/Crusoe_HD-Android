@@ -32,8 +32,8 @@ public final class ItemArt {
         TINTS[ItemArtMap.TINT_BROWN]=new ColorMatrixColorFilter(new float[]{
             .95f,.35f,0,0,18, .3f,.72f,.1f,0,6, .1f,.2f,.35f,0,0, 0,0,0,1,0});
     }
-    public ItemArt(Context context,Bitmap objects,Bitmap fauna){
-        atlases=new Bitmap[]{objects,fauna,load(context,"shore"),load(context,"gear"),load(context,"supplies"),
+    public ItemArt(Context context,Bitmap objects){
+        atlases=new Bitmap[]{objects,loadB64(context,"fauna"),load(context,"shore"),load(context,"gear"),load(context,"supplies"),
             load(context,"broken-raft"),loadB64(context,"camp"),loadB64(context,"expansion1"),loadB64(context,"expansion2"),loadB64(context,"worn1"),loadB64(context,"worn2")};
     }
     private static Bitmap load(Context context,String name){
@@ -77,7 +77,9 @@ public final class ItemArt {
                 int cell=ItemArtMap.CELL[id];
                 source.set(cell%4*atlas.getWidth()/4,cell/4*atlas.getHeight()/4,(cell%4+1)*atlas.getWidth()/4,(cell/4+1)*atlas.getHeight()/4);
                 if(sheet==0&&id==16)source.top+=source.height()/7; // Exclude a neighboring atlas cell's leaf tips.
-                if(sheet==1&&cell==2)source.bottom-=source.height()/9; // Keep the next row's goat horns out of the yellow-fish sprite.
+                // Fauna sheet cells are repacked with a margin
+                // (native/scripts/build_fauna_atlas.py), so no per-cell
+                // crop correction is needed there any more.
                 target.set(x-width/2,bottom-height,x+width/2,bottom);
             }
             paint.setColor(Color.WHITE);paint.setShader(null);paint.setStyle(Paint.Style.FILL);
