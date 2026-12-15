@@ -1,6 +1,7 @@
 import { softenIsland } from './soft-light.js';
 import { dressCastaway, refineCastaway, refineWildlife } from './refine.js';
 import { resolutionControl } from './resolution.js';
+import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { daylight } from './daylight.js';
@@ -20,7 +21,9 @@ const key = new Set();
 const stick = new T.Vector2();
 const time = { value: 0 };
 const light = daylight();
-const fill = new T.HemisphereLight(0xe4f6ff, 0xffdbbd, 1.69);
+// A bluer sky and warmer bounce than before, with more of the light coming
+// from the sun: shadows read as cool shade instead of a grey wash.
+const fill = new T.HemisphereLight(0xd3e9ff, 0xe8bf94, 1.47);
 const player = { x: 7, z: 147, step: 0, moving: false, face: 1.04 };
 let yaw = 1.27,
     pitch = 0.2,
@@ -280,6 +283,7 @@ async function start() {
     renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
+    gradeRenderer(renderer);
     scene = new T.Scene();
     scene.fog = new T.FogExp2(0xaedfd9, 0.026);
     camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
@@ -324,7 +328,7 @@ async function start() {
     const clip = (name) => mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play();
     idle = clip('Idle');
     walk = mixer.clipAction(groundedWalk(T.AnimationClip.findByName(gltf.animations, 'Walk'))).play().setEffectiveWeight(0);
-    sun = new T.DirectionalLight(0xffebc3, 2.62);
+    sun = new T.DirectionalLight(0xffe8bd, 2.95);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 58 });

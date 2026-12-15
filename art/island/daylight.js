@@ -3,6 +3,7 @@ import { Color, MathUtils, Vector3 } from 'three';
 const dawn = new Color(0xffaf79), noon = new Color(0xfff0d7), moon = new Color(0xb6d5ff);
 const haze = new Color(0xffbd92), mist = new Color(0x8ddada), dusk = new Color(0x52779b);
 const warm = new Color(1.05, .68, .47), clear = new Color(1, 1, 1), cool = new Color(.39, .63, .78);
+const sky = new Color(0xdcefff);
 
 // The clock comes from the game, including sleep, loading a save and the tide change.
 // Reuse the one shadow map. The same direction and tint reach the sky and water.
@@ -26,9 +27,10 @@ export function daylight() {
             // Android also applies the same translucent night tint as the overhead map.
             const dim = weather === 3 ? .55 : weather === 2 ? .72
                 : weather === 1 || weather === 4 ? .85 : weather === 5 ? 1.08 : 1;
-            sun.intensity = (1.14 + day * .92 + high * .48) * dim;
-            fill.intensity = (1.65 + day * .06 + high * .07) * (weather === 3 ? .8 : 1);
-            fill.color.setHex(0xc5deff).lerp(clear, .64 * day);
+            // Daytime leans on the sun and a blue sky for shape; nights keep the old level.
+            sun.intensity = (1.14 + day * 1.12 + high * .62) * dim;
+            fill.intensity = (1.65 - day * .16 - high * .1) * (weather === 3 ? .8 : 1);
+            fill.color.setHex(0xc5deff).lerp(sky, .64 * day);
             fog.color.copy(dusk).lerp(haze, day).lerp(mist, high);
             if (weather === 4) fog.color.lerp(new Color(0xcfe0dc), .65);
             if (weather === 2 || weather === 3) fog.color.lerp(new Color(0x7d93a3), .5);

@@ -97,6 +97,7 @@ export function sky(time, light) {
                     col=mix(col,vec3(.055,.175,.209),bird);
                 }
                 gl_FragColor=vec4(col*tone,1.);
+                #include <tonemapping_fragment>
                 #include <colorspace_fragment>
             }`,
     });
@@ -202,6 +203,7 @@ function ocean(field, width, time, tone, map) {
                 color=mix(color,vec3(.91,.99,1.),min(foam,.92));
                 color=mix(color,vec3(.09,.51,.63),smoothstep(42.,192.,dist));
                 gl_FragColor=vec4(color*tone,1.);
+                #include <tonemapping_fragment>
                 #include <colorspace_fragment>
             }`,
     });
@@ -211,7 +213,7 @@ function ocean(field, width, time, tone, map) {
     return water;
 }
 
-export function landscape(map, time, tone) {
+export function landscape(map, time, tone, focus = new T.Vector3()) {
     const { size, cells } = map;
     const step = 3;
     const samples = size * step;
@@ -368,6 +370,7 @@ export function landscape(map, time, tone) {
         shader.uniforms.dayTone = tone;
         shader.uniforms.seconds = time;
         shader.uniforms.leaves = { value: leaves };
+        shader.uniforms.focus = { value: focus };
         shader.vertexShader =
             'attribute float shade; varying float cover;\n' +
             'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
@@ -383,7 +386,7 @@ export function landscape(map, time, tone) {
         shader.fragmentShader =
             'uniform float firePower, seconds; uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
             noise +
-            'uniform sampler2D leaves; varying float cover;\n' +
+            'uniform sampler2D leaves; uniform vec3 focus; varying float cover;\n' +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
@@ -431,7 +434,10 @@ export function landscape(map, time, tone) {
             float litter=smoothstep(.57,.91,fallen.r)*(.23+.77*canopy);
             leafLitter+=vec3(.31,.14,.012)*litter;
             coast=mix(coast,leafLitter,margin*grassMask*.91);
-            coast*=1.-vec3(.56,.45,.28)*cover*(.8+.4*detail);
+            // Root shade belongs to low plants that world.js only draws near the
+            // castaway. Fade it out with them, leaving no dark stamps in the distance.
+            float rooted=1.-smoothstep(${(9 * TILE).toFixed(2)},${(11.5 * TILE).toFixed(2)},distance(ground.xz,focus.xz));
+            coast*=1.-vec3(.56,.45,.28)*cover*rooted*(.8+.4*detail);
             // Thin ripples over firm wet sand at the wreck, distinct from deep water.
             float tidalFilm=wet*smoothstep(.04,.16,diffuseColor.b-diffuseColor.r);
             float wash=sin(ground.x*2.7+detail*5.+seconds)+cos(ground.z*4.4+detail*2.-seconds*.81);
