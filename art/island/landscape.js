@@ -67,12 +67,16 @@ export function sky(time, light) {
             void main(){
                 vec3 r = normalize(ray);
                 float y = max(r.y,0.);
-                vec3 col = mix(vec3(1.,.904,.645),vec3(.095,.648,.908),smoothstep(0.,.21,y));
-                col = mix(col,vec3(.016,.273,.661),smoothstep(.15,.83,y));
+                vec3 col = mix(vec3(1.,.83,.55),vec3(.16,.66,.9),smoothstep(0.,.18,y));
+                col = mix(col,vec3(.02,.32,.72),smoothstep(.12,.8,y));
+                col += vec3(.32,.14,.02)*(1.-smoothstep(0.,.16,y));
                 vec2 plane = r.xz / (y+.035);
                 float n = fbm(plane*.84+vec2(time*.013,16.));
                 float cloud = smoothstep(.54,.65,n)*smoothstep(.019,.12,y);
+                float n2 = fbm(plane*.31+vec2(time*.006+7.,3.));
+                float cloud2 = smoothstep(.58,.72,n2)*smoothstep(.03,.2,y)*.55;
                 col = mix(col,mix(vec3(.754,.91,.98),vec3(1.,.985,.864),smoothstep(.52,.67,n)),cloud);
+                col = mix(col,vec3(.92,.96,1.),cloud2*(1.-cloud));
                 float glow = max(dot(r,sunDir),0.);
                 col += vec3(.71,.39,.135) * pow(glow,12.) + vec3(1.,.84,.5)*pow(glow,520.);
                 // Distant volcanic ridges: two atmospheric layers, fixed in world space.
@@ -145,7 +149,8 @@ function ocean(field, width, time, tone, map) {
                 point=(modelMatrix*vec4(position,1.)).xyz;
                 // Long, crossing swells are resolved by the existing coarse mesh.
                 point.y += .042*sin(dot(point.xz,vec2(.31,.18))+time*1.35)
-                         + .026*sin(dot(point.xz,vec2(-.21,.35))-time*1.07);
+                         + .026*sin(dot(point.xz,vec2(-.21,.35))-time*1.07)
+                         + .014*sin(dot(point.xz,vec2(.53,-.44))+time*2.03);
                 gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
             }`,
         fragmentShader: `
@@ -199,7 +204,13 @@ function ocean(field, width, time, tone, map) {
                 foam+=shallows*detail*lace*smoothstep(.18,.86,crest)*.57;
                 // Thin out the foam where it meets the exposed tidal flat.
                 foam*=.21+.79*smoothstep(-.01,.14,depth+.065*(swell-.5));
-                color=mix(color,vec3(.91,.99,1.),min(foam,.92));
+                // Sun caustics dance on the shallow sand under the surface.
+                vec2 ca = p*2.6 + vec2(swell*2.2+time*.35, -swell*1.7-time*.28);
+                float caustic = pow(1.-abs(sin(ca.x+sin(ca.y*1.3))*cos(ca.y+sin(ca.x*.8))), 3.);
+                color += vec3(.34,.42,.3)*caustic*shallows*detail;
+                // Fresnel sky sheen at grazing angles.
+                color = mix(color, vec3(.36,.68,.86), sky*sky*.38);
+                color=mix(color,vec3(.93,.995,1.),min(foam*1.18,.94));
                 color=mix(color,vec3(.09,.51,.63),smoothstep(42.,192.,dist));
                 gl_FragColor=vec4(color*tone,1.);
                 #include <colorspace_fragment>
@@ -283,7 +294,14 @@ export function landscape(map, time, tone) {
                 const beach = 0.47 - coast + 0.23 * cove + 0.095 * grain;
                 h += (beach - h) * 4 * coast * (1 - coast);
             }
-            if ([7, 9, 10, 11, 15].includes(t)) h += ridge * 0.43;
+            const offCenter = Math.min(1, Math.hypot(x-Math.round(x), z-Math.round(z)) * 2.2);
+            // Keep the ground flatter around trees and placed items; the
+            // extra relief belongs on open terrain (Levi, test87 feedback).
+            const relief = plant || id >= 0 ? 0.35 : 1;
+            if ([7, 9, 10, 11, 15].includes(t)) h += ridge * (0.43 + 0.22 * offCenter * relief);
+            // Gentle dune berm just behind the waterline, never on tile centers.
+            if (coast > 0.12 && coast < 0.62 && !isWater(t))
+                h += 0.11 * Math.sin((coast - 0.12) / 0.5 * Math.PI) * offCenter * relief;
             h += grain * 0.071;
             if (!isWater(t)) h = Math.max(0.083, h);
             heights[j * samples + i] = h;
@@ -441,6 +459,19 @@ export function landscape(map, time, tone) {
             coast=mix(coast,tidalSand,tidalFilm*.73);
             // Broken patches of sunlight under the canopy, anchored in world space.
             float sun=smoothstep(.57,.84,noise(ground.xz*.52+.32*detail))*grassMask;
+            // Painted meadow patches and warm dry-grass drifts.
+            float meadow = fbm(ground.xz*.23+4.7);
+            coast = mix(coast, coast*vec3(1.22,1.08,.62), grassMask*smoothstep(.55,.78,meadow)*.5);
+            coast = mix(coast, coast*vec3(.72,1.05,.78), grassMask*(1.-smoothstep(.24,.44,meadow))*.45);
+            // Exposed rock strata on steep slopes, banded by height.
+            float slope = 1.-clamp(normalize(vNormal).y,0.,1.);
+            float rockMask = smoothstep(.16,.42,slope);
+            float strata = .5+.5*sin(ground.y*22.+detail*5.);
+            vec3 rockCol = mix(vec3(.32,.27,.23),vec3(.55,.48,.4),strata)*(.8+.4*detail);
+            coast = mix(coast, rockCol, rockMask*.85);
+            // Sand sparkle in close-up.
+            float sparkle = smoothstep(.93,.99,noise(ground.xz*140.))*sandMask*closeUp;
+            coast += vec3(.35,.3,.2)*sparkle;
             diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.48,1.3,1.03),sun*dayTone.r);
             // Firelight is independent of the sun and its shadow map.
             totalEmissiveRadiance += vec3(1.05,.31,.045)*warmth*firePower

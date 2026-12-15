@@ -13,6 +13,9 @@ const gait = {
     iguana:    { stride: .52, lift: .055, lag: .06 },
 };
 const birds = { parrot: .37, toucan: .41, gull: .43, pelican: .53, ibis: .57 };
+// supplies.py fish face +X in the GLB, tail at -X. They were static items;
+// stage 4 gives them a swim sway and painted scale/belly detail.
+export const fish = new Set(['silverFish','brownFish','blueFish','yellowFish','puffer','goldfish']);
 const tau = 2 * Math.PI;
 const smooth = T.MathUtils.smoothstep;
 const shapes = new WeakMap();
@@ -24,7 +27,7 @@ export function wildlifeGeometry(name, source) {
     if (shapes.has(source)) return shapes.get(source);
     const geometry = source.clone();
     const {position, color} = geometry.attributes;
-    const count = gait[name] ? 10 : (birds[name] || name === 'crab') ? 6 : name === 'shark' ? 2 : 4;
+    const count = gait[name] ? 10 : (birds[name] || name === 'crab') ? 6 : name === 'shark' || fish.has(name) ? 2 : 4;
     const targets = Array.from({length: count}, () =>
         new T.BufferAttribute(new Float32Array(position.count * 3), 3));
     const paint = new T.Color();
@@ -36,6 +39,7 @@ export function wildlifeGeometry(name, source) {
         else if (birds[name]) bird(name, targets, i, x, y, z, paint);
         else if (name === 'crab') crab(targets, i, x, y, z, paint);
         else if (name === 'shark') shark(targets, i, x, y, z, paint);
+        else if (fish.has(name)) swimmer(name, targets, i, x, y, z, paint);
         else if (spine) serpent(spine, name === 'boa' ? .088 : .058, targets, i, x, y, z, paint);
         color.setXYZ(i, paint.r, paint.g, paint.b);
     }
@@ -66,6 +70,11 @@ function quadruped(name, m, i, x, y, z, paint) {
         m[9].setXYZ(i,.15*tail+.044*muzzle,.046*tail,0);
         // Warm ridge light and darker socks. Preserve the jaguar's painted spots.
         paint.multiplyScalar(.72+.42*smooth(y,.07,chest+.19));
+        // Painted finish (stage 4): dark dorsal line, warm flank, dark paws.
+        const dorsal = (1-smooth(Math.abs(x),.03,.16))*smooth(y,chest-.06,chest+.22);
+        paint.multiplyScalar(1-.24*dorsal);
+        paint.lerp(gold,.10*smooth(Math.abs(x),.12,.3)*smooth(y,.3,chest));
+        if (y<.12) paint.multiplyScalar(.62+.38*smooth(y,.02,.12));
         if (name === 'goat') {
             // Pale bib and narrow blaze, keeping eyes, muzzle and horns dark.
             if (paint.r>.25) {
@@ -92,7 +101,12 @@ function quadruped(name, m, i, x, y, z, paint) {
         const head = smooth(z,.34,.62), tail = smooth(-z,.32,1.42);
         m[8].setXYZ(i,0,.027*head+.009*y,.026*head);
         m[9].setXYZ(i,tail*.15+head*.028,0,0);
-        if (name === 'turtle') paint.multiplyScalar(.83+.42*smooth(y,.21,.53));
+        if (name === 'turtle') {
+            paint.multiplyScalar(.83+.42*smooth(y,.21,.53));
+            // Pale plastron and a warm shell rim.
+            paint.lerp(cream,.55*(1-smooth(y,.06,.2)));
+            paint.lerp(gold,.28*smooth(Math.abs(x),.3,.48)*smooth(y,.18,.4));
+        } else if (y<.1) paint.lerp(cream,.4*(1-smooth(y,.02,.1)));
         else {
             const band = .5+.5*Math.cos(z*21+Math.abs(x)*5);
             paint.multiplyScalar(.7+.43*smooth(y,.03,.35)+.16*band);
@@ -118,6 +132,11 @@ function bird(name, m, i, x, y, z, paint) {
     m[5].setXYZ(i,Math.sign(x)*wing*.088,wing*.053,0);
     paint.multiplyScalar(.83+.32*smooth(y,h-.2,h+.19));
     if (wing>0) paint.multiplyScalar(1+wing*.23*Math.sin(46*z+26*y));
+    // Pale breast, a light wing bar and dark tail tips.
+    const breast = smooth(z,.02,.2)*(1-smooth(y,h-.02,h+.16))*smooth(y,.05,h*.7);
+    paint.lerp(cream,.5*breast);
+    if (wing>0) paint.lerp(cream,.35*wing*(1-smooth(Math.abs(z+.02),.02,.09)));
+    paint.multiplyScalar(1-.3*smooth(-z,.24,.42));
     if (name === 'toucan' && z>.46) paint.g *= .72;
 }
 
@@ -129,6 +148,7 @@ function crab(m,i,x,y,z,paint) {
     m[pair+1].setXYZ(i,0,foot,0);
     m[x < 0 ? 4 : 5].setXYZ(i,Math.sign(x)*claw*.036,claw*.067,claw*.032);
     paint.multiplyScalar(.78+.36*smooth(y,.02,.4));
+    paint.multiplyScalar(.9+.18*Math.sin(31*x+17*z)*Math.cos(23*z-11*x));
     if (y>.41 && claw>.5) paint.lerp(gold,smooth(y,.42,.55)*.76);
 }
 
@@ -137,6 +157,23 @@ function shark(m,i,x,y,z,paint) {
     m[0].setXYZ(i,tail*.19,0,0);
     m[1].setXYZ(i,0,.07*smooth(Math.abs(x),.27,.77),0);
     paint.multiplyScalar(.79+.37*smooth(y,-.2,.36));
+    // Countershading: pale belly, dark back, faint gill slits near the head.
+    paint.lerp(cream,.62*(1-smooth(y,-.16,.08)));
+    paint.multiplyScalar(1-.18*smooth(y,.14,.36));
+    const gill = (1-smooth(Math.abs(z-.42),.015,.06))*(1-smooth(Math.abs(x),.1,.3));
+    paint.multiplyScalar(1-.35*gill);
+}
+
+// Fish swim: tail sway grows toward the tail, body counter-bends gently.
+function swimmer(name, m, i, x, y, z, paint) {
+    const tail = smooth(-x,.02,.5);
+    m[0].setXYZ(i,0,0,tail*.11);
+    m[1].setXYZ(i,0,.018*smooth(Math.abs(z),.05,.2),0);
+    // Scale sheen rows and a pale belly; keep species colours and stripes.
+    const rows = .5+.5*Math.sin(34*x+9*y);
+    paint.multiplyScalar(.86+.3*smooth(y,-.05,.3)+.1*rows*smooth(Math.abs(z),.03,.14));
+    paint.lerp(cream,.45*(1-smooth(y,-.12,.05)));
+    if (name === 'puffer') paint.multiplyScalar(.92+.16*Math.sin(21*x)*Math.cos(19*z));
 }
 
 // Reconstruct fauna.py's 36 tube rings and mesh.py's transported cross
@@ -181,6 +218,9 @@ function serpent(spine, radius, m, i, x, y, z, paint) {
     m[3].setXYZ(i,0,.022*smooth(y,.29,.55),.026*smooth(y,.29,.55));
     paint.multiplyScalar(.74+.4*smooth(y,0,.45));
     if (y<.42 && Math.cos(u*tau*7)>.74) paint.lerp(cream,.32);
+    // Diamond saddle marks along the coils, pale underside.
+    if (y<.5 && Math.cos(u*tau*7+1.2)<-.55) paint.multiplyScalar(.68);
+    paint.lerp(cream,.3*(1-smooth(y,.02,.16)));
 }
 
 // Constant backward speed during contact cancels the root's forward
@@ -267,6 +307,9 @@ export function poseAnimal(model, seconds, progress=1) {
             weights[4] = .48*Math.sin(3.1*clock) + .48*amount*Math.cos(2*tau*cycle);
             weights[5] = .12*Math.sin(3*clock) + flutter*.38 + amount*.48;
         }
+    } else if (fish.has(name)) {
+        weights[0] = Math.sin(clock*3.1);
+        weights[1] = Math.sin(clock*2.2)*.6;
     } else if (name === 'shark') {
         weights[0] = Math.sin(clock*2.4);
         weights[1] = Math.sin(clock*1.8)*.55;

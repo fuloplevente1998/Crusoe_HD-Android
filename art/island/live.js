@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { animals, createMap, detailModels, finds, isWeathered, itemScale } from './world.js';
-import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
+import { animals, createMap, detailModels, finds, groundSettle, isWeathered, itemScale } from './world.js';
+import { faceTravel, fish, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
 
@@ -49,7 +49,7 @@ export function makeObject(id, kit, world) {
     const source = kit.getObjectByName(variant || name);
     if (!source?.geometry) throw Error('Hiányzó tárgymodell: ' + id);
     const timber = id === 11 || id === 93;
-    const animal = animals.has(name);
+    const animal = animals.has(name) || fish.has(name);
     const material = animal ? world.stillMat : timber ? world.bark
         : id === 21 ? world.stone : isWeathered(variant ?? name) ? world.weathered : world.stillMat;
     const model = new T.Mesh(animal ? wildlifeGeometry(name, source.geometry) : source.geometry, material);
@@ -90,9 +90,14 @@ export function liveObjects(map, world, kit) {
         fringe.set(index,model);
         if (fringe.size > 192) fringe.delete(fringe.keys().next().value);
     }
+    // Every placed item settles a touch into the ground (stage 5) so legs,
+    // stone rings, raft logs and small finds meet the terrain on slopes
+    // instead of floating; picking geometry and the logical tile are
+    // unchanged. Animals and fish keep their walk/swim height.
     function prepare(index,tx,tz,id) {
         const model = makeObject(id, kit, world);
-        model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
+        const settle = groundSettle(id);
+        model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)) + settle, tz * TILE);
         model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
         // Keep one cut face readable when the follow camera looks north.
         if (id === 11 || id === 93) {
@@ -109,7 +114,7 @@ export function liveObjects(map, world, kit) {
             o.castShadow = o.receiveShadow = o.name !== 'Flames';
         });
         model.userData = { tx, tz, id };
-        if (animals.has(finds[id])) startAnimal(model, finds[id]);
+        if (animals.has(finds[id]) || fish.has(finds[id])) startAnimal(model, finds[id]);
         return model;
     }
     // Only the engine moves an animal. Re-key the existing mesh before
@@ -144,7 +149,7 @@ export function liveObjects(map, world, kit) {
             const ox = origin % 180, oz = Math.floor(origin / 180);
             const model = visible.get(dz * map.size + dx);
             const motion = model?.userData.motion;
-            if (!motion || motion.name === 'shark' || dest === origin) continue;
+            if (!motion || motion.name === 'shark' || fish.has(motion.name) || dest === origin) continue;
             const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
             const ground = world.height(gx, gz);
             model.position.set(gx*TILE, Math.max(.025,ground), gz*TILE);

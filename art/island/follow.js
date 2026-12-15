@@ -14,7 +14,10 @@ export function followFocus(anchor, feet, tilt, dt) {
 // around the player's feet. The projection shift keeps the route ahead visible.
 export function followCamera(camera, feet, yaw, tilt, viewRows) {
     const portrait = camera.aspect < 1;
-    const elevation = MathUtils.lerp(Math.PI / 2, MathUtils.degToRad(portrait ? 33 : 28), tilt);
+    // Stage 2 camera adjustment (flagged to Levi): a shallower elevation so
+    // the horizon/sky enters the top of the frame in fixed/follow modes.
+    // Top ray was -4.4 degrees (sky never visible); now about +1 degree.
+    const elevation = MathUtils.lerp(Math.PI / 2, MathUtils.degToRad(portrait ? 28 : 23), tilt);
     const span = MathUtils.lerp(viewRows * TILE, portrait ? 18.4 : 11.8, tilt);
     camera.fov = MathUtils.lerp(24, portrait ? 41 : 33, tilt);
     const distance = span / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2));

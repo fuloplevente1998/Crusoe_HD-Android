@@ -55,7 +55,7 @@ export function flames() {
         indices.push(bed, bed + 1 + (i + 1) % 16, bed + 1 + i);
     }
     // Tetrahedra remain visible from any camera angle. Only the shader moves them above the fire.
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 4; i++) {
         const n = positions.length / 3;
         for (let k = 0; k < 3; k++) {
             const a = k * Math.PI * 2 / 3;
@@ -63,6 +63,18 @@ export function flames() {
             indices.push(n + k, n + 3, n + (k + 1) % 3);
         }
         vertex(0, .28, 0, 0xffed91, -2, i);
+        indices.push(n, n + 1, n + 2);
+    }
+    // Smoke wisps (stage 3): grey tetrahedra rising and swelling above the
+    // flames, same shared geometry/material as the fire, no extra draw call.
+    for (let i = 0; i < 6; i++) {
+        const n = positions.length / 3;
+        for (let k = 0; k < 3; k++) {
+            const a = k * Math.PI * 2 / 3;
+            vertex(.09 * Math.cos(a), .95, .09 * Math.sin(a), 0x9a938c, -3, i);
+            indices.push(n + k, n + 3, n + (k + 1) % 3);
+        }
+        vertex(0, 1.12, 0, 0xb8b0a6, -3, i);
         indices.push(n, n + 1, n + 2);
     }
     const geometry = new T.BufferGeometry();
@@ -88,6 +100,13 @@ export function flames() {
                 vColor.rgb = mix(vColor.rgb, vec3(1.,.98,.61), .82*(1.-smoothstep(.0,.68,t)));
             } else if (t == -1.) {
                 vColor.rgb *= .83 + .25*sin(phase + motion.y*3.);
+            } else if (t == -3.) {
+                float age = fract(seconds*.16 + motion.y*.173 + modelMatrix[3].x*.05);
+                float size = smoothstep(0.,.18,age)*(1.-smoothstep(.75,1.,age));
+                transformed = (position-vec3(0.,1.,0.))*(.5+age*2.2)*size;
+                transformed.y += 1.05 + age*2.1;
+                transformed.xz += age*vec2(.55+.3*sin(phase*.3+motion.y),.25*cos(phase*.23));
+                vColor.rgb = mix(vec3(.62,.6,.57),vec3(.85,.84,.82),age)*(.35+.65*size);
             } else {
                 float a = motion.y*2.4;
                 float age = fract(seconds*(.52+.09*sin(a)) + motion.y*.618 + modelMatrix[3].x*.1);

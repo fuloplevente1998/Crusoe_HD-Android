@@ -6,7 +6,7 @@ function paintLeaves(size) {
     const data = new Uint8Array(size * size * 2);
     let seed = 43;
     const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
-    for (let i = 0; i < 104; i++) {
+    for (let i = 0; i < 168; i++) {
         const x = random() * size, y = random() * size;
         const angle = random() * Math.PI * 2, dx = Math.cos(angle), dy = Math.sin(angle);
         const length = 4 + random() * 7, width = length * (.24 + random() * .23);
@@ -59,7 +59,7 @@ export function prepareFoliage(geometry, name) {
         const bend = palm ? smoothstep(y, 0, 4.7) : smoothstep(y, 0, 3.9);
         // Keep the wood rigid even high in the crown. The curved palm's
         // attachment point and its coconuts sit inside the inner half metre.
-        if (tree || name === 'lianas') {
+        if (tree || name === 'lianas' || name === 'bamboo') {
             const edge = palm ? smoothstep(reach, .5, 3.2) : tip;
             const crown = tree ? smoothstep(y, 1.8, 2.7) : free;
             const leaf = blade * edge * crown;
@@ -88,7 +88,9 @@ export function sway(shader, time) {
         vec2 breeze = vec2(.94,.34);
         vec2 axis = normalize(vec2(dot(instanceMatrix[0].xz,breeze),dot(instanceMatrix[2].xz,breeze)));
         float phase = seconds*1.72 - dot(instanceMatrix[3].xz,vec2(.39,.14));
-        float gust = sin(phase) + .32*sin(phase*1.63+.9);
+        // Slow gust envelope: calm spells, then a breeze rolls through the crowns.
+        float envelope = .55 + .45*sin(seconds*.23 - dot(instanceMatrix[3].xz,vec2(.05,.02)));
+        float gust = envelope*(sin(phase) + .32*sin(phase*1.63+.9));
         float flutter = sin(phase*2.35 + dot(position.xz,vec2(2.6,1.9)) + position.y);
         transformed.xz += axis*(.207*foliage.x*gust + .093*foliage.y*flutter);
         transformed.y += foliage.y*(.18*flutter + .084*gust);

@@ -144,6 +144,20 @@ const weatheredNames = new Set([
     ...[0,1,3,6,7,13,20,22,23,24,25,26,27,28,29,30,31,32,33,35,39,64,65,66,67,68,69,70,71,72,73,74,75,79,80,86,90,92,96,97,98].map(id => finds[id]),
 ]);
 export const isWeathered = name => weatheredNames.has(name);
+// Stage 5 ground contact: every placed item settles a touch into the terrain
+// so nothing floats on slopes. Camp furniture and large terrain pieces
+// (wreck, ship, boulder, giant log, broken raft) sit deeper; flat cloth and
+// the hanging dried/smoked fish have raised model origins and need more.
+// Animals and fish keep their own swim/walk height. Picking geometry and
+// logical tiles are unchanged.
+export function groundSettle(id) {
+    if (animals.has(finds[id]) || [2, 40, 55, 56, 57, 58, 59].includes(id)) return 0;
+    if (id === 124 || id === 127) return -0.12;
+    if (id === 12 || id === 23 || id === 29) return -0.045;
+    if ([18, 19, 21, 84, 93].includes(id)) return -0.06;
+    if (campIds.has(id) || id === 94 || id === 138) return -0.035;
+    return -0.018;
+}
 export function itemScale(id) {
     if (campIds.has(id) || id === 94 || id === 138) return 1;
     return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
@@ -212,6 +226,14 @@ function hangingVines() {
                 const tip = point(r + side*.15, y - .24, z + .08);
                 triangle(a, point(r + side*.14, y - .08, z - .05), tip, 0x669836);
                 triangle(a, tip, point(r + side*.05, y - .08, z + .14), 0x398039);
+                // Second smaller leaf and occasional berry cluster.
+                const tip2 = point(r - side*.11, y - .18, z - .06);
+                triangle(a, tip2, point(r - side*.1, y - .06, z + .05), 0x4c8a34);
+                if (i % 4 === 2) {
+                    const b = point(r + .05, y - .16, z);
+                    triangle(b, point(r + .11, y - .2, z + .04), point(r + .02, y - .26, z + .02), 0xc23b2e);
+                    triangle(b, point(r - .02, y - .22, z - .04), point(r + .06, y - .28, z - .02), 0xe0563a);
+                }
             }
             last = a;
             edge = b;
@@ -286,9 +308,10 @@ export function scenery(map, kit, time, tone) {
     weathered.onBeforeCompile = shader => {
         shader.uniforms.hearth = { value: hearth };
         shader.uniforms.firePower = firePower;
-        shader.vertexShader = 'uniform vec2 hearth; varying float firelight; varying vec3 grainPoint;\n' +
+        shader.vertexShader = 'uniform vec2 hearth; varying float firelight; varying vec3 grainPoint; varying vec3 grainNormal;\n' +
             shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
             grainPoint=position;
+            grainNormal=normal;
             vec4 local = vec4(position,1.);
             #ifdef USE_INSTANCING
                 local = instanceMatrix * local;
@@ -296,7 +319,7 @@ export function scenery(map, kit, time, tone) {
             vec2 delta = (modelMatrix*local).xz - hearth;
             float d2 = dot(delta,delta) + position.y*position.y;
             firelight = max(0.,1.-d2/22.) / (1.+2.5*d2);`);
-        shader.fragmentShader = 'uniform float firePower; varying float firelight; varying vec3 grainPoint;\n' +
+        shader.fragmentShader = 'uniform float firePower; varying float firelight; varying vec3 grainPoint; varying vec3 grainNormal;\n' +
             noise + shader.fragmentShader.replace(
             '#include <color_fragment>', `#include <color_fragment>
             // One material for sun-bleached canvas, weathered timber and iron.
@@ -318,6 +341,32 @@ export function scenery(map, kit, time, tone) {
             diffuseColor.rgb*=mix(vec3(.54,.44,.36),vec3(1.09,1.05,.96),
                 smoothstep(-.06,.53,grainPoint.y+.1*weather));
             diffuseColor.rgb+=vec3(.094,.082,.065)*smoothstep(.62,.85,weather);
+            // Camp finish (stage 3): straw streaks on warm brown thatch above
+            // head height, stitched patch seams on canvas, sand dust and a
+            // contact shadow at the base so placed furniture sits on the
+            // ground instead of floating. All detail fades with distance.
+            float thatch=smoothstep(1.05,1.45,grainPoint.y)
+                *smoothstep(.18,.34,diffuseColor.r)*smoothstep(.62,.4,diffuseColor.g);
+            float straw=sin(83.*p.x+29.*weather+7.*stripe);
+            diffuseColor.rgb*=1.+thatch*closeUp*(.13*straw-.07);
+            diffuseColor.rgb+=vec3(.05,.035,.01)*thatch*closeUp*smoothstep(.4,.9,straw);
+            float seam=cloth*closeUp*(smoothstep(.92,.99,sin(p.x*21.+weather*3.))
+                +smoothstep(.92,.99,sin(p.y*17.-weather*2.)));
+            diffuseColor.rgb*=1.-.16*min(seam,1.);
+            float base=1.-smoothstep(.02,.34,grainPoint.y);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.52,.38)*(.7+.5*weather),.34*base*closeUp);
+            diffuseColor.rgb*=1.-.38*base*base;
+            // Item finish (stage 5): one worn, handmade surface for every
+            // item, new expedition gear and terrain pieces included. Upward
+            // faces are sun-bleached, steep faces carry scuffed edges and
+            // undersides stay in shade, so all 144 items share one light.
+            float up=clamp(normalize(grainNormal).y,-1.,1.);
+            float bleach=smoothstep(.35,.95,up)*closeUp;
+            diffuseColor.rgb=mix(diffuseColor.rgb,
+                diffuseColor.rgb*vec3(1.14,1.1,1.)+vec3(.035,.03,.018),.55*bleach);
+            float scuff=(1.-abs(up))*closeUp*smoothstep(.55,.9,fleck);
+            diffuseColor.rgb*=1.-.14*scuff;
+            diffuseColor.rgb*=1.-.18*smoothstep(-.2,-.9,up);
             totalEmissiveRadiance += vec3(1.,.285,.036)*firelight*firePower*(.36+diffuseColor.rgb);
             `);
     };
@@ -386,6 +435,10 @@ export function scenery(map, kit, time, tone) {
             diffuseColor.rgb=mix(diffuseColor.rgb,grey*vec3(1.,1.05,1.12),limestone);
             float moss=(1.-limestone*.73)*(1.-smoothstep(.15,.26,localPos.y+mottling+grain*.07));
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.113,.184,.023)*(.52+grain*.73),.88*moss);
+            // Sand dust and contact shade where the boulder meets the ground.
+            float foot=1.-smoothstep(-.1,.22,localPos.y);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.49,.36)*(.65+grain*.5),.3*foot);
+            diffuseColor.rgb*=1.-.3*foot*foot;
             `,
             );
     };
@@ -405,7 +458,7 @@ export function scenery(map, kit, time, tone) {
             vColor.rgb *= mix(vec3(.87,.86,.84),tint,blade);`);
         shader.uniforms.focus = { value: focus };
         shader.uniforms.leaves = { value: leaves };
-        shader.fragmentShader = 'uniform vec3 focus; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
+        shader.fragmentShader = 'uniform vec3 focus; uniform sampler2D leaves; uniform float seconds; varying vec3 leaf; varying float blade;\n' +
             shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
                 // Project the overlapping leaf marks in model space so they move with each crown.
                 vec2 patchUV = (leaf.xz + leaf.y*vec2(.48,-.64))*.46;
@@ -413,6 +466,13 @@ export function scenery(map, kit, time, tone) {
                 float light = .81 + .86*paint.r - .19*paint.g;
                 float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
                 diffuseColor.rgb *= mix(1.+.11*grain,light,blade);
+                // Filtered sunlight: a second, slowly drifting leaf layer breaks
+                // the light into warm flecks, strongest on exposed blade tips.
+                vec2 fleckUV = patchUV*1.7 + vec2(seconds*.008,seconds*.005);
+                float fleck = texture2D(leaves,fleckUV).r;
+                float dapple = smoothstep(.58,.92,fleck)*blade;
+                diffuseColor.rgb += vec3(.16,.13,.05)*dapple;
+                diffuseColor.rgb *= 1. - .10*blade*(1.-smoothstep(.2,.55,fleck));
                 #ifdef FOLLOW_ISLAND
                     // Cut a soft, dithered sightline only through foreground foliage.
                     vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
@@ -471,6 +531,15 @@ export function scenery(map, kit, time, tone) {
                 if (forest && base === 'canopy') {
                     place('fronds', x - .24*Math.cos(a), z - .24*Math.sin(a), .96 + r*.43, a);
                     place('lianas', x, z, scale, a, y - .045);
+                    // Dense understory: a second fern and groundcover ring so
+                    // the forest floor reads layered, centre kept walkable.
+                    place('fern', x + .38*Math.sin(a), z - .38*Math.cos(a), .5 + r*.4, a + 2.1);
+                    place('groundcover', x - .36*Math.sin(a), z + .36*Math.cos(a), .9 + r*.5, a + 1.2);
+                    if (r > .62) place('flower', x + .3*Math.cos(a + 1), z + .3*Math.sin(a + 1), .62, a);
+                }
+                if (base === 'bamboo' && r > .45) {
+                    // Bamboo grows in clumps: a smaller companion culm cluster.
+                    place('bamboo', x + .34*Math.cos(a), z + .34*Math.sin(a), scale*.62, a + 1.7, Math.max(-0.27, y - 0.045));
                 }
             }
         }
@@ -492,7 +561,7 @@ export function scenery(map, kit, time, tone) {
             if (!name) throw Error('Nincs modell: ' + id);
             const scale = itemScale(id);
             const angle = id === 18 ? 0.18 : id === 43 ? a + Math.PI : a;
-            place(name, x, z, scale, angle, Math.max(y, 0.025));
+            place(name, x, z, scale, angle, Math.max(y, 0.025) + groundSettle(id));
         }
         if (!isWater(t) && !bridge && !ford && !rock && id === -1) {
             if (forest || t === 1) {

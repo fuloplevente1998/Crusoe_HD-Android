@@ -219,7 +219,11 @@ test('pulled-back camera sees farther ahead on level ground while keeping the pl
                 ray.setFromCamera(new Vector2(0, 1 - 2 * (.49 + .24 * tilt)), camera);
                 assert.ok(ray.ray.distanceToPoint(feet) < 1e-5);
             }
+            // Stage 2: the horizon/sky now enters the top of the frame, so
+            // the top ray points slightly above level; measure range lower.
             ray.setFromCamera(new Vector2(0, 1), camera);
+            assert.ok(ray.ray.direction.y > 0);
+            ray.setFromCamera(new Vector2(0, .7), camera);
             const horizon = ray.ray.intersectPlane(floor, new Vector3());
             assert.ok(horizon && camera.position.distanceTo(horizon) < camera.far);
             const halfSpan = (aspect < 1 ? 15.6 : 10) * .67;

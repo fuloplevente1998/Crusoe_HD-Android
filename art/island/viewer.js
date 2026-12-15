@@ -340,6 +340,10 @@ function connectGame() {
     function dress([head, top, feet, legs]) {
         dressBody(feet, legs, top);
         hat.visible = head >= 0;
+        // Each headwear tints the shared hat: leather cap, plain hat,
+        // straw hat, fur cap (multiplier over the woven vertex colours).
+        if (hat.visible) hat.material.color.setHex(
+            [0x9a6a4a, 0xc9a86a, 0xffffff, 0xb0a090][head - 111] ?? 0xffffff);
         bandana.visible = !hat.visible;
     }
     addEventListener('resize', size);

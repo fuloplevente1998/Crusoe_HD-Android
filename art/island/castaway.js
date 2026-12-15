@@ -11,6 +11,7 @@ export function finishCastaway(hero) {
 
     // Hair, side locks and beard share the head bone and a single draw.
     const positions = [], colors = [], indices = [];
+    const bleached = new T.Color(0x9a6a42);
     const shade = new T.Color();
     function lock(x, y, z, length, width, sweep, curl, pigment) {
         const first = positions.length / 3;
@@ -22,7 +23,9 @@ export function finishCastaway(hero) {
                 const b = k * Math.PI / 3 + .55 * t;
                 positions.push(x + sweep * t + r * Math.cos(b), y - length * t,
                     z + curl * (.6 * t + .4 * bend) + r * Math.sin(b));
-                shade.setHex(pigment).multiplyScalar(.64 + .41 * (1 - t) + .38 * Math.cos(b + x * 5));
+                // Sun-bleached tips: the longer a lock, the paler its end.
+                shade.setHex(pigment).lerp(bleached, .38 * t * t)
+                    .multiplyScalar(.64 + .41 * (1 - t) + .38 * Math.cos(b + x * 5));
                 colors.push(shade.r, shade.g, shade.b);
                 if (!j) continue;
                 const start = first + (j - 1) * 6;
@@ -31,19 +34,19 @@ export function finishCastaway(hero) {
             }
         }
     }
-    for (let i = 0; i < 15; i++) {
-        const a = .05 + i * (Math.PI - .1) / 14;
+    for (let i = 0; i < 21; i++) {
+        const a = .05 + i * (Math.PI - .1) / 20;
         const crown = Math.sin(a);
         lock(.232 * Math.cos(a), .42, -.23 * crown,
             .31 + .05 * Math.sin(i * 4.1) + .11 * crown, .081 + .012 * Math.cos(i * 3),
-            .074 * Math.cos(a) - .042 * crown, -.19 * crown - .03, i % 3 ? 0x41231d : 0x683824);
+            .074 * Math.cos(a) - .042 * crown, -.19 * crown - .03, i % 7 === 3 ? 0x8a7a68 : i % 3 ? 0x41231d : 0x683824);
     }
     // A longer centre below the chin and shorter tufts along both cheeks.
-    for (let i = -5; i <= 5; i++) {
-        const side = Math.abs(i / 5);
-        lock(i * .041, .15 + .106 * side * side, .226 - .108 * side * side,
+    for (let i = -7; i <= 7; i++) {
+        const side = Math.abs(i / 7);
+        lock(i * .030, .15 + .106 * side * side, .226 - .108 * side * side,
             .205 - .071 * side + .012 * Math.cos(i * 4), .044,
-            -.007 * i, .043, i % 3 ? 0x45231a : 0x5c3022);
+            -.007 * i, .043, i % 5 === 2 ? 0x7d6a58 : i % 3 ? 0x45231a : 0x5c3022);
     }
     const hair = new T.BufferGeometry();
     hair.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
@@ -100,7 +103,31 @@ export function lowerWardrobe(hero) {
         const fold = .94 + .075 * Math.cos(36 * x + 5 * y) + .055 * Math.sin(29 * y - 4 * x);
         color.setXYZ(i, color.getX(i) * fold, color.getY(i) * fold, color.getZ(i) * fold);
     }
+    // Stitched canvas patches on the shirt, painted once in bind space.
+    const patch = new T.Color(0x8a6a48), stitch = new T.Color(0xe8d9b0);
+    for (let i = 0; i < linen.position.count; i++) {
+        const x = linen.position.getX(i), y = linen.position.getY(i), z = linen.position.getZ(i);
+        const inPatch = (x > .10 && x < .26 && y > .92 && y < 1.10 && z > 0)
+            || (x < -.12 && x > -.27 && y > 1.18 && y < 1.34 && z < 0);
+        if (!inPatch) continue;
+        const edge = Math.min(Math.abs(x - .10), Math.abs(x - .26), Math.abs(y - .92), Math.abs(y - 1.10),
+            Math.abs(x + .12), Math.abs(x + .27), Math.abs(y - 1.18), Math.abs(y - 1.34)) < .012;
+        const c = edge ? stitch : patch;
+        linen.color.setXYZ(i, c.r, c.g, c.b);
+    }
     linen.color.needsUpdate = true;
+    // Sun-tanned skin: warm the bare chest, arms and shins, paler where
+    // clothing usually covers. Blue fabric vertices are left for panels.
+    const beachColor = beach.geometry.attributes.color;
+    const beachPos = beach.geometry.attributes.position;
+    for (let i = 0; i < beachColor.count; i++) {
+        const r = beachColor.getX(i), g = beachColor.getY(i), b = beachColor.getZ(i);
+        if (!(r > g && g > b && r > .25)) continue;
+        const y = beachPos.getY(i);
+        const tan = .88 + .16 * Math.min(1, Math.max(0, (y - .55) / .9));
+        beachColor.setXYZ(i, Math.min(1, r * tan * 1.04), g * tan * .94, b * tan * .82);
+    }
+    beachColor.needsUpdate = true;
     const boots = hero.getObjectByName('Boots');
     const cloth = [0x649bbd, 0xd5a35b, 0x554b6a, 0x949c72].map(c => new T.Color(c));
     const shoes = [0x8f5737, 0xd0dbd9, 0xe7b257, 0x9b8176].map(c => new T.Color(c));
