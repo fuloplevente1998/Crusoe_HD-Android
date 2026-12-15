@@ -1,4 +1,5 @@
 import { softenIsland } from './soft-light.js';
+import { dressCastaway, refineCastaway, refineWildlife } from './refine.js';
 import { resolutionControl } from './resolution.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
@@ -236,9 +237,10 @@ function update3D(dt) {
             if (!tile) continue;
             const [, plant, rock, id] = tile;
             const near = Math.hypot(u - Math.round(u), v - Math.round(v));
+            // Foliage fades along the sightline (world.js), so only trunks,
+            // boulders and the wreck pull the camera in.
             if (
-                (isPalm(plant) && near < 0.27) ||
-                (plant && near < 0.32 && !isPalm(plant)) ||
+                (isPalm(plant) && near < 0.16) ||
                 (rock && near < 0.39 && aim.y + offset.y * d < world.height(u, v) + 1.55) ||
                 id === 18
             ) {
@@ -251,6 +253,8 @@ function update3D(dt) {
         aim.z -= shoulder * Math.sin(yaw);
         camera.position.copy(aim).addScaledVector(offset, radius);
         camera.lookAt(aim);
+        world.focus.copy(hero.position);
+        world.focus.y += 1.15;
     }
     world.center(x, z, ANDROID_GAME ? camera : null);
     sun.position.copy(hero.position).addScaledVector(light.direction.value, 22);
@@ -288,6 +292,10 @@ async function start() {
     kit = gltf.scene;
     softenIsland(kit);
     hero = kit.getObjectByName('Robinson');
+    refineCastaway(hero);
+    dressCastaway(hero, light.tone);
+    refineWildlife(kit, ['jaguar', 'goat', 'peccary', 'porcupine', 'gator', 'turtle', 'iguana', 'toucan',
+        'parrot', 'ibis', 'gull', 'pelican', 'crab', 'boa', 'snake', 'shark']);
     hero.traverse((mesh) => {
         if (['Linen', 'Boots', 'Rucksack'].includes(mesh.name)) mesh.visible = false;
         if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;

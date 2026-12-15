@@ -389,7 +389,8 @@ export function scenery(map, kit, time, tone) {
             `,
             );
     };
-    if (ANDROID_GAME) plantMat.defines = { FOLLOW_ISLAND: 1 };
+    // Both cameras follow the castaway, so both keep a sightline through foliage.
+    plantMat.defines = { FOLLOW_ISLAND: 1 };
     const windDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
     windDepth.onBeforeCompile = shader => sway(shader, time);
     plantMat.onBeforeCompile = (shader) => {
@@ -420,6 +421,8 @@ export function scenery(map, kit, time, tone) {
                     float gap = length(vViewPosition.xy-toHero.xy*t);
                     float cover = (1.-smoothstep(.88,1.62,gap))*smoothstep(.15,.8,toHero.z-vViewPosition.z);
                     float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+                    // Fade blades that brush the lens instead of filling the view.
+                    cover = max(cover, 1.-smoothstep(.45,1.3,vViewPosition.z));
                     if (dither < cover) discard;
                 #endif
             `);
