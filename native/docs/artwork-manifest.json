@@ -51,12 +51,12 @@
       "sha256": "11de2400a64abf66078865959201e67432233dbcf5a3ea7f7cea35435f7cf6e2"
     },
     {
-      "path": "app/src/main/assets/art/fauna.png",
+      "path": "app/src/main/assets/art/fauna.png.b64",
       "role": "16 hal- és állatrajz",
-      "width": 1448,
-      "height": 1086,
-      "bytes": 2282553,
-      "sha256": "c59ecb487fe6556e83f9cb71c233c01ed2f3f9d595f222f0f7d731f911cb39db"
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2130813,
+      "sha256": "8b1ab52f0297d745b3d9d806c65d39958da6657cc7aae2c2b5b26d382b6db36f"
     },
     {
       "path": "app/src/main/assets/art/shore.png",
