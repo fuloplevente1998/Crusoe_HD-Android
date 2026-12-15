@@ -224,15 +224,8 @@ final class IslandHud {
                     c.drawCircle(px,py,5,fill(INK));c.drawCircle(px,py,3,fill(0xffff903c));
                 }
                 if(id==17||id==9||id==10||id==16){
-                    c.save();c.translate(px,py);
-                    if(id==17){
-                        c.drawLine(0,0,0,-15,line(INK,3));
-                        shape(c,fill(0xffdc3820),1,-16,15,-11,1,-6);
-                    }else{
-                        shape(c,fill(GOLD),-8,3,0,-9,8,3);
-                        shape(c,line(INK,1.8f),-8,3,0,-9,8,3,-8,3);
-                    }
-                    c.restore();
+                    // Painted camp sprites on the minimap, not flat shapes.
+                    itemArt.draw(c,id,px,py+6,id==17?26:30,id==17?26:30);
                 }
             }
         }

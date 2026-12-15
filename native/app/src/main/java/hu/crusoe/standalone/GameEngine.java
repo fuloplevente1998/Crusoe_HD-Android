@@ -899,9 +899,9 @@ public final class GameEngine {
         if(id==PLACEHOLDER_ITEM)return "Ez nem felszedhető tárgy.";
         if(id==17||id==9||id==10)return rest(index);
         if(id==SINGLE_BED_ITEM||id==DOUBLE_BED_ITEM)
-            return "Az ágy a tábor része. Pihenni a zászlónál, a sátornál vagy a kunyhónál tudsz a Pihenés gombbal.";
+            return "Ágy: a Felvétel gombbal felveheted és máshol lerakhatod. Pihenni a zászlónál, a sátornál vagy a kunyhónál tudsz a Pihenés gombbal.";
         if(id==ROASTING_SPIT_ITEM||id==POT_ITEM)
-            return data.items[id].name+" a tűzrakóhelyhez tartozik. Főzni a tűzrakóhely Főzés gombjával tudsz.";
+            return data.items[id].name+": a Felvétel gombbal felveheted és máshol lerakhatod. Főzni a tűzrakóhely Főzés gombjával tudsz.";
         if(id==18||id==84)return "Itt építhetsz: "+data.items[id==18?19:94].name+". Nyisd meg a Készítés menüt.";
         if(isWorkshop(id))return data.items[id].name+" · A Készítés gombbal nyithatod meg a helyhez tartozó recepteket.";
         if(id==PIRATE_SHIP)return "A hajó elkészült. Megnyithatod a kaland összegzését.";
@@ -1282,6 +1282,34 @@ public final class GameEngine {
         return site;
     }
 
+    /** Placed camp gear Levi can pick up and set down elsewhere. Buildings
+     * (hut, campfire, flag) and vessels stay put; the reef story barrel is
+     * part of that scene and cannot be packed. */
+    static boolean isMovableCampItem(int id){
+        return id==SINGLE_BED_ITEM||id==DOUBLE_BED_ITEM||id==ROASTING_SPIT_ITEM
+            ||id==POT_ITEM||id==50||id==60||id==34||id==117||id==88
+            ||id==ExpansionCatalog.RAIN_COLLECTOR||id==ExpansionCatalog.DRYING_RACK
+            ||id==ExpansionCatalog.BIG_CHEST||id==ExpansionCatalog.HAMMOCK
+            ||id==ExpansionCatalog.FISH_TRAP||id==ExpansionCatalog.SHELTER;
+    }
+    boolean canPackCampItem(int tile){
+        if(isDead()||afloat||tile<0||tile>=objects.length||!near(tile,1.8f))return false;
+        int id=objectAt(tile);
+        if(inReef()&&tile==QuietReef.CAMP_BARREL_TILE&&id==50)return false;
+        return isMovableCampItem(id)&&inventory[id]<MAX_ITEM_AMOUNT;
+    }
+    boolean packCampItem(int tile,SaveCommit save)throws IOException {
+        if(!canPackCampItem(tile))return false;
+        movePlaced(tile,objectAt(tile),true,save);
+        return true;
+    }
+    boolean placeCampItem(int id,SaveCommit save)throws IOException {
+        if(isDead()||afloat||!isMovableCampItem(id)||inventory[id]<=0)return false;
+        int tile=nearbyBuildingSite();
+        if(tile<0)return false;
+        movePlaced(tile,id,false,save);
+        return true;
+    }
     boolean canPackTent(int tile){
         return !isDead()&&!afloat&&inventory[TENT_ITEM]<MAX_ITEM_AMOUNT
             &&tile>=0&&tile<objects.length
@@ -1290,7 +1318,7 @@ public final class GameEngine {
 
     boolean packTent(int tile,SaveCommit save)throws IOException {
         if(!canPackTent(tile))return false;
-        moveTent(tile,true,save);
+        movePlaced(tile,TENT_ITEM,true,save);
         return true;
     }
 
@@ -1298,22 +1326,22 @@ public final class GameEngine {
         if(isDead()||afloat||inventory[TENT_ITEM]<=0)return false;
         int tile=nearbyBuildingSite();
         if(tile<0)return false;
-        moveTent(tile,false,save);
+        movePlaced(tile,TENT_ITEM,false,save);
         return true;
     }
 
-    private void moveTent(int tile,boolean packing,SaveCommit save)throws IOException {
+    private void movePlaced(int tile,int id,boolean packing,SaveCommit save)throws IOException {
         byte[] placed=currentObjects();
         byte previous=placed[tile];
-        int amount=inventory[TENT_ITEM],previousSelection=selected;
-        placed[tile]=packing?0:(byte)(TENT_ITEM+1);
-        inventory[TENT_ITEM]+=packing?1:-1;
+        int amount=inventory[id],previousSelection=selected;
+        placed[tile]=packing?0:(byte)(id+1);
+        inventory[id]+=packing?1:-1;
         selected=packing?-1:tile;
         try {
             save.commit();
         }catch(IOException e){
             placed[tile]=previous;
-            inventory[TENT_ITEM]=amount;
+            inventory[id]=amount;
             selected=previousSelection;
             throw e;
         }

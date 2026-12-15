@@ -694,6 +694,16 @@ public final class GameActivity extends Activity {
                 }catch(IOException e){message("A ruházat változását nem sikerült menteni.");}
             });
         }
+        if(GameEngine.isMovableCampItem(id)){
+            sheetButton(actions,"Lerakás",true).setOnClickListener(v->{
+                try {
+                    if(engine.placeCampItem(id,()->saveCurrent(engine))){
+                        panels.dismissAll();
+                        engine.say("Leraktad: "+data.items[id].name+".");
+                    }else message("A lerakáshoz keress szabad, száraz helyet.");
+                }catch(IOException e){message("A lerakást nem sikerült menteni. Próbáld újra.");}
+            });
+        }
         if(id==GameEngine.TENT_ITEM){
             sheetButton(actions,"Felállítás",true).setOnClickListener(v->{
                 try {
@@ -775,9 +785,13 @@ public final class GameActivity extends Activity {
         }
         if(action.tool()==GameView.PACK_TENT){
             try{
-                if(engine.packTent(action.target(),()->saveCurrent(engine)))
+                if(engine.canPackCampItem(action.target())){
+                    String name=data.items[engine.objectAt(action.target())].name;
+                    if(engine.packCampItem(action.target(),()->saveCurrent(engine)))
+                        engine.say("Felvetted: "+name+". A tarisznyából lerakhatod máshol.");
+                }else if(engine.packTent(action.target(),()->saveCurrent(engine)))
                     engine.say("A sátor a tarisznyában van.");
-            }catch(IOException e){engine.say("A sátor bontását nem sikerült menteni. Próbáld újra.");}
+            }catch(IOException e){engine.say("A felvételt nem sikerült menteni. Próbáld újra.");}
             gameView.invalidate();
             return;
         }

@@ -33,7 +33,7 @@ public final class ItemArt {
             .95f,.35f,0,0,18, .3f,.72f,.1f,0,6, .1f,.2f,.35f,0,0, 0,0,0,1,0});
     }
     public ItemArt(Context context,Bitmap objects){
-        atlases=new Bitmap[]{objects,loadB64(context,"fauna"),load(context,"shore"),load(context,"gear"),load(context,"supplies"),
+        atlases=new Bitmap[]{objects,loadB64(context,"fauna"),loadB64(context,"shore"),loadB64(context,"gear"),loadB64(context,"supplies"),
             load(context,"broken-raft"),loadB64(context,"camp"),loadB64(context,"expansion1"),loadB64(context,"expansion2"),loadB64(context,"worn1"),loadB64(context,"worn2")};
     }
     private static Bitmap load(Context context,String name){
@@ -76,10 +76,9 @@ public final class ItemArt {
             }else{
                 int cell=ItemArtMap.CELL[id];
                 source.set(cell%4*atlas.getWidth()/4,cell/4*atlas.getHeight()/4,(cell%4+1)*atlas.getWidth()/4,(cell/4+1)*atlas.getHeight()/4);
-                if(sheet==0&&id==16)source.top+=source.height()/7; // Exclude a neighboring atlas cell's leaf tips.
-                // Fauna sheet cells are repacked with a margin
-                // (native/scripts/build_fauna_atlas.py), so no per-cell
-                // crop correction is needed there any more.
+                // All sheets are repacked with a cell margin
+                // (build_fauna_atlas.py / repack_atlases.py), so no
+                // per-cell crop correction is needed.
                 target.set(x-width/2,bottom-height,x+width/2,bottom);
             }
             paint.setColor(Color.WHITE);paint.setShader(null);paint.setStyle(Paint.Style.FILL);
