@@ -102,6 +102,20 @@ public final class EngineChecks {
         ByteBuffer.wrap(bytes).putLong(bytes.length-Long.BYTES,checksum.getValue());
     }
 
+    private static void movableCampChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int flag=game.findObject(17);
+        game.x=flag%180+.5f;game.y=flag/180+1.5f;
+        int bed=(flag/180+2)*180+flag%180;
+        game.objects[bed]=(byte)(GameEngine.SINGLE_BED_ITEM+1);
+        check(game.canPackCampItem(bed),"Bed can be picked up");
+        check(game.packCampItem(bed,()->{}),"Bed packs into the backpack");
+        check(game.inventory[GameEngine.SINGLE_BED_ITEM]==1&&game.objectAt(bed)<0,"Packed bed leaves the world");
+        check(game.placeCampItem(GameEngine.SINGLE_BED_ITEM,()->{}),"Bed can be set down elsewhere");
+        check(game.inventory[GameEngine.SINGLE_BED_ITEM]==0&&game.findObject(GameEngine.SINGLE_BED_ITEM)>=0,"Placed bed is back in the world");
+        check(!game.canPackCampItem(flag),"Flag stays put");
+        check(GameEngine.isMovableCampItem(ExpansionCatalog.HAMMOCK)&&!GameEngine.isMovableCampItem(10),"Hammock moves, hut does not");
+    }
     private static void campStorageChecks()throws Exception {
         GameEngine game=new GameEngine(data);
         int rope=13,flag=game.findObject(17);
@@ -2036,7 +2050,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();survivalRestChecks();saveVersionChecks();campStorageChecks();journalStoredCampChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
+        file.delete();survivalRestChecks();saveVersionChecks();movableCampChecks();campStorageChecks();journalStoredCampChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
         wildlifeChecks();
         animalProtectionChecks();
         walkerAnimalBlockChecks();

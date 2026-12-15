@@ -271,7 +271,7 @@ final class Texts {
         put("Az eredmény mentése nem sikerült. Ellenőrizd a tárhelyet, majd próbáld újra.","Could not save the result. Check storage, then try again.");
         put("Az utolsó élő mentés nem tölthető be. A jelenlegi mentésedet nem módosítottam.","The last living save cannot be loaded. I did not change your current save.");
         put("Az utolsó élő mentést visszatöltöttem.","I reloaded the last living save.");
-        put("Az ágy a tábor része. Pihenni a zászlónál, a sátornál vagy a kunyhónál tudsz a Pihenés gombbal.","The bed is part of the camp. Rest at the flag, tent or hut with the Rest button.");
+        put("Ágy: a Felvétel gombbal felveheted és máshol lerakhatod. Pihenni a zászlónál, a sátornál vagy a kunyhónál tudsz a Pihenés gombbal.","Bed: pick it up with the Pick up button and set it down elsewhere. Rest at the flag, tent or hut with the Rest button.");
         put("Az állat már nincs itt.","The animal is no longer here.");
         put("Az átjáró túloldala foglalt.","The far side of the crossing is occupied.");
         put("Az átkelést nem sikerült menteni. Próbáld újra.","Could not save the crossing. Try again.");
@@ -378,6 +378,10 @@ final class Texts {
         put("Felveszem","Wear");
         put("Felvétel","Pick up");
         put("Felállítottad a sátrat.","You pitched the tent.");
+        put("Lerakás","Set down");
+        put("A lerakáshoz keress szabad, száraz helyet.","Find free, dry ground to set it down.");
+        put("A lerakást nem sikerült menteni. Próbáld újra.","Setting it down could not be saved. Try again.");
+        put("A felvételt nem sikerült menteni. Próbáld újra.","Picking it up could not be saved. Try again.");
         put("Felállítás","Pitch");
         put("Felébredés jutalom nélkül","Wake without reward");
         put("Fiók leválasztása","Disconnect account");

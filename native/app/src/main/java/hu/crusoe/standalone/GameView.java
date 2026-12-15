@@ -143,7 +143,7 @@ public final class GameView extends View {
 
     public GameView(GameActivity activity){
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
-        terrain=load("terrain.png");objects=load("objects.png");title=load("title.png");
+        terrain=load("terrain.png");objects=loadB64("objects");title=load("title.png");
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
@@ -203,6 +203,7 @@ public final class GameView extends View {
         return engine.inFog()?FOG_LANDMARKS:engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
+    private Bitmap loadB64(String name){try(InputStream in=getContext().getAssets().open("art/"+name+".png.b64")){byte[] png=android.util.Base64.decode(in.readAllBytes(),android.util.Base64.DEFAULT);BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;Bitmap b=BitmapFactory.decodeByteArray(png,0,png.length,o);if(b==null)throw new IOException("Invalid image");return b;}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
     public void resetInput(){joyPointer=tapPointer=hookPointer=resultPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;}
     private void text(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
@@ -448,7 +449,8 @@ public final class GameView extends View {
         if(!playerDrawn)drawPlayer(c,ox,oy);
         if(!e.route.isEmpty()){
             int target=e.route.peekLast();float px=ox+(target%180+.5f)*TILE,py=oy+(target/180+.5f)*TILE;
-            p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(px,py,12,p);p.setStyle(Paint.Style.FILL);
+            p.setColor(0x88fff0b7);c.drawOval(px-16,py-8,px+16,py+4,p);
+            itemArt.draw(c,17,px,py+4,52,52);
         }
     }
     private final Shader firelight=new RadialGradient(0,0,1,0xafffa143,0x00ff8420,Shader.TileMode.CLAMP);
@@ -667,6 +669,7 @@ public final class GameView extends View {
         if(engine.nearWater(4))worldActions.add(new WorldAction(HarvestGame.NET,-1,"Hálózás"));
         if(!selectedPalm&&palm>=0)worldActions.add(new WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
         if(!selectedPalm&&engine.canPackTent(target))worldActions.add(new WorldAction(PACK_TENT,target,"Sátor bontása"));
+        if(!selectedPalm&&engine.canPackCampItem(target))worldActions.add(new WorldAction(PACK_TENT,target,"Felvétel"));
         if((!selectedPalm||engine.selected==target)&&engine.canOpenCampStorage(target)){
             worldActions.add(new WorldAction(CAMP_STORAGE,target,"Tároló"));
         }
@@ -796,7 +799,7 @@ public final class GameView extends View {
             int i=e.findObject(id);if(i<0||i==mapFocus)continue;
             float px=mapPosition(i%180,left,side,size),py=mapPosition(i/180,top,side,size);
             if(relief){p.setColor(0x99152d23);c.drawCircle(px,py+1,9,p);}
-            p.setColor(GOLD);c.drawCircle(px,py,relief?7:6,p);
+            itemArt.draw(c,17,px,py+8,30,30);
             p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
             String name=activity.data.items[id].name;
             float labelX=mapLabelLeft(px,p.measureText(name),left+side);
@@ -828,8 +831,8 @@ public final class GameView extends View {
             p.setTypeface(body);p.setTextSize(MAP_LABEL_SIZE);
             float width=p.measureText(name),labelX=mapLabelLeft(markerX,width,left+side);
             box(c,labelX-4,markerY-31,labelX+width+4,markerY-4,5,INK);
-            p.setColor(INK);c.drawCircle(markerX,markerY,14,p);
-            p.setColor(GOLD);c.drawCircle(markerX,markerY,10,p);
+            p.setColor(0x88fff0b7);c.drawOval(markerX-14,markerY-6,markerX+14,markerY+5,p);
+            itemArt.draw(c,17,markerX,markerY+8,38,38);
             text(c,name,labelX,markerY-9,MAP_LABEL_SIZE,GOLD);
         }
         if(wide ? left>=350 : cardBottom+182<logicalHeight){
