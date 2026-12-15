@@ -18,6 +18,10 @@ package hu.crusoe.standalone;
 final class ItemArtMap {
     static final int BROKEN_RAFT_SHEET = 5;
     static final int CAMP_SHEET = 6;
+    static final int EXPANSION_SHEET = 7;
+    static final int EXPANSION2_SHEET = 8;
+    static final int WORN_SHEET = 9;
+    static final int WORN2_SHEET = 10;
     static final int[] SHEET = new int[ExpansionCatalog.TOTAL_ITEMS], CELL = new int[ExpansionCatalog.TOTAL_ITEMS], TINT = new int[ExpansionCatalog.TOTAL_ITEMS];
 
     // Tint kinds, interpreted by ItemArt as color filters.
@@ -34,6 +38,14 @@ final class ItemArtMap {
         // spit, hut, bed, double bed, weaving frame, loom chair, pottery
         // wheel, barrel, pot, carpet — each its own cell, no Canvas shapes.
         assign(CAMP_SHEET, new int[][]{{82,0},{10,1},{15,2},{85,3},{34,4},{117,5},{88,6},{50,7},{87,8},{60,9}});
+        // Painted expansion items (native/scripts/build_expansion_atlas.py):
+        // sheet 7 holds ids 120-135, sheet 8 ids 136-143, each its own cell.
+        for(int id=120;id<=135;id++){SHEET[id]=EXPANSION_SHEET;CELL[id]=id-120;}
+        for(int id=136;id<=143;id++){SHEET[id]=EXPANSION2_SHEET;CELL[id]=id-136;}
+        // Worn handmade clothing/materials (build_worn_atlas.py, Levi-approved
+        // mockup): sheet 9 ids 99-114, sheet 10 cells for 115,116,118,119,14,45,55.
+        for(int id=99;id<=114;id++){SHEET[id]=WORN_SHEET;CELL[id]=id-99;}
+        assign(WORN2_SHEET, new int[][]{{115,0},{116,1},{118,2},{119,3},{14,4},{45,5},{55,6}});
         SHEET[84]=BROKEN_RAFT_SHEET;
         // Shared cells, told apart by tint (and by world size in GameView):
         TINT[52] = TINT_PALE;   // Seagull: pale grey-white, not parrot green.

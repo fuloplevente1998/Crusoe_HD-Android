@@ -208,11 +208,29 @@ final class GamePanels extends FrameLayout {
             mapDock=null;
         }
         if (open) {
-            mapDock=new FrameLayout(activity);
-            mapDock.setBackgroundColor(INK);
+            // Match the bottom-sheet card the other tabs sit in (#145): same
+            // side/bottom inset, shaded surface, gold edge and rope border,
+            // instead of a full-width strip flush with the screen bottom.
+            mapDock=new FrameLayout(activity) {
+                final PanelRope rope = new PanelRope(getResources().getDisplayMetrics().density);
+                @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+                    super.dispatchDraw(canvas);
+                    rope.draw(canvas,dp(2),dp(2),getWidth()-dp(2),getHeight()-dp(2),dp(19));
+                }
+                @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                    int width = Math.min(MeasureSpec.getSize(widthSpec), dp(520));
+                    super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightSpec);
+                }
+            };
+            mapDock.setTag("map-navigation-dock");
+            mapDock.setPadding(dp(3),dp(3),dp(3),dp(3));
+            mapDock.setBackground(shaded(0xff184440,0xff092426,21,GOLD));
             mapDock.addView(navigation(2),new LayoutParams(LayoutParams.MATCH_PARENT,dp(56)));
             // A 2.5D WebView may already sit underneath the scene.
-            addView(mapDock,indexOfChild(layers),new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT,Gravity.BOTTOM));
+            LayoutParams position=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+            position.setMargins(dp(12),0,dp(12),dp(10));
+            addView(mapDock,indexOfChild(layers),position);
         }
         requestLayout();
     }
@@ -221,8 +239,12 @@ final class GamePanels extends FrameLayout {
         LayoutParams sceneParams=(LayoutParams)scene.getLayoutParams();
         sceneParams.bottomMargin=0;
         if (mapDock!=null) {
-            mapDock.setPadding(layers.getPaddingLeft()+dp(8),dp(2),layers.getPaddingRight()+dp(8),layers.getPaddingBottom()+dp(4));
-            sceneParams.bottomMargin=dp(56)+mapDock.getPaddingTop()+mapDock.getPaddingBottom();
+            LayoutParams dockParams=(LayoutParams)mapDock.getLayoutParams();
+            dockParams.leftMargin=layers.getPaddingLeft()+dp(12);
+            dockParams.rightMargin=layers.getPaddingRight()+dp(12);
+            dockParams.bottomMargin=layers.getPaddingBottom()+dp(10);
+            sceneParams.bottomMargin=dp(56)+mapDock.getPaddingTop()+mapDock.getPaddingBottom()
+                +dockParams.bottomMargin;
         }
         super.onMeasure(w,h);
     }

@@ -59,3 +59,18 @@ méret nézetet mutat tartalmi csoportonként.
 - Meglévő sziget grafika, kamera, mozgás, UI, render-optimalizálás
   továbbra is Codexé (#87); törzsek/ágak mozdulatlanok, csak lomb
   mozog enyhén (#136).
+
+### Frissítés 2026-12-14 (test79 után)
+- Új tárgyak (120–143) dedikált festett atlaszt kaptak (sheet 7/8,
+  expansion1/2.png.b64), Canvas-rajz helyett.
+- Ruházat/alapanyag (99–119 kiválasztott) + horgászbot/nyílvessző/cápa
+  kopott, saját kezű festett atlaszt kapott (sheet 9/10, worn1/2.png.b64,
+  Levi által jóváhagyott mockup alapján).
+- Telefonos FPS-mérés 2,5D-ben: átlag 92,6 FPS, p95 26,69 ms,
+  legrosszabb 357,66 ms, 1% low 22 FPS (125 mp, 11572 képkocka) –
+  60 FPS cél ezen az eszközön teljesül, render-optimalizálás nem kell.
+- 2,5D dedikált modell-jelöltek Codexnek (megosztott kit-geometria):
+  esővízgyűjtő/fejlesztett láda/javítókészlet/kincsesláda (barrel),
+  gyógytea/lámpás (clayPot), függőágy (rug), halcsapda (net),
+  menedék (tent), jelzőfény (hearth), világítótorony-lencse (sextant),
+  hide ×3, brownFish ×3 megosztott alakok.

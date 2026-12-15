@@ -197,6 +197,8 @@ public final class GameActivity extends Activity {
             ()->{dialog.dismiss();openQaFogTest();});
         if(qaBuild())settingButton(saves,"Teszt: Időjárás és végjáték",
             ()->{dialog.dismiss();openQaWeatherTest();});
+        if(qaBuild())settingButton(saves,gameView.perf.running?"Teszt: FPS-mérés leállítása":"Teszt: FPS-mérés indítása",
+            ()->{dialog.dismiss();togglePerfMeter();});
         if(ads.enabled())settingButton(saves,"Hirdetési adatvédelem",()->ads.privacy(this));
         settingButton(saves,"Adatvédelem",()->{
             dialog.dismiss();
@@ -496,6 +498,31 @@ public final class GameActivity extends Activity {
             message("A tesztállást nem sikerült menteni. A klasszikus mentésed változatlan.");
         }
         journal();
+    }
+
+    /** QA-only (.qatest): start/stop the frame-time meter and show the
+     *  result with one-tap copy, for the phone performance measurement. */
+    private void togglePerfMeter(){
+        if(!qaBuild())return;
+        if(gameView.perf.running){
+            gameView.perf.stop();
+            String result=gameView.perf.summary();
+            LinearLayout content=list();
+            content.addView(label(result,17,Color.WHITE));
+            content.addView(label("Képernyőképezd le, vagy másold ki és küldd el. Mérj külön 2D és 2,5D nézetben, legalább 60 másodpercig mozgás közben.",15,0xffa6beb3));
+            settingButton(content,"Eredmény másolása",()->{
+                android.content.ClipboardManager clipboard=
+                    (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                if(clipboard!=null)clipboard.setPrimaryClip(
+                    android.content.ClipData.newPlainText("Crusoe FPS",result));
+                engine.say("FPS-eredmény a vágólapra másolva.");
+            });
+            panel("FPS-mérés eredménye",content,false);
+        }else{
+            gameView.perf.start(gameView.islandOpen()?"2,5D":"2D");
+            engine.say("FPS-mérés fut. Mozogj legalább 60 másodpercig, majd állítsd le a Beállításokban.");
+        }
+        gameView.invalidate();
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}

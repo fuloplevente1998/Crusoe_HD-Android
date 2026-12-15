@@ -34,7 +34,7 @@ public final class ItemArt {
     }
     public ItemArt(Context context,Bitmap objects,Bitmap fauna){
         atlases=new Bitmap[]{objects,fauna,load(context,"shore"),load(context,"gear"),load(context,"supplies"),
-            load(context,"broken-raft"),loadCamp(context)};
+            load(context,"broken-raft"),loadB64(context,"camp"),loadB64(context,"expansion1"),loadB64(context,"expansion2"),loadB64(context,"worn1"),loadB64(context,"worn2")};
     }
     private static Bitmap load(Context context,String name){
         try(InputStream in=context.getAssets().open("art/"+name+".png")){
@@ -42,34 +42,26 @@ public final class ItemArt {
             Bitmap bitmap=BitmapFactory.decodeStream(in,null,options);if(bitmap==null)throw new IOException("Invalid image");return bitmap;
         }catch(IOException e){throw new IllegalStateException("Cannot load item art: "+name,e);}
     }
-    // The camp atlas ships base64-encoded (camp.png.b64): the snapshot push
+    // Some atlases ship base64-encoded (*.png.b64): the snapshot push
     // that delivers this branch carries UTF-8 text only, no binary files.
-    private static Bitmap loadCamp(Context context){
-        try(InputStream in=context.getAssets().open("art/camp.png.b64")){
+    private static Bitmap loadB64(Context context,String name){
+        try(InputStream in=context.getAssets().open("art/"+name+".png.b64")){
             byte[] encoded=in.readAllBytes();
             byte[] png=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT);
             BitmapFactory.Options options=new BitmapFactory.Options();options.inScaled=false;
             Bitmap bitmap=BitmapFactory.decodeByteArray(png,0,png.length,options);
             if(bitmap==null)throw new IOException("Invalid image");return bitmap;
-        }catch(IOException e){throw new IllegalStateException("Cannot load item art: camp",e);}
+        }catch(IOException e){throw new IllegalStateException("Cannot load item art: "+name,e);}
     }
     static float brokenRaftWaterline(float bottom,float height){return bottom-height*.22f;}
 
     public void draw(Canvas canvas,int id,float x,float bottom,float width,float height){
         if(id<0||id>=ExpansionCatalog.TOTAL_ITEMS)return;
-        if(id==GameEngine.RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT){
+        if(id==GameEngine.RAFT_ITEM){
             float side=Math.min(width,height);
             target.set(x-side/2,bottom-side,x+side/2,bottom);
             paint.setColor(Color.WHITE);paint.setShader(null);paint.setColorFilter(null);
             canvas.drawBitmap(raft,null,target,paint);
-            if(id==ExpansionCatalog.SAIL_RAFT){
-                canvas.save();canvas.translate(x-width/2,bottom-height);canvas.scale(width/100,height/100);
-                line(canvas,50,78,50,14,0xff6b4a2a,5);
-                Path sail=new Path();sail.moveTo(52,16);sail.lineTo(84,62);sail.lineTo(52,62);sail.close();
-                paint.setColor(0xfff2e3bb);paint.setStyle(Paint.Style.FILL);canvas.drawPath(sail,paint);
-                line(canvas,52,16,84,62,0xffb49b69,2);line(canvas,52,62,84,62,0xffb49b69,2);
-                canvas.restore();
-            }
             return;
         }
         int sheet=ItemArtMap.SHEET[id];

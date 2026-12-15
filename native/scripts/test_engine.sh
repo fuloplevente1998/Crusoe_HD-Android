@@ -9,6 +9,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/HungarianTexts.java \
   app/src/main/java/hu/crusoe/standalone/Texts.java \
   app/src/main/java/hu/crusoe/standalone/ItemArtMap.java \
+  app/src/main/java/hu/crusoe/standalone/PerfMeter.java \
   app/src/main/java/hu/crusoe/standalone/GameEngine.java \
   app/src/main/java/hu/crusoe/standalone/IslandCamera.java \
   app/src/main/java/hu/crusoe/standalone/IslandTrail.java \

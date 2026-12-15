@@ -60,6 +60,11 @@ public final class GameView extends View {
 
     boolean islandOpen(){return island!=null;}
 
+    // QA-only FPS meter (.qatest package): records real frame times in the
+    // world view and shows a small overlay. Never started in release.
+    final PerfMeter perf=new PerfMeter();
+    private long perfLastFrame;
+
     void closeIsland(){
         if(island==null)return;
         island.close();
@@ -263,6 +268,13 @@ public final class GameView extends View {
                 if(activity.engine.hour<6||activity.engine.hour>19)canvas.drawColor(0x5513234a);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
                 drawHUD(canvas,activity.paused?0:dt);
+                if(perf.running&&!activity.paused){
+                    if(perfLastFrame!=0)perf.record(now-perfLastFrame);
+                    perfLastFrame=now;
+                    box(canvas,12,150,330,196,10,0xcc102e2e);
+                    text(canvas,String.format(java.util.Locale.ROOT,"FPS %.1f · p95 %.1f ms · %.0f mp",
+                        perf.avgFps(),perf.p95FrameMs(),perf.seconds()),24,180,20,GOLD);
+                }else perfLastFrame=0;
             }
         }
         canvas.restore();
