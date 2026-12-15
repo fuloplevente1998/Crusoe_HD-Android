@@ -124,33 +124,32 @@ export const finds = {
     117: 'loom',
     118: 'fabric',
     119: 'wool',
-    // Gameplay expansion (120-143): own 2D icons in ItemArt; in 2.5D they
-    // reuse the closest existing kit geometry at a distinct scale until
-    // dedicated models land (see GRAPHICS_REQUESTS.md). No new geometry,
-    // so draw calls and memory stay unchanged.
-    120: 'moss', 121: 'berry', 122: 'vine', 123: 'pebbles',
-    124: 'brownFish', 125: 'clayPot', 126: 'clam', 127: 'brownFish',
-    128: 'mango', 129: 'barrel', 130: 'weavingFrame', 131: 'barrel',
-    132: 'rug', 133: 'net', 134: 'clayPot', 135: 'barrel',
-    136: 'hide', 137: 'tent', 138: 'raft', 139: 'compass',
-    140: 'hearth', 141: 'hide', 142: 'sextant', 143: 'barrel',
+    // Gameplay expansion (120-143): dedicated models from expedition.py.
+    120: 'herb', 121: 'resin', 122: 'coir', 123: 'charcoal',
+    124: 'driedFish', 125: 'herbTea', 126: 'rainwater', 127: 'smokedFish',
+    128: 'preservedFruit', 129: 'collector', 130: 'dryingRack', 131: 'bigChest',
+    132: 'hammock', 133: 'fishTrap', 134: 'lantern', 135: 'repairKit',
+    136: 'waterskin', 137: 'shelter', 138: 'sailRaft', 139: 'navKit',
+    140: 'signalPart', 141: 'expeditionPack', 142: 'lens', 143: 'treasureChest',
 };
 
-const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 143]);
+const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 140, 142, 143]);
 // These GLB names retain the pilot prefix for compatibility with the generator.
 export const detailModels = { 5: 'southHatchet', 9: 'southTent', 94: 'southRaft' };
 const weatheredNames = new Set([
     ...Object.values(detailModels), 'southChest', 'bridge',
     ...[...campIds, 8, 12, 14, 17, 18, 19, 36, 37, 38, 45, 54, 76, 77, 78, 81, 83, 84, 89, 91]
         .map(id => finds[id]),
+    ...Object.keys(finds).filter(id => id >= 99).map(id => finds[id]),
+    ...[0,1,3,6,7,13,20,22,23,24,25,26,27,28,29,30,31,32,33,35,39,64,65,66,67,68,69,70,71,72,73,74,75,79,80,86,90,92,96,97,98].map(id => finds[id]),
 ]);
 export const isWeathered = name => weatheredNames.has(name);
 export function itemScale(id) {
     if (campIds.has(id) || id === 94 || id === 138) return 1;
     return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
-        120: 0.8, 121: 0.55, 122: 0.7, 123: 0.6, 124: 0.8, 125: 0.7,
-        126: 0.6, 127: 0.9, 128: 0.7, 134: 0.75, 135: 0.8, 136: 0.8,
-        139: 0.7, 140: 0.9, 141: 0.9, 142: 0.8 })[id] ?? 1.18;
+        120: 1.1, 121: 1.1, 122: 1.1, 123: 1.1, 124: 1.1, 125: 1.1,
+        126: 1.1, 127: 1.1, 128: 1.1, 134: 1.0, 135: 1.1, 136: 1.1,
+        139: 1.2, 141: 1.1 })[id] ?? 1.18;
 }
 const palms = [5, 13, 18, 21, 22, 49];
 export const animals = new Set(
@@ -309,6 +308,12 @@ export function scenery(map, kit, time, tone) {
             float stripe=noise(vec2(p.x*6.,p.y*65.+3.9*weather));
             float weave=.5+.23*sin(p.x*125.)+.23*sin(p.y*123.);
             float finish=mix(stripe,weave,cloth);
+            // Irregular fine lines in the grain. Fade them before they can alias in motion.
+            float fiber=sin(119.*p.y+13.*weather+4.*stripe+1.3*fleck);
+            float pore=smoothstep(.71,.91,fleck);
+            float wear=(.19*fiber-.31*pore)*closeUp;
+            diffuseColor.rgb*=1.+wear;
+            diffuseColor.rgb+=vec3(.054,.039,.018)*closeUp*smoothstep(.67,.89,stripe);
             diffuseColor.rgb*=.79+.41*weather+closeUp*(.55*(finish-.5)+.39*(fleck-.5));
             diffuseColor.rgb*=mix(vec3(.54,.44,.36),vec3(1.09,1.05,.96),
                 smoothstep(-.06,.53,grainPoint.y+.1*weather));

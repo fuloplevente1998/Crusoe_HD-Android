@@ -1099,8 +1099,8 @@ public class GameActivityTest {
         assertEquals(GameView.MAP,activity.gameView.screen);
         assertTrue(activity.engine.route.isEmpty());
         assertEquals(0,activity.engine.inventory[78]);
-        float x=24+(saw%180+.5f)*672/180,y=MAP_TOP+(saw/180+.5f)*672/180;
-        Bitmap highlighted=render(activity,720,1280);
+        Bitmap highlighted=renderPanels(activity,720,1280);
+        float x=24+(saw%180+.5f)*672/180,y=MAP_TOP-activity.panels.mapInset()/2f+(saw/180+.5f)*672/180;
         assertEquals(0xffedc37e,highlighted.getPixel(Math.round(x),Math.round(y+8)));
         tap(activity,x,y);
         assertEquals(GameView.WORLD,activity.gameView.screen);
@@ -1429,12 +1429,12 @@ public class GameActivityTest {
         assertTrue(containsText(complete,"A délkeleti parton puskapor vár."));
         pressDialogButton(complete,"Térkép megnyitása");
         assertEquals(GameView.MAP,landed.gameView.screen);
-        Bitmap overview=render(landed,720,1280);
+        Bitmap overview=renderPanels(landed,720,1280);
         for(int item:new int[]{92,22,23}){
             int tile=landed.engine.findObject(item);
             assertTrue(tile>=0);
             int x=Math.round(24+(tile%180+.5f)*672/180);
-            int y=Math.round(MAP_TOP+(tile/180+.5f)*672/180);
+            int y=Math.round(MAP_TOP-landed.panels.mapInset()/2f+(tile/180+.5f)*672/180);
             assertEquals("Landmark "+item,0xffedc37e,overview.getPixel(x,y));
         }
 
@@ -1965,7 +1965,8 @@ public class GameActivityTest {
             assertNull(activity.panels.top());
             screenshot(prefix+"map",renderPanels(activity,width,height));
             View dock=activity.panels.findViewWithTag("panel-navigation");
-            assertTrue(((View)dock.getParent()).getTop()>=activity.gameView.getBottom());
+            assertEquals(height,activity.gameView.getBottom());
+            assertEquals(((View)dock.getParent()).getTop(),height-activity.panels.mapInset());
             // #145: the map dock sits in the same inset card as the other
             // panels, not flush with the screen edges.
             View mapDock=activity.panels.findViewWithTag("map-navigation-dock");

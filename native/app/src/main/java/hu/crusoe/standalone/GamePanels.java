@@ -236,17 +236,17 @@ final class GamePanels extends FrameLayout {
     }
 
     @Override protected void onMeasure(int w,int h) {
-        LayoutParams sceneParams=(LayoutParams)scene.getLayoutParams();
-        sceneParams.bottomMargin=0;
         if (mapDock!=null) {
             LayoutParams dockParams=(LayoutParams)mapDock.getLayoutParams();
             dockParams.leftMargin=layers.getPaddingLeft()+dp(12);
             dockParams.rightMargin=layers.getPaddingRight()+dp(12);
             dockParams.bottomMargin=layers.getPaddingBottom()+dp(10);
-            sceneParams.bottomMargin=dp(56)+mapDock.getPaddingTop()+mapDock.getPaddingBottom()
-                +dockParams.bottomMargin;
         }
         super.onMeasure(w,h);
+    }
+
+    int mapInset(){
+        return mapDock==null || !mapDock.isLaidOut() ? 0 : getHeight()-mapDock.getTop()-layers.getPaddingBottom();
     }
 
     final class Panel extends FrameLayout {

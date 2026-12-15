@@ -161,6 +161,14 @@ def bush(kind):
                 q = p + axis * k * 0.51
                 m.tube([q, q + UP * 0.039], 0.076, '5D762F', 7)
                 leaf(m, q, i + 0.51 * k, 0.61, 0.12, 0.15, 0.082, '60A431')
+        for i in range(5):  # round 2: culm sheen bands, node rings, leaf clusters
+            p = radial(i * 2.4) * 0.26
+            axis = UP + p * 0.62
+            for k in range(1, 6):
+                q = p + axis * k * 0.42
+                m.tube([q, q + UP * 0.05], 0.078, tint('98BC3E', 1.18), 7)
+                leaf(m, q + UP * 0.1, i * 1.3 + k * 0.9, 0.45, 0.18, 0.12, 0.06, '74B83E')
+            m.tube([p + axis * 0.3, p + axis * 2.3], 0.018, tint('98BC3E', 1.3), 4)
         return m
     if kind == 'tuft':
         for i in range(11):
@@ -213,4 +221,18 @@ def rock():
             m.ball(
                 (p.x, p.y, 0.073), (0.157 * r, 0.212 * r, r * 0.175), tint('8C887E', 1 + 0.09 * sin(i)), 6, 4
             )
+        # round 2: fractured facets, lichen, moss in cracks, scree
+    for i in range(16):
+        a = i * 2.4
+        p = radial(a) * (0.55 + 0.25 * sin(i * 3))
+        m.ball((p.x, p.y, 0.45 + 0.3 * abs(sin(i * 1.7))), (0.16, 0.13, 0.1),
+               ['948E82', '756F66', 'A39C8E'][i % 3], 6, 4, wobble=0.22)
+        if i % 3 == 0:
+            m.ball((p.x * 0.8, p.y * 0.8, 0.72), (0.11, 0.09, 0.035), '7A9A4A', 6, 4, wobble=0.18)
+        if i % 4 == 1:
+            m.ball((p.x * 1.25, p.y * 1.25, 0.06), (0.13, 0.11, 0.07), '837D75', 6, 4, wobble=0.2)
+    for j in range(5):  # crack lines down the main boulder
+        a = j * 1.25
+        m.tube([(0.7 * cos(a), 0.6 * sin(a), 0.95), (0.85 * cos(a + 0.2), 0.72 * sin(a + 0.2), 0.4),
+                (0.8 * cos(a + 0.35), 0.68 * sin(a + 0.35), 0.08)], 0.018, '4E4A44', 4)
     return m
