@@ -8,7 +8,7 @@ import { daylight } from './daylight.js';
 import { followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createMap, scenery, isPalm } from './world.js';
+import { createMap, scenery, isPalm, decoration, randomAt } from './world.js';
 import { sky, TILE } from './landscape.js';
 import { overhead } from './overhead.js';
 import { decodeMap, liveObjects } from './live.js';
@@ -238,12 +238,15 @@ function update3D(dt) {
                 v = z + (offset.z * d) / TILE;
             const tile = map.cell(u, v);
             if (!tile) continue;
-            const [, plant, rock, id] = tile;
+            const [ground, plant, rock, id] = tile;
             const near = Math.hypot(u - Math.round(u), v - Math.round(v));
-            // Foliage fades along the sightline (world.js), so only trunks,
-            // boulders and the wreck pull the camera in.
+            // Trunks and bamboo stems are solid; only low plants may pass the lens.
+            const kind = plant ? decoration(plant, ground, randomAt(Math.round(u), Math.round(v))) : null;
+            const woody = kind === 'canopy' || kind === 'bamboo' || kind === 'palm';
+            // Low foliage fades along the sightline (world.js), so only trees,
+            // bamboo, boulders and the wreck pull the camera in.
             if (
-                (isPalm(plant) && near < 0.16) ||
+                (woody && near < (isPalm(plant) ? 0.27 : 0.42)) ||
                 (rock && near < 0.39 && aim.y + offset.y * d < world.height(u, v) + 1.55) ||
                 id === 18
             ) {

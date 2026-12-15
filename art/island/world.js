@@ -171,6 +171,7 @@ export function decoration(plant, terrain, variation) {
     return variation > 0.28 ? 'flower' : 'fern';
 }
 
+export const randomAt = (x, z) => random(x, z);
 function random(x, z) {
     const n = Math.sin(38.1 * x + 73.79 * z) * 43758.5453;
     return n - Math.floor(n);
@@ -274,7 +275,12 @@ function distantGeometry(source, spacing, name) {
 export function scenery(map, kit, time, tone) {
     const { size, cells } = map;
     const focus = new T.Vector3();
-    const { ground, sea, height, field, hearth, leaves, shadeRoots } = landscape(map, time, tone, focus);
+    const tall = (x, z) => {
+        const [t, plant] = map.cell(x, z) ?? [];
+        const kind = plant ? decoration(plant, t, random(x, z)) : null;
+        return kind === 'canopy' || kind === 'palm' || kind === 'bamboo' || kind === 'chest' || kind === 'log' || kind === 'rock';
+    };
+    const { ground, sea, height, field, hearth, leaves, shadeRoots } = landscape(map, time, tone, focus, tall);
     const root = new T.Group();
     root.add(ground, sea);
     const instances = new Map();
@@ -435,7 +441,10 @@ export function scenery(map, kit, time, tone) {
     };
     function place(name, x, z, scale, angle, base = height(x, z)) {
         if (!instances.has(name)) instances.set(name, []);
-        if (name === 'fronds' || name === 'fern' || name === 'groundcover' || name === 'flower') {
+        // Waterline fronds sit below the surface; their root shade would show
+        // through the tidal flat as a dark smudge with no plant above it.
+        if ((name === 'fronds' || name === 'fern' || name === 'groundcover' || name === 'flower')
+            && !isWater(map.cell(x, z)?.[0])) {
             shadeRoots(x, z, scale);
         }
         transform.position.set(x * TILE, base, z * TILE);

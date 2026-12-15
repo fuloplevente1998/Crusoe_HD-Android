@@ -213,12 +213,15 @@ function ocean(field, width, time, tone, map) {
     return water;
 }
 
-export function landscape(map, time, tone, focus = new T.Vector3()) {
+// `tall(x, z)` says whether the plant on a tile is a tree or bamboo, drawn at any
+// distance. Low plants are culled near the castaway, so their dark footprint fades too.
+export function landscape(map, time, tone, focus = new T.Vector3(), tall = () => true) {
     const { size, cells } = map;
     const step = 3;
     const samples = size * step;
     const heights = new Float32Array(samples ** 2);
     const shade = new Uint8Array(samples ** 2);
+    const roots = new Uint8Array(samples ** 2);
     const depth = new Uint8Array(samples ** 2);
     const colors = new Float32Array(samples * samples * 3);
     // Each tap of the 4x4 filter is an integer number of sample steps
@@ -309,8 +312,11 @@ export function landscape(map, time, tone, focus = new T.Vector3()) {
             const radial = Math.hypot(x - Math.round(x), z - Math.round(z));
             if (plant || rock) {
                 if (!stones[index(Math.round(x), Math.round(z))]) {
-                    vertex.lerp(jungle, .61 * (1 - radial));
-                    vertex.multiplyScalar(.16 + .84 * T.MathUtils.smoothstep(radial, 0, .68));
+                    const big = rock || tall(Math.round(x), Math.round(z));
+                    vertex.lerp(jungle, (big ? .61 : .3) * (1 - radial));
+                    const dark = .84 * (1 - T.MathUtils.smoothstep(radial, 0, .68));
+                    if (big) vertex.multiplyScalar(1 - dark);
+                    else roots[j * samples + i] = 255 * dark;
                 }
             } else if (id >= 0) vertex.multiplyScalar(0.54 + Math.min(0.46, radial * 1.1));
             shade[j * samples + i] = (170 * leafWeight + 220 * stoneWeight) / weight;
@@ -346,6 +352,7 @@ export function landscape(map, time, tone, focus = new T.Vector3()) {
     grid.setAttribute('position', new T.BufferAttribute(positions, 3));
     grid.setAttribute('color', new T.BufferAttribute(colors, 3));
     grid.setAttribute('shade', new T.BufferAttribute(shade, 1, true));
+    grid.setAttribute('roots', new T.BufferAttribute(roots, 1, true));
     grid.computeVertexNormals();
     // Ground the low plants that do not cast into the directional shadow map.
     // Stamp once at placement, keeping overlapping clumps from going black.
@@ -372,13 +379,14 @@ export function landscape(map, time, tone, focus = new T.Vector3()) {
         shader.uniforms.leaves = { value: leaves };
         shader.uniforms.focus = { value: focus };
         shader.vertexShader =
-            'attribute float shade; varying float cover;\n' +
+            'attribute float shade, roots; varying float cover, rootDark;\n' +
             'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
                 `#include <begin_vertex>
                 ground=position;
                 cover=shade;
+                rootDark=roots;
                 vec2 delta=ground.xz-hearth;
                 warmth=max(0.,1.-dot(delta,delta)/22.);
                 warmth=warmth*warmth*warmth;`,
@@ -386,7 +394,7 @@ export function landscape(map, time, tone, focus = new T.Vector3()) {
         shader.fragmentShader =
             'uniform float firePower, seconds; uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
             noise +
-            'uniform sampler2D leaves; uniform vec3 focus; varying float cover;\n' +
+            'uniform sampler2D leaves; uniform vec3 focus; varying float cover, rootDark;\n' +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
@@ -438,6 +446,7 @@ export function landscape(map, time, tone, focus = new T.Vector3()) {
             // castaway. Fade it out with them, leaving no dark stamps in the distance.
             float rooted=1.-smoothstep(${(9 * TILE).toFixed(2)},${(11.5 * TILE).toFixed(2)},distance(ground.xz,focus.xz));
             coast*=1.-vec3(.56,.45,.28)*cover*rooted*(.8+.4*detail);
+            coast*=1.-rootDark*rooted;
             // Thin ripples over firm wet sand at the wreck, distinct from deep water.
             float tidalFilm=wet*smoothstep(.04,.16,diffuseColor.b-diffuseColor.r);
             float wash=sin(ground.x*2.7+detail*5.+seconds)+cos(ground.z*4.4+detail*2.-seconds*.81);
