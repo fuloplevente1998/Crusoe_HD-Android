@@ -52,11 +52,14 @@ public class IslandCameraTest {
         for(int fps:new int[]{15,30,60,120}){
             IslandCamera camera=settledCamera(6);
             float dt=1f/fps;
-            for(int i=0;i<fps*6;i++){
+            // Calm follow: smoothing plus the sustained-steering gate need
+            // about half a second of walking before the turn starts, and
+            // the quarter turn then finishes a few seconds after release.
+            for(int i=0;i<fps*8;i++){
                 float previous=camera.yaw();
-                camera.follow(i<fps/4?2.8f*dt:0,0,dt);
+                camera.follow(i<fps/2?2.8f*dt:0,0,dt);
                 assertTrue(Math.abs(previous-camera.yaw())<=IslandCamera.MAX_FOLLOW_RATE*dt+.0001f);
-                if(i==fps/4)assertTrue(camera.yaw()<0 && camera.yaw()>-.32f);
+                if(i==fps/2)assertTrue(camera.yaw()<0 && camera.yaw()>-.32f);
             }
             assertEquals(-Math.PI/2,camera.yaw(),.018);
         }
@@ -67,7 +70,9 @@ public class IslandCameraTest {
         for(int i=0;i<180;i++)camera.follow(i%2==0?.002f:-.002f,-.04f,1f/60);
         camera.follow(.25f,0,.1f);
         assertEquals(0,camera.yaw(),.001);
-        for(int i=0;i<24;i++)camera.follow(.04f,0,1f/60);
+        // Sustained east steering: the calm gate delays the start, so
+        // give it most of a second before expecting a clear turn.
+        for(int i=0;i<48;i++)camera.follow(.04f,0,1f/60);
         float before=camera.yaw();
         assertTrue(before<-.1f);
         camera.follow(.25f,0,.1f);
@@ -88,9 +93,10 @@ public class IslandCameraTest {
         for(int fps:new int[]{30,60,120}){
             IslandCamera camera=settledCamera(6);
             float dt=1f/fps, total=0;
-            // Two seconds: jerk-limited acceleration turns slower at first,
-            // but the chosen side must never flip and progress stays real.
-            for(int i=0;i<fps*2;i++){
+            // Three seconds: jerk-limited acceleration turns slower at
+            // first, but the chosen side must never flip and progress
+            // stays real (over a radian even at the calm rate).
+            for(int i=0;i<fps*3;i++){
                 float previous=camera.yaw();
                 camera.follow((i%2==0?.04f:-.04f)*dt,2*dt,dt);
                 float turn=(float)Math.IEEEremainder(camera.yaw()-previous,2*Math.PI);

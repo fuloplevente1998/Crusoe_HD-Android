@@ -3087,7 +3087,9 @@ public class GameActivityTest {
             IslandCamera camera=new IslandCamera(0);
             while(!camera.settled())camera.advance(100);
             float dt=1f/fps,travel=0;
-            for(int i=0;i<fps*5;i++){
+            // Calm follow: the half-turn behind the reversed travel takes
+            // several seconds at 0.52 rad/s, so allow nine seconds total.
+            for(int i=0;i<fps*9;i++){
                 // Keep each step on open ground while feeding real engine deltas to the camera.
                 game.x=x;game.y=y;
                 game.update(dt,i<fps?1:-1,0);
