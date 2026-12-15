@@ -507,6 +507,8 @@ public final class GameView extends View {
         if(id==12)return 56;if(id==54)return 94;
         if(id==48)return 56;if(id==49)return 78;
         if(id==51)return 60;if(id==52)return 54;if(id==53)return 78;if(id==62)return 58;if(id==63)return 66;
+        if(id==55)return 122; // Shark reads as a shark, not a grey silhouette.
+        if(id==2||id==40||id==56||id==57||id==59)return 86; // Fish fill their tile.
         if(id>=40&&id<=63)return 64;return 58;
     }
     void drawHUD(Canvas c,float dt){
