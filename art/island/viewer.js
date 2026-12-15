@@ -276,6 +276,8 @@ async function start() {
     renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     scene = new T.Scene();
     scene.fog = new T.FogExp2(0xaedfd9, 0.026);
     camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
@@ -320,7 +322,8 @@ async function start() {
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 58 });
-    sun.shadow.normalBias = 0.014;
+    sun.shadow.normalBias = 0.02;
+    sun.shadow.radius = 4;
     sun.shadow.bias = -0.00015;
     scene.add(sky(time, light), sun, sun.target, fill);
     if (ANDROID_GAME) {

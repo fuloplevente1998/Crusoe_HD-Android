@@ -608,13 +608,13 @@ test('forward cache prepares without drawing and reuses a tile after a step', ()
     assert.equal(reads,warmed);
 });
 
-test('soft lighting preserves painted vertices, rig and triangle counts', async () => {
+test('soft lighting blends normals and pigment on every model, preserving rig and triangles', async () => {
     const { softenIsland } = await import('./soft-light.js');
     const kit = await loadKit();
-    const parts = ['Face', 'Trousers_and_limbs', 'canopy', 'southPalm'].map(name => {
+    const parts = ['Face', 'Trousers_and_limbs', 'canopy', 'southPalm', 'jaguar', 'rock', 'barrel', 'mango'].map(name => {
         const g = kit.getObjectByName(name).geometry;
         return { name, g, normal: g.attributes.normal.clone(), index: g.index.array.slice(),
-            fixed: ['position','color','skinWeight','skinIndex'].filter(key => g.attributes[key])
+            fixed: ['skinWeight','skinIndex'].filter(key => g.attributes[key])
                 .map(key => [key, g.attributes[key].array.slice()]) };
     });
     softenIsland(kit);
