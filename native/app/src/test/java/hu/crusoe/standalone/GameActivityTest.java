@@ -48,6 +48,33 @@ public class GameActivityTest {
         v.layout(0,0,width,height);
         Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);v.draw(new Canvas(bitmap));return bitmap;
     }
+    private static final float LANDMARK_FLAG=30,FOCUS_FLAG=38;
+    // Map landmarks and the focused target are the painted camp flag (item 17), centred on
+    // the tile with its foot 8 px below it (GameView map drawing). Labels may cover a few
+    // pixels and marker positions may round differently, so allow a small shift.
+    private void assertMapFlag(String message,GameActivity a,Bitmap shot,float x,float y,float size){
+        Bitmap expected=Bitmap.createBitmap(shot.getWidth(),shot.getHeight(),Bitmap.Config.ARGB_8888);
+        a.gameView.itemArt.draw(new Canvas(expected),17,x,y+8,size,size);
+        int left=Math.max(0,(int)(x-size/2)),right=Math.min(shot.getWidth(),(int)(x+size/2)+1);
+        int top=Math.max(0,(int)(y+8-size)),bottom=Math.min(shot.getHeight(),(int)(y+8)+1);
+        int solid=0,best=0;
+        for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++){
+            int count=0,hits=0;
+            for(int yy=top;yy<bottom;yy++)for(int xx=left;xx<right;xx++){
+                int want=expected.getPixel(xx,yy);
+                if(Color.alpha(want)<250)continue;
+                count++;
+                int sx=xx+dx,sy=yy+dy;
+                if(sx<0||sy<0||sx>=shot.getWidth()||sy>=shot.getHeight())continue;
+                int got=shot.getPixel(sx,sy);
+                if(Math.abs(Color.red(got)-Color.red(want))+Math.abs(Color.green(got)-Color.green(want))
+                    +Math.abs(Color.blue(got)-Color.blue(want))<=36)hits++;
+            }
+            solid=count;best=Math.max(best,hits);
+        }
+        assertTrue(message+": flag sprite has no solid pixels",solid>=20);
+        assertTrue(message+": flag matched "+best+"/"+solid,best*10>=solid*7);
+    }
     private void screenshot(String name,Bitmap bitmap)throws Exception {
         File dir=new File(System.getProperty("crusoe.artifacts", "build/verification"));dir.mkdirs();
         try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
@@ -554,7 +581,7 @@ public class GameActivityTest {
         assertTrue(relief.sameAs(render(activity,720,1280)));
         int saw=activity.engine.findObject(78);
         float x=24+(saw%180+.5f)*672/180,y=MAP_TOP+(saw/180+.5f)*672/180;
-        assertEquals(0xffedc37e,relief.getPixel(Math.round(x),Math.round(y)));
+        assertMapFlag("Relief saw",activity,relief,x,y,LANDMARK_FLAG);
         tap(activity,x,y);
         assertEquals(saw,activity.engine.selected);
         assertFalse(activity.engine.route.isEmpty());
@@ -577,7 +604,7 @@ public class GameActivityTest {
         screenshot("native-map-wide",wide);
         int saw=activity.engine.findObject(78);
         float x=45+124+(saw%180+.5f)*672/180,y=24+(saw/180+.5f)*672/180;
-        assertEquals(0xffedc37e,wide.getPixel(Math.round(x),Math.round(y)));
+        assertMapFlag("Wide saw",activity,wide,x,y,LANDMARK_FLAG);
         tap(activity,x,y);
         assertEquals(GameView.WORLD,view.screen);
         assertEquals(saw,activity.engine.selected);
@@ -1101,7 +1128,7 @@ public class GameActivityTest {
         assertEquals(0,activity.engine.inventory[78]);
         Bitmap highlighted=renderPanels(activity,720,1280);
         float x=24+(saw%180+.5f)*672/180,y=MAP_TOP-activity.panels.mapInset()/2f+(saw/180+.5f)*672/180;
-        assertEquals(0xffedc37e,highlighted.getPixel(Math.round(x),Math.round(y+8)));
+        assertMapFlag("Highlighted saw",activity,highlighted,x,y,FOCUS_FLAG);
         tap(activity,x,y);
         assertEquals(GameView.WORLD,activity.gameView.screen);
         assertEquals(saw,activity.engine.selected);
@@ -1129,14 +1156,14 @@ public class GameActivityTest {
             assertTrue(tile>=0);
             float x=24+(tile%180+.5f)*672/180,y=MAP_TOP+(tile/180+.5f)*672/180;
             Bitmap overview=render(activity,720,1280);
-            assertEquals(0xffedc37e,overview.getPixel(Math.round(x),Math.round(y)));
+            assertMapFlag("Landmark "+item,activity,overview,x,y,LANDMARK_FLAG);
 
             tap(activity,x,y);
             assertEquals(GameView.MAP,activity.gameView.screen);
             assertTrue(game.notice,game.notice.contains(missing));
             assertTrue(game.route.isEmpty());
             Bitmap focused=render(activity,720,1280);
-            assertEquals(0xffedc37e,focused.getPixel(Math.round(x),Math.round(y+8)));
+            assertMapFlag("Focused "+item,activity,focused,x,y,FOCUS_FLAG);
         }
 
         int saw=game.findObject(78);
@@ -1433,9 +1460,9 @@ public class GameActivityTest {
         for(int item:new int[]{92,22,23}){
             int tile=landed.engine.findObject(item);
             assertTrue(tile>=0);
-            int x=Math.round(24+(tile%180+.5f)*672/180);
-            int y=Math.round(MAP_TOP-landed.panels.mapInset()/2f+(tile/180+.5f)*672/180);
-            assertEquals("Landmark "+item,0xffedc37e,overview.getPixel(x,y));
+            float x=24+(tile%180+.5f)*672/180;
+            float y=MAP_TOP-landed.panels.mapInset()/2f+(tile/180+.5f)*672/180;
+            assertMapFlag("Landmark "+item,landed,overview,x,y,LANDMARK_FLAG);
         }
 
         landed.onBackPressed();
@@ -1475,9 +1502,9 @@ public class GameActivityTest {
         assertEquals(GameView.MAP,explored.gameView.screen);
         Bitmap beachMap=render(explored,720,1280);
         int cloth=explored.engine.findObject(12);
-        int markerX=Math.round(24+(cloth%180+.5f)*672/180);
-        int markerY=Math.round(MAP_TOP+(cloth/180+.5f)*672/180);
-        assertEquals(0xffedc37e,beachMap.getPixel(markerX,markerY+8));
+        float markerX=24+(cloth%180+.5f)*672/180;
+        float markerY=MAP_TOP+(cloth/180+.5f)*672/180;
+        assertMapFlag("Cloth",explored,beachMap,markerX,markerY,FOCUS_FLAG);
         explored.onBackPressed();
 
         explored.engine.inventory[54]=1;
@@ -2806,9 +2833,9 @@ public class GameActivityTest {
         tap(activity,500,1112);
         assertEquals(GameView.MAP,activity.gameView.screen);
         Bitmap map=render(activity,720,1280);
-        int px=Math.round(24+(machete%180+.5f)*672/180);
-        int py=Math.round(MAP_TOP+(machete/180+.5f)*672/180);
-        assertEquals(0xffedc37e,map.getPixel(px,py+8));
+        float px=24+(machete%180+.5f)*672/180;
+        float py=MAP_TOP+(machete/180+.5f)*672/180;
+        assertMapFlag("Machete",activity,map,px,py,FOCUS_FLAG);
         assertEquals(0,game.inventory[GameEngine.BAMBOO_ITEM]);
 
         activity.onBackPressed();
