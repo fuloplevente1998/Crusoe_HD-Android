@@ -493,7 +493,8 @@ public final class GameView extends View {
         if(id>=30&&id<=33)return 30; // Mushrooms.
         if(id>=64&&id<=75||id==90)return 39; // Shells, eggs and other small finds.
         if(id==1)return 43;
-        if(id==29||id>=77&&id<=80||id==86||id==89||id==96||id==97)return 82;
+        if(id==15||id==85)return 110; // Beds: about hero-length, not default item size.
+        if(id==29||id>=77&&id<=80||id==82||id==86||id==89||id==96||id==97||id==34||id==117||id==88)return 82; // Camp structures incl. spit, looms, pottery wheel.
         if(id==18||id==19)return 285;if(id==9||id==10)return 195;if(id==17)return 122;if(id==38)return 145;
         if(id==GameEngine.RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT)return 123;
         if(id==ExpansionCatalog.SHELTER)return 195;
