@@ -184,6 +184,26 @@ export function meadow() {
             vertex(p, t, warmth, up);
         }
     }
+    // Two seed stalks rise above the blades with a pale, nodding head.
+    const straw = new T.Color(0xd9c27a), stem = new T.Color(0x7f9a3a);
+    for (let i = 0; i < 2; i++) {
+        const angle = i * 3.1 + .7;
+        const foot = new T.Vector3(.05 * Math.cos(angle), 0, .05 * Math.sin(angle));
+        const top = new T.Vector3(.16 * Math.cos(angle), .62 + .1 * i, .16 * Math.sin(angle));
+        const head = top.clone().add(new T.Vector3(.07 * Math.cos(angle), -.1, .07 * Math.sin(angle)));
+        side.set(-Math.sin(angle), 0, Math.cos(angle)).multiplyScalar(.012);
+        up.set(Math.cos(angle) * .3, 1, Math.sin(angle) * .3).normalize();
+        const push = (p, color) => {
+            positions.push(p.x, p.y, p.z);
+            colors.push(color.r, color.g, color.b);
+            normals.push(up.x, up.y, up.z);
+        };
+        // Thin stem, then a spindle of seeds that is wider in the middle.
+        push(foot.clone().sub(side), stem); push(foot.clone().add(side), stem); push(top, stem);
+        const mid = top.clone().lerp(head, .45);
+        push(top, straw); push(mid.clone().addScaledVector(side, 2.6), straw); push(head, straw);
+        push(top, straw); push(head, straw); push(mid.clone().addScaledVector(side, -2.6), straw);
+    }
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));

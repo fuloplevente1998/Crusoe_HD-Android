@@ -50,7 +50,7 @@ export function makeObject(id, kit, world) {
     if (!source?.geometry) throw Error('Hiányzó tárgymodell: ' + id);
     const timber = id === 11 || id === 93;
     const animal = animals.has(name);
-    const material = animal ? world.stillMat : timber ? world.bark
+    const material = animal ? world.coat?.get(world.stillMat, name) ?? world.stillMat : timber ? world.bark
         : id === 21 ? world.stone : isWeathered(variant ?? name) ? world.weathered : world.stillMat;
     const model = new T.Mesh(animal ? wildlifeGeometry(name, source.geometry) : source.geometry, material);
     if (variant) keepPickSurface(model, kit.getObjectByName(name).geometry);

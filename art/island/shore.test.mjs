@@ -65,6 +65,22 @@ test('water darkens away from all four coasts without wrapping across map edges'
     }
 });
 
+test('signed surf distance splits at the waterline and grows evenly both ways', () => {
+    const size = 12;
+    const cells = Array.from({ length: size ** 2 }, (_, i) => [i % size < 4 ? 0 : 5, 0, 0, -1]);
+    const { surf, height } = landscape({ size, cells }, { value: 0 }, { value: null });
+    const { data, width } = surf.image;
+    assert.equal(width, size * 3);
+    const at = (x, z) => data[(z * 3 + 1) * width + x * 3 + 1];
+    for (let z = 0; z < size; z++) {
+        assert.equal(at(1, z), 0, 'two tiles inland');
+        // The bank lies half a tile before tile 4. Each sample is a third of a tile.
+        assert.deepEqual([3, 4, 5, 6].map(x => at(x, z)), [85, 170, 234, 255]);
+        assert.equal(at(size - 1, z), 255, 'open water is capped at two tiles');
+        assert.ok(height(4, z) < 0);
+    }
+});
+
 test('flooding a cove ford removes its local shoal without changing the open sea', () => {
     const size = 13, center = 6;
     function tide(tile) {

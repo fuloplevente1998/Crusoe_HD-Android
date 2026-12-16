@@ -102,3 +102,26 @@ test('smooth normals and blended paint leave positions and distinct paints alone
         assert.ok(Math.abs(box.attributes.color.getX(i) - (i < 12 ? 1 : .1)) < 1e-6);
     }
 });
+
+test('trims ride the skeleton and the wardrobe hides only the covered ones', async () => {
+    const { trimCastaway } = await import('./attire.js');
+    const { scene } = await loadRig();
+    const hero = scene.getObjectByName('Robinson');
+    refineCastaway(hero);
+    const trims = trimCastaway(hero);
+    const { index, attributes, userData: { ranges } } = trims.geometry;
+    const bones = trims.skeleton.bones.length;
+    for (let i = 0; i < attributes.skinIndex.count; i++) {
+        assert.ok(attributes.skinIndex.getX(i) < bones);
+        assert.equal(attributes.skinWeight.getX(i), 1);
+    }
+    // Every part sharing the character material carries a surface finish.
+    hero.traverse(part => { if (part.isSkinnedMesh) assert.ok(part.geometry.attributes.finish, part.name); });
+    const dress = lowerWardrobe(hero);
+    for (const [shirt, shoes] of [[false, false], [true, false], [false, true], [true, true]]) {
+        dress(shoes ? 107 : -1, -1, shirt ? 1 : -1);
+        const { start, count } = trims.geometry.drawRange;
+        assert.equal(start, shirt ? ranges.chest : 0);
+        assert.equal(start + count, index.count - (shoes ? ranges.feet : 0));
+    }
+});

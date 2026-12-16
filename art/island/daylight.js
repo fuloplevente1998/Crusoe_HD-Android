@@ -10,9 +10,12 @@ const sky = new Color(0xdcefff);
 export function daylight() {
     const direction = new Vector3(12, 15, 9).normalize();
     const tone = new Color();
+    // x: daylight (0 night, 1 day), y: high sun, z: overcast. The sky picks its palette from these.
+    const phase = new Vector3(1, 1, 0);
     return {
         direction: { value: direction },
         tone: { value: tone },
+        phase: { value: phase },
         // weather: 0 sunny, 1 cloudy, 2 rain, 3 storm, 4 fog, 5 heat
         // (WeatherSystem). Only light/fog tint changes here; gameplay
         // effects stay in the native engine.
@@ -21,6 +24,7 @@ export function daylight() {
             const altitude = Math.sin(angle);
             const day = MathUtils.smoothstep(altitude, -.21, .10);
             const high = MathUtils.smoothstep(altitude, 0, .68);
+            phase.set(day, high, [0, .45, .75, 1, .6, 0][weather] ?? 0);
             // Keep grazing shadows inside the local shadow volume at dusk.
             direction.set(Math.cos(angle), .47 + .93 * Math.abs(altitude), .46).normalize();
             sun.color.copy(moon).lerp(dawn, day).lerp(noon, high);

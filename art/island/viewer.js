@@ -1,5 +1,8 @@
 import { softenIsland } from './soft-light.js';
 import { dressCastaway, refineCastaway, refineWildlife } from './refine.js';
+import { trimCastaway } from './attire.js';
+import { growFlora } from './flora.js';
+import { buildStructures } from './structures.js';
 import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
@@ -31,7 +34,7 @@ let yaw = 1.27,
     tilt = 0, viewRows = 15,
     overheadMode = false,
     atWreck = false;
-let map, world, renderFlat, renderer, scene, camera, hero, mixer, walk, idle, sun;
+let map, world, renderFlat, renderer, scene, camera, hero, hat, mixer, walk, idle, sun;
 const stops = [
     ['Kezdőpart', 7, 147, 1.27],
     ['Tábor', 24, 129, 2],
@@ -153,7 +156,7 @@ function visit([name, x, z, angle, area = 'island']) {
             world.dispose();
         }
         map = createMap(area);
-        world = scenery(map, kit, time, light.tone);
+        world = scenery(map, kit, time, light.tone, light);
         scene.add(world.root);
     }
     // Always stand next to the exhibit on an actual walkable tile.
@@ -287,6 +290,8 @@ async function start() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     gradeRenderer(renderer);
+    // Last frame's draw calls and triangles, read by tools/shoot*.cjs.
+    window.islandInfo = () => ({ ...renderer.info.render });
     scene = new T.Scene();
     scene.fog = new T.FogExp2(0xaedfd9, 0.026);
     camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
@@ -298,9 +303,15 @@ async function start() {
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     softenIsland(kit);
+    growFlora(kit);
+    buildStructures(kit);
     hero = kit.getObjectByName('Robinson');
     refineCastaway(hero);
+    trimCastaway(hero);
     dressCastaway(hero, light.tone);
+    // Hair locks, beard and the straw hat, as in the game; the preview shows the bandana.
+    hat = finishCastaway(hero);
+    hat.visible = false;
     refineWildlife(kit, ['jaguar', 'goat', 'peccary', 'porcupine', 'gator', 'turtle', 'iguana', 'toucan',
         'parrot', 'ibis', 'gull', 'pelican', 'crab', 'boa', 'snake', 'shark']);
     hero.traverse((mesh) => {
@@ -342,6 +353,9 @@ async function start() {
         connectGame();
         return;
     }
+    // Preview another time of day or weather: Crusoe.html?hour=18.6&weather=1
+    const query = new URLSearchParams(location.search);
+    if (query.has('hour')) light.update(+query.get('hour'), sun, fill, scene.fog, +(query.get('weather') ?? 0));
     controls();
     visit(stops[0]);
     frame(performance.now());
@@ -351,7 +365,6 @@ function connectGame() {
     let items;
     const dressBody = lowerWardrobe(hero);
     const bandana = hero.getObjectByName('Bandana');
-    const hat = finishCastaway(hero);
     function dress([head, top, feet, legs]) {
         dressBody(feet, legs, top);
         hat.visible = head >= 0;
@@ -371,7 +384,7 @@ function connectGame() {
             }
             focus.set(Infinity, Infinity, Infinity);
             map = decodeMap(state.terrain, state.area);
-            world = scenery(map, kit, time, light.tone);
+            world = scenery(map, kit, time, light.tone, light);
             items = liveObjects(map, world, kit);
             scene.add(world.root);
         }

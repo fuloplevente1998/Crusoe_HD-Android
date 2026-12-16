@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { finishShader } from './attire.js';
 
 // Load-time refinements of the exported low-poly kit. Nothing here changes
 // the native layout, picking tiles or animation clips: only how surfaces bend
@@ -302,6 +303,7 @@ export function dressCastaway(hero, tone) {
         if (!skin) {
             skin = part.material.clone();
             skin.onBeforeCompile = shader => {
+                finishShader(shader);
                 shader.uniforms.dayTone = tone;
                 shader.fragmentShader = 'uniform vec3 dayTone;\n' + shader.fragmentShader.replace(
                     '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
