@@ -120,6 +120,8 @@ export function lowerWardrobe(hero) {
     const upper = [];
     for (let i = 0; i < leather.count; i++)
         if (leather.getX(i) > .12) upper.push([i, Math.min(1.2, leather.getX(i)/.227)]);
+    // Optional trims (attire.js): [bare chest | always | bare feet].
+    const trims = hero.getObjectByName('Trims')?.geometry;
     let previousFeet, previousLegs, previousTop;
     return (feet, legs, top = -1) => {
         if (feet !== previousFeet || top !== previousTop) {
@@ -129,6 +131,11 @@ export function lowerWardrobe(hero) {
             const end = shoes[feet-107] ? upperBody.length : index.count;
             beach.geometry.setDrawRange(start, end - start);
             beach.visible = end > start;
+            if (trims) {
+                const { chest, feet: bare } = trims.userData.ranges;
+                const from = shirt.visible ? chest : 0;
+                trims.setDrawRange(from, trims.index.count - (shoes[feet-107] ? bare : 0) - from);
+            }
         }
         if (feet !== previousFeet) {
             previousFeet = feet;

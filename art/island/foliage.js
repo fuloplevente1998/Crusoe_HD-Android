@@ -94,3 +94,119 @@ export function sway(shader, time) {
         transformed.y += foliage.y*(.18*flutter + .084*gust);
         `);
 }
+
+// Painted leaves are thin double-sided cards, so their own normals flicker
+// between light and dark from blade to blade. Point the leaf normals out of
+// the crown (an ellipsoid for broadleaf trees, a dome for low plants) so each
+// plant shades as one soft volume. The shader keeps these normals on both
+// faces. Trunks, stems, flowers and fruit keep their exported normals.
+const crowns = new WeakSet();
+export function crownNormals(geometry, name) {
+    if (crowns.has(geometry) || name === 'bamboo' || name === 'lianas') return;
+    crowns.add(geometry);
+    const { position, color, normal } = geometry.attributes;
+    const { smoothstep } = T.MathUtils;
+    const blade = i => smoothstep(color.getY(i) - color.getX(i), 0, .08);
+    const low = new T.Vector3(Infinity, Infinity, Infinity), high = low.clone().negate();
+    const p = new T.Vector3();
+    for (let i = 0; i < position.count; i++) {
+        if (blade(i) < .5) continue;
+        p.fromBufferAttribute(position, i);
+        low.min(p);
+        high.max(p);
+    }
+    if (low.x > high.x) return;
+    const tree = name === 'canopy' || name === 'southPalm' || name === 'palm';
+    const center = low.clone().add(high).multiplyScalar(.5);
+    const radius = high.clone().sub(low).multiplyScalar(.5).max(new T.Vector3(.05, .05, .05));
+    if (name === 'southPalm' || name === 'palm') {
+        // Fronds radiate from the top of the trunk and droop toward the tips.
+        center.y = high.y - .9;
+        radius.y = Math.max(radius.x, radius.z) * .7;
+    } else if (!tree) {
+        // A dome centred below the root: brighter tops, soft rims.
+        center.set(0, -.55 * high.y, 0);
+        radius.set(1, 1, 1);
+    }
+    const amount = tree ? .8 : .72;
+    const n = new T.Vector3(), out = new T.Vector3();
+    for (let i = 0; i < position.count; i++) {
+        const weight = blade(i) * amount;
+        if (weight <= 0) continue;
+        p.fromBufferAttribute(position, i);
+        out.subVectors(p, center).divide(radius).divide(radius);
+        if (name === 'southPalm' || name === 'palm') out.y += .35 * out.length();
+        out.normalize();
+        n.fromBufferAttribute(normal, i);
+        // Exported cards face either way. Compare against the outward axis.
+        if (n.dot(out) < 0) n.negate();
+        n.lerp(out, weight).normalize();
+        normal.setXYZ(i, n.x, n.y, n.z);
+    }
+    normal.needsUpdate = true;
+}
+
+// A clump of tapered grass blades, vertex painted from a shaded root to sunlit
+// tips. Three triangles a blade, eleven blades: 33 triangles an instance.
+export function meadow() {
+    const positions = [], colors = [], normals = [];
+    let seed = 7;
+    const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+    const root = new T.Color(0x2f5a12), middle = new T.Color(0x6f9a25), tip = new T.Color(0xc9d56a);
+    const shade = new T.Color();
+    function vertex(p, t, warmth, up) {
+        positions.push(p.x, p.y, p.z);
+        shade.copy(root).lerp(middle, Math.min(1, t * 1.6));
+        if (t > .6) shade.lerp(tip, (t - .6) / .4 * warmth);
+        colors.push(shade.r, shade.g, shade.b);
+        normals.push(up.x, up.y, up.z);
+    }
+    const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), d = new T.Vector3(), e = new T.Vector3();
+    const side = new T.Vector3(), lean = new T.Vector3(), up = new T.Vector3();
+    for (let i = 0; i < 11; i++) {
+        const angle = i * 2.39996 + random() * .6;
+        const reach = .04 + .2 * Math.sqrt(random());
+        const base = new T.Vector3(reach * Math.cos(angle), 0, reach * Math.sin(angle));
+        const height = .26 + .3 * random() * (1 - reach * 1.6);
+        const width = .035 + .02 * random();
+        const bend = .35 + .5 * random();
+        lean.set(Math.cos(angle), 0, Math.sin(angle)).multiplyScalar(bend * height);
+        side.set(-Math.sin(angle + 1.1 * random()), 0, Math.cos(angle + 1.1 * random())).normalize();
+        up.set(lean.x * .6, 1, lean.z * .6).normalize();
+        const warmth = .4 + .6 * random();
+        // Root pair, a kinked middle pair and the tip.
+        a.copy(base).addScaledVector(side, -width);
+        b.copy(base).addScaledVector(side, width);
+        c.copy(base).addScaledVector(lean, .3).setY(height * .55).addScaledVector(side, -width * .7);
+        d.copy(base).addScaledVector(lean, .3).setY(height * .55).addScaledVector(side, width * .7);
+        e.copy(base).add(lean).setY(height);
+        for (const [p, t] of [[a, 0], [b, 0], [c, .55], [b, 0], [d, .55], [c, .55], [c, .55], [d, .55], [e, 1]]) {
+            vertex(p, t, warmth, up);
+        }
+    }
+    // Two seed stalks rise above the blades with a pale, nodding head.
+    const straw = new T.Color(0xd9c27a), stem = new T.Color(0x7f9a3a);
+    for (let i = 0; i < 2; i++) {
+        const angle = i * 3.1 + .7;
+        const foot = new T.Vector3(.05 * Math.cos(angle), 0, .05 * Math.sin(angle));
+        const top = new T.Vector3(.16 * Math.cos(angle), .62 + .1 * i, .16 * Math.sin(angle));
+        const head = top.clone().add(new T.Vector3(.07 * Math.cos(angle), -.1, .07 * Math.sin(angle)));
+        side.set(-Math.sin(angle), 0, Math.cos(angle)).multiplyScalar(.012);
+        up.set(Math.cos(angle) * .3, 1, Math.sin(angle) * .3).normalize();
+        const push = (p, color) => {
+            positions.push(p.x, p.y, p.z);
+            colors.push(color.r, color.g, color.b);
+            normals.push(up.x, up.y, up.z);
+        };
+        // Thin stem, then a spindle of seeds that is wider in the middle.
+        push(foot.clone().sub(side), stem); push(foot.clone().add(side), stem); push(top, stem);
+        const mid = top.clone().lerp(head, .45);
+        push(top, straw); push(mid.clone().addScaledVector(side, 2.6), straw); push(head, straw);
+        push(top, straw); push(head, straw); push(mid.clone().addScaledVector(side, -2.6), straw);
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    geometry.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+    return geometry;
+}

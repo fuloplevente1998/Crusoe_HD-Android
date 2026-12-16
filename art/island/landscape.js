@@ -50,7 +50,7 @@ float fbm(vec2 p) {
 
 export function sky(time, light) {
     const material = new T.ShaderMaterial({
-        uniforms: { time, sunDir: light.direction, tone: light.tone },
+        uniforms: { time, sunDir: light.direction, tone: light.tone, phase: light.phase ?? { value: new T.Vector3(1, 1, 0) } },
         side: T.BackSide,
         depthWrite: false,
         vertexShader: `
@@ -61,28 +61,59 @@ export function sky(time, light) {
             }`,
         fragmentShader: `
             varying vec3 ray;
-            uniform vec3 sunDir, tone;
+            uniform vec3 sunDir, tone, phase;
             uniform float time;
             ${noise}
             void main(){
                 vec3 r = normalize(ray);
                 float y = max(r.y,0.);
-                vec3 col = mix(vec3(1.,.904,.645),vec3(.095,.648,.908),smoothstep(0.,.21,y));
-                col = mix(col,vec3(.016,.273,.661),smoothstep(.15,.83,y));
-                vec2 plane = r.xz / (y+.035);
-                float n = fbm(plane*.84+vec2(time*.013,16.));
-                float cloud = smoothstep(.54,.65,n)*smoothstep(.019,.12,y);
-                col = mix(col,mix(vec3(.754,.91,.98),vec3(1.,.985,.864),smoothstep(.52,.67,n)),cloud);
+                float day = phase.x, high = phase.y, overcast = phase.z;
+                float dusk = day*(1.-high);
+                // Noon, dusk and night palettes for the horizon, the middle sky and the zenith.
+                vec3 low = mix(vec3(.05,.11,.2), mix(vec3(1.,.55,.3),vec3(1.,.904,.645),high), day);
+                vec3 mid = mix(vec3(.025,.07,.16), mix(vec3(.46,.42,.6),vec3(.095,.648,.908),high), day);
+                vec3 top = mix(vec3(.008,.025,.075), mix(vec3(.07,.13,.38),vec3(.016,.273,.661),high), day);
+                vec3 col = mix(low,mid,smoothstep(0.,.21+.12*dusk,y));
+                col = mix(col,top,smoothstep(.15,.83,y));
                 float glow = max(dot(r,sunDir),0.);
-                col += vec3(.71,.39,.135) * pow(glow,12.) + vec3(1.,.84,.5)*pow(glow,520.);
+                // At dusk the warm band gathers on the side of the setting sun.
+                col += vec3(.9,.36,.12)*dusk*pow(glow,3.)*(1.-smoothstep(0.,.35,y));
+                // Stars and a moon at night, the same light direction as the moon on the ground.
+                vec3 cell = floor(r*150.);
+                float seed = fract(sin(dot(cell,vec3(12.99,78.23,37.71)))*43758.55);
+                float star = step(.991,seed)*(1.-smoothstep(.12,.3,length(fract(r*150.)-.5)))*(.5+40.*(seed-.991));
+                float twinkle = .6+.4*sin(time*2.3+dot(cell,vec3(1.7,3.1,2.3)));
+                float night = 1.-smoothstep(.05,.45,day);
+                col += vec3(.85,.9,1.)*star*twinkle*night*smoothstep(.04,.3,y)*(1.-overcast)*1.6;
+                vec2 plane = r.xz / (y+.035);
+                vec2 drift = plane*.84+vec2(time*.013,16.);
+                float n = fbm(drift);
+                float cover = mix(.54,.36,overcast);
+                float cloud = smoothstep(cover,cover+.11,n)*smoothstep(.019,.12,y);
+                // Thick clouds darken underneath; their sunward rims catch the light.
+                float thick = smoothstep(cover+.04,cover+.3,n);
+                float lit = clamp(.5+2.2*(n-fbm(drift+sunDir.xz*.12)),0.,1.);
+                vec3 base = mix(vec3(.6,.72,.82),vec3(.5,.53,.6),overcast);
+                vec3 crown = mix(vec3(1.,.985,.864),vec3(1.,.62,.42),dusk);
+                vec3 cloudColor = mix(mix(vec3(.754,.91,.98),base,thick),crown,lit*(1.-.6*overcast));
+                cloudColor = mix(vec3(.05,.08,.14),cloudColor,smoothstep(0.,.35,day));
+                col = mix(col,mix(cloudColor,vec3(.62,.67,.72)*mix(.15,1.,day),overcast*.55),max(cloud,overcast*.35*smoothstep(.0,.2,y)));
+                float disc = 1.-smoothstep(.9988,.9993,glow);
+                col += mix(vec3(.71,.39,.135)*pow(glow,12.) + vec3(1.,.84,.5)*pow(glow,520.),
+                           vec3(.12,.16,.22)*pow(glow,40.),night)*(1.-.8*overcast);
+                // The moon: a pale disc with a few darker seas.
+                float seas = .82+.18*noise(r.xy*900.);
+                col = mix(col,vec3(.95,.97,1.)*seas*2.2,(1.-disc)*night*(1.-cloud)*(1.-overcast));
                 // Distant volcanic ridges: two atmospheric layers, fixed in world space.
                 vec2 ridgeRay = normalize(r.xz);
                 float peaks = fbm(ridgeRay*8.6+.5);
                 float ridge = .28*max(peaks-.38,0.)+.01;
                 float nearRidge = .26*max(fbm(ridgeRay*5.7+22.)-.46,0.);
                 float haze = smoothstep(.0,.13,y);
-                col = mix(col,mix(vec3(.58,.8,.82),vec3(.21,.49,.59),haze),smoothstep(y,y+.003,ridge));
-                col = mix(col,mix(vec3(.31,.66,.67),vec3(.06,.35,.4),haze),
+                // The ridges take the horizon light: violet at dusk, ink blue at night.
+                vec3 shadeHills = mix(vec3(.11,.16,.26),mix(vec3(.85,.55,.62),vec3(1.),high),day);
+                col = mix(col,mix(vec3(.58,.8,.82),vec3(.21,.49,.59),haze)*shadeHills,smoothstep(y,y+.003,ridge));
+                col = mix(col,mix(vec3(.31,.66,.67),vec3(.06,.35,.4),haze)*shadeHills*mix(.7,1.,high),
                           smoothstep(y,y+.002,nearRidge));
                 // A distant flock banks over the water. Wing tips alternate on the upstroke.
                 vec2 horizon = vec2(atan(r.z,r.x),r.y);
@@ -94,9 +125,10 @@ export function sky(time, light) {
                     float wing=abs(q.x)*54.;
                     float line=.007*sin(wing*2.7)+.009*wing*sin(3.2*time+k);
                     float bird=(1.-smoothstep(.00045,.0023,abs(q.y-line)))*(1.-smoothstep(.7,1.,wing));
-                    col=mix(col,vec3(.055,.175,.209),bird);
+                    col=mix(col,vec3(.055,.175,.209),bird*day);
                 }
                 gl_FragColor=vec4(col*tone,1.);
+                #include <tonemapping_fragment>
                 #include <colorspace_fragment>
             }`,
     });
@@ -109,8 +141,8 @@ export function sky(time, light) {
 // Distance to the nearest shore, capped at four tiles. Two sweeps at native
 // map resolution keep the shelf continuous around headlands and in channels.
 const shelfTiles = 4;
-function shelfDistance(size, level) {
-    const distance = Float32Array.from(level, h => h < 0 ? shelfTiles : 0);
+function shelfDistance(size, level, cap = shelfTiles) {
+    const distance = Float32Array.from(level, h => h < 0 ? cap : 0);
     for (const step of [1, -1]) {
         const row = step * size;
         for (let i = step > 0 ? 0 : distance.length - 1; i >= 0 && i < distance.length; i += step) {
@@ -129,11 +161,13 @@ function shelfDistance(size, level) {
     return distance;
 }
 
-function ocean(field, width, time, tone, map) {
+function ocean(field, surf, width, time, tone, map, sky) {
     const region = palette(map.area);
     const surface = new T.ShaderMaterial({
         uniforms: {
-            time, tone, field: { value: field }, width: { value: width },
+            time, tone, field: { value: field }, surf: { value: surf }, width: { value: width },
+            sunDir: sky.direction ?? { value: new T.Vector3(12, 15, 9).normalize() },
+            daylight: sky.phase ?? { value: new T.Vector3(1, 1, 0) },
             sandbar: { value: new T.Vector3(...region.shallows) },
             turquoise: { value: new T.Vector3(...region.lagoon) },
             deep: { value: new T.Vector3(...region.deep) },
@@ -151,8 +185,8 @@ function ocean(field, width, time, tone, map) {
         fragmentShader: `
             varying vec3 point;
             uniform float time, width;
-            uniform vec3 tone;
-            uniform sampler2D field;
+            uniform vec3 tone, sunDir, daylight;
+            uniform sampler2D field, surf;
             ${noise}
             uniform vec3 sandbar, turquoise, deep;
             void main(){
@@ -178,10 +212,21 @@ function ocean(field, width, time, tone, map) {
                 vec2 drift=wind*vec2(1.46,4.6)+vec2(.38*time,2.4*swell-time);
                 float ripple=noise(drift);
                 float glint=noise(drift*2.1+vec2(-time,swell*3.));
+                float day=daylight.x, dusk=day*(1.-daylight.y), night=1.-smoothstep(.05,.6,day);
                 float sky=1.-clamp((cameraPosition.y-point.y)/max(dist,.01),0.,1.);
-                color+=vec3(.055,.16,.21)*(sky*sky+.51*smoothstep(.42,.81,swell));
+                // The sky in the water warms at dusk.
+                vec3 skyTint=mix(vec3(.055,.16,.21),vec3(.32,.15,.09),dusk);
+                color+=skyTint*(sky*sky+.51*smoothstep(.42,.81,swell));
                 color*=.79+.42*ripple;
-                color+=vec3(.76,.88,1.)*detail*smoothstep(.61,.95,glint)*smoothstep(.45,.82,ripple);
+                color+=mix(vec3(.76,.88,1.),vec3(1.,.72,.5),dusk)*detail*smoothstep(.61,.95,glint)*smoothstep(.45,.82,ripple)*(1.-.7*night);
+                // Sun or moon glitter off the ripple facets.
+                vec3 facet=normalize(vec3(.42*(ripple-.5)+.25*(swell-.5),1.,.42*(glint-.5)));
+                vec3 view=normalize(point-cameraPosition);
+                float glitter=max(dot(reflect(view,facet),sunDir),0.);
+                glitter=pow(glitter,mix(60.,180.,daylight.y))*(1.-.85*daylight.z);
+                vec3 sparkle=mix(vec3(.55,.68,.95),mix(vec3(1.,.62,.32),vec3(1.,.95,.82),daylight.y),day);
+                // Night water keeps only a little of its turquoise.
+                color=mix(vec3(.035,.1,.17)+color*vec3(.12,.2,.25),color,smoothstep(.05,.6,day));
 
                 // Broken fronts roll toward decreasing depth. Fine lace dissolves
                 // behind each crest instead of tracing a fixed border around land.
@@ -199,9 +244,20 @@ function ocean(field, width, time, tone, map) {
                 foam+=shallows*detail*lace*smoothstep(.18,.86,crest)*.57;
                 // Thin out the foam where it meets the exposed tidal flat.
                 foam*=.21+.79*smoothstep(-.01,.14,depth+.065*(swell-.5));
-                color=mix(color,vec3(.91,.99,1.),min(foam,.92));
-                color=mix(color,vec3(.09,.51,.63),smoothstep(42.,192.,dist));
+                // A lapping rim hugs every waterline, beaches and steep banks alike,
+                // with thin swash lines running in toward it.
+                float shore=max(0.,255.*texture2D(surf,clamp(uv,vec2(0.),vec2(1.))).r-127.5)/63.75;
+                float surge=sin(time*1.15+bank*5.+.21*p.x);
+                float rim=1.-smoothstep(.1+.05*surge,.22+.09*surge,shore+.12*(curl-.5));
+                float swash=smoothstep(.6,.96,sin(shore*13.-time*1.6+bank*3.+curl*1.6));
+                swash*=smoothstep(.14,.3,shore)*(1.-smoothstep(.4,1.05,shore))*smoothstep(.3,.65,curl);
+                color=mix(color,color*1.12+vec3(.015,.05,.045),(1.-smoothstep(.1,.7,shore))*day);
+                foam=max(foam,rim*(.58+.42*curl)+swash*.5*detail);
+                color+=sparkle*glitter*(1.6+1.4*detail)*(1.-min(foam,1.));
+                color=mix(color,mix(vec3(.42,.52,.62),vec3(.91,.99,1.),smoothstep(.05,.6,day)),min(foam,.92));
+                color=mix(color,mix(vec3(.03,.08,.14),mix(vec3(.4,.32,.4),vec3(.09,.51,.63),daylight.y),day),smoothstep(42.,192.,dist));
                 gl_FragColor=vec4(color*tone,1.);
+                #include <tonemapping_fragment>
                 #include <colorspace_fragment>
             }`,
     });
@@ -211,12 +267,16 @@ function ocean(field, width, time, tone, map) {
     return water;
 }
 
-export function landscape(map, time, tone) {
+// `tall(x, z)` says whether the plant on a tile is a tree or bamboo, drawn at any
+// distance. Low plants are culled near the castaway, so their dark footprint fades too.
+// `sky` may carry the daylight `direction` and `phase` uniforms (daylight.js) for the water.
+export function landscape(map, time, tone, focus = new T.Vector3(), tall = () => true, sky = {}) {
     const { size, cells } = map;
     const step = 3;
     const samples = size * step;
     const heights = new Float32Array(samples ** 2);
     const shade = new Uint8Array(samples ** 2);
+    const roots = new Uint8Array(samples ** 2);
     const depth = new Uint8Array(samples ** 2);
     const colors = new Float32Array(samples * samples * 3);
     // Each tap of the 4x4 filter is an integer number of sample steps
@@ -307,8 +367,11 @@ export function landscape(map, time, tone) {
             const radial = Math.hypot(x - Math.round(x), z - Math.round(z));
             if (plant || rock) {
                 if (!stones[index(Math.round(x), Math.round(z))]) {
-                    vertex.lerp(jungle, .61 * (1 - radial));
-                    vertex.multiplyScalar(.16 + .84 * T.MathUtils.smoothstep(radial, 0, .68));
+                    const big = rock || tall(Math.round(x), Math.round(z));
+                    vertex.lerp(jungle, (big ? .61 : .3) * (1 - radial));
+                    const dark = .84 * (1 - T.MathUtils.smoothstep(radial, 0, .68));
+                    if (big) vertex.multiplyScalar(1 - dark);
+                    else roots[j * samples + i] = 255 * dark;
                 }
             } else if (id >= 0) vertex.multiplyScalar(0.54 + Math.min(0.46, radial * 1.1));
             shade[j * samples + i] = (170 * leafWeight + 220 * stoneWeight) / weight;
@@ -317,6 +380,16 @@ export function landscape(map, time, tone) {
     const field = new T.DataTexture(depth, samples, samples, T.RedFormat);
     field.magFilter = field.minFilter = T.LinearFilter;
     field.needsUpdate = true;
+    // Signed distance to the waterline, up to two tiles each way: 128..255
+    // offshore, 127..0 inland. The surf keeps the same width on gentle
+    // beaches and steep banks, and the swash knows how close the sea is.
+    const reach = 2 * step;
+    const offshore = shelfDistance(samples, heights.map(h => h > 0 ? 1 : -1), reach);
+    const inland = shelfDistance(samples, heights.map(h => h > 0 ? -1 : 1), reach);
+    const surf = new T.DataTexture(Uint8Array.from(offshore, (d, k) => d
+        ? 128 + Math.round(127 * d / reach) : 127 - Math.round(127 * inland[k] / reach)), samples, samples, T.RedFormat);
+    surf.magFilter = surf.minFilter = T.LinearFilter;
+    surf.needsUpdate = true;
     // Build the horizontal grid directly. The ground shader uses world
     // coordinates, so a temporary plane, its UVs and two transforms are redundant.
     const positions = new Float32Array(colors.length);
@@ -344,6 +417,7 @@ export function landscape(map, time, tone) {
     grid.setAttribute('position', new T.BufferAttribute(positions, 3));
     grid.setAttribute('color', new T.BufferAttribute(colors, 3));
     grid.setAttribute('shade', new T.BufferAttribute(shade, 1, true));
+    grid.setAttribute('roots', new T.BufferAttribute(roots, 1, true));
     grid.computeVertexNormals();
     // Ground the low plants that do not cast into the directional shadow map.
     // Stamp once at placement, keeping overlapping clumps from going black.
@@ -368,14 +442,17 @@ export function landscape(map, time, tone) {
         shader.uniforms.dayTone = tone;
         shader.uniforms.seconds = time;
         shader.uniforms.leaves = { value: leaves };
+        shader.uniforms.focus = { value: focus };
+        shader.uniforms.surf = { value: surf };
         shader.vertexShader =
-            'attribute float shade; varying float cover;\n' +
+            'attribute float shade, roots; varying float cover, rootDark;\n' +
             'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
                 `#include <begin_vertex>
                 ground=position;
                 cover=shade;
+                rootDark=roots;
                 vec2 delta=ground.xz-hearth;
                 warmth=max(0.,1.-dot(delta,delta)/22.);
                 warmth=warmth*warmth*warmth;`,
@@ -383,7 +460,7 @@ export function landscape(map, time, tone) {
         shader.fragmentShader =
             'uniform float firePower, seconds; uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
             noise +
-            'uniform sampler2D leaves; varying float cover;\n' +
+            'uniform sampler2D leaves, surf; uniform vec3 focus; varying float cover, rootDark;\n' +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
@@ -431,7 +508,11 @@ export function landscape(map, time, tone) {
             float litter=smoothstep(.57,.91,fallen.r)*(.23+.77*canopy);
             leafLitter+=vec3(.31,.14,.012)*litter;
             coast=mix(coast,leafLitter,margin*grassMask*.91);
-            coast*=1.-vec3(.56,.45,.28)*cover*(.8+.4*detail);
+            // Root shade belongs to low plants that world.js only draws near the
+            // castaway. Fade it out with them, leaving no dark stamps in the distance.
+            float rooted=1.-smoothstep(${(9 * TILE).toFixed(2)},${(11.5 * TILE).toFixed(2)},distance(ground.xz,focus.xz));
+            coast*=1.-vec3(.56,.45,.28)*cover*rooted*(.8+.4*detail);
+            coast*=1.-rootDark*rooted;
             // Thin ripples over firm wet sand at the wreck, distinct from deep water.
             float tidalFilm=wet*smoothstep(.04,.16,diffuseColor.b-diffuseColor.r);
             float wash=sin(ground.x*2.7+detail*5.+seconds)+cos(ground.z*4.4+detail*2.-seconds*.81);
@@ -439,6 +520,19 @@ export function landscape(map, time, tone) {
             vec3 tidalSand=vec3(.21,.57,.45)*(.64+.55*detail)+vec3(.17,.24,.21)*rippleLight;
             tidalSand+=vec3(.17,.24,.19)*(1.-smoothstep(.01,.13,strand));
             coast=mix(coast,tidalSand,tidalFilm*.73);
+            // Swash: a thin sheet of water runs up the shore and drains back, so
+            // the waterline wanders instead of tracing the terrain triangles.
+            vec2 coastUv=clamp((ground.xz+${(TILE * .5).toFixed(2)})/${(size * TILE).toFixed(2)},0.,1.);
+            float inland=max(0.,127.5-255.*texture2D(surf,coastUv).r)/63.75;
+            float nearSea=1.-smoothstep(.3,.65,inland);
+            float surge=.5+.5*sin(seconds*1.15+detail*5.+.21*ground.x+.13*ground.z);
+            float run=.05+.19*surge*surge;
+            float lift=ground.y+.06*(tuft-.5)+.04*(detail-.5);
+            float sheet=(1.-smoothstep(run-.06,run+.006,lift))*nearSea;
+            float lip=(1.-smoothstep(.0,.028,abs(lift-run)))*nearSea*(.4+.6*noise(ground.xz*6.+seconds*.3));
+            // Clear shallow water over the sand: darker, cooler and a little glossy.
+            coast=mix(coast,coast*vec3(.66,.8,.8)+vec3(.03,.1,.1),sheet*.8);
+            coast=mix(coast,vec3(.92,.97,.96),lip*.85);
             // Broken patches of sunlight under the canopy, anchored in world space.
             float sun=smoothstep(.57,.84,noise(ground.xz*.52+.32*detail))*grassMask;
             diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.48,1.3,1.03),sun*dayTone.r);
@@ -450,7 +544,7 @@ export function landscape(map, time, tone) {
     };
     const ground = new T.Mesh(grid, mat);
     ground.receiveShadow = true;
-    const sea = ocean(field, size * TILE, time, tone, map);
+    const sea = ocean(field, surf, size * TILE, time, tone, map, sky);
     function height(x, z) {
         const u = clamp(x * step + 1, 0, samples - 1.001),
             v = clamp(z * step + 1, 0, samples - 1.001);
@@ -459,5 +553,5 @@ export function landscape(map, time, tone) {
         const row = (n) => lerp(heights[n], heights[n + 1], u % 1);
         return lerp(row(k), row(k + samples), v % 1);
     }
-    return { ground, sea, height, field, hearth, leaves, shadeRoots };
+    return { ground, sea, height, field, surf, hearth, leaves, shadeRoots };
 }

@@ -8,6 +8,7 @@
 <script type="module">
 const view = document.querySelector('iframe').contentWindow;
 const size = 24;
+const params = new URLSearchParams(location.search);
 const encode = bytes => btoa(String.fromCharCode(...bytes));
 const terrain = new Uint8Array(size*size*3);
 for (let z=0; z<size; z++) {
@@ -30,7 +31,8 @@ const groups = [
     [[62,9,15,1],[63,13,15,-1],[53,10,13,-1],[51,12,13,1],[52,10,11,1]],
 ];
 const state = {
-    x: 11, z: 16, hour: 10.17, face: Math.PI, yaw: 0, tilt: 1, viewRows: 15,
+    // ?rows=7 zooms in, ?hour=18.6 changes the light (tools/shoot_wildlife.cjs).
+    x: 11, z: 16, hour: +(params.get('hour') ?? 10.17), face: Math.PI, yaw: 0, tilt: 1, viewRows: +(params.get('rows') ?? 15),
     moving: false, afloat: false, selected: -1, wear: [-1,-1,-1,-1],
     area: 'island', terrain: encode(terrain),
 };
@@ -40,22 +42,30 @@ function render(now) {
     if (view.islandStatus === 1) {
         epoch ??= now;
         const seconds = (now-epoch)*.001;
-        const step = Math.floor(seconds/1.5);
+        // tools/shoot_wildlife.cjs sets window.pin to hold one group still (side on, no glide):
+        // a slow software-GL screenshot would otherwise catch the next group.
+        const pinned = window.pin !== undefined;
+        const step = pinned ? 'pin' + window.pin : Math.floor(seconds/1.5);
         if (step !== lastStep) {
             const objects = new Uint8Array(size*size);
             state.glide = [];
-            const turn = step%2;
-            for (const [id,x,z,dx] of groups[Math.floor(step/2)%groups.length]) {
-                const col = x+dx, row = z+turn;
+            const turn = pinned ? 0 : step%2;
+            for (const [id,x,z,dx] of groups[pinned ? window.pin : Math.floor(step/2)%groups.length]) {
+                // Pinned groups close in towards the middle, so the shot holds every animal.
+                const col = pinned ? Math.round(11+(x-11)*.5) : x+dx, row = z+turn;
                 objects[row*size+col] = id+1;
                 state.glide.push([row*180+col,z*180+(turn ? col : x)]);
             }
             state.objects = encode(objects);
             lastStep = step;
+            if (pinned) { state.glide = undefined; window.pinnedFrames = 0; }
         }
-        const t = Math.min(1, (seconds-step*1.5)/1.15);
-        state.glideLeft = 1-t*t*(3-2*t);
-        if (t === 1) state.glide = undefined;
+        if (pinned) window.pinnedFrames++;
+        else {
+            const t = Math.min(1, (seconds-step*1.5)/1.15);
+            state.glideLeft = 1-t*t*(3-2*t);
+            if (t === 1) state.glide = undefined;
+        }
         view.drawIsland(state);
         state.terrain = state.objects = undefined;
     }

@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { firePower } from './fire.js';
+import { coats } from './coat.js';
 import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landscape.js';
-import { prepareFoliage, sway } from './foliage.js';
+import { crownNormals, meadow, prepareFoliage, sway } from './foliage.js';
+import { wrack } from './structures.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -171,6 +173,7 @@ export function decoration(plant, terrain, variation) {
     return variation > 0.28 ? 'flower' : 'fern';
 }
 
+export const randomAt = (x, z) => random(x, z);
 function random(x, z) {
     const n = Math.sin(38.1 * x + 73.79 * z) * 43758.5453;
     return n - Math.floor(n);
@@ -271,15 +274,21 @@ function distantGeometry(source, spacing, name) {
     return geometry;
 }
 
-export function scenery(map, kit, time, tone) {
+// `sky` holds the daylight direction and phase uniforms for the water (daylight.js).
+export function scenery(map, kit, time, tone, sky) {
     const { size, cells } = map;
-    const { ground, sea, height, field, hearth, leaves, shadeRoots } = landscape(map, time, tone);
+    const focus = new T.Vector3();
+    const tall = (x, z) => {
+        const [t, plant] = map.cell(x, z) ?? [];
+        const kind = plant ? decoration(plant, t, random(x, z)) : null;
+        return kind === 'canopy' || kind === 'palm' || kind === 'bamboo' || kind === 'chest' || kind === 'log' || kind === 'rock';
+    };
+    const { ground, sea, height, field, surf, hearth, leaves, shadeRoots } = landscape(map, time, tone, focus, tall, sky);
     const root = new T.Group();
     root.add(ground, sea);
     const instances = new Map();
     const transform = new T.Object3D();
     const meshes = new Map();
-    const focus = new T.Vector3();
     const plantMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
     const stillMat = plantMat.clone();
     const weathered = stillMat.clone();
@@ -336,6 +345,7 @@ export function scenery(map, kit, time, tone) {
             `,
             );
     };
+    const coat = coats();
     const bark = stillMat.clone();
     bark.onBeforeCompile = (shader) => {
         shader.vertexShader = 'varying vec3 woodPos;\n' + shader.vertexShader.replace(
@@ -389,7 +399,8 @@ export function scenery(map, kit, time, tone) {
             `,
             );
     };
-    if (ANDROID_GAME) plantMat.defines = { FOLLOW_ISLAND: 1 };
+    // Both cameras follow the castaway, so both keep a sightline through foliage.
+    plantMat.defines = { FOLLOW_ISLAND: 1 };
     const windDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
     windDepth.onBeforeCompile = shader => sway(shader, time);
     plantMat.onBeforeCompile = (shader) => {
@@ -406,7 +417,10 @@ export function scenery(map, kit, time, tone) {
         shader.uniforms.focus = { value: focus };
         shader.uniforms.leaves = { value: leaves };
         shader.fragmentShader = 'uniform vec3 focus; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
-            shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+            shader.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+                // Crown normals (foliage.js) already face out of the plant on both sides of a leaf.
+                normal = mix(normal, normalize(vNormal), step(.5, blade));`)
+            .replace('#include <color_fragment>', `#include <color_fragment>
                 // Project the overlapping leaf marks in model space so they move with each crown.
                 vec2 patchUV = (leaf.xz + leaf.y*vec2(.48,-.64))*.46;
                 vec2 paint = texture2D(leaves,patchUV).rg;
@@ -418,15 +432,23 @@ export function scenery(map, kit, time, tone) {
                     vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
                     float t = clamp(vViewPosition.z / max(.1,toHero.z),0.,1.);
                     float gap = length(vViewPosition.xy-toHero.xy*t);
-                    float cover = (1.-smoothstep(.88,1.62,gap))*smoothstep(.15,.8,toHero.z-vViewPosition.z);
+                    // The preview camera sits four times closer than the Android
+                    // follow camera; narrow the cut with it so near plants stay whole.
+                    float reach = clamp(toHero.z/24.,.36,1.);
+                    float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(.15,.8,toHero.z-vViewPosition.z);
                     float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+                    // Fade blades that brush the lens instead of filling the view.
+                    cover = max(cover, 1.-smoothstep(.45,1.3,vViewPosition.z));
                     if (dither < cover) discard;
                 #endif
             `);
     };
     function place(name, x, z, scale, angle, base = height(x, z)) {
         if (!instances.has(name)) instances.set(name, []);
-        if (name === 'fronds' || name === 'fern' || name === 'groundcover' || name === 'flower') {
+        // Waterline fronds sit below the surface; their root shade would show
+        // through the tidal flat as a dark smudge with no plant above it.
+        if ((name === 'fronds' || name === 'fern' || name === 'groundcover' || name === 'flower')
+            && !isWater(map.cell(x, z)?.[0])) {
             shadeRoots(x, z, scale);
         }
         transform.position.set(x * TILE, base, z * TILE);
@@ -494,6 +516,14 @@ export function scenery(map, kit, time, tone) {
             const angle = id === 18 ? 0.18 : id === 43 ? a + Math.PI : a;
             place(name, x, z, scale, angle, Math.max(y, 0.025));
         }
+        if (!isWater(t) && !bridge && !ford && !rock && !plant && (forest || t === 1)) {
+            // Soft clumps of grass around the edge of open meadow and forest
+            // floor tiles. The tile centre stays clear for items and wildlife.
+            for (let k = 0; k < (forest ? 2 : 3); k++) {
+                const b = a + k * 2.4 + random(z + k, x) * 1.1, d = .3 + .17 * random(x + k, z - k);
+                place('meadow', x + d * Math.cos(b), z + d * Math.sin(b), .8 + .5 * random(x - k, z + 3), b);
+            }
+        }
         if (!isWater(t) && !bridge && !ford && !rock && id === -1) {
             if (forest || t === 1) {
                 // Vary the corner, keeping a clear centre for wildlife and dropped items.
@@ -505,17 +535,33 @@ export function scenery(map, kit, time, tone) {
             } else if (t !== 4 && r < .54) {
                 place('rock', x + 0.4, z + 0.35, 0.056 + 0.09 * r, a);
                 place('rock', x + 0.34, z + 0.29, 0.041 + 0.07 * r, a + 1);
+            } else if (t === 4 && r > .3) {
+                // A tide line of wrack on beach tiles that touch the sea, turned along the shore.
+                const sea = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dz]) => isWater(map.cell(x + dx, z + dz)?.[0]));
+                if (sea) {
+                    // The sand dips toward the water: rest the strip on the highest of
+                    // its middle and two ends (one world unit each way) so none of it sinks.
+                    const cx = x + .1 * sea[0], cz = z + .1 * sea[1], scale = 1 + .4 * r, reach = scale / TILE;
+                    const base = Math.max(height(cx, cz), height(cx + reach * sea[1], cz - reach * sea[0]),
+                        height(cx - reach * sea[1], cz + reach * sea[0]));
+                    place('wrack', cx, cz, scale, Math.atan2(sea[0], sea[1]), base);
+                }
             }
         }
     }
 
-    const ranges = { tuft: 10, flower: 10, groundcover: 6, fronds: 7, fern: 8, rock: 48,
-        canopy: 52, lianas: 9, southPalm: 52, strandGrass: 7, bamboo: 24 };
-    const spacing = { rock: .21, canopy: .36, southPalm: .26, bamboo: .16 };
-    const swaying = ['fern', 'lianas', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm'];
+    // Low plants reach farther than before so the follow camera's horizon is not
+    // bare. Beyond the detail radius they draw the clustered mesh.
+    const ranges = { tuft: 11, flower: 12, groundcover: 9, fronds: 11, fern: 11, rock: 48,
+        canopy: 52, lianas: 9, southPalm: 52, strandGrass: 10, bamboo: 24, meadow: 11, wrack: 10 };
+    const spacing = { rock: .21, canopy: .36, southPalm: .26, bamboo: .16,
+        flower: .13, fronds: .12, fern: .12 };
+    const swaying = ['fern', 'lianas', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm', 'meadow'];
     const vines = instances.has('lianas') ? hangingVines() : null;
+    const grass = instances.has('meadow') ? meadow() : null;
     for (const [name, list] of instances) {
-        const geometry = name === 'lianas' ? vines : kit.getObjectByName(name)?.geometry;
+        const geometry = name === 'lianas' ? vines : name === 'meadow' ? grass
+            : name === 'wrack' ? wrack() : kit.getObjectByName(name)?.geometry;
         if (!geometry) throw Error('Hiányzó GLB: ' + name);
         let material = stillMat;
         if (isWeathered(name)) material = weathered;
@@ -523,16 +569,17 @@ export function scenery(map, kit, time, tone) {
         if (name === 'log' || name === 'giantLog') material = bark;
         if (swaying.includes(name)) {
             prepareFoliage(geometry, name);
+            crownNormals(geometry, name);
             material = plantMat;
         }
-        if (animals.has(name)) material = breathing;
+        if (animals.has(name)) material = coat.get(breathing, name);
         // Instances are generated row by row. Skip distant rows when the camera moves.
         const rows = new Uint32Array(size + 1);
         for (const item of list) rows[Math.round(item.z) + 1]++;
         for (let row = 1; row <= size; row++) rows[row] += rows[row - 1];
         const mesh = new T.InstancedMesh(geometry, material, list.length);
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'lianas'].includes(name);
+        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'lianas', 'meadow', 'wrack'].includes(name);
         if (material === plantMat && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
@@ -541,7 +588,10 @@ export function scenery(map, kit, time, tone) {
         let far;
         if (spacing[name]) {
             far = new T.InstancedMesh(distantGeometry(geometry, spacing[name], name), material, list.length);
-            if (material === plantMat) prepareFoliage(far.geometry, name);
+            if (material === plantMat) {
+                prepareFoliage(far.geometry, name);
+                crownNormals(far.geometry, name);
+            }
             far.frustumCulled = false;
             far.name = name + '-far';
             root.add(far);
@@ -587,7 +637,8 @@ export function scenery(map, kit, time, tone) {
             const radius = ranges[name] ?? 20;
             // Keep the full canopy inside the nearby shadow zone. Outside,
             // keep every tree but use the existing reduced mesh sooner.
-            const detailRadius = name === 'canopy' || name === 'southPalm' ? 9 : 14;
+            const detailRadius = name === 'canopy' || name === 'southPalm' ? 9
+                : name === 'flower' || name === 'fronds' || name === 'fern' ? 7 : 14;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
             let count = 0, distant = 0;
@@ -612,6 +663,7 @@ export function scenery(map, kit, time, tone) {
     }
     function dispose() {
         vines?.dispose();
+        grass?.dispose();
         meshes.forEach(({mesh, far}) => {
             mesh.dispose();
             far?.dispose();
@@ -627,9 +679,11 @@ export function scenery(map, kit, time, tone) {
         windDepth.dispose();
         plantMat.dispose();
         stillMat.dispose();
+        coat.dispose();
         weathered.dispose();
         field.dispose();
+        surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, dispose, height, hearth, breathing, stillMat, weathered, bark, stone, focus };
+    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, bark, stone, focus };
 }

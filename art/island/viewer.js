@@ -1,12 +1,17 @@
 import { softenIsland } from './soft-light.js';
+import { dressCastaway, refineCastaway, refineWildlife } from './refine.js';
+import { trimCastaway } from './attire.js';
+import { growFlora } from './flora.js';
+import { buildStructures } from './structures.js';
 import { resolutionControl } from './resolution.js';
+import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { daylight } from './daylight.js';
 import { followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createMap, scenery, isPalm } from './world.js';
+import { createMap, scenery, isPalm, decoration, randomAt } from './world.js';
 import { sky, TILE } from './landscape.js';
 import { overhead } from './overhead.js';
 import { decodeMap, liveObjects } from './live.js';
@@ -19,7 +24,9 @@ const key = new Set();
 const stick = new T.Vector2();
 const time = { value: 0 };
 const light = daylight();
-const fill = new T.HemisphereLight(0xe4f6ff, 0xffdbbd, 1.69);
+// A bluer sky and warmer bounce than before, with more of the light coming
+// from the sun: shadows read as cool shade instead of a grey wash.
+const fill = new T.HemisphereLight(0xd3e9ff, 0xe8bf94, 1.47);
 const player = { x: 7, z: 147, step: 0, moving: false, face: 1.04 };
 let yaw = 1.27,
     pitch = 0.2,
@@ -27,7 +34,7 @@ let yaw = 1.27,
     tilt = 0, viewRows = 15,
     overheadMode = false,
     atWreck = false;
-let map, world, renderFlat, renderer, scene, camera, hero, mixer, walk, idle, sun;
+let map, world, renderFlat, renderer, scene, camera, hero, hat, mixer, walk, idle, sun;
 const stops = [
     ['Kezdőpart', 7, 147, 1.27],
     ['Tábor', 24, 129, 2],
@@ -149,7 +156,7 @@ function visit([name, x, z, angle, area = 'island']) {
             world.dispose();
         }
         map = createMap(area);
-        world = scenery(map, kit, time, light.tone);
+        world = scenery(map, kit, time, light.tone, light);
         scene.add(world.root);
     }
     // Always stand next to the exhibit on an actual walkable tile.
@@ -234,11 +241,15 @@ function update3D(dt) {
                 v = z + (offset.z * d) / TILE;
             const tile = map.cell(u, v);
             if (!tile) continue;
-            const [, plant, rock, id] = tile;
+            const [ground, plant, rock, id] = tile;
             const near = Math.hypot(u - Math.round(u), v - Math.round(v));
+            // Trunks and bamboo stems are solid; only low plants may pass the lens.
+            const kind = plant ? decoration(plant, ground, randomAt(Math.round(u), Math.round(v))) : null;
+            const woody = kind === 'canopy' || kind === 'bamboo' || kind === 'palm';
+            // Low foliage fades along the sightline (world.js), so only trees,
+            // bamboo, boulders and the wreck pull the camera in.
             if (
-                (isPalm(plant) && near < 0.27) ||
-                (plant && near < 0.32 && !isPalm(plant)) ||
+                (woody && near < (isPalm(plant) ? 0.27 : 0.42)) ||
                 (rock && near < 0.39 && aim.y + offset.y * d < world.height(u, v) + 1.55) ||
                 id === 18
             ) {
@@ -251,6 +262,8 @@ function update3D(dt) {
         aim.z -= shoulder * Math.sin(yaw);
         camera.position.copy(aim).addScaledVector(offset, radius);
         camera.lookAt(aim);
+        world.focus.copy(hero.position);
+        world.focus.y += 1.15;
     }
     world.center(x, z, ANDROID_GAME ? camera : null);
     sun.position.copy(hero.position).addScaledVector(light.direction.value, 22);
@@ -276,6 +289,9 @@ async function start() {
     renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
+    gradeRenderer(renderer);
+    // Last frame's draw calls and triangles, read by tools/shoot*.cjs.
+    window.islandInfo = () => ({ ...renderer.info.render });
     scene = new T.Scene();
     scene.fog = new T.FogExp2(0xaedfd9, 0.026);
     camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
@@ -287,7 +303,17 @@ async function start() {
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     softenIsland(kit);
+    growFlora(kit);
+    buildStructures(kit);
     hero = kit.getObjectByName('Robinson');
+    refineCastaway(hero);
+    trimCastaway(hero);
+    dressCastaway(hero, light.tone);
+    // Hair locks, beard and the straw hat, as in the game; the preview shows the bandana.
+    hat = finishCastaway(hero);
+    hat.visible = false;
+    refineWildlife(kit, ['jaguar', 'goat', 'peccary', 'porcupine', 'gator', 'turtle', 'iguana', 'toucan',
+        'parrot', 'ibis', 'gull', 'pelican', 'crab', 'boa', 'snake', 'shark']);
     hero.traverse((mesh) => {
         if (['Linen', 'Boots', 'Rucksack'].includes(mesh.name)) mesh.visible = false;
         if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
@@ -316,7 +342,7 @@ async function start() {
     const clip = (name) => mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play();
     idle = clip('Idle');
     walk = mixer.clipAction(groundedWalk(T.AnimationClip.findByName(gltf.animations, 'Walk'))).play().setEffectiveWeight(0);
-    sun = new T.DirectionalLight(0xffebc3, 2.62);
+    sun = new T.DirectionalLight(0xffe8bd, 2.95);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 58 });
@@ -327,6 +353,9 @@ async function start() {
         connectGame();
         return;
     }
+    // Preview another time of day or weather: Crusoe.html?hour=18.6&weather=1
+    const query = new URLSearchParams(location.search);
+    if (query.has('hour')) light.update(+query.get('hour'), sun, fill, scene.fog, +(query.get('weather') ?? 0));
     controls();
     visit(stops[0]);
     frame(performance.now());
@@ -336,7 +365,6 @@ function connectGame() {
     let items;
     const dressBody = lowerWardrobe(hero);
     const bandana = hero.getObjectByName('Bandana');
-    const hat = finishCastaway(hero);
     function dress([head, top, feet, legs]) {
         dressBody(feet, legs, top);
         hat.visible = head >= 0;
@@ -356,7 +384,7 @@ function connectGame() {
             }
             focus.set(Infinity, Infinity, Infinity);
             map = decodeMap(state.terrain, state.area);
-            world = scenery(map, kit, time, light.tone);
+            world = scenery(map, kit, time, light.tone, light);
             items = liveObjects(map, world, kit);
             scene.add(world.root);
         }
