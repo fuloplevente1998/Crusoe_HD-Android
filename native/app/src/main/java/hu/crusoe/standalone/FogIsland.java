@@ -55,6 +55,56 @@ final class FogIsland {
         new Placement(11,15,4), new Placement(25,17,51), new Placement(16,14,48),
     };
 
+
+    // Organic shoreline: table data instead of the perfect ellipse.
+    // Water (~), spring (s), rock (#), grass (g) and sand (.).
+    // Zones stay where they were: highland, cave, spring, lighthouse
+    // corridor and harbor tiles match the previous generated layout;
+    // only the coast line changed. Palms still follow palm() below,
+    // which only decorates grass, exactly as the old ellipse map did.
+    private static final String[] SHORE = {
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~....~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~.........~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~..............~~~~~~~~~.g.~",
+        "~~~~~~~~~~~.......gg........~~~~~~~~..~~",
+        "~~~~~~~~~.....gggggg........##~~~~~~~~~~",
+        "~~~~~~~~....ggggggggg.....gg...~~~~~~~~~",
+        "~~~~~~~...gggggggggggggggggg##.##~~~~~~~",
+        "~~~~~~~..ggggggg#####ggggggg##g###~~~~~~",
+        "~~~~~~..gggggggg#ggg#ggggggg##g###~~~~~~",
+        "~~~~~..ggggggggg#ggg#ggggggg##g####~~~~~",
+        "~~~~~.gggggggggg#ggg#ggggggg##g#####~~~~",
+        "~~~~..gggggggggg##g##ggggggg##g#####~~~~",
+        "~~~~.gggggggggggggggggggggggggggggg..~~~",
+        "~~~..gggggggggggggggggggggggggggggg....~",
+        "~~~..ggggggggggggggggggggggggggggggg....",
+        "~~~.gggggggggggggggggggggggggggggggg....",
+        "~~~.ggggggggggggggggggggggggggggggggg...",
+        "~~~.ggggggggggggggggggggggggggggggggg...",
+        "~~..ggggggggggggggggggggggggggggggggg...",
+        "~~..ggggggggggggggggggggssgggggggggg...~",
+        "~.g.gggggggggggggggggggggggggggggggg...~",
+        "~.g.gggggggggggggggggggggggggggggggg..~~",
+        "~.g.gggggggggggggggggggggggggggggggg..~~",
+        "~.gg.gggggggggggggggggggggggggggggg...~~",
+        "~.gg.gggggggggggggggggggggggggggggg...~~",
+        "~~.g.gggggggggggggggggggggggggggggg..~~~",
+        "~~....gggggggggggggggggggggggggggg...~~~",
+        "~~~~..gggggggggggggggggggggggg......~~~~",
+        "~~~~..ggggggggggggggggggggggg.......~~~~",
+        "~~~~..g.gggggggggggggggggggg.......~~~~~",
+        "~~~~...ggggggggggggggggggggg......~~~~~~",
+        "~~~~~...gggggggggggggggggggg....~~~~~~~~",
+        "~~~~~.....gggggggggggggggggg...~~~~~~~~~",
+        "~~~~~~........gggggggggggg...~~~~~~~~~~~",
+        "~~~~~~~~..........gggg......~~~~~~~~~~~~",
+        "~~~~~~~~~~~...~~.........~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~...~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+    };
+
     private FogIsland() {}
 
     private static double ellipse(int x,int y){
@@ -81,17 +131,17 @@ final class FogIsland {
 
     static int tile(int layer,int x,int y){
         if(x<0||x>=SIZE||y<0||y>=SIZE)return layer==GameData.TERRAIN?5:0;
-        double e=ellipse(x,y);
+        char cell=SHORE[y].charAt(x);
         return switch(layer){
-            case GameData.TERRAIN -> {
-                if(e>1)yield 5;                 // sea
-                if(spring(x,y))yield 4;         // fresh-water shallows
-                if(highland(x,y)||caveWall(x,y))yield 7; // rock
-                if(e>0.8)yield 0;               // sand rim / harbor
-                yield 1;                        // grass
-            }
-            case GameData.DECOR -> palm(x,y)?18:0;
-            case GameData.ROCKS -> highland(x,y)||caveWall(x,y)?1:0;
+            case GameData.TERRAIN -> switch(cell){
+                case '~' -> 5;                  // sea
+                case 's' -> 4;                  // fresh-water spring
+                case '#' -> 7;                  // rock
+                case 'g' -> 1;                  // grass
+                default -> 0;                   // sand rim / harbor
+            };
+            case GameData.DECOR -> cell=='g'&&palm(x,y)?18:0;
+            case GameData.ROCKS -> cell=='#'?1:0;
             default -> 0;
         };
     }

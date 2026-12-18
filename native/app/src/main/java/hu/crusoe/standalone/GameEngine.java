@@ -162,6 +162,12 @@ public final class GameEngine {
         }
         throw new IllegalStateException("No usable starting tile");
     }
+    private int findWalkable(Area map,byte[] world,int sx,int sy,float atHour){
+        for(int r=0;r<map.size;r++)for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){
+            int tx=sx+dx,ty=sy+dy;if(passable(map,world,tx,ty,atHour))return ty*180+tx;
+        }
+        return -1;
+    }
     public boolean passable(int tx,int ty){
         return passable(area,currentObjects(),tx,ty,hour);
     }
@@ -2380,12 +2386,20 @@ public final class GameEngine {
         if(boatState>1||boatState==1&&(!waterTile(loadedArea,tx,ty)||activeWorld[ty*180+tx]!=0)){
             throw new IOException("Invalid saved raft state");
         }
-        if(loadedArea==Area.COVE&&boatState==0&&!passable(loadedArea,cove,tx,ty,nh))throw new IOException("Invalid saved cove landing");
+        boolean stranded=false;
+        if(loadedArea==Area.COVE&&boatState==0&&!passable(loadedArea,cove,tx,ty,nh)){
+            // The ford is only tide-blocked, and a save written mid-ford
+            // is still rejected at high tide, exactly as before. A tile
+            // blocked at every tide is blocked by the map data itself
+            // (which can change between versions) and relocates instead.
+            if(passable(loadedArea,cove,tx,ty,8f))throw new IOException("Invalid saved cove landing");
+            stranded=true;
+        }
         if(loadedArea==Area.REEF&&boatState!=0)throw new IOException("Invalid saved reef state");
         if(loadedArea==Area.FOG&&boatState!=0)throw new IOException("Invalid saved fog state");
         if(loadedArea==Area.FOG&&!passable(loadedArea,fog,tx,ty,nh)
             &&(fog[ty*180+tx]&255)!=CAMPFIRE_ITEM+1)
-            throw new IOException("Invalid saved fog landing");
+            stranded=true;
         // The shortcut flag must be known before checking a landing on the log.
         boolean previousShortcut=reefShortcutOpen;
         reefShortcutOpen=loadedShortcut;
@@ -2395,9 +2409,22 @@ public final class GameEngine {
         boolean reefLandingOk=loadedArea!=Area.REEF||passable(loadedArea,reef,tx,ty,nh)
             ||(reef[ty*180+tx]&255)==CAMPFIRE_ITEM+1;
         reefShortcutOpen=previousShortcut;
-        if(!reefLandingOk)throw new IOException("Invalid saved reef landing");
+        if(!reefLandingOk)stranded=true;
         if(in.read()!=-1)throw new IOException("Unexpected trailing save data");
         for(byte b:world)if((b&255)>(version>=SAVE_V10?inventory.length:120))throw new IOException("Invalid world item");
+        if(stranded){
+            // Map data is code, not save data, and shorelines can change
+            // between versions: a spot that was walkable when the save
+            // was written may be water or blocked now. Move the player
+            // to the nearest walkable tile of the same area instead of
+            // rejecting an otherwise valid save.
+            boolean previousShortcutState=reefShortcutOpen;
+            reefShortcutOpen=loadedShortcut;
+            int start=findWalkable(loadedArea,activeWorld,tx,ty,nh);
+            reefShortcutOpen=previousShortcutState;
+            if(start<0)throw new IOException("Invalid saved position");
+            tx=start%180;ty=start/180;nx=tx+.5f;ny=ty+.5f;
+        }
         // Apply only after the complete save passed validation.
         x=nx;y=ny;hour=nh;day=nd;health=stats[0];food=stats[1];water=stats[2];energy=stats[3];
         Arrays.fill(inventory,0);

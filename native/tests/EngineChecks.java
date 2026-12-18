@@ -1632,6 +1632,44 @@ public final class EngineChecks {
         check(!DriftwoodCove.keepsakeAvailable(objects)&&DriftwoodCove.remainingSalvage(objects)==3,"Taking the keepsake changes nothing else");
     }
 
+
+    static void strandedSaveChecks()throws Exception {
+        // Organic shorelines (2026-12): map data is code, so a tile that
+        // was dry land when a save was written can be water now. Loading
+        // must relocate the player to the nearest walkable tile of the
+        // same area instead of rejecting the save.
+        check(QuietReef.tile(GameData.TERRAIN,28,20)==5,
+            "Reef east inlet is water in the organic shoreline");
+        GameEngine reef=new GameEngine(data);
+        reef.enterReef();
+        reef.x=28.5f;reef.y=20.5f; // Dry grass before the shoreline change.
+        GameEngine restoredReef=new GameEngine(data);
+        restoredReef.load(reef.encodeSave());
+        check(restoredReef.inReef()&&restoredReef.passable((int)restoredReef.x,(int)restoredReef.y)
+            &&!((int)restoredReef.x==28&&(int)restoredReef.y==20),
+            "Reef save on a flooded tile loads onto nearby dry land");
+        // Cove: the new decorative palm at (15,8) blocks its tile; a save
+        // written while standing there must still load.
+        check(DriftwoodCove.tile(GameData.DECOR,15,8)==18,
+            "Cove building beach has its decorative palm");
+        GameEngine base=new GameEngine(data);
+        byte[] save=base.encodeSave();
+        int coveBytes=2+24*24,clothingBytes=4;
+        int facingOffset=save.length-Long.BYTES-clothingBytes-coveBytes-Integer.BYTES-2;
+        int raftOffset=facingOffset+1+Integer.BYTES;
+        int positionOffset=Integer.BYTES+Short.BYTES+data.sourceHash.length();
+        ByteBuffer.wrap(save).putFloat(positionOffset,15.5f).putFloat(positionOffset+Float.BYTES,8.5f);
+        save[raftOffset]=0;
+        save[raftOffset+1]=1; // Cove.
+        save[raftOffset+2]=1; // Visited.
+        withSaveChecksum(save);
+        GameEngine restoredCove=new GameEngine(data);
+        restoredCove.load(save);
+        check(restoredCove.inCove()&&restoredCove.passable((int)restoredCove.x,(int)restoredCove.y)
+            &&!((int)restoredCove.x==15&&(int)restoredCove.y==8),
+            "Cove save on the palm tile loads onto nearby walkable land");
+    }
+
     static void reefMapChecks()throws Exception {
         // Regression: every reef cell must be readable on every layer;
         // GameView builds the reef minimap in its constructor at startup,
@@ -2056,6 +2094,7 @@ public final class EngineChecks {
         walkerAnimalBlockChecks();
         coveKeepsakeChecks();
         reefMapChecks();
+        strandedSaveChecks();
         storyChecks();
         cameraFollowChecks();
         PlaythroughChecks.run();
