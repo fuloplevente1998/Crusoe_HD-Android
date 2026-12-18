@@ -1276,16 +1276,21 @@ public final class GameEngine {
         for(int yy=Math.max(0,row-1);yy<=Math.min(area.size-1,row+1);yy++){
             for(int xx=Math.max(0,col-1);xx<=Math.min(area.size-1,col+1);xx++){
                 if(xx==col&&yy==row)continue;
-                boolean suitable=switch(area){
-                    case COVE->DriftwoodCove.buildingSite(xx,yy);
-                    case REEF->QuietReef.buildingSite(xx,yy);
-                    case FOG->FogIsland.buildingSite(xx,yy);
-                    case ISLAND->yy*180+xx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(xx,yy);
-                };
-                if(suitable&&objectAt(yy*180+xx)<0&&passable(xx,yy)&&dryBuildingGround(xx,yy))site=yy*180+xx;
+                if(buildingSiteSuitable(area,xx,yy)&&objectAt(yy*180+xx)<0&&passable(xx,yy)&&dryBuildingGround(xx,yy))site=yy*180+xx;
             }
         }
         return site;
+    }
+
+    /** Per-area building plot rules, shared by placement and by the
+     * load-time relocation of buildings stranded on wet ground. */
+    private boolean buildingSiteSuitable(Area map,int tx,int ty){
+        return switch(map){
+            case COVE->DriftwoodCove.buildingSite(tx,ty);
+            case REEF->QuietReef.buildingSite(tx,ty);
+            case FOG->FogIsland.buildingSite(tx,ty);
+            case ISLAND->ty*180+tx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(tx,ty);
+        };
     }
 
     /** Building ground must be dry land. passable() alone is not enough:
@@ -1296,7 +1301,58 @@ public final class GameEngine {
      * the sea (tester report, 2026-12). Terrain 4 is never dry: on the
      * island it is the tidal flat, on Fog Island the spring. */
     private boolean dryBuildingGround(int tx,int ty){
-        return !waterTile(tx,ty)&&mapTile(GameData.TERRAIN,tx,ty)!=4;
+        return dryBuildingGround(area,tx,ty);
+    }
+
+    private boolean dryBuildingGround(Area map,int tx,int ty){
+        return !waterTile(map,tx,ty)&&mapTile(map,GameData.TERRAIN,tx,ty)!=4;
+    }
+
+    /** Items that stand on dry building ground once placed: the tent,
+     * movable camp gear and every crafted structure that funnels through
+     * nearbyBuildingSite(). Vessels belong on the water — the raft, the
+     * pirate ship and the sail raft are never building-ground items. */
+    private static boolean standsOnBuildingGround(int id){
+        if(id==PIRATE_SHIP||id==RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT)return false;
+        return id==TENT_ITEM||isMovableCampItem(id)
+            ||id==10||id==15||id==CAMPFIRE_ITEM||id==34||id==50||id==60
+            ||id==82||id==85||id==87||id==88||id==117
+            ||ExpansionCatalog.isStructure(id);
+    }
+
+    /** Nearest free, dry, rule-abiding building plot to (sx,sy) in the
+     * given area world, expanding ring by ring (Chebyshev distance).
+     * The player's own tile is off limits: a building must not land on
+     * the spot the player is standing on. -1 when no plot exists. */
+    private int findDryBuildingSite(Area map,byte[] world,int sx,int sy,float atHour,int avoidTile){
+        for(int r=0;r<map.size;r++){
+            for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){
+                if(Math.max(Math.abs(dx),Math.abs(dy))!=r)continue;
+                int tx=sx+dx,ty=sy+dy;
+                if(!map.contains(tx,ty))continue;
+                int i=ty*180+tx;
+                if(i==avoidTile||world[i]!=0)continue;
+                if(dryBuildingGround(map,tx,ty)&&buildingSiteSuitable(map,tx,ty)
+                    &&passable(map,world,tx,ty,atHour))return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Load-time migration: saves written before the dry-ground rule (or
+     * before a shoreline change) can hold buildings and camp gear on
+     * water or tidal tiles. Move each such item to the nearest free dry
+     * building plot of the same area. An item with no free plot nearby
+     * stays where it is — the save is never rejected and no item is
+     * ever deleted over a map rule. */
+    private void relocateWetBuildings(Area map,byte[] world,float atHour,int playerTile){
+        for(int ty=0;ty<map.size;ty++)for(int tx=0;tx<map.size;tx++){
+            int i=ty*180+tx,id=(world[i]&255)-1;
+            if(id<0||!standsOnBuildingGround(id)||dryBuildingGround(map,tx,ty))continue;
+            int site=findDryBuildingSite(map,world,tx,ty,atHour,playerTile);
+            if(site<0)continue;
+            world[site]=world[i];world[i]=0;
+        }
     }
 
     /** Placed camp gear Levi can pick up and set down elsewhere. Buildings
@@ -2423,6 +2479,16 @@ public final class GameEngine {
         if(!reefLandingOk)stranded=true;
         if(in.read()!=-1)throw new IOException("Unexpected trailing save data");
         for(byte b:world)if((b&255)>(version>=SAVE_V10?inventory.length:120))throw new IOException("Invalid world item");
+        // Buildings and camp gear saved on water or tidal ground (older
+        // saves pitched tents on the tidal flat; shorelines also move
+        // between versions) shift to the nearest free dry plot of their
+        // own area. Vessels stay on the water; an item without a free
+        // plot stays put rather than being lost.
+        int playerTile=ty*180+tx;
+        relocateWetBuildings(Area.ISLAND,world,nh,loadedArea==Area.ISLAND?playerTile:-1);
+        relocateWetBuildings(Area.COVE,cove,nh,loadedArea==Area.COVE?playerTile:-1);
+        relocateWetBuildings(Area.REEF,reef,nh,loadedArea==Area.REEF?playerTile:-1);
+        relocateWetBuildings(Area.FOG,fog,nh,loadedArea==Area.FOG?playerTile:-1);
         if(stranded){
             // Map data is code, not save data, and shorelines can change
             // between versions: a spot that was walkable when the save

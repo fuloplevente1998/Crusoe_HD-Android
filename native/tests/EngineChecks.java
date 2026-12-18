@@ -1704,6 +1704,36 @@ public final class EngineChecks {
         sweepBuildingGround(reef,"reef");
     }
 
+    static void wetBuildingSaveChecks()throws Exception {
+        // Load-time companion to buildingGroundChecks (Levi's decision,
+        // 2026-12): a save written while a tent stood on the tidal flat
+        // must load with the tent moved to nearby dry building ground —
+        // not rejected, and the tent must not be lost. Vessels are not
+        // buildings: a moored raft stays on its water tile.
+        GameEngine legacy=new GameEngine(data);
+        int tidal=5*180+112;
+        check(legacy.mapTile(GameData.TERRAIN,112,5)==4,
+            "Wet-save fixture tile (112,5) is terrain 4");
+        legacy.objects[tidal]=(byte)(GameEngine.TENT_ITEM+1);
+        int raftTile=-1;
+        for(int i=0;i<legacy.objects.length&&raftTile<0;i++){
+            int terrain=legacy.mapTile(GameData.TERRAIN,i%180,i/180);
+            if((terrain==5||terrain==6)&&legacy.objects[i]==0)raftTile=i;
+        }
+        check(raftTile>=0,"Wet-save fixture found a free water tile for the raft");
+        legacy.objects[raftTile]=(byte)(GameEngine.RAFT_ITEM+1);
+        GameEngine restored=new GameEngine(data);
+        restored.load(legacy.encodeSave());
+        int tent=restored.findObject(GameEngine.TENT_ITEM);
+        check(tent>=0&&tent!=tidal,"Loaded wet-save tent survives and leaves the tidal tile");
+        int tentTerrain=restored.mapTile(GameData.TERRAIN,tent%180,tent/180);
+        check(tentTerrain!=4&&tentTerrain!=5&&tentTerrain!=6
+            &&tentTerrain!=12&&tentTerrain!=13&&tentTerrain!=14,
+            "Loaded wet-save tent stands on dry land (terrain "+tentTerrain+")");
+        check(restored.objects[raftTile]==(byte)(GameEngine.RAFT_ITEM+1),
+            "Moored raft is not relocated by the building migration");
+    }
+
     private static void sweepBuildingGround(GameEngine e,String name)throws Exception {
         int[] items={GameEngine.TENT_ITEM,GameEngine.SINGLE_BED_ITEM,
             GameEngine.DOUBLE_BED_ITEM,GameEngine.ROASTING_SPIT_ITEM,
@@ -2158,6 +2188,7 @@ public final class EngineChecks {
         reefMapChecks();
         strandedSaveChecks();
         buildingGroundChecks();
+        wetBuildingSaveChecks();
         storyChecks();
         cameraFollowChecks();
         PlaythroughChecks.run();
