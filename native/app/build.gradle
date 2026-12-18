@@ -117,3 +117,18 @@ def bundleRenderer = tasks.register('bundleIsland', Exec) {
 }
 android.sourceSets.main.assets.srcDir(islandOutput.get().asFile)
 tasks.named('preBuild').configure { dependsOn bundleRenderer }
+
+// world.pack is generated from a private extraction and is git-ignored, so a
+// bare checkout (e.g. git archive) silently produces an APK that crashes on
+// startup: GameActivity.onCreate throws when the asset is missing. Fail the
+// build loudly instead of shipping that broken APK.
+def verifyWorldPack = tasks.register('verifyWorldPack') {
+    doLast {
+        def pack = file('src/main/assets/world.pack')
+        if (!pack.isFile() || pack.length() == 0) {
+            throw new GradleException('Missing src/main/assets/world.pack. Generate it with scripts/prepare_data.py from the private extraction before building; an APK without it crashes on startup.')
+        }
+        logger.lifecycle('Verified world.pack asset (' + pack.length() + ' bytes)')
+    }
+}
+tasks.named('preBuild').configure { dependsOn verifyWorldPack }
