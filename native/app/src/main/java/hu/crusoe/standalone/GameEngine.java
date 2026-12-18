@@ -1282,10 +1282,21 @@ public final class GameEngine {
                     case FOG->FogIsland.buildingSite(xx,yy);
                     case ISLAND->yy*180+xx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(xx,yy);
                 };
-                if(suitable&&objectAt(yy*180+xx)<0&&passable(xx,yy))site=yy*180+xx;
+                if(suitable&&objectAt(yy*180+xx)<0&&passable(xx,yy)&&dryBuildingGround(xx,yy))site=yy*180+xx;
             }
         }
         return site;
+    }
+
+    /** Building ground must be dry land. passable() alone is not enough:
+     * it also admits tiles a player may only wade or cross — the island
+     * tidal flat (terrain 4, ankle-deep at the waterline), the cove ford
+     * at low tide, the reef log channel and footbridge decks, all of
+     * which are water tiles. A tent pitched on the tidal flat stood in
+     * the sea (tester report, 2026-12). Terrain 4 is never dry: on the
+     * island it is the tidal flat, on Fog Island the spring. */
+    private boolean dryBuildingGround(int tx,int ty){
+        return !waterTile(tx,ty)&&mapTile(GameData.TERRAIN,tx,ty)!=4;
     }
 
     /** Placed camp gear Levi can pick up and set down elsewhere. Buildings

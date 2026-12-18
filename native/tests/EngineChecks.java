@@ -1670,6 +1670,68 @@ public final class EngineChecks {
             "Cove save on the palm tile loads onto nearby walkable land");
     }
 
+    static void buildingGroundChecks()throws Exception {
+        // Regression (tester report, 2026-12): a tent could be pitched on
+        // the island tidal flat (terrain 4). passable() allows wading
+        // there, and nearbyBuildingSite() trusted passable() alone, so
+        // every structure funnelled through it — tent, movable camp gear
+        // and crafted buildings — could end up standing in the water.
+        GameEngine fixture=new GameEngine(data);
+        check(fixture.mapTile(GameData.TERRAIN,112,5)==4,
+            "Tidal flat fixture tile (112,5) is terrain 4");
+        GameEngine tidal=new GameEngine(data);
+        tidal.x=113.5f;tidal.y=5.5f;tidal.inventory[GameEngine.TENT_ITEM]=1;
+        check(!tidal.placeTent(()->{}),
+            "Tent cannot be pitched when the only site is the tidal flat");
+        check(tidal.inventory[GameEngine.TENT_ITEM]==1
+            &&tidal.findObject(GameEngine.TENT_ITEM)<0,
+            "Refused tidal pitch keeps the tent in the backpack");
+        // A dry site next door must still work from the same shore.
+        GameEngine shore=new GameEngine(data);
+        int flag=shore.findObject(17);
+        shore.x=flag%180+.5f;shore.y=flag/180+1.5f;
+        shore.inventory[GameEngine.TENT_ITEM]=1;
+        check(shore.placeTent(()->{}),"Tent still pitches on dry camp ground");
+        int tentTile=shore.selected;
+        int tentTerrain=shore.mapTile(GameData.TERRAIN,tentTile%180,tentTile/180);
+        check(tentTerrain!=4&&tentTerrain!=5&&tentTerrain!=6
+            &&tentTerrain!=12&&tentTerrain!=13&&tentTerrain!=14,
+            "Pitched tent stands on dry land");
+        // Sweep: from every reachable player position, no placement of
+        // any structure may land on water or tidal terrain.
+        sweepBuildingGround(new GameEngine(data),"island");
+        GameEngine reef=new GameEngine(data);reef.enterReef();
+        sweepBuildingGround(reef,"reef");
+    }
+
+    private static void sweepBuildingGround(GameEngine e,String name)throws Exception {
+        int[] items={GameEngine.TENT_ITEM,GameEngine.SINGLE_BED_ITEM,
+            GameEngine.DOUBLE_BED_ITEM,GameEngine.ROASTING_SPIT_ITEM,
+            GameEngine.POT_ITEM,ExpansionCatalog.HAMMOCK,ExpansionCatalog.SHELTER};
+        int placed=0,size=e.mapSize();
+        for(int py=0;py<size;py++)for(int px=0;px<size;px++){
+            if(!e.passable(px,py))continue;
+            for(int id:items){
+                e.x=px+.5f;e.y=py+.5f;e.inventory[id]=1;
+                boolean ok=id==GameEngine.TENT_ITEM?e.placeTent(()->{})
+                    :e.placeCampItem(id,()->{});
+                if(ok){
+                    placed++;
+                    int tile=e.selected;
+                    int terrain=e.mapTile(GameData.TERRAIN,tile%180,tile/180);
+                    check(terrain!=4&&terrain!=5&&terrain!=6
+                        &&terrain!=12&&terrain!=13&&terrain!=14,
+                        "Placed "+name+" item "+id+" stands on dry land at "
+                            +(tile%180)+","+(tile/180)+" (terrain "+terrain+")");
+                    if(id==GameEngine.TENT_ITEM)e.packTent(tile,()->{});
+                    else e.packCampItem(tile,()->{});
+                }
+                e.inventory[id]=0;
+            }
+        }
+        check(placed>0,"Building sweep placed structures on the "+name);
+    }
+
     static void reefMapChecks()throws Exception {
         // Regression: every reef cell must be readable on every layer;
         // GameView builds the reef minimap in its constructor at startup,
@@ -2095,6 +2157,7 @@ public final class EngineChecks {
         coveKeepsakeChecks();
         reefMapChecks();
         strandedSaveChecks();
+        buildingGroundChecks();
         storyChecks();
         cameraFollowChecks();
         PlaythroughChecks.run();
