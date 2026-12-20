@@ -330,6 +330,22 @@ export function scenery(map, kit, time, tone, sky) {
             totalEmissiveRadiance += vec3(1.,.285,.036)*firelight*firePower*(.36+diffuseColor.rgb);
             `);
     };
+    // Only the occupied deck gets a sightline. Leave moored sails opaque.
+    const deck = weathered.clone();
+    deck.onBeforeCompile = shader => {
+        weathered.onBeforeCompile(shader);
+        shader.uniforms.deckFocus = { value: focus };
+        shader.fragmentShader = 'uniform vec3 deckFocus;\n' +
+            shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+            if (grainPoint.y > .52) {
+                vec3 target = -(viewMatrix * vec4(deckFocus, 1.)).xyz;
+                float ratio = vViewPosition.z / max(.1, target.z);
+                vec2 delta = (vViewPosition.xy-target.xy*ratio)*vec2(1.,.51);
+                float cut = (1.-smoothstep(.39,.73,length(delta))) *
+                    smoothstep(.08,.51,target.z-vViewPosition.z);
+                if (fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))) < cut) discard;
+            }`);
+    };
     const breathing = stillMat.clone();
     breathing.onBeforeCompile = (shader) => {
         shader.uniforms.seconds = time;
@@ -681,9 +697,10 @@ export function scenery(map, kit, time, tone, sky) {
         stillMat.dispose();
         coat.dispose();
         weathered.dispose();
+        deck.dispose();
         field.dispose();
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, bark, stone, focus };
+    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, deck, bark, stone, focus };
 }

@@ -483,7 +483,7 @@ public final class GameView extends View {
         float px=ox+e.x*TILE,py=oy+e.y*TILE;
         if(e.afloat()){
             float size=sizeFor(GameEngine.RAFT_ITEM);
-            itemArt.draw(c,GameEngine.RAFT_ITEM,px,py+4+size*.2f,size,size);
+            itemArt.draw(c,e.raftArt(),px,py+4+size*.2f,size,size);
         }
         playerArt.walk(c,e,px,py+4);
     }

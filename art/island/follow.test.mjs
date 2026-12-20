@@ -682,3 +682,30 @@ test('shirt and footwear hide only the matching bare skin and restore it on remo
         }
     }
 });
+
+test('all four headpieces and shirt dyes switch on the animated Robinson rig', async () => {
+    const {lowerWardrobe,finishCastaway}=await import('./castaway.js');
+    const kit=await loadKit(), hero=kit.getObjectByName('Robinson');
+    const wear=lowerWardrobe(hero), hat=finishCastaway(hero,kit);
+    const hats=new Set(), dyes=new Set();
+    for(let i=0;i<4;i++){
+        hat.userData.equip(111+i);
+        hats.add(hat.geometry);
+        wear(-1,-1,99+i);
+        const colors=hero.getObjectByName('Linen').geometry.attributes.color;
+        dyes.add(colors.array.join(','));
+    }
+    assert.equal(hats.size,4);
+    assert.equal(dyes.size,4);
+});
+
+test('boarding switches between the sail and plain deck without rebuilding the scene', async () => {
+    const kit = await loadKit();
+    const world = { root: new Group(), height: () => 0 };
+    const map = {size: 8, cells: Array.from({length: 64}, () => [6,0,0,-1])};
+    const items = liveObjects(map, world, kit);
+    for (const [raftArt, name] of [[138, 'sailRaft'], [94, 'southRaft'], [undefined, 'southRaft']]) {
+        items.update({x:4, z:4, selected:-1, yaw:0, face:0, afloat:true, raftArt}, false);
+        assert.ok(world.root.children.some(o => o.visible && o.geometry === kit.getObjectByName(name).geometry));
+    }
+});

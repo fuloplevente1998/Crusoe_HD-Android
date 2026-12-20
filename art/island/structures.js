@@ -229,8 +229,34 @@ export function wrack() {
     return geometry;
 }
 
+// Follow the bent linen panels in expedition.py, stitching the sail to both spars.
+function sailRaft(geometry) {
+    const m = kit();
+    for (const i of [-.5, 0, .5]) {
+        const seam = Array.from({length: 9}, (_, j) => {
+            const t = j / 8;
+            return [.957*i, .64 + .457*Math.sin(Math.PI*t)*(1-.28*i*i), 1.24 + 1.65*t + .073*i*i];
+        });
+        m.tube(seam, .012, 0xad7440, 5);
+    }
+    for (const x of [-.9, -.6, -.3, .3, .6, .9]) {
+        for (const z of [1.238, 2.896]) {
+            const end = z < 2 ? z+.16 : z-.09;
+            m.tube([[x,.64,end], [x,.57,z], [x,.64,z+(z < 2 ? -.06 : .06)],
+                [x,.71,z], [x,.64,end]], .017, 0x86502d, 5);
+        }
+    }
+    // Spare line, coiled on the port side.
+    const coil = Array.from({length: 49}, (_, j) => {
+        const a = j*Math.PI/8, r = .08 + j*.003;
+        return [-.63 + r*Math.cos(a), -.41 + r*Math.sin(a), .314];
+    });
+    m.tube(coil, .025, 0xe9b968, 5);
+    return merge(geometry, m);
+}
+
 export function buildStructures(kit) {
-    for (const [name, grow] of [['bridge', bridge], ['raft', raft(false)], ['brokenRaft', raft(true)]]) {
+    for (const [name, grow] of [['bridge', bridge], ['raft', raft(false)], ['brokenRaft', raft(true)], ['sailRaft', sailRaft]]) {
         const mesh = kit.getObjectByName(name);
         if (!mesh?.geometry) continue;
         const old = mesh.geometry;
