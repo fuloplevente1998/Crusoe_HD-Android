@@ -74,6 +74,10 @@ public final class GameView extends View {
         invalidate();
     }
 
+    void updateCameraSensitivity(int percent){
+        if(island!=null)island.camera.setSensitivity(percent);
+    }
+
     private void toggleIsland(){
         if(island!=null){
             if(!island.loaded())closeIsland();
@@ -82,6 +86,7 @@ public final class GameView extends View {
         }
         resetInput();
         island=new IslandRenderer(this);
+        updateCameraSensitivity(activity.cameraSensitivity());
         try{
             island.open();
         }catch(RuntimeException unavailable){
@@ -1277,7 +1282,7 @@ public final class GameView extends View {
             int t=event.findPointerIndex(tapPointer);
             if(t>=0&&looking&&island!=null){
                 float dx=touchX(event.getX(t))-tapStartX;
-                if(Math.abs(dx)>=40){island.camera.orbit(dragYaw-dx*.006f);joyYaw=island.camera.heading();}
+                if(Math.abs(dx)>=40){island.camera.drag(dragYaw,dx);joyYaw=island.camera.heading();}
             }
         }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;}

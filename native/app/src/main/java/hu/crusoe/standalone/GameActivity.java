@@ -89,6 +89,10 @@ public final class GameActivity extends Activity {
 
     boolean autoCamera(){return settings.getBoolean("autoCamera",true);}
 
+    int cameraSensitivity(){
+        return settings.getInt("cameraSensitivityPercent",IslandCamera.DEFAULT_PERCENT);
+    }
+
     private Runnable cameraModes(LinearLayout content){
         content.addView(label("2,5D kamera",17,GamePanels.GOLD));
         LinearLayout row=new LinearLayout(this);
@@ -99,9 +103,34 @@ public final class GameActivity extends Activity {
         LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);
         right.setMarginStart(dp(6));
         row.addView(follow,right);
+        final int step=5;
+        TextView speed=label("",14,GamePanels.IVORY);
+        content.addView(speed);
+        SeekBar slider=new SeekBar(this);
+        slider.setTag("camera-sensitivity");
+        slider.setMax((IslandCamera.MAX_PERCENT-IslandCamera.MIN_PERCENT)/step);
+        slider.setProgressTintList(ColorStateList.valueOf(GamePanels.GOLD));
+        slider.setThumbTintList(ColorStateList.valueOf(GamePanels.GOLD));
+        content.addView(slider,new LinearLayout.LayoutParams(-1,dp(48)));
+        String caption=Texts.t("Forgásérzékenység");
+        slider.setContentDescription(caption);
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onProgressChanged(SeekBar bar,int progress,boolean user){
+                int percent=IslandCamera.MIN_PERCENT+progress*step;
+                speed.setText(caption+" · "+percent+"%");
+                if(percent!=cameraSensitivity()){
+                    settings.edit().putInt("cameraSensitivityPercent",percent).apply();
+                    gameView.updateCameraSensitivity(percent);
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar){}
+            @Override public void onStopTrackingTouch(SeekBar bar){}
+        });
         TextView hint=label("",14,Color.LTGRAY);
         content.addView(hint);
         Runnable refresh=()->{
+            slider.setProgress((cameraSensitivity()-IslandCamera.MIN_PERCENT)/step);
+            speed.setText(caption+" · "+cameraSensitivity()+"%");
             boolean enabled=autoCamera();
             manual.setSelected(!enabled);
             follow.setSelected(enabled);
