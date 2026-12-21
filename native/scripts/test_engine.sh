@@ -8,6 +8,9 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/GameData.java \
   app/src/main/java/hu/crusoe/standalone/HungarianTexts.java \
   app/src/main/java/hu/crusoe/standalone/Texts.java \
+  app/src/main/java/hu/crusoe/standalone/TextsPart1.java \
+  app/src/main/java/hu/crusoe/standalone/TextsPart2.java \
+  app/src/main/java/hu/crusoe/standalone/TextsPart3.java \
   app/src/main/java/hu/crusoe/standalone/ItemArtMap.java \
   app/src/main/java/hu/crusoe/standalone/PerfMeter.java \
   app/src/main/java/hu/crusoe/standalone/GameEngine.java \
