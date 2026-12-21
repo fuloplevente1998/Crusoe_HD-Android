@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **0.9.9-test111 · műhelyek és tárolók** · `codex/camp-workshops-099` a #159-re épül. A 15 modell részletei a `workshop.js` fájlban készülnek és betöltéskor egyesülnek az eredeti geometriával. [Test110 és test111](native/docs/interface/0.9.9/workshops-test111.jpg) Chromium alatt. Mind a 8 jelenetben változatlan a rajzolási hívások száma. 47/47 grafikai teszt és QA build rendben. Telefonon még körbejárás, kijelölés és FPS-mérés szükséges.
 - **0.9.9-test110 · tábor** · A `codex/camp-textiles-099` a #158-ra épül. A 2,5D sátor, menedék és két ágy új részletei a meglévő modellekkel együtt rajzolódnak. 47/47 grafikai teszt, QA build és aláírás-ellenőrzés rendben. [Előtte és utána](native/docs/interface/0.9.9/camp-test110.jpg) Chromium alatt, beállított táborban. Telefonon még körbejárás, kijelölés és FPS-mérés szükséges.
 - **0.9.9 · paták** · A `codex/hoof-contact-099` a #157 után a fej mozgását leválasztja a talajon lévő mellső lábakról. A main kecsketesztje külön is reprodukálta a hibát. Mind a 47 Node-teszt zöld. Telefonon még a járás megfigyelése maradt.
 - **0.9.9 · felszerelés** · A `codex/island-gear-099` a #156-ra épül. A négy fejfedő és a ruhaszínek viselés közben is követik a tárgyakat 2,5D-ben. A mentett vitorlás tutaj felszállás után is megmarad mindkét nézetben. Telefonon még próbálandó az átöltözés, forgatás a vitorla mögé és átkelés utáni visszatöltés.

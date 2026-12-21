@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { workshops } from './workshop.js';
 import { collector, merge } from './flora.js';
 
 // Load-time detail for the harbour props (props.py nautical), merged into the
@@ -356,8 +357,17 @@ function bedspread(width) {
     };
 }
 
+function decorate(draw) {
+    return geometry => {
+        const detail = kit();
+        draw(detail);
+        return merge(geometry, detail);
+    };
+}
+
 export function buildStructures(kit) {
     for (const [name, grow] of [
+        ...Object.entries(workshops).map(([name, draw]) => [name, decorate(draw)]),
         ['bridge', bridge], ['raft', raft(false)], ['brokenRaft', raft(true)], ['sailRaft', sailRaft],
         ['southTent', campTent], ['shelter', thatch], ['bed', bedspread(1.11)], ['doubleBed', bedspread(1.82)],
     ]) {

@@ -15,7 +15,9 @@ async function loadKit() {
 test('load-time plants, camp and harbour props keep the exported mesh and stay modest', async () => {
     const kit = await loadKit();
     const names = ['bamboo', 'canopy', 'southPalm', 'bridge', 'raft', 'brokenRaft', 'sailRaft',
-        'southTent', 'shelter', 'bed', 'doubleBed'];
+        'southTent', 'shelter', 'bed', 'doubleBed', 'bigChest', 'treasureChest', 'southChest',
+        'barrel', 'collector', 'clayPot', 'hearth', 'spit', 'weavingFrame', 'loom', 'wheel',
+        'dryingRack', 'hammock', 'cabin', 'flag'];
     const before = Object.fromEntries(names.map(n => {
         const g = kit.getObjectByName(n).geometry;
         return [n, { triangles: g.index.count / 3, first: Array.from(g.index.array.slice(0, 30)), box: (g.computeBoundingBox(), g.boundingBox.clone()) }];
