@@ -1,0 +1,66 @@
+package hu.crusoe.standalone;
+
+import android.graphics.Bitmap;
+
+/**
+ * A terkep-kepernyo es a miniterkep szines vazlat-bitmapjai: a negy terulet
+ * (fosziget, Uszadek-obol ket arapallyal, Csendes-zatony, Kodsziget)
+ * paletta-alapu, pixelenkent generalott terkepkepe, teruletenkent a
+ * jelolendo targyak listajaval. A GameView-bol kiszervezett, tisztan
+ * adatjellegu egyseg: csak a betolteskor epit bitmapokat tartja, rajzolasi
+ * allapota nincs.
+ */
+final class MapImages {
+    static final int[] PALETTE={0xffe6d798,0xff6e9d41,0xffb77d4a,0xff777b3b,0xff78d8c2,0xff33bcd3,0xff1789bf,0xff73715a,0xffb5a26c,0xff3e732b,0xff8a603b,0xff2c502a,0xff237b85,0xff1a607a,0xff10436c,0xff4b4030};
+    private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,79,80,22,23,92,96,GameEngine.RAFT_ITEM};
+    private static final int[] COVE_LANDMARKS={12,GameEngine.RAFT_ITEM};
+    private static final int[] REEF_LANDMARKS={9,16,50,11};
+    private static final int[] FOG_LANDMARKS={9,16,18,ExpansionCatalog.TREASURE,ExpansionCatalog.LIGHTHOUSE_LENS};
+
+    final Bitmap island,cove,coveLowTide,reef,fog;
+
+    MapImages(GameData data){
+        island=makeMap(data,false,false);
+        cove=makeMap(data,true,false);
+        coveLowTide=makeMap(data,true,true);
+        reef=makeReefMap();
+        fog=makeFogMap();
+    }
+
+    private static Bitmap makeMap(GameData data,boolean cove,boolean lowTide){
+        int size=cove?DriftwoodCove.SIZE:180;
+        int[] pixels=new int[size*size];
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+            int tile=cove?DriftwoodCove.terrainArt(x,y,lowTide):data.tile(GameData.TERRAIN,x,y);
+            pixels[y*size+x]=PALETTE[tile&15];
+        }
+        return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
+    }
+    private static Bitmap makeReefMap(){
+        int size=QuietReef.SIZE;
+        int[] pixels=new int[size*size];
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            pixels[y*size+x]=PALETTE[QuietReef.tile(GameData.TERRAIN,x,y)&15];
+        return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
+    }
+    private static Bitmap makeFogMap(){
+        int size=FogIsland.SIZE;
+        int[] pixels=new int[size*size];
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            pixels[y*size+x]=PALETTE[FogIsland.tile(GameData.TERRAIN,x,y)&15];
+        return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
+    }
+
+    /** Az aktualis terulet terkepkepe az engine allapota alapjan. */
+    Bitmap current(GameEngine engine){
+        if(engine.inFog())return fog;
+        if(engine.inReef())return reef;
+        if(!engine.inCove())return island;
+        return engine.coveLowTide()?coveLowTide:cove;
+    }
+
+    /** Az aktualis teruleten jelolendo targyak azonositoi. */
+    int[] landmarks(GameEngine engine){
+        return engine.inFog()?FOG_LANDMARKS:engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
+    }
+}
