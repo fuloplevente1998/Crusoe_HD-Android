@@ -868,6 +868,10 @@ public class GameActivityTest {
         GameActivity a=create();
         a.settings();
         GamePanels.Panel settings=a.panels.top();
+        assertEquals(100,a.cameraSensitivity());
+        android.widget.SeekBar sensitivity=settings.findViewWithTag("camera-sensitivity");
+        sensitivity.setProgress(sensitivity.getMax());
+        assertEquals(200,a.cameraSensitivity());
         assertTrue(button(settings,"Követés").isSelected());
         button(settings,"Kézi").performClick();
         assertTrue(button(settings,"Kézi").isSelected());
@@ -876,6 +880,7 @@ public class GameActivityTest {
 
         GameActivity resumed=create();
         assertFalse(resumed.autoCamera());
+        assertEquals(200,resumed.cameraSensitivity());
         resumed.start(false);
         render(resumed,720,1500);
         tap(resumed,580,60);
@@ -886,9 +891,13 @@ public class GameActivityTest {
         screenshot("compass-camera",renderPanels(resumed,720,1500));
         assertTrue(button(pause,"Kézi").isSelected());
         button(pause,"Beállítások").performClick();
+        android.widget.SeekBar other=resumed.panels.top().findViewWithTag("camera-sensitivity");
+        other.setProgress(0);
         button(resumed.panels.top(),"Követés").performClick();
         resumed.onBackPressed();
         assertSame(pause,resumed.panels.top());
+        assertEquals(50,resumed.cameraSensitivity());
+        assertEquals(0,((android.widget.SeekBar)pause.findViewWithTag("camera-sensitivity")).getProgress());
         assertTrue(button(pause,"Követés").isSelected());
         assertTrue(resumed.autoCamera());
         assertFalse(button(pause,"Kézi").isSelected());
@@ -902,6 +911,7 @@ public class GameActivityTest {
                 .putBoolean("autoCamera",false).commit();
         GameActivity a=Robolectric.buildActivity(GameActivity.class).setup().get();
         a.settings();
+        assertEquals("Turn sensitivity",a.panels.top().findViewWithTag("camera-sensitivity").getContentDescription());
         assertTrue(button(a.panels.top(),"Manual").isSelected());
         button(a.panels.top(),"Follow").performClick();
         assertTrue(button(a.panels.top(),"Follow").isSelected());

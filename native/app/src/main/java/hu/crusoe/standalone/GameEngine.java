@@ -195,6 +195,7 @@ public final class GameEngine {
         return switch(mapTile(map,GameData.TERRAIN,tx,ty)){case 5,6,12,13,14->true;default->false;};
     }
 
+    int raftArt(){return sailingRaft?ExpansionCatalog.SAIL_RAFT:RAFT_ITEM;}
     public boolean afloat(){return afloat;}
 
     private boolean canMoveTo(float nextX,float nextY){

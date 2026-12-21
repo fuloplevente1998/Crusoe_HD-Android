@@ -59,7 +59,7 @@ function quadruped(name, m, i, x, y, z, paint) {
     if (chest) {
         // Keep the entire paw rigid below the ankle, taper toward the shoulder.
         weight = (1-smooth(y,.15,.44))*smooth(Math.abs(z),.06,.14)*(1-smooth(Math.abs(z),.54,.66));
-        const muzzle = smooth(z,.36,.63);
+        const muzzle = smooth(z,.36,.63) * smooth(y,.15,.34);
         const tail = smooth(-z,.56,1.14);
         const torso = smooth(y,.18,chest);
         m[8].setXYZ(i,x*.033*torso,.018*torso+.032*muzzle,.018*muzzle);

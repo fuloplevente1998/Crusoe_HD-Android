@@ -48,6 +48,7 @@ final class IslandFrame {
                 .append(",\"stride\":").append(game.animation / 8f)
                 .append(",\"moving\":").append(game.walking && !game.afloat())
                 .append(",\"afloat\":").append(game.afloat())
+                .append(",\"raftArt\":").append(game.raftArt())
                 .append(",\"selected\":").append(game.selected)
                 .append(",\"yaw\":").append(yaw).append(",\"tilt\":").append(tilt)
                 .append(",\"viewRows\":").append(viewRows).append(",\"wear\":[");

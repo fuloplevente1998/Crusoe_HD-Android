@@ -129,6 +129,8 @@ export function liveObjects(map, world, kit) {
         }
     }
     const raft = makeObject(94, kit, world);
+    if (world.deck) raft.material = world.deck;
+    const plainDeck = raft.geometry, sailDeck = kit.getObjectByName(finds[138])?.geometry;
     buoy.visible = map.area !== 'reef' && map.area !== 'fog';
     world.root.add(raft, buoy, selection);
     let lastCenter, lastRadius, lastSector;
@@ -179,6 +181,7 @@ export function liveObjects(map, world, kit) {
         }
         raft.visible = afloat;
         if (afloat) {
+            raft.geometry = state.raftArt === 138 && sailDeck ? sailDeck : plainDeck;
             raft.position.set(x * TILE, 0.021, z * TILE);
             raft.rotation.y = face;
         }

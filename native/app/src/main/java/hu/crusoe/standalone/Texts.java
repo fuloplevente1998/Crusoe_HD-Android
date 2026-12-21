@@ -261,6 +261,7 @@ final class Texts {
         put("2,5D kamera","2.5D camera");
         put("Kézi","Manual");
         put("Követés","Follow");
+        put("Forgásérzékenység","Turn sensitivity");
         put("A kamera menetirányba fordul. Húzás után 4 másodpercig vár.","The camera turns as you move. After a swipe, it waits 4 seconds.");
         put("A kamera szögét vízszintes húzással állíthatod.","Swipe left or right to turn the camera.");
         put("Automatikus mentés","Automatic saving");

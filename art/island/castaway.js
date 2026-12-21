@@ -2,7 +2,7 @@ import * as T from 'three';
 
 // Model coordinates from castaway.py, Y up. Fit the details to the head in its
 // bind pose so the animation and the imported bone axes stay intact.
-export function finishCastaway(hero) {
+export function finishCastaway(hero, kit) {
     const head = hero.getObjectByName('Head');
     const details = new T.Group();
     hero.add(details);
@@ -72,6 +72,18 @@ export function finishCastaway(hero) {
     straw.setAttribute('color', new T.Float32BufferAttribute(weave, 3));
     const hat = new T.Mesh(straw, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
     hat.castShadow = hat.receiveShadow = true;
+    // Reuse the pickup meshes in head-bone space, including their painted trim.
+    const hats = [0, 1, 2, 3].map(i => kit?.getObjectByName('hat' + i)?.geometry);
+    let equipped;
+    hat.userData.equip = id => {
+        if (equipped === id) return;
+        equipped = id;
+        const shape = hats[id - 111];
+        hat.visible = id >= 0;
+        hat.geometry = shape ?? straw;
+        hat.scale.setScalar(shape ? 1.06 : 1);
+        hat.position.y = shape ? .54 : 0;
+    };
     details.add(hat);
     return hat;
 }
@@ -93,17 +105,19 @@ export function lowerWardrobe(hero) {
     index.needsUpdate = true;
     // Paint the folds once in bind space, so highlights move with the cloth.
     const linen = shirt.geometry.attributes;
+    const dyes = [0xc9b18c, 0x5e3a2e, 0x8a6f52, 0x7a4a2a].map(c => new T.Color(c));
+    const fabric = [];
     for (let i = 0; i < linen.position.count; i++) {
         const { position, color } = linen;
         if (color.getY(i) < .43) continue; // leather, buckle and neckline
         const x = position.getX(i), y = position.getY(i);
         const fold = .94 + .075 * Math.cos(36 * x + 5 * y) + .055 * Math.sin(29 * y - 4 * x);
-        color.setXYZ(i, color.getX(i) * fold, color.getY(i) * fold, color.getZ(i) * fold);
+        fabric.push([i, color.getX(i) * fold]);
     }
-    linen.color.needsUpdate = true;
+
     const boots = hero.getObjectByName('Boots');
-    const cloth = [0x649bbd, 0xd5a35b, 0x554b6a, 0x949c72].map(c => new T.Color(c));
-    const shoes = [0x8f5737, 0xd0dbd9, 0xe7b257, 0x9b8176].map(c => new T.Color(c));
+    const cloth = [0xc9b18c, 0xb7a37e, 0x6e4a30, 0x8a6f52].map(c => new T.Color(c));
+    const shoes = [0x7a4a2a, 0xc9b18c, 0xc2a15c, 0x6e4a30].map(c => new T.Color(c));
     const skin = new T.Color(0xc97643), wrap = new T.Color(0x71472e);
     const panels = ['Trousers', 'Beach'].map(name => {
         const { color, position } = hero.children.find(o => o.name.startsWith(name)).geometry.attributes;
@@ -125,6 +139,11 @@ export function lowerWardrobe(hero) {
     let previousFeet, previousLegs, previousTop;
     return (feet, legs, top = -1) => {
         if (feet !== previousFeet || top !== previousTop) {
+            const dye = dyes[top - 99];
+            if (top !== previousTop && dye) {
+                for (const [i, k] of fabric) linen.color.setXYZ(i, dye.r*k, dye.g*k, dye.b*k);
+                linen.color.needsUpdate = true;
+            }
             previousTop = top;
             shirt.visible = top >= 0;
             const start = shirt.visible ? upperBody.length : 0;

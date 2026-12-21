@@ -210,7 +210,7 @@ function update3D(dt) {
     const { x, z, face, moving } = player;
     const fireDistanceSq = (x - world.hearth.x / TILE) ** 2 + (z - world.hearth.y / TILE) ** 2;
     updateFirelight(light.tone.value.r, fireDistanceSq);
-    const h = player.afloat ? 0.46 : map.cell(x, z)?.[4] ? 0.43 : world.height(x, z);
+    const h = player.afloat ? (player.raftArt === 138 ? .31 : .46) : map.cell(x, z)?.[4] ? 0.43 : world.height(x, z);
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
     hero.rotation.y = ANDROID_GAME ? player.heading : face;
@@ -310,7 +310,7 @@ async function start() {
     trimCastaway(hero);
     dressCastaway(hero, light.tone);
     // Hair locks, beard and the straw hat, as in the game; the preview shows the bandana.
-    hat = finishCastaway(hero);
+    hat = finishCastaway(hero, kit);
     hat.visible = false;
     refineWildlife(kit, ['jaguar', 'goat', 'peccary', 'porcupine', 'gator', 'turtle', 'iguana', 'toucan',
         'parrot', 'ibis', 'gull', 'pelican', 'crab', 'boa', 'snake', 'shark']);
@@ -367,7 +367,7 @@ function connectGame() {
     const bandana = hero.getObjectByName('Bandana');
     function dress([head, top, feet, legs]) {
         dressBody(feet, legs, top);
-        hat.visible = head >= 0;
+        hat.userData.equip(head);
         bandana.visible = !hat.visible;
     }
     addEventListener('resize', size);
@@ -405,6 +405,7 @@ function connectGame() {
         player.face = state.face;
         player.moving = state.moving;
         player.afloat = state.afloat;
+        player.raftArt = state.raftArt;
         // Seek the GLB walk cycle directly so skipped WebView calls cannot
         // change its cadence. The idle clip and crossfade still run on time.
         walk.paused = state.stride !== undefined;

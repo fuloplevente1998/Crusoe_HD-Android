@@ -13,6 +13,8 @@ final class IslandCamera {
     private static final float TURN_INTENT_SECONDS=.12f;
     private static final float TURN_DEAD_ZONE_RADIANS=.12f;
     private static final float FOLLOW_SMOOTHING_SECONDS=.28f;
+    static final int MIN_PERCENT=50, MAX_PERCENT=200, DEFAULT_PERCENT=100;
+    private float sensitivity=1f;
     private float turnRate,turnAccel;
     private int elapsed;
     private boolean returning;
@@ -48,6 +50,12 @@ final class IslandCamera {
         cancelFollow();
     }
     boolean autoFollow(){return autoFollow;}
+    void setSensitivity(int percent){
+        sensitivity=Math.max(MIN_PERCENT,Math.min(MAX_PERCENT,percent))/100f;
+    }
+    void drag(float startYaw,float dx){
+        orbit(startYaw-dx*.006f*sensitivity);
+    }
     void orbit(float radians){
         if(settled()){
             heading=(float)Math.IEEEremainder(radians,2*Math.PI);
@@ -104,7 +112,7 @@ final class IslandCamera {
                 && Math.signum(turnRate)!=Math.signum(diff)){
             diff+=Math.copySign((float)(2*Math.PI),turnRate);
         }
-        if(Math.abs(diff)<.012f && Math.abs(turnRate)<=MAX_ACCELERATION*step){
+        if(Math.abs(diff)<.012f && Math.abs(turnRate)<=MAX_ACCELERATION*step*sensitivity){
             aligning=false;turnRate=turnAccel=0;return;
         }
         rotateToward(diff,step);
@@ -114,14 +122,17 @@ final class IslandCamera {
         // Braking profile: desired rate falls with sqrt(distance) so the
         // camera eases into the target instead of stopping abruptly, and
         // jerk limiting ramps the acceleration itself at turn start/end.
+        // Scale the ramp as well as the cap so short turns respond to the slider.
+        float limit=MAX_FOLLOW_RATE*sensitivity;
+        float acceleration=MAX_ACCELERATION*sensitivity;
         float desired=(float)Math.copySign(
-            Math.min(MAX_FOLLOW_RATE,Math.sqrt(2*MAX_ACCELERATION*Math.abs(diff))*.9),diff);
-        float accel=Math.max(-MAX_ACCELERATION,Math.min(MAX_ACCELERATION,
+            Math.min(limit,Math.sqrt(2*acceleration*Math.abs(diff))*.9),diff);
+        float accel=Math.max(-acceleration,Math.min(acceleration,
             (desired-turnRate)/Math.max(step,.001f)));
-        float jerk=MAX_JERK*step;
+        float jerk=MAX_JERK*step*sensitivity;
         turnAccel+=Math.max(-jerk,Math.min(jerk,accel-turnAccel));
         turnRate+=turnAccel*step;
-        turnRate=Math.max(-MAX_FOLLOW_RATE,Math.min(MAX_FOLLOW_RATE,turnRate));
+        turnRate=Math.max(-limit,Math.min(limit,turnRate));
         float turn=turnRate*step;
         if(Math.signum(turn)==Math.signum(diff)&&Math.abs(turn)>=Math.abs(diff)){
             turn=diff;

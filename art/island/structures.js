@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { workshops } from './workshop.js';
 import { collector, merge } from './flora.js';
 
 // Load-time detail for the harbour props (props.py nautical), merged into the
@@ -229,8 +230,147 @@ export function wrack() {
     return geometry;
 }
 
+// Follow the bent linen panels in expedition.py, stitching the sail to both spars.
+function sailRaft(geometry) {
+    const m = kit();
+    for (const i of [-.5, 0, .5]) {
+        const seam = Array.from({length: 9}, (_, j) => {
+            const t = j / 8;
+            return [.957*i, .64 + .457*Math.sin(Math.PI*t)*(1-.28*i*i), 1.24 + 1.65*t + .073*i*i];
+        });
+        m.tube(seam, .012, 0xad7440, 5);
+    }
+    for (const x of [-.9, -.6, -.3, .3, .6, .9]) {
+        for (const z of [1.238, 2.896]) {
+            const end = z < 2 ? z+.16 : z-.09;
+            m.tube([[x,.64,end], [x,.57,z], [x,.64,z+(z < 2 ? -.06 : .06)],
+                [x,.71,z], [x,.64,end]], .017, 0x86502d, 5);
+        }
+    }
+    // Spare line, coiled on the port side.
+    const coil = Array.from({length: 49}, (_, j) => {
+        const a = j*Math.PI/8, r = .08 + j*.003;
+        return [-.63 + r*Math.cos(a), -.41 + r*Math.sin(a), .314];
+    });
+    m.tube(coil, .025, 0xe9b968, 5);
+    return merge(geometry, m);
+}
+
+// The four flat battens in expedition.py support overlapping, folded palm thatch.
+// Each course overhangs the next one. Vary the tips deterministically per leaf.
+function thatch(geometry) {
+    const m = kit();
+    const straw = [0xe8b84e, 0xbc8033, 0xffce65, 0xdca448, 0xb9a043];
+    for (const s of [-1, 1]) {
+        for (let row = 0; row < 4; row++) {
+            const x = row * .255, z = 2.19 - row * .221;
+            for (let j = 0; j < 13; j++) {
+                const y = (j-6)*.155;
+                const wave = Math.sin(j*17 + row*4 + s);
+                const tip = [s*(x+.48+.045*wave), y+.028*wave, z-.355+.048*wave];
+                const root = [s*x, y, z];
+                const paint = straw[(j*3+row+1+s)%straw.length];
+                for (const side of [-1, 1]) {
+                    m.patch([root, [s*x,y+side*.095,z-.042],
+                        [s*(x+.43),y+side*.082,z-.36], tip], paint, side < 0 ? .77 : 1);
+                }
+            }
+        }
+        // Side rails, woven bindings and a triangular brace beneath each gable.
+        m.tube([[s*.91,-.82,1.08],[s*.91,.82,1.08]], .058, WOOD);
+        for (const y of [-.77,.77]) {
+            m.tube([[s*.89,y,1.09],[0,y,1.91]], .055, DECK);
+            for (const z of [.94,1,1.06])
+                m.tube([[s*.89,y,z],[s*.89,y,z+.046]], .092, ROPE, 7);
+        }
+    }
+    m.tube([[0,-1.06,2.18],[0,1.06,2.18]], .068, WOOD, 8);
+    for (const y of [-.9,-.85,0,.85,.9])
+        m.tube([[0,y,2.18],[0,y+.045,2.18]], .081, ROPE);
+    return merge(geometry,m);
+}
+
+const TEAL = 0x248985, RUST = 0xb74328;
+function campTent(geometry) {
+    const m = kit();
+    for (const s of [-1,1]) {
+        // Rolled cloth gathered at the peg, with two narrow bands around each fold.
+        m.tube([[s*.055,-1.08,1.6],[s*.31,-1.14,1.03],[s*.59,-1.15,.59]],
+            [.068,.043], CREAM, 8);
+        for (const dx of [0,.054]) {
+            m.tube([[s*(.55+dx),-1.148,.65],[s*(.585+dx),-1.148,.59]],.059,TEAL);
+        }
+        m.tube([[s*.59,-1.145,.59],[s*.55,-1.13,.28],[s*.46,-1.115,.12]],
+            [.052,.094],0xeab771,8);
+        // Fitted storm skirt. Follow the scalloped lower canvas seam in camp.py.
+        const hem = j => {
+            const y = j/6-1;
+            const sag = Math.min(.084,(1-y*y)*.071*(1.65+s*.44)+.039*Math.sin(j*1.6+s));
+            return [s*1.116,y,.143-sag+.036*Math.sin(j*2)];
+        };
+        for (let j=0;j<12;j++) {
+            const a = hem(j), b = hem(j+1);
+            const up = ([x,y,z]) => [x-s*.113,y,z+.23];
+            m.patch([a,b,up(b),up(a)],TEAL,.88+.1*(j%3));
+            m.tube([up(a),up(b)],.015,ROPE,4);
+        }
+    }
+    // A lantern hanging from the ridge, brass hoops around warm amber glass.
+    m.tube([[0,-1.18,1.84],[0,-1.24,1.47]],.016,DARK);
+    m.ball([0,-1.24,1.37],[.103,.103,.15],0xffb428,8,5);
+    for (const z of [1.23,1.47]) m.tube([[0,-1.24,z],[0,-1.24,z+.048]],.104,DARK,8);
+    for (const x of [-.07,.07]) m.tube([[x,-1.315,1.25],[x,-1.315,1.49]],.012,WOOD,4);
+    return merge(geometry,m);
+}
+
+function bedspread(width) {
+    return geometry => {
+        const m = kit();
+        // Continue the woven bands from the mattress around the side rails.
+        const rows = [-.78,-.67,-.58,-.48,-.4,-.29,-.21,-.12,-.04,.07];
+        const bands = [CREAM,RUST,CREAM,TEAL,CREAM,ROPE,CREAM,RUST,CREAM];
+        for (const s of [-1,1]) {
+            const edge = rows.map((y,i) => {
+                const fold = .021*Math.cos(i*2.35);
+                return [[s*(width/2-.025),y,.715],[s*(width/2+.055+fold),y,.665],
+                    [s*(width/2+.075+fold*2),y,.365+fold]];
+            });
+            for (let i=0;i<bands.length;i++) {
+                const a=edge[i], b=edge[i+1];
+                for (let k=0;k<2;k++)
+                    m.patch([a[k],b[k],b[k+1],a[k+1]],bands[i],k ? .85 : 1);
+                m.tube([a[2],b[2]],.017,TEAL,4);
+                m.tube([a[2],[a[2][0]+s*.02,a[2][1],a[2][2]-.083]],[.018,.008],ROPE,4);
+            }
+        }
+        // Rolled quilt at the foot, cinched by leather ties.
+        const half = width*.37;
+        m.tube([[-half,-.695,.832],[half,-.695,.832]],.116,TEAL,12);
+        for (const s of [-1,1]) {
+            const x=s*half;
+            m.ball([x,-.695,.832],[.025,.115,.115],CREAM,8,4);
+            m.ball([x+s*.021,-.695,.832],[.016,.071,.071],TEAL,8,4);
+            m.tube([[x*.65,-.695,.832],[x*.65+s*.055,-.695,.832]],.125,WOOD,10);
+            m.box([x*.65+s*.026,-.802,.888],[.072,.03,.046],ROPE);
+        }
+        return merge(geometry,m);
+    };
+}
+
+function decorate(draw) {
+    return geometry => {
+        const detail = kit();
+        draw(detail);
+        return merge(geometry, detail);
+    };
+}
+
 export function buildStructures(kit) {
-    for (const [name, grow] of [['bridge', bridge], ['raft', raft(false)], ['brokenRaft', raft(true)]]) {
+    for (const [name, grow] of [
+        ...Object.entries(workshops).map(([name, draw]) => [name, decorate(draw)]),
+        ['bridge', bridge], ['raft', raft(false)], ['brokenRaft', raft(true)], ['sailRaft', sailRaft],
+        ['southTent', campTent], ['shelter', thatch], ['bed', bedspread(1.11)], ['doubleBed', bedspread(1.82)],
+    ]) {
         const mesh = kit.getObjectByName(name);
         if (!mesh?.geometry) continue;
         const old = mesh.geometry;

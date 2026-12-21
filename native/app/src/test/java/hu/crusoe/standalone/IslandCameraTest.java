@@ -34,6 +34,25 @@ public class IslandCameraTest {
         return camera;
     }
 
+    @Test public void sensitivityControlsBothTheDragAndActualFollowAtDifferentRefreshRates(){
+        for(int hz:new int[]{30,60,120}){
+            float previous=0;
+            for(int percent:new int[]{50,100,200}){
+                IslandCamera camera=settledCamera(6);
+                camera.setSensitivity(percent);
+                for(int frame=0;frame<hz;frame++)camera.follow(.05f,0,1f/hz);
+                float turn=Math.abs(camera.yaw());
+                assertTrue(turn>previous*1.8f);
+                previous=turn;
+                for(int frame=0;frame<9*hz;frame++)camera.follow(.05f,0,1f/hz);
+                assertEquals(-Math.PI/2,camera.yaw(),.025);
+                camera.setAutoFollow(false);
+                camera.drag(0,100);
+                assertEquals(-.006f*percent,camera.yaw(),.0001);
+            }
+        }
+    }
+
     @Test public void followTurnsBehindMovementAndStaysStillOnceAligned(){
         // Facing north (heading 0), then walking east: the camera must end
         // behind the hero, heading -PI/2, without snapping.
