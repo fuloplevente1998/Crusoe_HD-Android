@@ -205,7 +205,8 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float pool=depth+.19*bank;
                 float shallows=1.-smoothstep(.17,.72,depth);
                 vec3 color=mix(sandbar*vec3(.69,.86,.92),turquoise,smoothstep(.0,.32,pool));
-                color=mix(color,deep*vec3(.82,.78,.85),smoothstep(.31,.97,pool));
+                // Stronger depth separation, keeping each island’s palette.
+                color=mix(color,deep*vec3(.57,.60,.92),smoothstep(.28,.92,pool));
 
                 // Crosswind breaks long ripples into short sky reflections.
                 vec2 wind=mat2(.94,-.34,.34,.94)*p;
@@ -217,7 +218,7 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float sky=1.-clamp((cameraPosition.y-point.y)/max(dist,.01),0.,1.);
                 // The sky in the water warms at dusk.
                 vec3 skyTint=mix(vec3(.055,.16,.21),vec3(.32,.15,.09),dusk);
-                color+=skyTint*(sky*sky+.51*smoothstep(.42,.81,swell));
+                color+=skyTint*(sky*sky+.34*smoothstep(.42,.81,swell));
                 color*=.79+.42*ripple;
                 color+=mix(vec3(.76,.88,1.),vec3(1.,.72,.5),dusk)*detail*smoothstep(.61,.95,glint)*smoothstep(.45,.82,ripple)*(1.-.7*night);
                 // Sun or moon glitter off the ripple facets.
@@ -241,7 +242,7 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 vec2 flow=p*3.1+vec2(swell*3.+time*.5,-swell*2.-time*.37);
                 float light=abs(sin(flow.x+sin(flow.y))+cos(flow.y+sin(flow.x*.8)));
                 float lace=1.-smoothstep(.012,.15,light);
-                color+=vec3(.21,.32,.19)*lace*shallows*detail*(.5+.5*crest);
+                color+=vec3(.28,.38,.24)*lace*shallows*detail*(.5+.5*crest);
                 foam+=shallows*detail*lace*smoothstep(.18,.86,crest)*.57;
                 // Thin out the foam where it meets the exposed tidal flat.
                 foam*=.21+.79*smoothstep(-.01,.14,depth+.065*(swell-.5));

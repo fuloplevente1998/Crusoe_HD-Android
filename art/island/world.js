@@ -428,7 +428,7 @@ export function scenery(map, kit, time, tone, sky) {
             blade = foliage.w;
             float hue = sin(dot(instanceMatrix[3].xz, vec2(3.21,1.27)));
             // Keep the flowers and the bark distinct from the cool inner leaves.
-            vec3 tint = mix(vec3(.32,.54,.73), vec3(1.64,1.29,.79),foliage.z);
+            vec3 tint = mix(vec3(.22,.58,.96), vec3(1.44,1.37,.88),foliage.z);
             tint *= 1. + vec3(.32,.095,-.16)*hue;
             vColor.rgb *= mix(vec3(.87,.86,.84),tint,blade);`);
         shader.uniforms.focus = { value: focus };
@@ -441,18 +441,21 @@ export function scenery(map, kit, time, tone, sky) {
                 // Project the overlapping leaf marks in model space so they move with each crown.
                 vec2 patchUV = (leaf.xz + leaf.y*vec2(.48,-.64))*.46;
                 vec2 paint = texture2D(leaves,patchUV).rg;
-                float light = .81 + .86*paint.r - .19*paint.g;
+                // Soften distant leaf contrast to avoid sparkling silhouettes.
+                float depthFade = smoothstep(18., 61., vViewPosition.z);
+                float light = mix(.76 + .93*paint.r - .18*paint.g, 1.04, depthFade);
                 float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
                 diffuseColor.rgb *= mix(1.+.11*grain,light,blade);
                 #ifdef FOLLOW_ISLAND
                     // Cut a soft, dithered sightline only through foreground foliage.
                     vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
                     float t = clamp(vViewPosition.z / max(.1,toHero.z),0.,1.);
-                    float gap = length(vViewPosition.xy-toHero.xy*t);
+                    // Keep the opening tall around the head and feet, narrow at the sides.
+                    float gap = length((vViewPosition.xy-toHero.xy*t)*vec2(1.12,.64));
                     // The preview camera sits four times closer than the Android
                     // follow camera; narrow the cut with it so near plants stay whole.
                     float reach = clamp(toHero.z/24.,.36,1.);
-                    float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(.15,.8,toHero.z-vViewPosition.z);
+                    float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(-.16,.33,toHero.z-vViewPosition.z);
                     float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
                     // Fade blades that brush the lens instead of filling the view.
                     cover = max(cover, 1.-smoothstep(.45,1.3,vViewPosition.z));

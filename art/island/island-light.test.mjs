@@ -207,3 +207,20 @@ test('moving animals keep the selectable mesh and gold ring together throughout 
         }
     }
 });
+
+test('daylight separates warm sunlight from sky fill and returns to clear light after a storm', () => {
+    const light = daylight(), sun = new T.DirectionalLight(), fill = new T.HemisphereLight();
+    const fog = new T.FogExp2();
+    light.update(12.5,sun,fill,fog);
+    assert.ok(sun.color.r > sun.color.b && fill.color.b > fill.color.r);
+    const clear = sun.intensity, sky = fill.color.clone(), haze = fog.color.clone();
+    const direction = light.direction.value.clone();
+    for (const weather of [1,2,3,4]) {
+        light.update(12.5,sun,fill,fog,weather);
+        assert.ok(sun.intensity < clear);
+        assert.ok(light.direction.value.equals(direction));
+    }
+    light.update(12.5,sun,fill,fog);
+    assert.equal(sun.intensity,clear);
+    assert.ok(fill.color.equals(sky) && fog.color.equals(haze));
+});
