@@ -24,11 +24,6 @@ public final class GameView extends View {
     private static final int INK=0xff102e2e,GOLD=0xffedc37e,WHITE=0xfff6efd9;
     private static final int DECK=0xffa57548, DECK_EDGE=0xff634830;
     private static final int BUOY=0xfff0a565;
-    private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,79,80,22,23,92,96,GameEngine.RAFT_ITEM};
-    private static final int[] COVE_LANDMARKS={12,GameEngine.RAFT_ITEM};
-    private static final int[] REEF_LANDMARKS={9,16,50,11};
-    private static final int[] FOG_LANDMARKS={9,16,18,ExpansionCatalog.TREASURE,ExpansionCatalog.LIGHTHOUSE_LENS};
-    private static final int[] PALETTE={0xffe6d798,0xff6e9d41,0xffb77d4a,0xff777b3b,0xff78d8c2,0xff33bcd3,0xff1789bf,0xff73715a,0xffb5a26c,0xff3e732b,0xff8a603b,0xff2c502a,0xff237b85,0xff1a607a,0xff10436c,0xff4b4030};
     public final GameActivity activity;
     public final ItemArt itemArt;
     public int screen=TITLE;
@@ -36,7 +31,8 @@ public final class GameView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF();
-    private final Bitmap terrain,objects,title,map,coveMap,coveLowTideMap,reefMap,fogMap;
+    private final Bitmap terrain,objects,title;
+    private final MapImages maps;
     private final PlayerArt playerArt;
     private HarvestScenery harvestScenery;
     private HarvestGame shownHarvest;
@@ -152,11 +148,7 @@ public final class GameView extends View {
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
-        map=makeMap(false,false);
-        coveMap=makeMap(true,false);
-        coveLowTideMap=makeMap(true,true);
-        reefMap=makeReefMap();
-        fogMap=makeFogMap();
+        maps=new MapImages(activity.data);
         Bitmap mask=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
         Paint maskPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
         maskPaint.setShader(new RadialGradient(24,24,34,new int[]{0xbaffffff,0x00ffffff},new float[]{.2f,1},Shader.TileMode.CLAMP));
@@ -174,38 +166,6 @@ public final class GameView extends View {
         terrain.recycle(); // Cropped shader textures own their pixels; release the unused atlas.
         if(android.os.Build.VERSION.SDK_INT<28)setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         setOnApplyWindowInsetsListener((v,insets)->{setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
-    }
-    private Bitmap makeMap(boolean cove,boolean lowTide){
-        int size=cove?DriftwoodCove.SIZE:180;
-        int[] pixels=new int[size*size];
-        for(int y=0;y<size;y++)for(int x=0;x<size;x++){
-            int tile=cove?DriftwoodCove.terrainArt(x,y,lowTide):activity.data.tile(GameData.TERRAIN,x,y);
-            pixels[y*size+x]=PALETTE[tile&15];
-        }
-        return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
-    }
-    private Bitmap makeReefMap(){
-        int size=QuietReef.SIZE;
-        int[] pixels=new int[size*size];
-        for(int y=0;y<size;y++)for(int x=0;x<size;x++)
-            pixels[y*size+x]=PALETTE[QuietReef.tile(GameData.TERRAIN,x,y)&15];
-        return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
-    }
-    private Bitmap makeFogMap(){
-        int size=FogIsland.SIZE;
-        int[] pixels=new int[size*size];
-        for(int y=0;y<size;y++)for(int x=0;x<size;x++)
-            pixels[y*size+x]=PALETTE[FogIsland.tile(GameData.TERRAIN,x,y)&15];
-        return Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
-    }
-    private Bitmap currentMap(GameEngine engine){
-        if(engine.inFog())return fogMap;
-        if(engine.inReef())return reefMap;
-        if(!engine.inCove())return map;
-        return engine.coveLowTide()?coveLowTideMap:coveMap;
-    }
-    private int[] landmarks(GameEngine engine){
-        return engine.inFog()?FOG_LANDMARKS:engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     private Bitmap loadB64(String name){try(InputStream in=getContext().getAssets().open("art/"+name+".png.b64")){byte[] png=android.util.Base64.decode(in.readAllBytes(),android.util.Base64.DEFAULT);BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;Bitmap b=BitmapFactory.decodeByteArray(png,0,png.length,o);if(b==null)throw new IOException("Invalid image");return b;}catch(IOException e){throw new IllegalStateException(e);}}
@@ -379,7 +339,7 @@ public final class GameView extends View {
         // The main island has deep sea on its entire rim. Keep both the base
         // colour and the repeating water texture in the same world coordinates.
         int ocean=e.inIsland()?6:5;
-        c.drawColor(PALETTE[ocean]);
+        c.drawColor(MapImages.PALETTE[ocean]);
         int left=Math.max(0,(int)Math.floor(x0/TILE)),right=Math.min(mapSize-1,(int)Math.ceil(x1/TILE));
         int top=Math.max(0,(int)Math.floor(y0/TILE)-3),bottom=Math.min(mapSize-1,(int)Math.ceil(y1/TILE)+3);
         p.setColor(Color.WHITE);p.setShader(null);
@@ -393,7 +353,7 @@ public final class GameView extends View {
             c.drawRect(x0,y0,x1,y1,terrainPaints[ocean]);
             c.restore();
         }
-        c.drawBitmap(currentMap(e),null,dest,p);
+        c.drawBitmap(maps.current(e),null,dest,p);
         boolean lowTide=e.coveLowTide();
         for(int yy=top;yy<=bottom;yy++)for(int xx=left;xx<=right;xx++){
             int cell=(e.inCove()?DriftwoodCove.terrainArt(xx,yy,lowTide):e.mapTile(GameData.TERRAIN,xx,yy))&15; // reef tiles come from QuietReef data
@@ -581,7 +541,7 @@ public final class GameView extends View {
             box(c,left,top,left+width,noticeBounds.bottom,13,0xc9102e2e);
             wrapped(c,e.notice,left+16,top+23,inner,size,WHITE,lines);
         }
-        hud.minimap(c,e,currentMap(e));
+        hud.minimap(c,e,maps.current(e));
         hud.menu(c);
         updateWorldActions();
         for(int i=0;i<Math.min(2,worldActions.size());i++){
@@ -784,7 +744,7 @@ public final class GameView extends View {
         c.clipPath(mapClip);
         p.setColor(Color.WHITE);
         p.setFilterBitmap(e.inIsland()||relief);
-        Bitmap classic=currentMap(e);
+        Bitmap classic=maps.current(e);
         c.drawBitmap(relief?reliefMap.terrain(e,classic,objects):classic,null,dest,p);
         p.setFilterBitmap(true);
         c.restore();
@@ -804,7 +764,7 @@ public final class GameView extends View {
             float fordY=mapPosition(DriftwoodCove.FORD_ROW,top,side,size);
             text(c,"Keleti gázló",fordX+13,fordY+13,MAP_LABEL_SIZE,WHITE);
         }
-        for(int id:landmarks(e)){
+        for(int id:maps.landmarks(e)){
             int i=e.findObject(id);if(i<0||i==mapFocus)continue;
             float px=mapPosition(i%180,left,side,size),py=mapPosition(i/180,top,side,size);
             if(relief){p.setColor(0x99152d23);c.drawCircle(px,py+1,9,p);}
@@ -847,10 +807,10 @@ public final class GameView extends View {
         if(wide ? left>=350 : cardBottom+182<logicalHeight){
             float x=wide?left-342:left, y=wide?top+178:cardBottom+12;
             float w=wide?310:330, step=wide?0:w+12;
-            atlasEntry(c,map,"A sziget",e.inIsland(),x,y,w);
-            atlasEntry(c,reefMap,"Csendes-zátony",e.inReef(),x+step,y+(wide?80:0),w);
-            atlasEntry(c,coveMap,"Uszadék-öböl",e.inCove(),x,y+(wide?160:80),w);
-            atlasEntry(c,fogMap,"Ködsziget",e.inFog(),x+step,y+(wide?240:80),w);
+            atlasEntry(c,maps.island,"A sziget",e.inIsland(),x,y,w);
+            atlasEntry(c,maps.reef,"Csendes-zátony",e.inReef(),x+step,y+(wide?80:0),w);
+            atlasEntry(c,maps.cove,"Uszadék-öböl",e.inCove(),x,y+(wide?160:80),w);
+            atlasEntry(c,maps.fog,"Ködsziget",e.inFog(),x+step,y+(wide?240:80),w);
         }
         if(relief&&mapNotice==null){
             float cx=wide?titleX+152:left+side/2,cy=wide?top+226:bottom+31;
@@ -894,7 +854,7 @@ public final class GameView extends View {
         if(mapFocus>=0&&Double.isFinite(mapMarkerDistance(mapFocus,x,y,left,side,size)))return mapFocus;
         int marker=-1;
         double closest=Double.POSITIVE_INFINITY;
-        for(int id:landmarks(engine)){
+        for(int id:maps.landmarks(engine)){
             int tile=engine.findObject(id);
             if(tile<0)continue;
             double distance=mapMarkerDistance(tile,x,y,left,side,size);
