@@ -1,3 +1,4 @@
+import { gridRow } from './terrain-window.js';
 import { leafTexture } from './foliage.js';
 import * as T from 'three';
 import { firePower } from './fire.js';
@@ -402,15 +403,8 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             positions[3*k] = (i-1)*TILE/step;
             positions[3*k+1] = heights[k];
             positions[3*k+2] = (j-1)*TILE/step;
-            if (i === samples-1 || j === samples-1) continue;
-            // Keep the original diagonal, winding and row-major draw ranges.
-            indices[cursor++] = k;
-            indices[cursor++] = k+samples;
-            indices[cursor++] = k+1;
-            indices[cursor++] = k+samples;
-            indices[cursor++] = k+samples+1;
-            indices[cursor++] = k+1;
         }
+        if (j < samples-1) cursor = gridRow(indices,cursor,samples,j*samples,(j+1)*samples-1);
     }
     const grid = new T.BufferGeometry();
     grid.setIndex(new T.BufferAttribute(indices, 1));

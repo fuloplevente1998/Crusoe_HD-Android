@@ -1,3 +1,4 @@
+import { terrainWindow, cameraTravel, cameraTurn } from './terrain-window.js';
 import * as T from 'three';
 import { firePower } from './fire.js';
 import { coats } from './coat.js';
@@ -627,19 +628,22 @@ export function scenery(map, kit, time, tone, sky) {
     }
     const frustum = new T.Frustum(), projection = new T.Matrix4(), bounds = new T.Sphere();
     const previousRotation = new T.Quaternion(), previousPosition = new T.Vector3();
-    let previous, previousAspect;
+    const updateTerrain = terrainWindow(ground.geometry, size*3);
+    const previousProjection = new T.Matrix4();
+    let previous, hadCamera = false;
     function center(x, z, camera) {
         const key = Math.round(x) + size * Math.round(z);
-        if (key === previous && (!camera || (camera.aspect === previousAspect
-            && previousPosition.distanceToSquared(camera.position) < 1
-            && previousRotation.angleTo(camera.quaternion) < .024))) return;
+        if (key === previous && !!camera === hadCamera && (!camera || (previousProjection.equals(camera.projectionMatrix)
+            && previousPosition.distanceToSquared(camera.position) < cameraTravel*cameraTravel
+            && previousRotation.angleTo(camera.quaternion) < cameraTurn))) return;
         if (camera) {
-            previousAspect = camera.aspect;
+            previousProjection.copy(camera.projectionMatrix);
             previousPosition.copy(camera.position);
             previousRotation.copy(camera.quaternion);
             frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         }
         previous = key;
+        hadCamera = !!camera;
         // Bias the terrain strip toward the horizon, retaining ground behind
         // the camera for shadows and the transition to the overhead view.
         const side = size * 3 - 1;
@@ -647,7 +651,7 @@ export function scenery(map, kit, time, tone, sky) {
         const forward = camera ? -camera.matrixWorld.elements[10] : 0;
         const start = Math.max(0, row - Math.round(134 - 40 * forward));
         const end = Math.min(side, row + Math.round(134 + 40 * forward));
-        ground.geometry.setDrawRange(start * side * 6, (end - start) * side * 6);
+        updateTerrain(start, end, camera, frustum);
         for (const [name, list] of instances) {
             const { mesh, far, rows } = meshes.get(name);
             const radius = ranges[name] ?? 20;

@@ -376,7 +376,10 @@ public final class GameView extends View {
         float x1=x0+(landscape()?getWidth()/scale:logicalWidth);
         float y1=y0+(landscape()||screen==MAP?getHeight()/scale:logicalHeight);
         int mapSize=e.mapSize();
-        c.drawColor(e.inIsland()?0xff1a8caf:PALETTE[5]);
+        // The main island has deep sea on its entire rim. Keep both the base
+        // colour and the repeating water texture in the same world coordinates.
+        int ocean=e.inIsland()?6:5;
+        c.drawColor(PALETTE[ocean]);
         int left=Math.max(0,(int)Math.floor(x0/TILE)),right=Math.min(mapSize-1,(int)Math.ceil(x1/TILE));
         int top=Math.max(0,(int)Math.floor(y0/TILE)-3),bottom=Math.min(mapSize-1,(int)Math.ceil(y1/TILE)+3);
         p.setColor(Color.WHITE);p.setShader(null);
@@ -384,10 +387,10 @@ public final class GameView extends View {
         // no giant full-resolution island bitmap and no hard checkerboard seams.
         c.save();c.translate(ox,oy);
         dest.set(0,0,mapSize*TILE,mapSize*TILE);
-        if(!e.inIsland()){
+        if(x0<0||y0<0||x1>dest.right||y1>dest.bottom){
             c.save();
             c.clipOutRect(dest);
-            c.drawRect(x0,y0,x1,y1,terrainPaints[5]);
+            c.drawRect(x0,y0,x1,y1,terrainPaints[ocean]);
             c.restore();
         }
         c.drawBitmap(currentMap(e),null,dest,p);

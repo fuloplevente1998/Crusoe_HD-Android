@@ -109,6 +109,33 @@ public class GameActivityTest {
         captureIslandViews(activity,"camp");
     }
 
+    @Test public void oceanContinuesOutsideEveryIslandCorner()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        activity.paused=true;
+        GameEngine game=activity.engine;
+        game.hour=12;
+        game.say("");
+        for(int[] size:new int[][]{{720,1500},{1500,720}}){
+            int w=size[0],h=size[1];
+            for(int dx:new int[]{-1,1})for(int dy:new int[]{-1,1}){
+                game.x=dx<0?.5f:179.5f;
+                game.y=dy<0?.5f:179.5f;
+                activity.gameView.centerCamera();
+                Bitmap frame=render(activity,w,h);
+                if(dx<0&&dy<0)screenshot("ocean-edge-"+w,frame);
+                // Beyond both map edges, clear of the HUD and player.
+                int x=w/2+dx*158,y=(int)(h*.49f)+dy*133;
+                int first=frame.getPixel(x,y),varying=0;
+                for(int u=-18;u<=18;u++)for(int v=-18;v<=18;v++)
+                    if(frame.getPixel(x+u,y+v)!=first)varying++;
+                assertTrue("flat sea at "+w+" / "+dx+" / "+dy,varying>100);
+                assertTrue(Color.blue(first)>Color.red(first)+50);
+                frame.recycle();
+            }
+        }
+    }
+
     @Test public void southBeachPilotCampAndLaunch()throws Exception {
         GameActivity activity=create();
         activity.start(false);

@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **0.10-162-163** · A #162 és #163 közös kiadása. A 2,5D talaj a látómezőhöz igazodik, a 2D szigetszéleken a vízminta folytatódik. [Mérési jegyzet](native/docs/terrain-window.md) · [2D összehasonlítás](native/docs/interface/0.10/ocean-edge.jpg). Telefonon még körbejárás, szélső érintések és képkockaidő-mérés szükséges.
 - **0.10** · A #156–#160 fejlesztései együtt, a #146 tartalma már a main része. A kiadási verzió pontosan `0.10`. A csomagazonosító és a mentésformátum változatlan. Telefonon még érzékenység, felszerelésváltás, átkelés, régi mentés és FPS ellenőrzendő. A terep optimalizálása külön munka.
 - **0.9.9-test111 · műhelyek és tárolók** · `codex/camp-workshops-099` a #159-re épül. A 15 modell részletei a `workshop.js` fájlban készülnek és betöltéskor egyesülnek az eredeti geometriával. [Test110 és test111](native/docs/interface/0.9.9/workshops-test111.jpg) Chromium alatt. Mind a 8 jelenetben változatlan a rajzolási hívások száma. 47/47 grafikai teszt és QA build rendben. Telefonon még körbejárás, kijelölés és FPS-mérés szükséges.
 - **0.9.9-test110 · tábor** · A `codex/camp-textiles-099` a #158-ra épül. A 2,5D sátor, menedék és két ágy új részletei a meglévő modellekkel együtt rajzolódnak. 47/47 grafikai teszt, QA build és aláírás-ellenőrzés rendben. [Előtte és utána](native/docs/interface/0.9.9/camp-test110.jpg) Chromium alatt, beállított táborban. Telefonon még körbejárás, kijelölés és FPS-mérés szükséges.
