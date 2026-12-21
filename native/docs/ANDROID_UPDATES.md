@@ -68,7 +68,7 @@ A már telepített, közvetlenül terjesztett **Új kaland** APK-val a Play ált
 
 ## Verziónév és verziókód
 
-A Crusoe jelenlegi alapverziója **`0.9`**. Teszteléskor ehhez kerül az utótag, például `0.9-test1`, `0.9-test2` vagy `0.9-rc1`. Helyben az alapértelmezett jelölés `test1`. A `CRUSOE_BUILD_LABEL` környezeti változóval vagy a Gradle `-PcrusoeBuildLabel=rc1` paraméterével választhatsz másik jelölést. A `play` érték az alapnevet adja utótag nélkül. A [verzióbeállításban](../config/android-identity.json) a `release_version_name` értéke csak a következő Play-kiadás előkészítésekor változik.
+A kiadás nevét a [verzióbeállítás](../config/android-identity.json) adja meg. A számozott verzióhoz kötőjelekkel PR-számok is kapcsolódhatnak, például `0.10-162-163`. A tesztjelölés a teljes név után kerül, például `0.10-162-163-test1`. Helyben az alapértelmezett jelölés `test1`. A `CRUSOE_BUILD_LABEL` környezeti változóval vagy a Gradle `-PcrusoeBuildLabel=rc1` paraméterével választhatsz másik jelölést. A `play` érték az alapnevet adja utótag nélkül. A [verzióbeállításban](../config/android-identity.json) a `release_version_name` értéke csak a következő Play-kiadás előkészítésekor változik.
 
 A megjelenített név és a frissítési sorrend külön adat. Új Play-csomaghoz a Crusoe alkalmazáshoz korábban használt legmagasabb kódnál nagyobb `versionCode` szükséges. A workflow létrehozza az artifactot. A feltöltés a Play Console-ban történik.
 
