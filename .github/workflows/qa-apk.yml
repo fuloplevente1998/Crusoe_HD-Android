@@ -4,10 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       build_label:
-        description: 'testN címke, például test11'
+        description: 'testN címke; üresen automatikus testN a futásszám alapján'
         type: string
         required: false
-        default: 'test11'
   push:
     branches: [main]
     paths:
@@ -21,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      LABEL: ${{ inputs.build_label || 'test11' }}
+      LABEL: ${{ inputs.build_label || format('test{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,7 +58,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SHA=$(cut -d' ' -f1 dist/SHA256SUMS)
-          gh release create "native-v0.8-$LABEL-qa" "dist/Crusoe-QA-$LABEL.apk" \
+          gh release create "native-qa-$LABEL" "dist/Crusoe-QA-$LABEL.apk" \
             --prerelease \
-            --title "Crusoe 0.8-$LABEL QA teszt" \
+            --title "Crusoe $LABEL QA teszt" \
             --notes "Külön telepíthető QA tesztcsomag (hu.crusoe.standalone.fresh.qatest, debug aláírás, saját mentések). Az Új kaland mellé települ, azt nem frissíti. Forrás: $GITHUB_SHA · SHA-256 \`$SHA\`"
