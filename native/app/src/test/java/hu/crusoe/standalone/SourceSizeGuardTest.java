@@ -33,7 +33,7 @@ public class SourceSizeGuardTest {
         LIMITS.put("GameEngine.java", 2690);   // mert: 2553
         LIMITS.put("GameActivity.java", 1610); // mert: 1532
         LIMITS.put("GameView.java", 1430);     // mert: 1359
-        LIMITS.put("Texts.java", 950);         // mert: 902
+        LIMITS.put("Texts.java", 70);          // mert: 59 (a TextsPart1-3 bontas utan)
     }
 
     /** A listan nem szereplo fajlok altalanos plafonja. */
