@@ -6,7 +6,7 @@ Későbbi bővítés a Crusoe apphoz. A cél a teljes fősziget, a környező ha
 
 A Muse második exportja React, TypeScript és Three.js alapú böngészős prototípus. A forrásban már megvannak a sziget és az öböl világadatai, az ívelt pálmalevelek, a talaj részletei, az animált víz és a tagoltabb karakter. A látható modellek jelenleg a kód által összeállított geometriák. A következő látványlépéshez külön, animálható karaktermodell és újrafelhasználható környezeti elemek kellenek. A Muse ZIP a webes környezet néhány indítófájlját külön kezeli, ezért az önálló futást a build előtt ellenőrizni kell.
 
-Az új látvány első próbája a meglévő Three.js prototípusban készüljön. A végleges Android-integráció előtt a mobil teljesítmény és az appal megosztható játékszabályok alapján válasszunk motort. A Godot 4 + GDScript az önálló Android-változat terve, a Unity 6 + URP a Unity Muse környezet opciója. [Muse indítóprompt](../../MUSE_PROMPT.md)
+Az új látvány első próbája a meglévő Three.js prototípusban készüljön. A végleges Android-integráció előtt a mobil teljesítmény és az appal megosztható játékszabályok alapján válasszunk motort. A Godot 4 + GDScript az önálló Android-változat terve, a Unity 6 + URP a Unity Muse környezet opciója. [Muse indítóprompt](../../docs/archive/MUSE_PROMPT.md)
 
 ## A két kameranézet
 
