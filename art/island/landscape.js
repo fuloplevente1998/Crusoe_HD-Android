@@ -238,7 +238,7 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float crest=sin(phase);
                 float breaker=smoothstep(.56,.98,crest)*smoothstep(.23,.74,curl+.28*(swell-.5));
                 float runup=1.-smoothstep(-.032,.073,wash-.05*sin(time*1.88+bank*2.));
-                float foam=shallows*max(breaker,.52*runup)*(.24+.76*curl);
+                float foam=shallows*max(breaker,.52*runup)*(.19+.67*curl);
                 vec2 flow=p*3.1+vec2(swell*3.+time*.5,-swell*2.-time*.37);
                 float light=abs(sin(flow.x+sin(flow.y))+cos(flow.y+sin(flow.x*.8)));
                 float lace=1.-smoothstep(.012,.15,light);
@@ -253,8 +253,12 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float rim=1.-smoothstep(.1+.05*surge,.22+.09*surge,shore+.12*(curl-.5));
                 float swash=smoothstep(.6,.96,sin(shore*13.-time*1.6+bank*3.+curl*1.6));
                 swash*=smoothstep(.14,.3,shore)*(1.-smoothstep(.4,1.05,shore))*smoothstep(.3,.65,curl);
-                color=mix(color,color*1.12+vec3(.015,.05,.045),(1.-smoothstep(.1,.7,shore))*day);
-                foam=max(foam,rim*(.58+.42*curl)+swash*.5*detail);
+                // Let the sand show through the thin shelf of water. Darker
+                // pools behind it keep the breakers readable against the lagoon.
+                float shelf=1.-smoothstep(.09,.65,shore+.13*bank);
+                color=mix(color,sandbar*vec3(.76,1.08,1.14),shelf*day*.53);
+                color*=1.-vec3(.26,.22,.115)*smoothstep(.26,.82,shore)*(1.-smoothstep(.85,1.65,shore));
+                foam=max(foam,rim*(.35+.59*curl)+swash*.57*detail);
                 color+=sparkle*glitter*(1.6+1.4*detail)*(1.-min(foam,1.));
                 color=mix(color,mix(vec3(.42,.52,.62),vec3(.91,.99,1.),smoothstep(.05,.6,day)),min(foam,.92));
                 color=mix(color,mix(vec3(.03,.08,.14),mix(vec3(.4,.32,.4),vec3(.09,.51,.63),daylight.y),day),smoothstep(42.,192.,dist));
@@ -428,6 +432,25 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             }
         }
     }
+    // A soft footprint for permanent scenery beyond the sun's small shadow map.
+    // Stamp once, using the stronger shadow where crowns overlap. Keep the ford
+    // and water free of baked shadows when the tide changes.
+    const shelter = new Uint8Array(samples*samples);
+    grid.setAttribute('shelter', new T.BufferAttribute(shelter, 1, true));
+    function shadeCanopy(x, z, radius, strength) {
+        const u = x*step+1, v = z*step+1, r = radius*step/TILE;
+        const inv = 1/(r*r);
+        for (let j=Math.max(0, Math.ceil(v-r)); j<=Math.min(samples-1, v+r); j++) {
+            for (let i=Math.max(0, Math.ceil(u-r)); i<=Math.min(samples-1, u+r); i++) {
+                const k = j*samples+i;
+                const f = 1-((u-i)**2+(v-j)**2)*inv;
+                if (f<=0 || heights[k]<.08) continue;
+                const tile = cells[index(Math.round((i-1)/step),Math.round((j-1)/step))][0];
+                if (tile===4 || (tile===8 && map.area==='cove') || isWater(tile)) continue;
+                shelter[k] = Math.max(shelter[k], 255*strength*f*f*(3-2*f));
+            }
+        }
+    }
     const leaves = leafTexture();
     const mat = new T.MeshLambertMaterial({ vertexColors: true });
     const hearth = new T.Vector2(-100, -100);
@@ -440,7 +463,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         shader.uniforms.focus = { value: focus };
         shader.uniforms.surf = { value: surf };
         shader.vertexShader =
-            'attribute float shade, roots; varying float cover, rootDark;\n' +
+            'attribute float shade, roots, shelter; varying float cover, rootDark, shadeWeight;\n' +
             'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
@@ -448,6 +471,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                 ground=position;
                 cover=shade;
                 rootDark=roots;
+                shadeWeight=shelter;
                 vec2 delta=ground.xz-hearth;
                 warmth=max(0.,1.-dot(delta,delta)/22.);
                 warmth=warmth*warmth*warmth;`,
@@ -455,7 +479,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         shader.fragmentShader =
             'uniform float firePower, seconds; uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
             noise +
-            'uniform sampler2D leaves, surf; uniform vec3 focus; varying float cover, rootDark;\n' +
+            'uniform sampler2D leaves, surf; uniform vec3 focus; varying float cover, rootDark, shadeWeight;\n' +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
@@ -496,7 +520,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             float canopy=1.-smoothstep(.15,.43,diffuseColor.g);
             // Small leaf clusters break up the grass in the shade. Keep the
             // open sand and walkable tidal flats free of forest litter.
-            vec2 fallen=texture2D(leaves,ground.xz*.19).rg;
+            vec4 fallen=texture2D(leaves,ground.xz*.19);
             vec3 leafLitter=mix(vec3(.14,.28,.028),vec3(.013,.083,.045),canopy);
             float flecks=fallen.r-.49*fallen.g;
             leafLitter*=.32+detail*1.1+tuft*.38+flecks*.98;
@@ -520,17 +544,29 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             vec2 coastUv=clamp((ground.xz+${(TILE * .5).toFixed(2)})/${(size * TILE).toFixed(2)},0.,1.);
             float inland=max(0.,127.5-255.*texture2D(surf,coastUv).r)/63.75;
             float nearSea=1.-smoothstep(.3,.65,inland);
+            // The broad dune pattern breaks up the repeating shell groups.
+            // Keep them out of the forest and let the incoming wash cover them.
+            float drift=sandMask*closeUp*smoothstep(.31,.59,dune)*(1.-smoothstep(.8,2.,inland));
+            vec3 fragments=vec3(.078,.038,.019)*fallen.a+vec3(1.18,.92,.72)*fallen.b;
+            coast+=drift*(fragments-coast*fallen.a);
             float surge=.5+.5*sin(seconds*1.15+detail*5.+.21*ground.x+.13*ground.z);
             float run=.05+.19*surge*surge;
             float lift=ground.y+.06*(tuft-.5)+.04*(detail-.5);
             float sheet=(1.-smoothstep(run-.06,run+.006,lift))*nearSea;
             float lip=(1.-smoothstep(.0,.028,abs(lift-run)))*nearSea*(.4+.6*noise(ground.xz*6.+seconds*.3));
             // Clear shallow water over the sand: darker, cooler and a little glossy.
-            coast=mix(coast,coast*vec3(.66,.8,.8)+vec3(.03,.1,.1),sheet*.8);
-            coast=mix(coast,vec3(.92,.97,.96),lip*.85);
-            // Broken patches of sunlight under the canopy, anchored in world space.
-            float sun=smoothstep(.57,.84,noise(ground.xz*.52+.32*detail))*grassMask;
-            diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.48,1.3,1.03),sun*dayTone.r);
+            float tideline=nearSea*(1.-smoothstep(.10,.51,lift+.10*(dune-.5)))*sandMask;
+            coast*=1.-vec3(.36,.29,.16)*tideline;
+            coast=mix(coast,coast*vec3(.49,.81,.94)+vec3(.03,.15,.15),sheet*.86);
+            coast=mix(coast,vec3(.92,.97,.96),lip*.73);
+            // Break the canopy shadow with the same leaf pattern as the ground.
+            // Retain cool greens under the trees and warm light in clearings.
+            float gaps=noise(ground.xz*.52+.32*detail);
+            float sun=smoothstep(.49,.81,gaps+.17*flecks)*dayTone.r;
+            float shelterMask=shadeWeight*(.88-.56*sun);
+            coast*=1.-vec3(.69,.49,.21)*shelterMask;
+            coast+=grassMask*vec3(.009,.025,.014)*shelterMask;
+            diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.62,1.35,1.04),sun*grassMask);
             // Firelight is independent of the sun and its shadow map.
             totalEmissiveRadiance += vec3(1.05,.31,.045)*warmth*firePower
                 *(.24+diffuseColor.rgb)*(.75+.48*detail);
@@ -548,5 +584,5 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         const row = (n) => lerp(heights[n], heights[n + 1], u % 1);
         return lerp(row(k), row(k + samples), v % 1);
     }
-    return { ground, sea, height, field, surf, hearth, leaves, shadeRoots };
+    return { ground, sea, height, field, surf, hearth, leaves, shadeRoots, shadeCanopy };
 }

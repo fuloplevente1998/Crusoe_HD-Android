@@ -284,7 +284,7 @@ export function scenery(map, kit, time, tone, sky) {
         const kind = plant ? decoration(plant, t, random(x, z)) : null;
         return kind === 'canopy' || kind === 'palm' || kind === 'bamboo' || kind === 'chest' || kind === 'log' || kind === 'rock';
     };
-    const { ground, sea, height, field, surf, hearth, leaves, shadeRoots } = landscape(map, time, tone, focus, tall, sky);
+    const { ground, sea, height, field, surf, hearth, leaves, shadeRoots, shadeCanopy } = landscape(map, time, tone, focus, tall, sky);
     const root = new T.Group();
     root.add(ground, sea);
     const instances = new Map();
@@ -411,8 +411,15 @@ export function scenery(map, kit, time, tone, sky) {
             diffuseColor.rgb+=vec3(.14,.115,.09)*vein;
             float grey=dot(diffuseColor.rgb,vec3(.3,.59,.11));
             diffuseColor.rgb=mix(diffuseColor.rgb,grey*vec3(1.,1.05,1.12),limestone);
-            float moss=(1.-limestone*.73)*(1.-smoothstep(.15,.26,localPos.y+mottling+grain*.07));
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.113,.184,.023)*(.52+grain*.73),.88*moss);
+            // Broken lichen along ledges and moss around the lower facets.
+            // Reuse the filtered mineral pattern rather than another sampler.
+            float shelf=localPos.y+.78*mottling+.09*(grain-.5);
+            float pockets=(1.-smoothstep(.09,.31,edge))*(1.-smoothstep(.15,.75,width));
+            float moss=(1.-limestone*.73)*(1.-smoothstep(.16,.42,shelf-.19*pockets));
+            vec3 growth=mix(vec3(.031,.094,.049),vec3(.31,.38,.068),smoothstep(.0,.45,localPos.y));
+            diffuseColor.rgb=mix(diffuseColor.rgb,growth*(.58+.74*grain),.83*moss);
+            float lichen=smoothstep(.15,.26,mottling+.16*(grain-.5))*smoothstep(.32,.62,localPos.y);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.54,.44,.23),lichen*(.48-.32*limestone));
             `,
             );
     };
@@ -429,7 +436,10 @@ export function scenery(map, kit, time, tone, sky) {
             float hue = sin(dot(instanceMatrix[3].xz, vec2(3.21,1.27)));
             // Keep the flowers and the bark distinct from the cool inner leaves.
             vec3 tint = mix(vec3(.22,.58,.96), vec3(1.44,1.37,.88),foliage.z);
-            tint *= 1. + vec3(.32,.095,-.16)*hue;
+            tint *= 1. + vec3(.42,.12,-.23)*hue;
+            // Shift the shaded lower crown toward blue-green, keeping the
+            // original orange fruit and flowers on the unpainted branch.
+            tint *= mix(vec3(.66,.93,1.32),vec3(1.09,1.02,.92),foliage.z);
             vColor.rgb *= mix(vec3(.87,.86,.84),tint,blade);`);
         shader.uniforms.focus = { value: focus };
         shader.uniforms.leaves = { value: leaves };
@@ -445,7 +455,8 @@ export function scenery(map, kit, time, tone, sky) {
                 float depthFade = smoothstep(18., 61., vViewPosition.z);
                 float light = mix(.76 + .93*paint.r - .18*paint.g, 1.04, depthFade);
                 float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
-                diffuseColor.rgb *= mix(1.+.11*grain,light,blade);
+                float bark = .96 + (.16*grain+.31*(paint.r-.22))*(1.-depthFade);
+                diffuseColor.rgb *= mix(bark,light,blade);
                 #ifdef FOLLOW_ISLAND
                     // Cut a soft, dithered sightline only through foreground foliage.
                     vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
@@ -473,7 +484,20 @@ export function scenery(map, kit, time, tone, sky) {
         }
         transform.position.set(x * TILE, base, z * TILE);
         transform.rotation.y = angle;
-        transform.scale.setScalar(scale);
+        // Vines use the tree's transform, including the near/far transition.
+        // Keep the trunk rooted on its existing obstacle. Vary only the profile.
+        if (name === 'canopy' || name === 'lianas') {
+            const shape = random(z+29,x+13)-.5;
+            transform.scale.set(scale*(1-.33*shape),scale*(1+.58*shape),scale*(1-.16*shape));
+            if (name === 'canopy') shadeCanopy(x,z,3.8*scale,.85);
+        } else {
+            transform.scale.setScalar(scale);
+            if (name === 'southPalm') {
+                // A coastal palm bends toward its crown in local X.
+                shadeCanopy(x+1.48*scale*Math.cos(angle)/TILE,z-1.48*scale*Math.sin(angle)/TILE,3.32*scale,.62);
+            } else if (name === 'bamboo') shadeCanopy(x,z,1.9*scale,.65);
+            else if (name === 'rock' && scale>.24) shadeCanopy(x,z,1.59*scale,.86);
+        }
         transform.updateMatrix();
         instances.get(name).push({ x, z, matrix: transform.matrix.clone() });
     }

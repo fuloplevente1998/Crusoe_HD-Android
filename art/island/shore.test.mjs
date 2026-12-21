@@ -118,3 +118,40 @@ test('both rock layers leave a sandy apron instead of a patch of jungle', () => 
     assert.deepEqual(wet.position.array, ford.position.array);
     assert.equal(wet.color.getX(edge), ford.color.getX(edge));
 });
+
+test('canopy footprints are bounded, stable on overlap and skip water and the tidal crossing', () => {
+    const size = 9, stride = size*3;
+    const cells = Array.from({length: size*size}, () => [1,0,0,-1]);
+    cells[4*size+3][0] = 4;
+    cells[4*size+5][0] = 8;
+    cells[5*size+4][0] = 5;
+    const {ground, shadeCanopy} = landscape({size,cells,area:'cove'}, {value:0}, {value:null});
+    const {shelter,position} = ground.geometry.attributes;
+    const before = position.array.slice();
+    const at = (x,z) => shelter.array[(z*3+1)*stride+x*3+1];
+    shadeCanopy(4,4,4,.85);
+    assert.ok(at(4,4) > at(4,3) && at(4,3) > 0);
+    for (const [x,z] of [[3,4],[5,4],[4,5],[4,1]]) assert.equal(at(x,z),0);
+    const once = shelter.array.slice();
+    shadeCanopy(4,4,4,.6);
+    assert.deepEqual(shelter.array,once);
+    shadeCanopy(0,0,4,.85);
+    assert.ok(at(0,0)>0);
+    assert.equal(at(8,0),0);
+    assert.deepEqual(position.array,before);
+});
+
+test('leaf and shore marks share a single stable texture with independent coverage', async () => {
+    const {leafTexture} = await import('./foliage.js');
+    const texture = leafTexture();
+    const {data,width,height} = texture.image;
+    assert.equal(data.length,4*width*height);
+    assert.equal(data,leafTexture().image.data);
+    let onlyLeaf = 0, onlySand = 0;
+    for (let i=0; i<data.length; i+=4) {
+        if (data[i+1] && !data[i+3]) onlyLeaf++;
+        if (data[i+2] && !data[i+1]) onlySand++;
+        assert.ok(data[i+2] <= data[i+3], 'shell tint cannot leak outside its coverage');
+    }
+    assert.ok(onlyLeaf && onlySand);
+});

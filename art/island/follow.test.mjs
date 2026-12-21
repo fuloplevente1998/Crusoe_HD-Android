@@ -84,6 +84,16 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
         }
         const camera = new PerspectiveCamera(50, .5, .04, 150);
         const canopy = world.root.getObjectByName('canopy');
+        // Height variation must keep the vines attached at both ends of the map.
+        const tree = new Matrix4(), vine = new Matrix4(), profiles = [];
+        for (const z of [1,38]) {
+            world.center(2,z);
+            canopy.getMatrixAt(0,tree);
+            vines.getMatrixAt(0,vine);
+            assert.deepEqual(tree.elements,vine.elements);
+            profiles.push(tree.elements[5]/Math.hypot(tree.elements[0],tree.elements[2]));
+        }
+        assert.notEqual(profiles[0],profiles[1]);
         const far = world.root.getObjectByName('canopy-far');
         checkTreeWind(canopy);
         checkTreeWind(far);
