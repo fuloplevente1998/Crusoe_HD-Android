@@ -106,13 +106,42 @@ export function prepareFoliage(geometry, name) {
         weights[4 * i + 2] = 255 * clamp(exposure, 0, 1);
         weights[4 * i + 3] = 255 * blade;
     }
+    // One byte per vertex keeps all silhouettes in a single instanced batch.
+    // The vines use exactly the same profile as the branches they hang from.
+    const species = palm ? 2 : tree || name === 'lianas' ? 1 : 0;
+    geometry.setAttribute('species', new T.BufferAttribute(new Uint8Array(position.count).fill(species), 1));
     geometry.setAttribute('foliage', new T.BufferAttribute(weights, 4, true));
 }
 
 export function sway(shader, time) {
     shader.uniforms.seconds = time;
-    shader.vertexShader = 'uniform float seconds; attribute vec4 foliage;\n' +
+    shader.vertexShader = 'uniform float seconds; attribute vec4 foliage; attribute float species;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        // Static habit, shared by colour, depth and both detail levels.
+        // Clusters are keyed by the original trunk position, never by frame.
+        if (species > .5) {
+            float seed = fract(dot(instanceMatrix[3].xz, vec2(.27639,.82719)));
+            float y = position.y;
+            if (species < 1.5) {
+                float crown = smoothstep(1.05, 2.94, y);
+                float flare = 1. + .52*(1.-smoothstep(.15,2.4,y));
+                vec2 width = seed < .34 ? vec2(1.52,1.24) :
+                    seed < .69 ? vec2(.94,.89) : vec2(1.36,1.05);
+                transformed.xz *= mix(vec2(flare),width,crown);
+                // Umbrella, upright emergent and windswept fork.
+                float fork = abs(position.x)*.46 - .27*position.z;
+                transformed.y += crown*(seed < .34 ? (3.3-y)*.47 :
+                    seed < .69 ? .36*(y-1.6) : fork);
+                transformed.x += crown*(seed-.5)*1.58;
+                transformed.y += crown*.23*sin(3.*position.x+1.6*position.z);
+            } else {
+                float neck = smoothstep(.05,5.1,y);
+                transformed.x += neck*(seed-.5)*3.2;
+                transformed.z += neck*(seed-.5)*1.2;
+                transformed.y += neck*(seed-.5)*2.1;
+                transformed.y += foliage.w*(seed-.45)*.34*length(position.xz-vec2(1.48,.166));
+            }
+        }
         // Project a single world-space breeze onto each rotated plant's axes.
         vec2 breeze = vec2(.94,.34);
         vec2 axis = normalize(vec2(dot(instanceMatrix[0].xz,breeze),dot(instanceMatrix[2].xz,breeze)));

@@ -1,8 +1,8 @@
 import { Color, MathUtils, Vector3 } from 'three';
 
-const dawn = new Color(0xffaf79), noon = new Color(0xffebc6), moon = new Color(0xb6d5ff);
-const haze = new Color(0xffbd92), mist = new Color(0x96d4eb), dusk = new Color(0x52779b);
-const warm = new Color(1.05, .68, .47), clear = new Color(1, 1, 1), cool = new Color(.39, .63, .78);
+const dawn = new Color(0xff9254), noon = new Color(0xffebc6), moon = new Color(0xb6d5ff);
+const haze = new Color(0xff9871), mist = new Color(0x96d4eb), dusk = new Color(0x344c89);
+const warm = new Color(1.13, .57, .41), clear = new Color(1, 1, 1), cool = new Color(.28, .49, .87);
 const sky = new Color(0xaadaff);
 
 // The clock comes from the game, including sleep, loading a save and the tide change.
@@ -37,7 +37,7 @@ export function daylight() {
             fill.color.setHex(0xc5deff).lerp(sky, .83 * day);
             fog.color.copy(dusk).lerp(haze, day).lerp(mist, high);
             if (weather === 4) fog.color.lerp(new Color(0xcfe0dc), .65);
-            if (weather === 2 || weather === 3) fog.color.lerp(new Color(0x7d93a3), .5);
+            if (weather === 2 || weather === 3) fog.color.lerp(new Color(0x536e87), .5);
             tone.copy(cool).lerp(warm, day).lerp(clear, high);
         },
     };

@@ -39,6 +39,9 @@ test('large terrain keeps row-major triangles and the native heights across 16-b
 
 function checkTreeWind(mesh) {
     const { position, color, foliage } = mesh.geometry.attributes;
+    const species = mesh.geometry.attributes.species;
+    assert.equal(species.count, position.count);
+    assert.ok(species.array.every(v => v === (mesh.name.startsWith('southPalm') ? 2 : 1)));
     assert.equal(foliage.count, position.count);
     assert.ok(foliage.normalized);
     let wood = 0, leaves = 0, dim = 1, bright = 0;
@@ -150,7 +153,8 @@ test('palm roots stay anchored and the sun casts the same moving fronds', async 
         assert.equal(lit.uniforms.seconds, time);
         assert.equal(depth.uniforms.seconds, time);
         assert.equal(lit.uniforms.leaves.value, compile(world.ground.material).uniforms.leaves.value);
-        const bend = shader => shader.vertexShader.split('float phase =').at(-1);
+        const bend = shader => shader.vertexShader.slice(shader.vertexShader.indexOf('if (species >')).trim();
+        assert.match(bend(depth), /float neck/);
         assert.match(bend(depth), /transformed\.xz/);
         assert.equal(bend(depth), bend(lit));
     } finally {
