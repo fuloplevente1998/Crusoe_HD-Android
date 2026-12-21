@@ -1,9 +1,10 @@
 import * as T from 'three';
 
 // A small seamless pattern shared by the crowns and the fallen leaves. Red
-// stores the folded blade's shade, green its coverage. No per-frame painting.
+// stores the folded blade's shade, green its coverage. The remaining channels
+// carry premultiplied sand detail and its coverage, sampled by the same fetch.
 function paintLeaves(size) {
-    const data = new Uint8Array(size * size * 2);
+    const data = new Uint8Array(size * size * 4);
     let seed = 43;
     const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
     for (let i = 0; i < 104; i++) {
@@ -17,11 +18,39 @@ function paintLeaves(size) {
                 const span = 1 - u * u;
                 const v = ((j - y) * dx - (k - x) * dy) / width - .22 * span;
                 if (Math.abs(v) >= span) continue;
-                const index = ((j + size) % size * size + (k + size) % size) * 2;
+                const index = ((j + size) % size * size + (k + size) % size) * 4;
                 const fold = Math.abs(v) < .14 ? .28 : v > 0 ? .11 : -.13;
                 data[index] = 255 * T.MathUtils.clamp(tint + fold + .15 * u, 0, 1);
                 data[index + 1] = 255;
             }
+        }
+    }
+    // Tiny shell fans, pebbles and their contact shadows. Paint across the
+    // wrap boundary and keep this pattern independent of the leaf channels.
+    function fleck(x, y, radius, angle, shell) {
+        const c = Math.cos(angle), s = Math.sin(angle), extent = Math.ceil(1.6*radius);
+        for (let j = Math.floor(y)-extent; j <= y+extent; j++) {
+            for (let i = Math.floor(x)-extent; i <= x+extent; i++) {
+                const u = ((i-x)*c + (j-y)*s)/radius;
+                const v = ((j-y)*c - (i-x)*s)/radius;
+                const width = shell ? .61+.35*T.MathUtils.clamp(v,-1,1) : .68;
+                const r2 = u*u/(width*width)+v*v;
+                const k = 4*((j+size)%size*size+(i+size)%size);
+                if (r2 < 1) {
+                    const rib = shell ? .14*Math.cos(12*u/width) : 0;
+                    data[k+2] = 255*T.MathUtils.clamp((shell ? .94 : .48)-.23*r2+rib,0,1);
+                    data[k+3] = 255;
+                } else if (r2 < 1.94 && !data[k+3]) {
+                    data[k+3] = 115*(1.94-r2);
+                }
+            }
+        }
+    }
+    for (let i=0; i<10; i++) {
+        const x = random()*size, y = random()*size;
+        fleck(x,y,2.1+random()*1.7,random()*6.28,i%2===0);
+        for (let j=0; j<5; j++) {
+            fleck(x+random()*21-10,y+random()*14-7,.8+random()*1.16,random()*6.28,false);
         }
     }
     return data;
@@ -31,7 +60,7 @@ const size = 128;
 let pattern;
 export function leafTexture() {
     pattern ??= paintLeaves(size);
-    const texture = new T.DataTexture(pattern, size, size, T.RGFormat);
+    const texture = new T.DataTexture(pattern, size, size, T.RGBAFormat);
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
     texture.magFilter = T.LinearFilter;
     texture.minFilter = T.LinearMipmapLinearFilter;
@@ -77,13 +106,42 @@ export function prepareFoliage(geometry, name) {
         weights[4 * i + 2] = 255 * clamp(exposure, 0, 1);
         weights[4 * i + 3] = 255 * blade;
     }
+    // One byte per vertex keeps all silhouettes in a single instanced batch.
+    // The vines use exactly the same profile as the branches they hang from.
+    const species = palm ? 2 : tree || name === 'lianas' ? 1 : 0;
+    geometry.setAttribute('species', new T.BufferAttribute(new Uint8Array(position.count).fill(species), 1));
     geometry.setAttribute('foliage', new T.BufferAttribute(weights, 4, true));
 }
 
 export function sway(shader, time) {
     shader.uniforms.seconds = time;
-    shader.vertexShader = 'uniform float seconds; attribute vec4 foliage;\n' +
+    shader.vertexShader = 'uniform float seconds; attribute vec4 foliage; attribute float species;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        // Static habit, shared by colour, depth and both detail levels.
+        // Clusters are keyed by the original trunk position, never by frame.
+        if (species > .5) {
+            float seed = fract(dot(instanceMatrix[3].xz, vec2(.27639,.82719)));
+            float y = position.y;
+            if (species < 1.5) {
+                float crown = smoothstep(1.05, 2.94, y);
+                float flare = 1. + .52*(1.-smoothstep(.15,2.4,y));
+                vec2 width = seed < .34 ? vec2(1.52,1.24) :
+                    seed < .69 ? vec2(.94,.89) : vec2(1.36,1.05);
+                transformed.xz *= mix(vec2(flare),width,crown);
+                // Umbrella, upright emergent and windswept fork.
+                float fork = abs(position.x)*.46 - .27*position.z;
+                transformed.y += crown*(seed < .34 ? (3.3-y)*.47 :
+                    seed < .69 ? .36*(y-1.6) : fork);
+                transformed.x += crown*(seed-.5)*1.58;
+                transformed.y += crown*.23*sin(3.*position.x+1.6*position.z);
+            } else {
+                float neck = smoothstep(.05,5.1,y);
+                transformed.x += neck*(seed-.5)*3.2;
+                transformed.z += neck*(seed-.5)*1.2;
+                transformed.y += neck*(seed-.5)*2.1;
+                transformed.y += foliage.w*(seed-.45)*.34*length(position.xz-vec2(1.48,.166));
+            }
+        }
         // Project a single world-space breeze onto each rotated plant's axes.
         vec2 breeze = vec2(.94,.34);
         vec2 axis = normalize(vec2(dot(instanceMatrix[0].xz,breeze),dot(instanceMatrix[2].xz,breeze)));

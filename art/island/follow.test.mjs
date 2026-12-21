@@ -39,6 +39,9 @@ test('large terrain keeps row-major triangles and the native heights across 16-b
 
 function checkTreeWind(mesh) {
     const { position, color, foliage } = mesh.geometry.attributes;
+    const species = mesh.geometry.attributes.species;
+    assert.equal(species.count, position.count);
+    assert.ok(species.array.every(v => v === (mesh.name.startsWith('southPalm') ? 2 : 1)));
     assert.equal(foliage.count, position.count);
     assert.ok(foliage.normalized);
     let wood = 0, leaves = 0, dim = 1, bright = 0;
@@ -84,6 +87,16 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
         }
         const camera = new PerspectiveCamera(50, .5, .04, 150);
         const canopy = world.root.getObjectByName('canopy');
+        // Height variation must keep the vines attached at both ends of the map.
+        const tree = new Matrix4(), vine = new Matrix4(), profiles = [];
+        for (const z of [1,38]) {
+            world.center(2,z);
+            canopy.getMatrixAt(0,tree);
+            vines.getMatrixAt(0,vine);
+            assert.deepEqual(tree.elements,vine.elements);
+            profiles.push(tree.elements[5]/Math.hypot(tree.elements[0],tree.elements[2]));
+        }
+        assert.notEqual(profiles[0],profiles[1]);
         const far = world.root.getObjectByName('canopy-far');
         checkTreeWind(canopy);
         checkTreeWind(far);
@@ -140,7 +153,8 @@ test('palm roots stay anchored and the sun casts the same moving fronds', async 
         assert.equal(lit.uniforms.seconds, time);
         assert.equal(depth.uniforms.seconds, time);
         assert.equal(lit.uniforms.leaves.value, compile(world.ground.material).uniforms.leaves.value);
-        const bend = shader => shader.vertexShader.split('float phase =').at(-1);
+        const bend = shader => shader.vertexShader.slice(shader.vertexShader.indexOf('if (species >')).trim();
+        assert.match(bend(depth), /float neck/);
         assert.match(bend(depth), /transformed\.xz/);
         assert.equal(bend(depth), bend(lit));
     } finally {

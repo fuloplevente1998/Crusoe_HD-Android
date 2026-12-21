@@ -13,8 +13,8 @@ const clamp = T.MathUtils.clamp;
 // Soil colours are sRGB, water colours are linear shader values.
 const palettes = {
     island: {
-        sand: 0xffdc96, grass: 0x9aba50, jungle: 0x488447, stone: 0,
-        shallows: [.48,.64,.41], lagoon: [.014,.54,.43], deep: [.004,.19,.32],
+        sand: 0xffe6b1, grass: 0xa2ca4a, jungle: 0x347351, stone: 0,
+        shallows: [.48,.64,.41], lagoon: [.008,.63,.54], deep: [.003,.073,.245],
     },
     cove: {
         sand: 0xf6e2b8, grass: 0xa7be54, jungle: 0x64853e, stone: .32,
@@ -202,10 +202,11 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float detail=1.-smoothstep(.04,.21,length(fwidth(p)));
                 // Sandbars stay anchored to the seabed as the camera turns.
                 float bank=.72*noise(p*.32)+.28*noise(p*.94)-.5;
-                float pool=depth+.19*bank;
+                float pool=depth+.31*bank;
                 float shallows=1.-smoothstep(.17,.72,depth);
                 vec3 color=mix(sandbar*vec3(.69,.86,.92),turquoise,smoothstep(.0,.32,pool));
-                color=mix(color,deep*vec3(.82,.78,.85),smoothstep(.31,.97,pool));
+                // Stronger depth separation, keeping each island’s palette.
+                color=mix(color,deep*vec3(.57,.60,.92),smoothstep(.28,.92,pool));
 
                 // Crosswind breaks long ripples into short sky reflections.
                 vec2 wind=mat2(.94,-.34,.34,.94)*p;
@@ -217,8 +218,14 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float sky=1.-clamp((cameraPosition.y-point.y)/max(dist,.01),0.,1.);
                 // The sky in the water warms at dusk.
                 vec3 skyTint=mix(vec3(.055,.16,.21),vec3(.32,.15,.09),dusk);
-                color+=skyTint*(sky*sky+.51*smoothstep(.42,.81,swell));
-                color*=.79+.42*ripple;
+                color+=skyTint*(sky*sky+.34*smoothstep(.42,.81,swell));
+                // Copper reflection at dusk, cobalt at depth. A thin band
+                // of aquamarine follows each bank, including the islets.
+                float band = smoothstep(.10,.43,pool)*(1.-smoothstep(.38,1.04,pool));
+                color = mix(color, turquoise*vec3(.46,1.14,1.43), .72*band);
+                color *= .79+.42*ripple;
+                color += vec3(.42,.117,.037)*dusk*(.25+.75*swell)*(1.-daylight.z);
+                color *= 1.-vec3(.5,.31,.23)*daylight.z;
                 color+=mix(vec3(.76,.88,1.),vec3(1.,.72,.5),dusk)*detail*smoothstep(.61,.95,glint)*smoothstep(.45,.82,ripple)*(1.-.7*night);
                 // Sun or moon glitter off the ripple facets.
                 vec3 facet=normalize(vec3(.42*(ripple-.5)+.25*(swell-.5),1.,.42*(glint-.5)));
@@ -237,11 +244,12 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float crest=sin(phase);
                 float breaker=smoothstep(.56,.98,crest)*smoothstep(.23,.74,curl+.28*(swell-.5));
                 float runup=1.-smoothstep(-.032,.073,wash-.05*sin(time*1.88+bank*2.));
-                float foam=shallows*max(breaker,.52*runup)*(.24+.76*curl);
+                float foam=shallows*max(breaker,.52*runup)*(.19+.67*curl);
                 vec2 flow=p*3.1+vec2(swell*3.+time*.5,-swell*2.-time*.37);
-                float light=abs(sin(flow.x+sin(flow.y))+cos(flow.y+sin(flow.x*.8)));
+                vec2 bend=flow+1.4*sin(flow.yx*.73+time*.64)+.6*cos(flow*.57-time);
+                float light=abs(sin(bend.x)+cos(bend.y));
                 float lace=1.-smoothstep(.012,.15,light);
-                color+=vec3(.21,.32,.19)*lace*shallows*detail*(.5+.5*crest);
+                color+=vec3(.29,.48,.34)*lace*max(shallows,band)*detail*(.28+.65*daylight.y);
                 foam+=shallows*detail*lace*smoothstep(.18,.86,crest)*.57;
                 // Thin out the foam where it meets the exposed tidal flat.
                 foam*=.21+.79*smoothstep(-.01,.14,depth+.065*(swell-.5));
@@ -252,17 +260,27 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float rim=1.-smoothstep(.1+.05*surge,.22+.09*surge,shore+.12*(curl-.5));
                 float swash=smoothstep(.6,.96,sin(shore*13.-time*1.6+bank*3.+curl*1.6));
                 swash*=smoothstep(.14,.3,shore)*(1.-smoothstep(.4,1.05,shore))*smoothstep(.3,.65,curl);
-                color=mix(color,color*1.12+vec3(.015,.05,.045),(1.-smoothstep(.1,.7,shore))*day);
-                foam=max(foam,rim*(.58+.42*curl)+swash*.5*detail);
+                // Let the sand show through the thin shelf of water. Darker
+                // pools behind it keep the breakers readable against the lagoon.
+                float shelf=1.-smoothstep(.09,.65,shore+.13*bank);
+                color=mix(color,sandbar*vec3(.76,1.08,1.14),shelf*day*.53);
+                color*=1.-vec3(.26,.22,.115)*smoothstep(.26,.82,shore)*(1.-smoothstep(.85,1.65,shore));
+                float front=shore+.24*bank+.12*(swell-.5)+.058*(curl-.5);
+                float arc=sin(front*10.+time*1.52);
+                float wave=smoothstep(.78,.994,arc)*(1.-smoothstep(.36,1.35,front));
+                float laceFront=smoothstep(.34,.72,curl+lace*.46);
+                foam=max(foam*.60,rim*(.26+.54*curl)+swash*.41*detail);
+                foam+=wave*(.17+.77*laceFront);
+                color+=vec3(.023,.132,.095)*wave*day;
                 color+=sparkle*glitter*(1.6+1.4*detail)*(1.-min(foam,1.));
-                color=mix(color,mix(vec3(.42,.52,.62),vec3(.91,.99,1.),smoothstep(.05,.6,day)),min(foam,.92));
+                color=mix(color,mix(vec3(.27,.44,.68),vec3(.91,.99,1.),smoothstep(.05,.6,day)),min(foam,.92));
                 color=mix(color,mix(vec3(.03,.08,.14),mix(vec3(.4,.32,.4),vec3(.09,.51,.63),daylight.y),day),smoothstep(42.,192.,dist));
                 gl_FragColor=vec4(color*tone,1.);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
             }`,
     });
-    const water = new T.Mesh(new T.PlaneGeometry(width + 470, width + 470, 200, 200), surface);
+    const water = new T.Mesh(new T.PlaneGeometry(width + 470, width + 470, 112, 112), surface);
     water.rotation.x = -Math.PI / 2;
     water.position.set(width * 0.5, 0, width * 0.5);
     return water;
@@ -289,7 +307,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
     // Same tile order as the 4x4 retro atlas. The tidal flat (4) stays walkable.
     const soil = [
         region.sand, region.grass, 0xd19160, 0xcbb671,
-        0xa2dfd8, 0x508781, 0x508781, 0xb5aa94,
+        0xbde3d5, 0x508781, 0x508781, 0xb5aa94,
         0xe4c593, region.jungle, 0xa07048, 0x2d683a,
         0x508781, 0x508781, 0x508781, 0x796256,
     ].map(rgb => new T.Color(rgb));
@@ -341,7 +359,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             const coast = waterWeight / weight;
             if (coast > 0.1 && coast < 0.9 && (i % step !== 1 || j % step !== 1)) {
                 const cove = Math.sin(1.6 * x + 0.8 * z) * Math.cos(1.4 * z - 0.6 * x);
-                const beach = 0.47 - coast + 0.23 * cove + 0.095 * grain;
+                const beach = 0.49 - coast + 0.28 * cove + 0.15 * grain;
                 h += (beach - h) * 4 * coast * (1 - coast);
             }
             if ([7, 9, 10, 11, 15].includes(t)) h += ridge * 0.43;
@@ -427,6 +445,25 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             }
         }
     }
+    // A soft footprint for permanent scenery beyond the sun's small shadow map.
+    // Stamp once, using the stronger shadow where crowns overlap. Keep the ford
+    // and water free of baked shadows when the tide changes.
+    const shelter = new Uint8Array(samples*samples);
+    grid.setAttribute('shelter', new T.BufferAttribute(shelter, 1, true));
+    function shadeCanopy(x, z, radius, strength) {
+        const u = x*step+1, v = z*step+1, r = radius*step/TILE;
+        const inv = 1/(r*r);
+        for (let j=Math.max(0, Math.ceil(v-r)); j<=Math.min(samples-1, v+r); j++) {
+            for (let i=Math.max(0, Math.ceil(u-r)); i<=Math.min(samples-1, u+r); i++) {
+                const k = j*samples+i;
+                const f = 1-((u-i)**2+(v-j)**2)*inv;
+                if (f<=0 || heights[k]<.08) continue;
+                const tile = cells[index(Math.round((i-1)/step),Math.round((j-1)/step))][0];
+                if (tile===4 || (tile===8 && map.area==='cove') || isWater(tile)) continue;
+                shelter[k] = Math.max(shelter[k], 255*strength*f*f*(3-2*f));
+            }
+        }
+    }
     const leaves = leafTexture();
     const mat = new T.MeshLambertMaterial({ vertexColors: true });
     const hearth = new T.Vector2(-100, -100);
@@ -434,12 +471,13 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         shader.uniforms.firePower = firePower;
         shader.uniforms.hearth = { value: hearth };
         shader.uniforms.dayTone = tone;
+        shader.uniforms.phase = sky.phase ?? { value: new T.Vector3(1,1,0) };
         shader.uniforms.seconds = time;
         shader.uniforms.leaves = { value: leaves };
         shader.uniforms.focus = { value: focus };
         shader.uniforms.surf = { value: surf };
         shader.vertexShader =
-            'attribute float shade, roots; varying float cover, rootDark;\n' +
+            'attribute float shade, roots, shelter; varying float cover, rootDark, shadeWeight;\n' +
             'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
@@ -447,14 +485,15 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                 ground=position;
                 cover=shade;
                 rootDark=roots;
+                shadeWeight=shelter;
                 vec2 delta=ground.xz-hearth;
                 warmth=max(0.,1.-dot(delta,delta)/22.);
                 warmth=warmth*warmth*warmth;`,
             );
         shader.fragmentShader =
-            'uniform float firePower, seconds; uniform vec3 dayTone; varying float warmth; varying vec3 ground;\n' +
+            'uniform float firePower, seconds; uniform vec3 dayTone, phase; varying float warmth; varying vec3 ground;\n' +
             noise +
-            'uniform sampler2D leaves, surf; uniform vec3 focus; varying float cover, rootDark;\n' +
+            'uniform sampler2D leaves, surf; uniform vec3 focus; varying float cover, rootDark, shadeWeight;\n' +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
@@ -483,7 +522,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             // Sand drifts and tiny pieces of shell. Stable over camera movement.
             float dune=detail;
             float damp=1.-smoothstep(.09,.27,strand+.135*(dune-.5));
-            vec3 coast=diffuseColor.rgb*vec3(.99,.835,.704)*(.74+.46*dune);
+            vec3 coast=diffuseColor.rgb*vec3(.99,.89,.82)*(.74+.46*dune);
             coast*=1.+.26*closeUp*(grit-.5)-.28*damp;
             float chips=smoothstep(.79,.91,tuft)*closeUp;
             coast=mix(coast,vec3(.18,.091,.044),chips*.39);
@@ -495,7 +534,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             float canopy=1.-smoothstep(.15,.43,diffuseColor.g);
             // Small leaf clusters break up the grass in the shade. Keep the
             // open sand and walkable tidal flats free of forest litter.
-            vec2 fallen=texture2D(leaves,ground.xz*.19).rg;
+            vec4 fallen=texture2D(leaves,ground.xz*.19);
             vec3 leafLitter=mix(vec3(.14,.28,.028),vec3(.013,.083,.045),canopy);
             float flecks=fallen.r-.49*fallen.g;
             leafLitter*=.32+detail*1.1+tuft*.38+flecks*.98;
@@ -509,29 +548,53 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             coast*=1.-rootDark*rooted;
             // Thin ripples over firm wet sand at the wreck, distinct from deep water.
             float tidalFilm=wet*smoothstep(.04,.16,diffuseColor.b-diffuseColor.r);
+            // Wet sand is cyan in the map palette. Exclude it from the
+            // grass sunflecks to keep the exposed ford readable at noon.
+            grassMask*=1.-smoothstep(.015,.13,diffuseColor.b-diffuseColor.r);
             float wash=sin(ground.x*2.7+detail*5.+seconds)+cos(ground.z*4.4+detail*2.-seconds*.81);
             float rippleLight=(1.-smoothstep(.0,.26,abs(wash)))*(.26+.74*closeUp);
             vec3 tidalSand=vec3(.21,.57,.45)*(.64+.55*detail)+vec3(.17,.24,.21)*rippleLight;
             tidalSand+=vec3(.17,.24,.19)*(1.-smoothstep(.01,.13,strand));
-            coast=mix(coast,tidalSand,tidalFilm*.73);
+            // A translucent film over warm sand on the walkable flats.
+            float bar=smoothstep(.22,.85,noise(ground.xz*.19+.16*detail));
+            vec3 bottom=mix(vec3(.38,.51,.42),tidalSand, .55+.36*bar);
+            coast=mix(coast,bottom+vec3(.13,.21,.16)*rippleLight,tidalFilm*.88);
+            coast+=sandMask*(1.-wet)*vec3(.17,.124,.061)*(.52+.48*dune);
             // Swash: a thin sheet of water runs up the shore and drains back, so
             // the waterline wanders instead of tracing the terrain triangles.
             vec2 coastUv=clamp((ground.xz+${(TILE * .5).toFixed(2)})/${(size * TILE).toFixed(2)},0.,1.);
             float inland=max(0.,127.5-255.*texture2D(surf,coastUv).r)/63.75;
             float nearSea=1.-smoothstep(.3,.65,inland);
+            // The broad dune pattern breaks up the repeating shell groups.
+            // Keep them out of the forest and let the incoming wash cover them.
+            float drift=sandMask*closeUp*smoothstep(.31,.59,dune)*(1.-smoothstep(.8,2.,inland));
+            vec3 fragments=vec3(.078,.038,.019)*fallen.a+vec3(1.18,.92,.72)*fallen.b;
+            coast+=drift*(fragments-coast*fallen.a);
             float surge=.5+.5*sin(seconds*1.15+detail*5.+.21*ground.x+.13*ground.z);
-            float run=.05+.19*surge*surge;
+            float run=.068+.21*surge*surge+.11*(dune-.5);
             float lift=ground.y+.06*(tuft-.5)+.04*(detail-.5);
             float sheet=(1.-smoothstep(run-.06,run+.006,lift))*nearSea;
             float lip=(1.-smoothstep(.0,.028,abs(lift-run)))*nearSea*(.4+.6*noise(ground.xz*6.+seconds*.3));
             // Clear shallow water over the sand: darker, cooler and a little glossy.
-            coast=mix(coast,coast*vec3(.66,.8,.8)+vec3(.03,.1,.1),sheet*.8);
-            coast=mix(coast,vec3(.92,.97,.96),lip*.85);
-            // Broken patches of sunlight under the canopy, anchored in world space.
-            float sun=smoothstep(.57,.84,noise(ground.xz*.52+.32*detail))*grassMask;
-            diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.48,1.3,1.03),sun*dayTone.r);
+            float tideline=nearSea*(1.-smoothstep(.10,.51,lift+.10*(dune-.5)))*sandMask;
+            coast*=1.-vec3(.49,.39,.2)*tideline;
+            coast=mix(coast,coast*vec3(.49,.81,.94)+vec3(.03,.15,.15),sheet*.86);
+            coast=mix(coast,vec3(.92,.97,.96),lip*.73);
+            // Break the canopy shadow with the same leaf pattern as the ground.
+            // Retain cool greens under the trees and warm light in clearings.
+            float gaps=noise(ground.xz*.46+.42*detail+.046*sin(seconds*.68));
+            float sun=smoothstep(.42,.69,gaps+.26*flecks)*phase.x*(1.-phase.z);
+            coast=mix(coast,coast*vec3(.54,.87,1.16),grassMask*(1.-sun)*.66);
+            coast+=grassMask*sun*vec3(.092,.105,.008)*smoothstep(.3,.69,tuft);
+            float shelterMask=shadeWeight*(.88-.56*sun);
+            coast*=1.-vec3(.69,.49,.21)*shelterMask;
+            coast+=grassMask*vec3(.009,.025,.014)*shelterMask;
+            diffuseColor.rgb=coast*mix(vec3(1.),vec3(2.16,1.72,1.09),sun*grassMask);
+            // Broken shafts across the forest floor, cooler on Fog Island.
+            float patchLight=sun*grassMask*smoothstep(.22,.77,detail+.45*flecks);
+            totalEmissiveRadiance+=patchLight*mix(vec3(.12,.115,.018),vec3(.042,.083,.061),${region.stone.toFixed(2)});
             // Firelight is independent of the sun and its shadow map.
-            totalEmissiveRadiance += vec3(1.05,.31,.045)*warmth*firePower
+            totalEmissiveRadiance += vec3(1.36,.38,.049)*warmth*firePower
                 *(.24+diffuseColor.rgb)*(.75+.48*detail);
             `,
             );
@@ -547,5 +610,5 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         const row = (n) => lerp(heights[n], heights[n + 1], u % 1);
         return lerp(row(k), row(k + samples), v % 1);
     }
-    return { ground, sea, height, field, surf, hearth, leaves, shadeRoots };
+    return { ground, sea, height, field, surf, hearth, leaves, shadeRoots, shadeCanopy };
 }

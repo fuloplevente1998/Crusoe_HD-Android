@@ -56,3 +56,38 @@ test('the wrack strip lies low along the shore and stays cheap', () => {
     assert.ok(min.y > -.01 && max.y < .15, 'wrack lies on the sand');
     assert.ok(min.z > -.7 && max.z < .4, 'wrack band width');
 });
+
+test('tropical understory is stable on reload and its tallest blades stay on land', async () => {
+    const { scenery, createMap } = await import('./world.js');
+    const kit = await loadKit(), copy = await loadKit();
+    growFlora(kit);
+    growFlora(copy);
+    for (const name of ['canopy', 'southPalm', 'fronds']) {
+        const mesh = kit.getObjectByName(name).geometry;
+        assert.deepEqual(mesh.attributes.position.array, copy.getObjectByName(name).geometry.attributes.position.array);
+    }
+    const cells = Array.from({length: 81}, () => [5,0,0,-1,0]);
+    cells[40][1] = 64;
+    globalThis.ANDROID_GAME = true;
+    let world;
+    try {
+        world = scenery(createMap('island', cells), kit, {value:0}, {value:null});
+        world.center(4,4);
+        const fringe = world.root.getObjectByName('fronds');
+        fringe.geometry.computeBoundingBox();
+        assert.equal(fringe.count,1);
+        assert.ok(fringe.geometry.boundingBox.max.y > 1.5);
+        assert.ok(fringe.geometry.boundingBox.max.y * fringe.instanceMatrix.array[5] < .65);
+        const far = world.root.getObjectByName('fronds-far').geometry;
+        const faces = new Set();
+        for (let i=0; i<far.index.count; i+=3) {
+            const key = far.index.array.slice(i,i+3).sort().join(',');
+            assert.ok(!faces.has(key));
+            faces.add(key);
+        }
+        assert.ok(faces.size > 0 && far.index.count < fringe.geometry.index.count);
+    } finally {
+        world?.dispose();
+        delete globalThis.ANDROID_GAME;
+    }
+});
