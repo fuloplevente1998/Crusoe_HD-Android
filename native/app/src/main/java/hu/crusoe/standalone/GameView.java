@@ -395,7 +395,7 @@ public final class GameView extends View {
                         float markerY=id==84?ItemArt.brokenRaftWaterline(py,size):py;
                         p.setColor(0x88fff0b7);c.drawOval(px-radius,markerY-radius*.68f,px+radius,markerY+4,p);
                     }
-                    if(origin!=i){
+                    if(origin!=i&&id!=GameEngine.SHARK_ITEM){
                         float t=1-e.wildlifeStepRemaining();
                         float stride=(float)Math.sin(t*Math.PI*4);
                         boolean slithering=id==48||id==49;
@@ -501,14 +501,15 @@ public final class GameView extends View {
         float width=wide?Math.min(440,logicalWidth*.44f):320;
         float inner=width-32;
         p.setTypeface(body);p.setTextSize(20);
-        float clockX=width-p.measureText(time);
+        float clockX=width-p.measureText(Texts.t(time));
         p.setTextSize(17);
-        boolean split=!wide&&p.measureText(zone)*.86f>clockX-42;
+        float zoneWidth=p.measureText(Texts.t(zone));
+        boolean split=!wide&&zoneWidth*.86f>clockX-42;
         float barY=84+24+(split?24:0);
         float bottom=barY+22;
         if(!warning.isEmpty())bottom+=24*lineCount(warning,inner,18);
         hud.statusPanel(c,width,bottom);
-        text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/p.measureText(zone)),GOLD);
+        text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/zoneWidth),GOLD);
         text(c,time,split?32:clockX,split?69:45,20,WHITE);
         text(c,e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.weatherName():e.weatherName(),32,barY-39,17,e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
         c.save();c.translate(controlsLeft(),0);

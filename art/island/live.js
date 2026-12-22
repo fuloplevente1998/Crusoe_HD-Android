@@ -146,7 +146,7 @@ export function liveObjects(map, world, kit) {
             const ox = origin % 180, oz = Math.floor(origin / 180);
             const model = visible.get(dz * map.size + dx);
             const motion = model?.userData.motion;
-            if (!motion || motion.name === 'shark' || dest === origin) continue;
+            if (!motion || dest === origin) continue;
             const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
             const ground = world.height(gx, gz);
             model.position.set(gx*TILE, Math.max(.025,ground), gz*TILE);

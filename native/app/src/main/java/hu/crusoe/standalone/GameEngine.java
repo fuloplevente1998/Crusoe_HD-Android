@@ -43,6 +43,7 @@ public final class GameEngine {
     private static final int SAILCLOTH_SITE = 159 * 180 + 20;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
     private static final int WILDLIFE_RANGE=2, WILDLIFE_VIEW=8;
+    static final int SHARK_ITEM=55;
     private static final float WILDLIFE_INTERVAL=1.5f, WILDLIFE_GLIDE=1.15f;
     private static final float ANIMAL_ATTACK_INTERVAL=1f;
     private static final int HEADWEAR=0, TOP=1, FOOTWEAR=2, TROUSERS=3;
@@ -597,14 +598,15 @@ public final class GameEngine {
         for(int row=Math.max(0,playerY-WILDLIFE_VIEW);row<=Math.min(area.size-1,playerY+WILDLIFE_VIEW);row++){
             for(int col=Math.max(0,playerX-WILDLIFE_VIEW);col<=Math.min(area.size-1,playerX+WILDLIFE_VIEW);col++){
                 int tile=row*180+col,item=objectAt(tile);
-                if(!isRoamingSpecies(item)||tile==selected
+                boolean swimming=item==SHARK_ITEM&&area==Area.ISLAND&&waterTile(col,row);
+                if((!swimming&&!isRoamingSpecies(item))||tile==selected
                     ||wildlifeSteps.containsKey(tile))continue;
                 int home=wildlifeHome(col,row,item);
                 if(home<0||((home^wildlifeTurn)&1)==0)continue;
                 int dx=Math.abs(col-playerX),dy=Math.abs(row-playerY);
                 // Snakes remain local ambush hazards, not pursuing predators.
                 boolean predator=item==AnimalThreat.JAGUAR.item||item==AnimalThreat.ALLIGATOR.item;
-                boolean alert=!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
+                boolean alert=!swimming&&!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
                 // Hold contact for the existing damage timer. Other animals
                 // can retreat, but never leave their home range or cross a route.
                 if(alert&&predator&&dx<=1&&dy<=1)continue;
@@ -612,7 +614,10 @@ public final class GameEngine {
                 for(int offset=0;offset<4;offset++){
                     int direction=(firstDirection+offset)&3;
                     int nextX=col+STEP_X[direction],nextY=row+STEP_Y[direction];
-                    if(nextX==playerX&&nextY==playerY||!passable(nextX,nextY)||waterTile(nextX,nextY))continue;
+                    if(nextX==playerX&&nextY==playerY)continue;
+                    boolean suitable=swimming?openSeaForShark(nextX,nextY)
+                        :passable(nextX,nextY)&&!waterTile(nextX,nextY);
+                    if(!suitable)continue;
                     if(alert){
                         int distance=Math.abs(nextX-playerX)+Math.abs(nextY-playerY);
                         if(predator?distance>=dx+dy:distance<=dx+dy)continue;
@@ -675,8 +680,17 @@ public final class GameEngine {
 
     String animalDeathNotice(){return animalDeathNotice;}
 
+    // Sharks stay offshore, away from embarkation tiles, the passage and bridge decks.
+    private boolean openSeaForShark(int x,int y){
+        if(!waterTile(x,y)||IslandTrail.hasFootbridge(x,y)
+            ||Math.abs(x-area.passageX)+Math.abs(y-area.passageY)<=2)return false;
+        for(int i=0;i<STEP_X.length;i++)
+            if(!waterTile(x+STEP_X[i],y+STEP_Y[i]))return false;
+        return true;
+    }
+
     private boolean isRoamingSpecies(int item){
-        return item>=0&&item!=55&&data.items[item].attributes[2]==81;
+        return item>=0&&item!=SHARK_ITEM&&data.items[item].attributes[2]==81;
     }
 
     // Derive the animal's home from the original layer so old saves need no extra fields.
@@ -711,8 +725,7 @@ public final class GameEngine {
     int wildlifeTapTarget(int tile){
         if(area==Area.COVE||area==Area.REEF||wildlifeTimer>=WILDLIFE_GLIDE)return tile;
         if(wildlifeStepRemaining()>=.5f){
-            for(var step:wildlifeSteps.entrySet())if(step.getValue()==tile&&isRoamingSpecies(objectAt(step.getKey())))
-                return step.getKey();
+            for(var step:wildlifeSteps.entrySet())if(step.getValue()==tile)return step.getKey();
         }
         return tile;
     }

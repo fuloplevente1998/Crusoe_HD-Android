@@ -558,6 +558,19 @@ public final class EngineChecks {
                 "Previewed bow hit at angle "+angle+" power "+power+" really hits");
         }
         check(promised>0,"The bow preview property scan covers real promised hits");
+        for(float frameStep:new float[]{.007f,.016f,.033f,.083f}){
+            HarvestGame lastShot=new HarvestGame(HarvestGame.BOW,0,4,9);
+            lastShot.aim(bow.angle,bow.power);
+            lastShot.attempts=9;
+            lastShot.action();
+            for(int frame=0;frame<1000&&lastShot.flying&&!lastShot.finished;frame++)
+                lastShot.update(frameStep);
+            check(lastShot.won&&lastShot.attempts==10,
+                "The final legal arrow hits at frame step "+frameStep);
+            lastShot.action();
+            check(lastShot.attempts==10,"The resolved last arrow cannot start another shot");
+        }
+
 
         // A full stack must not delete the hunted animal without a reward.
         GameEngine capped=new GameEngine(data);
@@ -1355,6 +1368,59 @@ public final class EngineChecks {
         } finally {
             Files.deleteIfExists(file.toPath());
         }
+    }
+
+    private static void offshoreSharkChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int shark=GameEngine.SHARK_ITEM;
+        int originalCount=0;
+        for(int tile=0;tile<180*180;tile++)if(game.objectAt(tile)==shark)originalCount++;
+        boolean moved=false;
+        for(int home=0;home<180*180&&!moved;home++){
+            if(game.objectAt(home)!=shark)continue;
+            int x=home%180,y=home/180;
+            for(int dy=-7;dy<=7&&!moved;dy++)for(int dx=-7;dx<=7&&!moved;dx++){
+                if(!game.passable(x+dx,y+dy)||IslandTrail.hasFootbridge(x+dx,y+dy))continue;
+                game.x=x+dx+.5f;game.y=y+dy+.5f;
+                for(int t=0;t<40&&game.objectAt(home)==shark;t++)game.update(.1f,0,0);
+                if(game.objectAt(home)==shark)continue;
+                for(var glide:game.wildlifeGlides().entrySet()){
+                    if(glide.getValue()!=home||game.objectAt(glide.getKey())!=shark)continue;
+                    int dest=glide.getKey(),sx=dest%180,sy=dest/180;
+                    int terrain=game.mapTile(GameData.TERRAIN,sx,sy);
+                    check(terrain==5||terrain==6||terrain==12||terrain==13||terrain==14,
+                        "Shark destination stays in water");
+                    check(!IslandTrail.hasFootbridge(sx,sy)&&game.wildlifeTapTarget(home)==dest,
+                        "Shark glide preserves the target without crossing a bridge");
+                    GameEngine loaded=new GameEngine(data);
+                    loaded.load(game.encodeSave());
+                    int count=0;
+                    for(int tile=0;tile<180*180;tile++)if(loaded.objectAt(tile)==shark)count++;
+                    check(count==originalCount&&loaded.objectAt(home)==-1&&loaded.objectAt(dest)==shark,
+                        "Shark movement survives reload without duplication");
+                    moved=true;
+                    break;
+                }
+            }
+        }
+        check(moved,"At least one native offshore shark swims");
+    }
+
+    private static void islandShoreChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int flat=0;
+        for(int tile=0;tile<180*180;tile++){
+            int x=tile%180,y=tile/180;
+            if(game.mapTile(GameData.TERRAIN,x,y)!=4&&!IslandTrail.hasFootbridge(x,y))continue;
+            game.hour=6;
+            boolean dawn=game.passable(x,y);
+            for(int hour:new int[]{0,12,18}) {
+                game.hour=hour;
+                if(game.passable(x,y)!=dawn)throw new AssertionError("Unexpected main island tide rule at "+x+","+y);
+            }
+            if(game.mapTile(GameData.TERRAIN,x,y)==4)flat++;
+        }
+        check(flat>0,"Main island flats and bridges preserve existing traversal across cove tide times ("+flat+" flats)");
     }
 
     private static void wildlifeChecks()throws Exception {
@@ -2314,7 +2380,7 @@ public final class EngineChecks {
         file.delete();survivalRestChecks();saveVersionChecks();movableCampChecks();campStorageChecks();journalStoredCampChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
         nearbyHunt();
         workshopChains();
-        wildlifeChecks();
+        wildlifeChecks();offshoreSharkChecks();islandShoreChecks();
         animalProtectionChecks();
         walkerAnimalBlockChecks();
         coveKeepsakeChecks();
