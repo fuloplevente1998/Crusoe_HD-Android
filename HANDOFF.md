@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **0.13 · #178** · A tábori javítások, a főszigeti cápa mozgása és a kétnyelvű HUD igazítása a 0.13 kiadási kör része. A kiadási jegyzet a native/docs/releases/0.13.md fájlban van. Készüléken még a régi mentés frissítését, a Drive-visszaállítást és a képkockaidőt kell ellenőrizni.
 - **#9 · Tábori használat és tárolás** · A #178 egyesíti a #177 részleges kötegmozgatását a szárítóállvány receptjeivel. A fejlesztett láda közvetlenül a tárolót nyitja, a hosszú pihenés előnézete viharban is a tényleges gyógyulást mutatja, a halcsapda fogása teli tarisznyánál elérhető marad. A 300/1000-es határ, a láda hatókörén kívüli visszatöltés és a hibás írás utáni újrapróbálás ellenőrzött. A további nyitott pontok a [0.11 ellenőrzési jegyzetben](native/planning/AUDIT_0_11.md) vannak.
 - **#178 · Összevont játékellenőrzés** · A főszigeten a cápa az eredeti élőhelyén belül mozog. A mentett mező és a 2D/2,5D mozgás azonos. A fősziget lapályait és hídjait az öböl váltási óráin ellenőrzi a teszt, a tizedik nyilat négy különböző időlépéssel próbálja. A HUD a ténylegesen megjelenített nyelv szerint méretez. Elvégezve 111 648 fő motor-ellenőrzés, 1163 bővítési és 54 Node-teszt. A pontos főszigeti árapály, az eredeti súly- és morálszabály, a vizuális leltár és a fizikai telefonos próba nyitott.
 - **0.11-test123** · A #171 a mainen (`712c9ed`), a fájltartalom egyezik a test122 forrásával. A kiadási CI sikeres. R8 telefonpróba még szükséges régi mentéssel, WebGL-lel és Drive-val.
