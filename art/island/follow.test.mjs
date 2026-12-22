@@ -326,6 +326,25 @@ test('animals glide between tiles in the 2.5D view instead of teleporting', () =
     assert.deepEqual(positions, [23, 23.25, 23.5, 23.75, 24]);
 });
 
+test('offshore shark glides with the native destination tile', () => {
+    const size = 48;
+    const map = { size, cells: Array.from({length: size ** 2}, () => [6, 0, 0, -1]) };
+    const world = { root: new Group(), height: () => -1, breathing: undefined, stillMat: undefined };
+    const geometry = new BoxGeometry();
+    const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
+    const state = { x: 24, z: 37, selected: -1 };
+    const from = 24 * 180 + 23, to = 24 * 180 + 24;
+    map.cells[24 * size + 24][3] = 55;
+    const shark = () => world.root.children.find(o => o.userData.id === 55);
+    const positions = [];
+    for (const left of [1, 0.75, 0.5, 0.25, 0]) {
+        items.update({ ...state, glide: [[to, from]], glideLeft: left }, false);
+        assert.equal(shark().position.y, .025);
+        positions.push(shark().position.x / TILE);
+    }
+    assert.deepEqual(positions, [23, 23.25, 23.5, 23.75, 24]);
+});
+
 test('a turn keeps the same animal, settles skipped motion and reopens mid-step on the right tile', async () => {
     const kit = await loadKit();
     const world = {root: new Group(), ground: new Group(), height: (x,z) => (x+z)*.1};

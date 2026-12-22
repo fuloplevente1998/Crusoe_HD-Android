@@ -193,6 +193,70 @@ public final class ExpansionChecks {
         check(camp.findObject(ExpansionCatalog.BIG_CHEST)>=0,"chest placed");
         check(camp.campStorageCapacity()==1000,"chest storage 1000");
 
+        int chest=camp.findObject(ExpansionCatalog.BIG_CHEST);
+        camp.selected=chest;
+        check(camp.canOpenCampStorage(chest)&&!camp.restTarget(),"Chest is storage, not a resting place");
+        check(!camp.shortRest(chest,()->{throw new AssertionError("Chest rest attempted to save");}),
+            "Short rest cannot start at the chest");
+        float before=camp.hour;
+        check(camp.longRest(chest,()->{throw new AssertionError("Chest rest attempted to save");})
+            .contains("Menj vissza")&&camp.hour==before,"Chest cannot advance the clock by resting");
+
+        GameEngine stormCamp=new GameEngine(data);
+        stormCamp.objects[flag]=10; // Item 9, a tent at the camp.
+        stormCamp.x=flag%180+.5f;
+        stormCamp.y=flag/180+1.5f;
+        stormCamp.health=40;
+        stormCamp.expansion.weatherOverride=WeatherSystem.STORM;
+        check(stormCamp.campPreview(flag).contains("Élet: 40 → 82"),"Storm preview includes reduced recovery");
+        stormCamp.longRest(flag,()->{});
+        check(stormCamp.health==82,"Storm rest matches the preview");
+
+        int rope=13;
+        camp.inventory[rope]=1001;
+        check(!camp.transferCampItems(flag,rope,1001,false,
+            ()->{throw new AssertionError("Over-capacity transfer attempted to save");}),
+            "Reinforced chest refuses the 1001st item");
+        check(camp.inventory[rope]==1001&&camp.campAmount(rope)==0,"Rejected deposit keeps both counts");
+        check(camp.transferCampItems(flag,rope,1000,false,()->{}),"Reinforced chest accepts exactly 1000");
+
+        // Place a second camp outside the chest's range, on an empty dry tile.
+        int otherCamp=-1;
+        for(int z=2;z<178&&otherCamp<0;z++)for(int x=2;x<178;x++){
+            if(Math.hypot(x-chest%180,z-chest/180)>4
+                &&camp.passable(x,z)&&camp.objectAt(z*180+x)<0){
+                otherCamp=z*180+x;
+                break;
+            }
+        }
+        check(otherCamp>=0,"Second camp found");
+        camp.objects[otherCamp]=18; // Item 17, camp flag.
+        camp.x=otherCamp%180+.5f;
+        camp.y=otherCamp/180+.5f;
+        GameEngine resumedCamp=new GameEngine(data);
+        resumedCamp.load(camp.encodeSave());
+        check(resumedCamp.campStorageCapacity()==300&&resumedCamp.campAmount(rope)==1000,
+            "Reload at a camp out of chest range keeps all stored items");
+        check(!resumedCamp.transferCampItems(otherCamp,rope,1,false,
+            ()->{throw new AssertionError("Deposit above reduced capacity attempted to save");}),
+            "Reduced capacity blocks new deposits");
+        try{
+            resumedCamp.transferCampItems(otherCamp,rope,701,true,
+                ()->{throw new IOException("test write failure");});
+            throw new AssertionError("Withdrawal did not propagate the write failure");
+        }catch(IOException expected){
+            check(resumedCamp.inventory[rope]==1&&resumedCamp.campAmount(rope)==1000,
+                "Failed withdrawal rolls back both counts above the reduced capacity");
+        }
+        byte[][] campSave={null};
+        check(resumedCamp.transferCampItems(otherCamp,rope,701,true,
+            ()->campSave[0]=resumedCamp.encodeSave()),"Withdrawal succeeds after retry");
+        resumedCamp.load(campSave[0]);
+        check(resumedCamp.inventory[rope]==702&&resumedCamp.campAmount(rope)==299,
+            "Reload keeps the retry result exactly once");
+        check(resumedCamp.transferCampItems(otherCamp,rope,1,false,()->{})
+            &&resumedCamp.campStoredTotal()==300,"Deposits resume up to the exact base capacity");
+
         // Rain collector and fish trap interactions.
         GameEngine rain=new GameEngine(data);
         rain.startQaFogIsland(()->{});
@@ -212,6 +276,28 @@ public final class ExpansionChecks {
         rain.expansion.weatherOverride=WeatherSystem.SUNNY;
         String dry=rain.interact(()->{});
         check(dry.contains("száraz")||dry.contains("eső"),"dry collector message: "+dry);
+
+        GameEngine trapCamp=new GameEngine(data);
+        int trap=ExpansionCatalog.FISH_TRAP;
+        for(int[] part:data.recipe(trap).ingredients)trapCamp.inventory[part[0]]=part[1];
+        check(trapCamp.craft(trap).startsWith("Elkészült"),"Fish trap built");
+        int trapTile=trapCamp.findObject(trap);
+        trapCamp.selected=trapTile;
+        trapCamp.inventory[40]=1_000_000;
+        int previousCatch=trapCamp.expansion.fishTrapDay;
+        check(trapCamp.interact(()->{throw new AssertionError("Full trap collection tried to save");})
+            .contains("nem fér több")&&trapCamp.expansion.fishTrapDay==previousCatch,
+            "Full backpack leaves the trap catch available");
+        trapCamp.inventory[40]--;
+        byte[][] catchSave={null};
+        trapCamp.interact(()->catchSave[0]=trapCamp.encodeSave());
+        trapCamp.load(catchSave[0]);
+        check(trapCamp.inventory[40]==1_000_000&&trapCamp.expansion.fishTrapDay==trapCamp.day,
+            "Retry saves exactly one catch");
+        trapCamp.selected=trapTile;
+        trapCamp.inventory[40]--;
+        check(trapCamp.interact(()->{}).contains("ma már")&&trapCamp.inventory[40]==999_999,
+            "Reload cannot award the same catch twice");
 
         // CSV10 round trip + untouched save stays older + corrupt rejection.
         GameEngine fresh=new GameEngine(data);

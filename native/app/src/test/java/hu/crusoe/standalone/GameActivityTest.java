@@ -2278,6 +2278,40 @@ public class GameActivityTest {
         assertEquals(3,resumed.engine.inventory[rope]);
     }
 
+    @Test public void campStorageMovesLargestFittingQuantityBothWays()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int rope=13,flag=game.findObject(17);
+        game.x=flag%180+.5f;
+        game.y=flag/180+1.5f;
+        game.selected=flag;
+        game.inventory[rope]=302;
+        render(activity,720,1280);
+        tap(activity,328,1112);
+        GamePanels.Panel storage=activity.panels.top();
+        assertTrue(storage.findViewWithTag("camp-item:13").performClick());
+        GamePanels.Panel detail=activity.panels.top();
+
+        pressDialogButton(detail,"Elrakok × 300");
+        assertEquals(2,game.inventory[rope]);
+        assertEquals(300,game.campAmount(rope));
+        assertFalse(button(detail,"Mindent elrakok").isEnabled());
+        detail.dismiss();
+
+        game.inventory[rope]=999_998;
+        pressDialogButton(storage,"Elrakva");
+        assertTrue(storage.findViewWithTag("camp-item:13").performClick());
+        pressDialogButton(activity.panels.top(),"Kiveszek × 2");
+        assertEquals(1_000_000,game.inventory[rope]);
+        assertEquals(298,game.campAmount(rope));
+
+        GameActivity resumed=create();
+        resumed.start(true);
+        assertEquals(1_000_000,resumed.engine.inventory[rope]);
+        assertEquals(298,resumed.engine.campAmount(rope));
+    }
+
     @Test public void loomOpensItsRecipeAndCraftsFabricThroughTheExistingRules()throws Exception {
         GameActivity activity=create();
         activity.start(false);
@@ -2315,6 +2349,63 @@ public class GameActivityTest {
         saved.load(activity.localBackup().primary());
         assertEquals(1,saved.inventory[118]);
         assertEquals(117,saved.objectAt(workshop));
+    }
+
+    @Test public void reinforcedChestPrimaryActionOpensStorage()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int chest=ExpansionCatalog.BIG_CHEST;
+        GameData.Recipe recipe=game.data.recipe(chest);
+        for(int[] part:recipe.ingredients)game.inventory[part[0]]=part[1];
+        for(int[] tool:recipe.tools)game.inventory[tool[0]]=tool[1];
+        assertTrue(game.craft(chest).startsWith("Elkészült"));
+        int tile=game.findObject(chest);
+        assertTrue(game.near(tile,1.8f));
+        game.selected=tile;
+        float hour=game.hour;
+        render(activity,720,1280);
+        tap(activity,500,1112);
+
+        GamePanels.Panel storage=activity.panels.top();
+        assertNotNull(storage);
+        assertEquals("Tábori tároló",storage.title);
+        assertEquals(hour,game.hour,0f);
+    }
+
+    @Test public void dryingRackOpensPreservingRecipesAndSavesTheCraft()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int rack=ExpansionCatalog.DRYING_RACK;
+        int driedFish=ExpansionCatalog.DRIED_FISH;
+        GameData.Recipe fishRecipe=game.data.recipe(driedFish);
+        for(int[] part:fishRecipe.ingredients)game.inventory[part[0]]=part[1];
+        assertFalse(game.missing(fishRecipe).isEmpty());
+
+        GameData.Recipe rackRecipe=game.data.recipe(rack);
+        for(int[] part:rackRecipe.ingredients)game.inventory[part[0]]=part[1];
+        for(int[] tool:rackRecipe.tools)game.inventory[tool[0]]=tool[1];
+        assertTrue(game.craft(rack).startsWith("Elkészült"));
+        int rackTile=game.findObject(rack);
+        assertTrue(game.near(rackTile,1.8f));
+        game.selected=rackTile;
+        render(activity,720,1280);
+        tap(activity,500,1112);
+
+        GamePanels.Panel workshop=activity.panels.top();
+        assertNotNull(workshop);
+        assertEquals(game.data.items[rack].name,workshop.title);
+        assertNotNull(workshop.findViewWithTag("recipe:"+ExpansionCatalog.PRESERVED_FRUIT));
+        assertNull(workshop.findViewWithTag("recipe:"+ExpansionCatalog.SMOKED_FISH));
+        assertTrue(workshop.findViewWithTag("recipe:"+driedFish).performClick());
+        pressDialogButton(activity.panels.top(),"Elkészítés");
+
+        GameEngine saved=new GameEngine(game.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(1,saved.inventory[driedFish]);
+        assertEquals(rack,saved.objectAt(rackTile));
+        for(int[] part:fishRecipe.ingredients)assertEquals(0,saved.inventory[part[0]]);
     }
 
     @Test public void campfireCookingFiltersFoodAndRetriesWithoutConsumingTwice()throws Exception {

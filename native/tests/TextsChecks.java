@@ -22,6 +22,8 @@ public final class TextsChecks {
         check(Texts.t("Beállítások").equals("Settings"),"settings");
         check(Texts.t("Közeleg a dagály! Hagyd el a gázlót!").equals("High tide is coming! Leave the ford!"),"ford warning");
         check(Texts.t("Napló").equals("Journal"),"journal");
+        check(Texts.t("Elrakok × 300").equals("Store × 300"),"partial camp deposit label");
+        check(Texts.t("Kiveszek × 2").equals("Take out × 2"),"partial camp withdrawal label");
         check(Texts.t("Teszt: Csendes-zátony").equals("Test: Quiet Reef"),"qa entry");
         check(Texts.t("Nálad: 3").equals("You have: 3"),"fragment: "+Texts.t("Nálad: 3"));
         check(Texts.t("3. nap  ·  06:00").equals("Day 3  ·  06:00"),"day: "+Texts.t("3. nap  ·  06:00"));
