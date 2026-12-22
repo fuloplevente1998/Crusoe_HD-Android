@@ -615,6 +615,9 @@ public final class GameView extends View {
             int item=engine.objectAt(target);
             int tool=activity.data.items[item].attributes[2];
             if(item==GameEngine.RAFT_ITEM||item==ExpansionCatalog.SAIL_RAFT)worldActions.add(new WorldAction(RAFT,target,"Felszállás"));
+            else if(item==ExpansionCatalog.BIG_CHEST){
+                if(engine.canOpenCampStorage(target))worldActions.add(new WorldAction(CAMP_STORAGE,target,"Tároló"));
+            }
             else if(tool==HarvestGame.BOW)worldActions.add(new WorldAction(tool,target,"Vadászat"));
             else if(item==GameEngine.BAMBOO_ITEM){
                 boolean canCut=engine.inventory[GameEngine.MACHETE_ITEM]>0;
@@ -624,7 +627,6 @@ public final class GameView extends View {
             else{
                 String label=item==17||item==9||item==10||item==ExpansionCatalog.HAMMOCK||item==ExpansionCatalog.SHELTER?"Pihenés"
                     :item==ExpansionCatalog.RAIN_COLLECTOR||item==ExpansionCatalog.FISH_TRAP||item==ExpansionCatalog.TREASURE?"Használat"
-                    :item==ExpansionCatalog.BIG_CHEST?"Tároló"
                     :item==18||item==84?"Építés":GameEngine.isWorkshop(item)?"Készítés"
                     :item==11?"Favágás":item==GameEngine.PIRATE_SHIP?"Eredmény":tool>0?"Használat":"Felvétel";
                 worldActions.add(new WorldAction(INTERACT,target,label));
@@ -639,7 +641,8 @@ public final class GameView extends View {
         if(!selectedPalm&&palm>=0)worldActions.add(new WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
         if(!selectedPalm&&engine.canPackTent(target))worldActions.add(new WorldAction(PACK_TENT,target,"Sátor bontása"));
         if(!selectedPalm&&engine.canPackCampItem(target))worldActions.add(new WorldAction(PACK_TENT,target,"Felvétel"));
-        if((!selectedPalm||engine.selected==target)&&engine.canOpenCampStorage(target)){
+        if((!selectedPalm||engine.selected==target)&&engine.canOpenCampStorage(target)
+                &&engine.objectAt(target)!=ExpansionCatalog.BIG_CHEST){
             worldActions.add(new WorldAction(CAMP_STORAGE,target,"Tároló"));
         }
         if(!selectedPalm&&engine.canCookAt(target)){

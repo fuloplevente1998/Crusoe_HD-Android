@@ -1109,16 +1109,20 @@ public final class GameActivity extends Activity {
         TextView amounts=label("",15,GamePanels.IVORY);
         content.addView(amounts);
         Button one=sheetButton(actions,take?"Kiveszek egyet":"Elrakok egyet",true);
-        Button all=sheetButton(actions,take?"Mindent kiveszek":"Mindent elrakok",false);
+        String allLabel=take?"Mindent kiveszek":"Mindent elrakok";
+        Button bulk=sheetButton(actions,allLabel,false);
         Runnable sync=()->{
             int limit=engine.campTransferLimit(tile,item,take);
             amounts.setText(Texts.t("Tarisznya · "+engine.inventory[item]+"    Tároló · "+engine.campAmount(item)));
             one.setEnabled(limit>0);
             int source=take?engine.campAmount(item):engine.inventory[item];
-            all.setEnabled(limit>1&&limit==source);
+            String quantityLabel=(take?"Kiveszek × ":"Elrakok × ")+limit;
+            bulk.setText(Texts.t(limit>1&&limit<source?quantityLabel:allLabel));
+            bulk.setEnabled(limit>1);
         };
         one.setOnClickListener(v->moveCampItems(tile,item,1,take,refresh,sync));
-        all.setOnClickListener(v->moveCampItems(tile,item,take?engine.campAmount(item):engine.inventory[item],take,refresh,sync));
+        bulk.setOnClickListener(v->moveCampItems(tile,item,
+            engine.campTransferLimit(tile,item,take),take,refresh,sync));
         sync.run();
         detailPanel(data.items[item].name,content,actions);
     }

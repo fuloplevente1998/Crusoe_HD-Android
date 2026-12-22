@@ -944,8 +944,10 @@ public final class GameEngine {
         if(id==ExpansionCatalog.FISH_TRAP){
             // One catch per day, tracked by the trap's saved day marker.
             if(expansion.fishTrapDay==day)return "A halcsapda ma már adott halat. Holnap újra megnézheted.";
+            if(inventory[40]>=MAX_ITEM_AMOUNT)
+                return "Ebből már nem fér több a tarisznyádba: "+data.items[40].name;
             expansion.fishTrapDay=day;
-            if(inventory[40]<MAX_ITEM_AMOUNT)inventory[40]++;
+            inventory[40]++;
             recordQuestEvent(QuestManager.EV_PICKUP,40);
             selected=-1;return "A halcsapdában egy barna hal vár. +1 Barna hal";
         }
@@ -1048,17 +1050,20 @@ public final class GameEngine {
         if(restMinutes(tile)<5)return 100;
         return objectAt(tile)==TENT_ITEM?clamp(health+70):health;
     }
-    /** Storm rest is worse outdoors; shelter and hammock stay dry. */
+    /** The shelter and cabin protect recovery during a storm. */
     float weatherRestFactor(int tile){
         int item=objectAt(tile);
         if(weather()==WeatherSystem.STORM
             &&item!=ExpansionCatalog.SHELTER&&item!=10)return 0.7f;
         return 1f;
     }
+    private float longRestHealth(int tile){
+        return clamp(health+(restedHealth(tile)-health)*weatherRestFactor(tile));
+    }
     String campPreview(int tile){
         String delay="Hosszú pihenés · "+restMinutes(tile)+" perc. ";
-        if(objectAt(tile)==17)return delay+restPreview().replace("Élet: változatlan","Élet: "+statText(health)+" → "+statText(restedHealth(tile)));
-        return delay+"Ébredés "+(hour<6?"ma":"holnap")+" 06:00-kor. Élet: "+statText(health)+" → "+statText(restedHealth(tile))
+        if(objectAt(tile)==17)return delay+restPreview().replace("Élet: változatlan","Élet: "+statText(health)+" → "+statText(longRestHealth(tile)));
+        return delay+"Ébredés "+(hour<6?"ma":"holnap")+" 06:00-kor. Élet: "+statText(health)+" → "+statText(longRestHealth(tile))
             +". Erő: 100. Élelem: "+statText(food)+" → "+statText(longRestFood())+", víz: "+statText(water)+" → "+statText(longRestWater())
             +"."+(longRestFood()<=0||longRestWater()<=0?" Pihenés előtt egyél és igyál!":"");
     }
@@ -1073,7 +1078,7 @@ public final class GameEngine {
      * retried into a second time jump.
      */
     String longRest(int tile,SaveCommit save)throws IOException {
-        if(!canUseCamp(tile))return "Menj vissza a táborhoz a pihenéshez.";
+        if(!canRestAt(tile))return "Menj vissza a táborhoz a pihenéshez.";
         float previousX=x,previousY=y,previousHour=hour;
         float previousHealth=health,previousFood=food,previousWater=water,previousEnergy=energy;
         StorySnapshot previousStory=storySnapshot();
@@ -1086,7 +1091,7 @@ public final class GameEngine {
         byte[] previousCoveObjects=coveObjects.clone();
         byte[] previousReefObjects=reefObjects.clone();
         byte[] previousFogObjects=fogObjects.clone();
-        float recovery=clamp(health+(restedHealth(tile)-health)*weatherRestFactor(tile));
+        float recovery=longRestHealth(tile);
         advanceTime(restHours(tile));energy=100;health=recovery;
         food=longRestFood();water=longRestWater();
         recordQuestEvent(QuestManager.EV_REST,-1);
@@ -1108,7 +1113,7 @@ public final class GameEngine {
         return "Megpihentél a táborban. Az erőd helyreállt.";
     }
     public boolean restTarget(){
-        return canUseCamp(interactionTarget());
+        return canRestAt(interactionTarget());
     }
 
     float shortRestHealth(){
@@ -1121,7 +1126,7 @@ public final class GameEngine {
     }
 
     boolean shortRest(int tile,SaveCommit save)throws IOException {
-        if(!canUseCamp(tile))return false;
+        if(!canRestAt(tile))return false;
         float previousHealth=health;
         StorySnapshot before=storySnapshot();
         health=shortRestHealth();
@@ -1141,6 +1146,10 @@ public final class GameEngine {
         return item==17||item==TENT_ITEM||item==10
             ||item==ExpansionCatalog.HAMMOCK||item==ExpansionCatalog.SHELTER
             ||item==ExpansionCatalog.BIG_CHEST;
+    }
+
+    private boolean canRestAt(int tile){
+        return canUseCamp(tile)&&objectAt(tile)!=ExpansionCatalog.BIG_CHEST;
     }
 
     boolean canOpenCampStorage(int tile){
