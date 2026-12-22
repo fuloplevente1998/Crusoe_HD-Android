@@ -1309,16 +1309,8 @@ public final class GameEngine {
         return !waterTile(map,tx,ty)&&mapTile(map,GameData.TERRAIN,tx,ty)!=4;
     }
 
-    /** Items that stand on dry building ground once placed: the tent,
-     * movable camp gear and every crafted structure that funnels through
-     * nearbyBuildingSite(). Vessels belong on the water — the raft, the
-     * pirate ship and the sail raft are never building-ground items. */
     private static boolean standsOnBuildingGround(int id){
-        if(id==PIRATE_SHIP||id==RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT)return false;
-        return id==TENT_ITEM||isMovableCampItem(id)
-            ||id==10||id==15||id==CAMPFIRE_ITEM||id==34||id==50||id==60
-            ||id==82||id==85||id==87||id==88||id==117
-            ||ExpansionCatalog.isStructure(id);
+        return BuildingGround.standsOnBuildingGround(id);
     }
 
     /** Nearest free, dry, rule-abiding building plot to (sx,sy) in the
@@ -1356,15 +1348,8 @@ public final class GameEngine {
         }
     }
 
-    /** Placed camp gear Levi can pick up and set down elsewhere. Buildings
-     * (hut, campfire, flag) and vessels stay put; the reef story barrel is
-     * part of that scene and cannot be packed. */
     static boolean isMovableCampItem(int id){
-        return id==SINGLE_BED_ITEM||id==DOUBLE_BED_ITEM||id==ROASTING_SPIT_ITEM
-            ||id==POT_ITEM||id==50||id==60||id==34||id==117||id==88
-            ||id==ExpansionCatalog.RAIN_COLLECTOR||id==ExpansionCatalog.DRYING_RACK
-            ||id==ExpansionCatalog.BIG_CHEST||id==ExpansionCatalog.HAMMOCK
-            ||id==ExpansionCatalog.FISH_TRAP||id==ExpansionCatalog.SHELTER;
+        return BuildingGround.isMovableCampItem(id);
     }
     boolean canPackCampItem(int tile){
         if(isDead()||afloat||tile<0||tile>=objects.length||!near(tile,1.8f))return false;
