@@ -64,7 +64,15 @@ android {
     } }
     buildTypes {
         debug { signingConfig signingConfigs.stable }
-        release { signingConfig signingConfigs.stable }
+        release {
+            signingConfig signingConfigs.stable
+            // R8 code shrinking/obfuscation + resource shrinking, release only.
+            // Prepared in a draft PR; do not merge until Levi's on-device trial
+            // (old-save load/write, WebGL view, Drive sync) has passed.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
         // Independent local playtest. Never sign the installed Fresh package with a debug key.
         if (buildLabel.startsWith('test') && !demoAds) {
             qa {
