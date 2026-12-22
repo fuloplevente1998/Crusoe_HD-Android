@@ -949,8 +949,6 @@ public final class GameEngine {
             recordQuestEvent(QuestManager.EV_PICKUP,40);
             selected=-1;return "A halcsapdában egy barna hal vár. +1 Barna hal";
         }
-        if(id==ExpansionCatalog.DRYING_RACK)
-            return "Szárítóállvány: a Készítés menüben száríthatsz halat és gyümölcsöt.";
         if(id==ExpansionCatalog.BIG_CHEST)
             return "Fejlesztett láda: a Tároló gombbal nyithatod meg, nagyobb kapacitással.";
         if(id==ExpansionCatalog.HAMMOCK||id==ExpansionCatalog.SHELTER)
@@ -984,7 +982,7 @@ public final class GameEngine {
     }
 
     static boolean isWorkshop(int item){
-        return item==CAMPFIRE_ITEM||item==34||item==88||item==117;
+        return item==CAMPFIRE_ITEM||item==34||item==88||item==117||item==ExpansionCatalog.DRYING_RACK;
     }
 
     boolean isClothing(int item){

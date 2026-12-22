@@ -1156,7 +1156,7 @@ public final class GameActivity extends Activity {
         LinearLayout content=list();int readyCount=0;
         ArrayList<GameData.Recipe> recipes=new ArrayList<>();
         for(GameData.Recipe recipe:data.recipes){
-            if(workshop>=0&&!recipe.usesTool(workshop))continue;
+            if(workshop>=0&&recipe.context!=workshop&&!recipe.usesTool(workshop))continue;
             recipes.add(recipe);
             if(engine.missing(recipe).isEmpty())readyCount++;
         }

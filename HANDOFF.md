@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **#9 · Szárítóállvány** · A `codex/drying-rack-workshop` ágon a szárítóállvány Készítés gombja a szárított hal és a tartósított gyümölcs meglévő receptjeit nyitja meg. A szárított hal előállítását az Android-próba mentésből is ellenőrzi. Öt célzott Android-teszt és a teljes motorteszt sikeres. A telefonos felületpróba és a #9 többi használati esete még hátravan. A tárolási javítás külön PR-ban van (#177).
 - **0.11-test123** · A #171 a mainen (`712c9ed`), a fájltartalom egyezik a test122 forrásával. A kiadási CI sikeres. R8 telefonpróba még szükséges régi mentéssel, WebGL-lel és Drive-val.
 - **[Feladatok és végigjátszási lista](native/planning/AUDIT_0_11.md)** · `codex/island-issue-audit`. Két közeli célpont, ragadozók és menekülés, 5–7 kókusz, kétnyelvű gázlóriasztás. Ezek a test123 után készültek. 111 635 motor-ellenőrzés, 53 grafikai próba, a teljes Android-sor után a változott részek célzott tesztjei sikeresek. Telefonon még próbálandó a kétállatos vadászat, a dagály és az erdei nehézség.
 - **0.11** · A #165 test115 grafikájával beolvasztva a `main` ágba (`7520928`), `native-v0.11` kiadás publikálva (`Crusoe.apk`). A #146 már a 0.10 része. A kiadási build az `android-debug.yml` play futása. A telefonos mérések és a régi mentés próbája még nyitott.
