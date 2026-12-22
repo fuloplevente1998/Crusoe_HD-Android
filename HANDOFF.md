@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **#9 · Tábori tárolás** · A `codex/camp-capacity-check` ág a test124 alapjáról (`dd2a9d0`) indult. Ha egy köteg csak részben fér át, a panel kiírja az áttehető mennyiséget, és egy érintésre mozgatja át. A 300/1000-es határ, a láda hatókörén kívüli visszatöltés és a sikertelen kivétel utáni újrapróbálás ellenőrzött. A klasszikus befejezés és a zátony folytatása átment a motorteszten. Négy célzott Android-teszt sikeres. A #9 nyitott része a még csak elkészítésig ellenőrzött tárgyak használata, az eredeti súlyhatár továbbra is tisztázatlan.
 - **0.11-test123** · A #171 a mainen (`712c9ed`), a fájltartalom egyezik a test122 forrásával. A kiadási CI sikeres. R8 telefonpróba még szükséges régi mentéssel, WebGL-lel és Drive-val.
 - **[Feladatok és végigjátszási lista](native/planning/AUDIT_0_11.md)** · `codex/island-issue-audit`. Két közeli célpont, ragadozók és menekülés, 5–7 kókusz, kétnyelvű gázlóriasztás. Ezek a test123 után készültek. 111 635 motor-ellenőrzés, 53 grafikai próba, a teljes Android-sor után a változott részek célzott tesztjei sikeresek. Telefonon még próbálandó a kétállatos vadászat, a dagály és az erdei nehézség.
 - **0.11** · A #165 test115 grafikájával beolvasztva a `main` ágba (`7520928`), `native-v0.11` kiadás publikálva (`Crusoe.apk`). A #146 már a 0.10 része. A kiadási build az `android-debug.yml` play futása. A telefonos mérések és a régi mentés próbája még nyitott.

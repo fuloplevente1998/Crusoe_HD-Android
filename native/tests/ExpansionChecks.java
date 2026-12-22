@@ -193,6 +193,51 @@ public final class ExpansionChecks {
         check(camp.findObject(ExpansionCatalog.BIG_CHEST)>=0,"chest placed");
         check(camp.campStorageCapacity()==1000,"chest storage 1000");
 
+        int rope=13;
+        camp.inventory[rope]=1001;
+        check(!camp.transferCampItems(flag,rope,1001,false,
+            ()->{throw new AssertionError("Over-capacity transfer attempted to save");}),
+            "Reinforced chest refuses the 1001st item");
+        check(camp.inventory[rope]==1001&&camp.campAmount(rope)==0,"Rejected deposit keeps both counts");
+        check(camp.transferCampItems(flag,rope,1000,false,()->{}),"Reinforced chest accepts exactly 1000");
+
+        // Place a second camp outside the chest's range, on an empty dry tile.
+        int otherCamp=-1, chest=camp.findObject(ExpansionCatalog.BIG_CHEST);
+        for(int z=2;z<178&&otherCamp<0;z++)for(int x=2;x<178;x++){
+            if(Math.hypot(x-chest%180,z-chest/180)>4
+                &&camp.passable(x,z)&&camp.objectAt(z*180+x)<0){
+                otherCamp=z*180+x;
+                break;
+            }
+        }
+        check(otherCamp>=0,"Second camp found");
+        camp.objects[otherCamp]=18; // Item 17, camp flag.
+        camp.x=otherCamp%180+.5f;
+        camp.y=otherCamp/180+.5f;
+        GameEngine resumedCamp=new GameEngine(data);
+        resumedCamp.load(camp.encodeSave());
+        check(resumedCamp.campStorageCapacity()==300&&resumedCamp.campAmount(rope)==1000,
+            "Reload at a camp out of chest range keeps all stored items");
+        check(!resumedCamp.transferCampItems(otherCamp,rope,1,false,
+            ()->{throw new AssertionError("Deposit above reduced capacity attempted to save");}),
+            "Reduced capacity blocks new deposits");
+        try{
+            resumedCamp.transferCampItems(otherCamp,rope,701,true,
+                ()->{throw new IOException("test write failure");});
+            throw new AssertionError("Withdrawal did not propagate the write failure");
+        }catch(IOException expected){
+            check(resumedCamp.inventory[rope]==1&&resumedCamp.campAmount(rope)==1000,
+                "Failed withdrawal rolls back both counts above the reduced capacity");
+        }
+        byte[][] campSave={null};
+        check(resumedCamp.transferCampItems(otherCamp,rope,701,true,
+            ()->campSave[0]=resumedCamp.encodeSave()),"Withdrawal succeeds after retry");
+        resumedCamp.load(campSave[0]);
+        check(resumedCamp.inventory[rope]==702&&resumedCamp.campAmount(rope)==299,
+            "Reload keeps the retry result exactly once");
+        check(resumedCamp.transferCampItems(otherCamp,rope,1,false,()->{})
+            &&resumedCamp.campStoredTotal()==300,"Deposits resume up to the exact base capacity");
+
         // Rain collector and fish trap interactions.
         GameEngine rain=new GameEngine(data);
         rain.startQaFogIsland(()->{});

@@ -17,6 +17,7 @@ final class TextsPart2 {
         map.put("Elkészítés és fogyasztás","Craft and eat");
         map.put("Elkészült: ","Finished: ");
         map.put("Elrakok egyet","Store one");
+        map.put("Elrakok ×","Store ×");
         map.put("Elrakva","Stored");
         map.put("Elég jó íze van…","It tastes quite good…");
         map.put("Elérhető / szükséges","Available / needed");
@@ -165,6 +166,7 @@ final class TextsPart2 {
         map.put("Kikötöttél. A tutaj a part mellett maradt.","You docked. The raft stayed beside the shore.");
         map.put("Kimerültél. Keress tábort a pihenéshez.","You are exhausted. Find a camp to rest.");
         map.put("Kiveszek egyet","Take out one");
+        map.put("Kiveszek ×","Take out ×");
         map.put("Koppints a célra az induláshoz.","Tap the destination to set off.");
         map.put("Kormányozd a tutajt az átjárót jelző bójához.","Steer the raft to the buoy marking the crossing.");
         map.put("Kormányozz szabad partszakasz mellé.","Steer beside a free stretch of shore.");
