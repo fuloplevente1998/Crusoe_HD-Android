@@ -80,6 +80,11 @@ final class DriftwoodCove {
         return ((int)hour/6)%2==1;
     }
 
+    static boolean floodSoon(float hour){
+        // Final quarter-hour before noon or midnight (4.5 real seconds).
+        return lowTide(hour)&&hour%6>=5.75f;
+    }
+
     static String tideStatus(float hour){
         return switch((int)hour/6){
             case 0 -> "Dagály · apály 06:00-kor";

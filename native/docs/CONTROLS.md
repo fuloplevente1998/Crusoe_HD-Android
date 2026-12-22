@@ -105,6 +105,8 @@ A zátonyon a Napló vezet: elhagyott tábor és hordó, hosszú ösvény az és
 | Horgászat | A horog mozgatása két irányban. | Megakasztás, amikor a horog a halon van |
 | Hálózás | Nincs szükség célzásra. | Merítés |
 
+Ha két szárazföldi állat is elérhető, vadászatkor mindkettőt láthatod. A találatért az eltalált állat kerül a tarisznyába. A pálmán öt–hét kókusz lehet, a cél továbbra is öt.
+
 A kar tartásával folyamatosan állítasz, elengedéskor megmarad a célzás. A kart egy ujjal tarthatod, a gombot közben másik ujjal nyomhatod meg. A kar felengedése nem lő. A játék háttérbe küldése megszakítja az aktív érintést.
 
 Vadászatnál a röppálya és az arany karika segít eltalálni az állatot a lefelé tartó nyíllal. Horgászatnál egy mellément megakasztás után tovább lehet próbálkozni a kör végéig. A horog elhúzása csak pozicionál, megakasztani külön gombbal vagy rövid koppintással lehet. Kapás után húzd a horgot a felszínre, vagy nyomd meg többször a **Húzd fel!** gombot. A kör 45 másodperces: ha lejár, a giliszta elfogyott, és hal nem kerül a tarisznyába.

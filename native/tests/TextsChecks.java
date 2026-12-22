@@ -20,6 +20,7 @@ public final class TextsChecks {
         check(Texts.t("Nálad: 3").equals("Nálad: 3"),"hungarian fragment passthrough");
         Texts.english=true;
         check(Texts.t("Beállítások").equals("Settings"),"settings");
+        check(Texts.t("Közeleg a dagály! Hagyd el a gázlót!").equals("High tide is coming! Leave the ford!"),"ford warning");
         check(Texts.t("Napló").equals("Journal"),"journal");
         check(Texts.t("Teszt: Csendes-zátony").equals("Test: Quiet Reef"),"qa entry");
         check(Texts.t("Nálad: 3").equals("You have: 3"),"fragment: "+Texts.t("Nálad: 3"));

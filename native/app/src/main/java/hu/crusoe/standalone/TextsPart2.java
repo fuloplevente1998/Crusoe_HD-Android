@@ -153,6 +153,7 @@ final class TextsPart2 {
         map.put("KELETI RENGETEG","EASTERN WILDERNESS");
         map.put("Kalózkabát, talán a roncs egykori legénységéé volt.","A pirate coat, perhaps it belonged to the wreck crew.");
         map.put("Kapás! Húzd fel a felszínre.","A bite! Pull it to the surface.");
+        map.put("Közeleg a dagály! Hagyd el a gázlót!","High tide is coming! Leave the ford!");
         map.put("Keleti gázló","Eastern ford");
         map.put("Kelj át az ","Cross ");
         map.put("Keresd fel a kalózhajóroncsot","Visit the pirate shipwreck");
