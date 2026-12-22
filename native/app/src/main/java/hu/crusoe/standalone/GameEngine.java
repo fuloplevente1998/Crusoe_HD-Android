@@ -565,7 +565,12 @@ public final class GameEngine {
                     ||Math.abs(Math.IEEEremainder(octant-spriteFacing,8))>.6)
                 spriteFacing=Math.floorMod((int)Math.round(octant),8);
         }
+        float stepHour=hour;
         advanceTime(dt/18f);
+        if(inCove()&&!afloat&&DriftwoodCove.floodSoon(hour)&&DriftwoodCove.ford((int)x,(int)y)
+                &&(!DriftwoodCove.floodSoon(stepHour)||!DriftwoodCove.ford((int)previousStepX,(int)previousStepY))){
+            say("Közeleg a dagály! Hagyd el a gázlót!");
+        }
         int currentWeather=weather();
         food=Math.max(0,food-dt*.035f);
         water=Math.max(0,water-dt*.05f*WeatherSystem.waterFactor(currentWeather));
@@ -596,11 +601,22 @@ public final class GameEngine {
                     ||wildlifeSteps.containsKey(tile))continue;
                 int home=wildlifeHome(col,row,item);
                 if(home<0||((home^wildlifeTurn)&1)==0)continue;
+                int dx=Math.abs(col-playerX),dy=Math.abs(row-playerY);
+                // Snakes remain local ambush hazards, not pursuing predators.
+                boolean predator=item==AnimalThreat.JAGUAR.item||item==AnimalThreat.ALLIGATOR.item;
+                boolean alert=!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
+                // Hold contact for the existing damage timer. Other animals
+                // can retreat, but never leave their home range or cross a route.
+                if(alert&&predator&&dx<=1&&dy<=1)continue;
                 int firstDirection=(home+wildlifeTurn/2)&3;
                 for(int offset=0;offset<4;offset++){
                     int direction=(firstDirection+offset)&3;
                     int nextX=col+STEP_X[direction],nextY=row+STEP_Y[direction];
                     if(nextX==playerX&&nextY==playerY||!passable(nextX,nextY)||waterTile(nextX,nextY))continue;
+                    if(alert){
+                        int distance=Math.abs(nextX-playerX)+Math.abs(nextY-playerY);
+                        if(predator?distance>=dx+dy:distance<=dx+dy)continue;
+                    }
                     int next=nextY*180+nextX;
                     if(world[next]!=0||next==selected||route.contains(next)||wildlifeSteps.containsValue(next)
                         ||area==Area.ISLAND&&next!=home&&data.layers[GameData.OBJECTS][next]!=0
@@ -810,7 +826,8 @@ public final class GameEngine {
     }
     public int nearest(){return nearest(false);}
     int nearestAnimal(){return nearest(true);}
-    private int nearest(boolean animalsOnly){
+    private int nearest(boolean animalsOnly){return nearest(animalsOnly,-1);}
+    private int nearest(boolean animalsOnly,int exclude){
         byte[] objects=currentObjects();
         int best=-1;
         double distance=Double.POSITIVE_INFINITY;
@@ -819,7 +836,7 @@ public final class GameEngine {
         for(int yy=Math.max(0,(int)y-radius);yy<=Math.min(area.size-1,(int)y+radius);yy++){
             for(int xx=Math.max(0,(int)x-radius);xx<=Math.min(area.size-1,(int)x+radius);xx++){
                 int tile=yy*180+xx,item=(objects[tile]&255)-1;
-                if(item<0||item==PLACEHOLDER_ITEM||animalsOnly&&!isRoamingSpecies(item))continue;
+                if(tile==exclude||item<0||item==PLACEHOLDER_ITEM||animalsOnly&&!isRoamingSpecies(item))continue;
                 double d=interactionDistance(tile);
                 if(d<=INTERACTION_REACH&&d<distance){distance=d;best=tile;}
             }
@@ -1562,7 +1579,12 @@ public final class GameEngine {
         String missing=harvestRequirement(tool,target);if(!missing.isEmpty())return missing;
         int item=tool==81?objectAt(target):tool==HarvestGame.COCONUT?1:-1;
         inventory[harvestConsumable(tool)]--; // Reserve once, also on cancellation/restart.
-        stop();harvest=new HarvestGame(tool,target,item,seed,tool==14?fishingSpotQuality():1);return "";
+        stop();harvest=new HarvestGame(tool,target,item,seed,tool==14?fishingSpotQuality():1);
+        if(tool==HarvestGame.BOW&&isRoamingSpecies(item)){
+            int nearby=nearest(true,target);
+            if(nearby>=0)harvest.includeNearby(nearby,objectAt(nearby));
+        }
+        return "";
     }
     /** The caller can undo a reservation if it could not save the start. */
     void rollbackHarvestStart(){
@@ -1575,18 +1597,19 @@ public final class GameEngine {
         animalContact.clear();
         harvest=null;
         if(game.won){
-            if(game.tool==81&&objectAt(game.targetTile)!=game.targetItem)
+            int reward=game.earnedItem();
+            if(game.tool==81&&objectAt(game.hitTile())!=reward)
                 return "Az állat már nincs itt.";
-            if(inventory[game.reward]>=MAX_ITEM_AMOUNT)
+            if(inventory[reward]>=MAX_ITEM_AMOUNT)
                 return "Siker! A tarisznyád tele van, a jutalom nem fért el: "
-                    +data.items[game.reward].name
+                    +data.items[reward].name
                     +(game.tool==81?". Az állat a helyén maradt.":"");
-            if(game.tool==81){currentObjects()[game.targetTile]=0;selected=-1;}
-            inventory[game.reward]++;
+            if(game.tool==81){currentObjects()[game.hitTile()]=0;selected=-1;}
+            inventory[reward]++;
             if(game.tool==14)recordDailyEvent(DAILY_FISHING);
             if(game.tool==HarvestGame.COCONUT)recordDailyEvent(DAILY_COCONUT);
             recordQuestEvent(QuestManager.EV_MINIGAME,game.tool);
-            return "Siker! +1 "+data.items[game.reward].name;
+            return "Siker! +1 "+data.items[reward].name;
         }
         if(game.tool==81){
             AnimalThreat threat=animalThreat(game.targetItem);
@@ -1609,9 +1632,9 @@ public final class GameEngine {
         String previousDeathNotice=animalDeathNotice;
         Map<Integer,Float> previousContact=new HashMap<>(animalContact);
         int previousSelection=selected;
-        int reward=game.won?game.reward:-1;
+        int reward=game.won?game.earnedItem():-1;
         int previousAmount=reward>=0?inventory[reward]:0;
-        int target=game.won&&game.tool==HarvestGame.BOW?game.targetTile:-1;
+        int target=game.won&&game.tool==HarvestGame.BOW?game.hitTile():-1;
         byte[] objects=currentObjects();
         byte previousObject=target>=0?objects[target]:0;
 

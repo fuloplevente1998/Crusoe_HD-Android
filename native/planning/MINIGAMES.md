@@ -20,15 +20,17 @@ A vadászat és a horgászat külön karakterpózt használ. A karakteren ugyana
 - Kókusz: a világ 18-as dekorációs kódú pálmatípusa használható kővel (3). Egy kókuszt két külön dobás találata mozdít le. Az első találat 11 másodpercig érvényes, majd a kókusz visszaáll. Legalább öt kókuszt kell leverni, legfeljebb tíz dobásból. Egy dobás több külön kókuszt is érinthet. A leesés megjelenik, a sikeres kör jutalma egy 1-es kókuszbejegyzés.
 - Veszélyes vadászat sikertelenségekor a védelem nélküli sérülés: alligátor/jaguár 50, zöld kígyó 10, boa 20 életpont.
 
-## Nyílt eltérések és hiányok
+## Natív szabályok és tudatos eltérések (#10)
 
 - A lövedékfizika, célméretek, elrendezés és sebességek új megvalósítások. Az eredeti célzás minden lövés utáni visszaállítása helyett itt megmarad a beállítás. A bot 45 másodperces korláttal működik, az eredeti teljes menekülési/horogmozgási modell nincs átültetve.
-- A kókuszjáték hat célpontot használ. Az eredeti öt–hét kókuszt választott változó pálmaelrendezésből. A natív változat minden közeli 18-as dekorációs pálmánál indítható; az eredetiben a pálma véletlen belső képkockája (8) is feltétel volt. Ez a belső dekorációállapot még nincs átültetve.
+- A kókuszjáték 5–7 célpontot sorsol, két eltolt sorban. Az eredeti öt–hét kókuszt választott változó pálmaelrendezésből. A natív változat minden közeli 18-as dekorációs pálmánál indítható; az eredetiben a pálma véletlen belső képkockája (8) is feltétel volt. A hozzáférést a játékos számára látható pálmához kötjük, így egy rejtett képkocka nem akadályozza a dobást.
 - Most egy kő fogy egy teljes kókuszos kör indításakor. Az eredeti kő-újrahasználati/kopási számlálója és az eredmény utáni automatikus következő minijáték-indítás nincs átültetve. A pálma nem tűnik el, a kör újraindítható új kővel.
-- A háló hét halból álló egyszerűsített hullámokat használ. Egyszerre egy állat vadászható. A vadászati kudarc ugyanazt a ruházati védelmet használja, mint a szigeti támadás. A többállatos vadászat és a célzott menekülés vagy üldözés hátravan. [Szigeti állatok](ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten)
+- A háló hét halból álló egyszerűsített hullámokat használ. A kiválasztott szárazföldi állat mellett a legközelebbi, szintén elérhető másik szárazföldi állat is megjelenik. Egy lövés legfeljebb egy egyedet talál el. A két külön pálya kis kijelzőn is megkülönböztethető. A vadászati kudarc ugyanazt a ruházati védelmet használja, mint a szigeti támadás. Sikertelen körnél az eredetileg kiválasztott állat jelenti a veszélyt. [Szigeti állatok](ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten)
 - A minijáték közben a világ ideje és túlélési értékei szünetelnek. Az eredeti összes erőnléti és morálhatása még nincs átültetve.
 - A csali, kő vagy nyílcsomag indításkor fogy el. Megszakítás vagy folyamatújraindítás sem adja vissza. Folyamaton belüli háttérbe helyezés szüneteltet; folyamatkilövés után a szigetre tér vissza a játék az elhasznált készlettel. A lezárt jutalom mentődik. Tele tarisznyánál a sikeres vadászat nem tünteti el az állatot jutalom nélkül. A bot 45 másodperces köre akasztott hallal is lejárhat; ilyenkor kifejezett üzenet jelzi, hogy a giliszta elfogyott és jutalom nincs.
 - A grafika és az animáció fejlesztés alatt áll; több faj még közös képet használ.
+
+A 45 másodperces botidő és a háló hét halból álló, merítésenként újrainduló hulláma rövid, önálló mobilos köröket ad. A jutalomlistát megtartottuk a 60-as szőnyeggel együtt. A célzás elengedése nem lő, a következő körhöz külön indítás kell. Az egy kő/kör szabály és az idő megállítása megszakításkor is egyértelmű költséget ad. A saját célméretek, 600 egység/s² gyorsulás és a nyílhegyre számított ütközés a képernyőn látható előrejelzést követik. A történeti képletek teljes egyezése nem igazolt.
 
 ## Ellenőrzés
 

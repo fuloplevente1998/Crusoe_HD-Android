@@ -116,6 +116,86 @@ public final class EngineChecks {
         check(!game.canPackCampItem(flag),"Flag stays put");
         check(GameEngine.isMovableCampItem(ExpansionCatalog.HAMMOCK)&&!GameEngine.isMovableCampItem(10),"Hammock moves, hut does not");
     }
+    private static void nearbyHunt()throws Exception {
+        GameEngine game=new GameEngine(data);
+        Arrays.fill(game.objects,(byte)0);
+        int tile=(int)game.y*180+(int)game.x;
+        game.objects[tile-1]=5;game.objects[tile+1]=44;
+        game.inventory[81]=1;game.inventory[45]=1;
+        check(game.startHarvest(81,tile-1,31).isEmpty(),"Two-target hunt starts");
+        HarvestGame hunt=game.harvest;
+        check(hunt.other()!=null&&hunt.other().tile()==tile+1,"Second animal keeps its world tile");
+        // Find an aim whose descending arrow hits the closer animal.
+        outer:for(int angle=70;angle<=85;angle++){
+            hunt.aim(angle,40);
+            for(int step=1;step<180;step++){
+                HarvestGame.ShotPoint tip=hunt.bowPreview(step*.01f);
+                if(tip.hit()&&tip.x()<300)break outer;
+            }
+        }
+        hunt.action();
+        for(int i=0;i<80&&hunt.flying&&!hunt.finished;i++)hunt.update(.05f);
+        check(hunt.won&&hunt.earnedItem()==43,"Prediction and hit agree on the second animal");
+        try{
+            game.finishHarvestAndSave(()->{throw new IOException("disk");});
+            throw new AssertionError("Failed hunt write ignored");
+        }catch(IOException expected){
+            check(game.objectAt(tile+1)==43&&game.inventory[43]==0&&game.harvest==hunt,
+                "Failed save restores the actual prey and result");
+        }
+        game.finishHarvestAndSave(()->{});
+        game.finishHarvest();
+        GameEngine loaded=new GameEngine(data);
+        loaded.load(game.encodeSave());
+        check(loaded.objectAt(tile-1)==4&&loaded.objectAt(tile+1)==-1&&loaded.inventory[43]==1
+                &&loaded.inventory[4]==0&&loaded.inventory[45]==0,"Only the hit animal is awarded once after reload");
+    }
+
+    private static void workshopChains()throws Exception {
+        for(int[] chain:new int[][]{{87,88,16},{118,117},{60,34},{82,16}}){
+            GameEngine game=new GameEngine(data);
+            int product=chain[0];
+            // Clear loose objects for this fixture, retaining terrain and obstacles.
+            Arrays.fill(game.objects,(byte)0);
+            GameData.Recipe recipe=data.recipe(product);
+            boolean clear=false;
+            outer:for(int y=3;y<177;y++){
+                site:for(int x=3;x<177;x++){
+                    for(int dy=-1;dy<=0;dy++)for(int dx=-1;dx<=1;dx++){
+                        if(!game.passable(x+dx,y+dy)||data.tile(GameData.TERRAIN,x+dx,y+dy)==4)
+                            continue site;
+                    }
+                    game.x=x+.5f;game.y=y+.5f;clear=true;
+                    break outer;
+                }
+            }
+            check(clear,"Workshop site found");
+            game.objects[((int)game.y-1)*180+(int)game.x]=(byte)(recipe.context+1);
+            for(int i=1;i<chain.length;i++){
+                GameData.Recipe station=data.recipe(chain[i]);
+                for(int[] part:station.ingredients)game.inventory[part[0]]+=part[1];
+                for(int[] tool:station.tools)game.inventory[tool[0]]+=tool[1];
+                check(game.craft(chain[i]).startsWith("Elkészült"),"Workshop built "+chain[i]);
+            }
+            for(int[] part:recipe.ingredients)game.inventory[part[0]]+=part[1];
+            for(int[] tool:recipe.tools)if(!GameEngine.isWorkshop(tool[0]))game.inventory[tool[0]]+=tool[1];
+            GameEngine loaded=new GameEngine(data);
+            loaded.load(game.encodeSave());
+            check(loaded.missing(recipe).isEmpty(),"Reloaded workshops supply "+product+" "+loaded.missing(recipe));
+            for(int i=1;i<chain.length;i++){
+                int tile=loaded.findObject(chain[i]);
+                check(tile>=0&&loaded.inventory[chain[i]]==0,"Real placed station "+chain[i]);
+                loaded.objects[tile]=0;
+                int[] before=loaded.inventory.clone();
+                check(!loaded.craft(product).startsWith("Elkészült")&&Arrays.equals(before,loaded.inventory),
+                    "Missing station consumes nothing "+chain[i]);
+                loaded.objects[tile]=(byte)(chain[i]+1);
+            }
+            check(loaded.craft(product).startsWith("Elkészült"),"Workshop produces "+product);
+            for(int i=1;i<chain.length;i++)check(loaded.toolAmount(chain[i])==1,"Station retained "+chain[i]);
+        }
+    }
+
     private static void campStorageChecks()throws Exception {
         GameEngine game=new GameEngine(data);
         int rope=13,flag=game.findObject(17);
@@ -560,6 +640,11 @@ public final class EngineChecks {
             }
         }
         float startX=game.x,startY=game.y;
+        GameEngine tired=new GameEngine(data);
+        tired.x=startX;tired.y=startY;tired.energy=0;
+        tired.update(.1f,1,0);
+        check(Math.abs(tired.x-startX-.14f)<.0001f&&tired.energy==0,
+            "Exhaustion limits full-stick walking to 1.4 tiles per second");
         game.update(.1f,.1f,0);
         check(game.x==startX&&!game.walking,"Joystick movement stays still inside the dead zone");
         game.update(.1f,.5f,0);
@@ -585,6 +670,19 @@ public final class EngineChecks {
     }
 
     static void joystickAndCoconuts()throws Exception {
+        boolean[] layouts=new boolean[8];
+        for(int seed=0;seed<36;seed++){
+            HarvestGame round=new HarvestGame(3,0,1,seed);
+            int count=round.coconutHits.length;
+            check(count>=5&&count<=7,"Five to seven coconuts per palm");
+            layouts[count]=true;
+            for(int i=count-1;i>=0&&!round.finished;i--){
+                for(int shot=0;shot<2&&round.coconutHits[i]<2&&!round.finished;shot++)throwAt(round,i);
+            }
+            for(int t=0;t<50&&!round.finished;t++)round.update(.1f);
+            check(round.won&&round.total>=5&&round.attempts<=10,"Playable layout "+seed);
+        }
+        check(layouts[5]&&layouts[6]&&layouts[7],"All three palm layouts exercised");
         HarvestGame bow=new HarvestGame(81,0,4,7);float angle=bow.angle,power=bow.power;
         HarvestGame coconut=new HarvestGame(HarvestGame.COCONUT,0,1,7);
         float start=coconut.angle;
@@ -619,7 +717,7 @@ public final class EngineChecks {
         check(game.coconutHits[0]==1&&game.total==0,"A first real hit shakes a coconut without awarding it");
         throwAt(game,0);check(game.coconutHits[0]==2&&game.total>=1,"Two separate stone hits dislodge a coconut");
         check(e.inventory[1]==0&&!game.won,"One dislodged coconut does not meet the five-coconut goal");
-        for(int index=1;index<5&&!game.finished;index++)while(game.coconutHits[index]<2&&!game.finished)throwAt(game,index);
+        for(int index=1;index<5&&!game.finished;index++)while(game.coconutHits[index]<2&&!game.finished&&game.total<5&&game.attempts<10)throwAt(game,index);
         for(int t=0;t<50&&!game.finished;t++)game.update(.1f);
         check(game.won&&game.total>=5&&game.attempts<=10,"Ten legal throws can dislodge five coconuts and win");
         e.finishHarvest();check(e.inventory[1]==1&&e.inventory[3]==1&&e.coconutPalm(palm),"Coconut win grants the original single reward and preserves the palm");
@@ -1142,6 +1240,17 @@ public final class EngineChecks {
                 &&!DriftwoodCove.lowTide(17.999f)&&DriftwoodCove.lowTide(18)
                 &&DriftwoodCove.lowTide(23.999f)&&!DriftwoodCove.lowTide(0),
             "Cove ford is open exactly 06:00-12:00 and 18:00-00:00");
+        for(float hour:new float[]{11.749f,23.749f}){
+            GameEngine warning=coveFixture(15.5f,13.5f,hour,false);
+            warning.update(.1f,0,0);
+            check(warning.notice.contains("Hagyd el a gázlót"),"Warn on ford before high tide "+hour);
+            warning.say("ok");
+            warning.update(.1f,0,0);
+            check(warning.notice.equals("ok"),"No repeated warning during the same crossing");
+            GameEngine boat=coveFixture(15.5f,13.5f,hour,true);
+            boat.update(.1f,0,0);
+            check(!boat.notice.contains("Hagyd el"),"No pedestrian warning on a raft");
+        }
         GameEngine fordWalker=coveFixture(13.5f,13.5f,11.5f,false);
         check(fordWalker.navigate(16,13)
                 &&fordWalker.route.contains(13*180+DriftwoodCove.FORD_WEST),
@@ -1249,6 +1358,23 @@ public final class EngineChecks {
     }
 
     private static void wildlifeChecks()throws Exception {
+        for(int species:new int[]{42,43,4}){
+            GameEngine encounter=new GameEngine(data);
+            int source=-1;
+            for(int tile=0;tile<180*180;tile++){
+                int col=tile%180,row=tile/180;
+                if(encounter.objectAt(tile)==species&&encounter.passable(col+1,row)
+                    &&encounter.passable(col+2,row)&&encounter.passable(col-1,row)){
+                    source=tile;break;
+                }
+            }
+            check(source>=0,"Open habitat for "+species);
+            encounter.x=source%180+2.5f;encounter.y=source/180+.5f;
+            for(int t=0;t<35&&encounter.objectAt(source)==species;t++)encounter.update(.1f,0,0);
+            if(species==4)check(encounter.objectAt(source)!=species&&encounter.objectAt(source+1)!=species,
+                "Prey moves away from the player");
+            else check(encounter.objectAt(source+1)==species,"Predator approaches within its habitat "+species);
+        }
         GameEngine game=new GameEngine(data);
         int goat=4,home=15*180+43;
         game.x=42.5f;game.y=15.5f;
@@ -1284,6 +1410,11 @@ public final class EngineChecks {
             resumed.x=target%180+.5f;resumed.y=target/180-.5f;
             resumed.inventory[81]=1;resumed.inventory[45]=1;
             check(resumed.startHarvest(81,target,9).isEmpty(),"The hunt uses the animal's moved tile");
+            GameEngine interrupted=new GameEngine(data);
+            interrupted.load(resumed.encodeSave());
+            check(interrupted.objectAt(target)==goat&&interrupted.harvest==null
+                    &&interrupted.inventory[45]==0&&interrupted.inventory[goat]==0,
+                "Interrupted hunt preserves the moving target, spends one bundle and grants no loot");
             resumed.harvest.finished=resumed.harvest.won=true;
             resumed.finishHarvest();
             resumed.finishHarvest();
@@ -2181,6 +2312,8 @@ public final class EngineChecks {
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
         file.delete();survivalRestChecks();saveVersionChecks();movableCampChecks();campStorageChecks();journalStoredCampChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
+        nearbyHunt();
+        workshopChains();
         wildlifeChecks();
         animalProtectionChecks();
         walkerAnimalBlockChecks();

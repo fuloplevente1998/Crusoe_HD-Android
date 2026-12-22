@@ -11,13 +11,23 @@ public final class HarvestGame {
     private static final float ROD_TIME=45, COCONUT_RESET=11;
     static final float ARROW_TIP=25;
     public final int tool,targetTile,targetItem,reward;
+    record Quarry(int tile,int item) {}
+    private Quarry other;
+    private boolean hitOther;
+    static final float OTHER_Y=460;
+    void includeNearby(int tile,int item){other=new Quarry(tile,item);}
+    Quarry other(){return other;}
+    int hitTile(){return hitOther?other.tile():targetTile;}
+    int earnedItem(){return hitOther?other.item():reward;}
+    static float otherX(float time){return 222+(float)Math.sin(time*1.1f)*48;}
+
     public final float[] fishX=new float[7],fishY=new float[7],fishSpeed=new float[7];
     public final boolean[] caught=new boolean[7];
     public float hookX=360,hookY=70,netY=-40,animalX=460,animalY=370;
     public float arrowX=54,arrowY=580,arrowVX,arrowVY,angle=70,power=40,elapsed;
-    public final float[] coconutX=new float[6],coconutY=new float[6],coconutFall=new float[6],coconutAge=new float[6];
-    public final int[] coconutHits=new int[6];
-    private final boolean[] hitThisShot=new boolean[6];
+    public final float[] coconutX,coconutY,coconutFall,coconutAge;
+    public final int[] coconutHits;
+    private final boolean[] hitThisShot;
     public int attempts,total;
     public boolean hooked,dropping,flying,finished,won;
     boolean missedHook;
@@ -31,7 +41,15 @@ public final class HarvestGame {
         this.tool=tool;targetTile=tile;targetItem=item;random=new Random(seed);
         reward=tool==ROD?rodCatch(spotQuality,random):tool==NET?new int[]{59,60,2}[random.nextInt(3)]:tool==COCONUT?1:item;
         resetFish();
-        for(int i=0;i<6;i++){coconutX[i]=240+i*70+random.nextFloat()*12-6;coconutY[i]=180+(i%2)*45+random.nextFloat()*24;}
+        int count=tool==COCONUT?5+random.nextInt(3):0;
+        coconutX=new float[count];coconutY=new float[count];
+        coconutFall=new float[count];coconutAge=new float[count];
+        coconutHits=new int[count];hitThisShot=new boolean[count];
+        // Spread the two staggered rows across the crowns, within legal throwing range.
+        for(int i=0;i<count;i++){
+            coconutX[i]=240+350f*i/(count-1)+random.nextFloat()*12-6;
+            coconutY[i]=180+(i%2)*45+random.nextFloat()*24;
+        }
     }
     /** Catch tables: brown 40, blue 56, yellow 57 and puffer 58. Average keeps the original even odds. */
     public static int rodCatchForTest(int quality,Random random){return rodCatch(quality,random);}
@@ -107,10 +125,10 @@ public final class HarvestGame {
     private static float targetX(float time){return 460+(float)Math.sin(time*.7)*95;}
     static float tipOffset(float axis,float vx,float vy){return axis*ARROW_TIP/(float)Math.hypot(vx,vy);}
 
-    private boolean bowHit(float x,float y,float vx,float vy,float targetX){
+    private boolean bowHit(float x,float y,float vx,float vy,float targetX,float targetY){
         if(vy<=0)return false;
         float dx=(x+tipOffset(vx,vx,vy)-targetX)/52;
-        float dy=(y+tipOffset(vy,vx,vy)-animalY)/40;
+        float dy=(y+tipOffset(vy,vx,vy)-targetY)/40;
         return dx*dx+dy*dy<=1;
     }
 
@@ -119,7 +137,8 @@ public final class HarvestGame {
         float x=LAUNCH_X+vx*seconds;
         float y=LAUNCH_Y+(verticalVelocity()+GRAVITY*seconds/2)*seconds;
         return new ShotPoint(x+tipOffset(vx,vx,vy),y+tipOffset(vy,vx,vy),vy>0,
-            bowHit(x,y,vx,vy,targetX(elapsed+seconds)));
+            bowHit(x,y,vx,vy,targetX(elapsed+seconds),animalY)
+                ||other!=null&&bowHit(x,y,vx,vy,otherX(elapsed+seconds),OTHER_Y));
     }
     ShotPoint coconutPreview(float seconds){
         float x=LAUNCH_X+horizontalVelocity()*seconds;
@@ -140,8 +159,11 @@ public final class HarvestGame {
             if(flying){
                 arrowVY+=GRAVITY*dt;arrowX+=arrowVX*dt;
                 arrowY+=(arrowVY-GRAVITY*dt/2)*dt;
-                if(tool==BOW&&bowHit(arrowX,arrowY,arrowVX,arrowVY,animalX)){finished=won=true;}
-                else if(tool==COCONUT)for(int i=0;i<6;i++){
+                if(tool==BOW){
+                    hitOther=other!=null&&bowHit(arrowX,arrowY,arrowVX,arrowVY,otherX(elapsed),OTHER_Y);
+                    if(hitOther||bowHit(arrowX,arrowY,arrowVX,arrowVY,animalX,animalY))finished=won=true;
+                }
+                else if(tool==COCONUT)for(int i=0;i<coconutHits.length;i++){
                     if(coconutHits[i]<2&&!hitThisShot[i]&&coconutHit(arrowX,arrowY,i)){
                         hitThisShot[i]=true;coconutAge[i]=0;if(++coconutHits[i]==2)total++;
                     }
@@ -167,7 +189,7 @@ public final class HarvestGame {
     }
     private void updateCoconuts(float dt){
         boolean falling=false;
-        for(int i=0;i<6;i++){
+        for(int i=0;i<coconutHits.length;i++){
             if(coconutHits[i]==1){coconutAge[i]+=dt;if(coconutAge[i]>COCONUT_RESET){coconutHits[i]=0;coconutAge[i]=0;}}
             if(coconutHits[i]==2){coconutFall[i]=Math.min(580-coconutY[i],coconutFall[i]+230*dt);if(coconutY[i]+coconutFall[i]<580)falling=true;}
         }

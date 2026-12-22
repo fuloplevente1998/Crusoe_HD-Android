@@ -935,7 +935,7 @@ public final class GameView extends View {
                 }
             }
             if(coconut){
-                for(int i=0;i<6;i++){
+                for(int i=0;i<g.coconutHits.length;i++){
                     float x=g.coconutX[i]+(g.coconutHits[i]==1?(float)Math.sin(g.elapsed*24)*3:0),y=g.coconutY[i]+g.coconutFall[i];
                     itemArt.draw(c,1,x,y+25,50,50);
                     if(g.coconutHits[i]==1){
@@ -949,6 +949,12 @@ public final class GameView extends View {
                 p.setColor(0x45352613);
                 c.drawOval(g.animalX-58,g.animalY+45,g.animalX+58,g.animalY+61,p);
                 itemArt.draw(c,g.targetItem,g.animalX,g.animalY+57,135,120);
+                if(g.other()!=null){
+                    float ox=HarvestGame.otherX(g.elapsed),oy=HarvestGame.OTHER_Y;
+                    p.setColor(0x45352613);
+                    c.drawOval(ox-58,oy+45,ox+58,oy+61,p);
+                    itemArt.draw(c,g.other().item(),ox,oy+57,135,120);
+                }
             }
             float ax=g.flying?g.arrowX:HarvestGame.LAUNCH_X,ay=g.flying?g.arrowY:HarvestGame.LAUNCH_Y;
             if(coconut){
