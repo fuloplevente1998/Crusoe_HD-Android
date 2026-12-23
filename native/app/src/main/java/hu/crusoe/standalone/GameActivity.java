@@ -979,7 +979,7 @@ public final class GameActivity extends Activity {
             status.addView(clock);
             content.addView(status);
             content.addView(label(quickSaves()?"Robinson pihen. Az idő akkor is telik, ha bezárod a játékot."
-                :"Robinson pihen. Az alvás végén a játék ment és visszatér a főmenübe.",16,GamePanels.IVORY));
+                :"Az alvás végén a játék ment és kilép. Azonnal is menthetsz, pihenési bónusz nélkül.",16,GamePanels.IVORY));
             if(quickSaves()&&ads.freeSkip()){
                 skip=sheetButton(content,"Pihenés átugrása",true);
                 skip.setOnClickListener(v->finishNow());
@@ -987,9 +987,9 @@ public final class GameActivity extends Activity {
                 skip=sheetButton(content,"Reklám megtekintése és ébredés",true);
                 skip.setOnClickListener(v->requestAd());
             }
-            wake=sheetButton(content,"Felébredés jutalom nélkül",false);
+            wake=sheetButton(content,quickSaves()?"Felébredés jutalom nélkül":"Mentés és kilépés pihenés nélkül",false);
             panel=panels.show("Hosszú pihenés",content,false,this::clear);
-            wake.setOnClickListener(v->panel.cancel());
+            wake.setOnClickListener(v->{if(quickSaves())panel.cancel();else finish(false);});
             tick();
         }
         void clear(){
@@ -1017,12 +1017,7 @@ public final class GameActivity extends Activity {
             restState().edit().putLong("end",0).commit();
             tick();
         }
-        void earned(){
-            if(!active()||!busy||end==0)return;
-            end=0;
-            restState().edit().putLong("end",0).commit();
-            tick();
-        }
+        void earned(){if(busy)finishNow();}
         void tick(){
             clock.removeCallbacks(update);
             if(!active()||!foreground)return;
@@ -1033,17 +1028,21 @@ public final class GameActivity extends Activity {
                 clock.postDelayed(update,Math.min(1000,left));
                 return;
             }
+            finish(true);
+        }
+        void finish(boolean rested){
+            if(!active()||!foreground)return;
             try{
-                String result=sleeper.longRest(tile,
-                    ()->completeSleepSave(sleeper));
+                if(rested)sleeper.say(sleeper.longRest(tile,()->completeSleepSave(sleeper)));
+                else completeSleepSave(sleeper);
                 clear();panel.dismiss();
                 if(!quickSaves()){returnToTitle();return;}
-                sleeper.say(result);message(result);gameView.invalidate();
+                message(sleeper.notice);gameView.invalidate();
             }catch(IOException e){
                 clock.setText(Texts.t("Mentési hiba"));
                 if(skip!=null)skip.setVisibility(View.GONE);
                 wake.setText(Texts.t("Mentés újra"));
-                wake.setOnClickListener(v->tick());
+                wake.setOnClickListener(v->finish(rested));
             }
         }
     }

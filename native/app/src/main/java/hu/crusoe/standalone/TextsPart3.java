@@ -295,7 +295,8 @@ final class TextsPart3 {
         map.put("Csiszolt üveglencse; messzire viszi a fényt.","Polished glass lens; carries light far.");
         map.put("A Ködsziget elrejtett kincse.","The hidden treasure of Fog Island.");
         map.put("Alvás, mentés és kilépés","Sleep, save and exit");
-        map.put("Robinson pihen. Az alvás végén a játék ment és visszatér a főmenübe.","Robinson is resting. After sleeping, the game saves and returns to the main menu.");
+        map.put("Az alvás végén a játék ment és kilép. Azonnal is menthetsz, pihenési bónusz nélkül.","The game saves and exits after sleeping. You can also save immediately without the rest bonus.");
+        map.put("Mentés és kilépés pihenés nélkül","Save and exit without resting");
         map.put("A horgászbot eltört.","The fishing rod broke.");
         map.put("A tábor és a tároló megmarad. A tarisznya tartalma elvész, ha visszatérsz a táborba.","Your camp and storage remain. Your backpack contents are lost if you return to camp.");
         map.put("VISSZA A TÁBORBA","RETURN TO CAMP");

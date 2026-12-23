@@ -3734,6 +3734,43 @@ public class GameActivityTest {
         }
     }
 
+    @Test public void releaseCampCanSaveImmediatelyWhenAnAdIsUnavailable()throws Exception {
+        GameActivity activity=create();
+        android.content.pm.ApplicationInfo app=activity.getApplicationInfo();
+        int flags=app.flags;
+        app.flags&=~android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE;
+        try{
+            activity.start(false);
+            activity.ads=new RestAds(){
+                @Override boolean enabled(){return true;}
+                @Override void request(GameActivity game,java.util.function.BooleanSupplier ready,Runnable reward,Runnable done){
+                    assertTrue(ready.getAsBoolean());
+                    done.run();
+                }
+            };
+            GameEngine game=activity.engine;
+            int tile=(int)game.y*180+(int)game.x+1;
+            game.objects[tile]=10;
+            game.selected=tile;
+            game.hour=22;game.health=30;game.energy=20;game.inventory[13]=3;
+            render(activity,720,1280);
+            tap(activity,500,1112);
+            pressDialogButton(activity.panels.top(),"Alvás, mentés és kilépés");
+            pressDialogButton(activity.panels.top(),"Reklám megtekintése és ébredés");
+            assertFalse(activity.hasSave());
+            pressDialogButton(activity.panels.top(),"Mentés és kilépés pihenés nélkül");
+            assertEquals(GameView.TITLE,activity.gameView.screen);
+            assertTrue(activity.hasSave());
+            activity.start(true);
+            assertEquals(22,activity.engine.hour,0);
+            assertEquals(30,activity.engine.health,0);
+            assertEquals(20,activity.engine.energy,0);
+            assertEquals(3,activity.engine.inventory[13]);
+        }finally{
+            app.flags=flags;
+        }
+    }
+
     @Test public void nightRestPersistsCancelsAndOnlyPaysOnce()throws Exception {
         GameActivity a=create();a.start(false);
         GameEngine e=a.engine;
