@@ -871,7 +871,7 @@ public final class GameActivity extends Activity {
         int tile=action.target();
         String recovery=engine.shortRestPreview();
         choice("Pihenés a táborban",engine.campPreview(tile)+"\n\n"+recovery,
-            quickSaves()?"Hosszú pihenés":"Alvás, mentés és kilépés",()->{
+            "Hosszú pihenés",()->{
             if(engine.interactionTarget()!=tile||!engine.restTarget())return;
             if(quickSaves()&&!save()){message("A pihenést nem sikerült menteni. Próbáld újra.");return;}
             long end=System.currentTimeMillis()+engine.restMinutes(tile)*60_000L;
@@ -979,7 +979,7 @@ public final class GameActivity extends Activity {
             status.addView(clock);
             content.addView(status);
             content.addView(label(quickSaves()?"Robinson pihen. Az idő akkor is telik, ha bezárod a játékot."
-                :"Az alvás végén a játék ment és kilép. Azonnal is menthetsz, pihenési bónusz nélkül.",16,GamePanels.IVORY));
+                :"Ébredéskor a játék ment, és a pályán folytathatod a kalandot.",16,GamePanels.IVORY));
             if(quickSaves()&&ads.freeSkip()){
                 skip=sheetButton(content,"Pihenés átugrása",true);
                 skip.setOnClickListener(v->finishNow());
@@ -1036,7 +1036,7 @@ public final class GameActivity extends Activity {
                 if(rested)sleeper.say(sleeper.longRest(tile,()->completeSleepSave(sleeper)));
                 else completeSleepSave(sleeper);
                 clear();panel.dismiss();
-                if(!quickSaves()){returnToTitle();return;}
+                if(!rested){returnToTitle();return;}
                 message(sleeper.notice);gameView.invalidate();
             }catch(IOException e){
                 clock.setText(Texts.t("Mentési hiba"));
