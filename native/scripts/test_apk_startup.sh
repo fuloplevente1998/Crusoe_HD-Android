@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+apk_dir=$1
+shift
+package=hu.crusoe.standalone.fresh
+
+for label in "$@"; do
+  adb install -r "$apk_dir/$label.apk"
+  adb shell am force-stop "$package"
+  adb logcat -c
+  adb shell am start -W -n "$package/hu.crusoe.standalone.GameActivity"
+  sleep 12
+  adb logcat -d -b crash > "$apk_dir/$label-crash.log"
+  adb shell dumpsys activity activities > "$apk_dir/$label-activity.log"
+  tail -n 30 "$apk_dir/$label-crash.log"
+  adb shell pidof "$package"
+  grep -E 'mResumedActivity|topResumedActivity' "$apk_dir/$label-activity.log" | grep -F "$package"
+done

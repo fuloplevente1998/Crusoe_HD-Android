@@ -3,7 +3,7 @@ name: AdMob Android startup smoke
 on:
   push:
     branches: [codex/survival-rewarded]
-    paths: [.github/workflows/admob-startup-smoke.yml]
+    paths: [.github/workflows/admob-startup-smoke.yml, native/scripts/test_apk_startup.sh]
 
 permissions:
   contents: read
@@ -17,6 +17,9 @@ jobs:
       matrix:
         api: [35, 36]
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Fetch signed baseline and AdMob APKs
         run: |
           mkdir -p startup-apks
@@ -35,21 +38,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: |
-            pkg=hu.crusoe.standalone.fresh
-            start_apk() {
-              adb shell am force-stop "$pkg"
-              adb logcat -c
-              adb shell am start -W -n "$pkg/hu.crusoe.standalone.GameActivity"
-              sleep 12
-              adb logcat -d -b crash > "startup-apks/$1-crash.log"
-              tail -n 30 "startup-apks/$1-crash.log"
-              adb shell pidof "$pkg"
-            }
-            adb install startup-apks/test127.apk
-            start_apk test127
-            adb install -r startup-apks/test128.apk
-            start_apk test128
+          script: bash native/scripts/test_apk_startup.sh startup-apks test127 test128
       - name: Preserve crash logs
         if: always()
         uses: actions/upload-artifact@v4
