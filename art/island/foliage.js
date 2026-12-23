@@ -56,11 +56,57 @@ function paintLeaves(size) {
     return data;
 }
 
+// Paint overlapping sprays once, then let mipmaps blend them in the distance.
+// Red carries the folded leaf's value and green the warm edge and midrib.
+// Wrapping each stroke keeps the pattern continuous across the tile boundary.
+let sprays;
+function paintSprays(size) {
+    const data = new Uint8Array(size * size * 2);
+    let seed = 127;
+    const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+    for (let i = 0; i < 142; i++) {
+        const x = random() * size, y = random() * size, angle = random() * Math.PI * 2;
+        const length = 11 + random() * 12, tint = .34 + .36 * random();
+        for (let j = -2; j <= 2; j++) {
+            const a = angle + j * .65, dx = Math.cos(a), dy = Math.sin(a);
+            const reach = length * (1 - .11 * Math.abs(j));
+            const width = reach * (.29 + .14 * random());
+            const cx = x + dx * reach, cy = y + dy * reach;
+            const light = tint + .14 * random() - .055 * Math.abs(j);
+            for (let row = Math.floor(cy - reach); row <= cy + reach; row++) {
+                for (let col = Math.floor(cx - reach); col <= cx + reach; col++) {
+                    const u = ((col - cx) * dx + (row - cy) * dy) / reach;
+                    const span = 1 - u * u;
+                    const v = ((row - cy) * dx - (col - cx) * dy) / width + j * .14 * span;
+                    if (Math.abs(v) >= span) continue;
+                    const k = 2 * (((row + size) % size) * size + (col + size) % size);
+                    const edge = Math.abs(v) > span - .13;
+                    const rib = Math.abs(v) < .085;
+                    const value = light + .19 * u + (v > 0 ? .09 : -.09) - .1 * Math.abs(v);
+                    data[k] = 255 * T.MathUtils.clamp(value, 0, 1);
+                    data[k+1] = rib || (edge && v > 0) ? 210 : 0;
+                }
+            }
+        }
+    }
+    return data;
+}
+
+export function crownTexture() {
+    const size = 256;
+    sprays ??= paintSprays(size);
+    return repeatingTexture(sprays, size, T.RGFormat);
+}
+
 const size = 128;
 let pattern;
 export function leafTexture() {
     pattern ??= paintLeaves(size);
-    const texture = new T.DataTexture(pattern, size, size, T.RGBAFormat);
+    return repeatingTexture(pattern, size, T.RGBAFormat);
+}
+
+function repeatingTexture(data, size, format) {
+    const texture = new T.DataTexture(data, size, size, format);
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
     texture.magFilter = T.LinearFilter;
     texture.minFilter = T.LinearMipmapLinearFilter;
@@ -186,7 +232,8 @@ export function crownNormals(geometry, name) {
         center.set(0, -.55 * high.y, 0);
         radius.set(1, 1, 1);
     }
-    const amount = tree ? .8 : .72;
+    // Keep each broadleaf cluster's local curvature visible inside the whole crown.
+    const amount = name === 'canopy' ? .42 : tree ? .8 : .72;
     const n = new T.Vector3(), out = new T.Vector3();
     for (let i = 0; i < position.count; i++) {
         const weight = blade(i) * amount;

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { followCamera, followFocus, travelHeading } from './follow.js';
+import { growFlora } from './flora.js';
 import { decodeMap, liveObjects } from './live.js';
 import { landscape, palette, TILE } from './landscape.js';
 
@@ -68,6 +69,7 @@ function checkTreeWind(mesh) {
 test('forest canopy, vines and path stay separate as the visible rows change', async () => {
     const { scenery, createMap } = await import('./world.js');
     const kit = await loadKit();
+    growFlora(kit);
     const size = 40;
     const cells = Array.from({length: size ** 2}, () => [3,0,0,-1,0]);
     for (const z of [1, 38]) cells[z*size + 2] = [11, 33, 0, -1, 0];
@@ -98,6 +100,11 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
         }
         assert.notEqual(profiles[0],profiles[1]);
         const far = world.root.getObjectByName('canopy-far');
+        assert.equal(canopy.material, far.material);
+        assert.equal(canopy.material.defines.BROADLEAF, 1);
+        assert.notEqual(canopy.material, vines.material);
+        assert.ok(canopy.castShadow && canopy.customDepthMaterial.isMeshDepthMaterial);
+        assert.equal(vines.castShadow, false);
         checkTreeWind(canopy);
         checkTreeWind(far);
         assert.ok(far.geometry.index.count > 0 && far.geometry.index.count < canopy.geometry.index.count);

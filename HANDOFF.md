@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **2,5D lombkoronák · #13 · `codex/island-light-25d`** · A 0.14 utáni grafikai ág megtartja a törzseket és az ágakat, réteges lombot és saját levélmintát használ. [Álló és fekvő összehasonlítás, nyolc mérés](native/docs/interface/0.14/CANOPY.md). 33 célzott Node-teszt sikeres. Telefonon még próbálandó a betöltés, az erdei fordulás és a távoli lomb váltása mindkét tájolásban. A verzió és a mentés változatlan.
 - **0.14 GitHub-kiadás** · A `github` buildcímke a teljes `0.14` verziószámot adja, a megszokott kulccsal és Google-mintahirdetésekkel. Az éles Play-buildhez külön `play` címke tartozik. [Kiadási jegyzet](native/docs/releases/0.14.md)
 - **Tesztelők AdMob-próbája** · A szokásos, frissítésként telepíthető `testN` és `rcN` build alapból Google-mintahirdetést használ. A háromperces alvás ugyanazt a jutalom-visszahívást fogadja, mint az éles változat. A `play` címke kizárja a mintahirdetést.
 - **Hosszú alvás a 0.14-ben** · A természetes és a reklámos ébredés menti a pihenést, majd visszaadja a pálya irányítását. Három perc az alapidő, ágy, függőágy vagy menedék mellett két perc. A külön azonnali mentés és kilépés továbbra is elérhető.

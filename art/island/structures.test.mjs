@@ -91,3 +91,41 @@ test('tropical understory is stable on reload and its tallest blades stay on lan
         delete globalThis.ANDROID_GAME;
     }
 });
+
+test('broadleaf clusters keep all exported wood and fit the previous tree budget', async () => {
+    const kit = await loadKit();
+    const mesh = kit.getObjectByName('canopy');
+    const { color, position } = mesh.geometry.attributes;
+    const wood = [];
+    for (const i of mesh.geometry.index.array) {
+        if (color.getY(i) <= color.getX(i)) wood.push(position.getX(i), position.getY(i), position.getZ(i));
+    }
+    assert.ok(wood.length > 0);
+    growFlora(kit);
+    const tree = mesh.geometry;
+    assert.ok(tree.index.count / 3 <= 2418, '0.14 near canopy triangle budget');
+    const retained = [];
+    const p = tree.attributes.position;
+    for (const i of tree.index.array.slice(0, wood.length / 3)) {
+        retained.push(p.getX(i), p.getY(i), p.getZ(i));
+    }
+    assert.deepEqual(retained, wood);
+});
+
+test('the forest paint is built once but textures can be disposed per island', async () => {
+    const { crownTexture } = await import('./foliage.js');
+    const { RGFormat, RepeatWrapping } = await import('three');
+    const a = crownTexture(), b = crownTexture();
+    assert.notEqual(a, b);
+    assert.equal(a.image.data, b.image.data);
+    assert.equal(a.format, RGFormat);
+    assert.equal(a.wrapS, RepeatWrapping);
+    assert.equal(a.wrapT, RepeatWrapping);
+    assert.ok(a.generateMipmaps);
+    const { data, width, height } = a.image;
+    assert.equal(data.length, 2 * width * height);
+    assert.ok(data.some((v,i) => i % 2 && v > 0), 'midribs');
+    assert.ok(data.some((v,i) => !(i % 2) && v > 128), 'lit leaves');
+    a.dispose();
+    b.dispose();
+});

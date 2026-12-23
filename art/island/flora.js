@@ -113,8 +113,6 @@ function bamboo(geometry) {
     return merge(geometry, out);
 }
 
-// Small leaf clusters over each broadleaf crown break its large folded
-// planes into a finer, leafy edge. Crown centres follow flora.py shade_tree.
 // Fluted kapok roots. Each fin has two differently lit faces tapering
 // into the trunk and a twisted ridge that sinks into the soil at its tip.
 function buttresses(out) {
@@ -164,31 +162,107 @@ function understory(geometry) {
     return merge(geometry, out);
 }
 
+// The exported canopy contains only bark and green blades (flora.py).
+// Keep the forks exactly in place, replacing the large pointed leaf fans.
+// Compact the vertices too: the distance mesh clusters every source vertex.
+function branches(geometry) {
+    const { color } = geometry.attributes;
+    const remap = new Int32Array(color.count).fill(-1);
+    const wood = [];
+    for (let i = 0; i < color.count; i++) {
+        if (color.getY(i) > color.getX(i)) continue;
+        remap[i] = wood.length;
+        wood.push(i);
+    }
+    const result = new T.BufferGeometry();
+    for (const name of ['position', 'normal', 'color']) {
+        const attr = geometry.attributes[name];
+        const values = wood.flatMap(i => [attr.getX(i), attr.getY(i), attr.getZ(i)]);
+        result.setAttribute(name, new T.Float32BufferAttribute(values, 3));
+    }
+    const index = [];
+    const faces = geometry.index.array;
+    for (let i = 0; i < faces.length; i += 3) {
+        const a = remap[faces[i]], b = remap[faces[i+1]], c = remap[faces[i+2]];
+        if (a >= 0 && b >= 0 && c >= 0) index.push(a, b, c);
+    }
+    return result.setIndex(index);
+}
+
+// Three staggered rings form a shaded, scalloped core at each fork. Small
+// hanging pairs break up the rim without transparent cards or a second pass.
+function leafCluster(out, centre, angle, size, palette) {
+    const count = 10;
+    const point = new T.Vector3(), axis = new T.Vector3();
+    const pole = sign => out.vertex(point.copy(centre).setY(centre.y + sign * .72 * size),
+        axis.set(0, sign, 0), palette[sign > 0 ? 2 : 0], 1);
+    const top = pole(1), bottom = pole(-1);
+    const rings = [];
+    for (const [layer, radius, height] of [[2,.65,.55], [1,1,.09], [0,.78,-.42]]) {
+        const ring = [];
+        for (let j = 0; j < count; j++) {
+            const a = angle + (j + layer * .39) * 2 * Math.PI / count;
+            const variation = Math.sin(3 * a + angle);
+            axis.set(Math.cos(a), 0, Math.sin(a));
+            point.copy(centre).addScaledVector(axis, radius * size * (1 + .11 * variation));
+            point.y += size * (height + .1 * Math.cos(5 * a + angle));
+            ring.push(out.vertex(point, axis.setY(height * 2), palette[layer], .92 + .16 * variation));
+            if (layer !== 1) continue;
+            for (const side of [-1, 1]) {
+                const b = a + side * .56;
+                const end = point.clone().add(new T.Vector3(Math.cos(b), -1.32 + .4 * variation, Math.sin(b))
+                    .multiplyScalar(.34 * size));
+                const mid = point.clone().lerp(end, .5);
+                mid.y += .08;
+                const wing = new T.Vector3(-Math.sin(b), -.28 * side, Math.cos(b)).multiplyScalar(.145 * size);
+                const start = out.vertex(point, axis, palette[1], .94);
+                const left = out.vertex(mid.clone().sub(wing), axis, palette[1], 1.17);
+                const tip = out.vertex(end, axis, palette[0], 1.32);
+                const right = out.vertex(mid.add(wing), axis, palette[1], .88);
+                out.index.push(start, left, tip, start, tip, right);
+            }
+        }
+        rings.push(ring);
+    }
+    const [upper, middle, lower] = rings;
+    for (let i = 0; i < count; i++) {
+        const j = (i + 1) % count;
+        out.index.push(top, upper[j], upper[i], bottom, lower[i], lower[j]);
+        for (const [a,b] of [[upper,middle], [middle,lower]]) {
+            out.index.push(a[i], a[j], b[j], a[i], b[j], b[i]);
+        }
+    }
+}
+
 function canopy(geometry) {
     const out = collector();
     buttresses(out);
-    const palettes = [[0x228143, 0x519c34], [0x459735, 0x7cbc2f], [0x6dad2a, 0x98c537]];
-    const centre = new T.Vector3(), normal = new T.Vector3(), base = new T.Vector3();
+    const palettes = [[0x166051, 0x288550, 0x62a644], [0x156958, 0x328c4c, 0x77ae42],
+        [0x24784b, 0x529e42, 0x8dbd4a]];
+    const centre = new T.Vector3(), base = new T.Vector3(), direction = new T.Vector3();
+    // Fork ends in Three's axes, following shade_tree in flora.py.
     for (let i = 0; i < 9; i++) {
         const a = i * 2.4;
         const layer = i < 5 ? 0 : i < 8 ? 1 : 2;
         const distance = [1.13, .94, .23][layer];
         centre.set(Math.cos(a) * distance, 2.89 + .59 * layer + .26 * Math.sin(a), -Math.sin(a) * distance);
-        const size = .95;
+        const size = .95 + .09 * Math.sin(i * 5);
+        const palette = palettes[layer];
+        leafCluster(out, centre, a, size, palette);
+        // Arch three-leaf sprays out of the lit cap, keeping a cool lower fringe.
         for (let j = 0; j < 21; j++) {
-            // Golden-angle points over the upper two thirds of the crown.
-            const h = 1 - 1.3 * (j + .5) / 21;
-            const ring = Math.sqrt(Math.max(0, 1 - h * h));
-            const b = j * 2.39996 + i;
-            normal.set(ring * Math.cos(b), h, ring * Math.sin(b));
-            base.set(centre.x + normal.x * size * .74, centre.y + normal.y * size * .66 + .1, centre.z + normal.z * size * .74);
-            const d = normal.clone().setY(normal.y * .5 - .35);
-            const palette = palettes[layer];
-            out.blade(base, d, between(.39, .61) * size, between(.09, .16), between(.2, .5),
-                palette[j % 2], { tone: between(.82, 1.15) * (.88 + .2 * Math.max(0, h)), twist: between(-.6, .6) });
+            const group = Math.floor(j / 3), side = j % 3 - 1;
+            const b = group * 2.39996 + i;
+            const radius = group < 3 ? .31 : .72;
+            base.set(Math.cos(b) * radius, group < 3 ? .65 : .41, Math.sin(b) * radius)
+                .multiplyScalar(size).add(centre);
+            const c = b + .71 * side;
+            direction.set(Math.cos(c), group < 3 ? .38 : .08, Math.sin(c));
+            out.blade(base, direction, between(.48, .69) * size, between(.11, .18), between(.32, .59),
+                palette[side ? 1 : 2], { tone: between(.89, 1.15), twist: between(-.5, .5) });
         }
     }
-    return merge(geometry, out);
+    return merge(branches(geometry), out);
 }
 
 // A skirt of dry fronds hangs below the coastal palm's crown.

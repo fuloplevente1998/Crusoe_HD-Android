@@ -3,7 +3,7 @@ import * as T from 'three';
 import { firePower } from './fire.js';
 import { coats } from './coat.js';
 import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landscape.js';
-import { crownNormals, meadow, prepareFoliage, sway } from './foliage.js';
+import { crownTexture, crownNormals, meadow, prepareFoliage, sway } from './foliage.js';
 import { wrack } from './structures.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
@@ -433,40 +433,61 @@ export function scenery(map, kit, time, tone, sky) {
     };
     // Both cameras follow the castaway, so both keep a sightline through foliage.
     plantMat.defines = { FOLLOW_ISLAND: 1 };
+    const crownMat = plantMat.clone();
+    crownMat.defines = { ...plantMat.defines, BROADLEAF: 1 };
+    const sprays = crownTexture();
     const windDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
     windDepth.onBeforeCompile = shader => sway(shader, time);
-    plantMat.onBeforeCompile = (shader) => {
+    plantMat.onBeforeCompile = crownMat.onBeforeCompile = function (shader) {
         sway(shader, time);
         shader.vertexShader = 'varying vec3 leaf; varying float blade;\n' +
             shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
             leaf = position;
             blade = foliage.w;
             float hue = sin(dot(instanceMatrix[3].xz, vec2(3.21,1.27)));
-            // Keep the flowers and the bark distinct from the cool inner leaves.
-            vec3 tint = mix(vec3(.14,.46,.88), vec3(1.52,1.48,.93),foliage.z);
-            tint *= 1. + vec3(.64,.22,-.38)*hue;
-            // Shift the shaded lower crown toward blue-green, keeping the
-            // original orange fruit and flowers on the unpainted branch.
-            tint *= mix(vec3(.66,.93,1.32),vec3(1.09,1.02,.92),foliage.z);
+            #ifdef BROADLEAF
+                // Keep sunlit broadleaf crowns jade even in the warmest colour variant.
+                vec3 tint = mix(vec3(.48,.79,1.34), vec3(.87,1.08,1.02), foliage.z);
+                tint *= 1. + vec3(.38,.17,-.28)*hue;
+            #else
+                // Keep the flowers and the bark distinct from the cool inner leaves.
+                vec3 tint = mix(vec3(.14,.46,.88), vec3(1.52,1.48,.93),foliage.z);
+                tint *= 1. + vec3(.64,.22,-.38)*hue;
+                // Shift the shaded lower crown toward blue-green, keeping the
+                // original orange fruit and flowers on the unpainted branch.
+                tint *= mix(vec3(.66,.93,1.32),vec3(1.09,1.02,.92),foliage.z);
+            #endif
             vColor.rgb *= mix(vec3(.87,.86,.84),tint,blade);`);
         shader.uniforms.focus = { value: focus };
-        shader.uniforms.leaves = { value: leaves };
+        shader.uniforms.leaves = { value: this === crownMat ? sprays : leaves };
         shader.fragmentShader = 'uniform vec3 focus; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
             shader.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
                 // Crown normals (foliage.js) already face out of the plant on both sides of a leaf.
                 normal = mix(normal, normalize(vNormal), step(.5, blade));`)
             .replace('#include <color_fragment>', `#include <color_fragment>
                 // Project the overlapping leaf marks in model space so they move with each crown.
-                vec2 patchUV = (leaf.xz + leaf.y*vec2(.48,-.64))*.46;
-                vec2 paint = texture2D(leaves,patchUV).rg;
-                // Soften distant leaf contrast to avoid sparkling silhouettes.
                 float depthFade = smoothstep(18., 61., vViewPosition.z);
-                float light = mix(.69 + 1.46*paint.r - .24*paint.g, 1.04, depthFade);
-                float mottled = smoothstep(.28,.83,paint.r) * (1.-depthFade);
-                diffuseColor.rgb += blade*mottled*vec3(.048,.092,.008);
-                float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
-                float bark = .96 + (.16*grain+.31*(paint.r-.22))*(1.-depthFade);
-                diffuseColor.rgb *= mix(bark,light,blade);
+                #ifdef BROADLEAF
+                    // Project onto the broadest face plane so leaves also read
+                    // on steep crown sides. One texture lookup per fragment.
+                    vec3 axis = abs(cross(dFdx(leaf), dFdy(leaf)));
+                    vec2 uv = axis.y > max(axis.x,axis.z) ? leaf.xz : axis.x > axis.z ? leaf.zy : leaf.xy;
+                    uv *= .67;
+                    vec2 paint = texture2D(leaves,uv).rg;
+                    float light = smoothstep(.08,.88,paint.r);
+                    vec3 shade = mix(vec3(.27,.44,.78),vec3(1.48,1.51,1.13),light);
+                    vec3 lime = vec3(.089,.103,.025)*(light*light + .42*paint.g);
+                    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*shade + lime, blade*(1.-depthFade));
+                #else
+                    vec2 patchUV = (leaf.xz + leaf.y*vec2(.48,-.64))*.46;
+                    vec2 paint = texture2D(leaves,patchUV).rg;
+                    float light = mix(.69 + 1.46*paint.r - .24*paint.g, 1.04, depthFade);
+                    float mottled = smoothstep(.28,.83,paint.r) * (1.-depthFade);
+                    diffuseColor.rgb += blade*mottled*vec3(.048,.092,.008);
+                    float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
+                    float bark = .96 + (.16*grain+.31*(paint.r-.22))*(1.-depthFade);
+                    diffuseColor.rgb *= mix(bark,light,blade);
+                #endif
                 #ifdef FOLLOW_ISLAND
                     // Cut a soft, dithered sightline only through foreground foliage.
                     vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
@@ -641,10 +662,11 @@ export function scenery(map, kit, time, tone, sky) {
         if (isWeathered(name)) material = weathered;
         if (name === 'rock') material = stone;
         if (name === 'log' || name === 'giantLog') material = bark;
-        if (swaying.includes(name)) {
+        const moves = swaying.includes(name);
+        if (moves) {
             prepareFoliage(geometry, name);
             crownNormals(geometry, name);
-            material = plantMat;
+            material = name === 'canopy' ? crownMat : plantMat;
         }
         if (animals.has(name)) material = coat.get(breathing, name);
         // Instances are generated row by row. Skip distant rows when the camera moves.
@@ -654,7 +676,7 @@ export function scenery(map, kit, time, tone, sky) {
         const mesh = new T.InstancedMesh(geometry, material, list.length);
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
         mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'lianas', 'meadow', 'wrack'].includes(name);
-        if (material === plantMat && mesh.castShadow) mesh.customDepthMaterial = windDepth;
+        if (moves && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         mesh.name = name;
@@ -662,7 +684,7 @@ export function scenery(map, kit, time, tone, sky) {
         let far;
         if (spacing[name]) {
             far = new T.InstancedMesh(distantGeometry(geometry, spacing[name], name), material, list.length);
-            if (material === plantMat) {
+            if (moves) {
                 prepareFoliage(far.geometry, name);
                 crownNormals(far.geometry, name);
             }
@@ -760,6 +782,8 @@ export function scenery(map, kit, time, tone, sky) {
         bark.dispose();
         windDepth.dispose();
         plantMat.dispose();
+        crownMat.dispose();
+        sprays.dispose();
         stillMat.dispose();
         coat.dispose();
         weathered.dispose();
