@@ -749,3 +749,44 @@ test('boarding switches between the sail and plain deck without rebuilding the s
         assert.ok(world.root.children.some(o => o.visible && o.geometry === kit.getObjectByName(name).geometry));
     }
 });
+
+test('each camera submits only the tree layers in range with one moving shadow caster', async () => {
+    const { scenery, createMap } = await import('./world.js');
+    const kit = await loadKit();
+    growFlora(kit);
+    const cells = Array.from({length: 32**2}, () => [11,0,0,-1,0]);
+    cells[5*32 + 4][1] = 33;
+    cells[5*32 + 5][1] = 5;
+    globalThis.ANDROID_GAME = true;
+    let world;
+    try {
+        world = scenery(createMap('island', cells), kit, {value:0}, {value:new Vector3(1,1,1)});
+        const camera = new PerspectiveCamera(50, 1.8, .04, 150);
+        function check(distance, aspect, expected, heroZ = 5) {
+            camera.aspect = aspect;
+            camera.updateProjectionMatrix();
+            camera.position.set(4.5*TILE, 3, 5*TILE + distance);
+            camera.updateMatrixWorld();
+            world.center(4.5, heroZ, camera);
+            for (const name of ['canopy','southPalm']) {
+                const layers = ['', '-branches', '-leaves', '-far'].map(s => world.root.getObjectByName(name+s));
+                assert.deepEqual(layers.map(m => m.count), expected, name + ' at ' + distance);
+                assert.deepEqual(layers.map(m => m.castShadow), [true,false,false,false]);
+                assert.ok(layers[3].geometry.index.count / 3 <= 1000);
+                for (const m of layers.slice(1,3)) {
+                    assert.equal(m.material, layers[0].material);
+                    if (m.count) assert.deepEqual(m.instanceMatrix.array, layers[0].instanceMatrix.array);
+                }
+            }
+        }
+        check(14, 1.8, [1,1,1,0]);
+        check(24, 1.8, [1,1,0,0]);
+        check(24, .5, [1,1,1,0]);
+        check(36, .5, [1,0,0,0]);
+        check(40, 1.8, [0,0,0,1], 17);
+        check(14, 1.8, [1,1,1,0]);
+    } finally {
+        world?.dispose();
+        delete globalThis.ANDROID_GAME;
+    }
+});

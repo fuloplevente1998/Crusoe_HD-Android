@@ -1,0 +1,167 @@
+import * as T from 'three';
+import { collector, eachFork } from './flora.js';
+import { crownNormals, prepareFoliage } from './foliage.js';
+
+// Two instanced layers on top of the original tree. The base alone casts
+// shadows and supplies the distant mesh, regardless of the number of leaflets.
+const trees = new Map();
+const up = new T.Vector3(0, 1, 0);
+const radial = a => new T.Vector3(Math.cos(a), 0, Math.sin(a));
+
+// Include one unit of camera travel between visibility updates. The shader
+// fades out each layer before the CPU stops submitting its instances.
+export const middleLimit = 29, nearLimit = 22, portraitFactor = .83, budScale = 2048;
+// Group each spray with its supporting twig so a LOD change folds it back
+// to the same attachment point. Fine palm leaflets fold to their own rib.
+function attach(out, origin) {
+    out.buds ??= [];
+    while (out.buds.length < out.position.length) out.buds.push(origin.x, origin.y, origin.z);
+}
+
+function geometry(out, name, limit) {
+    const g = new T.BufferGeometry();
+    for (const k of ['position','normal','color']) {
+        g.setAttribute(k, new T.Float32BufferAttribute(out[k], 3));
+    }
+    g.setIndex(out.index);
+    const buds = new Int16Array(g.attributes.position.count * 4);
+    for (let i = 0; i < g.attributes.position.count; i++) {
+        for (let j = 0; j < 3; j++) buds[4*i+j] = Math.round(out.buds[3*i+j] * budScale);
+        buds[4*i+3] = limit;
+    }
+    g.setAttribute('bud', new T.BufferAttribute(buds, 4));
+    prepareFoliage(g, name);
+    crownNormals(g, name);
+    g.computeBoundingSphere();
+    return g;
+}
+
+// Taper the cross-section down the spine, including through the bend.
+function stem(out, path, width, colour, sides = 4) {
+    const tangent = new T.Vector3(), across = new T.Vector3(), normal = new T.Vector3();
+    const p = new T.Vector3(), end = path.length - 1;
+    let previous;
+    for (let i = 0; i <= end; i++) {
+        tangent.subVectors(path[Math.min(end, i+1)], path[Math.max(0, i-1)]).normalize();
+        if (!i) across.set(1,0,0);
+        if (!i && Math.abs(tangent.x) > .9) across.set(0,0,1);
+        across.addScaledVector(tangent, -across.dot(tangent)).normalize();
+        const start = out.position.length / 3;
+        for (let j = 0; j < sides; j++) {
+            normal.copy(across).applyAxisAngle(tangent, j * 2 * Math.PI / sides);
+            p.copy(path[i]).addScaledVector(normal, width[i]);
+            out.vertex(p, normal, colour, .79 + .18 * (j % 3));
+            if (i) {
+                const k = (j+1) % sides;
+                out.index.push(previous+j, previous+k, start+j, previous+k, start+k, start+j);
+            }
+        }
+        previous = start;
+    }
+}
+
+function broadleaf(middle, near, random) {
+    // Layer secondary branches below each fork. Silhouettes alternate between
+    // hanging dark leaves, mature jade sprays and lighter new growth.
+    eachFork((centre, angle, layer, size) => {
+        const fork = centre.clone().multiplyScalar(.75).setY(2.19 + layer * .62);
+        for (let j = 0; j < 19; j++) {
+            const a = angle + j * 2.39996;
+            const axis = radial(a), side = radial(a + Math.PI/2);
+            const level = ((j * 7) % 19) / 18;
+            const reach = (.88 + .25 * random() - .46 * level**3) * size;
+            const base = centre.clone().addScaledVector(axis, .52 * reach);
+            base.y += size * (level - .52);
+            const tip = centre.clone().addScaledVector(axis, reach);
+            tip.y += size * (level * 1.26 - .55);
+            const elbow = base.clone().lerp(tip, .54).addScaledVector(side, .09);
+            elbow.y += .08;
+            const main = j % 3 === 0;
+            const out = main ? middle : near;
+            if (main) {
+                stem(out, [fork, base, elbow, tip], [.065,.042,.024,.009], 0x835336);
+            } else {
+                stem(out, [base, elbow, tip], [.026,.019,.006], 0x73532b);
+            }
+            const tone = .77 + .26 * random() + .2 * level;
+            const count = main ? 5 : 8;
+            for (let k = 0; k < count; k++) {
+                const t = k / (count - 1);
+                const origin = t < .5 ? base.clone().lerp(elbow, t*2) : elbow.clone().lerp(tip, t*2-1);
+                const turn = (k % 2 ? -1 : 1) * (1.34 - t) + .32 * (random() - .5);
+                const blade = radial(a + turn);
+                blade.y = .57 * level + .36 * random() - .39;
+                const paint = level < .32 ? [0x17765a,0x358e4e] :
+                    level < .76 ? [0x33964a,0x63ad3d] : [0x66af40,0x91c64b];
+                const length = (.42 + .23 * random()) * size;
+                out.blade(origin, blade, length, length * (.19 + .1 * random()),
+                    .21 + .27 * random(), paint[k%2], {
+                        segments: main ? 2 : 3, twist: turn * .51, tone, fold: .46
+                    });
+            }
+            attach(out, main ? fork : base);
+        }
+    });
+    // Fluted roots extend the trunk ridges into the soil. Every root follows
+    // the same local flare as the trunk during profile variation.
+    for (let i = 0; i < 9; i++) {
+        const a = i * 2.4;
+        const path = [new T.Vector3(.08,1.58,-.04), radial(a).multiplyScalar(.24).setY(.81),
+            radial(a+.14).multiplyScalar(.41).setY(.26), radial(a-.08).multiplyScalar(.68).setY(.09),
+            radial(a+.18).multiplyScalar(.99).setY(-.1)];
+        stem(near, path, [.063,.103,.119,.078,.025], i%2 ? 0x966343 : 0x81573b, 7);
+        attach(near, path[0]);
+    }
+}
+
+function palm(middle, near, random) {
+    // Arching fronds share their spine with two rows of folded, hanging pinnae.
+    const top = new T.Vector3(1.48,5.25,.166);
+    for (let i = 0; i < 15; i++) {
+        const a = i * 2.4 + .32, axis = radial(a), across = radial(a+Math.PI/2);
+        const age = i / 14, reach = 2.12 + 1.19 * Math.sin(age*2.7);
+        const rise = 1.54 - age * 3.06, arch = .77 + .43 * random();
+        const colour = [0x8db340,0x5ca33c,0x3c913e,0x298349,0x1d6540][Math.floor(i/3)];
+        const path = [];
+        for (let j = 0; j <= 10; j++) {
+            const t = j / 10;
+            const p = top.clone().addScaledVector(axis, reach*t);
+            p.y += t * rise + arch * Math.sin(t*Math.PI);
+            path.push(p);
+        }
+        stem(middle, path, path.map((_,j) => .042 - .0036*j), 0x94b537, 3);
+        for (let j = 1; j < 32; j++) {
+            const t = j / 32, k = Math.floor(t*10);
+            const root = path[k].clone().lerp(path[k+1], t*10-k);
+            for (const sign of [-1,1]) {
+                const length = (.32 + .69*Math.sin(Math.PI*t)**.66) * (.8 + .26*random());
+                const direction = across.clone().multiplyScalar(sign).addScaledVector(axis, .41 + t*.94);
+                direction.y = .14 - age*.42 - t*.51 + .19 * random();
+                const coarse = j%4 === 1;
+                const out = coarse ? middle : near;
+                out.blade(root, direction, length, ((coarse ? .079 : .04) + .032*random()) * (1-.32*t),
+                    .44 + .24*random(), colour, {segments: coarse ? 2 : 4,
+                        twist: sign * (.27 + .48*t), fold: .65, tone: .83 + .36*random()});
+                if (!coarse) attach(near, root);
+            }
+        }
+        attach(middle, top);
+    }
+}
+
+export function treeDetail(name) {
+    if (trees.has(name)) return trees.get(name);
+    // Keep tree variation independent of the order in which islands are loaded.
+    let seed = 552;
+    const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+    const middle = collector(random), near = collector(random);
+    if (name === 'canopy') broadleaf(middle, near, random);
+    else if (name === 'southPalm') palm(middle, near, random);
+    else throw new Error('Unknown tree: ' + name);
+    const detail = {
+        middle: geometry(middle, name, middleLimit),
+        near: geometry(near, name, nearLimit),
+    };
+    trees.set(name, detail);
+    return detail;
+}

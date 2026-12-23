@@ -1,4 +1,6 @@
-# A dzsungel lombkoronái 2,5D-ben
+# A dzsungel lombkoronái 2,5D-ben · első változat
+
+Ez a mérés a #184 első változatát (`b6a1c7b`) mutatja. [Az új, részletesebb fák és a friss mérések](TREES.md).
 
 A felső kép a 0.14 kiadás (`b9c77fd`), alatta az új lomb ugyanabból a kameraállásból. Az álló képpáron balra látszik a 0.14. A képeket az Androidhoz csomagolt WebGL-megjelenítő rajzolta a fősziget pályaadataiból Chromium és SwiftShader alatt, a natív HUD nélkül.
 

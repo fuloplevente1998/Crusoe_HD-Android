@@ -8,7 +8,7 @@ let seed = 91;
 const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
 const between = (a, b) => a + (b - a) * random();
 
-export function collector() {
+export function collector(rng = random) {
     const position = [], normal = [], color = [], index = [];
     const shade = new T.Color();
     const n = new T.Vector3();
@@ -33,7 +33,7 @@ export function collector() {
         for (let i = 0; i <= segments; i++) {
             const t = i / segments;
             const rib = base.clone().addScaledVector(along, length * t).addScaledVector(T.Object3D.DEFAULT_UP, -droop * length * t * t);
-            const span = width * Math.sin(Math.PI * Math.min(1, t * 1.08)) ** .8 * (1 - ragged * random());
+            const span = width * Math.sin(Math.PI * Math.min(1, t * 1.08)) ** .8 * (1 - ragged * rng());
             const dip = up.clone().multiplyScalar(-fold * span);
             const light = tone * (.8 + .3 * t);
             const r = vertex(rib, up, hex, light);
@@ -234,12 +234,9 @@ function leafCluster(out, centre, angle, size, palette) {
     }
 }
 
-function canopy(geometry) {
-    const out = collector();
-    buttresses(out);
-    const palettes = [[0x166051, 0x288550, 0x62a644], [0x156958, 0x328c4c, 0x77ae42],
-        [0x24784b, 0x529e42, 0x8dbd4a]];
-    const centre = new T.Vector3(), base = new T.Vector3(), direction = new T.Vector3();
+// The silhouette, fine branches and outer sprays share the same fork ends.
+export function eachFork(visit) {
+    const centre = new T.Vector3();
     // Fork ends in Three's axes, following shade_tree in flora.py.
     for (let i = 0; i < 9; i++) {
         const a = i * 2.4;
@@ -247,6 +244,17 @@ function canopy(geometry) {
         const distance = [1.13, .94, .23][layer];
         centre.set(Math.cos(a) * distance, 2.89 + .59 * layer + .26 * Math.sin(a), -Math.sin(a) * distance);
         const size = .95 + .09 * Math.sin(i * 5);
+        visit(centre, a, layer, size, i);
+    }
+}
+
+function canopy(geometry) {
+    const out = collector();
+    buttresses(out);
+    const palettes = [[0x166051, 0x288550, 0x62a644], [0x156958, 0x328c4c, 0x77ae42],
+        [0x24784b, 0x529e42, 0x8dbd4a]];
+    const base = new T.Vector3(), direction = new T.Vector3();
+    eachFork((centre, a, layer, size, i) => {
         const palette = palettes[layer];
         leafCluster(out, centre, a, size, palette);
         // Arch three-leaf sprays out of the lit cap, keeping a cool lower fringe.
@@ -261,7 +269,7 @@ function canopy(geometry) {
             out.blade(base, direction, between(.48, .69) * size, between(.11, .18), between(.32, .59),
                 palette[side ? 1 : 2], { tone: between(.89, 1.15), twist: between(-.5, .5) });
         }
-    }
+    });
     return merge(branches(geometry), out);
 }
 

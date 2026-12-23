@@ -103,7 +103,7 @@ test('broadleaf clusters keep all exported wood and fit the previous tree budget
     assert.ok(wood.length > 0);
     growFlora(kit);
     const tree = mesh.geometry;
-    assert.ok(tree.index.count / 3 <= 2418, '0.14 near canopy triangle budget');
+    assert.ok(tree.index.count / 3 <= 2418, '0.14 shadow caster triangle budget');
     const retained = [];
     const p = tree.attributes.position;
     for (const i of tree.index.array.slice(0, wood.length / 3)) {
@@ -128,4 +128,42 @@ test('the forest paint is built once but textures can be disposed per island', a
     assert.ok(data.some((v,i) => !(i % 2) && v > 128), 'lit leaves');
     a.dispose();
     b.dispose();
+});
+
+test('close tree detail folds to attached twigs and remains reusable across islands', async () => {
+    const { treeDetail, middleLimit, nearLimit, budScale } = await import('./tree-detail.js');
+    const kit = await loadKit();
+    growFlora(kit);
+    for (const name of ['canopy', 'southPalm']) {
+        const { middle, near } = treeDetail(name);
+        assert.equal(treeDetail(name).near, near);
+        const base = kit.getObjectByName(name).geometry;
+        const medium = (base.index.count + middle.index.count) / 3;
+        const close = medium + near.index.count / 3;
+        assert.ok(medium >= 4000 && medium <= 6000, name + ' medium budget');
+        assert.ok(close >= 12000 && close <= 20000, name + ' close budget');
+        for (const [layer, limit] of [[middle, middleLimit], [near, nearLimit]]) {
+            const { position, normal, color, bud, foliage } = layer.attributes;
+            assert.equal(bud.count, position.count);
+            assert.ok(layer.index.array.every(i => i < position.count));
+            for (const attr of [position, normal, color]) assert.ok(attr.array.every(Number.isFinite));
+            let moving = 0;
+            for (let i = 0; i < position.count; i++) {
+                assert.equal(bud.getW(i), limit);
+                const y = bud.getY(i) / budScale;
+                assert.ok(y > 0 && y < 8, name + ' attachment within tree');
+                if (foliage.getY(i)) moving++;
+                if (color.getY(i) <= color.getX(i)) assert.equal(foliage.getX(i), 0);
+            }
+            assert.ok(moving > 0);
+            // No triangle stretches between separate twigs during a transition.
+            const indices = layer.index.array;
+            for (let i = 0; i < indices.length; i++) {
+                const a = indices[i], b = indices[i - i%3];
+                assert.equal(bud.getX(a), bud.getX(b));
+                assert.equal(bud.getY(a), bud.getY(b));
+                assert.equal(bud.getZ(a), bud.getZ(b));
+            }
+        }
+    }
 });

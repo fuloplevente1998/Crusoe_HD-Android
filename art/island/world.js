@@ -4,6 +4,7 @@ import { firePower } from './fire.js';
 import { coats } from './coat.js';
 import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landscape.js';
 import { crownTexture, crownNormals, meadow, prepareFoliage, sway } from './foliage.js';
+import { treeDetail, middleLimit, nearLimit, portraitFactor, budScale } from './tree-detail.js';
 import { wrack } from './structures.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
@@ -435,14 +436,24 @@ export function scenery(map, kit, time, tone, sky) {
     plantMat.defines = { FOLLOW_ISLAND: 1 };
     const crownMat = plantMat.clone();
     crownMat.defines = { ...plantMat.defines, BROADLEAF: 1 };
+    // Only the two extra tree layers carry an attachment point and a limit.
+    plantMat.defaultAttributeValues = crownMat.defaultAttributeValues = { bud: [0,0,0,0] };
     const sprays = crownTexture();
     const windDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
     windDepth.onBeforeCompile = shader => sway(shader, time);
     plantMat.onBeforeCompile = crownMat.onBeforeCompile = function (shader) {
         sway(shader, time);
-        shader.vertexShader = 'varying vec3 leaf; varying float blade;\n' +
+        shader.uniforms.sunDirection = sky?.direction ?? { value: new T.Vector3(0,1,0) };
+        shader.uniforms.phase = sky?.phase ?? { value: new T.Vector3(1,1,0) };
+        shader.vertexShader = `varying vec3 leaf; varying float blade;
+            attribute vec4 bud; uniform vec3 sunDirection, phase;\n` +
             shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-            leaf = position;
+            if (bud.w > 0.) {
+                float range = distance(cameraPosition,instanceMatrix[3].xyz);
+                if (projectionMatrix[0][0] > projectionMatrix[1][1]) range *= ${portraitFactor};
+                transformed = mix(position, bud.xyz/${budScale.toFixed(1)}, smoothstep(bud.w-4.,bud.w-${cameraTravel.toFixed(1)},range));
+            }
+            leaf = transformed;
             blade = foliage.w;
             float hue = sin(dot(instanceMatrix[3].xz, vec2(3.21,1.27)));
             #ifdef BROADLEAF
@@ -457,7 +468,15 @@ export function scenery(map, kit, time, tone, sky) {
                 // original orange fruit and flowers on the unpainted branch.
                 tint *= mix(vec3(.66,.93,1.32),vec3(1.09,1.02,.92),foliage.z);
             #endif
-            vColor.rgb *= mix(vec3(.87,.86,.84),tint,blade);`);
+            vColor.rgb *= mix(vec3(.87,.86,.84),tint,blade);
+            // Warm transmission on backlit leaves only, fading with cloud cover.
+            if (blade > 0. && species > .5) {
+                vec3 ray = normalize((instanceMatrix*vec4(position,1.)).xyz-cameraPosition);
+                vec3 n = normalize(mat3(instanceMatrix)*normal);
+                float rim = 1.-abs(dot(n,ray));
+                float glow = smoothstep(.1,.98,dot(sunDirection,ray))*rim*rim;
+                vColor.rgb += vec3(.29,.19,.021)*glow*blade*phase.x*(1.-phase.z);
+            }`);
         shader.uniforms.focus = { value: focus };
         shader.uniforms.leaves = { value: this === crownMat ? sprays : leaves };
         shader.fragmentShader = 'uniform vec3 focus; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
@@ -473,11 +492,18 @@ export function scenery(map, kit, time, tone, sky) {
                     vec3 axis = abs(cross(dFdx(leaf), dFdy(leaf)));
                     vec2 uv = axis.y > max(axis.x,axis.z) ? leaf.xz : axis.x > axis.z ? leaf.zy : leaf.xy;
                     uv *= .67;
-                    vec2 paint = texture2D(leaves,uv).rg;
+                    // Stretch the same paint into longitudinal bark ridges.
+                    float ridge = leaf.x + .73*leaf.z + .033*sin(leaf.y*4.+leaf.z*7.);
+                    vec2 woodUV = vec2(ridge*1.76,leaf.y*.21);
+                    vec2 paint = texture2D(leaves,mix(woodUV,uv,blade)).rg;
                     float light = smoothstep(.08,.88,paint.r);
                     vec3 shade = mix(vec3(.27,.44,.78),vec3(1.48,1.51,1.13),light);
                     vec3 lime = vec3(.089,.103,.025)*(light*light + .42*paint.g);
-                    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*shade + lime, blade*(1.-depthFade));
+                    vec3 bark = diffuseColor.rgb*(.62 + .87*paint.r + .27*paint.g);
+                    float moss = (1.-smoothstep(.0,1.1,leaf.y))*smoothstep(.32,.68,paint.r);
+                    bark = mix(bark,vec3(.057,.134,.043),.78*moss);
+                    vec3 pigment = mix(bark,diffuseColor.rgb*shade + lime,blade);
+                    diffuseColor.rgb = mix(pigment,diffuseColor.rgb,depthFade);
                 #else
                     vec2 patchUV = (leaf.xz + leaf.y*vec2(.48,-.64))*.46;
                     vec2 paint = texture2D(leaves,patchUV).rg;
@@ -692,7 +718,23 @@ export function scenery(map, kit, time, tone, sky) {
             far.name = name + '-far';
             root.add(far);
         }
-        meshes.set(name, { mesh, far, rows });
+        // Detail receives the same light and wind as the core. Only the core
+        // is rendered into the shadow map. Geometry lives with the shared kit.
+        let middle, near;
+        if (name === 'canopy' || name === 'southPalm') {
+            const detail = treeDetail(name);
+            const layer = (g, suffix) => {
+                const batch = new T.InstancedMesh(g, material, list.length);
+                batch.name = name + suffix;
+                batch.receiveShadow = true;
+                batch.frustumCulled = false;
+                root.add(batch);
+                return batch;
+            };
+            middle = layer(detail.middle, '-branches');
+            near = layer(detail.near, '-leaves');
+        }
+        meshes.set(name, { mesh, far, middle, near, rows });
     }
     // Keep the island transforms resident. Upload just the active prefix, not
     // every allocated instance on the entire island, when the camera moves.
@@ -732,7 +774,7 @@ export function scenery(map, kit, time, tone, sky) {
         const end = Math.min(side, row + Math.round(134 + 40 * forward));
         updateTerrain(start, end, camera, frustum);
         for (const [name, list] of instances) {
-            const { mesh, far, rows } = meshes.get(name);
+            const { mesh, far, middle, near, rows } = meshes.get(name);
             const radius = ranges[name] ?? 20;
             // Keep the full canopy inside the nearby shadow zone. Outside,
             // keep every tree but use the existing reduced mesh sooner.
@@ -740,7 +782,7 @@ export function scenery(map, kit, time, tone, sky) {
                 : name === 'bamboo' || name === 'flower' || name === 'fronds' || name === 'fern' ? 7 : 14;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
-            let count = 0, distant = 0;
+            let count = 0, distant = 0, branches = 0, leaves = 0;
             for (let i = first; i < last; i++) {
                 const item = list[i];
                 const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
@@ -759,16 +801,39 @@ export function scenery(map, kit, time, tone, sky) {
                 // projected size instead of rendering full cliffs at pebble scale.
                 const lod = name === 'rock' ? Math.min(7, 4*item.matrix.elements[5]) : detailRadius;
                 if (far && distance > lod * lod) far.setMatrixAt(distant++, item.matrix);
-                else mesh.setMatrixAt(count++, item.matrix);
+                else {
+                    mesh.setMatrixAt(count++, item.matrix);
+                    if (!middle) continue;
+                    // Camera-facing trees behind Robinson can fill more of the
+                    // screen than a tree in front of him. Test the actual crown.
+                    let range;
+                    if (camera) {
+                        bounds.copy(mesh.geometry.boundingSphere).applyMatrix4(item.matrix);
+                        bounds.radius = bounds.radius * 1.65 + 1.8;
+                        if (!frustum.intersectsSphere(bounds)) continue;
+                        bounds.center.setFromMatrixPosition(item.matrix);
+                        range = camera.position.distanceTo(bounds.center);
+                        if (camera.aspect < 1) range *= portraitFactor;
+                    } else {
+                        // The desktop viewer centres on the hero without a frustum.
+                        range = Math.sqrt(distance) * TILE + 11;
+                    }
+                    if (range < middleLimit) middle.setMatrixAt(branches++, item.matrix);
+                    if (range < nearLimit) near.setMatrixAt(leaves++, item.matrix);
+                }
             }
             submit(mesh, count);
             if (far) submit(far, distant);
+            if (middle) submit(middle, branches);
+            if (near) submit(near, leaves);
         }
     }
     function dispose() {
         vines?.dispose();
         grass?.dispose();
-        meshes.forEach(({mesh, far}) => {
+        meshes.forEach(({mesh, far, middle, near}) => {
+            middle?.dispose();
+            near?.dispose();
             mesh.dispose();
             far?.dispose();
             far?.geometry.dispose();

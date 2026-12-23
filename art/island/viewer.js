@@ -1,6 +1,7 @@
 import { softenIsland } from './soft-light.js';
 import { dressCastaway, refineCastaway, refineWildlife } from './refine.js';
 import { trimCastaway } from './attire.js';
+import { treeDetail } from './tree-detail.js';
 import { growFlora } from './flora.js';
 import { buildStructures } from './structures.js';
 import { resolutionControl } from './resolution.js';
@@ -297,9 +298,13 @@ async function start() {
     camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
     size();
     const loader = new GLTFLoader();
-    const gltf = ANDROID_GAME
-        ? await loader.loadAsync('./Crusoe.glb')
-        : await loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
+    const loading = ANDROID_GAME
+        ? loader.loadAsync('./Crusoe.glb')
+        : loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
+    // Prepare shared detail during the model fetch, outside the terrain reset.
+    treeDetail('canopy');
+    treeDetail('southPalm');
+    const gltf = await loading;
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     softenIsland(kit);
