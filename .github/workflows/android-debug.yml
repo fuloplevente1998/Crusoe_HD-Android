@@ -40,13 +40,14 @@ jobs:
     with:
       build_label: ${{ inputs.build_label || '' }}
       live_rewarded_ads: ${{ inputs.live_rewarded_ads || false }}
+      sample_rewarded_ads: ${{ !inputs.live_rewarded_ads && inputs.build_label != 'play' }}
       admob_app_id: ${{ inputs.admob_app_id || '' }}
       admob_rewarded_unit_id: ${{ inputs.admob_rewarded_unit_id || '' }}
     secrets: inherit
 
   admob_startup:
     needs: update
-    if: inputs.live_rewarded_ads
+    if: inputs.live_rewarded_ads || inputs.build_label != 'play'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:

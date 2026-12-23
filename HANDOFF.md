@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **Tesztelők AdMob-próbája** · A szokásos, frissítésként telepíthető `testN` és `rcN` build alapból Google-mintahirdetést használ. A háromperces alvás ugyanazt a jutalom-visszahívást fogadja, mint az éles változat. A `play` címke kizárja a mintahirdetést.
 - **Mentés a táborban** · A hosszú pihenés panelen a kiadási build azonnal is menthet és kiléphet. A hosszú alvás három perc, ággyal, függőággyal vagy menedékkel két perc. Az alvás végén a játék automatikusan ment, a várakozás jutalmazott reklámmal átugorható. Az azonnali mentés gyógyulás és időugrás nélkül történik.
 - **test128 indulási hiba** · Android-emulátoron a WorkManager Room-adatbázisának R8 által eltávolított konstruktora miatt az app még a főmenü előtt bezáródott. A release megtartja a generált konstruktort. Az AdMob-bal készült GitHub-kiadások közzétételét Android 15-ös és 16-os indítási próba előzi meg.
 - **Éles AdMob · `codex/survival-rewarded`** · Az aláírt release build kézi GitHub Actions-indítással bekapcsolhatja a jutalmazott hirdetéseket. Szükséges a Crusoe Android-app és a jutalmazott egység AdMob-azonosítója, valamint a közzétett UMP üzenet. Készüléken tesztként kell ellenőrizni a hozzájárulást, a megszakítást és a jutalmakat. [Beállítás](native/docs/ADMOB.md)

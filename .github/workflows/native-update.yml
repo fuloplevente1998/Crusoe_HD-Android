@@ -15,6 +15,9 @@ on:
       live_rewarded_ads:
         type: boolean
         default: false
+      sample_rewarded_ads:
+        type: boolean
+        default: false
       admob_app_id:
         type: string
         default: ''
@@ -85,11 +88,13 @@ jobs:
         env:
           CRUSOE_SIGNING_STORE_PASSWORD: ${{ secrets.CRUSOE_FRESH_SIGNING_STORE_PASSWORD }}
           CRUSOE_LIVE_REWARDED_ADS: ${{ inputs.live_rewarded_ads }}
+          CRUSOE_SAMPLE_REWARDED_ADS: ${{ inputs.sample_rewarded_ads }}
           CRUSOE_ADMOB_APP_ID: ${{ inputs.admob_app_id }}
           CRUSOE_ADMOB_REWARDED_UNIT_ID: ${{ inputs.admob_rewarded_unit_id }}
         working-directory: native
         run: |
-          ./gradlew --no-daemon --console=plain -PcrusoeLiveAds="$CRUSOE_LIVE_REWARDED_ADS" verifyUpdateSigningIdentity assembleRelease bundleRelease
+          ./gradlew --no-daemon --console=plain -PcrusoeLiveAds="$CRUSOE_LIVE_REWARDED_ADS" \
+            -PcrusoeSampleReleaseAds="$CRUSOE_SAMPLE_REWARDED_ADS" verifyUpdateSigningIdentity assembleRelease bundleRelease
           mkdir -p artifacts/update
           python3 scripts/verify_update_apk.py app/build/outputs/apk/release/app-release.apk \
             --require-release --bundle app/build/outputs/bundle/release/app-release.aab --output artifacts/update/verification.json

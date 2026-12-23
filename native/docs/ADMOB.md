@@ -14,9 +14,9 @@ A hirdetés a játékos gombnyomására indul. A Google UMP ellenőrzi a hozzáj
 
 A kézi workflow-indításnál az `admob_app_id` a `hu.crusoe.standalone.fresh` Android-app AdMob-azonosítója, az `admob_rewarded_unit_id` pedig az ehhez tartozó Jutalmazott egység azonosítója. Egy egységet használ az összes bekötött játékon belüli hely.
 
-A **Native Android update APK** workflow kézi indításakor a `live_rewarded_ads` kapcsoló építi be az AdMob és az UMP SDK-t a szokásos aláírt APK-ba és AAB-ba. Kikapcsolt állapotban a workflow offline buildet készít. A mintahirdetés továbbra is csak a külön QA-csomagban érhető el. Az éles kapcsoló hibás, hiányzó vagy Google-mintaazonosítóval megszakítja a buildet.
+A **Native Android update APK** workflow a szokásos aláírású `testN` és `rcN` APK-ba és AAB-ba alapból Google-mintahirdetést épít. Így a meglévő játék frissíthető, és ugyanazzal a mentéssel lehet tesztelni a jutalmat. A `play` buildben a mintahirdetés tiltott. A `live_rewarded_ads` kapcsoló éles hirdetést kér, és hibás, hiányzó vagy Google-mintaazonosítóval megszakítja a buildet. A `play` build a kapcsoló nélkül offline.
 
-Helyi release buildnél a környezeti változók neve `CRUSOE_ADMOB_APP_ID` és `CRUSOE_ADMOB_REWARDED_UNIT_ID`. A meglévő release parancshoz add hozzá a `-PcrusoeLiveAds=true` kapcsolót.
+Helyi release buildnél a mintahirdetés kapcsolója `-PcrusoeSampleReleaseAds=true`. Éles buildnél a környezeti változók neve `CRUSOE_ADMOB_APP_ID` és `CRUSOE_ADMOB_REWARDED_UNIT_ID`, a kapcsoló `-PcrusoeLiveAds=true`.
 
 ## Tulajdonosi teendők
 
