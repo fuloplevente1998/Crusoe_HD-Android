@@ -19,6 +19,13 @@
 -keep class hu.crusoe.standalone.IslandRenderer { *; }
 -keep class hu.crusoe.standalone.IslandRenderer$LocalClient { *; }
 
+# AdMob brings WorkManager 2.7 and Room. Room creates this generated database
+# by name at startup. The dependency's rules preserve the name but R8 can
+# still remove the no-argument constructor that Room calls reflectively.
+-keep class androidx.work.impl.WorkDatabase_Impl {
+    public <init>();
+}
+
 # Standard enum contract (values()/valueOf()) — cheap insurance even though
 # no enum name is persisted in saves today.
 -keepclassmembers enum * {
