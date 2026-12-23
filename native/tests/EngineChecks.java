@@ -293,7 +293,16 @@ public final class EngineChecks {
             e.selected=tile;
             String result=e.interact();
             check(e.inventory[item]==before+1,"Collect "+data.items[item].name+": "+result);
-            if(e.health<82)VoyageChecks.eatIfNeeded(e);
+            VoyageChecks.eatIfNeeded(e);
+            if(e.health<64&&e.inventory[GameEngine.TENT_ITEM]>0){
+                try{
+                    if(e.placeTent(()->{})){
+                        int camp=e.selected;
+                        check(e.shortRest(camp,()->{})&&e.shortRest(camp,()->{})
+                            &&e.packTent(camp,()->{}),"Travel tent allows a safe recovery stop");
+                    }
+                }catch(IOException impossible){throw new AssertionError(impossible);}
+            }
         }
     }
     static void make(GameEngine e,int item,int count){
@@ -379,6 +388,10 @@ public final class EngineChecks {
         collect(game,78,1); // Saw
         collect(game,89,1); // Plane
         collect(game,77,1); // Hammer
+        // The harder drain requires a real supply stop before the inland pickups.
+        approach(game,tent);
+        check(game.shortRest(tent,()->{})&&game.shortRest(tent,()->{}),"Recover at the tent before the inland route");
+        check(game.packTent(tent,()->{}),"Pack the tent for the inland journey");
         collect(game,11,11);
         collect(game,13,5);
         collect(game,35,3);
@@ -387,6 +400,8 @@ public final class EngineChecks {
         collect(game,8,5);  // Branches for the ropes
         make(game,36,6);
 
+        check(game.placeTent(()->{}),"Pitch the travel tent for crafting");
+        tent=game.selected;
         approach(game,tent);
         make(game,37,5);
         make(game,91,2);
@@ -1367,6 +1382,57 @@ public final class EngineChecks {
                 "A saved spare prevents a second sailcloth when the original tile becomes free");
         } finally {
             Files.deleteIfExists(file.toPath());
+        }
+    }
+
+    private static void sleepRecoveryAndRodChecks()throws Exception {
+        GameEngine game=new GameEngine(data);
+        int flag=game.findObject(17), powder=game.findObject(92);
+        check(flag>=0&&powder==170*180+172,"Recovery fixture has the unique gunpowder site");
+        game.x=flag%180+.5f;game.y=flag/180+1.5f;
+        game.inventory[13]=5;
+        check(game.transferCampItems(flag,13,2,false,()->{}),"Camp storage prepared for recovery");
+        game.objects[powder]=0;
+        game.inventory[92]=1;
+        game.longRest(flag,()->{});
+        game.health=0;
+        GameEngine revived=new GameEngine(data);
+        revived.load(game.respawn(false));
+        check(!revived.isDead()&&revived.near(flag,1.8f)&&revived.campAmount(13)==2
+            &&revived.inventory[13]==0&&revived.inventory[92]==0&&revived.objectAt(powder)==92,
+            "Death preserves the camp and respawns lost gunpowder");
+        check(game.isDead()&&game.inventory[92]==1,"Preparing recovery does not mutate live death state");
+        revived.load(game.respawn(true));
+        check(revived.inventory[92]==1&&revived.inventory[13]==3&&revived.objectAt(powder)==-1,
+            "Rewarded recovery keeps the bag without duplicating one-time items");
+        game.health=100;
+        check(game.transferCampItems(flag,92,1,false,()->{}),"Protect gunpowder by storing it");
+        game.health=0;
+        revived.load(game.respawn(false));
+        check(revived.campAmount(92)==1&&revived.objectAt(powder)==-1,
+            "Gunpowder in the camp is never duplicated");
+
+        GameEngine fishing=new GameEngine(data);
+        shore(fishing,5);
+        fishing.inventory[HarvestGame.ROD]=1;
+        fishing.inventory[90]=4;
+        for(int i=1;i<=SurvivalRules.CATCHES_PER_ROD;i++){
+            check(fishing.startHarvest(HarvestGame.ROD,-1,50).isEmpty(),"Begin fishing for wear test");
+            fishing.harvest.finished=fishing.harvest.won=true;
+            if(i==SurvivalRules.CATCHES_PER_ROD){
+                try{
+                    fishing.finishHarvestAndSave(()->{throw new IOException("test");});
+                    throw new AssertionError("Expected failed fishing save");
+                }catch(IOException expected){
+                    check(fishing.inventory[HarvestGame.ROD]==1&&fishing.expansion.rodCatches==i-1
+                        &&fishing.harvest!=null,"Failed write rolls back rod break");
+                }
+            }
+            String result=fishing.finishHarvestAndSave(()->{});
+            fishing.load(fishing.encodeSave());
+            boolean broke=i==SurvivalRules.CATCHES_PER_ROD;
+            check(fishing.inventory[HarvestGame.ROD]==(broke?0:1)&&result.contains("eltört")==broke
+                &&fishing.expansion.rodCatches==(broke?0:i),"Rod wear survives reload for catch "+i);
         }
     }
 
@@ -2380,7 +2446,7 @@ public final class EngineChecks {
         file.delete();survivalRestChecks();saveVersionChecks();movableCampChecks();campStorageChecks();journalStoredCampChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
         nearbyHunt();
         workshopChains();
-        wildlifeChecks();offshoreSharkChecks();islandShoreChecks();
+        sleepRecoveryAndRodChecks();wildlifeChecks();offshoreSharkChecks();islandShoreChecks();
         animalProtectionChecks();
         walkerAnimalBlockChecks();
         coveKeepsakeChecks();

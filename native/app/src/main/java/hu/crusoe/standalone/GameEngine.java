@@ -573,10 +573,10 @@ public final class GameEngine {
             say("Közeleg a dagály! Hagyd el a gázlót!");
         }
         int currentWeather=weather();
-        food=Math.max(0,food-dt*.035f);
-        water=Math.max(0,water-dt*.05f*WeatherSystem.waterFactor(currentWeather));
-        energy=Math.max(0,energy-dt*(walking?.025f*WeatherSystem.energyFactor(currentWeather):.005f));
-        if(food<=0||water<=0)health=Math.max(0,health-dt*.05f);
+        food=Math.max(0,food-dt*SurvivalRules.FOOD_PER_SECOND);
+        water=Math.max(0,water-dt*SurvivalRules.WATER_PER_SECOND*WeatherSystem.waterFactor(currentWeather));
+        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather):SurvivalRules.IDLE_ENERGY_PER_SECOND));
+        if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
@@ -1051,16 +1051,18 @@ public final class GameEngine {
 
     // Native camp upgrades. The original flag still grants an eight-hour rest.
     int restMinutes(int tile){
-        if(contextAvailable(SINGLE_BED_ITEM)||contextAvailable(DOUBLE_BED_ITEM)
+        return hasBedOrShelter(tile)?2:3;
+    }
+    private boolean hasBedOrShelter(int tile){
+        return contextAvailable(SINGLE_BED_ITEM)||contextAvailable(DOUBLE_BED_ITEM)
             ||objectAt(tile)==ExpansionCatalog.HAMMOCK
-            ||objectAt(tile)==ExpansionCatalog.SHELTER)return 2;
-        return objectAt(tile)==10?3:5;
+            ||objectAt(tile)==ExpansionCatalog.SHELTER;
     }
     private float restHours(int tile){
         return objectAt(tile)==17?LONG_REST_HOURS:(hour<6?6-hour:30-hour);
     }
     private float restedHealth(int tile){
-        if(restMinutes(tile)<5)return 100;
+        if(objectAt(tile)==10||hasBedOrShelter(tile))return 100;
         return objectAt(tile)==TENT_ITEM?clamp(health+70):health;
     }
     /** The shelter and cabin protect recovery during a storm. */
@@ -1105,6 +1107,7 @@ public final class GameEngine {
         byte[] previousReefObjects=reefObjects.clone();
         byte[] previousFogObjects=fogObjects.clone();
         float recovery=longRestHealth(tile);
+        expansion.sleepArea=area.saveId;expansion.sleepTile=tile;
         advanceTime(restHours(tile));energy=100;health=recovery;
         food=longRestFood();water=longRestWater();
         recordQuestEvent(QuestManager.EV_REST,-1);
@@ -1153,20 +1156,24 @@ public final class GameEngine {
         return true;
     }
 
-    private boolean canUseCamp(int tile){
-        if(isDead()||afloat||harvest!=null||tile<0||tile>=objects.length||!near(tile,1.8f))return false;
-        int item=objectAt(tile);
-        return item==17||item==TENT_ITEM||item==10
-            ||item==ExpansionCatalog.HAMMOCK||item==ExpansionCatalog.SHELTER
-            ||item==ExpansionCatalog.BIG_CHEST;
+    private boolean canReachCampObject(int tile){
+        return !isDead()&&!afloat&&harvest==null&&tile>=0
+            &&tile<currentObjects().length&&near(tile,1.8f);
     }
 
-    private boolean canRestAt(int tile){
-        return canUseCamp(tile)&&objectAt(tile)!=ExpansionCatalog.BIG_CHEST;
+    boolean canRestAt(int tile){
+        return canReachCampObject(tile)&&restingPlace(objectAt(tile));
+    }
+    private static boolean restingPlace(int item){
+        return item==17||item==TENT_ITEM||item==10||item==SINGLE_BED_ITEM||item==DOUBLE_BED_ITEM
+            ||item==ExpansionCatalog.HAMMOCK||item==ExpansionCatalog.SHELTER;
     }
 
     boolean canOpenCampStorage(int tile){
-        return canUseCamp(tile);
+        if(!canReachCampObject(tile))return false;
+        int item=objectAt(tile);
+        return (restingPlace(item)&&item!=SINGLE_BED_ITEM&&item!=DOUBLE_BED_ITEM)
+            ||item==ExpansionCatalog.BIG_CHEST;
     }
 
     int campAmount(int item){return campStorage[item];}
@@ -1626,10 +1633,17 @@ public final class GameEngine {
                     +(game.tool==81?". Az állat a helyén maradt.":"");
             if(game.tool==81){currentObjects()[game.hitTile()]=0;selected=-1;}
             inventory[reward]++;
-            if(game.tool==14)recordDailyEvent(DAILY_FISHING);
+            boolean rodBroke=false;
+            if(game.tool==HarvestGame.ROD){
+                recordDailyEvent(DAILY_FISHING);
+                if(++expansion.rodCatches>=SurvivalRules.CATCHES_PER_ROD){
+                    inventory[HarvestGame.ROD]--;expansion.rodCatches=0;
+                    rodBroke=true;
+                }
+            }
             if(game.tool==HarvestGame.COCONUT)recordDailyEvent(DAILY_COCONUT);
             recordQuestEvent(QuestManager.EV_MINIGAME,game.tool);
-            return "Siker! +1 "+data.items[reward].name;
+            return "Siker! +1 "+data.items[reward].name+(rodBroke?" · A horgászbot eltört.":"");
         }
         if(game.tool==81){
             AnimalThreat threat=animalThreat(game.targetItem);
@@ -1654,6 +1668,7 @@ public final class GameEngine {
         int previousSelection=selected;
         int reward=game.won?game.earnedItem():-1;
         int previousAmount=reward>=0?inventory[reward]:0;
+        int previousRods=inventory[HarvestGame.ROD];
         int target=game.won&&game.tool==HarvestGame.BOW?game.hitTile():-1;
         byte[] objects=currentObjects();
         byte previousObject=target>=0?objects[target]:0;
@@ -1669,10 +1684,24 @@ public final class GameEngine {
             animalContact.clear();animalContact.putAll(previousContact);
             selected=previousSelection;
             if(reward>=0)inventory[reward]=previousAmount;
+            inventory[HarvestGame.ROD]=previousRods;
             if(target>=0)objects[target]=previousObject;
             throw e;
         }
         return result;
+    }
+
+    boolean canAddReward(int item,int amount){
+        return !isDead()&&amount>0&&item>=0&&item<inventory.length
+            &&amount<=MAX_ITEM_AMOUNT-inventory[item];
+    }
+
+    boolean addRewardBonus(int item,int amount,SaveCommit save)throws IOException {
+        if(!canAddReward(item,amount))return false;
+        inventory[item]+=amount;
+        try{save.commit();}
+        catch(IOException e){inventory[item]-=amount;throw e;}
+        return true;
     }
 
     public void cancelHarvest(){harvest=null;animalContact.clear();stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
@@ -2567,6 +2596,62 @@ public final class GameEngine {
             say("A mentést betöltöttem. A kimerült kőlelőhelyek egyikén új kő jelent meg: "
                     +(recovery%180+1)+", "+(recovery/180+1)+".");
         }else say("A mentést betöltöttem.");
+    }
+
+    byte[] respawn(boolean keepBackpack)throws IOException {
+        if(!isDead())throw new IOException("Respawn requires a dead player");
+        // Resolve on a copy, so disk failure cannot clear the live backpack.
+        GameEngine revived=new GameEngine(data);
+        revived.load(encodeSave());
+        revived.recoverAtCamp(keepBackpack);
+        return revived.encodeSave();
+    }
+
+    private void recoverAtCamp(boolean keepBackpack){
+        if(!keepBackpack){Arrays.fill(inventory,0);expansion.rodCatches=0;}
+        if(afloat)currentObjects()[(int)y*180+(int)x]=(byte)(raftArt()+1);
+        byte[][] worlds={objects,coveObjects,reefObjects,fogObjects};
+        byte[][] seeds={data.layers[GameData.OBJECTS],DriftwoodCove.initialObjects(),
+            QuietReef.initialObjects(),FogIsland.initialObjects()};
+        boolean[] secured=new boolean[inventory.length];
+        for(int i=0;i<secured.length;i++)secured[i]=inventory[i]>0||campStorage[i]>0;
+        for(byte cell:objects){
+            int item=(cell&255)-1;
+            if(item==RAFT_ITEM||item==ExpansionCatalog.SAIL_RAFT)secured[84]=true;
+        }
+        secured[18]|=voyageCompleted();
+        secured[84]|=secured[RAFT_ITEM]||secured[ExpansionCatalog.SAIL_RAFT];
+        for(Area map:Area.values()){
+            byte[] world=worlds[map.saveId];
+            RecoverySpawns.restore(map.saveId,seeds[map.saveId],world,secured,
+                tile->replacementSpawn(map,world,tile));
+        }
+
+        Area home=expansion.sleepArea<0?area:Area.values()[expansion.sleepArea];
+        byte[] homeWorld=worlds[home.saveId];
+        int camp=expansion.sleepTile;
+        if(camp<0||!home.contains(camp%180,camp/180)||!restingPlace((homeWorld[camp]&255)-1)){
+            camp=-1;
+            for(int i=0;i<homeWorld.length;i++)if(restingPlace((homeWorld[i]&255)-1)){
+                if(camp<0||Math.hypot(i%180-x,i/180-y)<Math.hypot(camp%180-x,camp/180-y))camp=i;
+            }
+        }
+        int col=camp>=0?camp%180:home==Area.ISLAND?7:home.passageX;
+        int row=camp>=0?camp/180:home==Area.ISLAND?147:home.passageY;
+        int start=findWalkable(home,homeWorld,col,row,hour);
+        if(start<0){home=Area.ISLAND;start=findWalkable(home,objects,7,147,hour);}
+        area=home;afloat=false;selected=-1;stop();
+        x=start%180+.5f;y=start/180+.5f;
+        health=100;food=100;water=100;energy=100;
+    }
+
+    private int replacementSpawn(Area map,byte[] world,int tile){
+        for(int r=1;r<=4;r++)for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){
+            int tx=tile%180+dx,ty=tile/180+dy;
+            if(passable(map,world,tx,ty,hour)&&dryBuildingGround(map,tx,ty)&&world[ty*180+tx]==0)
+                return ty*180+tx;
+        }
+        return -1;
     }
 
     private int[] readItemAmounts(DataInputStream in,int count)throws IOException {

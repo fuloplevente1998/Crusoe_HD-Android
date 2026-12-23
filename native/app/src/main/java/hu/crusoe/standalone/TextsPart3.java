@@ -294,5 +294,26 @@ final class TextsPart3 {
         map.put("Élelem, víz és eszköz egy hosszabb útra.","Food, water and gear for a longer voyage.");
         map.put("Csiszolt üveglencse; messzire viszi a fényt.","Polished glass lens; carries light far.");
         map.put("A Ködsziget elrejtett kincse.","The hidden treasure of Fog Island.");
+        map.put("Alvás, mentés és kilépés","Sleep, save and exit");
+        map.put("Az alvás végén a játék ment és kilép. Azonnal is menthetsz, pihenési bónusz nélkül.","The game saves and exits after sleeping. You can also save immediately without the rest bonus.");
+        map.put("Mentés és kilépés pihenés nélkül","Save and exit without resting");
+        map.put("A horgászbot eltört.","The fishing rod broke.");
+        map.put("A tábor és a tároló megmarad. A tarisznya tartalma elvész, ha visszatérsz a táborba.","Your camp and storage remain. Your backpack contents are lost if you return to camp.");
+        map.put("VISSZA A TÁBORBA","RETURN TO CAMP");
+        map.put("Újrakezdés a táborban","Recover at camp");
+        map.put("Reklám nélkül elveszíted a tarisznya tartalmát.","Returning without an ad costs the contents of your backpack.");
+        map.put("Visszatérés","Return");
+        map.put("Tarisznya megmentése reklámmal","Save backpack with an ad");
+        map.put("A reklám most nem érhető el.","The ad is unavailable right now.");
+        map.put("Jutalom bónusz","Reward bonus");
+        map.put("Egy jutalmazott reklám után még ugyanennyi tárgyat kapsz.","A rewarded ad gives you this amount again.");
+        map.put("Reklám megtekintése","Watch an ad");
+        map.put("Teszt: Halál","Test: Death");
+        map.put("Teszt: Horgászbotkopás","Test: Fishing rod wear");
+        map.put("A horgászbot a következő sikeres fogás után eltörik.","The rod will break after the next successful catch.");
+        map.put("Teszt: Csak alvás-mentés","Test: Sleep-only saving");
+        map.put("Teszt: Gyorsmentés","Test: Quick saves");
+        map.put("Az utolsó alvás óta végzett műveletek elvesznek.","Progress since your last sleep will be lost.");
+        map.put("A zátonyra indulás előtt aludj és ments.","Sleep and save before leaving for the reef.");
     }
 }

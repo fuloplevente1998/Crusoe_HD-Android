@@ -3663,6 +3663,116 @@ public class GameActivityTest {
         assertEquals(43,a.engine.food,0);assertEquals(75,a.engine.water,0);assertEquals(78,a.engine.health,0);
         assertEquals(1,a.engine.inventory[3]);assertEquals(0,a.engine.inventory[1]);assertFalse(button(content,"Fogyasztás").isEnabled());
     }
+    @Test public void rewardedAdRequiresEarnedCallbackAndIgnoresStaleCallbacks(){
+        GameActivity activity=create();
+        class TestAds extends RestAds {
+            Runnable reward,done;
+            @Override boolean enabled(){return true;}
+            @Override void request(GameActivity activity,java.util.function.BooleanSupplier ready,
+                                   Runnable reward,Runnable done){
+                assertTrue(ready.getAsBoolean());
+                this.reward=reward;this.done=done;
+            }
+        }
+        TestAds ads=new TestAds();
+        activity.ads=ads;
+        RewardOffers offers=new RewardOffers(activity);
+        int[] granted={0};
+        offers.request(()->true,()->granted[0]++);
+        Runnable staleReward=ads.reward,staleDone=ads.done;
+        staleDone.run(); // Dismissed or unavailable without a reward.
+        assertEquals(0,granted[0]);
+        offers.request(()->true,()->granted[0]++);
+        staleReward.run();staleDone.run();
+        assertEquals(0,granted[0]);
+        ads.reward.run();ads.reward.run();
+        ads.done.run();ads.done.run();
+        assertEquals(1,granted[0]);
+    }
+
+    @Test public void releaseSleepIsTheOnlyNormalSaveAndDeathRecoverySurvivesRestart()throws Exception {
+        GameActivity activity=create();
+        android.content.pm.ApplicationInfo app=activity.getApplicationInfo();
+        int flags=app.flags;
+        app.flags&=~android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE;
+        try{
+            activity.start(false);
+            GameEngine game=activity.engine;
+            assertFalse(activity.hasSave());
+            int tile=(int)game.y*180+(int)game.x+1;
+            game.objects[tile]=10;
+            game.selected=tile;
+            game.inventory[13]=3;
+            assertTrue(activity.save());
+            activity.onPause();
+            assertFalse(activity.hasSave());
+            activity.onResume();
+            render(activity,720,1280);
+            tap(activity,500,1112);
+            pressDialogButton(activity.panels.top(),"Alvás, mentés és kilépés");
+            assertFalse(activity.hasSave());
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(179));
+            assertFalse(activity.hasSave());
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+            assertEquals(GameView.TITLE,activity.gameView.screen);
+            assertTrue(activity.hasSave());
+            byte[] slept=Files.readAllBytes(activeSave(activity,SaveBackup.PRIMARY).toPath());
+            activity.start(true);
+            assertEquals(3,activity.engine.inventory[13]);
+            activity.engine.health=0;
+            assertTrue(activity.checkGameOver());
+            activity.returnToTitle();
+            activity.start(true);
+            assertEquals(GameView.DEAD,activity.gameView.screen);
+            activity.recoverAfterDeath(false);
+            assertEquals(0,activity.engine.inventory[13]);
+            assertArrayEquals(slept,Files.readAllBytes(activeSave(activity,SaveBackup.PRIMARY).toPath()));
+            activity.returnToTitle();
+            activity.start(true);
+            assertEquals(GameView.WORLD,activity.gameView.screen);
+            assertEquals(0,activity.engine.inventory[13]);
+        }finally{
+            app.flags=flags;
+        }
+    }
+
+    @Test public void releaseCampCanSaveImmediatelyWhenAnAdIsUnavailable()throws Exception {
+        GameActivity activity=create();
+        android.content.pm.ApplicationInfo app=activity.getApplicationInfo();
+        int flags=app.flags;
+        app.flags&=~android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE;
+        try{
+            activity.start(false);
+            activity.ads=new RestAds(){
+                @Override boolean enabled(){return true;}
+                @Override void request(GameActivity game,java.util.function.BooleanSupplier ready,Runnable reward,Runnable done){
+                    assertTrue(ready.getAsBoolean());
+                    done.run();
+                }
+            };
+            GameEngine game=activity.engine;
+            int tile=(int)game.y*180+(int)game.x+1;
+            game.objects[tile]=10;
+            game.selected=tile;
+            game.hour=22;game.health=30;game.energy=20;game.inventory[13]=3;
+            render(activity,720,1280);
+            tap(activity,500,1112);
+            pressDialogButton(activity.panels.top(),"Alvás, mentés és kilépés");
+            pressDialogButton(activity.panels.top(),"Reklám megtekintése és ébredés");
+            assertFalse(activity.hasSave());
+            pressDialogButton(activity.panels.top(),"Mentés és kilépés pihenés nélkül");
+            assertEquals(GameView.TITLE,activity.gameView.screen);
+            assertTrue(activity.hasSave());
+            activity.start(true);
+            assertEquals(22,activity.engine.hour,0);
+            assertEquals(30,activity.engine.health,0);
+            assertEquals(20,activity.engine.energy,0);
+            assertEquals(3,activity.engine.inventory[13]);
+        }finally{
+            app.flags=flags;
+        }
+    }
+
     @Test public void nightRestPersistsCancelsAndOnlyPaysOnce()throws Exception {
         GameActivity a=create();a.start(false);
         GameEngine e=a.engine;
@@ -3670,9 +3780,9 @@ public class GameActivityTest {
         e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;
         e.food=60;e.water=60;e.energy=10;
         render(a,720,1280);tap(a,500,1112);
-        assertTrue(containsText(a.panels.top(),"5 perc"));
+        assertTrue(containsText(a.panels.top(),"3 perc"));
         pressDialogButton(a.panels.top(),"Hosszú pihenés");
-        assertTrue(containsText(a.panels.top(),"05:00"));
+        assertTrue(containsText(a.panels.top(),"03:00"));
         screenshot("native-night-rest",dialogImage(a.panels.top()));
         a.onPause();a.onDestroy();
         GameActivity b=create();b.start(true);
@@ -3727,7 +3837,7 @@ public class GameActivityTest {
         e.food=60;e.water=60;e.energy=10;
         render(a,720,1280);tap(a,500,1112);
         pressDialogButton(a.panels.top(),"Hosszú pihenés");
-        assertTrue(containsText(a.panels.top(),"05:00"));
+        assertTrue(containsText(a.panels.top(),"03:00"));
         assertFalse(containsText(a.panels.top(),"Reklám megtekintése és ébredés"));
         pressDialogButton(a.panels.top(),"Pihenés átugrása");
         assertEquals(6,e.hour,0);assertEquals(5,e.day);
