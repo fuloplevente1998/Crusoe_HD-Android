@@ -1,6 +1,7 @@
 # Crusoe Native – aktuális kézátadás
 
 ## Beolvasztás és következő feladatok
+- **0.14 GitHub-kiadás** · A `github` buildcímke a teljes `0.14` verziószámot adja, a megszokott kulccsal és Google-mintahirdetésekkel. Az éles Play-buildhez külön `play` címke tartozik. [Kiadási jegyzet](native/docs/releases/0.14.md)
 - **Tesztelők AdMob-próbája** · A szokásos, frissítésként telepíthető `testN` és `rcN` build alapból Google-mintahirdetést használ. A háromperces alvás ugyanazt a jutalom-visszahívást fogadja, mint az éles változat. A `play` címke kizárja a mintahirdetést.
 - **Mentés a táborban** · A hosszú pihenés panelen a kiadási build azonnal is menthet és kiléphet. A hosszú alvás három perc, ággyal, függőággyal vagy menedékkel két perc. Az alvás végén a játék automatikusan ment, a várakozás jutalmazott reklámmal átugorható. Az azonnali mentés gyógyulás és időugrás nélkül történik.
 - **test128 indulási hiba** · Android-emulátoron a WorkManager Room-adatbázisának R8 által eltávolított konstruktora miatt az app még a főmenü előtt bezáródott. A release megtartja a generált konstruktort. Az AdMob-bal készült GitHub-kiadások közzétételét Android 15-ös és 16-os indítási próba előzi meg.

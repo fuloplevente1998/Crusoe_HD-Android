@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_label:
-        description: 'testN, rcN, or play. Leave empty for automatic test numbering.'
+        description: 'testN, rcN, github (full version with test ads), or play.'
         type: string
         required: false
       live_rewarded_ads:
@@ -92,7 +92,8 @@ jobs:
     if: >-
       !cancelled() && needs.update.result == 'success' &&
       (needs.admob_startup.result == 'success' || needs.admob_startup.result == 'skipped') &&
-      (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.build_label != 'play'))
+      (github.ref == 'refs/heads/main' ||
+      (github.event_name == 'workflow_dispatch' && inputs.build_label != 'play' && inputs.build_label != 'github'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write

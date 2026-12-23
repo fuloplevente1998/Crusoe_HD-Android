@@ -19,7 +19,7 @@ A repó tulajdonosa a `native/scripts/configure_github_signing.sh` szkripttel is
 
 ## GitHub-build
 
-Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A Play Console-ra szánt buildhez válaszd a `play` értéket. A build az eredeti csomagnévvel és aláírással készíti el az APK-t és az AAB-t.
+Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A `github` címke teljes verziószámú GitHub-kiadást készít mintahirdetésekkel. Az éles Play Console-build címkéje `play`. A build az eredeti csomagnévvel és aláírással készül.
 
 A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP tartalmazza a **`Crusoe.apk`** frissítőt, a **`Crusoe-Native-Play.aab`** Play-csomagot, a `SHA256SUMS` és a `verification.json` fájlt. Ehhez GitHub-bejelentkezés kell. A Fresh APK azonos aláíróval és magasabb verziókóddal frissíti a telepített **Új kaland** alkalmazást. A hiányzó titokkal futtatott build a tesztek után leáll.
 
@@ -90,7 +90,7 @@ Ez a tényleges APK aláírását, csomagnevét, adatcsomagját és verzióját 
 A Native Android update APK sikeres, aláírt buildje a main ágon (a workflow útvonalszűrője szerinti push vagy kézi indítás) és kézzel indított test/rc ági próbán automatikusan közzéteszi a Crusoe.apk fájlt. A fejlesztői push és az N12 ellenőrzés csak artifactot készít. A Play AAB az Actions artifactban marad. A GitHub-kiadás nem indít Play-feltöltést.
 
 1. Írj játékosoknak szóló magyar felsorolást a pontos verzióhoz, például a `native/docs/releases/0.8-test4.md` fájlba. Kézi indításkor a címke ekkor `test4`. Új verzióhoz mindig új címkét használj. Meglévő kiadást a script nem cserél le.
-2. A testN és rcN előzetes. Ha nincs pontos fájl a testN-hez, a GitHub generál változáslistát a PR-okból, amelynek nyelve a címektől függ. Az rcN és a stabil play kiadáshoz kötelező a saját leírás. A stabil kiadás csak main ágon, kézi play választással jelenik meg, például `0.8.md` alapján.
+2. A testN és rcN előzetes. Ha nincs pontos fájl a testN-hez, a GitHub generál változáslistát a PR-okból. Az rcN és a teljes verziószámú kiadásokhoz saját leírás kell. A teljes verziószámú GitHub-kiadás csak mainről jelenik meg, például `github` címkével a `0.14.md` alapján.
 3. A közzététel külön jobban ellenőrzi az artifactokat és az APK aláírását, verzióját, csomagnevét, SDK-ját és pályaadatait. Szükséges a fenti két aláíró titok és a kiadási job contents: write engedélye.
 4. Helyben a megfelelő forráscommiton állva, beállított Android SDK-val futtasd a `python3 native/scripts/publish_release.py /útvonal/Crusoe.apk test4` előnézetet. A `--publish` kapcsoló a GitHub CLI-vel publikál, az aktuális HEAD-re mutat. Csak feltöltött, tiszta forrásból készült csomagot adj ki. Teszteléshez `python3 native/scripts/test_publish_release.py`.
 

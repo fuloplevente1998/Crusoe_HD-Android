@@ -9,9 +9,10 @@ from verify_update_apk import ROOT, inspect
 
 
 def release_args(apk, info, base, label, sha, directory):
-    if not re.fullmatch(r'play|(?:rc|test)[1-9][0-9]*', label):
-        raise ValueError('Expected testN, rcN or play')
-    version = base if label == 'play' else f'{base}-{label}'
+    if not re.fullmatch(r'github|play|(?:rc|test)[1-9][0-9]*', label):
+        raise ValueError('Expected testN, rcN, github or play')
+    full_version = label in {'github', 'play'}
+    version = base if full_version else f'{base}-{label}'
     if info['version_name'] != version or apk.name != 'Crusoe.apk':
         raise ValueError('Unexpected APK version or filename')
     if not re.fullmatch('[a-f0-9]{40}', sha):
@@ -25,8 +26,10 @@ def release_args(apk, info, base, label, sha, directory):
             f"Forrás · `{sha}`\n\nSHA-256 · `{info['apk_sha256']}`\n\n## Újdonságok\n\n{notes}")
     args = ['gh', 'release', 'create', f'native-v{version}', str(apk),
             '--target', sha, '--title', f'Crusoe {version} · Android', '--notes', body]
-    if label != 'play':
+    if not full_version:
         args.extend(['--prerelease', '--latest=false'])
+    elif label == 'github':
+        args.append('--latest')
     if not notes:
         args.append('--generate-notes')
     return args

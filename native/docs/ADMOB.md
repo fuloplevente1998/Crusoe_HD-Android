@@ -18,6 +18,8 @@ A **Native Android update APK** workflow a szokásos aláírású `testN` és `r
 
 Helyi release buildnél a mintahirdetés kapcsolója `-PcrusoeSampleReleaseAds=true`. Éles buildnél a környezeti változók neve `CRUSOE_ADMOB_APP_ID` és `CRUSOE_ADMOB_REWARDED_UNIT_ID`, a kapcsoló `-PcrusoeLiveAds=true`.
 
+A kézzel indított `github` címke a teljes verziószámot használja, és a mintahirdetéses, szokásos aláírású kiadást teszi közzé a mainről.
+
 ## Tulajdonosi teendők
 
 1. [AdMob](https://admob.google.com/) → Alkalmazások → Alkalmazás hozzáadása → Android. A csomag hu.crusoe.standalone.fresh. Ha még nincs nyilvános áruházi oldal, vedd fel nem közzétett alkalmazásként és később kapcsold a Play-adatlaphoz.
