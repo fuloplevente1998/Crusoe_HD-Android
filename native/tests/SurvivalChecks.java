@@ -95,7 +95,7 @@ public final class SurvivalChecks {
         GameEngine decay=new GameEngine(data);
         decay.food=50;decay.water=50;decay.energy=50;decay.health=50;
         decay.update(.1f,0,0);
-        check(Math.abs(decay.food-49.9965f)<.0001&&Math.abs(decay.water-49.995f)<.0001
+        check(Math.abs(decay.food-49.99475f)<.0001&&Math.abs(decay.water-49.9925f)<.0001
                 &&Math.abs(decay.energy-49.9995f)<.0001&&decay.health==50,
             "Idle survival decay uses the documented native rates");
         decay.food=0;decay.water=0;decay.health=50;

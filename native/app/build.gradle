@@ -74,7 +74,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         // Independent local playtest. Never sign the installed Fresh package with a debug key.
-        if (buildLabel.startsWith('test') && !demoAds) {
+        if (buildLabel.startsWith('test')) {
             qa {
                 initWith debug
                 applicationIdSuffix '.qatest'
@@ -99,8 +99,11 @@ dependencies {
 // No ad SDK in the normal build.
 android.sourceSets.main.java.srcDir(demoAds ? 'src/demoAds/java' : 'src/offline/java')
 if (demoAds) {
-    android.sourceSets.debug.manifest.srcFile 'src/demoAds/AndroidManifest.xml'
-    android.sourceSets.release.manifest.srcFile 'src/demoAds/AndroidManifest.xml'
+    if (!buildLabel.startsWith('test')) throw new GradleException('Ad sample builds require a testN label.')
+    android.sourceSets.qa.manifest.srcFile 'src/demoAds/AndroidManifest.xml'
+    androidComponents.beforeVariants(androidComponents.selector().all()) { variant ->
+        if (variant.buildType != 'qa') variant.enable = false
+    }
     dependencies {
         implementation 'com.google.android.gms:play-services-ads:24.9.0'
         implementation 'com.google.android.ump:user-messaging-platform:4.0.0'

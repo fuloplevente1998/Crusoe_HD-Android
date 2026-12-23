@@ -218,7 +218,7 @@ public final class GameView extends View {
                 travelY=activity.engine.y-startY;
                 if(island!=null)island.camera.follow(travelX,travelY,dt);
                 sceneryTime+=dt;
-                saveSeconds+=dt;
+                if(activity.quickSaves())saveSeconds+=dt;
                 if(saveSeconds>20){activity.save();saveSeconds=0;}
             }
             float mix=1-(float)Math.exp(-dt*9);cameraX+=(activity.engine.x*TILE-cameraX)*mix;cameraY+=(activity.engine.y*TILE-cameraY)*mix;
@@ -253,13 +253,16 @@ public final class GameView extends View {
         drawWorld(c);box(c,0,0,720,logicalHeight,0,0xe8102425);
         float top=logicalHeight*.28f;
         centered(c,"A KALAND VÉGET ÉRT",360,top,32,GOLD);
-        wrapped(c,"Robinson életereje elfogyott. Visszatérhetsz az utolsó élő mentéshez, vagy új kalandot kezdhetsz.",64,top+62,592,24,WHITE,4);
+        wrapped(c,activity.quickSaves()?"Robinson életereje elfogyott. Visszatérhetsz az utolsó élő mentéshez, vagy új kalandot kezdhetsz."
+            :"A tábor és a tároló megmarad. A tarisznya tartalma elvész, ha visszatérsz a táborba.",64,top+62,592,24,WHITE,4);
         String deathNotice=activity.engine.animalDeathNotice();
         if(deathNotice.isEmpty())centered(c,activity.engine.day+". nap · Nincs több életerőd.",360,top+190,19,0xffa6beb3);
         else wrapped(c,deathNotice,64,top+190,592,19,0xffa6beb3,2);
         float first=logicalHeight*.58f;
-        box(c,40,first,680,first+76,17,activity.hasCheckpoint()?GOLD:0xff36524b);
-        centered(c,"UTOLSÓ ÉLŐ MENTÉS",360,first+48,23,activity.hasCheckpoint()?INK:0xff83978e);
+        boolean newRecovery=!activity.quickSaves()||activity.ads.enabled();
+        boolean canRecover=newRecovery||activity.hasCheckpoint();
+        box(c,40,first,680,first+76,17,canRecover?GOLD:0xff36524b);
+        centered(c,newRecovery?"VISSZA A TÁBORBA":"UTOLSÓ ÉLŐ MENTÉS",360,first+48,23,canRecover?INK:0xff83978e);
         box(c,40,first+94,680,first+170,17,0xff33544b);centered(c,"ÚJ KALAND",360,first+142,23,WHITE);
         box(c,40,first+188,680,first+264,17,0xff193b38);centered(c,"FŐMENÜ",360,first+236,23,WHITE);
     }
@@ -626,7 +629,7 @@ public final class GameView extends View {
                     canCut?"Levágás":"Bozótvágó"));
             }
             else{
-                String label=item==17||item==9||item==10||item==ExpansionCatalog.HAMMOCK||item==ExpansionCatalog.SHELTER?"Pihenés"
+                String label=engine.canRestAt(target)?"Pihenés"
                     :item==ExpansionCatalog.RAIN_COLLECTOR||item==ExpansionCatalog.FISH_TRAP||item==ExpansionCatalog.TREASURE?"Használat"
                     :item==18||item==84?"Építés":GameEngine.isWorkshop(item)?"Készítés"
                     :item==11?"Favágás":item==GameEngine.PIRATE_SHIP?"Eredmény":tool>0?"Használat":"Felvétel";
@@ -1223,7 +1226,10 @@ public final class GameView extends View {
         if(action==MotionEvent.ACTION_CANCEL){resetInput();return true;}
         if(screen==DEAD){
             if(action==MotionEvent.ACTION_UP&&x>=40&&x<=680){float first=logicalHeight*.58f;
-                if(y>=first&&y<=first+76&&activity.hasCheckpoint())activity.restoreCheckpoint();
+                if(y>=first&&y<=first+76){
+                    if(!activity.quickSaves()||activity.ads.enabled())activity.chooseDeathRecovery();
+                    else if(activity.hasCheckpoint())activity.restoreCheckpoint();
+                }
                 else if(y>=first+94&&y<=first+170)activity.confirmNewGame();
                 else if(y>=first+188&&y<=first+264)activity.returnToTitle();
             }return true;

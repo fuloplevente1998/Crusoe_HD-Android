@@ -9,10 +9,7 @@ import java.util.function.BooleanSupplier;
 class RestAds {
     private static final String DEMO_UNIT="ca-app-pub-3940256099942544/5224354917";
     boolean enabled(){return true;}
-    // Sample ad IDs only: this is a test build, so the long rest can be
-    // skipped as if the ad had been watched. A live-ads variant with real
-    // ad units must return false here.
-    boolean freeSkip(){return true;}
+    boolean freeSkip(){return false;}
     void privacy(GameActivity activity){
         UserMessagingPlatform.showPrivacyOptionsForm(activity,error->{
             if(error!=null&&!activity.isDestroyed())activity.message("Jelenleg nincs elérhető adatvédelmi űrlap.");
@@ -20,7 +17,7 @@ class RestAds {
     }
     void request(GameActivity activity,BooleanSupplier ready,Runnable reward,Runnable done){
         Runnable unavailable=()->{
-            if(ready.getAsBoolean())activity.message("A reklám most nem érhető el. A pihenés folytatódik.");
+            if(ready.getAsBoolean())activity.message("A reklám most nem érhető el.");
             done.run();
         };
         ConsentInformation consent=UserMessagingPlatform.getConsentInformation(activity);

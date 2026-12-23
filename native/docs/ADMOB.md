@@ -1,14 +1,14 @@
-# Opcionális ébredés jutalmazott reklámmal
+# Opcionális jutalmazott hirdetések
 
-A normál build offline, az AdMob és az UMP SDK-t sem tartalmazza. A 0.8-test4 próbához az aláíró környezetben a native könyvtárból futtasd a következőt.
+A normál build offline, az AdMob és az UMP SDK-t sem tartalmazza. A 0.13-test127 mintahirdetéses próbához a native könyvtárból futtasd a következőt.
 
 ```sh
-./gradlew -PcrusoeBuildLabel=test4 -PcrusoeDemoAds=true assembleRelease
+./gradlew -PcrusoeBuildLabel=test127 -PcrusoeDemoAds=true assembleQa
 ```
 
-Ez a változat kizárólag a Google Android-mintaazonosítóit használja. Az offline és a mintaazonosítós kiadásokban a „Pihenés átugrása” gomb azonnal és ingyen befejezi a hosszú pihenést. Ez a stabil, az rcN és a testN verziókra is érvényes.
+Ez a változat a Google Android-mintaazonosítóit és külön QA csomagazonosítót használ. A Beállítások QA pontjaiban kipróbálható a halál, az utolsó fogás előtt álló horgászbot és a kiadási mentési rend. A mintahirdetéses QA az alvás átugrását, a tarisznya megtartását, a gyűjtés és halcsapda hozamának duplázását, illetve a minijáték jutalmának növelését támogatja.
 
-Éles hirdetési egységekkel készülő változatban a `RestAds.freeSkip()`-nek `false`-t kell visszaadnia, és akkor a hirdetés csak gombnyomásra indul, az alvás önállóan lejár. A Google UMP ellenőrzi a hozzájárulást. Sikertelen ellenőrzésnél, hálózat hiányában és bezárt videónál a számláló megy tovább. Az időzítést csak a jutalom visszahívása rövidítheti le. Az adatvédelmi lehetőségek a Beállításokból érhetők el. A tesztazonosítókkal az UMP űrlap elérhetősége készüléken ellenőrizendő.
+A hirdetés a játékos gombnyomására indul. A Google UMP ellenőrzi a hozzájárulást. Hálózati hiba vagy jutalom nélküli bezárás után a hosszú pihenés órája tovább jár, a többi művelet a rendes játékszabályok szerint folytatódik. Jutalom a sikeres SDK-visszahívás és a hirdetés bezárása után írható jóvá. Az adatvédelmi lehetőségek a Beállításokból érhetők el. Az UMP űrlap elérhetősége készüléken ellenőrizendő.
 
 ## Tulajdonosi teendők
 
@@ -20,7 +20,8 @@ Ez a változat kizárólag a Google Android-mintaazonosítóit használja. Az of
 
 ## Készülékpróba és élesítés
 
-- Tölts be test3 mentést, ellenőrizd a sátort, kunyhót és közeli ágyat. Zárd be és indítsd újra az appot az alvás alatt, majd a határidő után is.
+- Importálj 0.13-as mentést és kapcsold be a QA kiadási mentési rendet. Ellenőrizd a sátrat, a kunyhót és a közeli ágyat, a kilépést alvás előtt és az ébredés után, illetve a halál utáni újraindítást.
+- Próbáld ki az utolsó fogást a horgászbottal, a gyűjtés és a halcsapda duplázását, majd egy minijátékjutalom növelését két egymást követő hirdetéssel.
 - Próbáld ki az offline várakozást, felébredést, reklámmegszakítást, sikeres jutalmat, visszalépést és hozzájárulás-módosítást. Teszthez kizárólag mintahirdetést vagy regisztrált teszteszközt használj.
 - Éles hirdetésekhez külön konfiguráció szükséges. A mintaazonosítót ne cseréld le a demóban. A saját appazonosítóval és tesztegységgel is ellenőrizd az UMP-t, mielőtt bevételszerzést kapcsolsz be.
 

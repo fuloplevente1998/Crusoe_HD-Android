@@ -41,6 +41,9 @@ final class VoyageChecks {
 
     private void run()throws Exception {
         check(!game.voyageCompleted(),"A new expedition starts without a completed voyage");
+        int firstCamp=game.findObject(TENT);
+        walkTo(firstCamp);
+        check(game.packTent(firstCamp,()->{}),"Bring the tent on the voyage");
         stock(18);
         embark();
         landFor(game.findObject(92));
@@ -92,9 +95,11 @@ final class VoyageChecks {
             eatIfNeeded(game);
         }
 
-        int tent=game.findObject(TENT);
         embark();
-        landNear(tent,pathsTo(tent,true),20,"the beach camp");
+        landNear(firstCamp,pathsTo(firstCamp,true),20,"the beach camp");
+        walkTo(firstCamp);
+        check(game.placeTent(()->{}),"Pitch the tent back at the beach camp");
+        int tent=game.selected;
         visitPickup(14,139,65);
         for(int[] source:new int[][]{{47,154},{64,156},{63,157}})visitPickup(source[0],source[1],93);
         gatherRenewable(11,18);
@@ -217,6 +222,17 @@ final class VoyageChecks {
         }
     }
 
+    private void recoverWhileTravelling(){
+        eatIfNeeded(game);
+        if(game.health>=65||game.inventory[TENT]==0||game.afloat()||game.isDead())return;
+        try{
+            if(!game.placeTent(()->{}))return;
+            int camp=game.selected;
+            check(game.shortRest(camp,()->{})&&game.shortRest(camp,()->{})
+                &&game.packTent(camp,()->{}),"Recover at a travel camp");
+        }catch(IOException impossible){throw new AssertionError(impossible);}
+    }
+
     private void walkTo(int tile){
         boolean[] danger=wildlifeDanger();
         for(int attempt=0;attempt<3;attempt++){
@@ -224,7 +240,7 @@ final class VoyageChecks {
             for(int frame=0;!game.route.isEmpty()&&frame<20000;frame++){
                 float previousHealth=game.health;
                 game.update(.1f,0,0);
-                if(game.health<previousHealth||frame%100==0)eatIfNeeded(game);
+                if(game.health<previousHealth||frame%100==0)recoverWhileTravelling();
             }
             if(game.near(tile,1.8f)&&!game.isDead())return;
         }
@@ -400,7 +416,7 @@ final class VoyageChecks {
             float speed=game.energy>0?2.8f:1.4f;
             float previousHealth=game.health;
             game.update(Math.min(.1f,distance/speed),dx/distance,dy/distance);
-            if(game.health<previousHealth)eatIfNeeded(game);
+            if(game.health<previousHealth)recoverWhileTravelling();
         }
         throw new AssertionError("Stopped before tile "+tile+" with "+game.health+" life. "+game.notice);
     }
