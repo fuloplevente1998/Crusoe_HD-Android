@@ -7,6 +7,18 @@ on:
         description: 'testN, rcN, or play. Leave empty for automatic test numbering.'
         type: string
         required: false
+      live_rewarded_ads:
+        description: 'Build with live AdMob rewarded ads.'
+        type: boolean
+        default: false
+      admob_app_id:
+        description: 'AdMob Android app ID (ca-app-pub-…~…).'
+        type: string
+        required: false
+      admob_rewarded_unit_id:
+        description: 'AdMob rewarded unit ID (ca-app-pub-…/…).'
+        type: string
+        required: false
   push:
     branches:
       - main
@@ -27,6 +39,9 @@ jobs:
     uses: ./.github/workflows/native-update.yml
     with:
       build_label: ${{ inputs.build_label || '' }}
+      live_rewarded_ads: ${{ inputs.live_rewarded_ads || false }}
+      admob_app_id: ${{ inputs.admob_app_id || '' }}
+      admob_rewarded_unit_id: ${{ inputs.admob_rewarded_unit_id || '' }}
     secrets: inherit
 
   release:

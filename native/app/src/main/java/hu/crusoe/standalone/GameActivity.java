@@ -205,7 +205,7 @@ public final class GameActivity extends Activity {
         settingButton(saves,"Adatvédelem",()->{
             dialog.dismiss();
             LinearLayout privacy=list();
-            privacy.addView(label(ads.enabled()?"A választható teszthirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.":getString(R.string.privacy_text),16,Color.WHITE));
+            privacy.addView(label(ads.enabled()?"A választható jutalmazott hirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.":getString(R.string.privacy_text),16,Color.WHITE));
             panel("Adatvédelem",privacy,false);
         });
     }

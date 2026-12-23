@@ -45,6 +45,20 @@ tasks.configureEach {
     if (name == 'validateSigningDebug' || name == 'validateSigningRelease') dependsOn(verifyStableIdentity)
 }
 def demoAds = providers.gradleProperty('crusoeDemoAds').getOrElse('false').toBoolean()
+def liveAds = providers.gradleProperty('crusoeLiveAds').getOrElse('false').toBoolean()
+def samplePublisher = 'ca-app-pub-3940256099942544'
+def adAppId = demoAds ? "${samplePublisher}~3347511713" :
+    providers.environmentVariable('CRUSOE_ADMOB_APP_ID').getOrElse('').trim()
+def rewardedUnitId = demoAds ? "${samplePublisher}/5224354917" :
+    providers.environmentVariable('CRUSOE_ADMOB_REWARDED_UNIT_ID').getOrElse('').trim()
+if (demoAds && (liveAds || !buildLabel.startsWith('test'))) {
+    throw new GradleException('Ad sample builds require a testN label and cannot enable live ads.')
+}
+if (liveAds && (!(adAppId ==~ /ca-app-pub-[0-9]{16}~[0-9]{10}/) ||
+        !(rewardedUnitId ==~ /ca-app-pub-[0-9]{16}\/[0-9]{10}/) ||
+        adAppId.startsWith(samplePublisher) || rewardedUnitId.startsWith(samplePublisher))) {
+    throw new GradleException('Live ads require valid production app and rewarded unit IDs.')
+}
 android {
     namespace 'hu.crusoe.standalone'
     compileSdk 36
@@ -96,13 +110,17 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.16.1'
 }
 
-// No ad SDK in the normal build.
-android.sourceSets.main.java.srcDir(demoAds ? 'src/demoAds/java' : 'src/offline/java')
-if (demoAds) {
-    if (!buildLabel.startsWith('test')) throw new GradleException('Ad sample builds require a testN label.')
-    android.sourceSets.qa.manifest.srcFile 'src/demoAds/AndroidManifest.xml'
+android.sourceSets.main.java.srcDir(demoAds || liveAds ? 'src/rewardedAds/java' : 'src/offline/java')
+if (demoAds || liveAds) {
+    def adsVariant = demoAds ? 'qa' : 'release'
+    android.sourceSets.named(adsVariant) {
+        manifest.srcFile 'src/rewardedAds/AndroidManifest.xml'
+    }
+    android.buildFeatures.buildConfig = true
+    android.defaultConfig.manifestPlaceholders['crusoeAdMobAppId'] = adAppId.toString()
+    android.defaultConfig.buildConfigField 'String', 'REWARDED_AD_UNIT_ID', "\"$rewardedUnitId\""
     androidComponents.beforeVariants(androidComponents.selector().all()) { variant ->
-        if (variant.buildType != 'qa') variant.enable = false
+        if (variant.buildType != adsVariant) variant.enable = false
     }
     dependencies {
         implementation 'com.google.android.gms:play-services-ads:24.9.0'

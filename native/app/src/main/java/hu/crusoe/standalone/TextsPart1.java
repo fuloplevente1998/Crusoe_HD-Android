@@ -206,7 +206,7 @@ final class TextsPart1 {
         map.put("A világító ösvény","The glowing path");
         map.put("A világító ösvény már elérhető.","The glowing path is already available.");
         map.put("A visszaállítás sikertelen.","Restore failed.");
-        map.put("A választható teszthirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.","The optional test ad is provided by Google AdMob. Google may handle network and device data. Resting also works without ads. Saves stay on the device or chosen storage.");
+        map.put("A választható jutalmazott hirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.","The optional rewarded ad is provided by Google AdMob. Google may handle network and device data. Resting also works without ads. Saves stay on the device or chosen storage.");
         map.put("A vízről csak azt a pontot látni.”","From the water only that point can be seen.”");
         map.put("AZ ISMERETLEN SZIGET","THE UNKNOWN ISLAND");
         map.put("Adatvédelem","Privacy");
