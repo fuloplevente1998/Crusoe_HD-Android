@@ -1051,16 +1051,18 @@ public final class GameEngine {
 
     // Native camp upgrades. The original flag still grants an eight-hour rest.
     int restMinutes(int tile){
-        if(contextAvailable(SINGLE_BED_ITEM)||contextAvailable(DOUBLE_BED_ITEM)
+        return hasBedOrShelter(tile)?2:3;
+    }
+    private boolean hasBedOrShelter(int tile){
+        return contextAvailable(SINGLE_BED_ITEM)||contextAvailable(DOUBLE_BED_ITEM)
             ||objectAt(tile)==ExpansionCatalog.HAMMOCK
-            ||objectAt(tile)==ExpansionCatalog.SHELTER)return 2;
-        return objectAt(tile)==10?3:5;
+            ||objectAt(tile)==ExpansionCatalog.SHELTER;
     }
     private float restHours(int tile){
         return objectAt(tile)==17?LONG_REST_HOURS:(hour<6?6-hour:30-hour);
     }
     private float restedHealth(int tile){
-        if(restMinutes(tile)<5)return 100;
+        if(objectAt(tile)==10||hasBedOrShelter(tile))return 100;
         return objectAt(tile)==TENT_ITEM?clamp(health+70):health;
     }
     /** The shelter and cabin protect recovery during a storm. */
