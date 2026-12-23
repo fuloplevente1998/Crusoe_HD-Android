@@ -60,6 +60,8 @@ jobs:
         working-directory: native
         run: python3 scripts/restore_world.py
       - name: Run resource, engine and Android UI tests
+        env:
+          CRUSOE_BUILD_LABEL: test1
         working-directory: native
         run: |
           chmod +x gradlew
