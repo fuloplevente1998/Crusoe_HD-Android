@@ -45,14 +45,18 @@ tasks.configureEach {
     if (name == 'validateSigningDebug' || name == 'validateSigningRelease') dependsOn(verifyStableIdentity)
 }
 def demoAds = providers.gradleProperty('crusoeDemoAds').getOrElse('false').toBoolean()
+def sampleReleaseAds = providers.gradleProperty('crusoeSampleReleaseAds').getOrElse('false').toBoolean()
 def liveAds = providers.gradleProperty('crusoeLiveAds').getOrElse('false').toBoolean()
+def sampleAds = demoAds || sampleReleaseAds
+def rewardedAds = sampleAds || liveAds
 def samplePublisher = 'ca-app-pub-3940256099942544'
-def adAppId = demoAds ? "${samplePublisher}~3347511713" :
+def adAppId = sampleAds ? "${samplePublisher}~3347511713" :
     providers.environmentVariable('CRUSOE_ADMOB_APP_ID').getOrElse('').trim()
-def rewardedUnitId = demoAds ? "${samplePublisher}/5224354917" :
+def rewardedUnitId = sampleAds ? "${samplePublisher}/5224354917" :
     providers.environmentVariable('CRUSOE_ADMOB_REWARDED_UNIT_ID').getOrElse('').trim()
-if (demoAds && (liveAds || !buildLabel.startsWith('test'))) {
-    throw new GradleException('Ad sample builds require a testN label and cannot enable live ads.')
+if ((sampleAds && (liveAds || buildLabel == 'play')) ||
+        (demoAds && (sampleReleaseAds || !buildLabel.startsWith('test')))) {
+    throw new GradleException('Sample ads require a test build and cannot be combined with live ads or separate QA and release packages.')
 }
 if (liveAds && (!(adAppId ==~ /ca-app-pub-[0-9]{16}~[0-9]{10}/) ||
         !(rewardedUnitId ==~ /ca-app-pub-[0-9]{16}\/[0-9]{10}/) ||
@@ -110,8 +114,8 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.16.1'
 }
 
-android.sourceSets.main.java.srcDir(demoAds || liveAds ? 'src/rewardedAds/java' : 'src/offline/java')
-if (demoAds || liveAds) {
+android.sourceSets.main.java.srcDir(rewardedAds ? 'src/rewardedAds/java' : 'src/offline/java')
+if (rewardedAds) {
     def adsVariant = demoAds ? 'qa' : 'release'
     android.sourceSets.named(adsVariant) {
         manifest.srcFile 'src/rewardedAds/AndroidManifest.xml'
