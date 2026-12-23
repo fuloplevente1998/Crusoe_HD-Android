@@ -41,6 +41,15 @@ class ReleaseTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.args_for(label, '0.8-test3')
 
+    def test_github_release_uses_full_version(self):
+        with self.assertRaises(ValueError):
+            self.args_for('github', '0.8')
+        (self.directory/'0.8.md').write_text('Google-mintahirdetések')
+        args = self.args_for('github', '0.8')
+        self.assertIn('native-v0.8', args)
+        self.assertIn('--latest', args)
+        self.assertNotIn('--prerelease', args)
+
 
 if __name__ == '__main__':
     unittest.main()

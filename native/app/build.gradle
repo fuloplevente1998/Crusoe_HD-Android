@@ -9,10 +9,11 @@ if (!(releaseVersionName ==~ /[0-9]+\.[0-9]+(\.[0-9]+)?(-[1-9][0-9]*)*/)) {
 def buildLabel = providers.gradleProperty('crusoeBuildLabel')
     .orElse(providers.environmentVariable('CRUSOE_BUILD_LABEL'))
     .getOrElse('test1')
-if (buildLabel != 'play' && !(buildLabel ==~ /(?:test|rc)[1-9][0-9]*/)) {
-    throw new GradleException('Invalid Crusoe build label: use test1, rc1, or play.')
+def fullVersion = buildLabel in ['github', 'play']
+if (!fullVersion && !(buildLabel ==~ /(?:test|rc)[1-9][0-9]*/)) {
+    throw new GradleException('Invalid Crusoe build label: use testN, rcN, github, or play.')
 }
-def selectedVersionName = buildLabel == 'play' ? releaseVersionName : "${releaseVersionName}-${buildLabel}"
+def selectedVersionName = fullVersion ? releaseVersionName : "${releaseVersionName}-${buildLabel}"
 def codeOverride = providers.gradleProperty('crusoeVersionCode').orElse(providers.environmentVariable('CRUSOE_VERSION_CODE'))
 def epochSeconds = java.time.Instant.parse(identity.version_epoch_utc).epochSecond
 def selectedCode = codeOverride.isPresent() ? codeOverride.get().toLong() : java.time.Instant.now().epochSecond - epochSeconds
@@ -49,6 +50,9 @@ def sampleReleaseAds = providers.gradleProperty('crusoeSampleReleaseAds').getOrE
 def liveAds = providers.gradleProperty('crusoeLiveAds').getOrElse('false').toBoolean()
 def sampleAds = demoAds || sampleReleaseAds
 def rewardedAds = sampleAds || liveAds
+if (buildLabel == 'github' && !sampleReleaseAds) {
+    throw new GradleException('GitHub releases in this mode require signed sample ads.')
+}
 def samplePublisher = 'ca-app-pub-3940256099942544'
 def adAppId = sampleAds ? "${samplePublisher}~3347511713" :
     providers.environmentVariable('CRUSOE_ADMOB_APP_ID').getOrElse('').trim()

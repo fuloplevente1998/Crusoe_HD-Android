@@ -9,7 +9,7 @@ on:
         value: ${{ jobs.native-update.outputs.label }}
     inputs:
       build_label:
-        description: 'testN or rcN for testing, play for the stable version'
+        description: 'testN, rcN, github (full version with test ads), or play'
         type: string
         required: false
       live_rewarded_ads:
