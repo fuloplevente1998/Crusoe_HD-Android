@@ -1,7 +1,6 @@
 import * as T from 'three';
 
-// Folded blades and vertices that structures.js adds to the exported props at
-// load time. The plants themselves are built in plant-shapes.js.
+// Folded blades and small vertex helpers for plants and trims. The plants themselves are built in plant-shapes.js.
 
 let seed = 91;
 const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
