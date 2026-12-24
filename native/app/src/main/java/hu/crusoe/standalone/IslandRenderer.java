@@ -133,8 +133,24 @@ final class IslandRenderer {
         });
     }
 
+    boolean sending() { return sending; }
+
+    // QA only: fetch JS-side measurement once, after recording stopped.
+    void fetchQaMeasure(java.util.function.Consumer<String> done) {
+        if (page == null) { done.accept(""); return; }
+        page.evaluateJavascript("window.qaMeasure ? window.qaMeasure() : ''",
+                result -> done.accept(result == null || "null".equals(result) ? "" : result));
+    }
+
     int draw(GameEngine game, float viewRows) {
         long now = SystemClock.uptimeMillis();
+        PerfProbe probe = owner.activity.perfProbe;
+        boolean measuring = probe.recording();
+        if (measuring) {
+            probe.nativeDrawCalls++;
+            if (!ready) probe.notReadySkips++;
+            else if (sending) probe.sendingSkips++;
+        }
         if (ready && !sending && !owner.activity.paused) {
             // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
@@ -143,9 +159,27 @@ final class IslandRenderer {
             previousFrame=now;
             float yaw=camera.yaw();
             int alpha=camera.overheadAlpha();
-            String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
+            long updateStart = System.nanoTime();
+            String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows,
+                    measuring ? probe.nextSeq() : 0);
+            if (measuring) {
+                probe.islandUpdate((System.nanoTime() - updateStart) / 1000);
+                if (snapshot.lastReset) { probe.resets++; probe.terrainChars += snapshot.lastTerrainChars; }
+                if (snapshot.lastScanned) probe.objectScans++;
+                if (snapshot.lastChanged) probe.objectChanges++;
+                if (snapshot.lastObjectChars > 0) {
+                    probe.objectSends++; probe.objectChars += snapshot.lastObjectChars;
+                }
+                if (snapshot.lastGlide) probe.glideFrames++;
+                probe.sentUpdates++;
+                owner.lastIslandFlags = (snapshot.lastReset ? PerfProbe.FLAG_RESET : 0)
+                        | (snapshot.lastObjectChars > 0 ? PerfProbe.FLAG_OBJECTS : 0);
+            }
+            long evalStart = System.nanoTime();
             WebView web = page;
             web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
+                if (measuring) probe.evalRoundTrip((System.nanoTime() - evalStart) / 1000,
+                        "true".equals(result));
                 // A reload may have replaced the page since the call.
                 if (page != web) return;
                 sending = false;

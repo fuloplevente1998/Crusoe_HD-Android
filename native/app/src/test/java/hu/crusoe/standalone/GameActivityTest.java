@@ -2716,6 +2716,53 @@ public class GameActivityTest {
         assertTrue(classic.inIsland());
     }
 
+    @Test public void perfProbeOnlyInQaPackageAndQaSeqOnlyWhileRecording()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        Texts.english=false;
+        assertFalse(activity.perfProbe.recording());
+        // Island state carries no qa sequence unless a recording sends one.
+        IslandFrame frame=new IslandFrame();
+        org.json.JSONObject plain=new org.json.JSONObject(
+            frame.update(activity.engine,0,0,0,15));
+        assertFalse(plain.has("qa"));
+        org.json.JSONObject measured=new org.json.JSONObject(
+            frame.update(activity.engine,110,0,0,15,7));
+        assertEquals(7,measured.getInt("qa"));
+        assertTrue(frame.lastScanned);
+
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh";
+        try{
+            activity.settings();
+            assertFalse(containsText(activity.panels.top(),"Teszt: Mérés"));
+            activity.panels.top().dismiss();
+            GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
+            activity.settings();
+            assertTrue(containsText(activity.panels.top(),"Teszt: Mérés indítása (90 mp)"));
+            activity.panels.top().dismiss();
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
+    }
+
+    @Test public void perfProbeEntryStartsGameDirectlyFromTitle()throws Exception {
+        GameActivity activity=create();
+        assertEquals(GameView.TITLE,activity.gameView.screen);
+        Texts.english=true;
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
+        try{
+            activity.settings();
+            pressDialogButton(activity.panels.top(),"Test: Start measurement (90 s)");
+            // No prior game start needed: entry enters the world and records.
+            assertEquals(GameView.WORLD,activity.gameView.screen);
+            assertTrue(activity.perfProbe.recording());
+            activity.finishPerfProbe();
+            assertFalse(activity.perfProbe.recording());
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
+    }
+
     @Test public void damagedContinuationPrimaryRecoversFromLivingCheckpoint()throws Exception {
         GameActivity activity=create();
         activity.start(false);

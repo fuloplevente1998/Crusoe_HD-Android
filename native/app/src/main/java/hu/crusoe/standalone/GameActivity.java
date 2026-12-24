@@ -20,6 +20,9 @@ public final class GameActivity extends Activity {
     public boolean paused;
     public String versionLabel="alpha";
     GamePanels panels;
+    // QA frame measurement; inert unless started from the .qatest-only
+    // settings entry below. Never enabled in the release package.
+    final PerfProbe perfProbe=new PerfProbe();
     private GamePanels.Panel shortRestPanel;
     private boolean foreground=true;
     private File saveFile;
@@ -41,6 +44,78 @@ public final class GameActivity extends Activity {
         &&(!qaBuild()||settings==null||!settings.getBoolean("qaSleepOnly",false));}
     private File recoveryBase(){
         return continuationMode?new File(getFilesDir(),SaveBackup.CONTINUATION):saveFile;
+    }
+    void startPerfProbe(){
+        if(!qaBuild())return;
+        // Like the other QA entries, start directly from Settings: from
+        // the title screen resume the existing save, or begin a fresh
+        // game when there is none, then start measuring. An existing
+        // save is resumed, never overwritten with a new game.
+        if(gameView.screen==GameView.TITLE){
+            start(hasSave());
+            if(gameView.screen!=GameView.WORLD)return;
+            if(panels.top()!=null)return;
+        }else if(gameView.screen!=GameView.WORLD){
+            gameView.screen=GameView.WORLD;gameView.lastFrame=0;
+        }
+        gameView.perf.stop();
+        gameView.resetProbeFrame();
+        perfProbe.start(System.nanoTime(),90);
+        paused=!foreground;
+        gameView.invalidate();
+        engine.say(Texts.english?"90 s measurement started":"90 mp-es mérés indult");
+    }
+    void finishPerfProbe(){
+        if(!perfProbe.recording())return;
+        perfProbe.stop(gameView.islandSending());
+        // JS results are fetched once, after recording stopped; no bridge
+        // is added and nothing runs per frame for the export.
+        if(perfProbe.sentUpdates==0){gameView.post(this::showPerfSummary);return;}
+        gameView.post(()->gameView.fetchQaMeasure(js->{
+            perfProbe.jsResult=js==null?"":js.replace("\\\"","\"").replaceAll("^\"|\"$","");
+            showPerfSummary();
+        }));
+    }
+    private String webViewVersion(){
+        android.content.pm.PackageInfo info=android.webkit.WebView.getCurrentWebViewPackage();
+        return info==null?"ismeretlen":info.packageName+" "+info.versionName;
+    }
+    private void showPerfSummary(){
+        String device=android.os.Build.MANUFACTURER+" "+android.os.Build.MODEL
+            +" · Android "+android.os.Build.VERSION.RELEASE
+            +" · "+gameView.getWidth()+"x"+gameView.getHeight()
+            +" · "+(gameView.getWidth()>gameView.getHeight()?"fekvő":"álló")
+            +" · 2,5D grafika "+graphics().level()
+            +" · WebView "+webViewVersion();
+        String summary=perfProbe.summary(versionLabel+" · "+device);
+        File dir=getExternalFilesDir(null);
+        if(dir==null)dir=getFilesDir();
+        File outDir=new File(dir,"perf");
+        String stamp=new java.text.SimpleDateFormat("yyyyMMdd-HHmmss",java.util.Locale.ROOT)
+            .format(new java.util.Date());
+        String path="";
+        try{
+            if(!outDir.exists())outDir.mkdirs();
+            File txt=new File(outDir,"crusoe-perf-"+stamp+".txt");
+            File csv=new File(outDir,"crusoe-perf-"+stamp+".csv");
+            try(FileWriter w=new FileWriter(txt)){w.write(summary);}
+            try(FileWriter w=new FileWriter(csv)){w.write(perfProbe.csv());}
+            path=txt.getAbsolutePath();
+        }catch(IOException ignored){path="(fájlírás nem sikerült)";}
+        LinearLayout content=list();
+        content.addView(label(summary+"\nFájl: "+path,14,GamePanels.IVORY));
+        settingButton(content,Texts.english?"Copy report":"Összesítő másolása",()->{
+            android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Crusoe QA",summary));
+        });
+        settingButton(content,Texts.english?"Share report":"Összesítő megosztása",()->{
+            Intent share=new Intent(Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(Intent.EXTRA_SUBJECT,"Crusoe QA mérés");
+            share.putExtra(Intent.EXTRA_TEXT,summary);
+            startActivity(Intent.createChooser(share,"Crusoe QA mérés"));
+        });
+        panel(Texts.english?"Performance report":"Mérés összesítő",content,false);
     }
     private void saveCurrent(GameEngine target)throws IOException {
         if(quickSaves())writeSleepSave(target);
@@ -181,6 +256,10 @@ public final class GameActivity extends Activity {
         settingButton(storage,"Google Drive · Felhőmentés",()->{dialog.dismiss();drive.show();});
         if(qaBuild())settingButton(saves,"Teszt: Csendes-zátony",
             ()->{dialog.dismiss();openQaReefTest();});
+        if(qaBuild())settingButton(saves,Texts.english
+            ?(perfProbe.recording()?"Test: Stop and show report":"Test: Start measurement (90 s)")
+            :(perfProbe.recording()?"Teszt: Mérés leállítása és összesítő":"Teszt: Mérés indítása (90 mp)"),
+            ()->{dialog.dismiss();if(perfProbe.recording())finishPerfProbe();else startPerfProbe();});
         if(qaBuild())settingButton(saves,"Teszt: Világító ösvény",
             ()->{dialog.dismiss();openQaGlowingPathTest();});
         if(qaBuild())settingButton(saves,quickSaves()?"Teszt: Csak alvás-mentés":"Teszt: Gyorsmentés",()->{
@@ -201,7 +280,7 @@ public final class GameActivity extends Activity {
             ()->{dialog.dismiss();openQaFogTest();});
         if(qaBuild())settingButton(saves,"Teszt: Időjárás és végjáték",
             ()->{dialog.dismiss();openQaWeatherTest();});
-        if(qaBuild())settingButton(saves,gameView.perf.running?"Teszt: FPS-mérés leállítása":"Teszt: FPS-mérés indítása",
+        if(qaBuild()&&!perfProbe.recording())settingButton(saves,gameView.perf.running?"Teszt: FPS-mérés leállítása":"Teszt: FPS-mérés indítása",
             ()->{dialog.dismiss();togglePerfMeter();});
         if(ads.enabled())settingButton(saves,"Hirdetési adatvédelem",()->ads.privacy(this));
         settingButton(saves,"Adatvédelem",()->{
