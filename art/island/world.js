@@ -10,10 +10,14 @@ import { farPlants, plantNames, plantShape } from './plant-shapes.js';
 import { isTree } from './trees.js';
 import { biomeAt, treeIn } from './biomes.js';
 import { boulder, stoneSurface } from './boulder.js';
+import { stoneRelief } from './stone-paint.js';
+import { crafted, craftLight, craftPaint, craftVertex } from './craft.js';
 import { wrack } from './structures.js';
 import { quality } from './quality.js';
 import { plantLush } from './lush.js';
-import { finishLeaves, finishWood } from './surface.js';
+import { finishLeaves } from './surface.js';
+import { beastShape } from './beasts.js';
+import { itemShape } from './items.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -224,8 +228,9 @@ export function scenery(map, kit, time, tone, sky) {
     weathered.onBeforeCompile = shader => {
         shader.uniforms.hearth = { value: hearth };
         shader.uniforms.firePower = firePower;
-        shader.vertexShader = 'uniform vec2 hearth; varying float firelight; varying vec3 grainPoint;\n' +
+        shader.vertexShader = craftVertex.head + 'uniform vec2 hearth; varying float firelight; varying vec3 grainPoint;\n' +
             shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+            ${craftVertex.body}
             grainPoint=position;
             vec4 local = vec4(position,1.);
             #ifdef USE_INSTANCING
@@ -234,31 +239,15 @@ export function scenery(map, kit, time, tone, sky) {
             vec2 delta = (modelMatrix*local).xz - hearth;
             float d2 = dot(delta,delta) + position.y*position.y;
             firelight = max(0.,1.-d2/22.) / (1.+2.5*d2);`);
-        shader.fragmentShader = 'uniform float firePower; varying float firelight; varying vec3 grainPoint;\n' +
+        shader.fragmentShader = 'uniform float firePower; varying float firelight; varying vec3 grainPoint, part; flat varying float kind;\n' +
             noise + shader.fragmentShader.replace(
             '#include <color_fragment>', `#include <color_fragment>
-            // One material for sun-bleached canvas, weathered timber and iron.
-            vec2 p=grainPoint.xy+grainPoint.z*vec2(.42,.75);
-            float closeUp=1.-smoothstep(.026,.092,length(fwidth(grainPoint)));
-            float cloth=smoothstep(.41,.72,diffuseColor.g);
-            float fleck=noise(p*59.);
-            float weather=noise(p*5.2);
-            float stripe=noise(vec2(p.x*6.,p.y*65.+3.9*weather));
-            float weave=.5+.23*sin(p.x*125.)+.23*sin(p.y*123.);
-            float finish=mix(stripe,weave,cloth);
-            // Irregular fine lines in the grain. Fade them before they can alias in motion.
-            float fiber=sin(119.*p.y+13.*weather+4.*stripe+1.3*fleck);
-            float pore=smoothstep(.71,.91,fleck);
-            float wear=(.19*fiber-.31*pore)*closeUp;
-            diffuseColor.rgb*=1.+wear;
-            diffuseColor.rgb+=vec3(.054,.039,.018)*closeUp*smoothstep(.67,.89,stripe);
-            diffuseColor.rgb*=.79+.41*weather+closeUp*(.55*(finish-.5)+.39*(fleck-.5));
-            diffuseColor.rgb*=mix(vec3(.54,.44,.36),vec3(1.09,1.05,.96),
-                smoothstep(-.06,.53,grainPoint.y+.1*weather));
-            diffuseColor.rgb+=vec3(.094,.082,.065)*smoothstep(.62,.85,weather);
+            ${craftPaint}
+            // Contact with the ground.
+            diffuseColor.rgb*=mix(vec3(.62,.57,.54),vec3(1.05,1.03,1.),smoothstep(-.04,.26,grainPoint.y+.08*(broad-.5)));
             totalEmissiveRadiance += vec3(1.,.285,.036)*firelight*firePower*(.36+diffuseColor.rgb);
             `);
-        if (quality.ultra) finishWood(shader);
+        craftLight(shader);
     };
     // Only the occupied deck gets a sightline. Leave moored sails opaque.
     const deck = weathered.clone();
@@ -316,7 +305,8 @@ export function scenery(map, kit, time, tone, sky) {
     // face toward the sun shadows itself in thin stripes.
     stone.side = T.FrontSide;
     stone.shadowSide = T.BackSide;
-    stone.onBeforeCompile = shader => stoneSurface(shader, palette(map.area).stone);
+    let chips;
+    stone.onBeforeCompile = shader => stoneSurface(shader, palette(map.area).stone, chips ??= stoneRelief());
     // Both cameras follow the castaway, so both keep a sightline through foliage.
     plantMat.defines = { FOLLOW_ISLAND: 1 };
     const crownMat = plantMat.clone();
@@ -566,10 +556,14 @@ export function scenery(map, kit, time, tone, sky) {
     for (const [name, list] of instances) {
         const moves = plantNames.includes(name), exported = kit.getObjectByName(name)?.geometry;
         const geometry = moves ? plantShape(name) : name === 'wrack' ? wrack()
-            : name === 'rock' ? boulder(exported, 6) : exported;
+            : name === 'rock' ? boulder(exported, 6)
+            : exported && (animals.has(name) ? beastShape(name) : itemShape(name, exported)) || exported;
         if (!geometry) throw Error('Hiányzó GLB: ' + name);
         let material = stillMat;
-        if (isWeathered(name)) material = weathered;
+        if (isWeathered(name)) {
+            material = weathered;
+            crafted(geometry, name);
+        }
         if (name === 'rock') material = stone;
         if (name === 'log' || name === 'giantLog') material = bark;
         if (moves) {
@@ -685,6 +679,7 @@ export function scenery(map, kit, time, tone, sky) {
         }
         breathing.dispose();
         stone.dispose();
+        chips?.dispose();
         bark.dispose();
         windDepth.dispose();
         plantMat.dispose();

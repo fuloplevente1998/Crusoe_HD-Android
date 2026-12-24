@@ -586,8 +586,10 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             // Wet sand is cyan in the map palette. Exclude it from the
             // grass sunflecks to keep the exposed ford readable at noon.
             grassMask*=1.-smoothstep(.015,.13,diffuseColor.b-diffuseColor.r);
-            float wash=sin(ground.x*2.7+detail*5.+seconds)+cos(ground.z*4.4+detail*2.-seconds*.81);
-            float rippleLight=(1.-smoothstep(.0,.26,abs(wash)))*(.26+.74*closeUp);
+            // Two drifting ridges make a net of light with no repeating tiles in it.
+            vec2 webAt=ground.xz+.35*vec2(sin(ground.z*1.6+seconds*.7),cos(ground.x*1.4-seconds*.6));
+            float web=(1.-abs(2.*noise(webAt*1.2+seconds*.17)-1.))*(1.-abs(2.*noise(webAt*1.95-seconds*.19+9.)-1.));
+            float rippleLight=web*web*web*1.3*(.26+.74*closeUp);
             vec3 tidalSand=vec3(.21,.57,.45)*(.64+.55*detail)+vec3(.17,.24,.21)*rippleLight;
             tidalSand+=vec3(.17,.24,.19)*(1.-smoothstep(.01,.13,strand));
             // A translucent film over warm sand on the walkable flats.

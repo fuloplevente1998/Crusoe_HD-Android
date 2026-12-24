@@ -4,6 +4,9 @@ import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlif
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
 import { quality } from './quality.js';
+import { crafted } from './craft.js';
+import { itemShape } from './items.js';
+import { beastShape } from './beasts.js';
 
 // Native indices use a 180-wide stride on every island. The wire format is compact.
 export function decodeMap(encoded, area = 'island') {
@@ -53,8 +56,10 @@ export function makeObject(id, kit, world) {
     const animal = animals.has(name);
     const material = animal ? world.coat?.get(world.stillMat, name) ?? world.stillMat : timber ? world.bark
         : id === 21 ? world.stone : isWeathered(variant ?? name) ? world.weathered : world.stillMat;
-    const model = new T.Mesh(animal ? wildlifeGeometry(name, source.geometry) : source.geometry, material);
-    if (variant) keepPickSurface(model, kit.getObjectByName(name).geometry);
+    const made = !animal && itemShape(name, source.geometry);
+    const model = new T.Mesh(animal ? wildlifeGeometry(name, beastShape(name) ?? source.geometry) : made || source.geometry, material);
+    if (material && material === world.weathered) crafted(model.geometry, name);
+    if (variant || made) keepPickSurface(model, kit.getObjectByName(name).geometry);
     if (name === 'snake' || name === 'boa') keepPickSurface(model, coil);
     model.scale.setScalar(itemScale(id));
     if (id === 16) model.add(flame.clone());
@@ -102,7 +107,7 @@ export function liveObjects(map, world, kit) {
         }
         if (id === 11 && map.area === 'reef' && map.cells[index][4]) {
             // Align the opened log with the two banks. Keep its native tile and pick surface.
-            keepPickSurface(model, model.geometry, true);
+            keepPickSurface(model, kit.getObjectByName(finds[id]).geometry, true);
             model.rotation.y = Math.PI / 2;
             model.scale.set(2.42, .78, 1.65);
         }
@@ -131,7 +136,8 @@ export function liveObjects(map, world, kit) {
     }
     const raft = makeObject(94, kit, world);
     if (world.deck) raft.material = world.deck;
-    const plainDeck = raft.geometry, sailDeck = kit.getObjectByName(finds[138])?.geometry;
+    const plainDeck = raft.geometry, sailModel = kit.getObjectByName(finds[138])?.geometry;
+    const sailDeck = sailModel && itemShape(finds[138], sailModel);
     buoy.visible = map.area !== 'reef' && map.area !== 'fog';
     world.root.add(raft, buoy, selection);
     let lastCenter, lastRadius, lastSector;

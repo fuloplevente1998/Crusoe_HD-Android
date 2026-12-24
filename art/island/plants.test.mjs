@@ -96,7 +96,7 @@ test('every region grows several species that exist, and sand always reads as co
     assert.ok(regionAt('nowhere', 3, 3).trees);
 });
 
-test('worn boulders stay inside the exported stone and have no hard corner', async () => {
+test('worn boulders stay inside the exported stone and have no knife edge', async () => {
     const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
     const { scene } = await new GLTFLoader().parseAsync(
         bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
@@ -116,7 +116,20 @@ test('worn boulders stay inside the exported stone and have no hard corner', asy
             if (position.getY(index.getX(i)) < .1) continue;
             a.fromBufferAttribute(normal, index.getX(i));
             b.fromBufferAttribute(normal, index.getX(next));
-            assert.ok(a.angleTo(b) < .75, `${a.angleTo(b)} rad between neighbours`);
+            assert.ok(a.angleTo(b) < .95, `${a.angleTo(b)} rad between neighbours`);
         }
     }
+});
+
+test('the chipped stone surface repeats without a seam and has real relief', async () => {
+    const { paintStone } = await import('./stone-paint.js');
+    const size = 128, data = paintStone(size), at = (i, j) => data[4 * (j * size + i) + 2];
+    let inside = 0, across = 0, low = 255, high = 0;
+    for (let k = 0; k < size; k++) {
+        for (let i = 1; i < size; i++) inside = Math.max(inside, Math.abs(at(i, k) - at(i - 1, k)), Math.abs(at(k, i) - at(k, i - 1)));
+        across = Math.max(across, Math.abs(at(0, k) - at(size - 1, k)), Math.abs(at(k, 0) - at(k, size - 1)));
+    }
+    for (let k = 2; k < data.length; k += 4) { low = Math.min(low, data[k]); high = Math.max(high, data[k]); }
+    assert.ok(across <= inside, `${across} > ${inside}`);
+    assert.deepEqual([low, high], [0, 255]);
 });

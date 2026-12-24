@@ -37,19 +37,7 @@ export function finishLeaves(shader) {
 }
 
 export function finishStone(shader) {
-    patch(shader, {
-        normals: `
-            normal = embossed(normal, closeUp*.020*patches);`,
-        lights: gloss(18, '(.04+.03*patches)'),
-    });
-}
-
-export function finishWood(shader) {
-    patch(shader, {
-        normals: `
-            normal = embossed(normal, closeUp*(1.-cloth)*.011*stripe);`,
-        lights: gloss(22, '.055*(.4+stripe)'),
-    });
+    patch(shader, { lights: gloss(18, '(.03+.05*chip)*(1.-moss)') });
 }
 
 export function finishGround(shader, sky) {

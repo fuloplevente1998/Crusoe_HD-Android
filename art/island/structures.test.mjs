@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { buildStructures, wrack } from './structures.js';
+import * as T from 'three';
+import { wrack } from './structures.js';
+import { camp, items, itemShape } from './items.js';
+import { beastShape } from './beasts.js';
+import { animals, finds } from './world.js';
+import { crafted } from './craft.js';
 
 async function loadKit() {
     const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
@@ -11,31 +16,58 @@ async function loadKit() {
     return scene;
 }
 
-test('load-time camp and harbour props keep the exported mesh and stay modest', async () => {
+// Finite, indexed in range, and facing outward: shadows are offset along the
+// normal, so a part turned inside out would lie in its own shade.
+function sound(g, name) {
+    for (const key of ['position', 'normal', 'color', 'grain']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${name} ${key} finite`);
+    const { position, normal } = g.attributes, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), n = new T.Vector3();
+    let along = 0, against = 0;
+    for (let i = 0; i < g.index.count; i += 3) {
+        const [u, v, w] = [0, 1, 2].map(k => g.index.getX(i + k));
+        assert.ok(Math.max(u, v, w) < position.count, `${name} indices in range`);
+        a.fromBufferAttribute(position, u);
+        b.fromBufferAttribute(position, v).sub(a);
+        c.fromBufferAttribute(position, w).sub(a);
+        const area = b.cross(c).length();
+        if (area < 1e-10) continue;
+        n.fromBufferAttribute(normal, u);
+        if (n.dot(b) >= 0) along += area; else against += area;
+    }
+    assert.ok(against < .02 * (along + against), `${name} normals follow its faces (${(against / (along + against)).toFixed(3)})`);
+}
+
+test('every item, structure and vessel has a sculpted model in the place of the exported one', async () => {
     const kit = await loadKit();
-    const names = ['bridge', 'raft', 'brokenRaft', 'sailRaft',
-        'southTent', 'shelter', 'bed', 'doubleBed', 'bigChest', 'treasureChest', 'southChest',
-        'barrel', 'collector', 'clayPot', 'hearth', 'spit', 'weavingFrame', 'loom', 'wheel',
-        'dryingRack', 'hammock', 'cabin', 'flag'];
-    const before = Object.fromEntries(names.map(n => {
-        const g = kit.getObjectByName(n).geometry;
-        return [n, { triangles: g.index.count / 3, first: Array.from(g.index.array.slice(0, 30)), box: (g.computeBoundingBox(), g.boundingBox.clone()) }];
-    }));
-    buildStructures(kit);
+    const names = new Set([...Object.values(finds), 'southChest', 'bridge']);
     for (const name of names) {
-        const mesh = kit.getObjectByName(name);
-        const g = mesh.geometry;
-        const triangles = g.index.count / 3;
-        assert.ok(triangles > before[name].triangles, `${name} grew`);
-        assert.ok(triangles < before[name].triangles * 1.7, `${name} stays modest`);
-        assert.deepEqual(Array.from(g.index.array.slice(0, 30)), before[name].first, `${name} keeps its exported triangles first`);
-        for (const key of ['position', 'normal', 'color']) {
-            assert.ok(g.attributes[key].array.every(Number.isFinite), `${name} ${key} finite`);
-        }
-        assert.ok(g.index.array.every(i => i < g.attributes.position.count), `${name} indices in range`);
-        // New detail sits on the prop, not somewhere across the tile.
+        if (animals.has(name) || !kit.getObjectByName(name)) continue;
+        assert.ok(items[name] || camp[name] || ['rock', 'chest', 'orchid'].includes(name), `${name} is modelled`);
+    }
+    for (const name of [...Object.keys(items), ...Object.keys(camp)]) {
+        const old = kit.getObjectByName(name)?.geometry;
+        assert.ok(old, `${name} has an exported twin`);
+        const g = itemShape(name, old);
+        sound(g, name);
+        assert.equal(itemShape(name, old), g, `${name} is built once`);
+        const { grain } = g.attributes;
+        assert.equal(crafted(g, name).attributes.grain, grain, `${name} keeps its own materials`);
         g.computeBoundingBox();
-        assert.ok(before[name].box.clone().expandByScalar(0.6).containsBox(g.boundingBox), `${name} detail stays near the prop`);
+        old.computeBoundingBox();
+        const size = g.boundingBox.getSize(new T.Vector3()).length(), was = old.boundingBox.getSize(new T.Vector3()).length();
+        assert.ok(size > .86 * was && size < 1.12 * was, `${name} keeps its size (${(size / was).toFixed(2)})`);
+        assert.ok(Math.abs(g.boundingBox.min.y - old.boundingBox.min.y) < .26, `${name} stands on the ground (${(g.boundingBox.min.y - old.boundingBox.min.y).toFixed(2)})`);
+        const limit = ['ship', 'wreck'].includes(name) ? 40000 : camp[name] ? 16000 : 7800;
+        assert.ok(g.index.count / 3 <= limit, `${name} has ${g.index.count / 3} triangles`);
+    }
+});
+
+test('animals are one closed skin with their feet on the ground', () => {
+    for (const name of animals) {
+        const g = beastShape(name);
+        sound(g, name);
+        assert.ok(g.index.count / 3 < 12000, `${name} has ${g.index.count / 3} triangles`);
+        g.computeBoundingBox();
+        if (name !== 'shark') assert.ok(Math.abs(g.boundingBox.min.y) < .035, `${name} stands at ${g.boundingBox.min.y}`);
     }
 });
 
