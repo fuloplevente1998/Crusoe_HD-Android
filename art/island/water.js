@@ -89,6 +89,8 @@ void main() {
     // Foam: a lapping rim, two broken fronts running in, and lace behind them.
     vec2 uv = (p+${(TILE * .5).toFixed(2)})/width;
     float shore = max(0.,255.*texture2D(surf,clamp(uv,vec2(0.),vec2(1.))).r-127.5)/63.75;
+    // A shore cut by the map edge must not drag its foam out to the horizon.
+    shore += max(0.,max(abs(uv.x-.5),abs(uv.y-.5))-.5)*width/${TILE.toFixed(2)};
     float bank = noise(p*.31)-.5, curl = noise(p*3.7+c.x*.8-time*.3);
     float lace = 1.-smoothstep(.0,.34,abs(noise(p*2.6+b.yz*.35+time*vec2(.1,-.14))-.5)*2.);
     lace *= .45+.55*(1.-smoothstep(.0,.5,abs(noise(p*6.1-c.yz*.2-time*.12)-.5)*2.));

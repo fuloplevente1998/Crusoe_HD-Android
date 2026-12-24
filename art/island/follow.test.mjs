@@ -65,8 +65,13 @@ function checkTreeWind(mesh) {
     assert.ok(bright - dim > .2, mesh.name + " keeps shade and highlights");
 }
 
-test('forest canopy, vines and path stay separate as the visible rows change', async () => {
+// Every region grows its own species: add up the trees of all of them.
+const treesOf = (world, far) => world.root.children.filter(m => m.name.startsWith('tree') && m.name.endsWith('-far') === far);
+const total = meshes => meshes.reduce((sum, mesh) => sum + mesh.count, 0);
+
+test('trees keep their place, material and shape as the visible rows change', async () => {
     const { scenery, createMap } = await import('./world.js');
+    const { Matrix4 } = await import('three');
     const kit = await loadKit();
     const size = 40;
     const cells = Array.from({length: size ** 2}, () => [3,0,0,-1,0]);
@@ -74,62 +79,48 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
     globalThis.ANDROID_GAME = true;
     try {
         const world = scenery(createMap('island', cells), kit, {value:0}, {value:new Vector3(1,1,1)});
-        const vines = world.root.getObjectByName('lianas');
-        const { Matrix4 } = await import('three');
-        for (const z of [1, 20, 38, 1]) {
+        const near = treesOf(world, false), far = treesOf(world, true), matrix = new Matrix4();
+        assert.ok(near.length && near.length === far.length);
+        function rowOf(meshes) {
+            meshes.find(m => m.count).getMatrixAt(0, matrix);
+            // One outline per species: a tree is scaled, never stretched.
+            const [sx, sy, sz] = [0, 4, 8].map(k => Math.hypot(...matrix.elements.slice(k, k + 3)));
+            assert.ok(Math.abs(sx - sy) < 1e-4 && Math.abs(sz - sy) < 1e-4);
+            return Math.round(matrix.elements[14] / TILE);
+        }
+        for (const z of [1, 38, 1]) {
             world.center(2, z);
-            assert.equal(vines.count, z === 20 ? 0 : 1);
-            if (vines.count) {
-                const matrix = new Matrix4();
-                vines.getMatrixAt(0, matrix);
-                assert.equal(Math.round(matrix.elements[14] / TILE), z);
-            }
+            assert.equal(total(near), 1);
+            assert.equal(rowOf(near), z);
+        }
+        for (const mesh of near) {
+            const reduced = far.find(m => m.name === mesh.name + '-far');
+            assert.equal(mesh.material, reduced.material);
+            assert.equal(mesh.material.defines.BROADLEAF, 1);
+            assert.ok(mesh.castShadow && mesh.customDepthMaterial.isMeshDepthMaterial);
+            checkTreeWind(mesh);
+            checkTreeWind(reduced);
         }
         const camera = new PerspectiveCamera(50, .5, .04, 150);
-        const canopy = world.root.getObjectByName('canopy');
-        // Height variation must keep the vines attached at both ends of the map.
-        const tree = new Matrix4(), vine = new Matrix4(), profiles = [];
-        for (const z of [1,38]) {
-            world.center(2,z);
-            canopy.getMatrixAt(0,tree);
-            vines.getMatrixAt(0,vine);
-            assert.deepEqual(tree.elements,vine.elements);
-            profiles.push(tree.elements[5]/Math.hypot(tree.elements[0],tree.elements[2]));
-        }
-        assert.notEqual(profiles[0],profiles[1]);
-        const far = world.root.getObjectByName('canopy-far');
-        assert.equal(canopy.material, far.material);
-        assert.equal(canopy.material.defines.BROADLEAF, 1);
-        assert.notEqual(canopy.material, vines.material);
-        assert.ok(canopy.castShadow && canopy.customDepthMaterial.isMeshDepthMaterial);
-        assert.equal(vines.castShadow, false);
-        checkTreeWind(canopy);
-        checkTreeWind(far);
-        assert.ok(far.geometry.index.count > 0 && far.geometry.index.count < canopy.geometry.index.count);
-        camera.position.set(2*TILE, 3, 9*TILE);
+        camera.position.set(2*TILE, 3, 7*TILE);
         camera.updateMatrixWorld();
-        world.center(2, 9, camera);
-        assert.equal(canopy.count, 1, 'the nearby canopy retains its full mesh');
+        world.center(2, 7, camera);
+        assert.equal(total(near), 1, 'a nearby tree keeps its full mesh');
         camera.position.z = 14*TILE;
         for (const direction of [0, Math.PI, 0]) {
             camera.rotation.y = direction;
             camera.updateMatrixWorld();
             world.center(2, 14, camera);
-            assert.equal(canopy.count + far.count, 1);
-            const matrix = new Matrix4();
-            assert.equal(far.count, 1, 'trees beyond the shadow zone use the reduced mesh');
-            far.getMatrixAt(0, matrix);
-            assert.equal(Math.round(matrix.elements[14] / TILE), direction ? 38 : 1);
+            assert.deepEqual([total(near), total(far)], [0, 1], 'trees beyond the shadow zone use the reduced mesh');
+            assert.equal(rowOf(far), direction ? 38 : 1);
         }
-        // The opposite canopy used to be outside the 26-tile draw distance.
+        // The opposite tree used to be outside the 26-tile draw distance.
         camera.position.z = TILE;
         camera.rotation.y = Math.PI;
         camera.updateMatrixWorld();
         world.center(2, 1, camera);
-        assert.equal(far.count, 1);
-        const distant = new Matrix4();
-        far.getMatrixAt(0, distant);
-        assert.equal(Math.round(distant.elements[14]/TILE), 38);
+        assert.equal(total(far), 1);
+        assert.equal(rowOf(far), 38);
         world.dispose();
     } finally {
         delete globalThis.ANDROID_GAME;
@@ -775,11 +766,11 @@ test('each camera submits one tree shape by distance and only the near one casts
             camera.position.set(4.5*TILE, 3, 5*TILE + distance);
             camera.updateMatrixWorld();
             world.center(4.5, heroZ, camera);
-            for (const name of ['canopy','southPalm']) {
-                const shapes = ['', '-far'].map(s => world.root.getObjectByName(name+s));
-                assert.deepEqual(shapes.map(m => m.count), expected, name + ' at ' + distance);
-                assert.deepEqual(shapes.map(m => m.castShadow), [true,false]);
-                assert.equal(shapes[1].material, shapes[0].material);
+            const palms = ['southPalm', 'southPalm-far'].map(name => [world.root.getObjectByName(name)]);
+            for (const shapes of [palms, [treesOf(world, false), treesOf(world, true)]]) {
+                assert.deepEqual(shapes.map(total), expected, shapes[0][0].name + ' at ' + distance);
+                assert.deepEqual(shapes.map(list => list.some(m => m.castShadow)), [true,false]);
+                assert.equal(shapes[1][0].material, shapes[0][0].material);
             }
         }
         check(14, 1.8, [1,0]);

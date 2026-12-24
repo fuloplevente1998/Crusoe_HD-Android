@@ -8,15 +8,15 @@ import * as T from 'three';
 //  - a little extra saturation in the mid-tones, never in the highlights.
 export const grade = /* glsl */ `
 vec3 CustomToneMapping( vec3 color ) {
-    color *= toneMappingExposure;
+    color *= 1.16 * toneMappingExposure;
     // Identity below the knee, then an exponential roll-off into white.
     const float knee = .72;
     vec3 over = max(color - knee, 0.);
     color = min(color, knee) + (1. - knee) * (1. - exp(-over / (1. - knee)));
     float luma = dot(color, vec3(.2126, .7152, .0722));
     float mid = smoothstep(.0, .35, luma) * (1. - smoothstep(.55, .95, luma));
-    color = max(mix(vec3(luma), color, 1. + .1 * mid), 0.);
-    vec3 shade = vec3(.93, .99, 1.05), sun = vec3(1.03, 1., .95);
+    color = max(mix(vec3(luma), color, 1.11 + .1 * mid), 0.);
+    vec3 shade = vec3(.90, 1., 1.08), sun = vec3(1.05, 1., .93);
     color *= mix(shade, sun, smoothstep(.04, .5, luma));
     // Deepen the low end slightly for contrast without crushing it.
     color *= mix(.86, 1., smoothstep(.0, .22, luma));

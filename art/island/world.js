@@ -7,6 +7,8 @@ import { crownTexture, prepareFoliage, sway } from './foliage.js';
 import { cutLeaves, cutShadow, paintLeaf, readLeaf } from './leaf-cards.js';
 import { leafSheet } from './leaf-paint.js';
 import { farPlants, plantNames, plantShape } from './plant-shapes.js';
+import { isTree } from './trees.js';
+import { biomeAt, treeIn } from './biomes.js';
 import { boulder, stoneSurface } from './boulder.js';
 import { wrack } from './structures.js';
 import { quality } from './quality.js';
@@ -407,23 +409,22 @@ export function scenery(map, kit, time, tone, sky) {
         if (quality.ultra) finishLeaves(shader);
     };
     function place(name, x, z, scale, angle, base = height(x, z)) {
+        const terrain = map.cell(x, z)?.[0], biome = biomeAt(map.area, x, z, terrain);
+        // The obstacle comes from the shared map, the species from the region.
+        if (name === 'canopy') name = treeIn(biome, random(x * 3 + 7, z * 5 + 1));
+        else if (!isWater(terrain)) name = biome.low?.[name] ?? name;
         if (!instances.has(name)) instances.set(name, []);
         // Waterline fronds sit below the surface; their root shade would show
         // through the tidal flat as a dark smudge with no plant above it.
         if ((name === 'fronds' || name === 'fern' || name === 'groundcover' || name === 'flower')
-            && !isWater(map.cell(x, z)?.[0])) {
+            && !isWater(terrain)) {
             shadeRoots(x, z, scale);
         }
         transform.position.set(x * TILE, base, z * TILE);
         transform.rotation.y = angle;
-        // Vines use the tree's transform, including the near/far transition.
-        // Keep the trunk rooted on its existing obstacle. Vary only the profile.
-        if (name === 'canopy' || name === 'lianas') {
-            const shape = random(z+29,x+13)-.5;
-            transform.scale.set(scale*(1-.33*shape),scale*(1+.58*shape),scale*(1-.16*shape));
-            if (name === 'canopy') shadeCanopy(x,z,3.8*scale,.85);
-        } else {
-            transform.scale.setScalar(scale);
+        transform.scale.setScalar(scale);
+        if (isTree(name)) shadeCanopy(x,z,2.9*scale,.8);
+        else {
             if (name === 'rock' && scale > .24) {
                 const seam = random(z+38,x-17);
                 transform.scale.set(scale*(1.34-.45*seam), scale*(.67+seam), scale*.91);
@@ -450,13 +451,16 @@ export function scenery(map, kit, time, tone, sky) {
         const forest = t === 9 || t === 11;
         const trail = t === 2 || t === 3 || t === 10;
         const ford = map.area === 'cove' && t === 8;
-        const base = plant ? decoration(plant, t, r) : null;
+        const biome = biomeAt(map.area, x, z, t);
+        let base = plant ? decoration(plant, t, r) : null;
+        // Wild bamboo wants a wet forest. Elsewhere another tree takes its tile.
+        if (base === 'bamboo' && plant !== 35 && !biome.wet) base = 'canopy';
         if (!bridge && !ford && !isWater(t) && base !== 'chest') {
             // Keep path centres and the tidal crossing free of tall grass.
             const edge = plant || rock;
-            if (edge ? r > (forest ? .22 : .39) : !trail && t !== 4 && r < .12) {
+            if (edge && r > (forest ? .22 : .39)) {
                 place('strandGrass', x + .37 * Math.cos(a), z + .37 * Math.sin(a),
-                    (edge ? 1.18 : .58) + .57 * r, a);
+                    1.18 + .57 * r, a);
             }
         }
         // On the reef the existing log itself becomes the deck.
@@ -466,7 +470,7 @@ export function scenery(map, kit, time, tone, sky) {
             const scale = base === 'fronds' ? .24 + .06*r
                 : base === 'palm' ? 0.74 + 0.28 * r
                 : base === 'bamboo' ? (forest ? 1.14 : .74) + .56 * r
-                : forest && base === 'canopy' ? 1.13 + .48 * r : .88 + .39 * r;
+                : forest && base === 'canopy' ? 1.04 + .44 * r : .82 + .36 * r;
             place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
             if (!isWater(t) && base !== 'chest') {
                 const fern = forest && random(Math.floor(x/3), Math.floor(z/3)) > .32;
@@ -483,7 +487,6 @@ export function scenery(map, kit, time, tone, sky) {
                 if (forest && base === 'canopy') {
                     place('fronds', x - .34*Math.cos(a), z - .34*Math.sin(a), 1.16 + r*.54, a);
                     place('fern', x+.33*Math.sin(a), z-.33*Math.cos(a), 1.55, a);
-                    place('lianas', x, z, scale, a, y - .045);
                 }
             }
         }
@@ -501,7 +504,7 @@ export function scenery(map, kit, time, tone, sky) {
                 place('rock', x+.34*Math.cos(a), z+.34*Math.sin(a), .33+r*.36, a+1.4, y-.09);
                 place('rock', x+.29*Math.cos(a+1), z+.29*Math.sin(a+1), .28+r*.16, a-.5, y-.06);
             }
-            if (forest && r > .53) {
+            if (forest && biome.wet && r > .53) {
                 // Deep roots behind the boulder, clustered bamboo along the sides.
                 place('bamboo', x - .26, z + .18, .99 + r*.37, a);
             } else if (r > .41) place('fronds', x + .33, z - .27, .58 + r*.46, a);
@@ -571,7 +574,7 @@ export function scenery(map, kit, time, tone, sky) {
         if (name === 'log' || name === 'giantLog') material = bark;
         if (moves) {
             prepareFoliage(geometry, name);
-            material = name === 'canopy' ? crownMat : plantMat;
+            material = isTree(name) ? crownMat : plantMat;
         }
         if (animals.has(name)) material = coat.get(breathing, name);
         // Instances are generated row by row. Skip distant rows when the camera moves.
@@ -580,7 +583,7 @@ export function scenery(map, kit, time, tone, sky) {
         for (let row = 1; row <= size; row++) rows[row] += rows[row - 1];
         const mesh = new T.InstancedMesh(geometry, material, list.length);
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'lianas', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
+        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
         if (moves && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
@@ -636,10 +639,10 @@ export function scenery(map, kit, time, tone, sky) {
         updateTerrain(start, end, camera, frustum);
         for (const [name, list] of instances) {
             const { mesh, far, rows } = meshes.get(name);
-            const radius = ranges[name] ?? 20;
+            const radius = ranges[isTree(name) ? 'tree' : name] ?? 20;
             // Keep the full canopy inside the nearby shadow zone. Outside,
             // keep every tree but use the existing reduced mesh sooner.
-            const detailRadius = name === 'canopy' || name === 'southPalm' ? detailTiles.tree
+            const detailRadius = isTree(name) || name === 'southPalm' ? detailTiles.tree
                 : name === 'bamboo' ? detailTiles.bamboo : silhouettes.has(name) ? detailTiles.low : 14;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
@@ -654,7 +657,7 @@ export function scenery(map, kit, time, tone, sky) {
                 // rocks, allowing for wind and small camera movements between refreshes.
                 if (camera && (distance > casterTiles ** 2 || !mesh.castShadow)) {
                     bounds.copy(mesh.geometry.boundingSphere).applyMatrix4(item.matrix);
-                    if (name === 'canopy' || name === 'southPalm') bounds.radius *= 1.65;
+                    if (name === 'southPalm') bounds.radius *= 1.65;
                     bounds.radius += 1.55 + .03 * bounds.center.distanceTo(camera.position);
                     if (!frustum.intersectsSphere(bounds)) continue;
                 }
