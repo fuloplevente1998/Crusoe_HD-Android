@@ -10,7 +10,7 @@ import android.widget.TextView;
 /**
  * A 2,5D nézet grafikai fokozata ("graphicsQuality"). Az érték a WebGL-oldal
  * címében jut el a megjelenítőhöz (art/island/quality.js), a játékmentést és
- * a 2D nézetet nem érinti. A közepes fokozat a 0.14-test143 látványa.
+ * a 2D nézetet nem érinti. A közepes fokozat a 0.14-test143 fényeit őrzi.
  */
 final class GraphicsSettings {
     static final String MEDIUM="medium",ULTRA="ultra";

@@ -1,6 +1,6 @@
-// The player's graphics tier. `medium` is the look of 0.14-test143 and has to
-// stay pixel-identical: change `low` or `ultra` instead. The native settings
-// panel passes the tier in the page address, so one page holds one tier.
+// The player's graphics tier. All three share the same plants and rocks.
+// `medium` keeps the light, water and distances of 0.14-test143. The native
+// settings panel passes the tier in the page address, so one page holds one.
 const medium = {
     name: 'medium',
     // Drawing buffer: device pixel ratio cap, pixel budget, adaptive steps.
@@ -16,8 +16,8 @@ const medium = {
         wrack: 12, bridge: 54, southChest: 36, log: 32, giantLog: 42 },
     // Tiles drawn with the full model before the silhouette takes over.
     detailTiles: { tree: 9, bamboo: 7, low: 6, rock: 7 },
-    // Camera distance of the two extra tree layers. Zero leaves them out.
-    middleLimit: 29, nearLimit: 22,
+    // Side of the painted leaf sheet (leaf-paint.js) in pixels.
+    leafSheet: 2048,
     // Item ranges, as a share of the full distance.
     objects: 1,
     ultra: false,
@@ -35,7 +35,7 @@ export const tiers = {
             canopy: 52, lianas: 6, southPalm: 52, strandGrass: 8, bamboo: 28, meadow: 9,
             wrack: 8, bridge: 48, southChest: 30, log: 26, giantLog: 34 },
         detailTiles: { tree: 6, bamboo: 4, low: 4, rock: 5 },
-        middleLimit: 0, nearLimit: 0,
+        leafSheet: 1024,
         objects: .8,
     },
     medium,
@@ -50,7 +50,6 @@ export const tiers = {
             lianas: 15, strandGrass: 22, bamboo: 46, meadow: 25, wrack: 24,
             turf: 14, monstera: 19, creeper: 20, strew: 13 },
         detailTiles: { tree: 12, bamboo: 9, low: 8, rock: 8 },
-        middleLimit: 36, nearLimit: 27,
         ultra: true,
     },
 };

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { followCamera, followFocus, travelHeading } from './follow.js';
-import { growFlora } from './flora.js';
 import { decodeMap, liveObjects } from './live.js';
 import { landscape, palette, TILE } from './landscape.js';
 
@@ -69,7 +68,6 @@ function checkTreeWind(mesh) {
 test('forest canopy, vines and path stay separate as the visible rows change', async () => {
     const { scenery, createMap } = await import('./world.js');
     const kit = await loadKit();
-    growFlora(kit);
     const size = 40;
     const cells = Array.from({length: size ** 2}, () => [3,0,0,-1,0]);
     for (const z of [1, 38]) cells[z*size + 2] = [11, 33, 0, -1, 0];
@@ -156,6 +154,10 @@ test('palm roots stay anchored and the sun casts the same moving fronds', async 
             material.onBeforeCompile(shader);
             return shader;
         };
+        // The leaf pictures need a canvas; the wind under test does not.
+        const context = new Proxy({}, { set: () => true, get: (_, key) => key === 'getImageData'
+            ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => ({ addColorStop() {} }) });
+        globalThis.document = { createElement: () => ({ getContext: () => context }) };
         const lit = compile(palm.material), depth = compile(palm.customDepthMaterial);
         assert.equal(lit.uniforms.seconds, time);
         assert.equal(depth.uniforms.seconds, time);
@@ -164,8 +166,10 @@ test('palm roots stay anchored and the sun casts the same moving fronds', async 
         assert.match(bend(depth), /float neck/);
         assert.match(bend(depth), /transformed\.xz/);
         assert.equal(bend(depth), bend(lit));
+        assert.equal(lit.uniforms.leafSheet.value, depth.uniforms.leafSheet.value, 'one leaf picture for light and shadow');
     } finally {
         world?.dispose();
+        delete globalThis.document;
         delete globalThis.ANDROID_GAME;
     }
 });
@@ -754,30 +758,9 @@ test('boarding switches between the sail and plain deck without rebuilding the s
     }
 });
 
-test('distant foliage stays indexed, painted and inexpensive in all six batches', async () => {
-    const { distantPlant } = await import('./horizon.js');
-    for (const [name, budget] of Object.entries({
-        canopy: 340, southPalm: 270, bamboo: 140, fern: 48, flower: 72, fronds: 72,
-    })) {
-        const mesh = distantPlant(name);
-        const count = mesh.attributes.position.count;
-        assert.ok(mesh.index.count > 0 && mesh.index.count <= 3 * budget, name);
-        assert.equal(mesh.index.count % 3, 0);
-        assert.ok(mesh.index.array.every(i => i < count), name);
-        for (const attr of ['position','normal','color']) {
-            assert.equal(mesh.attributes[attr].count, count);
-            assert.ok(mesh.attributes[attr].array.every(Number.isFinite), name);
-        }
-        mesh.computeBoundingBox();
-        assert.ok(mesh.boundingBox.min.y <= .01 && mesh.boundingBox.max.y > .4, name);
-        mesh.dispose();
-    }
-});
-
-test('each camera submits only the tree layers in range with one moving shadow caster', async () => {
+test('each camera submits one tree shape by distance and only the near one casts a shadow', async () => {
     const { scenery, createMap } = await import('./world.js');
     const kit = await loadKit();
-    growFlora(kit);
     const cells = Array.from({length: 72**2}, () => [11,0,0,-1,0]);
     cells[5*72 + 4][1] = 33;
     cells[5*72 + 5][1] = 5;
@@ -793,24 +776,20 @@ test('each camera submits only the tree layers in range with one moving shadow c
             camera.updateMatrixWorld();
             world.center(4.5, heroZ, camera);
             for (const name of ['canopy','southPalm']) {
-                const layers = ['', '-branches', '-leaves', '-far'].map(s => world.root.getObjectByName(name+s));
-                assert.deepEqual(layers.map(m => m.count), expected, name + ' at ' + distance);
-                assert.deepEqual(layers.map(m => m.castShadow), [true,false,false,false]);
-                assert.ok(layers[3].geometry.index.count / 3 <= 340);
-                for (const m of layers.slice(1,3)) {
-                    assert.equal(m.material, layers[0].material);
-                    if (m.count) assert.deepEqual(m.instanceMatrix.array, layers[0].instanceMatrix.array);
-                }
+                const shapes = ['', '-far'].map(s => world.root.getObjectByName(name+s));
+                assert.deepEqual(shapes.map(m => m.count), expected, name + ' at ' + distance);
+                assert.deepEqual(shapes.map(m => m.castShadow), [true,false]);
+                assert.equal(shapes[1].material, shapes[0].material);
             }
         }
-        check(14, 1.8, [1,1,1,0]);
-        check(24, 1.8, [1,1,0,0]);
-        check(24, .5, [1,1,1,0]);
-        check(36, .5, [1,0,0,0]);
-        check(40, 1.8, [0,0,0,1], 17);
-        check(156, 1.8, [0,0,0,1], 65);
-        check(172, 1.8, [0,0,0,0], 71);
-        check(14, 1.8, [1,1,1,0]);
+        check(14, 1.8, [1,0]);
+        check(24, 1.8, [1,0]);
+        check(24, .5, [1,0]);
+        check(36, .5, [1,0]);
+        check(40, 1.8, [0,1], 17);
+        check(156, 1.8, [0,1], 65);
+        check(172, 1.8, [0,0], 71);
+        check(14, 1.8, [1,0]);
     } finally {
         world?.dispose();
         delete globalThis.ANDROID_GAME;

@@ -1,8 +1,8 @@
 import { softenIsland } from './soft-light.js';
 import { dressCastaway, refineCastaway, refineWildlife } from './refine.js';
 import { trimCastaway } from './attire.js';
-import { treeDetail } from './tree-detail.js';
-import { growFlora } from './flora.js';
+import { leafPicture } from './leaf-paint.js';
+import { plantShape } from './plant-shapes.js';
 import { quality } from './quality.js';
 import { postPipeline } from './post.js';
 import { atmosphere } from './air.js';
@@ -332,15 +332,13 @@ async function start() {
         ? loader.loadAsync('./Crusoe.glb')
         : loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
     // Prepare shared detail during the model fetch, outside the terrain reset.
-    if (quality.middleLimit) {
-        treeDetail('canopy');
-        treeDetail('southPalm');
-    }
+    leafPicture();
+    plantShape('canopy');
+    plantShape('southPalm');
     const gltf = await loading;
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     softenIsland(kit);
-    growFlora(kit);
     buildStructures(kit);
     hero = kit.getObjectByName('Robinson');
     refineCastaway(hero);
