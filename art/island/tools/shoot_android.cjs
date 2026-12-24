@@ -24,6 +24,11 @@ const [width, tallness] = (process.env.VIEW || '412x915').split('x').map(Number)
 // WEAR=111,99,107,103 dresses the player: head, top, feet, legs.
 const wear = (process.env.WEAR || '-1,-1,-1,-1').split(',').map(Number);
 
+// TURN=3.4 makes the player face the camera, STRIDE=0..1 freezes a moment of the walk.
+const turn = +(process.env.TURN || 0), stride = +(process.env.STRIDE || 0);
+// RAFT=138|<sail raft id> puts the player on board.
+const raft = +(process.env.RAFT || 0);
+
 // AREA=cove|reef|fog photographs another map; combine it with AT.
 const region = process.env.AREA || 'island';
 const size = { island: 180, cove: 24, reef: 32, fog: 40 }[region], cells = new Uint8Array(size * size * 3), objects = new Uint8Array(size * size), walk = new Uint8Array(size * size);
@@ -66,7 +71,7 @@ const server = http.createServer((req, res) => {
   for (const hour of hours) {
     for (const [name, sx, sz, yaw] of stops) {
       const [x, z] = near(sx, sz);
-      const state = { x, z, hour, weather, face: yaw - .35, stride: 0, moving: false, afloat: false, selected: -1,
+      const state = { x, z, hour, weather, face: yaw - .35 + turn, stride, moving: false, afloat: !!raft, raftArt: raft, selected: -1,
         yaw: yaw - Math.PI, tilt: 1, viewRows, wear: name === 'Tabor' ? [0, 0, 107, 103] : wear };
       if (first) Object.assign(state, { area: region, passage: -1, terrain: b64(cells), objects: b64(objects) });
       first = false;

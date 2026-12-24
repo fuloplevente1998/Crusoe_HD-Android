@@ -7,28 +7,35 @@ import { quality } from './quality.js';
 // are mirrored. Built once per species, on first sight.
 export const ball = (centre, radii, blend = .1) => ({ centre, radii: Array.isArray(radii) ? radii : [radii, radii, radii], blend });
 export const limb = (from, to, start, end, blend = .08) => ({ from, to, start, end, blend });
+// The same volume scooped out of what came before it.
+export const carve = part => ({ ...part, cut: true });
+
+const prepare = p => p.centre
+        ? { round: true, c: p.centre, r: p.radii, i: p.radii.map(v => 1 / v), blend: p.blend }
+        : { a: p.from, d: p.to.map((v, k) => v - p.from[k]), l: 1 / (p.to.reduce((sum, v, k) => sum + (v - p.from[k]) ** 2, 0) || 1), s: p.start, g: p.end - p.start, blend: p.blend };
+function reach(p, x, y, z) {
+    if (p.round) {
+        const a = (x - p.c[0]) * p.i[0], b = (y - p.c[1]) * p.i[1], c = (z - p.c[2]) * p.i[2], n = Math.sqrt(a * a + b * b + c * c);
+        const e = a * p.i[0], f = b * p.i[1], g = c * p.i[2];
+        return n < 1e-6 ? -Math.min(...p.r) : n * (n - 1) / Math.sqrt(e * e + f * f + g * g);
+    }
+    const a = x - p.a[0], b = y - p.a[1], c = z - p.a[2];
+    const t = Math.max(0, Math.min(1, (a * p.d[0] + b * p.d[1] + c * p.d[2]) * p.l));
+    const e = a - t * p.d[0], f = b - t * p.d[1], g = c - t * p.d[2];
+    return Math.sqrt(e * e + f * f + g * g) - p.s - t * p.g;
+}
+// Distance to a single part, on the side of the body where it is given.
+export const distanceTo = part => { const p = prepare(part); return (x, y, z) => reach(p, x, y, z); };
 
 function field(parts) {
-    const list = parts.map(p => p.centre
-        ? { round: true, c: p.centre, r: p.radii, i: p.radii.map(v => 1 / v), blend: p.blend }
-        : { a: p.from, d: p.to.map((v, k) => v - p.from[k]), l: 1 / (p.to.reduce((sum, v, k) => sum + (v - p.from[k]) ** 2, 0) || 1), s: p.start, g: p.end - p.start, blend: p.blend });
+    const list = parts.map(p => ({ ...prepare(p), cut: p.cut }));
     return (x, y, z) => {
         x = Math.abs(x);
         let best = 1e9;
         for (const p of list) {
-            let d;
-            if (p.round) {
-                const a = (x - p.c[0]) * p.i[0], b = (y - p.c[1]) * p.i[1], c = (z - p.c[2]) * p.i[2], n = Math.sqrt(a * a + b * b + c * c);
-                const e = a * p.i[0], f = b * p.i[1], g = c * p.i[2];
-                d = n < 1e-6 ? -Math.min(...p.r) : n * (n - 1) / Math.sqrt(e * e + f * f + g * g);
-            } else {
-                const a = x - p.a[0], b = y - p.a[1], c = z - p.a[2];
-                const t = Math.max(0, Math.min(1, (a * p.d[0] + b * p.d[1] + c * p.d[2]) * p.l));
-                const e = a - t * p.d[0], f = b - t * p.d[1], g = c - t * p.d[2];
-                d = Math.sqrt(e * e + f * f + g * g) - p.s - t * p.g;
-            }
+            const d = p.cut ? -reach(p, x, y, z) : reach(p, x, y, z);
             const h = Math.max(p.blend - Math.abs(best - d), 0) / p.blend;
-            best = Math.min(best, d) - h * h * p.blend * .25;
+            best = p.cut ? Math.max(best, d) + h * h * p.blend * .25 : Math.min(best, d) - h * h * p.blend * .25;
         }
         return best;
     };
@@ -38,7 +45,7 @@ function field(parts) {
 export function skin(sculpt, parts, colour, kind = 'fur', cell = .042) {
     if (quality.name === 'low') cell *= 1.18;
     const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
-    for (const p of parts) for (let k = 0; k < 3; k++) {
+    for (const p of parts) for (let k = 0; k < 3 && !p.cut; k++) {
         const [a, b] = p.centre ? [p.centre[k] - p.radii[k], p.centre[k] + p.radii[k]]
             : [Math.min(p.from[k] - p.start, p.to[k] - p.end), Math.max(p.from[k] + p.start, p.to[k] + p.end)];
         low[k] = Math.min(low[k], a); high[k] = Math.max(high[k], b);

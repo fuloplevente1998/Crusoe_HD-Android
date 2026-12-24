@@ -5,7 +5,8 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { refineCastaway } from './refine.js';
 import { trimCastaway } from './attire.js';
-import { lowerWardrobe } from './castaway.js';
+import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
+import { sculptRobinson } from './robinson.js';
 import { cuts, outfits, threads } from './outfit.js';
 
 async function castaway() {
@@ -13,6 +14,7 @@ async function castaway() {
     const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
     const hero = gltf.scene.getObjectByName('Robinson');
     refineCastaway(hero);
+    sculptRobinson(hero);
     trimCastaway(hero);
     hero.traverse(part => { if (part.isSkinnedMesh) threads(part.geometry); });
     return { hero, animations: gltf.animations };
@@ -72,4 +74,63 @@ test('worn cloth is pieced from colours that do not match', () => {
         assert.ok(shades.size > 1);
     }
     for (const { dye, short } of cuts.legs) if (!short) assert.notEqual(dye(.1, .5), dye(.1, .85));
+});
+
+test('the sculpted castaway keeps the rig, stands on the ground and fits the wardrobe', async () => {
+    const { hero, animations } = await castaway();
+    const hat = finishCastaway(hero), dress = lowerWardrobe(hero), names = ['Face', 'Bandana', 'Beach', 'Trousers_and_limbs'];
+    hat.visible = false;
+    let triangles = hero.getObjectByName('HairAndBeard').geometry.index.count / 3;
+    for (const name of names) {
+        const { geometry, skeleton } = hero.getObjectByName(name), { position, normal, skinIndex, skinWeight, finish, grain } = geometry.attributes;
+        assert.ok(geometry.userData.sculpted, name);
+        triangles += geometry.index.count / 3;
+        assert.equal(finish.count, position.count);
+        assert.equal(grain.count, position.count);
+        for (let i = 0; i < position.count; i++) {
+            const sum = [0, 1, 2, 3].reduce((n, k) => n + skinWeight.getComponent(i, k), 0);
+            assert.ok(Math.abs(sum - 1) < .01, `${name} weight ${sum}`);
+            assert.ok(skinIndex.getX(i) < skeleton.bones.length);
+            assert.ok(Math.abs(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)) - 1) < .02, `${name} normal ${i}`);
+        }
+    }
+    // No heavier than the exported figure with its painted-on extras.
+    assert.ok(triangles < 27000, `${triangles} triangles`);
+    const mixer = new T.AnimationMixer(hero), point = new T.Vector3(), beach = hero.getObjectByName('Beach');
+    mixer.clipAction(groundedWalk(T.AnimationClip.findByName(animations, 'Walk'))).play();
+    dress(-1, -1);
+    for (let frame = 0; frame < 48; frame += 3) {
+        mixer.setTime(frame / 48);
+        hero.updateMatrixWorld(true);
+        beach.skeleton.update();
+        let sole = Infinity;
+        for (let i = 0; i < beach.geometry.attributes.position.count; i++) if (beach.geometry.attributes.position.getY(i) < .3) sole = Math.min(sole, beach.getVertexPosition(i, point).y);
+        assert.ok(Math.abs(sole - .012) < .03, `frame ${frame} height ${sole}`);
+    }
+    // Every garment hangs loose on the thigh; only long ones cover the knee.
+    const { position } = hero.getObjectByName('Trousers_and_limbs').geometry.attributes, bare = position.array.slice(), looser = () => {
+        let thigh = 0, knee = 0;
+        for (let i = 0; i < position.count; i++) {
+            const move = Math.hypot(...[0, 1, 2].map(k => position.array[3 * i + k] - bare[3 * i + k])), y = bare[3 * i + 1];
+            if (y > .72) thigh = Math.max(thigh, move); else if (y < .69) knee = Math.max(knee, move);
+        }
+        return [thigh, knee];
+    };
+    dress(-1, 103);
+    const [thigh, below] = looser();
+    assert.ok(thigh < .001 && below > .015 && below < .045, `${thigh} ${below}`);
+    dress(-1, 104);
+    assert.deepEqual(looser(), [0, 0]);
+    dress(-1, -1);
+    assert.deepEqual(looser(), [0, 0]);
+    // The shirt and the boots hide only what they cover.
+    for (const [shirt, shoes] of [[true, false], [true, true], [false, true], [false, false]]) {
+        dress(shoes ? 107 : -1, -1, shirt ? 99 : -1);
+        const { index, drawRange, attributes } = beach.geometry;
+        assert.equal(beach.visible, !(shirt && shoes));
+        for (let i = 0; i < index.count; i += 3) {
+            const covered = attributes.position.getY(index.getX(i)) > .7 ? shirt : shoes;
+            assert.equal(i >= drawRange.start && i < drawRange.start + drawRange.count, !covered);
+        }
+    }
 });

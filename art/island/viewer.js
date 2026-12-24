@@ -11,6 +11,7 @@ import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
+import { sculptRobinson } from './robinson.js';
 import { daylight } from './daylight.js';
 import { followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
@@ -340,6 +341,7 @@ async function start() {
     softenIsland(kit);
     hero = kit.getObjectByName('Robinson');
     refineCastaway(hero);
+    sculptRobinson(hero);
     trimCastaway(hero);
     const cloth = dressCastaway(hero, light.tone);
     // Hair locks, beard and the straw hat, as in the game; the preview shows the bandana.

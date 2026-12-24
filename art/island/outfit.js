@@ -33,6 +33,7 @@ export const cuts = {
 
 // The coordinates craft.js weaves along: down the limb and around it.
 export function threads(geometry) {
+    if (geometry.attributes.grain) return;
     const { position } = geometry.attributes, grain = new Float32Array(position.count * 4);
     for (let i = 0; i < position.count; i++) {
         const x = position.getX(i), y = position.getY(i), z = position.getZ(i), side = Math.sign(x);
@@ -115,7 +116,7 @@ const BACK = PI * .24;
 // The tail of a coat, open in front and split behind; swings with the legs.
 const tail = (s, { hips, soft }, { top = .94, long, gap = .36, dye, kind, flare = .05, hem = 0 }) => soft(() => {
     const shape = Array.from({ length: 37 }, (_, i) => { const p = i / 36 * hips.girth; return max(...[.17, .20, .24].map(q => { const [x, , z] = hips(p, q); return hypot(x, z); })); });
-    const wide = shape.map((_, i) => max(shape[i], shape[(i + 1) % 36], shape[(i + 35) % 36]) + .022);
+    const wide = shape.map((_, i) => max(shape[i], shape[(i + 1) % 36], shape[(i + 35) % 36]) + .036);
     s.sheet((u, v) => {
         // Flatter over the thigh where the red sash hangs.
         const a = gap + u * (TAU - 2 * gap), sash = Math.exp(-(((a - TAU + 1.05) / .42) ** 2)), i = a / TAU * 36, f = i % 1, r = wide[Math.floor(i)] * (1 - f) + wide[Math.ceil(i)] * f;
@@ -317,7 +318,8 @@ export function outfits(hero) {
             fit.hem = down => { const f = (p, q, l = 0) => { const a = p / .26, [x, , z] = fit.hips(a * fit.hips.r, .22); const r = hypot(x, z) + .045 + l; return [r * sin(a), .94 - down, r * cos(a)]; }; f.r = .26; return f; };
             return fit;
         }),
-        legs: lazy(() => {
+        // Measured anew each time: trousers hang wider than shorts.
+        legs: (() => {
             const cloth = fitting(hero, ['Trousers', 'Beach'], 1.12), pair = e => wrapped(cloth, [e * .117, .90, 0], [e * .175, .44, .017], .12, .165);
             return { on: cloth, leg: { [-1]: pair(-1), 1: pair(1) }, hips: wrapped(cloth, [0, 1.10, 0], [0, .5, 0], .24, .30) };
         }),

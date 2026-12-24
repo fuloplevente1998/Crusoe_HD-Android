@@ -2,6 +2,7 @@ import * as T from 'three';
 import { itemShape } from './items.js';
 import { kinds } from './sculpt.js';
 import { cuts } from './outfit.js';
+import { hairAndBeard } from './robinson.js';
 
 // Model coordinates from castaway.py, Y up. Fit the details to the head in its
 // bind pose so the animation and the imported bone axes stay intact.
@@ -12,48 +13,9 @@ export function finishCastaway(hero, kit, cloth) {
     details.position.copy(hero.worldToLocal(head.getWorldPosition(new T.Vector3())));
     head.attach(details);
 
-    // Hair, side locks and beard share the head bone and a single draw.
-    const positions = [], colors = [], indices = [];
-    const shade = new T.Color();
-    function lock(x, y, z, length, width, sweep, curl, pigment) {
-        const first = positions.length / 3;
-        for (let j = 0; j <= 4; j++) {
-            const t = j / 4;
-            const bend = Math.sin(t * Math.PI);
-            const r = width * (1 - .97 * t * t);
-            for (let k = 0; k < 6; k++) {
-                const b = k * Math.PI / 3 + .55 * t;
-                positions.push(x + sweep * t + r * Math.cos(b), y - length * t,
-                    z + curl * (.6 * t + .4 * bend) + r * Math.sin(b));
-                shade.setHex(pigment).multiplyScalar(.64 + .41 * (1 - t) + .38 * Math.cos(b + x * 5));
-                colors.push(shade.r, shade.g, shade.b);
-                if (!j) continue;
-                const start = first + (j - 1) * 6;
-                const u = start + k, v = start + (k + 1) % 6;
-                indices.push(u, v, u + 6, v, v + 6, u + 6);
-            }
-        }
-    }
-    for (let i = 0; i < 15; i++) {
-        const a = .05 + i * (Math.PI - .1) / 14;
-        const crown = Math.sin(a);
-        lock(.232 * Math.cos(a), .42, -.23 * crown,
-            .31 + .05 * Math.sin(i * 4.1) + .11 * crown, .081 + .012 * Math.cos(i * 3),
-            .074 * Math.cos(a) - .042 * crown, -.19 * crown - .03, i % 3 ? 0x41231d : 0x683824);
-    }
-    // A longer centre below the chin and shorter tufts along both cheeks.
-    for (let i = -5; i <= 5; i++) {
-        const side = Math.abs(i / 5);
-        lock(i * .041, .15 + .106 * side * side, .226 - .108 * side * side,
-            .205 - .071 * side + .012 * Math.cos(i * 4), .044,
-            -.007 * i, .043, i % 3 ? 0x45231a : 0x5c3022);
-    }
-    const hair = new T.BufferGeometry();
-    hair.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-    hair.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-    hair.setIndex(indices);
-    hair.computeVertexNormals();
-    const locks = new T.Mesh(hair, new T.MeshLambertMaterial({ vertexColors: true }));
+    // Hair and beard share the head bone and a single draw.
+    const hair = hairAndBeard().translate(0, -1.627, 0);
+    const locks = new T.Mesh(hair, cloth ?? new T.MeshLambertMaterial({ vertexColors: true }));
     locks.name = 'HairAndBeard';
     locks.castShadow = locks.receiveShadow = true;
     details.add(locks);
@@ -66,7 +28,7 @@ export function finishCastaway(hero, kit, cloth) {
         [.29,.762,0xf6c572], [.26,.79,0xe2a451], [.19,.80,0xf1c375], [0,.786,0xb97b39],
     ];
     const straw = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 24);
-    const weave = [];
+    const weave = [], shade = new T.Color();
     for (let i = 0; i < straw.attributes.position.count; i++) {
         const [,,color] = profile[i % profile.length];
         shade.setHex(color).multiplyScalar(Math.floor(i / profile.length) % 2 ? .84 : 1);
@@ -135,7 +97,15 @@ export function lowerWardrobe(hero) {
                 vertices.push([i, position.getX(i), position.getY(i), Math.min(1.3, blue/.185),
                     .95 + .1 * Math.cos(43 * position.getX(i) + 8 * position.getY(i))]);
         }
-        return { geometry, color, vertices };
+        // Cloth hangs a little off the legs, fuller at the thigh, in soft folds.
+        const body = geometry.userData.sculpted && position.array.slice(), { normal } = geometry.attributes;
+        const drape = body && ((i, short) => {
+            const [x, y, z] = [0, 1, 2].map(k => body[3*i+k]);
+            const loose = short && y < .70 ? 0 : .024 * T.MathUtils.smoothstep(1.0 - y, .04, .22)
+                * (1 + .30 * Math.sin(y * 74 + 3 * Math.atan2(x, z)) * T.MathUtils.smoothstep(.74 - y, 0, .1) + .22 * Math.sin(9 * Math.atan2(Math.abs(x) - .15, z)));
+            position.setXYZ(i, x + normal.getX(i) * loose, y + normal.getY(i) * loose * .3, z + normal.getZ(i) * loose);
+        });
+        return { geometry, color, vertices, drape };
     });
     const leather = boots.geometry.attributes.color;
     const upper = [], soles = [];
@@ -196,11 +166,16 @@ export function lowerWardrobe(hero) {
         if (legs === previousLegs) return;
         previousLegs = legs;
         const cut = cuts.legs[legs-103] ?? cuts.rags;
-        for (const {geometry, color, vertices} of panels) {
+        for (const {geometry, color, vertices, drape} of panels) {
+            if (drape) {
+                for (const [i] of vertices) drape(i, cut.short);
+                geometry.attributes.position.needsUpdate = true;
+            }
             for (const [i,x,y,base,fold] of vertices) {
                 // Shorts end above the knee; the ragged hem below it is a hide wrap.
                 const wrap = cut.short && y < .53, bare = cut.short && y < .70 && !wrap;
-                dye.copy(bare ? skin : dye.set(wrap ? 0x9a6a42 : cut.dye(x, y))).multiplyScalar(base * (bare ? 1 : fold));
+                if (bare && geometry.userData.skin) dye.fromArray(geometry.userData.skin, 3 * i);
+                else dye.copy(bare ? skin : dye.set(wrap ? 0x9a6a42 : cut.dye(x, y))).multiplyScalar(base * (bare ? 1 : fold));
                 color.setXYZ(i, dye.r, dye.g, dye.b);
                 thread(geometry, i, bare ? 'skin' : wrap ? 'leather' : cut.kind);
             }

@@ -313,7 +313,7 @@ export function dressCastaway(hero, tone) {
                     float rim = (1. - facing) * (1. - facing);
                     // Warm reflected sand on the figure, including under the canopy.
                     totalEmissiveRadiance += diffuseColor.rgb * vec3(.24,.18,.13) * dayTone;
-                    totalEmissiveRadiance += (vec3(.44,.49,.51) + .63*diffuseColor.rgb) * rim * .49 * dayTone;`);
+                    totalEmissiveRadiance += (vec3(.44,.49,.51) + .63*diffuseColor.rgb) * rim * (made==12 ? .16 : .42) * dayTone;`);
             };
         }
         part.material = skin;
