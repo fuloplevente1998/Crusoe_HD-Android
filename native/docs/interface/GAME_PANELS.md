@@ -11,6 +11,20 @@ A [jóváhagyott látványterv](crusoe-panels-mockup.png) balról jobbra a Beál
 - **Szövegdoboz és folyamatjelzés.** A rövid üzenet a játék saját szövegdobozában jelenik meg. A mentés ellenőrzése és visszaállítása közben ugyanehhez a felülethez tartozó folyamatpanel blokkolja az új műveleteket.
 - **Műveletgombok.** A játéktér alján különálló, rövid feliratú gombok jelennek meg az elérhető műveletekhez. A gombok között látható a pálya.
 
+## Helyválasztás lerakáskor
+
+![Balra a 2D, jobbra a 2,5D nézet: zöld a szabad, arany a kiválasztott mező](placement.jpg)
+
+A „Lerakás”, a „Felállítás” és az építmények „Elkészítés” gombja bezárja a panelt, és a Crusoe melletti szabad, száraz mezők világítani kezdenek. A koppintással kijelölt mező fölött lebeg a tárgy. Koppintás nélkül az a mező a kiválasztott, amelyik felé Crusoe néz. Séta közben a választék követi.
+
+- **Ide teszem:** a tárgy a kijelölt mezőre kerül, a játék ekkor ment. Sikertelen mentésnél minden marad a tarisznyában, a választás nyitva marad.
+- **Mégsem** vagy a vissza gomb: semmi nem változik.
+- A választás magától lezárul, ha Crusoe vízre száll, meghal, átkel egy másik szigetre, vagy a tárgy elfogy.
+
+A szabad mezőket a játékmotor adja (`GameEngine.buildingSites()`), a lerakás feltételei nem változtak. A választás állapota (`Placement.java`) nem kerül a mentésbe.
+
+Egy tárgynál minden művelethez egy gomb tartozik (`CampActions.java`). A mozgatható tábori tárgyakat a „Felvétel” gomb teszi vissza a tarisznyába. A nyárs és az edény mellett a „Főzés” is megjelenik, ha van elérhető tűz.
+
 ## Fejlesztési szabály
 
 A játék saját ablakai, megerősítései, szövegdobozai és állapotjelzései a közös `GamePanels` felületre épülnek. A játékon belül az `AlertDialog`, a rendszerstílusú párbeszédablak és a rendszer-`Toast` helyett a játék saját elemeit használjuk. Az Android dokumentumválasztója kezeli a tárhely- és Google Drive-fájlok kiválasztását. A megerősítések és a szinkron állapotjelzései a játékban jelennek meg.

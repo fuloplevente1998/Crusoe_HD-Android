@@ -100,6 +100,8 @@ A fokozat a WebGL-oldal címében jut el a megjelenítőhöz (`index.html?qualit
 | `water.js`, `glint.js` | Az Ultra vize és a közös tükröződés |
 | `surface.js` | Levél, kő, fa és talaj Ultra-felülete |
 | `draw-order.js`, `detail.js` | Rajzolási sorrend és árnyékvetők, illetve a távoli tárgyak részletessége |
+| `mist.js`, `pickups.js` | A köd és a pára, illetve a tárgyak mérete és fényköre |
+| `placing.js` | A lerakás világító mezői és lebegő előnézete |
 | `lush.js`, `air.js` | Az Ultra növényeinek helye, illetve eső, rovarok, virágpor |
 | `GraphicsSettings.java` | A választó és a mentett beállítás |
 
@@ -113,22 +115,44 @@ Ha az Ultra oldal az első képkocka előtt leáll, a játék Közepesre vált, 
 - **Talaj a párában** (`terrain-window.js`): ott, ahol a pára a kép 85%-át már elnyeli, negyedannyi háromszög rajzolja a talajt. A két rács varrat nélkül illeszkedik.
 - **Felületszámítás**: a zajminták csak ott futnak, ahol a súlyuk nagyobb nullánál (száraz talajon nincs hullámfény, a parttól távol nincs habszámítás).
 
+## Jól látható tárgyak és köd
+
+![Balról: ködös éjszaka korábban és most, a rét délben korábban és most](visible.jpg)
+
+- **Méret** (`pickups.js`): a kis felvehető tárgyak és a kígyók legfeljebb 1,9-szeresükre nőttek, így a mező nagy részét kitöltik, ahogy a 2D nézetben. A fűszálak előtt látszanak, Crusoe, a fák és a sziklák mögött.
+- **Fénykör:** 21 mezőn belül arany kör jelzi a felvehető tárgyat, piros a támadó állatot (alligátor, jaguár, zöld kígyó, boa). Egyetlen rajzolási hívás. A tábor építményei nem kapnak kört.
+- **Köd és eső** (`mist.js`, `daylight.js`): a pára a tengerre és az égre is hat, éjjel sötétkék. A sűrű köd Crusoe mögött kezdődik, a közvetlen környezete tiszta marad. Derült időben a pára nem változott.
+- **Előre épített modellek** (`live.js`): egy tárgyfajta első megjelenése 40–60 ms-os megakadást okozott séta közben. A modellek álló kameránál, a legközelebbivel kezdve készülnek el. Tíz másodperc állás után a szigetet átszelő séta leghosszabb tárgyfrissítése 57 ms helyett 3 ms volt.
+
 ## Mérés
 
 Háromszögek és rajzolási hívások egy képkockában, délben, 915 × 412 képponton:
 
 | Hely | Alacsony | Közepes | Ultra |
 |---|---:|---:|---:|
-| Kezdőpart | 368 808 · 59 | 494 267 · 73 | 621 703 · 111 |
-| Tábor | 519 774 · 68 | 706 707 · 83 | 964 304 · 134 |
-| Híd | 438 807 · 61 | 638 986 · 91 | 773 221 · 137 |
-| Tutaj | 306 838 · 57 | 446 419 · 71 | 661 930 · 118 |
-| Dzsungel | 493 680 · 74 | 735 507 · 99 | 1 073 818 · 154 |
-| Roncs | 348 681 · 68 | 468 750 · 80 | 809 734 · 155 |
+| Kezdőpart | 266 254 · 60 | 401 735 · 74 | 527 728 · 113 |
+| Tábor | 410 291 · 69 | 578 891 · 84 | 803 589 · 135 |
+| Híd | 298 575 · 61 | 459 673 · 93 | 589 532 · 139 |
+| Tutaj | 243 624 · 58 | 370 300 · 72 | 578 191 · 120 |
+| Dzsungel | 366 005 · 75 | 564 913 · 100 | 856 816 · 155 |
+| Roncs | 283 393 · 69 | 376 226 · 81 | 671 676 · 156 |
 
 Az Alacsony számai azt a képkockát mutatják, amelyikben az árnyék is frissül. Az Ultra hívásaiból 11 a képfeldolgozásé.
 
-Az új tárgyak, állatok, ruhák és Crusoe a test146-hoz képest az Alacsonyon 7–22%, a Közepesen 17–33%, az Ultrán 19–38% háromszöget adnak hozzá, a rajzolási hívások száma legfeljebb 4-gyel nőtt. A test143 a dzsungelben 745 189 háromszöget rajzolt 94 hívással, a Közepes most 735 507-et 99 hívással. A hídnál a Közepes többet rajzol nála (638 986 a korábbi 423 671 helyett). Crusoe önmagában nem lett nehezebb: ruha nélkül 26 239 háromszög a hajával együtt, korábban a haja nélkül 24 228. A mérés Chromium és SwiftShader alatt futott, rögzített órával, a natív HUD nélkül. Telefonos sebesség ebből nem következik.
+A gyorsítás hatása teljes felbontáson: a test148 egy képkockájának számítási ideje a test147-hez képest:
+
+| Hely | Alacsony | Közepes | Ultra |
+|---|---:|---:|---:|
+| Kezdőpart | −26% | −26% | −19% |
+| Tábor | −20% | −8% | −21% |
+| Híd | −12% | −29% | −19% |
+| Tutaj | −25% | −23% | −19% |
+| Dzsungel | −23% | −24% | −21% |
+| Roncs | −30% | −26% | −19% |
+
+A mérés Chromium és SwiftShader alatt futott, rögzített órával, a natív HUD nélkül. A képpontok kevesebb mint 1%-a változott. Telefonos sebesség ebből nem következik.
+
+Telefonon a test148 Ultra fokozata álló tájolásban, 90 másodperc alatt átlag 47,5 WebGL-képet rajzolt másodpercenként (átlag 432 ezer háromszög, 0,76-os felbontási skála, hibás átadás nélkül). A mérésbe beleszámított egy 10 másodperces szünet, amikor a játék a háttérben volt. Nélküle körülbelül 53 kép/mp jön ki. A test149 mérőkódja a háttérben töltött időt már kihagyja.
 
 ```bash
 cd art/island && npm ci && bash tools/build_island.sh && node android.mjs build/android
@@ -145,3 +169,5 @@ QUALITY=ultra VIEW=915x412 SCALE=2 NODE_PATH=$(npm root -g) node tools/shoot_and
 - A közeli és a távoli fa váltása séta közben.
 - Crusoe járása és arca közelről, mind a négy öltözetben, tutajon és hídon is.
 - Sok lerakott tárgy és állat egy helyen: képkockaütem a berendezett táborban.
+- Köd, eső és vihar éjjel és nappal, vízparton is.
+- A fénykörök láthatósága napsütésben, homokon és fűben.
