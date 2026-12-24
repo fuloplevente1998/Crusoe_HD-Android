@@ -70,8 +70,8 @@ final class TextsPart1 {
         map.put("/5 kókusz · ","/5 coconuts · ");
         map.put("/5 merítés","/5 casts");
         map.put("8 óra telik el. Élelem: ","8 hours pass. Food: ");
-        map.put("A 2,5D nézet megnyitásához frissítsd az Android WebView-t.","Update Android WebView to open the 2.5D view.");
-        map.put("A 2,5D nézethez WebGL 2-t támogató Android WebView szükséges.","The 2.5D view needs an Android WebView with WebGL 2 support.");
+        map.put("A 3D nézet megnyitásához frissítsd az Android WebView-t.","Update Android WebView to open the 3D view.");
+        map.put("A 3D nézethez WebGL 2-t támogató Android WebView szükséges.","The 3D view needs an Android WebView with WebGL 2 support.");
         map.put("A Csendes-zátony kalandja már elkezdődött.","The Quiet Reef adventure has already begun.");
         map.put("A Csendes-zátony kikötőpartján állsz; az elhagyott tábor nyugat felé van.","You stand on the Quiet Reef harbour shore; the abandoned camp is to the west.");
         map.put("A Drive nem érhető el. Ellenőrizd a Google-fiókot, az engedélyt és a hálózatot.","Drive is unavailable. Check the Google account, permission and network.");
@@ -216,7 +216,7 @@ final class TextsPart1 {
         map.put("Apály · dagály 00:00-kor","Low tide · high tide at 00:00");
         map.put("Apály · dagály 12:00-kor","Low tide · high tide at 12:00");
         map.put("Apálykor a gázlón át, dagálykor a felső kerülőn érheted el. Kihagyható, nem zár el semmit.","At low tide via the ford, at high tide via the upper detour. Optional, blocks nothing.");
-        map.put("2,5D kamera","2.5D camera");
+        map.put("3D kamera","3D camera");
         map.put("Alacsony","Low");
         map.put("Közepes","Medium");
         map.put("Ultra","Ultra");

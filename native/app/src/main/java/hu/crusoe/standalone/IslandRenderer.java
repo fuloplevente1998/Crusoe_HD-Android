@@ -115,7 +115,7 @@ final class IslandRenderer {
         }
         rendered = false;
         owner.closeIsland();
-        owner.activity.engine.say("A 2,5D nézethez WebGL 2-t támogató Android WebView szükséges.");
+        owner.activity.engine.say("A 3D nézethez WebGL 2-t támogató Android WebView szükséges.");
         owner.invalidate();
     }
 

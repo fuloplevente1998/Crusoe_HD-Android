@@ -319,7 +319,7 @@ test('compact edits move a selected animal without replacing the other rows', ()
     assert.equal(world.root.children.some(o => o.userData.id === 43 || o.userData.id === 76), false);
 });
 
-test('animals glide between tiles in the 2.5D view instead of teleporting', () => {
+test('animals glide between tiles in the 3D view instead of teleporting', () => {
     const size = 48;
     const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
     const world = { root: new Group(), height: () => 0, breathing: undefined, stillMat: undefined };

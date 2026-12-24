@@ -84,7 +84,7 @@ public final class GameView extends View {
         if(island!=null)island.camera.setSensitivity(percent);
     }
 
-    /** Új grafikai fokozat: a megnyitott 2,5D nézet ugyanabból a kameraállásból tölt újra. */
+    /** Új grafikai fokozat: a megnyitott 3D nézet ugyanabból a kameraállásból tölt újra. */
     void reloadIsland(){
         if(island==null){
             standby.drop();
@@ -114,7 +114,7 @@ public final class GameView extends View {
             if(!island.opened())island.open();
         }catch(RuntimeException unavailable){
             closeIsland();
-            activity.engine.say("A 2,5D nézet megnyitásához frissítsd az Android WebView-t.");
+            activity.engine.say("A 3D nézet megnyitásához frissítsd az Android WebView-t.");
         }
     }
 

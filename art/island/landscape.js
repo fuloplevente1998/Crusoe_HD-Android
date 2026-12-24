@@ -242,7 +242,9 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float band = smoothstep(.10,.43,pool)*(1.-smoothstep(.38,1.04,pool));
                 color = mix(color, turquoise*vec3(.46,1.14,1.43), .72*band);
                 color *= .79+.42*ripple;
-                color += vec3(.42,.117,.037)*dusk*(.25+.75*swell)*(1.-daylight.z);
+                // Teal depths below the copper: with cobalt the two would mix to violet.
+                color = mix(color, turquoise*vec3(1.,.31,.40), .62*dusk*smoothstep(.28,.92,pool));
+                color += vec3(.33,.17,.045)*dusk*(.04+.86*swell*swell)*(1.-daylight.z);
                 color *= 1.-vec3(.5,.31,.23)*daylight.z;
                 color+=mix(vec3(.76,.88,1.),vec3(1.,.72,.5),dusk)*detail*smoothstep(.61,.95,glint)*smoothstep(.45,.82,ripple)*(1.-.7*night);
                 // Sun or moon glitter off the ripple facets.

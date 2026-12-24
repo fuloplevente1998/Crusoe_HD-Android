@@ -17,12 +17,12 @@ A [jóváhagyott látványterv](crusoe-panels-mockup.png) balról jobbra a Beál
 ![Balról: kezdőlap mentett kalanddal, első indítás, Beállítások: Játék, Látvány, Mentés](title-settings.jpg)
 
 - **Kezdőlap** (`TitleScreen.java`): ha van mentés, a „Folytatás” a fő gomb. Fölötte a mentett nap, óra, hely, a négy állapotsáv és a mentés ideje áll (`SaveSummary.java`). A kártya csak olvassa a mentést. Első indításkor az „Új kaland” a fő gomb, a „Van már mentésem” a Mentés fülre visz.
-- **Játék:** hang, rezgés, nyelv, irányítás, 2,5D kamera. **Látvány:** a három grafikai fokozat ugyanarról a partszakaszról készült képpel. **Mentés:** a mentett kaland, a Google Drive és a mentésfájl.
+- **Játék:** hang, rezgés, nyelv, irányítás, 3D kamera. **Látvány:** a három grafikai fokozat ugyanarról a partszakaszról készült képpel. **Mentés:** a mentett kaland, a Google Drive és a mentésfájl.
 - Fekvő nézetben a kezdőlap gombjai balra kerülnek, a Beállítások fülei a kártyák mellé.
 
 ## Helyválasztás lerakáskor
 
-![Balra a 2D, jobbra a 2,5D nézet: sárga a szabad, fehér a kiválasztott mező](placement.jpg)
+![Balra a 2D, jobbra a 3D nézet: sárga a szabad, fehér a kiválasztott mező](placement.jpg)
 
 A „Lerakás”, a „Felállítás” és az építmények „Elkészítés” gombja bezárja a panelt, és a Crusoe melletti szabad, száraz mezők világítani kezdenek. A koppintással kijelölt mező fölött lebeg a tárgy. Koppintás nélkül az a mező a kiválasztott, amelyik felé Crusoe néz. Séta közben a választék követi.
 

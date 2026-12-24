@@ -12,6 +12,8 @@ Robinson egy hajótörés után ismeretlen sziget partján találja magát. Kuta
 
 Javítsd meg a törött tutajt, kormányozd a part mentén, és fedezd fel az Uszadék-öblöt. Az öböl keleti gázlója apálykor járható. Dagály idején a felső ösvényen kerülhetsz.
 
+Nézd felülről, klasszikus 2D-ben, vagy válts át egy gombbal a 3D nézetre, ahol Robinson válla mögül járhatod be a dombokat, a dzsungelt és a homokos partokat. A kamera szabadon forgatható, a grafika három fokozatból választható.
+
 Halássz, vadássz vagy dobálj le kókuszokat. A játék offline játszható. A mentésfájlt az Android fájlválasztóján keresztül exportálhatod vagy töltheted vissza.
 
 **Kiadási megjegyzések · 0.8**

@@ -72,7 +72,7 @@ final class TextsPart2 {
         map.put("Nyelv · Language","Language · Nyelv");
         map.put("Lassú","Slow");
         map.put("Gyors","Fast");
-        map.put("A 2,5D nézet részletessége. A 2D nézetet nem érinti.","How detailed the 2.5D view is. The 2D view stays the same.");
+        map.put("A 3D nézet részletessége. A 2D nézetet nem érinti.","How detailed the 3D view is. The 2D view stays the same.");
         map.put("Alapbeállítás","Default");
         map.put("Erős telefonra","For powerful phones");
         map.put("Kiegyensúlyozott látvány és sebesség.","A balance of looks and speed.");

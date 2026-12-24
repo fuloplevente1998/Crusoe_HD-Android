@@ -478,7 +478,7 @@ public final class GameActivity extends Activity {
             String result=gameView.perf.summary();
             LinearLayout content=list();
             content.addView(label(result,17,Color.WHITE));
-            content.addView(label("Képernyőképezd le, vagy másold ki és küldd el. Mérj külön 2D és 2,5D nézetben, legalább 60 másodpercig mozgás közben.",15,0xffa6beb3));
+            content.addView(label("Képernyőképezd le, vagy másold ki és küldd el. Mérj külön 2D és 3D nézetben, legalább 60 másodpercig mozgás közben.",15,0xffa6beb3));
             settingButton(content,"Eredmény másolása",()->{
                 android.content.ClipboardManager clipboard=
                     (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
@@ -488,7 +488,7 @@ public final class GameActivity extends Activity {
             });
             panel("FPS-mérés eredménye",content,false);
         }else{
-            gameView.perf.start(gameView.islandOpen()?"2,5D":"2D");
+            gameView.perf.start(gameView.islandOpen()?"3D":"2D");
             engine.say("FPS-mérés fut. Mozogj legalább 60 másodpercig, majd állítsd le a Beállításokban.");
         }
         gameView.invalidate();

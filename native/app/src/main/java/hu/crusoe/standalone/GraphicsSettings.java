@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * A 2,5D nézet grafikai fokozata ("graphicsQuality"). Az érték a WebGL-oldal
+ * A 3D nézet grafikai fokozata ("graphicsQuality"). Az érték a WebGL-oldal
  * címében jut el a megjelenítőhöz (art/island/quality.js), a játékmentést és
  * a 2D nézetet nem érinti. A közepes fokozat a 0.14-test143 fényeit őrzi.
  */
@@ -42,7 +42,7 @@ final class GraphicsSettings {
 
     /** One card for each tier, with a picture of the same shore in that tier. */
     void build(SettingsPanel settings,SettingsPanel.Columns page){
-        page.across(settings.text("A 2,5D nézet részletessége. A 2D nézetet nem érinti.",14,SettingsPanel.SOFT));
+        page.across(settings.text("A 3D nézet részletessége. A 2D nézetet nem érinti.",14,SettingsPanel.SOFT));
         View[] cards=new View[LEVELS.length];
         for(int i=0;i<LEVELS.length;i++){
             String level=LEVELS[i];

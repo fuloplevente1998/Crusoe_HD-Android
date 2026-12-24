@@ -63,7 +63,7 @@ final class IslandFrame {
         }
         json.append(']');
         if (placement != null) placement.write(json);
-        // Animals glide between tiles; without this the 2.5D view could only
+        // Animals glide between tiles; without this the 3D view could only
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();
         if(!glides.isEmpty()){

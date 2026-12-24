@@ -235,7 +235,7 @@ final class GamePanels extends FrameLayout {
             mapDock.setPadding(dp(3),dp(3),dp(3),dp(3));
             mapDock.setBackground(shaded(0xff184440,0xff092426,21,GOLD));
             mapDock.addView(navigation(2),new LayoutParams(LayoutParams.MATCH_PARENT,dp(56)));
-            // A 2.5D WebView may already sit underneath the scene.
+            // A 3D WebView may already sit underneath the scene.
             LayoutParams position=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
             position.setMargins(dp(12),0,dp(12),dp(10));

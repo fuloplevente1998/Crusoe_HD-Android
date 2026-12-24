@@ -17,7 +17,7 @@ A **Beállítások → Játék → Irányítás** alatt választhatsz. A **Kétk
 
 ## Tájolás és nézetváltás
 
-Álló és fekvő helyzetben is játszhatsz. A **2,5D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
+Álló és fekvő helyzetben is játszhatsz. A **3D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
 Bal felül látod a helyet, az időt és az állapotjelzőket. Az üzenetek néhány másodperc után eltűnnek. Az állapotpanelre koppintva újra megjelenítheted vagy elrejtheted a legutóbbi üzenetet. A túlélési figyelmeztetések addig maradnak láthatók, amíg szükséged van rájuk. Középen a kép felső részét is használhatod irányításra.
 A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a kalapács a **Készítést**, a könyv a **Naplót** nyitja meg. Álló módban a nagy műveletgomb fölött, fekvőben a jobb oldal közepén vannak. Az érintőkar bal alul marad.
 
@@ -25,13 +25,15 @@ A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelz�
 
 A szünetgombbal elérhető **Pihenő → Beállítások** menüben játék közben is állíthatsz a hangon, a rezgésen, a nyelven, a kamerán és a mentési lehetőségeken. Bezáráskor a Pihenőbe térsz vissza.
 
-A **Beállítások → Játék → 2,5D kamera** alatt választhatsz módot. A 2,5D nézetben a **Pihenő** menüben is válthatsz. Az aranyszínű gomb jelzi az aktív módot. A játék megjegyzi a választást.
+A **Beállítások → Játék → 3D kamera** alatt választhatsz módot. A 3D nézetben a **Pihenő** menüben is válthatsz. Az aranyszínű gomb jelzi az aktív módot. A játék megjegyzi a választást.
+
+A kar iránya ahhoz a nézethez igazodik, amelyben a hüvelykujjad letette vagy új irányba döntötte. Ha közben forgatod a kamerát, Robinson egyenesen halad tovább.
 
 - **Kézi** módban a kamera Robinsonnal halad, és csak akkor fordul, ha húzod.
-- **Követés** módban a kamera séta közben Robinson mögé fordul. Húzás után másfél másodpercig megtartja a beállított nézetet. Előre és hátra tartott karnál a nézet nem fordul el.
+- **Követés** módban a kamera séta közben Robinson mögé fordul. Húzás után másfél másodpercig megtartja a beállított nézetet. Rövid oldallépésre nem mozdul, csak tartós oldalirányú séta után, lassan. Előre és hátra tartott karnál a nézet nem fordul el.
 - **Követés** klasszikus irányításnál: a húzás után négy másodpercig vár. Az érintőkar lenyomásakor érvényes nézet határozza meg a haladási irányt, így a kamera forgása közben is egyenesen tudsz menni.
 
-Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
+Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 3D-hez WebGL 2-t támogató Android WebView kell. A nézet már a kezdőlapon elkezd betölteni, így a gombra rögtön megnyílik. Ha még készül, a gomb alján futó fénycsík látszik. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
 
 Fekvő módban a minijátékok háttere kitölti a képernyőt. A célpontok középen maradnak. Az érintőkar balra, a műveletgomb és az eredmény utáni visszatérés jobbra kerül. Mindkét tájolásban kis kitéréssel finoman célozhatsz, a kar szélén a leggyorsabb a mozgás. Horgászatkor közvetlenül is húzhatod a horgot a vízben. Hálózáskor a jobb oldali **Merítés** gombot használd.
 
@@ -45,7 +47,7 @@ A helyi játék és mentés internet nélkül is használható. A Drive elérés
 
 ## Térkép
 
-2D-ben a klasszikus térképet látod. A 2,5D nézet térképén a fehér nyíl mutatja a helyedet és az irányodat. A domborzat alatt ugyanaz a sziget van, a célpontokat ugyanott éred el. Fekvő módban a **Vissza** gomb jobb oldalt található.
+2D-ben a klasszikus térképet látod. A 3D nézet térképén a fehér nyíl mutatja a helyedet és az irányodat. A domborzat alatt ugyanaz a sziget van, a célpontokat ugyanott éred el. Fekvő módban a **Vissza** gomb jobb oldalt található.
 
 Ha a **Készítés** panelen egy szerszám hiányzik, és az aktuális térképen felszedhető, a receptben megjelenik mellette a **Térképen** gomb. A játék kiemeli a lelőhelyet. Az útkeresés a kiemelt jelölő megérintésével indul.
 

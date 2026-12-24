@@ -6,7 +6,7 @@
 - Küldetéstárgy-ikonok vázlata (hajónapló-lap, térképrészlet, jelzőfény,
   rakományláda, szextáns, iránytű).
 - Napló küldetéslista kártyavázlata (állapot, haladás, jutalomgomb, jelölőgomb).
-- Térképjelölő és 2,5D jelzőállomás vázlata karakter-méretaránnyal.
+- Térképjelölő és 3D jelzőállomás vázlata karakter-méretaránnyal.
 A mockupok a munkaanyagban vannak; a játékba ebben a szakaszban
 új grafika nem került, a Napló meglévő panelstílust használ.
 
@@ -17,8 +17,8 @@ A mockupok a munkaanyagban vannak; a játékba ebben a szakaszban
 
 ### Még hiányzó grafikai elemek (későbbi szakaszokhoz)
 - Küldetéstárgyak festett 2D ikonjai és térképi megjelenése (2–3. szakasz).
-- Ködsziget 2D/2,5D elemei: kikötő, barlang, rom, jelzőállomás, roncs.
-- Új receptek tárgyikonjai és 2,5D modelljei (esővízgyűjtő, szárító,
+- Ködsziget 2D/3D elemei: kikötő, barlang, rom, jelzőállomás, roncs.
+- Új receptek tárgyikonjai és 3D modelljei (esővízgyűjtő, szárító,
   lámpás, halcsapda, függőágy stb.), talajkapcsolattal és árnyékkal.
 - Időjárási effektek adatkapcsolata (állapot, erősség, napszak) – 4. szakasz.
 
@@ -33,7 +33,7 @@ A mockupok a munkaanyagban vannak; a játékba ebben a szakaszban
 - `native/docs/interface/gameplay-expansion/mockup-fog-island.png`
 - `native/docs/interface/gameplay-expansion/mockup-camp.png`
 - `native/docs/interface/gameplay-expansion/mockup-items-endgame.png`
-Mindegyik ikon / térképi / kártya / 2,5D vázlat / karakter melletti
+Mindegyik ikon / térképi / kártya / 3D vázlat / karakter melletti
 méret nézetet mutat tartalmi csoportonként.
 
 ### Megvalósított és integrált grafika
@@ -42,7 +42,7 @@ méret nézetet mutat tartalmi csoportonként.
   `ItemArtMap` kulcs mindegyikhez, motor-teszttel ellenőrizve.
 - Vitorlás tutaj: tutajrajz + vitorla; építmények nagyobb világméret.
 - Ködsziget 2D térkép/minimap, terep, zónanév, HUD időjárás-sor.
-- 2,5D: `fog` terület és ködös paletta (`landscape.js`), új tárgyak
+- 3D: `fog` terület és ködös paletta (`landscape.js`), új tárgyak
   meglévő kit-geometriára képezve eltérő méretben (`world.js` finds),
   bója Ködszigeten rejtve, időjárás fény/ködhatás
   (`IslandFrame` weather/forecast → `daylight.js`, `viewer.js`).
@@ -50,11 +50,11 @@ méret nézetet mutat tartalmi csoportonként.
   60 FPS továbbra is csak készülékes méréssel állítható.
 
 ### Még hiányzó / Codexnek
-- Dedikált festett 2D atlasz és 2,5D modellek az új tárgyakhoz
+- Dedikált festett 2D atlasz és 3D modellek az új tárgyakhoz
   (esővízgyűjtő, szárítóállvány, függőágy, halcsapda, menedék,
   világítótorony-alkatrészek, kincsesláda), talajkapcsolattal,
   árnyékkal, minden kameraállásból olvashatóan.
-- Ködsziget saját 2,5D elemei: barlangnyílás, jelzőállomás-torony,
+- Ködsziget saját 3D elemei: barlangnyílás, jelzőállomás-torony,
   forrásfelszín. Eső/vihar részecske-effekt, ha a teljesítmény engedi.
 - Meglévő sziget grafika, kamera, mozgás, UI, render-optimalizálás
   továbbra is Codexé (#87); törzsek/ágak mozdulatlanok, csak lomb
@@ -66,10 +66,10 @@ méret nézetet mutat tartalmi csoportonként.
 - Ruházat/alapanyag (99–119 kiválasztott) + horgászbot/nyílvessző/cápa
   kopott, saját kezű festett atlaszt kapott (sheet 9/10, worn1/2.png.b64,
   Levi által jóváhagyott mockup alapján).
-- Telefonos FPS-mérés 2,5D-ben: átlag 92,6 FPS, p95 26,69 ms,
+- Telefonos FPS-mérés 3D-ben: átlag 92,6 FPS, p95 26,69 ms,
   legrosszabb 357,66 ms, 1% low 22 FPS (125 mp, 11572 képkocka) –
   60 FPS cél ezen az eszközön teljesül, render-optimalizálás nem kell.
-- 2,5D dedikált modell-jelöltek Codexnek (megosztott kit-geometria):
+- 3D dedikált modell-jelöltek Codexnek (megosztott kit-geometria):
   esővízgyűjtő/fejlesztett láda/javítókészlet/kincsesláda (barrel),
   gyógytea/lámpás (clayPot), függőágy (rug), halcsapda (net),
   menedék (tent), jelzőfény (hearth), világítótorony-lencse (sextant),

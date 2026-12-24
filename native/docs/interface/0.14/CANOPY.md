@@ -1,4 +1,4 @@
-# A dzsungel lombkoronái 2,5D-ben · első változat
+# A dzsungel lombkoronái 3D-ben · első változat
 
 Ez a mérés a #184 első változatát (`b6a1c7b`) mutatja. [Az új, részletesebb fák és a friss mérések](TREES.md).
 

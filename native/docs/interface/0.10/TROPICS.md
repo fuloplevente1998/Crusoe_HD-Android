@@ -1,4 +1,4 @@
-# Trópusi sziget · 2,5D · #165
+# Trópusi sziget · 3D · #165
 
 Balra a test114 forrása (`3f866a6`), jobbra a test115 (`9c0b9dd`). A képeken a játék Androidhoz csomagolt WebGL-motorja fut, az Android menürétege nélkül. A jeleneteket azonos kameraállásból rögzítettük.
 

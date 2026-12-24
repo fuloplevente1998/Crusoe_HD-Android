@@ -8,7 +8,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 /**
- * A 2,5D kamera beallitasai: az automatikus kovetes valasztoja es a
+ * A 3D kamera beallitasai: az automatikus kovetes valasztoja es a
  * forgasi erzekenyseg csuszkaja, a hozzajuk tartozo ket SharedPreferences
  * ertekkel ("autoCamera", "cameraSensitivityPercent").
  *
@@ -47,7 +47,7 @@ final class CameraSettings {
         guide.setPadding(0,activity.dp(8),0,activity.dp(14));
         guide.setMinLines(3);
         content.addView(guide);
-        content.addView(look.heading("2,5D kamera"));
+        content.addView(look.heading("3D kamera"));
         Button manual=look.segment("Kézi");
         Button follow=look.segment("Követés");
         look.segments(content,manual,follow);

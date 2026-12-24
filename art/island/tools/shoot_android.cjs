@@ -41,6 +41,11 @@ for (const line of fs.readFileSync(csv, 'utf8').trim().split(/\r?\n/).slice(1)) 
   objects[i] = +object + 1;
   walk[i] = +w;
 }
+// PUT=x:z:item[;x:z:item] lays things on the map, e.g. a tent (9) and a fire (16).
+for (const entry of (process.env.PUT || '').split(';').filter(Boolean)) {
+  const [x, z, item] = entry.split(':').map(Number);
+  objects[z * size + x] = item + 1;
+}
 const b64 = a => Buffer.from(a).toString('base64');
 function near(x, z) {
   let best;

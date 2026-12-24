@@ -13,7 +13,7 @@ A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
    átlag FPS, átlag/p95/legrosszabb képkockaidő, 1% low FPS.
 6. „Eredmény másolása” egy koppintással vágólapra teszi; küldd el, vagy
    képernyőképezd le.
-7. Ismételd meg külön 2D és 2,5D nézetben, és ha lehet Ködszigeten is
+7. Ismételd meg külön 2D és 3D nézetben, és ha lehet Ködszigeten is
    („Teszt: Ködsziget” QA belépés). A mérés indításakor rögzül a nézet neve.
 
 ## Értelmezés
