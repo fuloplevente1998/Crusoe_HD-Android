@@ -17,12 +17,13 @@ const paint = new T.ShaderMaterial({
             // Distance to a rounded square: a soft fill, a bright rim, a dark hairline around it.
             vec2 q=abs(at-.5)-.34;
             float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.11, w=fwidth(d);
-            float inside=1.-smoothstep(-w,w,d), line=1.-smoothstep(.022-w,.022+w,d);
-            float rim=smoothstep(-.06-w,-.06+w,d)*inside;
+            float inside=1.-smoothstep(-w,w,d), line=1.-smoothstep(.034-w,.034+w,d);
+            float wide=mix(.062,.085,chosen), rim=smoothstep(-wide-w,-wide+w,d)*inside;
             float pulse=.5+.5*sin(seconds*4.);
-            vec3 colour=mix(vec3(.10,.82,.34),vec3(1.,.56,.07),chosen);
-            float fill=mix(.22+.14*pulse,.45,chosen);
-            gl_FragColor=vec4(mix(vec3(.01,.07,.06),mix(colour,vec3(1.),.35*rim),inside),max(.6*line*(1.-inside),mix(fill,.95,rim)*inside));
+            // Yellow reads on grass, sand and forest floor alike; the chosen tile glows white.
+            vec3 colour=mix(vec3(1.,.60,.03),mix(vec3(1.,.80,.30),vec3(1.),rim),chosen);
+            float fill=mix(.26+.14*pulse,.58+.14*pulse,chosen);
+            gl_FragColor=vec4(mix(vec3(.05,.03,.01),colour,inside),max(.72*line*(1.-inside),mix(fill,1.,rim)*inside));
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
         }`,

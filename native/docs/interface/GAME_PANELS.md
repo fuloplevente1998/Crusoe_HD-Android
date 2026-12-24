@@ -13,7 +13,7 @@ A [jóváhagyott látványterv](crusoe-panels-mockup.png) balról jobbra a Beál
 
 ## Helyválasztás lerakáskor
 
-![Balra a 2D, jobbra a 2,5D nézet: zöld a szabad, arany a kiválasztott mező](placement.jpg)
+![Balra a 2D, jobbra a 2,5D nézet: sárga a szabad, fehér a kiválasztott mező](placement.jpg)
 
 A „Lerakás”, a „Felállítás” és az építmények „Elkészítés” gombja bezárja a panelt, és a Crusoe melletti szabad, száraz mezők világítani kezdenek. A koppintással kijelölt mező fölött lebeg a tárgy. Koppintás nélkül az a mező a kiválasztott, amelyik felé Crusoe néz. Séta közben a választék követi.
 

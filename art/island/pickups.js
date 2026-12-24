@@ -37,11 +37,15 @@ const light = () => aboveGrass(new T.ShaderMaterial({
         uniform float seconds, night;
         void main(){
             float r=length(at), pulse=.5+.5*sin(seconds*2.2+look.x);
-            float ring=smoothstep(.60,.80,r)*(1.-smoothstep(.82,.98,r));
-            float pool=1.-smoothstep(.1,.9,r);
-            vec3 colour=mix(vec3(1.,.62,.12),vec3(1.,.07,.03),look.y);
-            float a=(ring*(.54+.24*pulse)+pool*(.26+.10*pulse))*mix(1.,.82,night);
-            gl_FragColor=vec4(mix(colour,vec3(1.,.9,.6),.4*pool*(1.-look.y)),a*look.z);
+            // A solid yellow line with a dark edge: a see-through one turns green on grass.
+            float w=fwidth(r)+.02;
+            float ring=smoothstep(.70-w,.70+w,r)*(1.-smoothstep(.88-w,.88+w,r));
+            float edge=smoothstep(.62-w,.62+w,r)*(1.-smoothstep(.96-w,.96+w,r));
+            float pool=1.-smoothstep(.1,.72,r);
+            vec3 colour=mix(vec3(1.,.60,.03),vec3(1.,.07,.03),look.y);
+            float a=max(ring*(.86+.14*pulse),max(edge*.42,pool*(.24+.10*pulse)));
+            vec3 lit=mix(colour,vec3(1.,.9,.6),.4*pool*(1.-look.y));
+            gl_FragColor=vec4(mix(mix(lit,vec3(.05,.03,.01),edge),colour,ring),a*mix(1.,.88,night)*look.z);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
         }`,
@@ -66,7 +70,7 @@ export function groundLights(world) {
         if (danger || !geometry) return ring;
         if (!geometry.boundingBox) geometry.computeBoundingBox();
         const { min, max } = geometry.boundingBox;
-        ring.wide = T.MathUtils.clamp(1.55 * scale.x * Math.max(max.x - min.x, max.z - min.z) / TILE, .46, .92);
+        ring.wide = T.MathUtils.clamp(1.7 * scale.x * Math.max(max.x - min.x, max.z - min.z) / TILE, .56, .96);
         centre.set((min.x + max.x) / 2, 0, (min.z + max.z) / 2).multiply(scale).applyQuaternion(model.quaternion);
         ring.x = centre.x;
         ring.z = centre.z;

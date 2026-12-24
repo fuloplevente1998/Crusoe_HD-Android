@@ -9,7 +9,7 @@ import java.util.List;
  * plots around Robinson light up and one of them holds a preview. Nothing
  * changes in the game, and nothing is saved, until the player confirms. */
 final class Placement {
-    private static final int SITE=0xff8fe3b4, CHOSEN=0xffffd182;
+    private static final int SITE=0xffffc928, CHOSEN=0xffffffff, EDGE=0xff2b1c08;
     final int item;
     private final GameActivity activity;
     private final GameEngine game;
@@ -113,11 +113,16 @@ final class Placement {
             float left=ox+site%180*size+3,top=oy+site/180*size+3,side=size-6;
             p.setStyle(Paint.Style.FILL);
             p.setColor(on?CHOSEN:SITE);
-            p.setAlpha(on?140:(int)(80+45*pulse));
+            p.setAlpha(on?(int)(120+45*pulse):(int)(62+45*pulse));
             c.drawRoundRect(left,top,left+side,top+side,9,9,p);
+            // A dark edge keeps the bright line readable on sand as well.
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(on?4:3);
-            p.setAlpha(on?255:225);
+            p.setStrokeWidth(on?8:6.5f);
+            p.setColor(EDGE);
+            p.setAlpha(150);
+            c.drawRoundRect(left,top,left+side,top+side,9,9,p);
+            p.setStrokeWidth(on?4.5f:3.5f);
+            p.setColor(on?CHOSEN:SITE);
             c.drawRoundRect(left,top,left+side,top+side,9,9,p);
         }
         p.setStyle(Paint.Style.FILL);
