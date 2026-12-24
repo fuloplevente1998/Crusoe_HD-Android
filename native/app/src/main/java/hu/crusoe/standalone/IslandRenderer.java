@@ -17,14 +17,15 @@ import java.util.function.IntConsumer;
 final class IslandRenderer {
     private static final String ORIGIN = "https://appassets.androidplatform.net/island/";
     private final GameView owner;
-    private final IslandFrame snapshot = new IslandFrame();
+    private IslandFrame snapshot = new IslandFrame();
     private WebView page;
     private boolean ready, sending, rendered;
     final IslandCamera camera;
     private long previousFrame;
     private int overheadAlpha=255;
     private float shownYaw;
-    float yaw(){return shownYaw;}
+    // The native overhead view stands in while a page loads, and it faces north.
+    float yaw(){return rendered?shownYaw:0;}
     boolean loaded(){return rendered;}
 
     IslandRenderer(GameView owner) {
@@ -44,8 +45,17 @@ final class IslandRenderer {
         web.getSettings().setAllowContentAccess(false);
         web.setWebViewClient(new LocalClient(activity.getAssets()));
         activity.panels.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
-        web.loadUrl(ORIGIN + "index.html");
+        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().level());
         owner.postDelayed(timeout, 20000);
+    }
+
+    /** Load the page again for another graphics tier, keeping the camera. */
+    void reload() {
+        close();
+        ready = sending = rendered = false;
+        overheadAlpha = 255;
+        snapshot = new IslandFrame();
+        open();
     }
 
     private final Runnable timeout = () -> {
@@ -54,6 +64,14 @@ final class IslandRenderer {
 
     private void fail() {
         if (page == null) return;
+        GraphicsSettings graphics = owner.activity.graphics();
+        if (!rendered && GraphicsSettings.ULTRA.equals(graphics.level())) {
+            // Too much for this phone's GPU or memory: the usual tier may still run.
+            graphics.setLevel(GraphicsSettings.MEDIUM);
+            owner.activity.engine.say("Az ultra grafika itt nem indult el. Közepesre váltottam.");
+            owner.reloadIsland();
+            return;
+        }
         owner.closeIsland();
         owner.activity.engine.say("A 2,5D nézethez WebGL 2-t támogató Android WebView szükséges.");
         owner.invalidate();
@@ -69,6 +87,8 @@ final class IslandRenderer {
 
         @Override public WebResourceResponse shouldInterceptRequest(WebView web, WebResourceRequest request) {
             String url = request.getUrl().toString();
+            int query = url.indexOf('?');
+            if (query > 0) url = url.substring(0, query);
             String mime = switch (url) {
                 case ORIGIN + "index.html" -> "text/html";
                 case ORIGIN + "renderer.js" -> "application/javascript";
@@ -91,15 +111,19 @@ final class IslandRenderer {
         }
 
         @Override public boolean onRenderProcessGone(WebView web, RenderProcessGoneDetail detail) {
-            if (web == page) fail();
+            if (web == page) {
+                rendered = false;
+                fail();
+            }
             return true;
         }
     }
 
     private void checkReady() {
         if (page == null) return;
-        page.evaluateJavascript("window.islandStatus || 0", result -> {
-            if (page == null) return;
+        WebView web = page;
+        web.evaluateJavascript("window.islandStatus || 0", result -> {
+            if (page != web) return;
             if ("1".equals(result)) {
                 ready = true;
                 owner.removeCallbacks(timeout);
@@ -119,12 +143,15 @@ final class IslandRenderer {
             previousFrame=now;
             float yaw=camera.yaw();
             int alpha=camera.overheadAlpha();
+            snapshot.placement = owner.placement;
             String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
-            page.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
-                if (page == null) return;
+            WebView web = page;
+            web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
+                // A reload may have replaced the page since the call.
+                if (page != web) return;
                 sending = false;
                 if (!"true".equals(result)) {
-                    owner.post(this::fail);
+                    owner.post(() -> { if (page == web) fail(); });
                     return;
                 }
                 if(!rendered)previousFrame=SystemClock.uptimeMillis();

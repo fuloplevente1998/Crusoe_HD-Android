@@ -61,9 +61,18 @@ final class GamePanels extends FrameLayout {
     }
 
     Panel show(String title, LinearLayout content, LinearLayout actions, boolean bottom, Runnable onCancel) {
+        return add(new Panel(title, content, actions, bottom, onCancel));
+    }
+
+    /** A page that covers the whole screen, the display cutout included. */
+    Panel showPage(String title, View page) {
+        layers.setClipToPadding(false);
+        return add(new Panel(title, page));
+    }
+
+    private Panel add(Panel panel) {
         Panel previous = top();
         if (previous != null) previous.setVisibility(GONE);
-        Panel panel = new Panel(title, content, actions, bottom, onCancel);
         layers.addView(panel, layers.getChildCount() - 1,
             new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         scene.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -242,6 +251,8 @@ final class GamePanels extends FrameLayout {
             dockParams.rightMargin=layers.getPaddingRight()+dp(12);
             dockParams.bottomMargin=layers.getPaddingBottom()+dp(10);
         }
+        for (int i=0; i<layers.getChildCount(); i++)
+            if (layers.getChildAt(i) instanceof Panel panel && panel.page!=null) panel.cover();
         super.onMeasure(w,h);
     }
 
@@ -254,17 +265,37 @@ final class GamePanels extends FrameLayout {
         final LinearLayout card;
         private final Runnable onCancel;
         Runnable onReveal;
+        private final View page;
+
+        Panel(String title, View page) {
+            super(activity);
+            this.title = title;
+            this.page = page;
+            onCancel = () -> {};
+            card = null;
+            setClickable(true);
+            addView(page, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        }
+
+        /** Reaches under the cutout with its background, not with its controls. */
+        void cover() {
+            int left = layers.getPaddingLeft(), top = layers.getPaddingTop();
+            int right = layers.getPaddingRight(), bottom = layers.getPaddingBottom();
+            LayoutParams position = (LayoutParams) getLayoutParams();
+            position.setMargins(-left, -top, -right, -bottom);
+            page.setPadding(left, top, right, bottom);
+        }
 
         Panel(String title, LinearLayout content, LinearLayout actions, boolean bottom, Runnable onCancel) {
             super(activity);
             this.title = title;
             this.onCancel = onCancel;
+            page = null;
             setClickable(true);
             if (onCancel != null) setOnClickListener(v -> cancel());
             setBackgroundColor(bottom ? 0x30091311 : 0x55091311);
-            boolean settings = title.equals("Beállítások");
             int tab = bottom && actions==null ? java.util.Arrays.asList(TABS).indexOf(title) : -1;
-            boolean menu = bottom || settings || title.equals("Pihenő");
+            boolean menu = bottom || title.equals("Pihenő");
             card = new LinearLayout(activity) {
                 final PanelRope rope = menu ? new PanelRope(getResources().getDisplayMetrics().density) : null;
                 @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
@@ -273,8 +304,8 @@ final class GamePanels extends FrameLayout {
                 }
                 @Override protected void onMeasure(int widthSpec, int heightSpec) {
                     boolean wide = MeasureSpec.getSize(widthSpec) > MeasureSpec.getSize(heightSpec);
-                    int width = Math.min(MeasureSpec.getSize(widthSpec), dp(wide && settings ? 760 : 520));
-                    float heightLimit = wide ? .96f : bottom ? (actions == null ? .54f : .88f) : settings ? .89f : .68f;
+                    int width = Math.min(MeasureSpec.getSize(widthSpec), dp(520));
+                    float heightLimit = wide ? .96f : bottom ? (actions == null ? .54f : .88f) : .68f;
                     int height = Math.round(MeasureSpec.getSize(heightSpec) * heightLimit);
                     super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));

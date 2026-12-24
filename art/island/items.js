@@ -1,0 +1,53 @@
+import * as T from 'three';
+import { Sculpt } from './sculpt.js';
+import { food } from './items-food.js';
+import { sea } from './items-sea.js';
+import { tools } from './items-tools.js';
+import { wild } from './items-wild.js';
+import { cloth } from './items-cloth.js';
+import { homes } from './camp-homes.js';
+import { works } from './camp-work.js';
+import { ships } from './camp-ships.js';
+
+// Every pick-up of the island by its model name. A model is built when it
+// first comes into range and then shared.
+export const items = { ...food, ...sea, ...tools, ...wild, ...cloth };
+// Buildings are modelled in place, at their true size.
+export const camp = { ...homes, ...works, ...ships };
+const ready = new Map();
+
+// Same place, size and footing as the exported model it replaces.
+function footing(geometry, old) {
+    const from = new T.Box3().setFromBufferAttribute(geometry.attributes.position), to = new T.Box3().setFromBufferAttribute(old.attributes.position);
+    const a = from.getSize(new T.Vector3()), b = to.getSize(new T.Vector3());
+    const c = from.getCenter(new T.Vector3()), d = to.getCenter(new T.Vector3());
+    return { from: [-c.x, -from.min.y, -c.z], scale: b.length() / a.length(), to: [d.x, to.min.y, d.z] };
+}
+function settle(geometry, { from, scale, to }) {
+    geometry.translate(...from).scale(scale, scale, scale).translate(...to);
+    // Keep the pattern at the size it was modelled for.
+    const { grain } = geometry.attributes;
+    for (let i = 0; i < grain.count; i++) grain.setXYZ(i, grain.getX(i) * scale, grain.getY(i) * scale, grain.getZ(i) * scale);
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    return geometry;
+}
+
+// `rough` 1 and 2 are the same model from afar, with fewer triangles.
+export function itemShape(name, old, rough = 0) {
+    const draw = items[name] ?? camp[name];
+    if (!draw) return;
+    const key = rough ? name + rough : name;
+    if (!ready.has(key)) {
+        const model = new Sculpt(name.length * 31 + name.charCodeAt(0), rough);
+        draw(model);
+        const geometry = model.geometry();
+        if (!camp[name]) {
+            // The far model stands exactly where the near one does.
+            const foot = rough ? itemShape(name, old).userData.foot : footing(geometry, old);
+            settle(geometry, foot).userData.foot = foot;
+        }
+        ready.set(key, geometry);
+    }
+    return ready.get(key);
+}

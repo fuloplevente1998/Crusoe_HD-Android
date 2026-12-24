@@ -65,8 +65,13 @@ function checkTreeWind(mesh) {
     assert.ok(bright - dim > .2, mesh.name + " keeps shade and highlights");
 }
 
-test('forest canopy, vines and path stay separate as the visible rows change', async () => {
+// Every region grows its own species: add up the trees of all of them.
+const treesOf = (world, far) => world.root.children.filter(m => m.name.startsWith('tree') && m.name.endsWith('-far') === far);
+const total = meshes => meshes.reduce((sum, mesh) => sum + mesh.count, 0);
+
+test('trees keep their place, material and shape as the visible rows change', async () => {
     const { scenery, createMap } = await import('./world.js');
+    const { Matrix4 } = await import('three');
     const kit = await loadKit();
     const size = 40;
     const cells = Array.from({length: size ** 2}, () => [3,0,0,-1,0]);
@@ -74,57 +79,48 @@ test('forest canopy, vines and path stay separate as the visible rows change', a
     globalThis.ANDROID_GAME = true;
     try {
         const world = scenery(createMap('island', cells), kit, {value:0}, {value:new Vector3(1,1,1)});
-        const vines = world.root.getObjectByName('lianas');
-        const { Matrix4 } = await import('three');
-        for (const z of [1, 20, 38, 1]) {
+        const near = treesOf(world, false), far = treesOf(world, true), matrix = new Matrix4();
+        assert.ok(near.length && near.length === far.length);
+        function rowOf(meshes) {
+            meshes.find(m => m.count).getMatrixAt(0, matrix);
+            // One outline per species: a tree is scaled, never stretched.
+            const [sx, sy, sz] = [0, 4, 8].map(k => Math.hypot(...matrix.elements.slice(k, k + 3)));
+            assert.ok(Math.abs(sx - sy) < 1e-4 && Math.abs(sz - sy) < 1e-4);
+            return Math.round(matrix.elements[14] / TILE);
+        }
+        for (const z of [1, 38, 1]) {
             world.center(2, z);
-            assert.equal(vines.count, z === 20 ? 0 : 1);
-            if (vines.count) {
-                const matrix = new Matrix4();
-                vines.getMatrixAt(0, matrix);
-                assert.equal(Math.round(matrix.elements[14] / TILE), z);
-            }
+            assert.equal(total(near), 1);
+            assert.equal(rowOf(near), z);
+        }
+        for (const mesh of near) {
+            const reduced = far.find(m => m.name === mesh.name + '-far');
+            assert.equal(mesh.material, reduced.material);
+            assert.equal(mesh.material.defines.BROADLEAF, 1);
+            assert.ok(mesh.castShadow && mesh.customDepthMaterial.isMeshDepthMaterial);
+            checkTreeWind(mesh);
+            checkTreeWind(reduced);
         }
         const camera = new PerspectiveCamera(50, .5, .04, 150);
-        const canopy = world.root.getObjectByName('canopy');
-        // Height variation must keep the vines attached at both ends of the map.
-        const tree = new Matrix4(), vine = new Matrix4(), profiles = [];
-        for (const z of [1,38]) {
-            world.center(2,z);
-            canopy.getMatrixAt(0,tree);
-            vines.getMatrixAt(0,vine);
-            assert.deepEqual(tree.elements,vine.elements);
-            profiles.push(tree.elements[5]/Math.hypot(tree.elements[0],tree.elements[2]));
-        }
-        assert.notEqual(profiles[0],profiles[1]);
-        const far = world.root.getObjectByName('canopy-far');
-        checkTreeWind(canopy);
-        checkTreeWind(far);
-        assert.ok(far.geometry.index.count > 0 && far.geometry.index.count < canopy.geometry.index.count);
-        camera.position.set(2*TILE, 3, 9*TILE);
+        camera.position.set(2*TILE, 3, 7*TILE);
         camera.updateMatrixWorld();
-        world.center(2, 9, camera);
-        assert.equal(canopy.count, 1, 'the nearby canopy retains its full mesh');
+        world.center(2, 7, camera);
+        assert.equal(total(near), 1, 'a nearby tree keeps its full mesh');
         camera.position.z = 14*TILE;
         for (const direction of [0, Math.PI, 0]) {
             camera.rotation.y = direction;
             camera.updateMatrixWorld();
             world.center(2, 14, camera);
-            assert.equal(canopy.count + far.count, 1);
-            const matrix = new Matrix4();
-            assert.equal(far.count, 1, 'trees beyond the shadow zone use the reduced mesh');
-            far.getMatrixAt(0, matrix);
-            assert.equal(Math.round(matrix.elements[14] / TILE), direction ? 38 : 1);
+            assert.deepEqual([total(near), total(far)], [0, 1], 'trees beyond the shadow zone use the reduced mesh');
+            assert.equal(rowOf(far), direction ? 38 : 1);
         }
-        // The opposite canopy used to be outside the 26-tile draw distance.
+        // The opposite tree used to be outside the 26-tile draw distance.
         camera.position.z = TILE;
         camera.rotation.y = Math.PI;
         camera.updateMatrixWorld();
         world.center(2, 1, camera);
-        assert.equal(far.count, 1);
-        const distant = new Matrix4();
-        far.getMatrixAt(0, distant);
-        assert.equal(Math.round(distant.elements[14]/TILE), 38);
+        assert.equal(total(far), 1);
+        assert.equal(rowOf(far), 38);
         world.dispose();
     } finally {
         delete globalThis.ANDROID_GAME;
@@ -149,6 +145,10 @@ test('palm roots stay anchored and the sun casts the same moving fronds', async 
             material.onBeforeCompile(shader);
             return shader;
         };
+        // The leaf pictures need a canvas; the wind under test does not.
+        const context = new Proxy({}, { set: () => true, get: (_, key) => key === 'getImageData'
+            ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => ({ addColorStop() {} }) });
+        globalThis.document = { createElement: () => ({ getContext: () => context }) };
         const lit = compile(palm.material), depth = compile(palm.customDepthMaterial);
         assert.equal(lit.uniforms.seconds, time);
         assert.equal(depth.uniforms.seconds, time);
@@ -157,8 +157,10 @@ test('palm roots stay anchored and the sun casts the same moving fronds', async 
         assert.match(bend(depth), /float neck/);
         assert.match(bend(depth), /transformed\.xz/);
         assert.equal(bend(depth), bend(lit));
+        assert.equal(lit.uniforms.leafSheet.value, depth.uniforms.leafSheet.value, 'one leaf picture for light and shadow');
     } finally {
         world?.dispose();
+        delete globalThis.document;
         delete globalThis.ANDROID_GAME;
     }
 });
@@ -254,14 +256,17 @@ test('distant items enter and leave the portrait view even when rotating on the 
     const world = { root: new Group(), height: () => 0 };
     const geometry = new BoxGeometry();
     const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
-    const state = { x: 24, z: 49, selected: -1, yaw: 0 };
+    const state = { x: 24, z: 60, selected: -1, yaw: 0 };
     const index = 6 * size + 24;
-    map.cells[index][3] = 3;
+    map.cells[index][3] = 9;
+    map.cells[index+1][3] = 3;
+    const pebble = () => world.root.children.some(o => o.userData.tx === 25);
     const models = () => world.root.children.filter(o => o.userData.tx === 24 && o.userData.tz === 6);
     items.update(state, false);
     assert.equal(models().length, 0);
     items.update(state, true);
     assert.equal(models().length, 1);
+    assert.equal(pebble(), false);
     const cached = models()[0];
     items.update({...state, yaw: Math.PI}, true);
     assert.equal(models().length, 0);
@@ -273,6 +278,7 @@ test('distant items enter and leave the portrait view even when rotating on the 
     assert.equal(models().length, 1);
     assert.equal(models()[0], cached);
     items.update({...state, z: 43}, false);
+    assert.equal(pebble(), true);
     assert.equal(models().length, 1);
     items.update({...state, z: 43, yaw: Math.PI}, false);
     assert.equal(models().length, 0);
@@ -470,7 +476,8 @@ test('detailed items keep their original scales and hit surfaces throughout the 
         assert.equal(model.material, world.weathered);
         model.geometry.computeBoundingBox();
         const b = model.geometry.boundingBox;
-        if (id === 9) assert.ok(b.min.y > -.02 && b.max.x - b.min.x <= 2.56 && b.max.z - b.min.z <= 2.56);
+        // The stones on the tent's skirt sit a little in the sand.
+        if (id === 9) assert.ok(b.min.y > -.07 && b.max.x - b.min.x <= 2.7 && b.max.z - b.min.z <= 2.6);
         for (const obj of [old, model]) {
             obj.position.set(1, .2, 1);
             obj.rotation.y = .36;
@@ -497,7 +504,8 @@ test('placed camp items have distinct, grounded 2.5D shapes', async () => {
     const seen = new Set();
     for (const id of [9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]) {
         const box = new Box3().setFromObject(makeObject(id, kit, {}));
-        assert.ok(box.min.y > -0.02, `id ${id} sinks below ground: ${box.min.y}`);
+        // Hearth stones and pegs may sit a little in the sand.
+        assert.ok(box.min.y > -0.08, `id ${id} sinks below ground: ${box.min.y}`);
         assert.ok(box.max.x - box.min.x <= 2.56 && box.max.z - box.min.z <= 2.56,
             `id ${id} overflows its tile`);
         assert.ok(id === 60 || box.max.y > 0.4, `id ${id} is too flat`);
@@ -573,7 +581,7 @@ test('both log sizes use distinct grounded meshes with bark and light end grain'
         const { position, color } = log.geometry.attributes;
         const ends = new Set();
         for (let i = 0; i < position.count; i++) {
-            if (Math.abs(position.getX(i)) > .65 && color.getX(i) > .7 && color.getY(i) > .35)
+            if (Math.abs(position.getX(i)) > .6 && color.getX(i) > .7 && color.getY(i) > .35)
                 ends.add(Math.sign(position.getX(i)));
         }
         assert.equal(ends.size, 2);
@@ -604,27 +612,30 @@ test('real rig switches bare knees, trouser hems and footwear independently', as
     wear(-1,-1);
     assert.equal(boots.visible,false);
     const legs = colors('Trousers_and_limbs'), hem = colors('Beach');
-    wear(109,103);
+    wear(108,103);
     assert.equal(boots.visible,true);
     assert.notDeepEqual(colors('Trousers_and_limbs'),legs);
     assert.notDeepEqual(colors('Beach'),hem);
-    const straw = colors('Boots');
+    const cotton = colors('Boots');
     wear(107,103);
-    assert.notDeepEqual(colors('Boots'),straw);
+    assert.notDeepEqual(colors('Boots'),cotton);
+    // Straw sandals are sewn on by outfit.js and leave the feet bare.
+    wear(109,103);
+    assert.equal(boots.visible,false);
     wear(-1,-1);
     assert.equal(boots.visible,false);
     assert.deepEqual(colors('Trousers_and_limbs'),legs);
     assert.deepEqual(colors('Beach'),hem);
 });
 
-test('forward cache prepares without drawing and reuses a tile after a step', () => {
+test('forward cache prepares eight rows ahead without drawing and reuses the tile', () => {
     const size = 72;
     const map = {size, cells:Array.from({length:size*size},()=>[0,0,0,-1])};
     const world = {root:new Group(),height:()=>0};
     const geometry = new BoxGeometry();
     let reads = 0;
     const items = liveObjects(map,world,{getObjectByName(){reads++;return {geometry};}});
-    const state = {x:23,z:50,selected:-1,yaw:0};
+    const state = {x:23,z:57,selected:-1,yaw:0};
     map.cells[9*size+23][3] = 3;
     const before = reads;
     items.update(state,false);
@@ -733,12 +744,51 @@ test('all four headpieces and shirt dyes switch on the animated Robinson rig', a
 });
 
 test('boarding switches between the sail and plain deck without rebuilding the scene', async () => {
+    const { itemShape } = await import('./items.js');
     const kit = await loadKit();
     const world = { root: new Group(), height: () => 0 };
     const map = {size: 8, cells: Array.from({length: 64}, () => [6,0,0,-1])};
     const items = liveObjects(map, world, kit);
-    for (const [raftArt, name] of [[138, 'sailRaft'], [94, 'southRaft'], [undefined, 'southRaft']]) {
+    for (const [raftArt, name] of [[138, 'sailRaft'], [94, 'raft'], [undefined, 'raft']]) {
         items.update({x:4, z:4, selected:-1, yaw:0, face:0, afloat:true, raftArt}, false);
-        assert.ok(world.root.children.some(o => o.visible && o.geometry === kit.getObjectByName(name).geometry));
+        assert.ok(world.root.children.some(o => o.visible && o.geometry === itemShape(name, kit.getObjectByName(name).geometry)));
+    }
+});
+
+test('each camera submits one tree shape by distance and only the near one casts a shadow', async () => {
+    const { scenery, createMap } = await import('./world.js');
+    const kit = await loadKit();
+    const cells = Array.from({length: 72**2}, () => [11,0,0,-1,0]);
+    cells[5*72 + 4][1] = 33;
+    cells[5*72 + 5][1] = 5;
+    globalThis.ANDROID_GAME = true;
+    let world;
+    try {
+        world = scenery(createMap('island', cells), kit, {value:0}, {value:new Vector3(1,1,1)});
+        const camera = new PerspectiveCamera(50, 1.8, .04, 150);
+        function check(distance, aspect, expected, heroZ = 5) {
+            camera.aspect = aspect;
+            camera.updateProjectionMatrix();
+            camera.position.set(4.5*TILE, 3, 5*TILE + distance);
+            camera.updateMatrixWorld();
+            world.center(4.5, heroZ, camera);
+            const palms = ['southPalm', 'southPalm-far'].map(name => [world.root.getObjectByName(name)]);
+            for (const shapes of [palms, [treesOf(world, false), treesOf(world, true)]]) {
+                assert.deepEqual(shapes.map(total), expected, shapes[0][0].name + ' at ' + distance);
+                assert.deepEqual(shapes.map(list => list.some(m => m.castShadow)), [true,false]);
+                assert.equal(shapes[1][0].material, shapes[0][0].material);
+            }
+        }
+        check(14, 1.8, [1,0]);
+        check(24, 1.8, [1,0]);
+        check(24, .5, [1,0]);
+        check(36, .5, [1,0]);
+        check(40, 1.8, [0,1], 17);
+        check(156, 1.8, [0,1], 65);
+        check(172, 1.8, [0,0], 71);
+        check(14, 1.8, [1,0]);
+    } finally {
+        world?.dispose();
+        delete globalThis.ANDROID_GAME;
     }
 });

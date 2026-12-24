@@ -276,6 +276,9 @@ final class IslandHud {
         else if(name.equals("Eredmény")){
             c.drawLine(-10,-16,-10,16,line(GOLD,3));
             shape(c,fill(0xffff6743),-9,-16,16,-8,-9,1);
+        }else if(name.equals("Mégsem")){
+            c.drawLine(-10,-10,10,10,line(GOLD,4));
+            c.drawLine(10,-10,-10,10,pen);
         }else{
             boolean craft=name.equals("Készítés")||name.equals("Építés");
             icon(c,menuIcons,2,craft?1:3,r-6);

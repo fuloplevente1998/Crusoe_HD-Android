@@ -1,8 +1,15 @@
 import * as T from 'three';
-import { animals, createMap, detailModels, finds, isWeathered, itemScale } from './world.js';
+import { animals, createMap, detailModels, finds, isLandmark, isWeathered, itemScale } from './world.js';
 import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
+import { quality } from './quality.js';
+import { crafted } from './craft.js';
+import { itemShape } from './items.js';
+import { beastShape } from './beasts.js';
+import { roughAt, unitPixels } from './detail.js';
+import { placing } from './placing.js';
+import { groundLights } from './pickups.js';
 
 // Native indices use a 180-wide stride on every island. The wire format is compact.
 export function decodeMap(encoded, area = 'island') {
@@ -43,19 +50,37 @@ function keepPickSurface(model, geometry, fixed = false) {
     };
 }
 
+// Kinds of things whose model has been built. The shapes are shared from then on.
+const built = new Set();
+
 export function makeObject(id, kit, world) {
+    built.add(id);
     const name = finds[id];
     const variant = detailModels[id];
     const source = kit.getObjectByName(variant || name);
     if (!source?.geometry) throw Error('Hiányzó tárgymodell: ' + id);
     const timber = id === 11 || id === 93;
     const animal = animals.has(name);
-    const material = animal ? world.coat?.get(world.stillMat, name) ?? world.stillMat : timber ? world.bark
-        : id === 21 ? world.stone : isWeathered(variant ?? name) ? world.weathered : world.stillMat;
-    const model = new T.Mesh(animal ? wildlifeGeometry(name, source.geometry) : source.geometry, material);
-    if (variant) keepPickSurface(model, kit.getObjectByName(name).geometry);
+    const creature = world.prowling ?? world.stillMat, find = !isLandmark(id) && world.lying;
+    const material = animal ? world.coat?.get(creature, name) ?? creature : timber ? world.bark
+        : id === 21 ? world.stone : isWeathered(variant ?? name) ? find || world.weathered : world.stillMat;
+    const made = !animal && itemShape(name, source.geometry);
+    const model = new T.Mesh(animal ? wildlifeGeometry(name, beastShape(name) ?? source.geometry) : made || source.geometry, material);
+    const worn = material && (material === world.weathered || material === find);
+    if (worn) crafted(model.geometry, name);
+    if (variant || made) keepPickSurface(model, kit.getObjectByName(name).geometry);
     if (name === 'snake' || name === 'boa') keepPickSurface(model, coil);
     model.scale.setScalar(itemScale(id));
+    // `shape` makes the far models of the same thing (see detail below).
+    const near = model.geometry;
+    if (animal ? beastShape(name) : made) {
+        if (!Object.hasOwn(model, 'raycast')) keepPickSurface(model, near);
+        model.userData.near = near;
+        model.userData.shape = level => {
+            const far = animal ? wildlifeGeometry(name, beastShape(name, level)) : itemShape(name, source.geometry, level);
+            return worn ? crafted(far, name) : far;
+        };
+    }
     if (id === 16) model.add(flame.clone());
     return model;
 }
@@ -81,6 +106,9 @@ const selection = new T.Mesh(
 );
 selection.rotation.x = -Math.PI / 2;
 
+// Every item of a kind shares its far shapes, on every island.
+const farShapes = new Map(), shapeKey = (id, level) => id * 4 + level;
+
 export function liveObjects(map, world, kit) {
     const visible = new Map();
     // Keep a small, area-local fringe for backtracking and camera reversals.
@@ -101,14 +129,14 @@ export function liveObjects(map, world, kit) {
         }
         if (id === 11 && map.area === 'reef' && map.cells[index][4]) {
             // Align the opened log with the two banks. Keep its native tile and pick surface.
-            keepPickSurface(model, model.geometry, true);
+            keepPickSurface(model, kit.getObjectByName(finds[id]).geometry, true);
             model.rotation.y = Math.PI / 2;
             model.scale.set(2.42, .78, 1.65);
         }
         model.traverse((o) => {
             o.castShadow = o.receiveShadow = o.name !== 'Flames';
         });
-        model.userData = { tx, tz, id };
+        Object.assign(model.userData, { tx, tz, id });
         if (animals.has(finds[id])) startAnimal(model, finds[id]);
         return model;
     }
@@ -130,12 +158,20 @@ export function liveObjects(map, world, kit) {
     }
     const raft = makeObject(94, kit, world);
     if (world.deck) raft.material = world.deck;
-    const plainDeck = raft.geometry, sailDeck = kit.getObjectByName(finds[138])?.geometry;
+    const plainDeck = raft.geometry, sailModel = kit.getObjectByName(finds[138])?.geometry;
+    const sailDeck = sailModel && itemShape(finds[138], sailModel);
     buoy.visible = map.area !== 'reef' && map.area !== 'fog';
     world.root.add(raft, buoy, selection);
-    let lastCenter, lastRadius, lastSector;
+    const sites = placing(world, map, id => makeObject(id, kit, world));
+    const lights = groundLights(world), lit = id => !isLandmark(id) && !animals.has(finds[id]);
+    let lastCenter, lastRadius, lastSector, waiting;
     const walking = new Set();
     let poseFrame = 0;
+    // The lights on the ground breathe slowly and follow whatever moves.
+    function glow({ x, z, hour }) {
+        lights.update(visible.values(), x, z, lit);
+        lights.shine(performance.now() * .001 % 6283.2, hour < 6 || hour > 19 ? 1 : 0);
+    }
     function animate({ glide, glideLeft, selected }) {
         const seconds = performance.now() * .001;
         const left = T.MathUtils.clamp(glideLeft ?? 0, 0, 1);
@@ -170,6 +206,7 @@ export function liveObjects(map, world, kit) {
     }
     function update(state, portrait) {
         const { x, z, objects, afloat, face, glide } = state;
+        sites.update(state.place);
         if (state.passage !== undefined) {
             buoy.position.set((state.passage % 180) * TILE, 0.02, Math.floor(state.passage / 180) * TILE);
         }
@@ -190,10 +227,12 @@ export function liveObjects(map, world, kit) {
             center = row * map.size + col;
         // Keep the original all-round range. Preload a broad sector beyond it
         // so turns and taps are ready before the player reaches a new tile.
-        const near = portrait ? 34 : 29;
-        const radius = portrait ? 48 : 40;
+        const near = Math.round((portrait ? 34 : 29) * quality.objects);
+        const small = Math.round((portrait ? 48 : 40) * quality.objects);
+        const radius = Math.round((portrait ? 59 : 50) * quality.objects);
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
+            waiting = null;
             const raw = atob(objects);
             if (state.objectDelta) {
                 // IslandFrame sends big-endian compact indices and id+1 (zero clears).
@@ -206,20 +245,23 @@ export function liveObjects(map, world, kit) {
             }
         } else if (center === lastCenter && radius === lastRadius && sector === lastSector) {
             if (glide || walking.size) animate(state);
+            glow(state);
             return;
         }
         lastCenter = center;
         lastRadius = radius;
         lastSector = sector;
         const forwardX = -Math.sin(sector * Math.PI / 8), forwardZ = -Math.cos(sector * Math.PI / 8);
-        function withinRange(dx, dz) {
+        function withinRange(dx, dz, id) {
             const d2 = dx*dx + dz*dz;
-            return d2 <= near*near || (d2 <= radius*radius && dx*forwardX + dz*forwardZ > .35*Math.sqrt(d2));
+            if (d2 <= near*near) return true;
+            if (d2 > radius*radius || (d2 > small*small && !isLandmark(id))) return false;
+            return dx*forwardX + dz*forwardZ > .35*Math.sqrt(d2);
         }
         if (glide && objects) moveAnimals(glide);
         for (const [index, model] of visible) {
             const { tx, tz, id } = model.userData;
-            if (map.cells[index][3] !== id || !withinRange(tx - col, tz - row)) {
+            if (map.cells[index][3] !== id || !withinRange(tx - col, tz - row, id)) {
                 world.root.remove(model);
                 visible.delete(index);
                 if (map.cells[index][3] === id && !animals.has(finds[id])) {
@@ -231,7 +273,7 @@ export function liveObjects(map, world, kit) {
             for (let tx = Math.max(0, col - radius); tx <= Math.min(map.size - 1, col + radius); tx++) {
                 const index = tz * map.size + tx;
                 const id = map.cells[index][3];
-                if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row)) continue;
+                if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row, id)) continue;
                 const cached = fringe.get(index);
                 if (cached) {
                     fringe.delete(index);
@@ -246,16 +288,17 @@ export function liveObjects(map, world, kit) {
                 visible.set(index, model);
             }
         }
-        // Warm four extra rows straight ahead. Never draw or pick this fringe.
+        // Warm eight extra rows straight ahead. Never draw or pick this fringe.
         // Cap work on a turn so dense tiles cannot cause an allocation burst.
         let budget = 6;
-        for (let d = radius + 1; d <= radius + 4 && budget; d++) {
+        for (let d = small + 1; d <= radius + 8 && budget; d++) {
             for (let side = -8; side <= 8 && budget; side++) {
                 const tx = col + Math.round(forwardX*d - forwardZ*side);
                 const tz = row + Math.round(forwardZ*d + forwardX*side);
                 if (tx < 0 || tz < 0 || tx >= map.size || tz >= map.size) continue;
                 const index = tz*map.size + tx, id = map.cells[index][3];
                 if (id < 0 || id === 95 || animals.has(finds[id]) || fringe.has(index) || visible.has(index)) continue;
+                if (d > small + 8 && !isLandmark(id)) continue;
                 remember(index,prepare(index,tx,tz,id));
                 budget--;
             }
@@ -279,12 +322,57 @@ export function liveObjects(map, world, kit) {
         if (fire) world.hearth?.set(fire.position.x, fire.position.z);
         else world.hearth?.set(-100, -100);
         animate(state);
+        glow(state);
+    }
+
+    // The first thing of its kind takes up to a tenth of a second to build. Do
+    // that ahead, nearest kind first, so it does not interrupt a walk.
+    function buildAhead() {
+        if (!waiting) {
+            const near = new Map(), x = lastCenter % map.size, z = Math.floor(lastCenter / map.size);
+            map.cells.forEach(([,,, id], i) => {
+                if (id < 0 || id === 95 || built.has(id)) return;
+                const far = Math.hypot(i % map.size - x, Math.floor(i / map.size) - z);
+                if (!(near.get(id) <= far)) near.set(id, far);
+            });
+            waiting = [...near.keys()].sort((a, b) => near.get(b) - near.get(a));
+        }
+        while (waiting.length) {
+            const id = waiting.pop();
+            if (!built.has(id)) return makeObject(id, kit, world);
+        }
+    }
+    // Swap in the rougher model where the difference is below a pixel. A new
+    // shape takes a few milliseconds to build, so that waits for a moment when
+    // the camera rests. Until then the finer model stays.
+    const seenFrom = new T.Matrix4();
+    let nextBuild = 0;
+    function detail(camera, height) {
+        const pixels = unitPixels(camera, height), now = performance.now();
+        const rests = seenFrom.equals(camera.matrixWorld);
+        seenFrom.copy(camera.matrixWorld);
+        let missing;
+        for (const model of visible.values()) {
+            const data = model.userData;
+            if (!data.shape) continue;
+            data.rough = roughAt(pixels * model.scale.y / camera.position.distanceTo(model.position), data.rough);
+            let level = data.rough;
+            while (level && !farShapes.has(shapeKey(data.id, level))) level--;
+            if (level < data.rough) missing ??= data;
+            const shape = level ? farShapes.get(shapeKey(data.id, level)) : data.near;
+            if (model.geometry !== shape) model.geometry = shape;
+        }
+        if (!rests || now < nextBuild) return;
+        if (missing) farShapes.set(shapeKey(missing.id, missing.rough), missing.shape(missing.rough));
+        else if (!buildAhead()) return;
+        nextBuild = performance.now() + 50 + 4 * (performance.now() - now);
     }
 
     const ray = new T.Raycaster();
     function pick(camera, x, y) {
         ray.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), camera);
-        const hit = ray.intersectObjects([world.ground, ...visible.values()], true)[0];
+        // While a spot is being chosen a tap means the ground, never what stands in front of it.
+        const hit = ray.intersectObjects(sites.open ? [world.ground] : [world.ground, ...visible.values()], true)[0];
         if (!hit) return -1;
         let item = hit.object;
         while (item && item.userData.tx === undefined) item = item.parent;
@@ -292,5 +380,5 @@ export function liveObjects(map, world, kit) {
         const tz = item?.userData.tz ?? Math.round(hit.point.z / TILE);
         return map.cell(tx, tz) ? tz * 180 + tx : -1;
     }
-    return { update, pick };
+    return { update, detail, pick };
 }

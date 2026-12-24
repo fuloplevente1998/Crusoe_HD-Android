@@ -1,4 +1,8 @@
 import * as T from 'three';
+import { craftPaint, craftVertex } from './craft.js';
+import { relief } from './glint.js';
+import { noise } from './landscape.js';
+import { quality } from './quality.js';
 
 // Small sculpted trims for Robinson, built at load in castaway.py's Blender
 // coordinates (x right, -y forward, z up) and bound rigidly to the exported
@@ -194,7 +198,7 @@ function belt(b) {
     b.wrap([.137, -.004, 0], z => .133 + .145 * (.8 - z) / .5 + .014, -.05, .85, .72, .85, 0xb9a27a, { border: 0x5e4a33 });
 }
 
-function bareChest(b) {
+function bareChest(b, sculpted) {
     b.set({ section: 'chest', bone: 'Chest', head: false });
     // Shell, bone and sea-glass beads along the pendant cord.
     const beads = [0xeee0be, 0xb23a2a, 0x1e8f8a, 0xeee0be];
@@ -207,9 +211,9 @@ function bareChest(b) {
             b.ball(p, i % 2 ? .019 : [.016, .014, .024], beads[i], { sides: 7, rings: 5, gloss: i === 2 ? STONE : [.3, 0] });
         }
         // Collarbones.
-        b.tube([[s * .045, -.132, 1.566], [s * .13, -.128, 1.574], [s * .215, -.108, 1.56]], [.006, .014, .008], 0xd98a54, { sides: 6 });
+        if (!sculpted) b.tube([[s * .045, -.132, 1.566], [s * .13, -.128, 1.574], [s * .215, -.108, 1.56]], [.006, .014, .008], 0xd98a54, { sides: 6 });
     }
-    b.ball([0, -.149, 1.07], [.018, .006, .022], 0x8a4528, { sides: 8, rings: 4 });
+    if (!sculpted) b.ball([0, -.149, 1.07], [.018, .006, .022], 0x8a4528, { sides: 8, rings: 4 });
 }
 
 function bareFeet(b) {
@@ -225,13 +229,14 @@ function bareFeet(b) {
     }
 }
 
-export function attireGeometry() {
+// robinson.js models its own face, hands and feet.
+export function attireGeometry(sculpted = false) {
     const b = builder();
-    bareChest(b);
-    face(b);
-    hands(b);
+    bareChest(b, sculpted);
+    if (!sculpted) face(b);
+    if (!sculpted) hands(b);
     belt(b);
-    bareFeet(b);
+    if (!sculpted) bareFeet(b);
     return b.geometry();
 }
 
@@ -262,7 +267,7 @@ export function weather(hero) {
     const c = new T.Color(), hsl = {};
     const burn = new T.Color(0xd8613f), sand = new T.Color(0xe2c08c), fade = new T.Color(0x8fb2c6);
     hero.traverse(part => {
-        if (!part.isSkinnedMesh || part.name === 'Trims') return;
+        if (!part.isSkinnedMesh || part.name === 'Trims' || part.geometry.userData.sculpted) return;
         const { color, position } = part.geometry.attributes;
         for (let i = 0; i < color.count; i++) {
             c.setRGB(color.getX(i), color.getY(i), color.getZ(i), T.LinearSRGBColorSpace).getHSL(hsl, T.SRGBColorSpace);
@@ -305,7 +310,7 @@ export function weather(hero) {
 // managed by castaway.js lowerWardrobe in the game.
 export function addTrims(hero) {
     const beach = hero.getObjectByName('Beach');
-    const geometry = attireGeometry();
+    const geometry = attireGeometry(!!beach.geometry.userData.sculpted);
     const trims = new T.SkinnedMesh(geometry, beach.material);
     trims.name = 'Trims';
     trims.castShadow = trims.receiveShadow = true;
@@ -325,11 +330,21 @@ export function trimCastaway(hero) {
 }
 
 // Shared character shader: per-vertex gloss and metal from the finish attribute.
+// Clothes also carry the weave, hide or fur of craft.js; skin stays as painted.
 export function finishShader(shader) {
-    shader.vertexShader = 'attribute vec2 finish;\nvarying vec2 vFinish;\n' + shader.vertexShader.replace(
-        '#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;');
-    shader.fragmentShader = 'varying vec2 vFinish;\n' + shader.fragmentShader
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .26, vFinish.x);')
+    const raised = quality.name !== 'low';
+    shader.vertexShader = 'attribute vec2 finish;\nvarying vec2 vFinish;\n' + craftVertex.head + shader.vertexShader.replace(
+        '#include <begin_vertex>', `#include <begin_vertex>\nvFinish = finish;\n${craftVertex.body}`);
+    shader.fragmentShader = 'varying vec2 vFinish; varying vec3 part; flat varying float kind;\n' + noise + shader.fragmentShader
+        .replace('void main() {', (raised ? relief : '') + 'void main() {')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 bare = diffuseColor.rgb;
+        ${craftPaint}
+        if (made==0) { diffuseColor.rgb = bare; rise = 0.; shine = vec2(0.,20.); }
+        else if (made==12) rise *= .45;`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (raised ? '\nnormal = embossed(normal,.0075*rise);' : ''))
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, .26, max(vFinish.x, .7*min(1.,shine.x)));`)
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         material.specularColor = mix(material.specularColor, vec3(.045), vFinish.x);
         material.specularColor = mix(material.specularColor, diffuseColor.rgb * .9, vFinish.y);

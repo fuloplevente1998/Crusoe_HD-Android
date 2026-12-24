@@ -979,7 +979,7 @@ public final class GameEngine {
         }
         GameData.Item item=data.items[id];
         if(item.attributes[2]>0)return "Ehhez használd: "+data.items[item.attributes[2]].name+".";
-        int tool=item.attributes[0];
+        int tool=id==37?0:item.attributes[0]; // The pack only knows crafted planks; driftwood ones are picked up by hand.
         if(tool<0)return "Ehhez külön művelet kell, amely ebben a próbaváltozatban még nem érhető el.";
         if(tool>0&&inventory[tool]==0)return "Szükséges eszköz: "+data.items[tool].name
             +(campStorage[tool]>0?". A tábori tárolóban van: vedd ki a zászlónál, sátornál vagy kunyhónál.":".");
@@ -1275,7 +1275,9 @@ public final class GameEngine {
         }
     }
 
-    String craftAndSave(int id,SaveCommit save)throws IOException {
+    String craftAndSave(int id,SaveCommit save)throws IOException {return craftAndSave(id,-1,save);}
+    /** `site` is the chosen building plot, -1 picks one. */
+    String craftAndSave(int id,int site,SaveCommit save)throws IOException {
         GameData.Recipe r=data.recipe(id);if(r==null)return "Ehhez nincs recept.";
         String need=missing(r);if(!need.isEmpty())return "Hiányzik: "+need;
         int buildAt=-1;
@@ -1287,7 +1289,7 @@ public final class GameEngine {
             if(id==PIRATE_SHIP||id==RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT){
                 for(int i=0;i<objects.length;i++)if(objectAt(i)==r.context&&near(i,2.1f)){buildAt=i;break;}
             }else{
-                buildAt=nearbyBuildingSite();
+                buildAt=site<0?nearbyBuildingSite():isBuildingSite(site)?site:-1;
             }
             if(buildAt<0)return "Nincs szabad építési hely a közelben.";
         }
@@ -1315,16 +1317,18 @@ public final class GameEngine {
         return "Elkészült: "+data.items[id].name;
     }
 
-    private int nearbyBuildingSite(){
-        int site=-1;
+    /** Free, dry building plots touching the player's own tile, row by row. */
+    int[] buildingSites(){
         int col=(int)x,row=(int)y;
-        for(int yy=Math.max(0,row-1);yy<=Math.min(area.size-1,row+1);yy++){
-            for(int xx=Math.max(0,col-1);xx<=Math.min(area.size-1,col+1);xx++){
-                if(xx==col&&yy==row)continue;
-                if(buildingSiteSuitable(area,xx,yy)&&objectAt(yy*180+xx)<0&&passable(xx,yy)&&dryBuildingGround(xx,yy))site=yy*180+xx;
-            }
-        }
-        return site;
+        return java.util.stream.IntStream.range(0,9).filter(i->i!=4).map(i->(row-1+i/3)*180+col-1+i%3).filter(tile->{
+            int xx=tile%180,yy=tile/180;
+            return Math.abs(xx-col)<2&&area.contains(xx,yy)&&buildingSiteSuitable(area,xx,yy)&&objectAt(tile)<0&&passable(xx,yy)&&dryBuildingGround(xx,yy);
+        }).toArray();
+    }
+
+    private int nearbyBuildingSite(){
+        int[] sites=buildingSites();
+        return sites.length==0?-1:sites[sites.length-1];
     }
 
     /** Per-area building plot rules, shared by placement and by the
@@ -1407,12 +1411,15 @@ public final class GameEngine {
         return true;
     }
     boolean placeCampItem(int id,SaveCommit save)throws IOException {
-        if(isDead()||afloat||!isMovableCampItem(id)||inventory[id]<=0)return false;
-        int tile=nearbyBuildingSite();
-        if(tile<0)return false;
+        return id!=TENT_ITEM&&placeItem(id,nearbyBuildingSite(),save);
+    }
+    /** Sets a packed tent or camp item down on one of the buildingSites(). */
+    boolean placeItem(int id,int tile,SaveCommit save)throws IOException {
+        if(isDead()||afloat||id!=TENT_ITEM&&!isMovableCampItem(id)||inventory[id]<=0||!isBuildingSite(tile))return false;
         movePlaced(tile,id,false,save);
         return true;
     }
+    private boolean isBuildingSite(int tile){return Arrays.stream(buildingSites()).anyMatch(site->site==tile);}
     boolean canPackTent(int tile){
         return !isDead()&&!afloat&&inventory[TENT_ITEM]<MAX_ITEM_AMOUNT
             &&tile>=0&&tile<objects.length
@@ -1426,11 +1433,7 @@ public final class GameEngine {
     }
 
     boolean placeTent(SaveCommit save)throws IOException {
-        if(isDead()||afloat||inventory[TENT_ITEM]<=0)return false;
-        int tile=nearbyBuildingSite();
-        if(tile<0)return false;
-        movePlaced(tile,TENT_ITEM,false,save);
-        return true;
+        return placeItem(TENT_ITEM,nearbyBuildingSite(),save);
     }
 
     private void movePlaced(int tile,int id,boolean packing,SaveCommit save)throws IOException {

@@ -1,0 +1,85 @@
+import { Vector3 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Two savings that leave every pixel as it was. Near things are drawn before
+// the ground, the sea and the sky behind them, so the costly shaders of those
+// skip the hidden pixels. And the shadow map only receives the plants and
+// rocks whose shadow can land inside it.
+export const order = { near: 1, far: 2, ground: 3, sea: 4, sky: 5 };
+
+const up = new Vector3(0, 1, 0), light = new Vector3(), across = new Vector3(), along = new Vector3(), target = new Vector3();
+// The plants are sorted again after this much movement (follow the margins below).
+export const lightTravel = 1, lightTurn = .02;
+
+// Describes the sun's square view for one refresh of the plants.
+export function shadowZone() {
+    let reach = 0, open = true;
+    const zone = {
+        // True when the view moved far enough to select the casters again.
+        moved(sun) {
+            if (!sun) return !open;
+            if (open || target.distanceToSquared(sun.target.position) > lightTravel ** 2) return true;
+            zone.step.subVectors(sun.position, sun.target.position).normalize();
+            return zone.step.angleTo(light) > lightTurn;
+        },
+        step: new Vector3(),
+        aim(sun) {
+            open = !sun;
+            if (open) return;
+            target.copy(sun.target.position);
+            light.subVectors(sun.position, target).normalize();
+            across.crossVectors(up, light);
+            // Straight overhead the square may turn: keep everything.
+            if (across.lengthSq() < 1e-6) { open = true; return; }
+            across.normalize();
+            along.crossVectors(light, across);
+            reach = sun.shadow.camera.right;
+        },
+        // `centre` and `radius` bound a caster at rest: leave room for the wind
+        // and for the light and the castaway to move until the next refresh.
+        holds(centre, radius) {
+            if (open) return true;
+            const x = centre.x - target.x, y = centre.y - target.y, z = centre.z - target.z;
+            const depth = Math.abs(x * light.x + y * light.y + z * light.z);
+            const room = reach + radius + .6 + lightTravel + lightTurn * (depth + reach);
+            return Math.abs(x * across.x + y * across.y + z * across.z) < room
+                && Math.abs(x * along.x + y * along.y + z * along.z) < room;
+        },
+    };
+    return zone;
+}
+
+// The full model with a simpler one behind it in the same buffers. The camera
+// draws the first part, the sun the second: a texel of the shadow map is wider
+// than the detail that is left out.
+const paired = new WeakMap();
+export function withShade(full, simple) {
+    if (!paired.has(full)) {
+        const both = mergeGeometries([full, simple]);
+        if (!both) return full;
+        both.setDrawRange(0, full.index.count);
+        both.userData.shade = simple.index.count;
+        both.boundingSphere = full.boundingSphere;
+        paired.set(full, both);
+    }
+    return paired.get(full);
+}
+
+// The casters lead the instance list, so the shadow pass draws a shorter one.
+export function castFirst(mesh) {
+    const { geometry } = mesh, { shade } = geometry.userData, full = geometry.drawRange.count;
+    let all = 0;
+    mesh.userData.casters = 0;
+    mesh.onBeforeShadow = () => {
+        all = mesh.count;
+        mesh.count = mesh.userData.casters;
+        if (shade) geometry.setDrawRange(full, shade);
+    };
+    mesh.onAfterShadow = () => {
+        mesh.count = all;
+        if (shade) geometry.setDrawRange(0, full);
+    };
+}
+
+export const nearFirst = (a, b) => a.depth - b.depth;
+export const castersFirst = (a, b) => b.casts - a.casts || a.depth - b.depth;

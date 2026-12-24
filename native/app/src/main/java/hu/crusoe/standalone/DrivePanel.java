@@ -28,32 +28,32 @@ final class DrivePanel {
         return DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(time));
     }
 
-    void show(){
-        LinearLayout content=a.list();
-        boolean linked=p.contains("session");
-        String status="A játékállás automatikus mentése a Google Drive rejtett alkalmazásmappájába. "
-            +"Minden telepítés külön másolatot kap. A visszaállítás kézi.";
-        if(linked){
-            status=p.getString("email","")+"\n"+(p.getBoolean("failed",false)
-                ?"A mentés sikertelen. Ellenőrizd a hálózatot és az engedélyt."
-                :p.contains("last")?"Utolsó feltöltés: "+date(p.getLong("last",0)):"Még nincs sikeres feltöltés.");
-        }
-        content.addView(a.label(status,15,GamePanels.IVORY));
-        GamePanels.Panel menu=a.panels.show("Google Drive",content,false,a::settings);
-        if(!linked){
-            a.settingButton(content,"Bejelentkezés és automatikus mentés",()->{menu.dismiss();authorize();});
+    /** Back to the settings, where the Drive card shows the new state. */
+    void show(){a.settings(SettingsPanel.SAVES);}
+
+    void build(SettingsPanel settings,LinearLayout card){
+        if(!p.contains("session")){
+            card.addView(settings.text("Automatikus mentés a Google Drive rejtett alkalmazásmappájába. "
+                +"Minden telepítés külön másolatot kap. A visszaállítás kézi.",14,SettingsPanel.SOFT));
+            settings.row(card,settings.action("Bejelentkezés és automatikus mentés",true,true,()->{settings.close();authorize();}));
             return;
         }
-        a.settingButton(content,"Mentések és visszaállítás",()->{menu.dismiss();authorize();});
-        if(a.hasSave())a.settingButton(content,"Feltöltés indítása",()->{
-            DriveBackupJob.schedule(a,true);
-            a.message("Mentés ütemezve. A feltöltéshez internet szükséges.");
-        });
-        a.settingButton(content,"Fiók leválasztása",()->{
-            menu.dismiss();
+        boolean failed=p.getBoolean("failed",false);
+        card.addView(settings.text(p.getString("email",""),15,GamePanels.IVORY));
+        card.addView(settings.status(failed
+            ?"A mentés sikertelen. Ellenőrizd a hálózatot és az engedélyt."
+            :p.contains("last")?"Utolsó feltöltés: "+date(p.getLong("last",0)):"Még nincs sikeres feltöltés.",
+            failed?0xffe88d7c:p.contains("last")?0xff93bd80:0xff7d938a));
+        settings.row(card,settings.action("Feltöltés most",true,a.hasSave(),()->{
+                DriveBackupJob.schedule(a,true);
+                a.message("Mentés ütemezve. A feltöltéshez internet szükséges.");
+            }),
+            settings.action("Visszaállítás",false,true,()->{settings.close();authorize();}));
+        settings.row(card,settings.action("Fiók leválasztása",false,true,()->{
+            settings.close();
             a.choice("Fiók leválasztása","Az automatikus mentés leáll. A helyi és a Drive-on tárolt mentések megmaradnak.",
                 "Leválasztás",()->{DriveBackupJob.unlink(a);show();},this::show,null,null);
-        });
+        }));
     }
 
     private void authorize(){

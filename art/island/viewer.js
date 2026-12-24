@@ -1,12 +1,17 @@
 import { softenIsland } from './soft-light.js';
-import { dressCastaway, refineCastaway, refineWildlife } from './refine.js';
+import { dressCastaway, refineCastaway } from './refine.js';
 import { trimCastaway } from './attire.js';
-import { growFlora } from './flora.js';
-import { buildStructures } from './structures.js';
+import { leafPicture } from './leaf-paint.js';
+import { plantShape } from './plant-shapes.js';
+import { quality } from './quality.js';
+import { postPipeline } from './post.js';
+import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
+import { outfits } from './outfit.js';
+import { sculptRobinson } from './robinson.js';
 import { daylight } from './daylight.js';
 import { followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
@@ -46,10 +51,11 @@ const stops = [
     ['Uszadék-öböl', 12, 10, 0.12, 'cove'],
 ];
 
-const resolution = resolutionControl();
+let post, air;
+const resolution = resolutionControl(quality.scales);
 let baseRatio;
 function size() {
-    const ratio = Math.min(devicePixelRatio, 1.75, Math.sqrt(2300000 / (innerWidth * innerHeight)));
+    const ratio = Math.min(devicePixelRatio, quality.pixelRatio, Math.sqrt(quality.pixels / (innerWidth * innerHeight)));
     baseRatio = ratio;
     renderer.setPixelRatio(ratio * resolution.scale);
     renderer.setSize(innerWidth, innerHeight, false);
@@ -203,6 +209,23 @@ function move(dt) {
     }
 }
 
+let shadowFrame = 0;
+const shadowRight = new T.Vector3(), shadowUp = new T.Vector3();
+// Push the wide shadow toward what the camera sees, in whole texels of the
+// map, so leaf shadows hold still while Robinson walks.
+function centreShadow() {
+    const at = sun.target.position, reach = quality.shadowReach * .42 * tilt;
+    at.x -= Math.sin(yaw) * reach;
+    at.z -= Math.cos(yaw) * reach;
+    const texel = 2 * quality.shadowReach / quality.shadowMap;
+    shadowRight.crossVectors(T.Object3D.DEFAULT_UP, light.direction.value).normalize();
+    shadowUp.crossVectors(light.direction.value, shadowRight);
+    for (const axis of [shadowRight, shadowUp]) {
+        const along = at.dot(axis);
+        at.addScaledVector(axis, Math.round(along / texel) * texel - along);
+    }
+}
+
 const focus = new T.Vector3();
 const aim = new T.Vector3(),
     offset = new T.Vector3();
@@ -227,7 +250,9 @@ function update3D(dt) {
         // Preserve contrast as the camera moves farther behind the hero.
         const weatherFog = player.weather === 4 ? 2.6 : player.weather === 3 ? 1.7
             : player.weather === 2 ? 1.35 : 1;
-        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog;
+        // Keep the clearer horizon limited to fair weather.
+        const visibility = weatherFog === 1 ? quality.fairFog : Math.max(1, quality.fairFog);
+        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog * visibility;
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
     } else if (first) {
@@ -265,10 +290,16 @@ function update3D(dt) {
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
     }
-    world.center(x, z, ANDROID_GAME ? camera : null);
-    sun.position.copy(hero.position).addScaledVector(light.direction.value, 22);
     sun.target.position.copy(hero.position);
-    renderer.render(scene, camera);
+    if (quality.ultra) centreShadow();
+    sun.position.copy(sun.target.position).addScaledVector(light.direction.value, quality.shadowDistance);
+    world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height, scene.fog.density);
+    // The low tier reuses the shadow map for every other frame.
+    if (quality.shadowEvery > 1) renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery);
+    items?.detail(camera, renderer.domElement.height);
+    air?.update(hero.position, time.value, dt, player.weather);
+    if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);
+    else renderer.render(scene, camera);
 }
 
 let last = 0;
@@ -286,10 +317,12 @@ function frame(now) {
 
 let kit;
 async function start() {
-    renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer = new T.WebGLRenderer({ canvas, antialias: !quality.ultra, alpha: false });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = quality.shadowEvery === 1;
     gradeRenderer(renderer);
+    if (quality.ultra) post = postPipeline(renderer, light);
     // Last frame's draw calls and triangles, read by tools/shoot*.cjs.
     window.islandInfo = () => ({ ...renderer.info.render });
     scene = new T.Scene();
@@ -297,23 +330,24 @@ async function start() {
     camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
     size();
     const loader = new GLTFLoader();
-    const gltf = ANDROID_GAME
-        ? await loader.loadAsync('./Crusoe.glb')
-        : await loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
+    const loading = ANDROID_GAME
+        ? loader.loadAsync('./Crusoe.glb')
+        : loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
+    // Prepare shared detail during the model fetch, outside the terrain reset.
+    leafPicture();
+    plantShape('southPalm');
+    const gltf = await loading;
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     softenIsland(kit);
-    growFlora(kit);
-    buildStructures(kit);
     hero = kit.getObjectByName('Robinson');
     refineCastaway(hero);
+    sculptRobinson(hero);
     trimCastaway(hero);
-    dressCastaway(hero, light.tone);
+    const cloth = dressCastaway(hero, light.tone);
     // Hair locks, beard and the straw hat, as in the game; the preview shows the bandana.
-    hat = finishCastaway(hero, kit);
+    hat = finishCastaway(hero, kit, cloth);
     hat.visible = false;
-    refineWildlife(kit, ['jaguar', 'goat', 'peccary', 'porcupine', 'gator', 'turtle', 'iguana', 'toucan',
-        'parrot', 'ibis', 'gull', 'pelican', 'crab', 'boa', 'snake', 'shark']);
     hero.traverse((mesh) => {
         if (['Linen', 'Boots', 'Rucksack'].includes(mesh.name)) mesh.visible = false;
         if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
@@ -344,11 +378,18 @@ async function start() {
     walk = mixer.clipAction(groundedWalk(T.AnimationClip.findByName(gltf.animations, 'Walk'))).play().setEffectiveWeight(0);
     sun = new T.DirectionalLight(0xffe8bd, 2.95);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 58 });
+    sun.shadow.mapSize.set(quality.shadowMap, quality.shadowMap);
+    Object.assign(sun.shadow.camera, {
+        left: -quality.shadowReach, right: quality.shadowReach,
+        top: quality.shadowReach, bottom: -quality.shadowReach, near: 1, far: quality.shadowDistance + 36,
+    });
     sun.shadow.normalBias = 0.014;
     sun.shadow.bias = -0.00015;
     scene.add(sky(time, light), sun, sun.target, fill);
+    if (quality.ultra) {
+        air = atmosphere(light);
+        scene.add(air.root);
+    }
     if (ANDROID_GAME) {
         connectGame();
         return;
@@ -361,13 +402,15 @@ async function start() {
     frame(performance.now());
     $('#error').hidden = true;
 }
+// Everything that lies, stands or walks on the tiles (live.js).
+let items;
 function connectGame() {
-    let items;
-    const dressBody = lowerWardrobe(hero);
+    const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
     function dress([head, top, feet, legs]) {
         dressBody(feet, legs, top);
         hat.userData.equip(head);
+        sewOn(top, feet, legs);
         bandana.visible = !hat.visible;
     }
     addEventListener('resize', size);

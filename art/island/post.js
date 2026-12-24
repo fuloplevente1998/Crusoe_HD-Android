@@ -1,0 +1,297 @@
+import * as T from 'three';
+import { noise } from './landscape.js';
+import { grade } from './grade.js';
+import { mirror } from './glint.js';
+
+// The ultra pipeline. The island is drawn once into a multisampled HDR target.
+// Everything after that works at half size or less, except the last pass:
+//   small   colour and view depth, also next frame's reflections (glint.js)
+//   veil    contact shade (red) and sun shafts through the leaves (green)
+//   bloom   four shrinking levels, added back on the way up
+//   screen  shade, clouds, shafts, glow and the shared colour grade
+const vertexShader = /* glsl */ `
+varying vec2 uv0;
+void main() { uv0 = uv; gl_Position = vec4(position.xy,0.,1.); }`;
+
+const unproject = /* glsl */ `
+uniform mat4 unprojection, cameraWorld;
+// View position at a point of the picture, from the depth buffer value there.
+vec3 viewAt(vec2 uv, float d) {
+    vec4 p = unprojection*vec4(vec3(uv,d)*2.-1.,1.);
+    return p.xyz/p.w;
+}
+`;
+const ditherAt = 'fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))';
+
+function pass(fragmentShader, uniforms) {
+    return new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false });
+}
+
+// Null when the WebView cannot render to a float target.
+export function postPipeline(renderer, light) {
+    const wide = renderer.extensions.has('EXT_color_buffer_float');
+    if (!wide && !renderer.extensions.has('EXT_color_buffer_half_float')) return null;
+    // Eleven bits per channel hold the scene at half the memory of RGBA16F.
+    const scene = new T.WebGLRenderTarget(4, 4, {
+        format: wide ? T.RGBFormat : T.RGBAFormat, type: wide ? T.UnsignedInt101111Type : T.HalfFloatType,
+        samples: 4, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType),
+    });
+    const target = (type = T.HalfFloatType) => new T.WebGLRenderTarget(4, 4, { type, depthBuffer: false });
+    const small = target(), veilRaw = target(T.UnsignedByteType), veil = target(T.UnsignedByteType);
+    const levels = [target(), target(), target(), target()];
+    const pixel = { value: new T.Vector2() }, unprojection = { value: new T.Matrix4() };
+    const cameraWorld = { value: new T.Matrix4() }, shadowMap = { value: null }, shadowMatrix = { value: new T.Matrix4() };
+    const time = { value: 0 }, focus = { value: new T.Vector3() }, haze = { value: 0 };
+    const beam = { value: new T.Vector3() };
+    const depth = { value: scene.depthTexture }, picture = { value: scene.texture };
+    const shared = { pixel, unprojection, cameraWorld, depth, sunDir: light.direction, phase: light.phase, tone: light.tone };
+
+    const shrink = pass(`
+        varying vec2 uv0;
+        uniform sampler2D picture, depth;
+        uniform vec2 pixel;
+        ${unproject}
+        void main() {
+            vec3 c = vec3(0.);
+            for (int i = 0; i < 4; i++) {
+                vec2 o = (vec2(i&1,i>>1)*2.-1.)*pixel;
+                c += min(texture2D(picture,uv0+o).rgb,vec3(6.));
+            }
+            float d = texture2D(depth,uv0).r;
+            gl_FragColor = vec4(c*.25,-viewAt(uv0,d).z);
+        }`, { ...shared, picture });
+
+    const veilPass = pass(`
+        #include <packing>
+        varying vec2 uv0;
+        uniform sampler2D depth, shadowMap;
+        uniform mat4 shadowMatrix;
+        uniform vec2 pixel;
+        uniform vec3 sunDir, focus;
+        uniform float haze, seconds;
+        ${unproject}
+        ${noise}
+        void main() {
+            float d = texture2D(depth,uv0).r;
+            vec3 p = viewAt(uv0,d);
+            float jitter = ${ditherAt};
+            float shade = 0.;
+            if (p.z > -70.) {
+                // The nearer neighbour on each axis keeps edges out of the normal.
+                vec2 e = 2.*pixel;
+                vec3 r = viewAt(uv0+vec2(e.x,0.),texture2D(depth,uv0+vec2(e.x,0.)).r)-p;
+                vec3 l = p-viewAt(uv0-vec2(e.x,0.),texture2D(depth,uv0-vec2(e.x,0.)).r);
+                vec3 t = viewAt(uv0+vec2(0.,e.y),texture2D(depth,uv0+vec2(0.,e.y)).r)-p;
+                vec3 b = p-viewAt(uv0-vec2(0.,e.y),texture2D(depth,uv0-vec2(0.,e.y)).r);
+                vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
+                // A spiral of samples about one unit wide on the ground.
+                vec2 reach = 1.15*vec2(1./unprojection[0][0],1./unprojection[1][1])*.5/-p.z;
+                float turn = jitter*6.2832;
+                for (int i = 0; i < 10; i++) {
+                    float k = (float(i)+.5)/10., a = turn+float(i)*2.4;
+                    vec2 q = uv0+vec2(cos(a),sin(a))*k*reach;
+                    vec3 v = viewAt(q,texture2D(depth,q).r)-p;
+                    float len = dot(v,v);
+                    shade += max(0.,dot(n,v)/sqrt(len+1e-4)-.12)*max(0.,1.-len*.42);
+                }
+                shade = clamp(shade*.24,0.,1.)*smoothstep(70.,45.,-p.z);
+            }
+            // March from the lens to the surface, counting the sunlit air.
+            float shaft = 0.;
+            vec3 eye = cameraWorld[3].xyz, world = (cameraWorld*vec4(p,1.)).xyz;
+            vec3 ray = world-eye;
+            float far = min(length(ray),72.);
+            ray = normalize(ray);
+            // Only the slab of moist air above the ground scatters light.
+            float enter = max(0.,(eye.y-9.)/max(.05,-ray.y));
+            float span = far-enter;
+            if (haze > .01 && span > 0.) {
+                for (int i = 0; i < 14; i++) {
+                    vec3 q = eye+ray*(enter+span*(float(i)+jitter)/14.);
+                    vec4 s = shadowMatrix*vec4(q,1.);
+                    vec3 c = s.xyz/s.w;
+                    vec2 inside = smoothstep(vec2(.5),vec2(.38),abs(c.xy-.5));
+                    float zone = inside.x*inside.y;
+                    float lit = zone > 0. ? step(c.z,unpackRGBAToDepth(texture2D(shadowMap,c.xy))) : 1.;
+                    // Under a crown the light falls in beams. Open air stays clear.
+                    float mist = .55+.9*noise(q.xz*.33+q.y*.2+vec2(seconds*.11,0.));
+                    shaft += mix(.30,lit,zone)*mist*exp(-.24*max(q.y,0.));
+                }
+                shaft *= span/14.*.05*haze;
+                float toSun = dot(ray,sunDir);
+                shaft *= .55+1.5*pow(max(0.,.5+.5*toSun),4.);
+            }
+            gl_FragColor = vec4(shade,clamp(shaft,0.,1.),0.,1.);
+        }`, { ...shared, shadowMap, shadowMatrix, focus, haze, seconds: time });
+
+    // The dither repeats every few pixels: a depth-aware box hides it.
+    const softenPass = pass(`
+        varying vec2 uv0;
+        uniform sampler2D veil, small;
+        uniform vec2 pixel;
+        void main() {
+            float z = texture2D(small,uv0).a, total = 0.;
+            vec2 sum = vec2(0.);
+            for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+                vec2 q = uv0+vec2(x,y)*2.*pixel;
+                float w = 1./(.02+abs(texture2D(small,q).a-z)/(1.+.05*z));
+                sum += texture2D(veil,q).rg*w;
+                total += w;
+            }
+            gl_FragColor = vec4(sum/total,0.,1.);
+        }`, { pixel, veil: { value: veilRaw.texture }, small: { value: small.texture } });
+
+    const glowIn = { value: null }, glowStep = { value: new T.Vector2() }, first = { value: 0 };
+    const glowDown = pass(`
+        varying vec2 uv0;
+        uniform sampler2D source;
+        uniform vec2 pixel;
+        uniform float first;
+        vec3 tap(vec2 o) {
+            vec3 c = texture2D(source,uv0+o*pixel).rgb;
+            // Only the light above the midtones spills, brightest first.
+            float top = max(c.r,max(c.g,c.b));
+            return mix(c,c*smoothstep(.72,1.5,top),first);
+        }
+        void main() {
+            vec3 c = tap(vec2(0.))*.25;
+            c += (tap(vec2(1.,1.))+tap(vec2(-1.,1.))+tap(vec2(1.,-1.))+tap(vec2(-1.,-1.)))*.125;
+            c += (tap(vec2(2.,0.))+tap(vec2(-2.,0.))+tap(vec2(0.,2.))+tap(vec2(0.,-2.)))*.0625;
+            gl_FragColor = vec4(c,1.);
+        }`, { source: glowIn, pixel: glowStep, first });
+    const glowUp = pass(`
+        varying vec2 uv0;
+        uniform sampler2D source;
+        uniform vec2 pixel;
+        void main() {
+            vec3 c = texture2D(source,uv0).rgb*.25;
+            for (int i = 0; i < 4; i++) {
+                vec2 o = vec2(i < 2 ? float(i)*2.-1. : 0., i < 2 ? 0. : float(i)*2.-5.);
+                vec2 q = vec2(i&1,i>>1)*2.-1.;
+                c += texture2D(source,uv0+o*pixel).rgb*.125+texture2D(source,uv0+q*pixel).rgb*.0625;
+            }
+            gl_FragColor = vec4(c*.85,1.);
+        }`, { source: glowIn, pixel: glowStep });
+    glowUp.blending = T.AdditiveBlending;
+
+    const screen = pass(`
+        varying vec2 uv0;
+        uniform sampler2D picture, depth, veil, glow;
+        uniform vec2 pixel;
+        uniform vec3 sunDir, phase, tone, beam;
+        uniform float seconds, rain;
+        #define toneMappingExposure 1.
+        ${unproject}
+        ${noise}
+        ${grade.replace('CustomToneMapping', 'graded')}
+        void main() {
+            vec3 c = texture2D(picture,uv0).rgb;
+            // Bring back the crispness that multisampled foliage loses.
+            vec3 n = texture2D(picture,uv0+vec2(0.,pixel.y)).rgb, s = texture2D(picture,uv0-vec2(0.,pixel.y)).rgb;
+            vec3 e = texture2D(picture,uv0+vec2(pixel.x,0.)).rgb, w = texture2D(picture,uv0-vec2(pixel.x,0.)).rgb;
+            vec3 low = min(c,min(min(n,s),min(e,w))), high = max(c,max(max(n,s),max(e,w)));
+            c = clamp(c+(c*4.-n-s-e-w)*.11,low,high);
+
+            float d = texture2D(depth,uv0).r;
+            vec3 view = viewAt(uv0,d), world = (cameraWorld*vec4(view,1.)).xyz;
+            vec2 air = texture2D(veil,uv0).rg;
+            float land = step(d,.99999), away = -view.z;
+            // Shade gathers at contacts and between leaves, and stays blue.
+            c *= mix(vec3(1.),vec3(.20,.27,.40),air.r*land);
+            // Broad cloud shadows drift over land, trees and water alike.
+            vec2 drift = (world.xz+sunDir.xz/max(sunDir.y,.3)*(30.-world.y))*.021+seconds*vec2(.016,.007);
+            float cloud = smoothstep(.50,.66,noise(drift)*.7+noise(drift*2.3+4.)*.3);
+            c *= mix(vec3(1.),vec3(.68,.76,.90),cloud*land*phase.y*(1.-phase.z)*.85);
+            // Low mist far away, tinted by the sun where the view meets it.
+            vec3 ray = normalize(world-cameraWorld[3].xyz);
+            float toSun = pow(max(0.,.5+.5*dot(ray,sunDir)),5.);
+            float mist = land*(1.-exp(-max(0.,away-26.)*.011))*exp(-.10*max(world.y,0.));
+            c = mix(c,mix(vec3(.44,.63,.70),vec3(1.,.80,.54),toSun)*mix(vec3(.10,.16,.27),vec3(1.),phase.x)*tone,
+                mist*(.16+.12*(1.-phase.y)+.05*rain));
+            c += beam*air.g;
+            c += texture2D(glow,uv0).rgb*.17;
+            c = graded(c);
+            // A touch more depth than the shared grade, and darker corners.
+            float luma = dot(c,vec3(.2126,.7152,.0722));
+            c = max(mix(vec3(luma),c,1.13),0.);
+            c = mix(c,c*c*(3.-2.*c),.16);
+            vec2 q = uv0-.5;
+            c *= 1.-.42*smoothstep(.18,.62,dot(q,q)*1.25);
+            c = mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(vec3(.0031308),c));
+            c += (${ditherAt}-.5)/255.;
+            gl_FragColor = vec4(c,1.);
+        }`, { ...shared, picture, veil: { value: veil.texture }, glow: { value: levels[0].texture }, beam,
+        seconds: time, rain: mirror.rain });
+
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), screen), stage = new T.Scene(), flat = new T.OrthographicCamera();
+    quad.frustumCulled = false;
+    stage.add(quad);
+    function draw(material, output) {
+        quad.material = material;
+        renderer.setRenderTarget(output);
+        renderer.render(stage, flat);
+    }
+
+    const size = new T.Vector2();
+    let width = 0, height = 0;
+    function resize() {
+        renderer.getDrawingBufferSize(size);
+        if (size.x === width && size.y === height) return;
+        width = size.x;
+        height = size.y;
+        scene.setSize(width, height);
+        const half = n => [Math.max(1, Math.ceil(width / n)), Math.max(1, Math.ceil(height / n))];
+        for (const t of [small, veilRaw, veil]) t.setSize(...half(2));
+        levels.forEach((t, i) => t.setSize(...half(4 << i)));
+        pixel.value.set(1 / width, 1 / height);
+        mirror.ready.value = 0;
+    }
+
+    const warm = new T.Vector3();
+    function render(world, camera, sun, seconds, hero, weather) {
+        resize();
+        renderer.info.autoReset = false;
+        renderer.info.reset();
+        const { autoClear } = renderer;
+        renderer.setRenderTarget(scene);
+        renderer.render(world, camera);
+
+        const { x: day, y: high, z: overcast } = light.phase.value;
+        time.value = seconds;
+        focus.value.copy(hero);
+        unprojection.value.copy(camera.projectionMatrixInverse);
+        cameraWorld.value.copy(camera.matrixWorld);
+        shadowMap.value = sun.shadow.map?.texture ?? null;
+        shadowMatrix.value.copy(sun.shadow.matrix);
+        // Morning and evening air glows, noon is clear, moonlight is faint.
+        haze.value = shadowMap.value ? (.13 - .03 * high + .40 * day * (1 - high)) * (1 - .8 * overcast)
+            + (weather === 4 ? .5 : 0) : 0;
+        warm.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity * .30);
+        beam.value.copy(warm);
+
+        draw(shrink, small);
+        draw(veilPass, veilRaw);
+        draw(softenPass, veil);
+        let source = small;
+        levels.forEach((level, i) => {
+            glowIn.value = source.texture;
+            glowStep.value.set(1 / source.width, 1 / source.height);
+            first.value = i ? 0 : 1;
+            draw(glowDown, level);
+            source = level;
+        });
+        renderer.autoClear = false;
+        for (let i = levels.length - 1; i; i--) {
+            glowIn.value = levels[i].texture;
+            glowStep.value.set(1 / levels[i].width, 1 / levels[i].height);
+            draw(glowUp, levels[i - 1]);
+        }
+        renderer.autoClear = autoClear;
+        draw(screen, null);
+
+        mirror.picture.value = small.texture;
+        mirror.matrix.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        mirror.ready.value = 1;
+    }
+    return { render };
+}

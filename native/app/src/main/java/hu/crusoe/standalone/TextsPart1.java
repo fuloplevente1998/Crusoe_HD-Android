@@ -127,7 +127,6 @@ final class TextsPart1 {
         map.put("A jutalmat nem sikerült menteni. Próbáld újra.","Could not save the reward. Try again.");
         map.put("A jutalom nem fér a tarisznyádba: Mangó","The reward does not fit in your backpack: Mango");
         map.put("A játék adatai nem tölthetők be","Game data cannot be loaded");
-        map.put("A játékállás automatikus mentése a Google Drive rejtett alkalmazásmappájába. ","Automatic saving of the game state to the hidden app folder of Google Drive. ");
         map.put("A kaland lezárult; a főmenüből a klasszikus állás is elérhető.","The adventure has ended; the classic state is also available from the main menu.");
         map.put("A kalandot elmentettem.","I saved the adventure.");
         map.put("A kedvenc gyümölcsöm!","My favourite fruit!");
@@ -208,7 +207,6 @@ final class TextsPart1 {
         map.put("A visszaállítás sikertelen.","Restore failed.");
         map.put("A választható jutalmazott hirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.","The optional rewarded ad is provided by Google AdMob. Google may handle network and device data. Resting also works without ads. Saves stay on the device or chosen storage.");
         map.put("A vízről csak azt a pontot látni.”","From the water only that point can be seen.”");
-        map.put("AZ ISMERETLEN SZIGET","THE UNKNOWN ISLAND");
         map.put("Adatvédelem","Privacy");
         map.put("Ah, egy tű! Ezzel ruhát készíthetek.","Ah, a needle! I can make clothes with it.");
         map.put("Ah, finom lesz, ha megfőzöm fazékban a tűz felett.","Ah, it will be tasty cooked in a pot over the fire.");
@@ -219,6 +217,11 @@ final class TextsPart1 {
         map.put("Apály · dagály 12:00-kor","Low tide · high tide at 12:00");
         map.put("Apálykor a gázlón át, dagálykor a felső kerülőn érheted el. Kihagyható, nem zár el semmit.","At low tide via the ford, at high tide via the upper detour. Optional, blocks nothing.");
         map.put("2,5D kamera","2.5D camera");
+        map.put("Alacsony","Low");
+        map.put("Közepes","Medium");
+        map.put("Ultra","Ultra");
+        map.put("Folyamatosabb játék régebbi telefonon, kevesebb részlettel.","Smoother play on older phones, with less detail.");
+        map.put("Az ultra grafika itt nem indult el. Közepesre váltottam.","Ultra graphics could not start here. Switched to medium.");
         map.put("Kézi","Manual");
         map.put("Követés","Follow");
         map.put("Forgásérzékenység","Turn sensitivity");
@@ -243,7 +246,6 @@ final class TextsPart1 {
         map.put("Az étkezést nem sikerült menteni. Próbáld újra.","Could not save the meal. Try again.");
         map.put("Az új kaland mentése nem sikerült. Ellenőrizd a szabad tárhelyet.","Could not save the new adventure. Check free storage.");
         map.put("Azok a teknősök biztosan nagyon öregek.","Those turtles must be very old.");
-        map.put("BEÁLLÍTÁSOK","SETTINGS");
         map.put("Befejezés","Finish");
         map.put("Bejelentkezés és automatikus mentés","Sign-in and automatic saving");
         map.put("Bezárás","Close");

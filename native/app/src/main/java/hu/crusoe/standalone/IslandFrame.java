@@ -6,6 +6,8 @@ import java.util.Base64;
 /** Snapshot for the renderer. Only the native engine changes game state. */
 final class IslandFrame {
     private GameEngine source;
+    /** The tiles offered for a building or camp gear, or null. */
+    Placement placement;
     private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
@@ -57,6 +59,7 @@ final class IslandFrame {
             json.append(game.wornItem(slot));
         }
         json.append(']');
+        if (placement != null) placement.write(json);
         // Animals glide between tiles; without this the 2.5D view could only
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();

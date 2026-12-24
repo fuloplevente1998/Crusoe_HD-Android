@@ -1,6 +1,6 @@
 # Irányítás és mentésszinkron
 
-A főmenü **Beállítások** menüjében egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
+A kezdőlap **Folytatás** gombja fölött látszik a mentett kaland napja, helye és Crusoe állapota. A nyelv a jobb felső **HU · EN** kapcsolóval váltható. A **Beállítások → Játék** fülön egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
 
 Mozgó állatnál koppints az állat képére. A közelségét a játék a látható helyzete alapján méri. Ha egy felvehető tárgy mellett állat is van, a **Felvétel** és a **Vadászat** egyszerre is megjelenhet. A címkén látod, melyik gomb mihez tartozik. Ha hiányzik a felszerelés, a **Vadászat** fölött megjelenik, mire van szükséged. Ilyenkor a koppintás csak üzenetet mutat, a készleted változatlan marad.
 
@@ -14,7 +14,7 @@ A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelz�
 
 A szünetgombbal elérhető **Pihenő → Beállítások** menüben játék közben is állíthatsz a hangon, a rezgésen, a nyelven, a kamerán és a mentési lehetőségeken. Bezáráskor a Pihenőbe térsz vissza.
 
-A **Beállítások → 2,5D kamera** alatt választhatsz módot. A 2,5D nézetben a **Pihenő** menüben is válthatsz. Az aranyszínű gomb jelzi az aktív módot. A játék megjegyzi a választást.
+A **Beállítások → Játék → 2,5D kamera** alatt választhatsz módot. A 2,5D nézetben a **Pihenő** menüben is válthatsz. Az aranyszínű gomb jelzi az aktív módot. A játék megjegyzi a választást.
 
 - **Kézi** módban a kamera Robinsonnal halad, a szöget vízszintes húzással állíthatod.
 - **Követés** módban a kamera menetirányba fordul. Vízszintes húzás után négy másodpercig megtartja a kézzel beállított szöget. Az érintőkar lenyomásakor érvényes nézet határozza meg a haladási irányt, így a kamera forgása közben is egyenesen tudsz menni.
@@ -25,8 +25,8 @@ Fekvő módban a minijátékok háttere kitölti a képernyőt. A célpontok kö
 
 ## Mentés Google Drive-ra
 
-1. A **Beállítások** menüben válaszd az **Új mentésfájl** lehetőséget. Az Android fájlválasztójában válaszd ki a Google Drive-ot, és mentsd el a fájlt. A Drive-fiókot az Android fájlválasztója kezeli.
-2. Másik készüléken a **Mentésfájl kiválasztása** gombbal nyisd meg ugyanezt a fájlt, majd hagyd jóvá a visszaállítást. Ha van eltérő helyi mentésed, a játék mindkét változat idejét megmutatja.
+1. A **Beállítások → Mentés** fülön válaszd az **Új mentésfájl** lehetőséget. Az Android fájlválasztójában válaszd ki a Google Drive-ot, és mentsd el a fájlt. A Drive-fiókot az Android fájlválasztója kezeli.
+2. Másik készüléken a **Fájl választása** gombbal nyisd meg ugyanezt a fájlt, majd hagyd jóvá a visszaállítást. Ha van eltérő helyi mentésed, a játék mindkét változat idejét megmutatja.
 3. Később a **Szinkronizálás** gombbal hasonlíthatod össze a helyi és a Drive-mentést. Eltérés esetén kiválaszthatod, melyik változatot tartod meg.
 
 A helyi játék és mentés internet nélkül is használható. A Drive eléréséhez a Google Drive-nak meg kell jelennie az Android fájlválasztójában.

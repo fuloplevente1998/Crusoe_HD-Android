@@ -7,6 +7,18 @@ import java.nio.file.Path;
 
 /** Local-only input for Blender. Use the same initial world and bridges as the game. */
 public final class MapLayout {
+    private interface Tiles { int at(int layer, int x, int y); }
+
+    private static void region(PrintWriter out, String name, int size, Tiles tiles, byte[] items, int stride) {
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) {
+            int item = (items[y * stride + x] & 255) - 1, plant = tiles.at(GameData.DECOR, x, y);
+            boolean rock = tiles.at(GameData.ROCKS, x, y) > 0 && plant == 0 && item < 0;
+            int ground = tiles.at(GameData.TERRAIN, x, y);
+            out.printf("%s,%d,%d,%d,%d,%d,%d,0,%d%n", name, x, y, ground, plant, rock ? 1 : 0, item,
+                    ground < 5 && plant == 0 && !rock ? 1 : 0);
+        }
+    }
+
     public static void main(String[] args) throws IOException {
         GameData data;
         try (var source = Files.newInputStream(Path.of(args[0]))) {
@@ -40,6 +52,9 @@ public final class MapLayout {
                             (salvage[y * data.width + x] & 255) - 1, walk ? 1 : 0);
                 }
             }
+            // The two sailing destinations, for the Android-like shooter only.
+            region(out, "reef", QuietReef.SIZE, QuietReef::tile, QuietReef.initialObjects(), data.width);
+            region(out, "fog", FogIsland.SIZE, FogIsland::tile, FogIsland.initialObjects(), data.width);
             if (out.checkError()) throw new IOException("Incomplete Blender layout");
         }
     }

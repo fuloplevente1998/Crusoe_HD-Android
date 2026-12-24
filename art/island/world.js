@@ -3,8 +3,25 @@ import * as T from 'three';
 import { firePower } from './fire.js';
 import { coats } from './coat.js';
 import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landscape.js';
-import { crownNormals, meadow, prepareFoliage, sway } from './foliage.js';
+import { crownTexture, prepareFoliage, sway } from './foliage.js';
+import { cutLeaves, cutShadow, paintLeaf, readLeaf } from './leaf-cards.js';
+import { leafSheet } from './leaf-paint.js';
+import { farPlants, plantNames, plantShape } from './plant-shapes.js';
+import { isTree } from './trees.js';
+import { biomeAt, treeIn } from './biomes.js';
+import { boulder, stoneSurface } from './boulder.js';
+import { stoneRelief } from './stone-paint.js';
+import { crafted, craftLight, craftPaint, craftVertex } from './craft.js';
 import { wrack } from './structures.js';
+import { quality } from './quality.js';
+import { plantLush } from './lush.js';
+import { finishLeaves } from './surface.js';
+import { beastShape } from './beasts.js';
+import { itemShape } from './items.js';
+import { roughAt, unitPixels } from './detail.js';
+import { mistHides } from './mist.js';
+import { aboveGrass, findScale } from './pickups.js';
+import { castersFirst, castFirst, nearFirst, order, shadowZone, withShade } from './draw-order.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -147,12 +164,16 @@ const weatheredNames = new Set([
     ...[0,1,3,6,7,13,20,22,23,24,25,26,27,28,29,30,31,32,33,35,39,64,65,66,67,68,69,70,71,72,73,74,75,79,80,86,90,92,96,97,98].map(id => finds[id]),
 ]);
 export const isWeathered = name => weatheredNames.has(name);
+// Taller landmarks remain legible beyond the pickup and wildlife range.
+const landmarks = new Set([...campIds, 11, 17, 18, 19, 21, 54, 84, 89, 93, 94, 138]);
+export const isLandmark = id => landmarks.has(id);
+
 export function itemScale(id) {
     if (campIds.has(id) || id === 94 || id === 138) return 1;
-    return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
+    return (({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
         120: 1.1, 121: 1.1, 122: 1.1, 123: 1.1, 124: 1.1, 125: 1.1,
         126: 1.1, 127: 1.1, 128: 1.1, 134: 1.0, 135: 1.1, 136: 1.1,
-        139: 1.2, 141: 1.1 })[id] ?? 1.18;
+        139: 1.2, 141: 1.1 })[id] ?? 1.18) * findScale(id);
 }
 const palms = [5, 13, 18, 21, 22, 49];
 export const animals = new Set(
@@ -190,103 +211,11 @@ export function createMap(area, cells = ASSETS.areas[area]) {
     return { area, cells, size, cell };
 }
 
-// A pair of looping vines with alternating folded leaves. One small instanced
-// mesh in the canopy's local coordinates, with only the leaves responding to wind.
-function hangingVines() {
-    const positions = [], colors = [];
-    function triangle(a, b, c, tint) {
-        positions.push(...a, ...b, ...c);
-        const color = new T.Color(tint);
-        colors.push(...color, ...color, ...color);
-    }
-    for (const [angle, drop] of [[0, 1.94], [2.4, 1.36], [4.8, 2.26]]) {
-        const point = (r, h, offset) => new T.Vector3(r, h, offset).applyAxisAngle(T.Object3D.DEFAULT_UP, angle);
-        let last, edge;
-        for (let i = 0; i <= 14; i++) {
-            const t = i / 14, side = i % 2 ? 1 : -1;
-            const y = 3.04 - drop * Math.sin(Math.PI * t);
-            const r = 1.06 + .21 * Math.sin(6.28 * t);
-            const z = .96 * t - .48;
-            const a = point(r, y, z), b = point(r + .035, y + .02, z - .04);
-            if (i) {
-                triangle(last, edge, a, 0x64552a);
-                triangle(edge, b, a, 0x594522);
-            }
-            if (i > 1 && i < 13) {
-                const tip = point(r + side*.15, y - .24, z + .08);
-                triangle(a, point(r + side*.14, y - .08, z - .05), tip, 0x669836);
-                triangle(a, tip, point(r + side*.05, y - .08, z + .14), 0x398039);
-            }
-            last = a;
-            edge = b;
-        }
-    }
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-    geometry.computeVertexNormals();
-    return geometry;
-}
-
-// Cluster neighbouring vertices of the painted GLB once per species. Only
-// distant instances use the reduced mesh, never hero, items or picking surfaces.
-function distantGeometry(source, spacing, name) {
-    const tree = name === 'canopy' || name === 'southPalm';
-    const { position, color } = source.attributes;
-    const clusters = new Map(), points = [], colors = [], weights = [], triangles = [];
-    const indices = new Uint32Array(position.count);
-    for (let i = 0; i < position.count; i++) {
-        const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-        // A merged leaf and branch would let the wind move the distant trunk.
-        const cell = [x, y, z].map(n => Math.round(n / spacing)).join(',');
-        const key = tree && source.attributes.foliage.getW(i) > 0 ? cell + 'L' : cell;
-        if (!clusters.has(key)) {
-            clusters.set(key, weights.length);
-            points.push(0,0,0);
-            colors.push(0,0,0);
-            weights.push(0);
-        }
-        const index = clusters.get(key), offset = 3 * index;
-        indices[i] = index;
-        weights[index]++;
-        points[offset] += x;
-        points[offset+1] += y;
-        points[offset+2] += z;
-        colors[offset] += color.getX(i);
-        colors[offset+1] += color.getY(i);
-        colors[offset+2] += color.getZ(i);
-    }
-    for (let i = 0; i < points.length; i++) {
-        const count = weights[Math.floor(i/3)];
-        points[i] /= count;
-        colors[i] /= count;
-    }
-    // After clustering, several original faces can cover exactly the
-    // same triangle. The material is two-sided, so keep it only once.
-    const unique = new Set(), stride = weights.length;
-    const faces = source.index?.array;
-    for (let i = 0; i < (faces?.length ?? position.count); i += 3) {
-        const a = indices[faces ? faces[i] : i], b = indices[faces ? faces[i+1] : i+1],
-            c = indices[faces ? faces[i+2] : i+2];
-        if (a === b || b === c || a === c) continue;
-        const low = Math.min(a,b,c), high = Math.max(a,b,c);
-        const key = (low*stride + a+b+c-low-high)*stride + high;
-        if (unique.has(key)) continue;
-        unique.add(key);
-        triangles.push(a,b,c);
-    }
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3));
-    geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-    geometry.setIndex(triangles);
-    geometry.computeVertexNormals();
-    return geometry;
-}
-
 // `sky` holds the daylight direction and phase uniforms for the water (daylight.js).
 export function scenery(map, kit, time, tone, sky) {
     const { size, cells } = map;
-    const focus = new T.Vector3();
+    // `clearing` thins the plants around Robinson while he looks for a place (placing.js).
+    const focus = new T.Vector3(), clearing = { value: 0 };
     const tall = (x, z) => {
         const [t, plant] = map.cell(x, z) ?? [];
         const kind = plant ? decoration(plant, t, random(x, z)) : null;
@@ -304,8 +233,9 @@ export function scenery(map, kit, time, tone, sky) {
     weathered.onBeforeCompile = shader => {
         shader.uniforms.hearth = { value: hearth };
         shader.uniforms.firePower = firePower;
-        shader.vertexShader = 'uniform vec2 hearth; varying float firelight; varying vec3 grainPoint;\n' +
+        shader.vertexShader = craftVertex.head + 'uniform vec2 hearth; varying float firelight; varying vec3 grainPoint;\n' +
             shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+            ${craftVertex.body}
             grainPoint=position;
             vec4 local = vec4(position,1.);
             #ifdef USE_INSTANCING
@@ -314,30 +244,15 @@ export function scenery(map, kit, time, tone, sky) {
             vec2 delta = (modelMatrix*local).xz - hearth;
             float d2 = dot(delta,delta) + position.y*position.y;
             firelight = max(0.,1.-d2/22.) / (1.+2.5*d2);`);
-        shader.fragmentShader = 'uniform float firePower; varying float firelight; varying vec3 grainPoint;\n' +
+        shader.fragmentShader = 'uniform float firePower; varying float firelight; varying vec3 grainPoint, part; flat varying float kind;\n' +
             noise + shader.fragmentShader.replace(
             '#include <color_fragment>', `#include <color_fragment>
-            // One material for sun-bleached canvas, weathered timber and iron.
-            vec2 p=grainPoint.xy+grainPoint.z*vec2(.42,.75);
-            float closeUp=1.-smoothstep(.026,.092,length(fwidth(grainPoint)));
-            float cloth=smoothstep(.41,.72,diffuseColor.g);
-            float fleck=noise(p*59.);
-            float weather=noise(p*5.2);
-            float stripe=noise(vec2(p.x*6.,p.y*65.+3.9*weather));
-            float weave=.5+.23*sin(p.x*125.)+.23*sin(p.y*123.);
-            float finish=mix(stripe,weave,cloth);
-            // Irregular fine lines in the grain. Fade them before they can alias in motion.
-            float fiber=sin(119.*p.y+13.*weather+4.*stripe+1.3*fleck);
-            float pore=smoothstep(.71,.91,fleck);
-            float wear=(.19*fiber-.31*pore)*closeUp;
-            diffuseColor.rgb*=1.+wear;
-            diffuseColor.rgb+=vec3(.054,.039,.018)*closeUp*smoothstep(.67,.89,stripe);
-            diffuseColor.rgb*=.79+.41*weather+closeUp*(.55*(finish-.5)+.39*(fleck-.5));
-            diffuseColor.rgb*=mix(vec3(.54,.44,.36),vec3(1.09,1.05,.96),
-                smoothstep(-.06,.53,grainPoint.y+.1*weather));
-            diffuseColor.rgb+=vec3(.094,.082,.065)*smoothstep(.62,.85,weather);
+            ${craftPaint}
+            // Contact with the ground.
+            diffuseColor.rgb*=mix(vec3(.62,.57,.54),vec3(1.05,1.03,1.),smoothstep(-.04,.26,grainPoint.y+.08*(broad-.5)));
             totalEmissiveRadiance += vec3(1.,.285,.036)*firelight*firePower*(.36+diffuseColor.rgb);
             `);
+        craftLight(shader);
     };
     // Only the occupied deck gets a sightline. Leave moored sails opaque.
     const deck = weathered.clone();
@@ -355,6 +270,11 @@ export function scenery(map, kit, time, tone, sky) {
                 if (fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))) < cut) discard;
             }`);
     };
+    // Small finds and wildlife, never hidden by the grass on their tile.
+    const lying = aboveGrass(weathered.clone());
+    lying.onBeforeCompile = weathered.onBeforeCompile;
+    const prowling = aboveGrass(stillMat.clone());
+    prowling.onBeforeCompile = stillMat.onBeforeCompile;
     const breathing = stillMat.clone();
     breathing.onBeforeCompile = (shader) => {
         shader.uniforms.seconds = time;
@@ -391,82 +311,85 @@ export function scenery(map, kit, time, tone, sky) {
             `);
     };
     const stone = stillMat.clone();
-    stone.onBeforeCompile = (shader) => {
-        shader.uniforms.limestone = { value: palette(map.area).stone };
-        shader.vertexShader =
-            'varying vec3 localPos;\n' +
-            shader.vertexShader.replace(
-                '#include <begin_vertex>',
-                '#include <begin_vertex>\nlocalPos=position;',
-            );
-        shader.fragmentShader =
-            'uniform float limestone; varying vec3 localPos;\n' +
-            shader.fragmentShader.replace(
-                '#include <color_fragment>',
-                `#include <color_fragment>
-            vec2 uv=localPos.xz+localPos.y*vec2(.74,-.45);
-            float mottling=sin(uv.x*13.)*cos(uv.y*8.)*.24+sin(uv.x*39.+uv.y*9.)*.086;
-            float grain=fract(52.982*fract(dot(floor(uv*74.),vec2(.06711,.00584))));
-            float strata=localPos.y*21.+uv.x*6.+uv.y*4.+mottling*2.;
-            float edge=abs(sin(strata));
-            float width=max(.035,fwidth(strata));
-            // Thin mineral seams follow the rock, fading to the base colour at distance.
-            float vein=(1.-smoothstep(.025,.025+width,edge))*(1.-smoothstep(.14,.72,width));
-            grain=mix(grain,.5,smoothstep(.02,.09,length(fwidth(uv))));
-            diffuseColor.rgb *= .79+.29*grain+.091*mottling;
-            diffuseColor.rgb *= mix(vec3(.44,.49,.5),vec3(1.34,1.23,1.14),
-                                     smoothstep(.08,.98,localPos.y+mottling*.58));
-            diffuseColor.rgb+=vec3(.14,.115,.09)*vein;
-            float grey=dot(diffuseColor.rgb,vec3(.3,.59,.11));
-            diffuseColor.rgb=mix(diffuseColor.rgb,grey*vec3(1.,1.05,1.12),limestone);
-            // Broken lichen along ledges and moss around the lower facets.
-            // Reuse the filtered mineral pattern rather than another sampler.
-            float shelf=localPos.y+.78*mottling+.09*(grain-.5);
-            float pockets=(1.-smoothstep(.09,.31,edge))*(1.-smoothstep(.15,.75,width));
-            float moss=(1.-limestone*.73)*(1.-smoothstep(.16,.42,shelf-.19*pockets));
-            vec3 growth=mix(vec3(.031,.094,.049),vec3(.31,.38,.068),smoothstep(.0,.45,localPos.y));
-            diffuseColor.rgb=mix(diffuseColor.rgb,growth*(.58+.74*grain),.83*moss);
-            float lichen=smoothstep(.15,.26,mottling+.16*(grain-.5))*smoothstep(.32,.62,localPos.y);
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.54,.44,.23),lichen*(.48-.32*limestone));
-            `,
-            );
-    };
+    // Boulders are closed: let the far side cast the shadow, or the round
+    // face toward the sun shadows itself in thin stripes.
+    stone.side = T.FrontSide;
+    stone.shadowSide = T.BackSide;
+    let chips;
+    stone.onBeforeCompile = shader => stoneSurface(shader, palette(map.area).stone, chips ??= stoneRelief());
     // Both cameras follow the castaway, so both keep a sightline through foliage.
     plantMat.defines = { FOLLOW_ISLAND: 1 };
+    const crownMat = plantMat.clone();
+    // Smooth leaf outlines come from multisample coverage, not from blending.
+    plantMat.alphaToCoverage = crownMat.alphaToCoverage = true;
+    crownMat.defines = { ...plantMat.defines, BROADLEAF: 1 };
+    const sprays = crownTexture();
+    // Painted on first use: the maps are also built where nothing is drawn.
+    let sheet;
+    const leafPicture = () => sheet ??= leafSheet();
     const windDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
-    windDepth.onBeforeCompile = shader => sway(shader, time);
-    plantMat.onBeforeCompile = (shader) => {
+    windDepth.onBeforeCompile = shader => {
         sway(shader, time);
-        shader.vertexShader = 'varying vec3 leaf; varying float blade;\n' +
+        cutShadow(shader, leafPicture());
+    };
+    plantMat.onBeforeCompile = crownMat.onBeforeCompile = function (shader) {
+        sway(shader, time);
+        shader.uniforms.sunDirection = sky?.direction ?? { value: new T.Vector3(0,1,0) };
+        shader.uniforms.phase = sky?.phase ?? { value: new T.Vector3(1,1,0) };
+        shader.vertexShader = `varying vec3 leaf; varying float blade;
+            uniform vec3 sunDirection, phase;\n` +
             shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-            leaf = position;
+            leaf = transformed;
             blade = foliage.w;
             float hue = sin(dot(instanceMatrix[3].xz, vec2(3.21,1.27)));
-            // Keep the flowers and the bark distinct from the cool inner leaves.
-            vec3 tint = mix(vec3(.14,.46,.88), vec3(1.52,1.48,.93),foliage.z);
-            tint *= 1. + vec3(.64,.22,-.38)*hue;
-            // Shift the shaded lower crown toward blue-green, keeping the
-            // original orange fruit and flowers on the unpainted branch.
-            tint *= mix(vec3(.66,.93,1.32),vec3(1.09,1.02,.92),foliage.z);
-            vColor.rgb *= mix(vec3(.87,.86,.84),tint,blade);`);
+            #ifdef BROADLEAF
+                // Keep sunlit broadleaf crowns jade even in the warmest colour variant.
+                vec3 tint = mix(vec3(.48,.79,1.34), vec3(.87,1.08,1.02), foliage.z);
+                tint *= 1. + vec3(.38,.17,-.28)*hue;
+            #else
+                // Keep the flowers and the bark distinct from the cool inner leaves.
+                vec3 tint = mix(vec3(.14,.46,.88), vec3(1.52,1.48,.93),foliage.z);
+                tint *= 1. + vec3(.64,.22,-.38)*hue;
+                // Shift the shaded lower crown toward blue-green, keeping the
+                // original orange fruit and flowers on the unpainted branch.
+                tint *= mix(vec3(.66,.93,1.32),vec3(1.09,1.02,.92),foliage.z);
+            #endif
+            vColor.rgb *= mix(vec3(.87,.86,.84),tint,blade);
+            // Warm transmission on backlit leaves only, fading with cloud cover.
+            if (blade > 0. && species > .5) {
+                vec3 ray = normalize((instanceMatrix*vec4(position,1.)).xyz-cameraPosition);
+                vec3 n = normalize(mat3(instanceMatrix)*normal);
+                float rim = 1.-abs(dot(n,ray));
+                float glow = smoothstep(.1,.98,dot(sunDirection,ray))*rim*rim;
+                vColor.rgb += vec3(.29,.19,.021)*glow*blade*phase.x*(1.-phase.z);
+            }`);
         shader.uniforms.focus = { value: focus };
-        shader.uniforms.leaves = { value: leaves };
-        shader.fragmentShader = 'uniform vec3 focus; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
+        shader.uniforms.clearing = clearing;
+        shader.uniforms.leaves = { value: this === crownMat ? sprays : leaves };
+        shader.fragmentShader = 'uniform vec3 focus; uniform float clearing; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
             shader.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-                // Crown normals (foliage.js) already face out of the plant on both sides of a leaf.
-                normal = mix(normal, normalize(vNormal), step(.5, blade));`)
+                // Card normals (plant-shapes.js) already face out of the plant on both sides of a leaf.
+                normal = mix(normal, normalize(vNormal), vCard.z);`)
             .replace('#include <color_fragment>', `#include <color_fragment>
-                // Project the overlapping leaf marks in model space so they move with each crown.
-                vec2 patchUV = (leaf.xz + leaf.y*vec2(.48,-.64))*.46;
-                vec2 paint = texture2D(leaves,patchUV).rg;
-                // Soften distant leaf contrast to avoid sparkling silhouettes.
+                ${readLeaf}
+                // Bark is painted in model space, so it moves with each trunk.
                 float depthFade = smoothstep(18., 61., vViewPosition.z);
-                float light = mix(.69 + 1.46*paint.r - .24*paint.g, 1.04, depthFade);
-                float mottled = smoothstep(.28,.83,paint.r) * (1.-depthFade);
-                diffuseColor.rgb += blade*mottled*vec3(.048,.092,.008);
-                float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
-                float bark = .96 + (.16*grain+.31*(paint.r-.22))*(1.-depthFade);
-                diffuseColor.rgb *= mix(bark,light,blade);
+                #ifdef BROADLEAF
+                    // Stretch the leaf paint into longitudinal bark ridges.
+                    float ridge = leaf.x + .73*leaf.z + .033*sin(leaf.y*4.+leaf.z*7.);
+                    vec2 paint = texture2D(leaves,vec2(ridge*1.76,leaf.y*.21)).rg;
+                    float furrow = sin(39.*ridge+4.*paint.r);
+                    float ridges = smoothstep(.34,.95,furrow)-smoothstep(.51,.91,-furrow);
+                    vec3 bark = plain*(.68 + .86*paint.r + .27*paint.g
+                        + .31*ridges*(1.-smoothstep(.02,.08,fwidth(ridge))));
+                    float moss = (1.-smoothstep(.0,1.1,leaf.y))*smoothstep(.32,.68,paint.r);
+                    diffuseColor.rgb = mix(mix(bark,vec3(.057,.134,.043),.78*moss),plain,depthFade);
+                #else
+                    vec2 paint = texture2D(leaves,(leaf.xz + leaf.y*vec2(.48,-.64))*.46).rg;
+                    float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
+                    diffuseColor.rgb *= .96 + (.16*grain+.31*(paint.r-.22))*(1.-depthFade);
+                #endif
+                ${paintLeaf}
                 #ifdef FOLLOW_ISLAND
                     // Cut a soft, dithered sightline only through foreground foliage.
                     vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
@@ -477,31 +400,33 @@ export function scenery(map, kit, time, tone, sky) {
                     // follow camera; narrow the cut with it so near plants stay whole.
                     float reach = clamp(toHero.z/24.,.36,1.);
                     float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(-.16,.33,toHero.z-vViewPosition.z);
+                    cover = max(cover, .84*clearing*(1.-smoothstep(3.4,5.2,gap))*smoothstep(-4.2,-2.4,toHero.z-vViewPosition.z));
                     float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
                     // Fade blades that brush the lens instead of filling the view.
                     cover = max(cover, 1.-smoothstep(.45,1.3,vViewPosition.z));
                     if (dither < cover) discard;
                 #endif
             `);
+        cutLeaves(shader, leafPicture());
+        if (quality.ultra) finishLeaves(shader);
     };
     function place(name, x, z, scale, angle, base = height(x, z)) {
+        const terrain = map.cell(x, z)?.[0], biome = biomeAt(map.area, x, z, terrain);
+        // The obstacle comes from the shared map, the species from the region.
+        if (name === 'canopy') name = treeIn(biome, random(x * 3 + 7, z * 5 + 1));
+        else if (!isWater(terrain)) name = biome.low?.[name] ?? name;
         if (!instances.has(name)) instances.set(name, []);
         // Waterline fronds sit below the surface; their root shade would show
         // through the tidal flat as a dark smudge with no plant above it.
         if ((name === 'fronds' || name === 'fern' || name === 'groundcover' || name === 'flower')
-            && !isWater(map.cell(x, z)?.[0])) {
+            && !isWater(terrain)) {
             shadeRoots(x, z, scale);
         }
         transform.position.set(x * TILE, base, z * TILE);
         transform.rotation.y = angle;
-        // Vines use the tree's transform, including the near/far transition.
-        // Keep the trunk rooted on its existing obstacle. Vary only the profile.
-        if (name === 'canopy' || name === 'lianas') {
-            const shape = random(z+29,x+13)-.5;
-            transform.scale.set(scale*(1-.33*shape),scale*(1+.58*shape),scale*(1-.16*shape));
-            if (name === 'canopy') shadeCanopy(x,z,3.8*scale,.85);
-        } else {
-            transform.scale.setScalar(scale);
+        transform.scale.setScalar(scale);
+        if (isTree(name)) shadeCanopy(x,z,2.9*scale,.8);
+        else {
             if (name === 'rock' && scale > .24) {
                 const seam = random(z+38,x-17);
                 transform.scale.set(scale*(1.34-.45*seam), scale*(.67+seam), scale*.91);
@@ -528,13 +453,16 @@ export function scenery(map, kit, time, tone, sky) {
         const forest = t === 9 || t === 11;
         const trail = t === 2 || t === 3 || t === 10;
         const ford = map.area === 'cove' && t === 8;
-        const base = plant ? decoration(plant, t, r) : null;
+        const biome = biomeAt(map.area, x, z, t);
+        let base = plant ? decoration(plant, t, r) : null;
+        // Wild bamboo wants a wet forest. Elsewhere another tree takes its tile.
+        if (base === 'bamboo' && plant !== 35 && !biome.wet) base = 'canopy';
         if (!bridge && !ford && !isWater(t) && base !== 'chest') {
             // Keep path centres and the tidal crossing free of tall grass.
             const edge = plant || rock;
-            if (edge ? r > (forest ? .22 : .39) : !trail && t !== 4 && r < .12) {
+            if (edge && r > (forest ? .22 : .39)) {
                 place('strandGrass', x + .37 * Math.cos(a), z + .37 * Math.sin(a),
-                    (edge ? 1.18 : .58) + .57 * r, a);
+                    1.18 + .57 * r, a);
             }
         }
         // On the reef the existing log itself becomes the deck.
@@ -544,19 +472,23 @@ export function scenery(map, kit, time, tone, sky) {
             const scale = base === 'fronds' ? .24 + .06*r
                 : base === 'palm' ? 0.74 + 0.28 * r
                 : base === 'bamboo' ? (forest ? 1.14 : .74) + .56 * r
-                : forest && base === 'canopy' ? 1.13 + .48 * r : .88 + .39 * r;
+                : forest && base === 'canopy' ? 1.04 + .44 * r : .82 + .36 * r;
             place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
             if (!isWater(t) && base !== 'chest') {
                 const fern = forest && random(Math.floor(x/3), Math.floor(z/3)) > .32;
                 place(fern ? 'fern' : r < .5 ? 'fronds' : 'flower',
                     x + .31 * Math.cos(a), z + .34 * Math.sin(a), fern ? .68 + .46*r : .73, a);
                 place('groundcover', x, z, 1.3, a);
+                if (forest && base === 'canopy' && r > .56 && !ford && !bridge) {
+                    // Low rosettes at root level. Keep the centre of paths and
+                    // the target tile of any item clear.
+                    place('flower', x-.32*Math.sin(a), z+.32*Math.cos(a), .87+.34*r, a+1.6);
+                }
                 if (base === 'palm') place('fronds', x, z, .78 + .45*r, a);
                 if (base === 'canopy' && !forest) place('fronds', x, z, .75 + .38*r, a);
                 if (forest && base === 'canopy') {
                     place('fronds', x - .34*Math.cos(a), z - .34*Math.sin(a), 1.16 + r*.54, a);
                     place('fern', x+.33*Math.sin(a), z-.33*Math.cos(a), 1.55, a);
-                    place('lianas', x, z, scale, a, y - .045);
                 }
             }
         }
@@ -574,10 +506,14 @@ export function scenery(map, kit, time, tone, sky) {
                 place('rock', x+.34*Math.cos(a), z+.34*Math.sin(a), .33+r*.36, a+1.4, y-.09);
                 place('rock', x+.29*Math.cos(a+1), z+.29*Math.sin(a+1), .28+r*.16, a-.5, y-.06);
             }
-            if (forest && r > .53) {
+            if (forest && biome.wet && r > .53) {
                 // Deep roots behind the boulder, clustered bamboo along the sides.
                 place('bamboo', x - .26, z + .18, .99 + r*.37, a);
             } else if (r > .41) place('fronds', x + .33, z - .27, .58 + r*.46, a);
+        }
+        if (quality.ultra && !isWater(t) && !bridge && !ford) {
+            plantLush(place, random, { x, z, a, r, base, rock, forest,
+                meadow: forest || t === 1, sand: t === 0, open: !plant && !rock, bare: id === -1 });
         }
         if (!ANDROID_GAME && id >= 0 && id !== 95) {
             const name = detailModels[id] ?? finds[id];
@@ -591,7 +527,8 @@ export function scenery(map, kit, time, tone, sky) {
             // floor tiles. The tile centre stays clear for items and wildlife.
             for (let k = 0; k < (forest ? 2 : 3); k++) {
                 const b = a + k * 2.4 + random(z + k, x) * 1.1, d = .3 + .17 * random(x + k, z - k);
-                place('meadow', x + d * Math.cos(b), z + d * Math.sin(b), .8 + .5 * random(x - k, z + 3), b);
+                place('meadow', x + d * Math.cos(b), z + d * Math.sin(b),
+                    (forest ? 1.18 : .92) + .57 * random(x - k, z + 3), b);
             }
         }
         if (!isWater(t) && !bridge && !ford && !rock && id === -1) {
@@ -601,9 +538,9 @@ export function scenery(map, kit, time, tone, sky) {
                 const dz = random(x, z + 2) > .5 ? .34 : -.34;
                 if (!forest || r > .26) place('groundcover', x + dx, z + dz, .57 + r*.68, a);
                 place('tuft', x + dx, z + dz, .52 + r*.44, a);
-                if (forest && r < .22) {
+                if (forest && r < .32) {
                     place('fronds', x-dx, z-dz, .54 + 1.52*r, a);
-                } else if (r < (forest ? .65 : .28)) {
+                } else if (r < (forest ? .79 : .32)) {
                     place('fern', x-dx, z-dz, forest ? .76 + r*.81 : .45, a);
                 }
             } else if (t !== 4 && r < .54) {
@@ -624,53 +561,57 @@ export function scenery(map, kit, time, tone, sky) {
         }
     }
 
-    // Low plants reach farther than before so the follow camera's horizon is not
-    // bare. Beyond the detail radius they draw the clustered mesh.
-    const ranges = { tuft: 11, flower: 12, groundcover: 9, fronds: 11, fern: 11, rock: 48,
-        canopy: 52, lianas: 9, southPalm: 52, strandGrass: 10, bamboo: 24, meadow: 11, wrack: 10 };
-    const spacing = { rock: .28, canopy: .54, southPalm: .46, bamboo: .16,
-        flower: .13, fronds: .18, fern: .12 };
-    const swaying = ['fern', 'lianas', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm', 'meadow'];
-    const vines = instances.has('lianas') ? hangingVines() : null;
-    const grass = instances.has('meadow') ? meadow() : null;
+    // Keep distinct layers all the way to the distant treeline. The old
+    // shadow zone stays local and low plants use folded silhouettes beyond it.
+    const { ranges, detailTiles, casterTiles } = quality;
+    const silhouettes = new Set(farPlants);
     for (const [name, list] of instances) {
-        const geometry = name === 'lianas' ? vines : name === 'meadow' ? grass
-            : name === 'wrack' ? wrack() : kit.getObjectByName(name)?.geometry;
+        const moves = plantNames.includes(name), exported = kit.getObjectByName(name)?.geometry;
+        const geometry = moves ? plantShape(name) : name === 'wrack' ? wrack()
+            : name === 'rock' ? boulder(exported, 6)
+            : exported && (animals.has(name) ? beastShape(name) : itemShape(name, exported)) || exported;
         if (!geometry) throw Error('Hiányzó GLB: ' + name);
         let material = stillMat;
-        if (isWeathered(name)) material = weathered;
+        if (isWeathered(name)) {
+            material = weathered;
+            crafted(geometry, name);
+        }
         if (name === 'rock') material = stone;
         if (name === 'log' || name === 'giantLog') material = bark;
-        if (swaying.includes(name)) {
+        if (moves) {
             prepareFoliage(geometry, name);
-            crownNormals(geometry, name);
-            material = plantMat;
+            material = isTree(name) ? crownMat : plantMat;
         }
         if (animals.has(name)) material = coat.get(breathing, name);
         // Instances are generated row by row. Skip distant rows when the camera moves.
         const rows = new Uint32Array(size + 1);
         for (const item of list) rows[Math.round(item.z) + 1]++;
         for (let row = 1; row <= size; row++) rows[row] += rows[row - 1];
-        const mesh = new T.InstancedMesh(geometry, material, list.length);
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'lianas', 'meadow', 'wrack'].includes(name);
-        if (material === plantMat && mesh.castShadow) mesh.customDepthMaterial = windDepth;
+        const simple = !animals.has(name) && name !== 'rock' && name !== 'wrack' && exported && !moves && itemShape(name, exported, 1);
+        const reduced = simple || (name === 'rock' ? boulder(exported, 2) : silhouettes.has(name) && plantShape(name, true));
+        if (simple && isWeathered(name)) crafted(reduced, name);
+        if (reduced && moves) prepareFoliage(reduced, name);
+        // Stones cast the shadow of a simpler stone. Plants and planks keep
+        // their own: every folded leaf and gap shows in the shade below it.
+        const mesh = new T.InstancedMesh(name === 'rock' ? withShade(geometry, boulder(exported, 3)) : geometry, material, list.length);
+        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
+        if (moves && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         mesh.name = name;
+        mesh.renderOrder = order.near;
+        castFirst(mesh);
         root.add(mesh);
         let far;
-        if (spacing[name]) {
-            far = new T.InstancedMesh(distantGeometry(geometry, spacing[name], name), material, list.length);
-            if (material === plantMat) {
-                prepareFoliage(far.geometry, name);
-                crownNormals(far.geometry, name);
-            }
+        if (reduced) {
+            far = new T.InstancedMesh(reduced, material, list.length);
             far.frustumCulled = false;
             far.name = name + '-far';
+            far.renderOrder = order.far;
             root.add(far);
         }
-        meshes.set(name, { mesh, far, rows });
+        meshes.set(name, { mesh, far, rows, simple: !!simple });
     }
     // Keep the island transforms resident. Upload just the active prefix, not
     // every allocated instance on the entire island, when the camera moves.
@@ -688,11 +629,15 @@ export function scenery(map, kit, time, tone, sky) {
     const updateTerrain = terrainWindow(ground.geometry, size*3);
     const previousProjection = new T.Matrix4();
     let previous, hadCamera = false;
-    function center(x, z, camera) {
+    const zone = shadowZone(), close = [], distant = [];
+    // With a camera, draw from near to far. `sun` limits the shadow casters.
+    // `height` of the picture in pixels says when the simple models will do.
+    function center(x, z, camera, sun, height = 0, haze = 0) {
         const key = Math.round(x) + size * Math.round(z);
         if (key === previous && !!camera === hadCamera && (!camera || (previousProjection.equals(camera.projectionMatrix)
             && previousPosition.distanceToSquared(camera.position) < cameraTravel*cameraTravel
-            && previousRotation.angleTo(camera.quaternion) < cameraTurn))) return;
+            && previousRotation.angleTo(camera.quaternion) < cameraTurn)) && !zone.moved(sun)) return;
+        zone.aim(sun);
         if (camera) {
             previousProjection.copy(camera.projectionMatrix);
             previousPosition.copy(camera.position);
@@ -706,19 +651,20 @@ export function scenery(map, kit, time, tone, sky) {
         const side = size * 3 - 1;
         const row = Math.floor(z) * 3 + 1;
         const forward = camera ? -camera.matrixWorld.elements[10] : 0;
-        const start = Math.max(0, row - Math.round(134 - 40 * forward));
-        const end = Math.min(side, row + Math.round(134 + 40 * forward));
-        updateTerrain(start, end, camera, frustum);
+        const start = Math.max(0, row - Math.round(157 - 47 * forward));
+        const end = Math.min(side, row + Math.round(157 + 47 * forward));
+        // Beyond this distance the haze has swallowed 85% of the picture.
+        updateTerrain(start, end, camera, frustum, mistHides(haze));
         for (const [name, list] of instances) {
-            const { mesh, far, rows } = meshes.get(name);
-            const radius = ranges[name] ?? 20;
+            const { mesh, far, rows, simple } = meshes.get(name);
+            const radius = ranges[isTree(name) ? 'tree' : name] ?? 20;
             // Keep the full canopy inside the nearby shadow zone. Outside,
             // keep every tree but use the existing reduced mesh sooner.
-            const detailRadius = name === 'canopy' || name === 'southPalm' ? 9
-                : name === 'bamboo' || name === 'flower' || name === 'fronds' || name === 'fern' ? 7 : 14;
+            const detailRadius = isTree(name) || name === 'southPalm' ? detailTiles.tree
+                : name === 'bamboo' ? detailTiles.bamboo : silhouettes.has(name) ? detailTiles.low : 14;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
-            let count = 0, distant = 0;
+            close.length = distant.length = 0;
             for (let i = first; i < last; i++) {
                 const item = list[i];
                 const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
@@ -727,29 +673,43 @@ export function scenery(map, kit, time, tone, sky) {
                 if (name === 'rock' && item.matrix.elements[5] < .75 && distance > 100) continue;
                 // Retain nearby shadow casters. Farther away only submit visible trees and
                 // rocks, allowing for wind and small camera movements between refreshes.
-                if (camera && distance > 81) {
+                if (camera) {
                     bounds.copy(mesh.geometry.boundingSphere).applyMatrix4(item.matrix);
-                    if (name === 'canopy' || name === 'southPalm') bounds.radius *= 1.65;
-                    bounds.radius += 2 + .03 * bounds.center.distanceTo(camera.position);
-                    if (!frustum.intersectsSphere(bounds)) continue;
-                }
+                    if (name === 'southPalm') bounds.radius *= 1.65;
+                    item.depth = bounds.center.distanceTo(camera.position);
+                    item.casts = mesh.castShadow && zone.holds(bounds.center, bounds.radius);
+                    bounds.radius += 1.55 + .03 * item.depth;
+                    if (!(item.casts && distance <= casterTiles ** 2) && !frustum.intersectsSphere(bounds)) continue;
+                } else item.casts = true;
                 // A pebble and a cliff share a model. Select the level by
                 // projected size instead of rendering full cliffs at pebble scale.
-                const lod = name === 'rock' ? Math.min(7, 4*item.matrix.elements[5]) : detailRadius;
-                if (far && distance > lod * lod) far.setMatrixAt(distant++, item.matrix);
-                else mesh.setMatrixAt(count++, item.matrix);
+                const lod = name === 'rock' ? Math.min(detailTiles.rock, 4*item.matrix.elements[5]) : detailRadius;
+                const away = simple ? !item.casts && camera && roughAt(unitPixels(camera, height) * item.matrix.elements[5] / item.depth) : distance > lod * lod;
+                (far && away ? distant : close).push(item);
             }
-            submit(mesh, count);
-            if (far) submit(far, distant);
+            if (camera) {
+                close.sort(castersFirst);
+                distant.sort(nearFirst);
+            }
+            let casters = 0;
+            for (let i = 0; i < close.length; i++) {
+                mesh.setMatrixAt(i, close[i].matrix);
+                if (close[i].casts) casters++;
+            }
+            mesh.userData.casters = casters;
+            submit(mesh, close.length);
+            if (!far) continue;
+            for (let i = 0; i < distant.length; i++) far.setMatrixAt(i, distant[i].matrix);
+            submit(far, distant.length);
         }
     }
     function dispose() {
-        vines?.dispose();
-        grass?.dispose();
-        meshes.forEach(({mesh, far}) => {
+        // Plant shapes are shared between islands: release only their buffers.
+        meshes.forEach(({mesh, far}, name) => {
             mesh.dispose();
             far?.dispose();
-            far?.geometry.dispose();
+            if (name === 'rock' || name === 'wrack') mesh.geometry.dispose();
+            if (name === 'rock') far.geometry.dispose();
         });
         for (const mesh of [ground, sea]) {
             mesh.geometry.dispose();
@@ -757,16 +717,22 @@ export function scenery(map, kit, time, tone, sky) {
         }
         breathing.dispose();
         stone.dispose();
+        chips?.dispose();
         bark.dispose();
         windDepth.dispose();
         plantMat.dispose();
+        crownMat.dispose();
+        sprays.dispose();
+        sheet?.dispose();
         stillMat.dispose();
         coat.dispose();
         weathered.dispose();
         deck.dispose();
+        lying.dispose();
+        prowling.dispose();
         field.dispose();
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, deck, bark, stone, focus };
+    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, lying, prowling, deck, bark, stone, focus, clearing };
 }

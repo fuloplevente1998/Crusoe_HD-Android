@@ -9,6 +9,7 @@ const sprites = names.map((name) => encode('../../native/app/src/main/assets/art
 const areas = { island: [], cove: [] };
 for (const line of read('build/layout.csv').trim().split(/\r?\n/).slice(1)) {
     const [area, x, y, ...values] = line.split(',');
+    if (!areas[area]) continue;
     const width = area === 'island' ? 180 : 24;
     if (+y * width + +x !== areas[area].length) throw Error('Invalid map order');
     areas[area].push(values.map(Number));

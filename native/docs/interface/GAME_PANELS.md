@@ -7,9 +7,32 @@ A [jóváhagyott látványterv](crusoe-panels-mockup.png) balról jobbra a Beál
 - **Recept- és tárgyrészletek.** A rövid adatlap a tartalomhoz igazodik, így a Nyárs feltételei és az Elkészítés gomb egyben látszanak. A gombok külön helyet kapnak az adatlap alján. Hosszabb receptnél a feltételek görgethetők, és a műveletgomb a helyén marad.
 - **Készítés, Tarisznya, Napló és részleteik.** Az alsó panel fölött látható a sziget. A panel teljes magassága a rendelkezésre álló helyhez igazodik. A hosszú lista a címsor alatt görgethető. A Készítés és a Tarisznya tömör tárgykártyái a rendelkezésre álló szélességtől és betűmérettől függően kettő–hat oszlopba rendeződnek. Normál betűmérettel 360 dp szélességen négy, 450 dp-n öt, 540 dp-n hat oszlop fér el. Az oszlopszám a nyitott panel átméretezésekor is frissül. A bezárás vagy az Android vissza művelete a korábbi panelhez, majd a játékhoz tér vissza.
 - **Visszajelzések.** Az alsó panelek fejlécében a főmenü iránytűje látható. Aranykeret emeli ki a viselt tárgyakat és az elkészíthető recepteket. Az állapot szövegesen is olvasható. A Napló napi feladatainál a keskeny sáv a számláló arányát mutatja, teljesítéskor aranyszínű.
-- **Beállítások, szünet és megerősítések.** Középen nyíló kártyák. A hang és rezgés külön kapcsolható. A mentéscsere mindkét változat idejét megmutatja, és külön gombot ad a megengedett műveletekhez.
+- **Beállítások.** Teljes képernyős lap három füllel (`SettingsPanel.java`). A lap háttere a kijelzőkivágás alá is ér, a gombjai nem. Az utoljára használt fül nyílik meg egy mentési vagy Drive-lépés után. A tesztcsomagban negyedik, **Teszt** fül is van, a kiadott játékban nincs.
+- **Szünet és megerősítések.** Középen nyíló kártyák. A mentéscsere mindkét változat idejét megmutatja, és külön gombot ad a megengedett műveletekhez.
 - **Szövegdoboz és folyamatjelzés.** A rövid üzenet a játék saját szövegdobozában jelenik meg. A mentés ellenőrzése és visszaállítása közben ugyanehhez a felülethez tartozó folyamatpanel blokkolja az új műveleteket.
 - **Műveletgombok.** A játéktér alján különálló, rövid feliratú gombok jelennek meg az elérhető műveletekhez. A gombok között látható a pálya.
+
+## Kezdőlap és Beállítások
+
+![Balról: kezdőlap mentett kalanddal, első indítás, Beállítások: Játék, Látvány, Mentés](title-settings.jpg)
+
+- **Kezdőlap** (`TitleScreen.java`): ha van mentés, a „Folytatás” a fő gomb. Fölötte a mentett nap, óra, hely, a négy állapotsáv és a mentés ideje áll (`SaveSummary.java`). A kártya csak olvassa a mentést. Első indításkor az „Új kaland” a fő gomb, a „Van már mentésem” a Mentés fülre visz.
+- **Játék:** hang, rezgés, nyelv, 2,5D kamera. **Látvány:** a három grafikai fokozat ugyanarról a partszakaszról készült képpel. **Mentés:** a mentett kaland, a Google Drive és a mentésfájl.
+- Fekvő nézetben a kezdőlap gombjai balra kerülnek, a Beállítások fülei a kártyák mellé.
+
+## Helyválasztás lerakáskor
+
+![Balra a 2D, jobbra a 2,5D nézet: sárga a szabad, fehér a kiválasztott mező](placement.jpg)
+
+A „Lerakás”, a „Felállítás” és az építmények „Elkészítés” gombja bezárja a panelt, és a Crusoe melletti szabad, száraz mezők világítani kezdenek. A koppintással kijelölt mező fölött lebeg a tárgy. Koppintás nélkül az a mező a kiválasztott, amelyik felé Crusoe néz. Séta közben a választék követi.
+
+- **Ide teszem:** a tárgy a kijelölt mezőre kerül, a játék ekkor ment. Sikertelen mentésnél minden marad a tarisznyában, a választás nyitva marad.
+- **Mégsem** vagy a vissza gomb: semmi nem változik.
+- A választás magától lezárul, ha Crusoe vízre száll, meghal, átkel egy másik szigetre, vagy a tárgy elfogy.
+
+A szabad mezőket a játékmotor adja (`GameEngine.buildingSites()`), a lerakás feltételei nem változtak. A választás állapota (`Placement.java`) nem kerül a mentésbe.
+
+Egy tárgynál minden művelethez egy gomb tartozik (`CampActions.java`). A mozgatható tábori tárgyakat a „Felvétel” gomb teszi vissza a tarisznyába. A nyárs és az edény mellett a „Főzés” is megjelenik, ha van elérhető tűz.
 
 ## Fejlesztési szabály
 

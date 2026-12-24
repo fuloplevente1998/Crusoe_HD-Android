@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { finishShader } from './attire.js';
+import { threads } from './outfit.js';
 
 // Load-time refinements of the exported low-poly kit. Nothing here changes
 // the native layout, picking tiles or animation clips: only how surfaces bend
@@ -299,6 +300,7 @@ export function dressCastaway(hero, tone) {
     let skin;
     hero.traverse(part => {
         if (!part.isSkinnedMesh) return;
+        threads(part.geometry);
         part.customDepthMaterial = inset;
         if (!skin) {
             skin = part.material.clone();
@@ -311,19 +313,10 @@ export function dressCastaway(hero, tone) {
                     float rim = (1. - facing) * (1. - facing);
                     // Warm reflected sand on the figure, including under the canopy.
                     totalEmissiveRadiance += diffuseColor.rgb * vec3(.24,.18,.13) * dayTone;
-                    totalEmissiveRadiance += (vec3(.44,.49,.51) + .63*diffuseColor.rgb) * rim * .49 * dayTone;`);
+                    totalEmissiveRadiance += (vec3(.44,.49,.51) + .63*diffuseColor.rgb) * rim * (made==12 ? .16 : .42) * dayTone;`);
             };
         }
         part.material = skin;
     });
     return skin;
-}
-
-// Wildlife close-ups: smooth shading only. The morph targets and gait tests
-// keep the exported vertex layout.
-export function refineWildlife(kit, names) {
-    for (const name of names) {
-        const mesh = kit.getObjectByName(name);
-        if (mesh?.geometry) smoothNormals(blendPaint(mesh.geometry), 64);
-    }
 }
