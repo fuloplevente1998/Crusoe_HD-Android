@@ -18,7 +18,6 @@ final class TextsPart3 {
         map.put("Nincs nálad ilyen tárgy.","You do not carry such an item.");
         map.put("Nincs nálad tűzön elkészíthető étel.","You carry no food that can be cooked on fire.");
         map.put("Nincs szabad építési hely a közelben.","No free building place nearby.");
-        map.put("Nyelv / Language","Language / Nyelv");
         map.put("Nálad / szükséges","You have / needed");
         map.put("Nálad: ","You have: ");
         map.put("Néhány nyílvesszővel vadászni mehetek.","With a few arrows I can go hunting.");

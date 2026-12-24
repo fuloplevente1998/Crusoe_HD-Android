@@ -1,11 +1,13 @@
 package hu.crusoe.standalone;
 
 import android.content.SharedPreferences;
-import android.graphics.Color;
-import android.view.View;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.content.res.ColorStateList;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.widget.*;
+import java.io.IOException;
+import java.io.InputStream;
 
 /**
  * A 2,5D nézet grafikai fokozata ("graphicsQuality"). Az érték a WebGL-oldal
@@ -16,10 +18,11 @@ final class GraphicsSettings {
     static final String MEDIUM="medium",ULTRA="ultra";
     static final String[] LEVELS={"low",MEDIUM,ULTRA};
     private static final String[] NAMES={"Alacsony","Közepes","Ultra"};
+    private static final String[] NOTES={"","Alapbeállítás","Erős telefonra"};
     private static final String[] HINTS={
         "Folyamatosabb játék régebbi telefonon, kevesebb részlettel.",
-        "Kiegyensúlyozott látvány és sebesség. Ez az alapbeállítás.",
-        "Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Erős telefonra, jobban melegít és több energiát használ."};
+        "Kiegyensúlyozott látvány és sebesség.",
+        "Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít."};
     private final GameActivity activity;
     private final SharedPreferences prefs;
 
@@ -37,36 +40,87 @@ final class GraphicsSettings {
 
     void setLevel(String level){prefs.edit().putString("graphicsQuality",level).apply();}
 
-    void build(LinearLayout content){
-        content.addView(activity.label("2,5D grafika",17,GamePanels.GOLD));
-        LinearLayout row=new LinearLayout(activity);
-        content.addView(row,new LinearLayout.LayoutParams(-1,-2));
-        Button[] choices=new Button[LEVELS.length];
-        TextView hint=activity.label("",14,Color.LTGRAY);
-        Runnable refresh=()->{
-            String current=level();
-            for(int i=0;i<LEVELS.length;i++){
-                boolean active=LEVELS[i].equals(current);
-                choices[i].setSelected(active);
-                if(active)hint.setText(Texts.t(HINTS[i]));
-            }
-        };
+    /** One card for each tier, with a picture of the same shore in that tier. */
+    void build(SettingsPanel settings,SettingsPanel.Columns page){
+        page.across(settings.text("A 2,5D nézet részletessége. A 2D nézetet nem érinti.",14,SettingsPanel.SOFT));
+        View[] cards=new View[LEVELS.length];
         for(int i=0;i<LEVELS.length;i++){
             String level=LEVELS[i];
-            Button choice=activity.panels.button(NAMES[i],false);
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);
-            if(i>0)params.setMarginStart(activity.dp(6));
-            row.addView(choice,params);
-            choices[i]=choice;
-            choice.setOnClickListener((View v)->{
+            cards[i]=card(settings,i);
+            cards[i].setSelected(level.equals(level()));
+            cards[i].setOnClickListener(v->{
                 if(v.isSelected())return;
                 setLevel(level);
-                refresh.run();
+                for(View card:cards)card.setSelected(card==v);
                 activity.feedback();
                 activity.gameView.reloadIsland();
             });
+            page.put(cards[i],i%2);
         }
-        content.addView(hint);
-        refresh.run();
+    }
+
+    private View card(SettingsPanel settings,int tier){
+        LinearLayout card=new LinearLayout(activity){
+            private final Path corners=new Path();
+            @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+                corners.rewind();
+                corners.addRoundRect(0,0,w,h,activity.dp(18),activity.dp(18),Path.Direction.CW);
+            }
+            @Override protected void dispatchDraw(Canvas canvas){
+                canvas.save();
+                canvas.clipPath(corners);
+                super.dispatchDraw(canvas);
+                canvas.restore();
+            }
+        };
+        card.setTag("graphics:"+LEVELS[tier]);
+        card.setFocusable(true);
+        card.setMinimumHeight(activity.dp(148));
+        StateListDrawable background=new StateListDrawable();
+        background.addState(new int[]{android.R.attr.state_selected},activity.panels.shaded(0xff2b5a50,0xff173f3b,18,0xff537266));
+        background.addState(new int[]{},activity.panels.shaded(0xff204b45,0xff113331,18,0xff537266));
+        card.setBackground(background);
+        StateListDrawable frame=new StateListDrawable();
+        GradientDrawable gold=activity.panels.surface(Color.TRANSPARENT,18,Color.TRANSPARENT);
+        gold.setStroke(activity.dp(3),GamePanels.GOLD);
+        frame.addState(new int[]{android.R.attr.state_selected},gold);
+        card.setForeground(new RippleDrawable(ColorStateList.valueOf(0x44edc37e),frame,
+            activity.panels.surface(Color.WHITE,18,Color.TRANSPARENT)));
+        ImageView picture=new ImageView(activity);
+        picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        try(InputStream in=activity.getAssets().open("art/graphics-"+LEVELS[tier]+".jpg")){
+            picture.setImageBitmap(BitmapFactory.decodeStream(in));
+        }catch(IOException ignored){
+            // The names alone are enough to choose.
+        }
+        // The picture follows the height of the words beside it.
+        FrameLayout window=new FrameLayout(activity){
+            @Override protected void onMeasure(int w,int h){
+                boolean known=MeasureSpec.getMode(h)==MeasureSpec.EXACTLY;
+                super.onMeasure(w,known?h:MeasureSpec.makeMeasureSpec(activity.dp(148),MeasureSpec.EXACTLY));
+            }
+        };
+        window.addView(picture,new FrameLayout.LayoutParams(-1,-1));
+        card.addView(window,new LinearLayout.LayoutParams(0,-1,.46f));
+        LinearLayout words=new LinearLayout(activity);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setGravity(Gravity.CENTER_VERTICAL);
+        words.setPadding(activity.dp(14),activity.dp(10),activity.dp(12),activity.dp(10));
+        TextView name=settings.text(NAMES[tier],19,GamePanels.IVORY);
+        name.setTypeface(GamePanels.HEADING);
+        StateListDrawable check=new StateListDrawable();
+        check.addState(new int[]{android.R.attr.state_selected},
+            new MenuIcons.Icon(MenuIcons.CHECK,activity.dp(24),GamePanels.GOLD,GamePanels.GOLD,2.8f));
+        check.setBounds(0,0,activity.dp(24),activity.dp(24));
+        name.setCompoundDrawablesRelative(null,null,check,null);
+        words.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        if(!NOTES[tier].isEmpty()){
+            TextView note=settings.text(NOTES[tier],13,GamePanels.GOLD);
+            note.setTypeface(GamePanels.HEADING);
+            words.addView(note);
+        }
+        words.addView(settings.text(HINTS[tier],14,SettingsPanel.SOFT));
+        card.addView(words,new LinearLayout.LayoutParams(0,-2,.54f){{gravity=Gravity.CENTER_VERTICAL;}});
+        return card;
     }
 }

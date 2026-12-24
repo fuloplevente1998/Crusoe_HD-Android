@@ -44,10 +44,13 @@ public final class ItemArt {
     }
     // Some atlases ship base64-encoded (*.png.b64): the snapshot push
     // that delivers this branch carries UTF-8 text only, no binary files.
-    private static Bitmap loadB64(Context context,String name){
+    static Bitmap loadB64(Context context,String name){
         try(InputStream in=context.getAssets().open("art/"+name+".png.b64")){
-            byte[] encoded=in.readAllBytes();
-            byte[] png=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT);
+            // InputStream.readAllBytes is missing before Android 13.
+            ByteArrayOutputStream encoded=new ByteArrayOutputStream(Math.max(1024,in.available()));
+            byte[] part=new byte[16384];
+            for(int count;(count=in.read(part))>0;)encoded.write(part,0,count);
+            byte[] png=android.util.Base64.decode(encoded.toByteArray(),android.util.Base64.DEFAULT);
             BitmapFactory.Options options=new BitmapFactory.Options();options.inScaled=false;
             Bitmap bitmap=BitmapFactory.decodeByteArray(png,0,png.length,options);
             if(bitmap==null)throw new IOException("Invalid image");return bitmap;

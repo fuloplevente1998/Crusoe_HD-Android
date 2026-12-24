@@ -1,8 +1,6 @@
 package hu.crusoe.standalone;
 
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -37,24 +35,28 @@ final class CameraSettings {
     /** Felépíti a kamera-blokkot a kapott tartályba; a visszaadott frissítő
      *  a panel újramegjelenésekor szinkronizálja a vezérlőket. */
     Runnable build(LinearLayout content){
-        content.addView(activity.label("2,5D kamera",17,GamePanels.GOLD));
-        LinearLayout row=new LinearLayout(activity);
-        content.addView(row,new LinearLayout.LayoutParams(-1,-2));
-        Button manual=activity.panels.button("Kézi",false);
-        Button follow=activity.panels.button("Követés",false);
-        row.addView(manual,new LinearLayout.LayoutParams(0,-1,1));
-        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);
-        right.setMarginStart(activity.dp(6));
-        row.addView(follow,right);
+        SettingsPanel look=new SettingsPanel(activity,prefs);
+        content.addView(look.heading("2,5D kamera"));
+        Button manual=look.segment("Kézi");
+        Button follow=look.segment("Követés");
+        look.segments(content,manual,follow);
+        TextView hint=look.text("",14,SettingsPanel.SOFT);
+        hint.setPadding(0,activity.dp(8),0,activity.dp(4));
+        hint.setMinLines(2);
+        content.addView(hint);
         final int step=5;
-        TextView speed=activity.label("",14,GamePanels.IVORY);
+        TextView speed=look.text("",15,GamePanels.IVORY);
         content.addView(speed);
         SeekBar slider=new SeekBar(activity);
         slider.setTag("camera-sensitivity");
         slider.setMax((IslandCamera.MAX_PERCENT-IslandCamera.MIN_PERCENT)/step);
-        slider.setProgressTintList(ColorStateList.valueOf(GamePanels.GOLD));
-        slider.setThumbTintList(ColorStateList.valueOf(GamePanels.GOLD));
-        content.addView(slider,new LinearLayout.LayoutParams(-1,activity.dp(48)));
+        look.slider(slider);
+        LinearLayout range=new LinearLayout(activity);
+        range.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        range.addView(look.text("Lassú",13,SettingsPanel.SOFT));
+        range.addView(slider,new LinearLayout.LayoutParams(0,activity.dp(48),1));
+        range.addView(look.text("Gyors",13,SettingsPanel.SOFT));
+        content.addView(range,new LinearLayout.LayoutParams(-1,-2));
         String caption=Texts.t("Forgásérzékenység");
         slider.setContentDescription(caption);
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -69,8 +71,6 @@ final class CameraSettings {
             @Override public void onStartTrackingTouch(SeekBar bar){}
             @Override public void onStopTrackingTouch(SeekBar bar){}
         });
-        TextView hint=activity.label("",14,Color.LTGRAY);
-        content.addView(hint);
         Runnable refresh=()->{
             slider.setProgress((sensitivity()-IslandCamera.MIN_PERCENT)/step);
             speed.setText(caption+" · "+sensitivity()+"%");

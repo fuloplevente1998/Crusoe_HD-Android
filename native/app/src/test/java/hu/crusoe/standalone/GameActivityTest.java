@@ -30,14 +30,16 @@ public class GameActivityTest {
         assertTrue(Texts.english);
         activity.settings();
         assertTrue(containsText(activity.panels.top(),"Settings"));
-        assertNotNull(button(activity.panels.top(),"Language / Nyelv: English"));
-        button(activity.panels.top(),"Language / Nyelv: English").performClick();
+        assertTrue(containsText(activity.panels.top(),"Language · Nyelv"));
+        assertTrue(button(activity.panels.top(),"English").isSelected());
+        button(activity.panels.top(),"Magyar").performClick();
         assertFalse(Texts.english);
         assertTrue(containsText(activity.panels.top(),"Beállítások"));
         GameActivity reopened=Robolectric.buildActivity(GameActivity.class).setup().get();
         assertFalse(Texts.english);
         reopened.settings();
-        button(reopened.panels.top(),"Nyelv / Language: Magyar").performClick();
+        assertTrue(button(reopened.panels.top(),"Magyar").isSelected());
+        button(reopened.panels.top(),"English").performClick();
         assertTrue(Texts.english);
         assertTrue(containsText(reopened.panels.top(),"Settings"));
         assertEquals("en",reopened.getSharedPreferences("game-settings",0).getString("language",""));
@@ -348,9 +350,7 @@ public class GameActivityTest {
         assertEquals(GameView.TITLE,a.gameView.screen);
         Bitmap title=render(a,720,1280);screenshot("native-title",title);
         assertTrue(title.getPixel(360,1080)!=0);
-        long now=android.os.SystemClock.uptimeMillis();
-        a.gameView.onTouchEvent(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,360,1070,0));
-        a.gameView.onTouchEvent(MotionEvent.obtain(now,now+20,MotionEvent.ACTION_UP,360,1070,0));
+        tapTitle(a,TitleScreen.NEW);
         assertEquals(GameView.WORLD,a.gameView.screen);
         assertEquals(45+ExpansionCatalog.RECIPES.length,a.data.recipes.length);
         screenshot("native-game",render(a,720,1280));
@@ -442,7 +442,7 @@ public class GameActivityTest {
         GameActivity activity=create();
         GameView view=activity.gameView;
         render(activity,1280,720);
-        tap(activity,920,353);
+        tapTitle(activity,TitleScreen.NEW);
         assertEquals(GameView.WORLD,view.screen);
         GameEngine game=activity.engine;
         game.inventory[3]=11;
@@ -705,12 +705,18 @@ public class GameActivityTest {
         assertTrue(activity.hasSave());
         render(activity,720,1280);
 
-        tap(activity,360,1070);
+        tapTitle(activity,TitleScreen.NEW);
         assertEquals("Új kaland",latestPanelTitle(activity));
         activity.panels.top().dismiss();
-        tap(activity,360,1164);
+        tapTitle(activity,TitleScreen.RESUME);
         assertEquals("Mentés helyreállítása",latestPanelTitle(activity));
         assertFalse(primary.exists());
+    }
+
+    private void tapTitle(GameActivity activity,int target){
+        android.graphics.RectF at=activity.gameView.home.bounds(target);
+        assertFalse(at.isEmpty());
+        tap(activity,at.centerX(),at.centerY());
     }
 
     private CharSequence latestPanelTitle(GameActivity activity){
@@ -855,23 +861,20 @@ public class GameActivityTest {
         GameActivity a=create();
         screenshot("home-portrait",render(a,720,1500));
         screenshot("home-landscape",render(a,1500,720));
-        tap(a,1140,270);
-        assertEquals("Beállítások",a.panels.top().title);
-        screenshot("home-settings",renderPanels(a,720,1500));
-        View manual=button(a.panels.top(),"Kézi");
-        View file=button(a.panels.top(),"Fájl választása");
-        int[] cameraPos=new int[2],filePos=new int[2];
-        manual.getLocationInWindow(cameraPos);
-        file.getLocationInWindow(filePos);
-        assertTrue(filePos[1]>cameraPos[1]);
-        screenshot("compass-wide",renderPanels(a,1500,720));
-        manual.getLocationInWindow(cameraPos);
-        file.getLocationInWindow(filePos);
-        assertTrue(filePos[0]>=cameraPos[0]+manual.getWidth());
-        renderPanels(a,720,1500);
-        file.getLocationInWindow(filePos);
-        manual.getLocationInWindow(cameraPos);
-        assertEquals(cameraPos[0],filePos[0]);
+        tapTitle(a,TitleScreen.SETTINGS);
+        GamePanels.Panel settings=a.panels.top();
+        assertEquals("Beállítások",settings.title);
+        // The page covers the screen; its tabs lie under the title or stand beside the cards.
+        for(int[] size:new int[][]{{720,1500},{1500,720}}){
+            boolean wide=size[0]>size[1];
+            screenshot(wide?"settings-wide":"home-settings",renderPanels(a,size[0],size[1]));
+            assertEquals(size[0],settings.getWidth());
+            assertEquals(size[1],settings.getHeight());
+            View tabs=settings.findViewWithTag("settings-tabs"),scroll=settings.findViewWithTag("panel-scroll");
+            assertEquals(wide,tabs.getRight()<=scroll.getLeft());
+            assertEquals(!wide,tabs.getBottom()<=scroll.getTop());
+            assertTrue(scroll.getHeight()>size[1]/2);
+        }
         a.onBackPressed();
         assertNull(a.panels.top());
         a.start(false);
@@ -881,7 +884,7 @@ public class GameActivityTest {
         screenshot("home-pause",renderPanels(a,720,1500));
         button(a.panels.top(),"Beállítások").performClick();
         assertTrue(a.paused);
-        button(a.panels.top(),"Nyelv / Language: Magyar").performClick();
+        button(a.panels.top(),"English").performClick();
         assertTrue(containsText(a.panels.top(),"Settings"));
         a.onBackPressed();
         assertTrue(containsText(a.panels.top(),"Resting"));
@@ -938,11 +941,11 @@ public class GameActivityTest {
         assertEquals("medium",a.graphics().level());
         a.settings();
         GamePanels.Panel settings=a.panels.top();
-        assertTrue(button(settings,"Közepes").isSelected());
-        button(settings,"Alacsony").performClick();
+        assertTrue(settings.findViewWithTag("graphics:medium").isSelected());
+        settings.findViewWithTag("graphics:low").performClick();
         assertEquals("low",a.graphics().level());
-        assertTrue(button(settings,"Alacsony").isSelected());
-        assertFalse(button(settings,"Közepes").isSelected());
+        assertTrue(settings.findViewWithTag("graphics:low").isSelected());
+        assertFalse(settings.findViewWithTag("graphics:medium").isSelected());
         assertFalse(a.gameView.islandOpen());
         settings.dismiss();
 
@@ -955,9 +958,9 @@ public class GameActivityTest {
         android.webkit.WebView first=page(b.panels);
         assertTrue(Shadows.shadowOf(first).getLastLoadedUrl().endsWith("index.html?quality=low"));
         GameEngine game=b.engine;
-        b.settings();
+        b.settings(SettingsPanel.LOOK);
         screenshot("graphics-settings",renderPanels(b,720,1500));
-        button(b.panels.top(),"Ultra").performClick();
+        b.panels.top().findViewWithTag("graphics:ultra").performClick();
         android.webkit.WebView second=page(b.panels);
         assertNotSame(first,second);
         assertTrue(Shadows.shadowOf(second).getLastLoadedUrl().endsWith("index.html?quality=ultra"));
@@ -1013,7 +1016,7 @@ public class GameActivityTest {
     }
 
     @Test public void titleSettingsRememberSoundAndVibrationAndOpenDocumentPicker(){
-        GameActivity a=create();render(a,720,1280);tap(a,360,1000);
+        GameActivity a=create();render(a,720,1280);tapTitle(a,TitleScreen.SETTINGS);
         GamePanels.Panel dialog=a.panels.top();
         View content=dialog;
         android.widget.Switch sound=(android.widget.Switch)button(content,"Hang");
@@ -1037,18 +1040,20 @@ public class GameActivityTest {
         a.start(false);a.returnToTitle();
         assertNull(jobs.getPendingJob(4071));
         a.settings();
-        pressDialogButton(a.panels.top(),"Google Drive · Felhőmentés");
         assertNotNull(button(a.panels.top(),"Bejelentkezés és automatikus mentés"));
+        assertNull(button(a.panels.top(),"Feltöltés most"));
         a.panels.top().cancel();
-        a.panels.top().dismiss();
+        assertNull(a.panels.top());
         DriveBackupJob.link(a,new DriveStore.Profile("one","test@example.org"));
         a.start(true);a.returnToTitle();
         assertNotNull(jobs.getPendingJob(4071));
         SaveBackup.Snapshot before=a.localBackup();
         a.settings();
-        pressDialogButton(a.panels.top(),"Google Drive · Felhőmentés");
+        assertTrue(containsText(a.panels.top(),"test@example.org"));
+        assertNotNull(button(a.panels.top(),"Feltöltés most"));
         pressDialogButton(a.panels.top(),"Fiók leválasztása");
         pressDialogButton(a.panels.top(),"Leválasztás");
+        assertNotNull(button(a.panels.top(),"Bejelentkezés és automatikus mentés"));
         assertNull(jobs.getPendingJob(4071));
         assertFalse(DriveBackupJob.prefs(a).contains("email"));
         assertTrue(before.sameSaves(a.localBackup()));

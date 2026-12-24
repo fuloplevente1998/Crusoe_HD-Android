@@ -33,8 +33,9 @@ public final class GameView extends View {
     public long lastFrame;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
-    private final RectF dest=new RectF();
-    private final Bitmap terrain,objects,title;
+    private final RectF dest=new RectF(),edge=new RectF();
+    private final Bitmap terrain,objects;
+    final TitleScreen home;
     private final MapImages maps;
     private final PlayerArt playerArt;
     private HarvestScenery harvestScenery;
@@ -147,8 +148,6 @@ public final class GameView extends View {
     boolean onHud(float x,float y){
         return hud.tab(x,y)>=0||hud.mapHit(x,y)||onControls(x,y)||statusBounds.contains(x,y)||noticeBounds.contains(x,y);
     }
-    private float menuLeft(){return Math.max(0,logicalWidth-720);}
-    private float menuTop(){return logicalWidth>=1100 ? logicalHeight*.5f-45 : logicalHeight-243;}
     private int joyPointer=-1,tapPointer=-1,resultPointer=-1;
     private float tapStartX,tapStartY,resultStartX,resultStartY;
     private WorldAction pressedAction;
@@ -159,7 +158,7 @@ public final class GameView extends View {
 
     public GameView(GameActivity activity){
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
-        terrain=load("terrain.png");objects=loadB64("objects");title=load("title.png");
+        terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
@@ -183,7 +182,6 @@ public final class GameView extends View {
         setOnApplyWindowInsetsListener((v,insets)->{setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
-    private Bitmap loadB64(String name){try(InputStream in=getContext().getAssets().open("art/"+name+".png.b64")){byte[] png=android.util.Base64.decode(in.readAllBytes(),android.util.Base64.DEFAULT);BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;Bitmap b=BitmapFactory.decodeByteArray(png,0,png.length,o);if(b==null)throw new IOException("Invalid image");return b;}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
     public void resetInput(){joyPointer=tapPointer=hookPointer=resultPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;}
     private void text(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
@@ -216,8 +214,9 @@ public final class GameView extends View {
         canvas.scale(scale,scale);
         // The scene and its night tint extend behind the display cutout.
         // Only interactive controls are confined to the safe rectangle.
-        if(!wideHarvest&&screen!=MAP&&(screen!=WORLD||!landscape()))canvas.clipRect(0,0,logicalWidth,logicalHeight);
-        if(screen==TITLE)drawTitle(canvas);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)drawHarvest(canvas);else {
+        edge.set(getPaddingLeft()/scale+contentLeft,getPaddingTop()/scale,getPaddingRight()/scale+contentLeft,getPaddingBottom()/scale);
+        if(!wideHarvest&&screen!=MAP&&screen!=TITLE&&(screen!=WORLD||!landscape()))canvas.clipRect(0,0,logicalWidth,logicalHeight);
+        if(screen==TITLE)home.draw(canvas,logicalWidth,logicalHeight,edge);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)drawHarvest(canvas);else {
             long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
             if(!activity.paused){
                 float angle=island==null?0:island.yaw();
@@ -280,72 +279,6 @@ public final class GameView extends View {
         centered(c,newRecovery?"VISSZA A TÁBORBA":"UTOLSÓ ÉLŐ MENTÉS",360,first+48,23,canRecover?INK:0xff83978e);
         box(c,40,first+94,680,first+170,17,0xff33544b);centered(c,"ÚJ KALAND",360,first+142,23,WHITE);
         box(c,40,first+188,680,first+264,17,0xff193b38);centered(c,"FŐMENÜ",360,first+236,23,WHITE);
-    }
-    private void drawTitle(Canvas c){
-        float h=logicalHeight,w=logicalWidth,first=menuTop();
-        boolean wide=w>=1100;
-        float zoom=Math.max(w/title.getWidth(),h/title.getHeight());
-        float iw=title.getWidth()*zoom,ih=title.getHeight()*zoom;
-        float left=(w-iw)*.72f,top=(h-ih)*(wide?.22f:.28f);
-        p.setShader(null);p.setColor(Color.WHITE);
-        dest.set(left,top,left+iw,top+ih);c.drawBitmap(title,null,dest,p);
-        p.setShader(new LinearGradient(0,h*.14f,0,h,new int[]{0x00102e2e,0x65102e2e,0xf5092829,0xff081f21},
-            new float[]{0,.32f,.79f,1},Shader.TileMode.CLAMP));
-        c.drawRect(0,0,w,h,p);
-        p.setShader(new LinearGradient(0,0,w,0,wide?0xeb082526:0x77082526,0x00082526,Shader.TileMode.CLAMP));
-        c.drawRect(0,0,w,h,p);p.setShader(null);
-        float size=wide?Math.min(1.15f,(w-732)/480):Math.min(1,(first-147)/400);
-        float y=wide?h*.5f-122*size:Math.min(h*.49f,first-388*size-80);
-        c.save();c.translate(46,y);c.scale(size,size);
-        hud.compass(c,21,0);
-        p.setLetterSpacing(.10f);
-        text(c,"AZ ISMERETLEN SZIGET",61,7,19,GOLD);
-        p.setLetterSpacing(0);
-        p.setShadowLayer(7,0,4,0xc5001414);
-        p.setTypeface(serif);p.setTextSize(68);p.setColor(WHITE);
-        c.drawText("ROBINSON",-3,88,p);
-        p.setTextSize(86);c.drawText("CRUSOE",-3,168,p);
-        p.clearShadowLayer();
-        p.setLetterSpacing(.14f);
-        text(c,"HAJÓTÖRÖTT",0,214,21,GOLD);
-        float line=p.measureText(Texts.t("HAJÓTÖRÖTT"))+17;
-        p.setLetterSpacing(0);c.drawLine(line,206,390,206,p);
-        text(c,"Egy sziget. Egy esély a túlélésre.",0,263,23,WHITE);
-        c.restore();
-        c.save();c.translate(menuLeft(),0);
-        box(c,214,first-72,506,first-12,30,0xf018403d);
-        p.setColor(GOLD);p.setStrokeWidth(2);
-        for(int i=0;i<3;i++){
-            float y0=first-53+i*11;
-            c.drawLine(248,y0,278,y0,p);
-            c.drawCircle(i==1?268:257,y0,4,p);
-        }
-        p.setStrokeWidth(0);
-        centered(c,"BEÁLLÍTÁSOK",381,first-35,20,WHITE);
-        titleAction(c,first,78,"ÚJ KALAND",true,true);
-        titleAction(c,first+94,72,"FOLYTATÁS",false,activity.hasSave());
-        centered(c,"Verzió "+activity.versionLabel,360,h-27,18,0xffa6beb3);
-        c.restore();
-    }
-
-    private void titleAction(Canvas c,float y,float height,String name,boolean primary,boolean enabled){
-        float mid=y+height/2;
-        box(c,40,y+5,680,y+height+5,20,0x66031516);
-        box(c,40,y,680,y+height,20,primary?0xffffe3a8:enabled?GOLD:0xff365553);
-        dest.inset(2,2);
-        int start=primary?0xffffda92:enabled?0xff28554e:0xff213f3d;
-        int end=primary?0xffe6aa56:enabled?0xff163d39:0xff193432;
-        p.setShader(new LinearGradient(0,y,0,y+height,start,end,Shader.TileMode.CLAMP));
-        c.drawRoundRect(dest,18,18,p);p.setShader(null);
-        p.setColor(primary?INK:enabled?WHITE:0xff9cb2ab);
-        p.setTextSize(24);p.setTypeface(serif);
-        String label=Texts.t(name);
-        c.drawText(label,360-p.measureText(label)/2,mid+9,p);
-        if(enabled){
-            p.setStrokeWidth(3);
-            c.drawLine(628,mid-10,639,mid,p);c.drawLine(639,mid,628,mid+10,p);
-            p.setStrokeWidth(0);
-        }
     }
     private void drawWorld(Canvas c){
         GameEngine e=activity.engine;
@@ -510,10 +443,7 @@ public final class GameView extends View {
     void drawHUD(Canvas c,float dt){
         GameEngine e=activity.engine;
 
-        String zone=e.inFog()?"KÖDSZIGET"
-            :e.inReef()?"CSENDES-ZÁTONY"
-            :e.inCove()?(e.afloat()?"USZADÉK-ÖBÖL · TUTAJON":"USZADÉK-ÖBÖL")
-            :e.afloat()?"TUTAJON":e.y>120?"DÉLI PART":e.x>115?"KELETI RENGETEG":"A SZIGET BELSEJE";
+        String zone=SaveSummary.area(e);
         String time=e.day+". nap  ·  "+String.format(Locale.ROOT,"%02d:%02d",(int)e.hour,(int)((e.hour%1)*60));
         boolean wide=landscape();
         String warning=e.survivalWarning();
@@ -1252,11 +1182,8 @@ public final class GameView extends View {
         if(screen==HARVEST)return harvestTouch(event,action,index,pointer,x,y);
         if(screen!=WORLD){
             if(action==MotionEvent.ACTION_UP){performClick();
-                if(screen==TITLE){float first=menuTop();x-=menuLeft();
-                    if(x>=214&&x<=506&&y>=first-72&&y<=first-12)activity.settings();
-                    else if(x>=40&&x<=680&&y>=first&&y<=first+78){if(activity.hasSave())activity.confirmNewGame();else activity.start(false);}
-                    else if(x>=40&&x<=680&&y>=first+94&&y<=first+166&&activity.hasSave())activity.start(true);
-                }else{
+                if(screen==TITLE)home.tap(x,y);
+                else{
                     if(mapBack.contains(x,y))closeMap();
                     else navigateFromMap(x,y);
                 }invalidate();
