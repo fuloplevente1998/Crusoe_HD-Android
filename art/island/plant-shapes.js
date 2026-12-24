@@ -4,11 +4,13 @@ import { sheetUV } from './leaf-paint.js';
 // Every plant of the island, built from curved cards with painted leaves
 // (leaf-paint.js), smooth tubes and swollen spheres. `far` asks for the
 // silhouette that takes over beyond quality.detailTiles.
-const TAU = Math.PI * 2, UP = new T.Vector3(0, 1, 0);
-const { clamp, lerp, smoothstep } = T.MathUtils;
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-const radial = a => V(Math.cos(a), 0, Math.sin(a));
-const rng = seed => () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+const TAU = Math.PI * 2;
+export const UP = new T.Vector3(0, 1, 0);
+const { lerp, smoothstep } = T.MathUtils;
+export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+export const radial = a => V(Math.cos(a), 0, Math.sin(a));
+export const rng = seed => () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+export const pick = (list, chance) => list[Math.floor(chance * list.length)];
 
 export class Shape {
     position = []; normal = []; color = []; card = []; index = [];
@@ -46,8 +48,9 @@ export class Shape {
         }
     }
 
-    // One long painted leaf that droops along its rib and folds across it.
-    leaf(cell, base, direction, length, half, { droop = .4, fold = .3, steps = 6, colour, tone = 1, twist = 0 } = {}) {
+    // One long painted leaf that droops along its rib and folds across it,
+    // or stays `flat` where it is too far or too narrow to tell.
+    leaf(cell, base, direction, length, half, { droop = .4, fold = .3, steps = 6, colour, tone = 1, twist = 0, flat = false } = {}) {
         const along = direction.clone().normalize(), side = V(-along.z, 0, along.x);
         if (side.lengthSq() < 1e-5) side.set(1, 0, 0);
         side.normalize().applyAxisAngle(along, twist);
@@ -58,8 +61,8 @@ export class Shape {
             const tangent = along.clone().setY(along.y - 2 * droop * t).normalize();
             const up = V().crossVectors(side, tangent).normalize();
             if (up.y < 0) up.negate();
-            const row = [-1, 0, 1].map(s => {
-                const q = p.clone().addScaledVector(side, s * half).addScaledVector(up, -fold * half * s * s);
+            const row = (flat ? [-1, 1] : [-1, 0, 1]).map(s => {
+                const q = p.clone().addScaledVector(side, s * half).addScaledVector(up, flat ? 0 : -fold * half * s * s);
                 const n = up.clone().addScaledVector(side, s * .55).lerp(UP, .35).normalize();
                 return this.vertex(q, n, colour, tone * (.62 + .46 * t), sheetUV(cell, (s + 1) / 2, t));
             });
@@ -81,7 +84,7 @@ export class Shape {
         for (let i = 0; i < 4; i++) this.index.push(hub, rim[i], rim[(i + 1) % 4]);
     }
 
-    // The leafy heart of a crown: a lumpy sphere behind the loose sprigs.
+    // A lumpy fruit.
     heart(centre, radius, squash, seed, detail, colour) {
         const sphere = new T.IcosahedronGeometry(1, detail).attributes.position, seen = new Map(), d = V();
         for (let i = 0; i < sphere.count; i++) {
@@ -91,7 +94,7 @@ export class Shape {
                 const r = radius * (1 + .1 * Math.sin(d.x * 3.1 + seed) * Math.sin(d.y * 3.7 + seed * 1.7));
                 const p = d.clone().multiplyScalar(r).multiply(V(1, squash, 1));
                 seen.set(key, this.vertex(p.clone().add(centre), d.clone().setY(d.y / squash).normalize(), colour, .8 + .25 * d.y,
-                    sheetUV('sprig', .5 + .24 * (d.x + d.y * .5), .5 + .24 * (d.z - d.y * .4))));
+                    sheetUV('leaflet', .5 + .1 * d.x, .5 + .2 * d.y)));
             }
             this.index.push(seen.get(key));
         }
@@ -106,54 +109,6 @@ export class Shape {
         geometry.computeBoundingSphere();
         return geometry;
     }
-}
-
-// Crown clusters of the broadleaf tree. Centres, order and sizes follow
-// shade_tree in flora.py, so trees keep the outline of the native map.
-function eachCluster(visit) {
-    for (let i = 0; i < 9; i++) {
-        const a = i * 2.4, layer = i < 5 ? 0 : i < 8 ? 1 : 2, reach = [1.13, .94, .23][layer];
-        visit(V(Math.cos(a) * reach, 2.89 + .59 * layer + .26 * Math.sin(a), -Math.sin(a) * reach), layer, .95 + .09 * Math.sin(i * 5), i);
-    }
-}
-
-const BARK = 0x8c6242;
-function canopy(far) {
-    const out = new Shape(), random = rng(77);
-    const top = V(.14, 1.75, -.06);
-    const grooves = (t, a) => .86 + .16 * Math.sin(a * 3 + t * 9) * Math.sin(a * 5);
-    out.tube([V(-.08, -.2, 0), V(-.1, .5, .04), V(.03, 1.15, 0), top],
-        (t, a) => (.27 + .34 * (1 - t) ** 4) * (far ? 1 : 1 + .09 * Math.sin(a * 6)), BARK,
-        { sides: far ? 6 : 18, steps: far ? 4 : 11, tone: grooves });
-    if (!far) for (let i = 0; i < 7; i++) {
-        // Buttress roots run out over the soil and sink into it.
-        const a = i * 2.4, d = radial(a), e = radial(a + .3);
-        const on = (axis, reach, y) => axis.clone().multiplyScalar(reach).setY(y);
-        out.tube([on(d, .1, .95), on(d, .33, .42), on(e, .7, .08), on(e, 1.1, -.2)], t => .14 - .09 * t, 0x865d42,
-            { sides: 7, steps: 7, tone: grooves });
-    }
-    const crown = V(0, 2.6, 0);
-    eachCluster((centre, layer, size, i) => {
-        out.tube([top.clone().setY(1.5), top.clone().lerp(centre, .5).setY(2.15 + layer * .3), centre.clone().setY(centre.y - .1)],
-            t => .15 - .09 * t, BARK, { sides: far ? 3 : 6, steps: far ? 2 : 5, tone: grooves });
-        const away = V();
-        const outward = p => p.clone().sub(centre).normalize().multiplyScalar(.75)
-            .add(away.subVectors(p, crown).normalize().multiplyScalar(.55)).normalize();
-        // Deep, cool shade inside and below each cluster, sunlit caps above.
-        const depth = p => clamp(.92 + .34 * (p.y - centre.y) / size + .1 * (p.y - 2.6), .55, 1.6);
-        out.heart(centre, size * (far ? .82 : .7), .82, i, far ? 0 : 1, [0x2a8048, 0x3f9444, 0x62aa42][layer]);
-        const greens = [[0x1f7a4c, 0x2f8f50, 0x3f9c45], [0x2f8a4c, 0x48a044, 0x64ae42], [0x4c9f45, 0x6db142, 0x8dc04a]][layer];
-        const count = far ? 12 : 40;
-        for (let k = 0; k < count; k++) {
-            const y = 1 - 2 * (k + .5) / count, a = k * 2.39996 + i, r = Math.sqrt(1 - y * y);
-            if (y < -.72) continue;
-            const d = V(r * Math.cos(a), y, r * Math.sin(a));
-            const p = d.clone().setY(y * .8).multiplyScalar(size * (.7 + .14 * random())).add(centre);
-            const facing = d.add(V(random() - .5, random() - .2, random() - .5).multiplyScalar(.72));
-            out.patch('sprig', p, facing, random() * TAU, size * (far ? 1.45 : 1.02 + .24 * random()), outward, greens[k % 3], depth);
-        }
-    });
-    return out;
 }
 
 // The trunk bends as in flora.py. world.js shades the ground under this crown.
@@ -181,19 +136,22 @@ function southPalm(far) {
     return out;
 }
 
+// Arching culms with fans of narrow leaves from the middle up.
 function bamboo(far) {
     const out = new Shape(), random = rng(9);
-    for (let i = 0; i < 6; i++) {
-        const a = i * 2.4, foot = radial(a).multiplyScalar(.1 + .05 * i), height = 2.1 + .5 * random();
-        const middle = foot.clone().multiplyScalar(1.5).setY(height * .55), tip = foot.clone().multiplyScalar(3.2).setY(height);
+    for (let i = 0; i < 7; i++) {
+        const a = i * 2.39996, foot = radial(a).multiplyScalar(.1 + .055 * i), height = 2.35 + .75 * random();
+        const lean = radial(a + .4 * (random() - .5)).multiplyScalar(.35 + .4 * random());
+        const at = t => foot.clone().addScaledVector(lean, t ** 2.6).setY(-.1 + (height + .1) * t - .18 * t ** 5);
         const node = t => smoothstep(Math.abs(((t * 6) % 1) - .5), .34, .5);
-        out.tube([foot.clone().setY(-.1), middle, tip], t => .05 - .022 * t + .008 * node(t), [0x8bb03c, 0x9cbb45, 0x739c39][i % 3],
-            { sides: far ? 3 : 6, steps: far ? 2 : 12, tone: t => far ? 1 : .78 + .4 * node(t) });
-        const sprays = far ? 2 : 5;
-        for (let k = 0; k < sprays; k++) {
-            const p = middle.clone().lerp(tip, .2 + .8 * k / (sprays - 1));
-            out.patch('bamboo', p.clone().add(radial(a + k * 2.1).setY(.4).multiplyScalar(.2)), radial(k * 1.9 + a).setY(.35),
-                1.3 * (random() - .5), far ? .95 : .66, q => V(q.x - p.x, .9, q.z - p.z).normalize(), [0x6fae3a, 0x83c043, 0x5a9a33][k % 3]);
+        out.tube([0, .3, .55, .8, 1].map(at), t => .052 - .034 * t + .008 * node(t), [0x9dbb48, 0xb3c654, 0x7fa840][i % 3],
+            { sides: far ? 3 : 5, steps: far ? 3 : 12, tone: t => far ? 1 : .8 + .35 * node(t) });
+        for (let k = 0; k < 6; k++) {
+            const t = .4 + .12 * k, p = at(t);
+            for (let j = 0; j < 4; j++) {
+                out.leaf('strap', p, radial(a + k * 2.2 + (j - 1.5) * .55).setY(.35 - .12 * j + .3 * t), (.66 + .16 * random()) * (1.05 - .25 * t), .066,
+                    { droop: .45, steps: far ? 1 : 2, flat: true, colour: pick([0x7cbb45, 0x93cb4c, 0x5da544, 0x4b9848], random()), tone: .9 + .28 * t });
+            }
         }
     }
     return out;
@@ -260,20 +218,6 @@ function grass(count, size, spread, colours) {
     return out;
 }
 
-// Three loops under a crown, in the tree's own coordinates.
-function lianas() {
-    const out = new Shape();
-    for (const [turn, drop] of [[0, 1.94], [2.4, 1.36], [4.8, 2.26]]) {
-        const at = t => V(1.06 + .21 * Math.sin(TAU * t), 3.04 - drop * Math.sin(Math.PI * t), .96 * t - .48).applyAxisAngle(UP, turn);
-        out.tube(Array.from({ length: 8 }, (_, i) => at(i / 7)), () => .017, 0x64552a, { sides: 3, steps: 14 });
-        for (let i = 2; i < 13; i++) {
-            const side = i % 2 ? 1 : -1, d = radial(i * 1.7 + turn).setY(-.9);
-            out.leaf('leaflet', at(i / 14), d, .3, .085, { droop: .2, fold: .3, steps: 2, colour: side > 0 ? 0x669836 : 0x398039, tone: 1.1 });
-        }
-    }
-    return out;
-}
-
 // Beach morning glory: runners flat on the sand, round leaves, violet cups.
 function creeper() {
     const out = new Shape(), random = rng(6839);
@@ -308,7 +252,7 @@ function strew() {
 }
 
 const shapes = {
-    canopy, southPalm, bamboo, fern, fronds, flower, lianas, creeper, strew,
+    southPalm, bamboo, fern, fronds, flower, creeper, strew,
     monstera: () => rosette(new Shape(), 'monstera', 8, { reach: [.6, .74], lift: [2.2, .7], half: .33, droop: [.3, .3],
         colours: [0x35995a, 0x228a55, 0x1c7a56, 0x4eaa50], steps: 4, stem: .72 }),
     meadow: () => grass(5, .74, .22, [0x7fae35, 0x9abf48, 0x5f9a30]),
@@ -318,7 +262,13 @@ const shapes = {
     groundcover: () => grass(5, .42, .42, [0x4f9438, 0x3b8a44, 0x76a83c]),
 };
 export const plantNames = Object.keys(shapes);
-export const farPlants = ['canopy', 'southPalm', 'bamboo', 'flower', 'fronds', 'fern'];
+export const farPlants = ['southPalm', 'bamboo', 'flower', 'fronds', 'fern'];
+// trees.js adds the broadleaf trees. All of them have a far version.
+export function addTrees(trees) {
+    Object.assign(shapes, trees);
+    plantNames.push(...Object.keys(trees));
+    farPlants.push(...Object.keys(trees));
+}
 const built = new Map();
 export function plantShape(name, far = false) {
     const key = far ? name + '-far' : name;

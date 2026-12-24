@@ -15,11 +15,11 @@ test('medium keeps the light, buffers and distances of 0.14-test143', () => {
     assert.deepEqual(medium, {
         name: 'medium', pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
         shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .82,
-        detailTiles: { tree: 9, bamboo: 7, low: 6, rock: 7 },
+        detailTiles: { tree: 7, bamboo: 5, low: 6, rock: 7 },
         leafSheet: 2048, objects: 1, ultra: false,
     });
     assert.deepEqual(ranges, { tuft: 12, flower: 23, groundcover: 10, fronds: 28, fern: 22, rock: 60,
-        canopy: 64, lianas: 9, southPalm: 64, strandGrass: 14, bamboo: 39, meadow: 16,
+        tree: 64, southPalm: 64, strandGrass: 14, bamboo: 39, meadow: 16,
         wrack: 12, bridge: 54, southChest: 36, log: 32, giantLog: 42 });
 });
 

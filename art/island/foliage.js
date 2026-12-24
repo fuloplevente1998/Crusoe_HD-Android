@@ -123,7 +123,9 @@ export function prepareFoliage(geometry, name) {
     const weights = new Uint8Array(position.count * 4);
     const { clamp, smoothstep } = T.MathUtils;
     const palm = name === 'southPalm';
-    const tree = palm || name === 'canopy';
+    // Grass keeps the light of the ground it grows from.
+    const grass = ['turf', 'meadow', 'tuft', 'groundcover', 'strandGrass'].includes(name);
+    const tree = palm || name.startsWith('tree');
     for (let i = 0; i < position.count; i++) {
         const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
         // The coastal palm crown is offset by its curved trunk (flora.py).
@@ -134,9 +136,9 @@ export function prepareFoliage(geometry, name) {
         const bend = palm ? smoothstep(y, 0, 4.7) : smoothstep(y, 0, 3.9);
         // Keep the wood rigid even high in the crown. The curved palm's
         // attachment point and its coconuts sit inside the inner half metre.
-        if (tree || name === 'lianas') {
+        if (tree) {
             const edge = palm ? smoothstep(reach, .5, 3.2) : tip;
-            const crown = tree ? smoothstep(y, 1.8, 2.7) : free;
+            const crown = smoothstep(y, 1.8, 2.7);
             const leaf = blade * edge * crown;
             weights[4 * i] = 255 * .10 * leaf;
             weights[4 * i + 1] = 255 * .075 * leaf;
@@ -147,14 +149,14 @@ export function prepareFoliage(geometry, name) {
         // The old height ramp saturated most of the crown. Bake a cool interior
         // and sunlit tips into the existing tint byte, including the distant mesh.
         const exposure = palm ? .34 + .41 * smoothstep(y, 3.4, 6.7) + .25 * tip
-            : name === 'canopy' ? .26 + .51 * smoothstep(y, 2.2, 4.9) + .23 * tip
+            : tree ? .36 + .51 * smoothstep(y, 2.2, 4.9) + .23 * tip
+            : grass ? .66 + .5 * smoothstep(y, 0, .3)
             : .5 * bend + .28 * free + .42 * tip;
         weights[4 * i + 2] = 255 * clamp(exposure, 0, 1);
         weights[4 * i + 3] = 255 * blade;
     }
     // One byte per vertex keeps all silhouettes in a single instanced batch.
-    // The vines use exactly the same profile as the branches they hang from.
-    const species = palm ? 2 : tree || name === 'lianas' ? 1 : 0;
+    const species = palm ? 2 : tree ? 1 : 0;
     geometry.setAttribute('species', new T.BufferAttribute(new Uint8Array(position.count).fill(species), 1));
     geometry.setAttribute('foliage', new T.BufferAttribute(weights, 4, true));
 }
@@ -165,22 +167,13 @@ export function sway(shader, time) {
         shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 rest = transformed;
         // Static habit, shared by colour, depth and all detail levels.
-        // Clusters are keyed by the original trunk position, never by frame.
+        // Keyed by the original trunk position, never by frame.
         if (species > .5) {
             float seed = fract(dot(instanceMatrix[3].xz, vec2(.27639,.82719)));
             float y = rest.y;
             if (species < 1.5) {
-                float crown = smoothstep(1.05, 2.94, y);
-                float flare = 1. + .52*(1.-smoothstep(.15,2.4,y));
-                vec2 width = seed < .34 ? vec2(1.52,1.24) :
-                    seed < .69 ? vec2(.94,.89) : vec2(1.36,1.05);
-                transformed.xz *= mix(vec2(flare),width,crown);
-                // Umbrella, upright emergent and windswept fork.
-                float fork = abs(rest.x)*.46 - .27*rest.z;
-                transformed.y += crown*(seed < .34 ? (3.3-y)*.47 :
-                    seed < .69 ? .36*(y-1.6) : fork);
-                transformed.x += crown*(seed-.5)*1.58;
-                transformed.y += crown*.23*sin(3.*rest.x+1.6*rest.z);
+                // Each species keeps its own outline: a slight lean is all.
+                transformed.x += .05*(seed-.5)*y*y;
             } else {
                 float neck = smoothstep(.05,5.1,y);
                 transformed.x += neck*(seed-.5)*3.2;

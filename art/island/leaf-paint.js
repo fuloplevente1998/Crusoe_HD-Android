@@ -7,9 +7,9 @@ import { quality } from './quality.js';
 // Red: light on the blade. Green: rib highlight. Blue: hue. Alpha: outline.
 const SHEET = 2048;
 export const cells = {
-    sprig: [0, 0, 1024, 1024], palm: [1024, 0, 512, 1024], fern: [1536, 0, 512, 1024],
-    grass: [0, 1024, 1024, 512], banana: [1024, 1024, 384, 1024], monstera: [1408, 1024, 640, 640],
-    bamboo: [0, 1536, 512, 512], flower: [512, 1536, 512, 512], strap: [1408, 1664, 192, 384],
+    spray: [0, 0, 1024, 1024], palm: [1024, 0, 512, 1024], fern: [1536, 0, 512, 1024],
+    grass: [0, 1024, 1024, 512], banana: [1024, 1024, 384, 640], monstera: [1408, 1024, 640, 640],
+    almond: [1024, 1664, 192, 384], flower: [512, 1536, 512, 512], strap: [1408, 1664, 192, 384],
     leaflet: [1600, 1664, 192, 384], round: [1792, 1664, 256, 256],
 };
 const GUTTER = 8;
@@ -119,14 +119,14 @@ function paint(size) {
         for (const c of both) c.restore();
     }
 
-    cell('sprig', (w, h) => {
-        // Dark leaves round the rim first, the lit ones on top in the middle.
-        for (let i = 0; i < 58; i++) {
-            const t = i / 57, a = i * 2.39996, r = lerp(.33, .03, t ** .8) * w * (.92 + .16 * random()) - 34;
-            const length = lerp(176, 156, t) * (.86 + .3 * random());
-            leaf(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r * .94, a + Math.PI / 2 + 1.1 * (random() - .5),
-                length, length * (.4 + .07 * random()), { light: lerp(.38, .72, t) + .2 * (random() - .5),
-                    hue: .36 + .34 * random(), bend: .16 * (random() - .5), shadow: 20, veins: 4, tip: .8 });
+    // A flat cloud of small leaves on fine twigs, with sky between its lobes.
+    cell('spray', (w, h) => {
+        const at = (a, r) => [w / 2 + Math.cos(a) * r * w, h / 2 + Math.sin(a) * r * h];
+        for (let i = 0; i < 17; i++) stalk([at(0, 0), at(i * 2.4, .146), at(i * 2.4 + .2, .39 * (.6 + .4 * random()))], 5, .3, .5);
+        for (let i = 0; i < 330; i++) {
+            const t = i / 329, a = random() * TAU, r = .45 * Math.sqrt(random()) * (1.02 - .35 * t) * (.8 + .2 * Math.sin(a * 5 + 1));
+            leaf(...at(a, r), a + Math.PI / 2 + 2.2 * (random() - .5), 66 * (.8 + .4 * random()), 15 + 4 * random(),
+                { light: lerp(.34, .74, t) + .18 * (random() - .5), hue: .36 + .34 * random(), bend: .1 * (random() - .5), shadow: 9, tip: .35 });
         }
     });
     cell('palm', (w, h) => {
@@ -160,14 +160,6 @@ function paint(size) {
                     bend: (out + .4 * (random() - .5)) * .6, tip: .12, shadow: 7 });
         }
     });
-    cell('bamboo', (w, h) => {
-        for (let i = 0; i < 22; i++) {
-            const t = i / 21, a = (random() - .5) * 2.7;
-            leaf(w * (.5 + .22 * (random() - .5)), h * lerp(.8, .55, t), a + .15, h * (.4 + .1 * random()), 20 + 6 * random(),
-                { light: lerp(.38, .7, t), hue: .5 + .25 * random(), bend: a * .12, tip: .1, shadow: 10 });
-        }
-        stalk([[w / 2, h], [w / 2, h * .8], [w * .52, h * .5]], 8, .7, .8);
-    });
     cell('flower', (w, h) => {
         for (let i = 0; i < 10; i++) {
             const inner = i > 4;
@@ -183,6 +175,7 @@ function paint(size) {
     });
     const single = (name, width, options) => cell(name, (w, h) => leaf(w / 2, h * .985, 0, h * .955, w * width, options));
     single('banana', .565, { light: .56, veins: 24, tip: .7 });
+    single('almond', .55, { light: .58, veins: 7, tip: 1.5 });
     single('strap', .52, { light: .58, tip: .3 });
     single('leaflet', .56, { light: .6, veins: 5, tip: .5 });
     cell('round', (w, h) => leaf(w / 2, h * .84, 0, h * .78, w * .56, { light: .6, veins: 3, tip: 1.5, notch: .2 }));

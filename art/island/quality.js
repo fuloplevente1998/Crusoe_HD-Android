@@ -12,10 +12,10 @@ const medium = {
     fairFog: .82,
     // Farthest tile of each plant. Unlisted names fall back to 20.
     ranges: { tuft: 12, flower: 23, groundcover: 10, fronds: 28, fern: 22, rock: 60,
-        canopy: 64, lianas: 9, southPalm: 64, strandGrass: 14, bamboo: 39, meadow: 16,
+        tree: 64, southPalm: 64, strandGrass: 14, bamboo: 39, meadow: 16,
         wrack: 12, bridge: 54, southChest: 36, log: 32, giantLog: 42 },
     // Tiles drawn with the full model before the silhouette takes over.
-    detailTiles: { tree: 9, bamboo: 7, low: 6, rock: 7 },
+    detailTiles: { tree: 7, bamboo: 5, low: 6, rock: 7 },
     // Side of the painted leaf sheet (leaf-paint.js) in pixels.
     leafSheet: 2048,
     // Item ranges, as a share of the full distance.
@@ -32,9 +32,9 @@ export const tiers = {
         casterTiles: 6,
         fairFog: 1.08,
         ranges: { tuft: 7, flower: 15, groundcover: 6, fronds: 18, fern: 13, rock: 48,
-            canopy: 52, lianas: 6, southPalm: 52, strandGrass: 8, bamboo: 28, meadow: 9,
+            tree: 52, southPalm: 52, strandGrass: 8, bamboo: 28, meadow: 9,
             wrack: 8, bridge: 48, southChest: 30, log: 26, giantLog: 34 },
-        detailTiles: { tree: 6, bamboo: 4, low: 4, rock: 5 },
+        detailTiles: { tree: 5, bamboo: 3, low: 4, rock: 5 },
         leafSheet: 1024,
         objects: .8,
     },
@@ -47,9 +47,9 @@ export const tiers = {
         casterTiles: 11,
         fairFog: .74,
         ranges: { ...medium.ranges, tuft: 18, flower: 32, groundcover: 13, fronds: 38, fern: 32,
-            lianas: 15, strandGrass: 22, bamboo: 46, meadow: 25, wrack: 24,
+            strandGrass: 22, bamboo: 46, meadow: 25, wrack: 24,
             turf: 14, monstera: 19, creeper: 20, strew: 13 },
-        detailTiles: { tree: 12, bamboo: 9, low: 8, rock: 8 },
+        detailTiles: { tree: 9, bamboo: 7, low: 8, rock: 8 },
         ultra: true,
     },
 };

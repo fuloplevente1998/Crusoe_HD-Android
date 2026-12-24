@@ -333,7 +333,6 @@ async function start() {
         : loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
     // Prepare shared detail during the model fetch, outside the terrain reset.
     leafPicture();
-    plantShape('canopy');
     plantShape('southPalm');
     const gltf = await loading;
     if (!ANDROID_GAME) renderFlat = await overhead(flat);

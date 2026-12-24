@@ -7,6 +7,8 @@ import { clearWater } from './water.js';
 import { reflectUniforms } from './glint.js';
 import { finishGround } from './surface.js';
 
+import { regionAt } from './biomes.js';
+
 export const TILE = 2.56;
 const rockDecor = new Set([55, 56, 57, 58, 62, 63, 65]);
 export const isRockDecor = id => rockDecor.has(id);
@@ -260,6 +262,8 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 // A lapping rim hugs every waterline, beaches and steep banks alike,
                 // with thin swash lines running in toward it.
                 float shore=max(0.,255.*texture2D(surf,clamp(uv,vec2(0.),vec2(1.))).r-127.5)/63.75;
+                // A shore cut by the map edge must not drag its foam out to the horizon.
+                shore+=max(0.,edge)*width/${TILE.toFixed(2)};
                 float surge=sin(time*1.15+bank*5.+.21*p.x);
                 float rim=1.-smoothstep(.1+.05*surge,.22+.09*surge,shore+.12*(curl-.5));
                 float swash=smoothstep(.6,.96,sin(shore*13.-time*1.6+bank*3.+curl*1.6));
@@ -333,6 +337,12 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
     // sampling the surrounding tiles, so bare stones never seed green ground.
     const stones = Uint8Array.from(cells, cell => cell[2] || isRockDecor(cell[1]));
     const gravel = new T.Color(0xad8562).lerp(soil[7], region.stone);
+    // Each region tints its own grass and forest floor.
+    const soils = cells.map(([t], k) => {
+        const own = (t === 1 || t === 9 || t === 11) && regionAt(map.area, k % size, Math.floor(k / size)).soil;
+        const base = soil[t] ?? sand;
+        return own ? new T.Color(base.r * own[0], base.g * own[1], base.b * own[2]) : base;
+    });
     const shelf = shelfDistance(size, level);
     for (let j = 0; j < samples; j++)
         for (let i = 0; i < samples; i++) {
@@ -354,13 +364,12 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                     const w = weights[dx*dx + dz*dz];
                     if (w < 0.001) continue;
                     const wet = isWater(t);
-                    const base = soil[t] ?? sand;
                     h += level[k] * w;
                     offshore += shelf[k] * w;
                     if (wet) waterWeight += w;
                     else if (stones[k]) stoneWeight += w;
                     else if (cells[k][1]) leafWeight += w;
-                    vertex.add(tint.copy(base).multiplyScalar(w));
+                    vertex.add(tint.copy(soils[k]).multiplyScalar(w));
                     weight += w;
                 }
             h /= weight;
@@ -511,12 +520,13 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
-            float detail=fbm(ground.xz*1.91);
+            // Broad, quiet tones. The ripples and the low sun draw the sand.
+            float detail=mix(.5,fbm(ground.xz*1.31),.42);
             // Fade detail below pixel size so the sand stays still during camera movement.
             float footprint=length(fwidth(ground.xz));
             float closeUp=1.-smoothstep(.032,.118,footprint);
-            float grit=mix(.5,noise(ground.xz*62.),1.-smoothstep(.01,.033,footprint));
-            float grains=smoothstep(.72,.825,noise(ground.xz*19.6))*closeUp;
+            float grit=mix(.5,noise(ground.xz*62.),.35-.35*smoothstep(.01,.033,footprint));
+            float grains=smoothstep(.72,.825,noise(ground.xz*19.6))*closeUp*.35;
             diffuseColor.rgb *= .65+.5*detail+.195*grit-.27*grains;
             float sandMask=smoothstep(.04,.31,diffuseColor.r-diffuseColor.g);
             float ridges=sin(dot(ground.xz,vec2(3.1,13.8))+detail*6.+sin(ground.x*3.));
@@ -525,7 +535,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             float wet=1.-smoothstep(.09,.31,strand);
             float grassMask=smoothstep(.035,.22,diffuseColor.g-diffuseColor.r);
             vec2 blades=mat2(.91,-.41,.41,.91)*ground.xz*vec2(16.,5.);
-            float tuft=noise(blades+detail*2.);
+            float tuft=mix(.5,noise(blades+detail*2.),.6);
             diffuseColor.rgb*=1.+grassMask*closeUp*(.57*tuft-.29);
             diffuseColor.rgb*=1.+sandMask*((.03+.06*closeUp)*ridges-.12*smoothstep(.65,.89,detail));
             diffuseColor.rgb+=vec3(.11,.092,.055)*sandMask*wet*max(0.,ridges);
@@ -548,7 +558,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             float canopy=1.-smoothstep(.15,.43,diffuseColor.g);
             // Small leaf clusters break up the grass in the shade. Keep the
             // open sand and walkable tidal flats free of forest litter.
-            vec4 fallen=texture2D(leaves,ground.xz*.19);
+            vec4 fallen=texture2D(leaves,ground.xz*.19)*.6;
             vec3 leafLitter=mix(vec3(.14,.28,.028),vec3(.013,.083,.045),canopy);
             float flecks=fallen.r-.49*fallen.g;
             leafLitter*=.32+detail*1.1+tuft*.38+flecks*.98;
@@ -614,7 +624,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             float shelterMask=shadeWeight*(.88-.56*sun);
             coast*=1.-vec3(.69,.49,.21)*shelterMask;
             coast+=grassMask*vec3(.009,.025,.014)*shelterMask;
-            diffuseColor.rgb=coast*mix(vec3(1.),vec3(2.16,1.72,1.09),sun*grassMask);
+            diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.52,1.42,1.),sun*grassMask);
             // Broken shafts across the forest floor, cooler on Fog Island.
             float patchLight=sun*grassMask*smoothstep(.22,.77,detail+.45*flecks);
             totalEmissiveRadiance+=patchLight*mix(vec3(.12,.115,.018),vec3(.042,.083,.061),${region.stone.toFixed(2)});
