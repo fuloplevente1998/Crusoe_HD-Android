@@ -134,6 +134,10 @@ export function liveObjects(map, world, kit) {
     buoy.visible = map.area !== 'reef' && map.area !== 'fog';
     world.root.add(raft, buoy, selection);
     let lastCenter, lastRadius, lastSector;
+    // QA measurement facts (only filled when state.qa is present, which
+    // only the .qatest package sends during a PerfProbe recording).
+    const stats = { decodeCount: 0, decodeMs: 0, decodeMaxMs: 0,
+                    animateCount: 0, animateMs: 0, animateMaxMs: 0 };
     const walking = new Set();
     let poseFrame = 0;
     function animate({ glide, glideLeft, selected }) {
@@ -168,6 +172,14 @@ export function liveObjects(map, world, kit) {
             poseAnimal(model, seconds);
         }
     }
+    function qaAnimate(state) {
+        if (!state.qa) { animate(state); return; }
+        const start = performance.now();
+        animate(state);
+        const ms = performance.now() - start;
+        stats.animateCount++; stats.animateMs += ms;
+        stats.animateMaxMs = Math.max(stats.animateMaxMs, ms);
+    }
     function update(state, portrait) {
         const { x, z, objects, afloat, face, glide } = state;
         if (state.passage !== undefined) {
@@ -194,6 +206,7 @@ export function liveObjects(map, world, kit) {
         const radius = portrait ? 48 : 40;
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
+            const qaStart = state.qa ? performance.now() : 0;
             const raw = atob(objects);
             if (state.objectDelta) {
                 // IslandFrame sends big-endian compact indices and id+1 (zero clears).
@@ -204,8 +217,13 @@ export function liveObjects(map, world, kit) {
             } else {
                 for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
             }
+            if (state.qa) {
+                const ms = performance.now() - qaStart;
+                stats.decodeCount++; stats.decodeMs += ms;
+                stats.decodeMaxMs = Math.max(stats.decodeMaxMs, ms);
+            }
         } else if (center === lastCenter && radius === lastRadius && sector === lastSector) {
-            if (glide || walking.size) animate(state);
+            if (glide || walking.size) qaAnimate(state);
             return;
         }
         lastCenter = center;
@@ -278,7 +296,7 @@ export function liveObjects(map, world, kit) {
         // Warm the sand around the nearest real fire without lighting every mesh.
         if (fire) world.hearth?.set(fire.position.x, fire.position.z);
         else world.hearth?.set(-100, -100);
-        animate(state);
+        qaAnimate(state);
     }
 
     const ray = new T.Raycaster();
@@ -292,5 +310,5 @@ export function liveObjects(map, world, kit) {
         const tz = item?.userData.tz ?? Math.round(hit.point.z / TILE);
         return map.cell(tx, tz) ? tz * 180 + tx : -1;
     }
-    return { update, pick };
+    return { update, pick, stats };
 }

@@ -29,9 +29,11 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/WeatherSystem.java \
   app/src/main/java/hu/crusoe/standalone/ExpansionState.java \
   app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java \
+  app/src/main/java/hu/crusoe/standalone/PerfProbe.java tests/PerfProbeChecks.java \
   app/src/main/java/hu/crusoe/standalone/HarvestGame.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java tests/QuestChecks.java tests/ExpansionChecks.java
 bash scripts/test_respawn.sh
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.EngineChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.PerfProbeChecks
 "$TASK_JAVA" -ea -cp build/engine-tests SurvivalChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.TextsChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.QuestChecks app/src/main/assets/world.pack
