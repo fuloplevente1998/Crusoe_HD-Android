@@ -261,14 +261,17 @@ test('distant items enter and leave the portrait view even when rotating on the 
     const world = { root: new Group(), height: () => 0 };
     const geometry = new BoxGeometry();
     const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
-    const state = { x: 24, z: 49, selected: -1, yaw: 0 };
+    const state = { x: 24, z: 60, selected: -1, yaw: 0 };
     const index = 6 * size + 24;
-    map.cells[index][3] = 3;
+    map.cells[index][3] = 9;
+    map.cells[index+1][3] = 3;
+    const pebble = () => world.root.children.some(o => o.userData.tx === 25);
     const models = () => world.root.children.filter(o => o.userData.tx === 24 && o.userData.tz === 6);
     items.update(state, false);
     assert.equal(models().length, 0);
     items.update(state, true);
     assert.equal(models().length, 1);
+    assert.equal(pebble(), false);
     const cached = models()[0];
     items.update({...state, yaw: Math.PI}, true);
     assert.equal(models().length, 0);
@@ -280,6 +283,7 @@ test('distant items enter and leave the portrait view even when rotating on the 
     assert.equal(models().length, 1);
     assert.equal(models()[0], cached);
     items.update({...state, z: 43}, false);
+    assert.equal(pebble(), true);
     assert.equal(models().length, 1);
     items.update({...state, z: 43, yaw: Math.PI}, false);
     assert.equal(models().length, 0);
@@ -624,14 +628,14 @@ test('real rig switches bare knees, trouser hems and footwear independently', as
     assert.deepEqual(colors('Beach'),hem);
 });
 
-test('forward cache prepares without drawing and reuses a tile after a step', () => {
+test('forward cache prepares eight rows ahead without drawing and reuses the tile', () => {
     const size = 72;
     const map = {size, cells:Array.from({length:size*size},()=>[0,0,0,-1])};
     const world = {root:new Group(),height:()=>0};
     const geometry = new BoxGeometry();
     let reads = 0;
     const items = liveObjects(map,world,{getObjectByName(){reads++;return {geometry};}});
-    const state = {x:23,z:50,selected:-1,yaw:0};
+    const state = {x:23,z:57,selected:-1,yaw:0};
     map.cells[9*size+23][3] = 3;
     const before = reads;
     items.update(state,false);
@@ -750,13 +754,33 @@ test('boarding switches between the sail and plain deck without rebuilding the s
     }
 });
 
+test('distant foliage stays indexed, painted and inexpensive in all six batches', async () => {
+    const { distantPlant } = await import('./horizon.js');
+    for (const [name, budget] of Object.entries({
+        canopy: 340, southPalm: 270, bamboo: 140, fern: 48, flower: 72, fronds: 72,
+    })) {
+        const mesh = distantPlant(name);
+        const count = mesh.attributes.position.count;
+        assert.ok(mesh.index.count > 0 && mesh.index.count <= 3 * budget, name);
+        assert.equal(mesh.index.count % 3, 0);
+        assert.ok(mesh.index.array.every(i => i < count), name);
+        for (const attr of ['position','normal','color']) {
+            assert.equal(mesh.attributes[attr].count, count);
+            assert.ok(mesh.attributes[attr].array.every(Number.isFinite), name);
+        }
+        mesh.computeBoundingBox();
+        assert.ok(mesh.boundingBox.min.y <= .01 && mesh.boundingBox.max.y > .4, name);
+        mesh.dispose();
+    }
+});
+
 test('each camera submits only the tree layers in range with one moving shadow caster', async () => {
     const { scenery, createMap } = await import('./world.js');
     const kit = await loadKit();
     growFlora(kit);
-    const cells = Array.from({length: 32**2}, () => [11,0,0,-1,0]);
-    cells[5*32 + 4][1] = 33;
-    cells[5*32 + 5][1] = 5;
+    const cells = Array.from({length: 72**2}, () => [11,0,0,-1,0]);
+    cells[5*72 + 4][1] = 33;
+    cells[5*72 + 5][1] = 5;
     globalThis.ANDROID_GAME = true;
     let world;
     try {
@@ -772,7 +796,7 @@ test('each camera submits only the tree layers in range with one moving shadow c
                 const layers = ['', '-branches', '-leaves', '-far'].map(s => world.root.getObjectByName(name+s));
                 assert.deepEqual(layers.map(m => m.count), expected, name + ' at ' + distance);
                 assert.deepEqual(layers.map(m => m.castShadow), [true,false,false,false]);
-                assert.ok(layers[3].geometry.index.count / 3 <= 1000);
+                assert.ok(layers[3].geometry.index.count / 3 <= 340);
                 for (const m of layers.slice(1,3)) {
                     assert.equal(m.material, layers[0].material);
                     if (m.count) assert.deepEqual(m.instanceMatrix.array, layers[0].instanceMatrix.array);
@@ -784,6 +808,8 @@ test('each camera submits only the tree layers in range with one moving shadow c
         check(24, .5, [1,1,1,0]);
         check(36, .5, [1,0,0,0]);
         check(40, 1.8, [0,0,0,1], 17);
+        check(156, 1.8, [0,0,0,1], 65);
+        check(172, 1.8, [0,0,0,0], 71);
         check(14, 1.8, [1,1,1,0]);
     } finally {
         world?.dispose();

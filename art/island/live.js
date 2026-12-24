@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { animals, createMap, detailModels, finds, isWeathered, itemScale } from './world.js';
+import { animals, createMap, detailModels, finds, isLandmark, isWeathered, itemScale } from './world.js';
 import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
@@ -203,7 +203,8 @@ export function liveObjects(map, world, kit) {
         // Keep the original all-round range. Preload a broad sector beyond it
         // so turns and taps are ready before the player reaches a new tile.
         const near = portrait ? 34 : 29;
-        const radius = portrait ? 48 : 40;
+        const small = portrait ? 48 : 40;
+        const radius = portrait ? 59 : 50;
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
             const qaStart = state.qa ? performance.now() : 0;
@@ -230,14 +231,16 @@ export function liveObjects(map, world, kit) {
         lastRadius = radius;
         lastSector = sector;
         const forwardX = -Math.sin(sector * Math.PI / 8), forwardZ = -Math.cos(sector * Math.PI / 8);
-        function withinRange(dx, dz) {
+        function withinRange(dx, dz, id) {
             const d2 = dx*dx + dz*dz;
-            return d2 <= near*near || (d2 <= radius*radius && dx*forwardX + dz*forwardZ > .35*Math.sqrt(d2));
+            if (d2 <= near*near) return true;
+            if (d2 > radius*radius || (d2 > small*small && !isLandmark(id))) return false;
+            return dx*forwardX + dz*forwardZ > .35*Math.sqrt(d2);
         }
         if (glide && objects) moveAnimals(glide);
         for (const [index, model] of visible) {
             const { tx, tz, id } = model.userData;
-            if (map.cells[index][3] !== id || !withinRange(tx - col, tz - row)) {
+            if (map.cells[index][3] !== id || !withinRange(tx - col, tz - row, id)) {
                 world.root.remove(model);
                 visible.delete(index);
                 if (map.cells[index][3] === id && !animals.has(finds[id])) {
@@ -249,7 +252,7 @@ export function liveObjects(map, world, kit) {
             for (let tx = Math.max(0, col - radius); tx <= Math.min(map.size - 1, col + radius); tx++) {
                 const index = tz * map.size + tx;
                 const id = map.cells[index][3];
-                if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row)) continue;
+                if (id < 0 || id === 95 || visible.has(index) || !withinRange(tx - col, tz - row, id)) continue;
                 const cached = fringe.get(index);
                 if (cached) {
                     fringe.delete(index);
@@ -264,16 +267,17 @@ export function liveObjects(map, world, kit) {
                 visible.set(index, model);
             }
         }
-        // Warm four extra rows straight ahead. Never draw or pick this fringe.
+        // Warm eight extra rows straight ahead. Never draw or pick this fringe.
         // Cap work on a turn so dense tiles cannot cause an allocation burst.
         let budget = 6;
-        for (let d = radius + 1; d <= radius + 4 && budget; d++) {
+        for (let d = small + 1; d <= radius + 8 && budget; d++) {
             for (let side = -8; side <= 8 && budget; side++) {
                 const tx = col + Math.round(forwardX*d - forwardZ*side);
                 const tz = row + Math.round(forwardZ*d + forwardX*side);
                 if (tx < 0 || tz < 0 || tx >= map.size || tz >= map.size) continue;
                 const index = tz*map.size + tx, id = map.cells[index][3];
                 if (id < 0 || id === 95 || animals.has(finds[id]) || fringe.has(index) || visible.has(index)) continue;
+                if (d > small + 8 && !isLandmark(id)) continue;
                 remember(index,prepare(index,tx,tz,id));
                 budget--;
             }

@@ -228,7 +228,9 @@ function update3D(dt) {
         // Preserve contrast as the camera moves farther behind the hero.
         const weatherFog = player.weather === 4 ? 2.6 : player.weather === 3 ? 1.7
             : player.weather === 2 ? 1.35 : 1;
-        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog;
+        // Keep the clearer horizon limited to fair weather.
+        const visibility = weatherFog === 1 ? .82 : 1;
+        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog * visibility;
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
     } else if (first) {
