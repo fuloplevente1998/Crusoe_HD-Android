@@ -18,6 +18,8 @@ import { plantLush } from './lush.js';
 import { finishLeaves } from './surface.js';
 import { beastShape } from './beasts.js';
 import { itemShape } from './items.js';
+import { roughAt, unitPixels } from './detail.js';
+import { castersFirst, castFirst, nearFirst, order, shadowZone, withShade } from './draw-order.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -575,24 +577,31 @@ export function scenery(map, kit, time, tone, sky) {
         const rows = new Uint32Array(size + 1);
         for (const item of list) rows[Math.round(item.z) + 1]++;
         for (let row = 1; row <= size; row++) rows[row] += rows[row - 1];
-        const mesh = new T.InstancedMesh(geometry, material, list.length);
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        const simple = !animals.has(name) && name !== 'rock' && name !== 'wrack' && exported && !moves && itemShape(name, exported, 1);
+        const reduced = simple || (name === 'rock' ? boulder(exported, 2) : silhouettes.has(name) && plantShape(name, true));
+        if (simple && isWeathered(name)) crafted(reduced, name);
+        if (reduced && moves) prepareFoliage(reduced, name);
+        // Stones cast the shadow of a simpler stone. Plants and planks keep
+        // their own: every folded leaf and gap shows in the shade below it.
+        const mesh = new T.InstancedMesh(name === 'rock' ? withShade(geometry, boulder(exported, 3)) : geometry, material, list.length);
         mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
         if (moves && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         mesh.name = name;
+        mesh.renderOrder = order.near;
+        castFirst(mesh);
         root.add(mesh);
         let far;
-        if (name === 'rock' || silhouettes.has(name)) {
-            const reduced = name === 'rock' ? boulder(exported, 2) : plantShape(name, true);
+        if (reduced) {
             far = new T.InstancedMesh(reduced, material, list.length);
-            if (moves) prepareFoliage(reduced, name);
             far.frustumCulled = false;
             far.name = name + '-far';
+            far.renderOrder = order.far;
             root.add(far);
         }
-        meshes.set(name, { mesh, far, rows });
+        meshes.set(name, { mesh, far, rows, simple: !!simple });
     }
     // Keep the island transforms resident. Upload just the active prefix, not
     // every allocated instance on the entire island, when the camera moves.
@@ -610,11 +619,15 @@ export function scenery(map, kit, time, tone, sky) {
     const updateTerrain = terrainWindow(ground.geometry, size*3);
     const previousProjection = new T.Matrix4();
     let previous, hadCamera = false;
-    function center(x, z, camera) {
+    const zone = shadowZone(), close = [], distant = [];
+    // With a camera, draw from near to far. `sun` limits the shadow casters.
+    // `height` of the picture in pixels says when the simple models will do.
+    function center(x, z, camera, sun, height = 0, haze = 0) {
         const key = Math.round(x) + size * Math.round(z);
         if (key === previous && !!camera === hadCamera && (!camera || (previousProjection.equals(camera.projectionMatrix)
             && previousPosition.distanceToSquared(camera.position) < cameraTravel*cameraTravel
-            && previousRotation.angleTo(camera.quaternion) < cameraTurn))) return;
+            && previousRotation.angleTo(camera.quaternion) < cameraTurn)) && !zone.moved(sun)) return;
+        zone.aim(sun);
         if (camera) {
             previousProjection.copy(camera.projectionMatrix);
             previousPosition.copy(camera.position);
@@ -630,9 +643,10 @@ export function scenery(map, kit, time, tone, sky) {
         const forward = camera ? -camera.matrixWorld.elements[10] : 0;
         const start = Math.max(0, row - Math.round(157 - 47 * forward));
         const end = Math.min(side, row + Math.round(157 + 47 * forward));
-        updateTerrain(start, end, camera, frustum);
+        // The haze (exp2 fog) has swallowed 85% of the picture at this distance.
+        updateTerrain(start, end, camera, frustum, haze > 0 ? 1.377 / haze : undefined);
         for (const [name, list] of instances) {
-            const { mesh, far, rows } = meshes.get(name);
+            const { mesh, far, rows, simple } = meshes.get(name);
             const radius = ranges[isTree(name) ? 'tree' : name] ?? 20;
             // Keep the full canopy inside the nearby shadow zone. Outside,
             // keep every tree but use the existing reduced mesh sooner.
@@ -640,7 +654,7 @@ export function scenery(map, kit, time, tone, sky) {
                 : name === 'bamboo' ? detailTiles.bamboo : silhouettes.has(name) ? detailTiles.low : 14;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
-            let count = 0, distant = 0;
+            close.length = distant.length = 0;
             for (let i = first; i < last; i++) {
                 const item = list[i];
                 const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
@@ -649,20 +663,34 @@ export function scenery(map, kit, time, tone, sky) {
                 if (name === 'rock' && item.matrix.elements[5] < .75 && distance > 100) continue;
                 // Retain nearby shadow casters. Farther away only submit visible trees and
                 // rocks, allowing for wind and small camera movements between refreshes.
-                if (camera && (distance > casterTiles ** 2 || !mesh.castShadow)) {
+                if (camera) {
                     bounds.copy(mesh.geometry.boundingSphere).applyMatrix4(item.matrix);
                     if (name === 'southPalm') bounds.radius *= 1.65;
-                    bounds.radius += 1.55 + .03 * bounds.center.distanceTo(camera.position);
-                    if (!frustum.intersectsSphere(bounds)) continue;
-                }
+                    item.depth = bounds.center.distanceTo(camera.position);
+                    item.casts = mesh.castShadow && zone.holds(bounds.center, bounds.radius);
+                    bounds.radius += 1.55 + .03 * item.depth;
+                    if (!(item.casts && distance <= casterTiles ** 2) && !frustum.intersectsSphere(bounds)) continue;
+                } else item.casts = true;
                 // A pebble and a cliff share a model. Select the level by
                 // projected size instead of rendering full cliffs at pebble scale.
                 const lod = name === 'rock' ? Math.min(detailTiles.rock, 4*item.matrix.elements[5]) : detailRadius;
-                if (far && distance > lod * lod) far.setMatrixAt(distant++, item.matrix);
-                else mesh.setMatrixAt(count++, item.matrix);
+                const away = simple ? !item.casts && camera && roughAt(unitPixels(camera, height) * item.matrix.elements[5] / item.depth) : distance > lod * lod;
+                (far && away ? distant : close).push(item);
             }
-            submit(mesh, count);
-            if (far) submit(far, distant);
+            if (camera) {
+                close.sort(castersFirst);
+                distant.sort(nearFirst);
+            }
+            let casters = 0;
+            for (let i = 0; i < close.length; i++) {
+                mesh.setMatrixAt(i, close[i].matrix);
+                if (close[i].casts) casters++;
+            }
+            mesh.userData.casters = casters;
+            submit(mesh, close.length);
+            if (!far) continue;
+            for (let i = 0; i < distant.length; i++) far.setMatrixAt(i, distant[i].matrix);
+            submit(far, distant.length);
         }
     }
     function dispose() {

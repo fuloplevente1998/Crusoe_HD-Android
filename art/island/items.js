@@ -17,11 +17,14 @@ export const camp = { ...homes, ...works, ...ships };
 const ready = new Map();
 
 // Same place, size and footing as the exported model it replaces.
-function settle(geometry, old) {
+function footing(geometry, old) {
     const from = new T.Box3().setFromBufferAttribute(geometry.attributes.position), to = new T.Box3().setFromBufferAttribute(old.attributes.position);
-    const a = from.getSize(new T.Vector3()), b = to.getSize(new T.Vector3()), scale = b.length() / a.length();
+    const a = from.getSize(new T.Vector3()), b = to.getSize(new T.Vector3());
     const c = from.getCenter(new T.Vector3()), d = to.getCenter(new T.Vector3());
-    geometry.translate(-c.x, -from.min.y, -c.z).scale(scale, scale, scale).translate(d.x, to.min.y, d.z);
+    return { from: [-c.x, -from.min.y, -c.z], scale: b.length() / a.length(), to: [d.x, to.min.y, d.z] };
+}
+function settle(geometry, { from, scale, to }) {
+    geometry.translate(...from).scale(scale, scale, scale).translate(...to);
     // Keep the pattern at the size it was modelled for.
     const { grain } = geometry.attributes;
     for (let i = 0; i < grain.count; i++) grain.setXYZ(i, grain.getX(i) * scale, grain.getY(i) * scale, grain.getZ(i) * scale);
@@ -30,13 +33,21 @@ function settle(geometry, old) {
     return geometry;
 }
 
-export function itemShape(name, old) {
+// `rough` 1 and 2 are the same model from afar, with fewer triangles.
+export function itemShape(name, old, rough = 0) {
     const draw = items[name] ?? camp[name];
     if (!draw) return;
-    if (!ready.has(name)) {
-        const model = new Sculpt(name.length * 31 + name.charCodeAt(0));
+    const key = rough ? name + rough : name;
+    if (!ready.has(key)) {
+        const model = new Sculpt(name.length * 31 + name.charCodeAt(0), rough);
         draw(model);
-        ready.set(name, camp[name] ? model.geometry() : settle(model.geometry(), old));
+        const geometry = model.geometry();
+        if (!camp[name]) {
+            // The far model stands exactly where the near one does.
+            const foot = rough ? itemShape(name, old).userData.foot : footing(geometry, old);
+            settle(geometry, foot).userData.foot = foot;
+        }
+        ready.set(key, geometry);
     }
-    return ready.get(name);
+    return ready.get(key);
 }

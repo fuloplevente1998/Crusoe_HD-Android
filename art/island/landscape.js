@@ -3,6 +3,7 @@ import { leafTexture } from './foliage.js';
 import * as T from 'three';
 import { firePower } from './fire.js';
 import { quality } from './quality.js';
+import { order } from './draw-order.js';
 import { clearWater } from './water.js';
 import { reflectUniforms } from './glint.js';
 import { finishGround } from './surface.js';
@@ -65,6 +66,8 @@ export function sky(time, light) {
             void main(){
                 ray = position;
                 gl_Position = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(ray,1.);
+                // Drawn last, on the far plane: only where nothing else is.
+                gl_Position.z = gl_Position.w;
             }`,
         fragmentShader: `
             varying vec3 ray;
@@ -140,7 +143,7 @@ export function sky(time, light) {
             }`,
     });
     const dome = new T.Mesh(new T.SphereGeometry(290, 32, 18), material);
-    dome.renderOrder = -1;
+    dome.renderOrder = order.sky;
     dome.frustumCulled = false;
     return dome;
 }
@@ -299,6 +302,7 @@ function ocean(field, surf, width, time, tone, map, sky) {
         reflectUniforms(surface.uniforms, sky);
     }
     const water = new T.Mesh(new T.PlaneGeometry(width + 470, width + 470, 112, 112), surface);
+    water.renderOrder = order.sea;
     water.rotation.x = -Math.PI / 2;
     water.position.set(width * 0.5, 0, width * 0.5);
     return water;
@@ -520,13 +524,16 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
+            // Every noise() below runs only where its weight is above zero. The
+            // picture is the same, the far half of the ground costs far less.
             // Broad, quiet tones. The ripples and the low sun draw the sand.
             float detail=mix(.5,fbm(ground.xz*1.31),.42);
             // Fade detail below pixel size so the sand stays still during camera movement.
             float footprint=length(fwidth(ground.xz));
             float closeUp=1.-smoothstep(.032,.118,footprint);
-            float grit=mix(.5,noise(ground.xz*62.),.35-.35*smoothstep(.01,.033,footprint));
-            float grains=smoothstep(.72,.825,noise(ground.xz*19.6))*closeUp*.35;
+            float grit=.5, grains=0.;
+            if (footprint < .033) grit=mix(.5,noise(ground.xz*62.),.35-.35*smoothstep(.01,.033,footprint));
+            if (closeUp > 0.) grains=smoothstep(.72,.825,noise(ground.xz*19.6))*closeUp*.35;
             diffuseColor.rgb *= .65+.5*detail+.195*grit-.27*grains;
             float sandMask=smoothstep(.04,.31,diffuseColor.r-diffuseColor.g);
             float ridges=sin(dot(ground.xz,vec2(3.1,13.8))+detail*6.+sin(ground.x*3.));
@@ -586,6 +593,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             // Wet sand is cyan in the map palette. Exclude it from the
             // grass sunflecks to keep the exposed ford readable at noon.
             grassMask*=1.-smoothstep(.015,.13,diffuseColor.b-diffuseColor.r);
+            if (tidalFilm > 0.) {
             // Two drifting ridges make a net of light with no repeating tiles in it.
             vec2 webAt=ground.xz+.35*vec2(sin(ground.z*1.6+seconds*.7),cos(ground.x*1.4-seconds*.6));
             float web=(1.-abs(2.*noise(webAt*1.2+seconds*.17)-1.))*(1.-abs(2.*noise(webAt*1.95-seconds*.19+9.)-1.));
@@ -596,6 +604,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             float bar=smoothstep(.22,.85,noise(ground.xz*.19+.16*detail));
             vec3 bottom=mix(vec3(.38,.51,.42),tidalSand, .55+.36*bar);
             coast=mix(coast,bottom+vec3(.13,.21,.16)*rippleLight,tidalFilm*.88);
+            }
             coast+=sandMask*(1.-wet)*vec3(.17,.124,.061)*(.52+.48*dune);
             // Swash: a thin sheet of water runs up the shore and drains back, so
             // the waterline wanders instead of tracing the terrain triangles.
@@ -611,7 +620,8 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             float run=.068+.21*surge*surge+.11*(dune-.5);
             float lift=ground.y+.06*(tuft-.5)+.04*(detail-.5);
             float sheet=(1.-smoothstep(run-.06,run+.006,lift))*nearSea;
-            float lip=(1.-smoothstep(.0,.028,abs(lift-run)))*nearSea*(.4+.6*noise(ground.xz*6.+seconds*.3));
+            float lip=(1.-smoothstep(.0,.028,abs(lift-run)))*nearSea;
+            if (lip > 0.) lip*=.4+.6*noise(ground.xz*6.+seconds*.3);
             // Clear shallow water over the sand: darker, cooler and a little glossy.
             float tideline=nearSea*(1.-smoothstep(.10,.51,lift+.10*(dune-.5)))*sandMask;
             coast*=1.-vec3(.49,.39,.2)*tideline;
@@ -619,7 +629,8 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             coast=mix(coast,vec3(.92,.97,.96),lip*.73);
             // Break the canopy shadow with the same leaf pattern as the ground.
             // Retain cool greens under the trees and warm light in clearings.
-            float gaps=noise(ground.xz*.46+.42*detail+.046*sin(seconds*.68));
+            float gaps=0.;
+            if (grassMask > 0. || shadeWeight > 0.) gaps=noise(ground.xz*.46+.42*detail+.046*sin(seconds*.68));
             float sun=smoothstep(.42,.69,gaps+.26*flecks)*phase.x*(1.-phase.z);
             coast=mix(coast,coast*vec3(.54,.87,1.16),grassMask*(1.-sun)*.66);
             coast+=grassMask*sun*vec3(.092,.105,.008)*smoothstep(.3,.69,tuft);
@@ -639,6 +650,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
     };
     const ground = new T.Mesh(grid, mat);
     ground.receiveShadow = true;
+    ground.renderOrder = order.ground;
     const sea = ocean(field, surf, size * TILE, time, tone, map, sky);
     function height(x, z) {
         const u = clamp(x * step + 1, 0, samples - 1.001),

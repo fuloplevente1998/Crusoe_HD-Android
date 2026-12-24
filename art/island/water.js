@@ -91,6 +91,8 @@ void main() {
     float shore = max(0.,255.*texture2D(surf,clamp(uv,vec2(0.),vec2(1.))).r-127.5)/63.75;
     // A shore cut by the map edge must not drag its foam out to the horizon.
     shore += max(0.,max(abs(uv.x-.5),abs(uv.y-.5))-.5)*width/${TILE.toFixed(2)};
+    // No front reaches this far out: open water skips the foam.
+    if (shore < 1.6 || rain > 0.) {
     float bank = noise(p*.31)-.5, curl = noise(p*3.7+c.x*.8-time*.3);
     float lace = 1.-smoothstep(.0,.34,abs(noise(p*2.6+b.yz*.35+time*vec2(.1,-.14))-.5)*2.);
     lace *= .45+.55*(1.-smoothstep(.0,.5,abs(noise(p*6.1-c.yz*.2-time*.12)-.5)*2.));
@@ -108,6 +110,7 @@ void main() {
     foam *= smoothstep(-.05,.05,depth+.05);
     vec3 white = mix(vec3(.20,.31,.48),mix(vec3(1.,.80,.68),vec3(.94,.99,1.),high),day);
     color = mix(color,white*(.80+.25*grain),clamp(foam,0.,.93));
+    }
 
     vec3 far = mix(vec3(.03,.08,.14),mix(vec3(.4,.32,.4),vec3(.15,.47,.60),high),day);
     color = mix(color,far,.85*smoothstep(60.,230.,dist));

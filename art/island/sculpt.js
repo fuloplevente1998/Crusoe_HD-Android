@@ -19,6 +19,8 @@ export function smooth(points, count, closed = false) {
     return Array.from({ length: count }, (_, i) => curve.getPoint(i / (closed ? count : count - 1)).toArray());
 }
 
+// Below a pixel wherever the farthest model is used (detail.js).
+const tiny = .06;
 // The low tier rounds off with fewer sides.
 const sided = n => quality.name === 'low' ? Math.max(4, Math.round(n * .7)) : n;
 
@@ -26,7 +28,14 @@ export class Sculpt {
     position = []; normal = []; color = []; grain = []; index = [];
     #turn = new T.Matrix4(); #shade = new T.Color();
 
-    constructor(seed = 7) { this.random = rng(seed * 7919 + 1); }
+    // `rough` 1 and 2 draw the same model for the distance: with half and
+    // a third of the divisions, the last one without its tiniest parts.
+    constructor(seed = 7, rough = 0) {
+        this.random = rng(seed * 7919 + 1);
+        this.rough = rough;
+    }
+
+    #part(n, least) { return this.rough ? Math.min(n, Math.max(least, Math.round(n / (this.rough + 1)))) : n; }
 
     // Draw a part in its own frame: moved, turned (radians, XYZ) and scaled.
     at(place, turn, scale, draw) {
@@ -44,6 +53,8 @@ export class Sculpt {
     #mesh(points, faces, colour, kind, grain) {
         const first = this.position.length / 3, p = new T.Vector3(), id = [], sums = [], keys = new Map();
         const world = points.map(q => new T.Vector3(...q).applyMatrix4(this.#turn));
+        const shift = this.random() * 9;
+        if (this.rough > 1 && new T.Box3().setFromPoints(world).getSize(p).length() < tiny) return this;
         world.forEach((q, i) => {
             const key = `${Math.round(q.x * 2e4)},${Math.round(q.y * 2e4)},${Math.round(q.z * 2e4)}`;
             if (!keys.has(key)) { keys.set(key, sums.length); sums.push(new T.Vector3()); }
@@ -57,7 +68,6 @@ export class Sculpt {
             for (const v of [i, j, k]) sums[id[v]].add(a);
             this.index.push(first + i, first + j, first + k);
         }
-        const shift = this.random() * 9;
         points.forEach((q, i) => {
             this.position.push(world[i].x, world[i].y, world[i].z);
             p.copy(sums[id[i]]).normalize();
@@ -72,7 +82,11 @@ export class Sculpt {
 
     // point(u, v) over a unit square, facing du x dv, or the other way when
     // flipped: shadows are offset along the normal. colour(x, y, z, u, v).
-    sheet(point, nu, nv, colour, kind, { grain, flip = false } = {}) {
+    sheet(point, nu, nv, colour, kind, options) {
+        return this.#grid(point, this.#part(nu, 2), this.#part(nv, 2), colour, kind, options);
+    }
+
+    #grid(point, nu, nv, colour, kind, { grain, flip = false } = {}) {
         const points = [], faces = [], at = [];
         for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
             at.push([i / nu, j / nv]);
@@ -89,8 +103,8 @@ export class Sculpt {
     // bump(x, y, z) of the unit direction scales the radius.
     ball(centre, radius, colour, kind, { nu = 14, nv = 9, bump } = {}) {
         const [rx, ry, rz] = Array.isArray(radius) ? radius : [radius, radius, radius];
-        nu = sided(nu); nv = sided(nv);
-        return this.at(centre, null, 1, s => s.sheet((u, v) => {
+        nu = this.#part(sided(nu), 5); nv = this.#part(sided(nv), 4);
+        return this.at(centre, null, 1, s => s.#grid((u, v) => {
             const a = (u % 1) * TAU, b = v * Math.PI, d = [Math.sin(b) * Math.sin(a), Math.cos(b), Math.sin(b) * Math.cos(a)];
             if (v === 0 || v === 1) d[0] = d[2] = 0;
             const m = bump ? bump(...d) : 1;
@@ -102,8 +116,8 @@ export class Sculpt {
     // outside and down along the inside.
     lathe(profile, colour, kind, { sides = 20, bump, along = 'y' } = {}) {
         const n = profile.length - 1;
-        sides = sided(sides);
-        return this.sheet((u, v) => {
+        sides = this.#part(sided(sides), 6);
+        return this.#grid((u, v) => {
             const [r, y] = profile[Math.round(v * n)], a = (u % 1) * TAU, m = r * (bump ? bump(a, y) : 1);
             return [m * Math.sin(a), y, m * Math.cos(a)];
         }, sides, n, colour, kind, { grain: along === 'y' ? (u, v, p) => [p[1], p[0], p[2]] : (u, v, p) => [u * TAU * profile[Math.round(v * n)][0], p[1], p[2]] });
@@ -112,7 +126,8 @@ export class Sculpt {
     // A round bar along a line, closed with a small dome at both ends.
     tube(path, radius, colour, kind, { sides = 8, steps = 10, closed = false, cap = true, bump, flat = 1 } = {}) {
         const points = path.map(p => new T.Vector3(...p));
-        sides = sided(sides);
+        sides = this.#part(sided(sides), 4);
+        steps = this.#part(steps, 2);
         const curve = points.length > 2 || closed ? new T.CatmullRomCurve3(points, closed, 'centripetal') : new T.LineCurve3(...points);
         const { normals, binormals } = curve.computeFrenetFrames(steps, closed), length = curve.getLength();
         const size = typeof radius === 'function' ? radius : Array.isArray(radius) ? t => lerp(radius[0], radius[1], t) : () => radius;
@@ -120,7 +135,7 @@ export class Sculpt {
         for (let i = 0; i <= steps; i++) rows.push([i / steps, 1, i]);
         if (cap && !closed) { rows.unshift([0, 0, 0]); rows.push([1, 0, steps]); }
         const n = rows.length - 1;
-        return this.sheet((u, v) => {
+        return this.#grid((u, v) => {
             const [t, open, i] = rows[Math.round(v * n)], a = (u % 1) * TAU, r = open * size(t) * (bump ? bump(t, a) : 1);
             const p = curve.getPointAt(t);
             p.addScaledVector(normals[i], r * Math.cos(a) * flat).addScaledVector(binormals[i], r * Math.sin(a));
@@ -136,7 +151,7 @@ export class Sculpt {
         const long = size.indexOf(Math.max(...size));
         for (let axis = 0; axis < 3; axis++) for (const s of [-1, 1]) {
             const [u, w] = s > 0 ? [(axis + 1) % 3, (axis + 2) % 3] : [(axis + 2) % 3, (axis + 1) % 3], first = points.length;
-            const steps = [-1, -.999, .999, 1];
+            const steps = this.rough ? [-1, 1] : [-1, -.999, .999, 1], n = steps.length;
             for (const b of steps) for (const a of steps) {
                 const p = [0, 0, 0], corner = Math.abs(a) === 1, rim = Math.abs(b) === 1;
                 p[axis] = s * (half[axis] - (corner || rim ? r * .36 : 0));
@@ -144,9 +159,9 @@ export class Sculpt {
                 p[w] = Math.sign(b) * (half[w] - (rim ? r * .36 : r));
                 points.push(p);
             }
-            for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
-                const a = first + j * 4 + i;
-                faces.push([a, a + 1, a + 5], [a, a + 5, a + 4]);
+            for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) {
+                const a = first + j * n + i;
+                faces.push([a, a + 1, a + n + 1], [a, a + n + 1, a + n]);
             }
         }
         if (bend) points.forEach(p => { const q = bend(...p); p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; });
@@ -183,12 +198,12 @@ export class Sculpt {
         const up = new T.Vector3().crossVectors(side, along), root = new T.Vector3(...base);
         const flip = up.y < 0;
         if (flip) up.negate();
-        return this.sheet((u, v) => {
+        return this.#grid((u, v) => {
             const s = 2 * u - 1, w = half * shape(v);
             const p = root.clone().addScaledVector(along, length * v).addScaledVector(side, s * w).addScaledVector(up, -fold * w * s * s);
             p.y -= droop * length * v * v;
             return p.toArray();
-        }, 2, steps, typeof colour === 'function' ? colour : (x, y, z, u, v) => tone(colour, (u === .5 ? .84 : 1) * (.74 + .34 * v)), kind,
+        }, 2, this.#part(steps, 2), typeof colour === 'function' ? colour : (x, y, z, u, v) => tone(colour, (u === .5 ? .84 : 1) * (.74 + .34 * v)), kind,
         { flip, grain: (u, v) => [v * length, (u - .5) * half, 0] });
     }
 

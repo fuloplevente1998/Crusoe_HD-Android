@@ -314,12 +314,14 @@ const beasts = {
     snake: snake(.058, 0x63b936, 0x2c5a24, 0xe9efa2), boa: snake(.088, 0xb9793f, 0x54301c, 0xeed9a6),
 };
 const ready = new Map();
-export function beastShape(name) {
+// `rough` 1 and 2 are the same animal from afar, with fewer triangles.
+export function beastShape(name, rough = 0) {
     if (!beasts[name]) return;
-    if (!ready.has(name)) {
-        const model = new Sculpt(name.length + name.charCodeAt(1));
+    const key = rough ? name + rough : name;
+    if (!ready.has(key)) {
+        const model = new Sculpt(name.length + name.charCodeAt(1), rough);
         beasts[name](model);
-        ready.set(name, model.geometry());
+        ready.set(key, model.geometry());
     }
-    return ready.get(name);
+    return ready.get(key);
 }

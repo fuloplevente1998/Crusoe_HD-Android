@@ -50,21 +50,25 @@ export function finishGround(shader, sky) {
             // The vertex paint has no grit in it, so the sheet has no pinholes.
             float film = wet*smoothstep(.03,.12,vColor.b-vColor.r);
             film = smoothstep(.05,.45,film);
-            float puddle = rain*smoothstep(.50,.66,noise(ground.xz*.42+11.))*(1.-film)
-                *smoothstep(.82,.98,1.-length(vec2(dFdx(ground.y),dFdy(ground.y)))/max(.001,footprint));
+            float level = smoothstep(.82,.98,1.-length(vec2(dFdx(ground.y),dFdy(ground.y)))/max(.001,footprint));
+            float puddle = rain > 0. ? rain*smoothstep(.50,.66,noise(ground.xz*.42+11.))*(1.-film)*level : 0.;
             float mirrorMask = max(film,puddle);
             float near = 1.-smoothstep(.05,.3,footprint);
+            // Dry ground needs none of the ripples.
+            vec3 filmNormal = vec3(0.,1.,0.);
+            if (max(mirrorMask,max(tideline,sheet)) > 0.) {
             vec3 slowRipple = swell3(ground.xz*vec2(1.7,2.6)+seconds*vec2(.23,-.31));
             vec3 fastRipple = swell3(ground.xz*vec2(5.1,6.7)-slowRipple.x+seconds*vec2(-.5,.42));
             vec2 slope = slowRipple.yz*.050+fastRipple.yz*.030*near;
             if (rain > .01) slope += dropRings(ground.xz,seconds)*.26*rain*near;
-            vec3 filmNormal = normalize(vec3(-slope.x,1.,-slope.y));
+            filmNormal = normalize(vec3(-slope.x,1.,-slope.y));
             float net = caustic(ground.xz*1.1+.4*slope,seconds)*(1.-.85*phase.z)*phase.x;
             float bars = smoothstep(.3,.75,noise(ground.xz*.23+.2*detail));
             vec3 clear = mix(vec3(.88,.69,.42),vec3(.20,.64,.57),.26+.56*bars)*(.72+.46*detail);
             clear *= .94+.12*sin(dot(ground.xz,vec2(2.4,9.1))+detail*7.)*closeUp;
             clear += vec3(.42,.46,.34)*net*near;
             diffuseColor.rgb = mix(diffuseColor.rgb,clear,.93*film);
+            }
             diffuseColor.rgb *= 1.-rain*(1.-film)*vec3(.36,.33,.28);
             diffuseColor.rgb *= 1.-.35*puddle;
             // Combed sand, blades, leaf litter and grit catch the low sun.

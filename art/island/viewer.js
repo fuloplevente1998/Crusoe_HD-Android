@@ -290,12 +290,13 @@ function update3D(dt) {
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
     }
-    world.center(x, z, ANDROID_GAME ? camera : null);
     sun.target.position.copy(hero.position);
     if (quality.ultra) centreShadow();
     sun.position.copy(sun.target.position).addScaledVector(light.direction.value, quality.shadowDistance);
+    world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height, scene.fog.density);
     // The low tier reuses the shadow map for every other frame.
     if (quality.shadowEvery > 1) renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery);
+    items?.detail(camera, renderer.domElement.height);
     air?.update(hero.position, time.value, dt, player.weather);
     if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);
     else renderer.render(scene, camera);
@@ -401,8 +402,9 @@ async function start() {
     frame(performance.now());
     $('#error').hidden = true;
 }
+// Everything that lies, stands or walks on the tiles (live.js).
+let items;
 function connectGame() {
-    let items;
     const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
     function dress([head, top, feet, legs]) {

@@ -44,6 +44,7 @@ function field(parts) {
 // Surface nets, then one step onto the true surface. colour(x, y, z, normal).
 export function skin(sculpt, parts, colour, kind = 'fur', cell = .042) {
     if (quality.name === 'low') cell *= 1.18;
+    if (sculpt.rough) cell *= sculpt.rough > 1 ? 1.75 : 1.5;
     const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
     for (const p of parts) for (let k = 0; k < 3 && !p.cut; k++) {
         const [a, b] = p.centre ? [p.centre[k] - p.radii[k], p.centre[k] + p.radii[k]]

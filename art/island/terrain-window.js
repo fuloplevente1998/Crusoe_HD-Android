@@ -27,8 +27,31 @@ export function terrainWindow(grid, stride) {
     const sphere = grid.boundingSphere;
     const lower = new Int32Array(side), upper = new Int32Array(side);
     let previousStart, previousEnd;
+    // Two rows and two columns make one coarse square; `from` to `to` of each
+    // pair of rows is drawn finely, the rest with a quarter of the triangles.
+    const pairs = Math.ceil(side/2), from = new Int32Array(pairs+2), to = new Int32Array(pairs+2);
+    const at = (row, column) => Math.min(row,side)*stride + Math.min(column,side);
+    const corners = [[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,1]];
+    function coarse(cursor, pair, first, end) {
+        const array = index.array, row = 2*pair;
+        const fine = (p, c) => c >= from[p+1] && c < to[p+1];
+        for (let c=first; c<end; c+=2) {
+            // An edge shared with the fine grid keeps its middle point, so no gap opens.
+            const split = [fine(pair,c-2), fine(pair+1,c), fine(pair,c+2), fine(pair-1,c)];
+            const ring = corners.filter((_, i) => i%2 === 0 || split[i>>1]).map(([a,b]) => at(row+a,c+b));
+            if (ring.length === 4) {
+                array[cursor++] = ring[0]; array[cursor++] = ring[1]; array[cursor++] = ring[3];
+                array[cursor++] = ring[1]; array[cursor++] = ring[2]; array[cursor++] = ring[3];
+            } else for (let i=0; i<ring.length; i++) {
+                array[cursor++] = at(row+1,c+1); array[cursor++] = ring[i]; array[cursor++] = ring[(i+1)%ring.length];
+            }
+        }
+        return cursor;
+    }
 
-    return (start, end, camera, frustum) => {
+    // `clear` is the distance from the camera beyond which the haze hides the
+    // difference. Without it every row keeps the full grid.
+    return (start, end, camera, frustum, clear = Infinity) => {
         const margin = camera ? cameraTravel + cameraTurn *
             (sphere.center.distanceTo(camera.position) + sphere.radius) : 0;
         let changed = start !== previousStart || end !== previousEnd;
@@ -51,13 +74,37 @@ export function terrainWindow(grid, stride) {
             lower[row] = lo;
             upper[row] = hi;
         }
+        const thin = camera && clear < Infinity;
+        if (thin) {
+            // Move the border in steps, or every small move would rebuild the index.
+            const x = Math.round(camera.position.x/4)*4, z = Math.round(camera.position.z/4)*4;
+            for (let p=0; p<pairs; p++) {
+                const a = origin + 2*p*step - z, b = a + 2*step, dz = a > 0 ? a : b < 0 ? -b : 0;
+                const half = clear > dz ? Math.sqrt(clear*clear - dz*dz) : -1;
+                const lo = half < 0 ? 0 : Math.max(0, 2*Math.floor((x-half-origin)/step/2));
+                const hi = half < 0 ? 0 : Math.max(lo, Math.min(2*pairs, 2*Math.ceil((x+half-origin)/step/2)));
+                if (from[p+1] !== lo || to[p+1] !== hi) changed = true;
+                from[p+1] = lo;
+                to[p+1] = hi;
+            }
+        }
         if (!changed) return;
         previousStart = start;
         previousEnd = end;
         // Reuse the index storage used for full-grid normals, one draw and no
         // new per-row arrays. Three's raycaster honours the same draw range.
         let cursor = 0;
-        for (let row=start; row<end; row++) {
+        if (thin) for (let pair=start>>1; 2*pair<end; pair++) {
+            const row = 2*pair, next = Math.min(row+1,side-1);
+            const empty = r => r < start || r >= end || lower[r] >= upper[r];
+            if (empty(row) && empty(next)) continue;
+            const lo = 2*Math.floor(Math.min(empty(row) ? side : lower[row], empty(next) ? side : lower[next])/2);
+            const hi = 2*Math.ceil(Math.max(empty(row) ? 0 : upper[row], empty(next) ? 0 : upper[next])/2);
+            const a = Math.min(hi,Math.max(lo,from[pair+1])), b = Math.max(a,Math.min(hi,to[pair+1]));
+            cursor = coarse(cursor,pair,lo,a);
+            for (let r=row; r<=next; r++) cursor = gridRow(index.array,cursor,stride,r*stride+a,r*stride+Math.min(b,side));
+            cursor = coarse(cursor,pair,b,hi);
+        } else for (let row=start; row<end; row++) {
             const offset = row*stride;
             cursor = gridRow(index.array,cursor,stride,offset+lower[row],offset+upper[row]);
         }

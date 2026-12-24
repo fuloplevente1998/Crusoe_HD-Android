@@ -7,6 +7,7 @@ import { quality } from './quality.js';
 import { crafted } from './craft.js';
 import { itemShape } from './items.js';
 import { beastShape } from './beasts.js';
+import { roughAt, unitPixels } from './detail.js';
 
 // Native indices use a 180-wide stride on every island. The wire format is compact.
 export function decodeMap(encoded, area = 'island') {
@@ -62,6 +63,16 @@ export function makeObject(id, kit, world) {
     if (variant || made) keepPickSurface(model, kit.getObjectByName(name).geometry);
     if (name === 'snake' || name === 'boa') keepPickSurface(model, coil);
     model.scale.setScalar(itemScale(id));
+    // `shape` makes the far models of the same thing (see detail below).
+    const near = model.geometry;
+    if (animal ? beastShape(name) : made) {
+        if (!Object.hasOwn(model, 'raycast')) keepPickSurface(model, near);
+        model.userData.near = near;
+        model.userData.shape = level => {
+            const far = animal ? wildlifeGeometry(name, beastShape(name, level)) : itemShape(name, source.geometry, level);
+            return material === world.weathered ? crafted(far, name) : far;
+        };
+    }
     if (id === 16) model.add(flame.clone());
     return model;
 }
@@ -86,6 +97,9 @@ const selection = new T.Mesh(
     new T.MeshBasicMaterial({ color: 0xffda73, side: T.DoubleSide }),
 );
 selection.rotation.x = -Math.PI / 2;
+
+// Every item of a kind shares its far shapes, on every island.
+const farShapes = new Map(), shapeKey = (id, level) => id * 4 + level;
 
 export function liveObjects(map, world, kit) {
     const visible = new Map();
@@ -114,7 +128,7 @@ export function liveObjects(map, world, kit) {
         model.traverse((o) => {
             o.castShadow = o.receiveShadow = o.name !== 'Flames';
         });
-        model.userData = { tx, tz, id };
+        Object.assign(model.userData, { tx, tz, id });
         if (animals.has(finds[id])) startAnimal(model, finds[id]);
         return model;
     }
@@ -292,6 +306,31 @@ export function liveObjects(map, world, kit) {
         animate(state);
     }
 
+    // Swap in the rougher model where the difference is below a pixel. A new
+    // shape takes a few milliseconds to build, so that waits for a moment when
+    // the camera rests. Until then the finer model stays.
+    const seenFrom = new T.Matrix4();
+    let nextBuild = 0;
+    function detail(camera, height) {
+        const pixels = unitPixels(camera, height), now = performance.now();
+        const rests = seenFrom.equals(camera.matrixWorld);
+        seenFrom.copy(camera.matrixWorld);
+        let missing;
+        for (const model of visible.values()) {
+            const data = model.userData;
+            if (!data.shape) continue;
+            data.rough = roughAt(pixels * model.scale.y / camera.position.distanceTo(model.position), data.rough);
+            let level = data.rough;
+            while (level && !farShapes.has(shapeKey(data.id, level))) level--;
+            if (level < data.rough) missing ??= data;
+            const shape = level ? farShapes.get(shapeKey(data.id, level)) : data.near;
+            if (model.geometry !== shape) model.geometry = shape;
+        }
+        if (!missing || !rests || now < nextBuild) return;
+        farShapes.set(shapeKey(missing.id, missing.rough), missing.shape(missing.rough));
+        nextBuild = performance.now() + 50 + 4 * (performance.now() - now);
+    }
+
     const ray = new T.Raycaster();
     function pick(camera, x, y) {
         ray.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), camera);
@@ -303,5 +342,5 @@ export function liveObjects(map, world, kit) {
         const tz = item?.userData.tz ?? Math.round(hit.point.z / TILE);
         return map.cell(tx, tz) ? tz * 180 + tx : -1;
     }
-    return { update, pick };
+    return { update, detail, pick };
 }
