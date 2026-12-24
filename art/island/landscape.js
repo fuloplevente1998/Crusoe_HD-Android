@@ -148,7 +148,7 @@ export function sky(time, light) {
                 ${overSky}
             }`,
     });
-    const dome = new T.Mesh(new T.SphereGeometry(290, 32, 18), material);
+    const dome = new T.Mesh(new T.SphereGeometry(410, 32, 18), material);
     dome.renderOrder = order.sky;
     dome.frustumCulled = false;
     return dome;

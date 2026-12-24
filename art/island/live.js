@@ -150,7 +150,7 @@ export function liveObjects(map, world, kit) {
         model.traverse((o) => {
             o.castShadow = o.receiveShadow = o.name !== 'Flames';
         });
-        Object.assign(model.userData, { tx, tz, id });
+        Object.assign(model.userData, { tx, tz, id, full: model.scale.clone(), share: 1 });
         if (animals.has(finds[id])) startAnimal(model, finds[id]);
         return model;
     }
@@ -246,7 +246,7 @@ export function liveObjects(map, world, kit) {
         // so turns and taps are ready before the player reaches a new tile.
         const near = Math.round((portrait ? 34 : 29) * quality.objects);
         const small = Math.round((portrait ? 48 : 40) * quality.objects);
-        const radius = Math.round((portrait ? 59 : 50) * quality.objects);
+        const radius = Math.round((portrait ? 70 : 64) * quality.objects);
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
             waiting = null;
@@ -304,6 +304,13 @@ export function liveObjects(map, world, kit) {
                 world.root.add(model);
                 visible.set(index, model);
             }
+        }
+        // A thing at the edge of the range starts from nothing and grows with
+        // every step toward it, as the plants do, so none pops up at full size.
+        for (const model of visible.values()) {
+            const data = model.userData, limit = seenAfar(data.id) ? radius : small;
+            const share = Math.max(.05, 1 - T.MathUtils.smoothstep(Math.hypot(data.tx - x, data.tz - z), .8 * limit, limit));
+            if (share !== data.share) model.scale.copy(data.full).multiplyScalar(data.share = share);
         }
         // Warm eight extra rows straight ahead. Never draw or pick this fringe.
         // Cap work on a turn so dense tiles cannot cause an allocation burst.

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { sheetUV } from './leaf-paint.js';
+import { thinned } from './far-shapes.js';
 
 // Every plant of the island, built from curved cards with painted leaves
 // (leaf-paint.js), smooth tubes and swollen spheres. `far` asks for the
@@ -11,6 +12,9 @@ export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const radial = a => V(Math.cos(a), 0, Math.sin(a));
 export const rng = seed => () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
 export const pick = (list, chance) => list[Math.floor(chance * list.length)];
+
+// On the horizon a plant is a few leaves on a three-sided stem (far-shapes.js).
+let horizon = false;
 
 export class Shape {
     position = []; normal = []; color = []; card = []; index = [];
@@ -34,6 +38,7 @@ export class Shape {
 
     // A round stem along a smooth curve. radius and tone get (t, angle).
     tube(path, radius, colour, { sides = 8, steps = 8, tone = () => 1 } = {}) {
+        if (horizon) [sides, steps] = [3, Math.ceil(steps / 3)];
         const curve = new T.CatmullRomCurve3(path), { normals, binormals } = curve.computeFrenetFrames(steps);
         let last;
         for (let i = 0; i <= steps; i++) {
@@ -51,6 +56,7 @@ export class Shape {
     // One long painted leaf that droops along its rib and folds across it,
     // or stays `flat` where it is too far or too narrow to tell.
     leaf(cell, base, direction, length, half, { droop = .4, fold = .3, steps = 6, colour, tone = 1, twist = 0, flat = false } = {}) {
+        if (horizon) [steps, flat] = [Math.min(2, steps), true];
         const along = direction.clone().normalize(), side = V(-along.z, 0, along.x);
         if (side.lengthSq() < 1e-5) side.set(1, 0, 0);
         side.normalize().applyAxisAngle(along, twist);
@@ -81,7 +87,8 @@ export class Shape {
             if (u) p.addScaledVector(n, -.2 * size);
             return this.vertex(p, outward(p), colour, tone(p), sheetUV(cell, (u + 1) / 2, (v + 1) / 2));
         });
-        for (let i = 0; i < 4; i++) this.index.push(hub, rim[i], rim[(i + 1) % 4]);
+        if (horizon) this.index.push(rim[0], rim[1], rim[2], rim[0], rim[2], rim[3]);
+        else for (let i = 0; i < 4; i++) this.index.push(hub, rim[i], rim[(i + 1) % 4]);
     }
 
     // A lumpy fruit.
@@ -263,6 +270,9 @@ const shapes = {
 };
 export const plantNames = Object.keys(shapes);
 export const farPlants = ['southPalm', 'bamboo', 'flower', 'fronds', 'fern'];
+// Of so many leaves the horizon keeps one, grown to cover the same share.
+const sparse = { bamboo: 5, treeAlmond: 5, treeTall: 6, treeFern: 2, treeBanana: 2, treePandanus: 5, treeRain: 4, treeSlim: 4, treeFlame: 4 };
+export const horizonPlants = ['southPalm', ...Object.keys(sparse), 'treeRavenala'];
 // trees.js adds the broadleaf trees. All of them have a far version.
 export function addTrees(trees) {
     Object.assign(shapes, trees);
@@ -270,8 +280,14 @@ export function addTrees(trees) {
     farPlants.push(...Object.keys(trees));
 }
 const built = new Map();
-export function plantShape(name, far = false) {
-    const key = far ? name + '-far' : name;
-    if (!built.has(key)) built.set(key, shapes[name](far).geometry());
+// `far`: 0 near, 1 the silhouette beyond detailTiles, 2 the one of the horizon.
+export function plantShape(name, far = 0) {
+    const key = `${name}-${+far}`;
+    if (!built.has(key)) {
+        horizon = far === 2;
+        const shape = shapes[name](!!far);
+        horizon = false;
+        built.set(key, far === 2 ? thinned(shape, sparse[name]).geometry() : shape.geometry());
+    }
     return built.get(key);
 }

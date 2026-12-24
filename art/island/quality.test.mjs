@@ -14,20 +14,20 @@ test('medium keeps the light and buffers of 0.14-test143 and sees farther', () =
     const { ranges, ...medium } = tiers.medium;
     assert.deepEqual(medium, {
         name: 'medium', pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
-        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .7,
+        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .5, fineGround: 105,
         detailTiles: { tree: 7, bamboo: 5, low: 6, rock: 7 },
         leafSheet: 2048, objects: 1, ultra: false,
     });
-    assert.deepEqual(ranges, { tuft: 23, flower: 40, groundcover: 18, fronds: 44, fern: 36, rock: 66,
-        tree: 74, southPalm: 74, strandGrass: 28, bamboo: 56, meadow: 34,
-        wrack: 24, bridge: 54, southChest: 42, log: 44, giantLog: 54 });
+    assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
+        tree: 112, southPalm: 112, strandGrass: 46, bamboo: 86, meadow: 54,
+        wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54 });
 });
 
 test('low draws nothing farther or finer than medium', () => {
     const { low, medium } = tiers;
     for (const name in medium.ranges) assert.ok(low.ranges[name] <= medium.ranges[name], name);
     for (const name in medium.detailTiles) assert.ok(low.detailTiles[name] <= medium.detailTiles[name], name);
-    for (const key of ['pixelRatio', 'pixels', 'shadowMap', 'leafSheet', 'objects']) {
+    for (const key of ['pixelRatio', 'pixels', 'shadowMap', 'leafSheet', 'objects', 'fineGround']) {
         assert.ok(low[key] <= medium[key], key);
     }
 });

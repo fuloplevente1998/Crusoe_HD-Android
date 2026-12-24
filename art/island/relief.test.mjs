@@ -51,7 +51,7 @@ test('the camera rises over a hill behind Robinson and keeps the chosen height e
     assert.ok(camera.position.y < .75 * classic && camera.position.y > 2);
 });
 
-test('low plants thin out over the last third of their range, trees at its very edge', () => {
+test('low plants thin out gradually toward the end of their range, trees at its very edge', () => {
     let near = 1, far = 0;
     for (let i = 0; i < 500; i++) {
         const x = (i % 25) * TILE, z = Math.floor(i / 25) * TILE, low = reachOf(x, z);
@@ -59,5 +59,5 @@ test('low plants thin out over the last third of their range, trees at its very 
         far = Math.max(far, low);
         assert.ok(low <= 1 && reachOf(x, z, true) >= .9);
     }
-    assert.ok(near > .65 && near < .7 && far > .97);
+    assert.ok(near > .39 && near < .44 && far > .97);
 });

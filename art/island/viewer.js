@@ -345,7 +345,7 @@ async function start() {
     window.islandInfo = () => ({ ...renderer.info.render });
     scene = new T.Scene();
     scene.fog = new T.FogExp2(0xaedfd9, 0.026);
-    camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
+    camera = new T.PerspectiveCamera(47, 1, 0.05, 440);
     size();
     const loader = new GLTFLoader();
     const loading = ANDROID_GAME

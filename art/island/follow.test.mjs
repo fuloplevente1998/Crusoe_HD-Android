@@ -66,7 +66,7 @@ function checkTreeWind(mesh) {
 }
 
 // Every region grows its own species: add up the trees of all of them.
-const treesOf = (world, far) => world.root.children.filter(m => m.name.startsWith('tree') && m.name.endsWith('-far') === far);
+const treesOf = (world, far) => world.root.children.filter(m => m.name.startsWith('tree') && !m.name.endsWith('-speck') && m.name.endsWith('-far') === far);
 const total = meshes => meshes.reduce((sum, mesh) => sum + mesh.count, 0);
 
 test('trees keep their place, material and shape as the visible rows change', async () => {
@@ -251,12 +251,12 @@ test('pulled-back camera sees farther ahead on level ground while keeping the pl
 });
 
 test('distant items enter and leave the portrait view even when rotating on the same tile', () => {
-    const size = 72;
+    const size = 84;
     const map = { size, cells: Array.from({length: size ** 2}, () => [0, 0, 0, -1]) };
     const world = { root: new Group(), height: () => 0 };
     const geometry = new BoxGeometry();
     const items = liveObjects(map, world, { getObjectByName: () => ({ geometry }) });
-    const state = { x: 24, z: 60, selected: -1, yaw: 0 };
+    const state = { x: 24, z: 72, selected: -1, yaw: 0 };
     const index = 6 * size + 24;
     map.cells[index][3] = 9;
     map.cells[index+1][3] = 3;
@@ -277,8 +277,13 @@ test('distant items enter and leave the portrait view even when rotating on the 
     items.update(state, true);
     assert.equal(models().length, 1);
     assert.equal(models()[0], cached);
+    // It grows with every step toward it.
+    const far = cached.scale.y;
+    items.update({...state, z: 66}, true);
+    assert.ok(cached.scale.y > 1.5 * far && cached.scale.y < cached.userData.full.y);
     items.update({...state, z: 43}, false);
     assert.equal(pebble(), true);
+    assert.deepEqual(cached.scale, cached.userData.full);
     assert.equal(models().length, 1);
     items.update({...state, z: 43, yaw: Math.PI}, false);
     assert.equal(models().length, 0);
@@ -761,14 +766,14 @@ test('boarding switches between the sail and plain deck without rebuilding the s
 test('each camera submits one tree shape by distance and only the near one casts a shadow', async () => {
     const { scenery, createMap } = await import('./world.js');
     const kit = await loadKit();
-    const cells = Array.from({length: 72**2}, () => [11,0,0,-1,0]);
-    cells[5*72 + 4][1] = 33;
-    cells[5*72 + 5][1] = 5;
+    const cells = Array.from({length: 124**2}, () => [11,0,0,-1,0]);
+    cells[5*124 + 4][1] = 33;
+    cells[5*124 + 5][1] = 5;
     globalThis.ANDROID_GAME = true;
     let world;
     try {
         world = scenery(createMap('island', cells), kit, {value:0}, {value:new Vector3(1,1,1)});
-        const camera = new PerspectiveCamera(50, 1.8, .04, 150);
+        const camera = new PerspectiveCamera(50, 1.8, .04, 440);
         function check(distance, aspect, expected, heroZ = 5) {
             camera.aspect = aspect;
             camera.updateProjectionMatrix();
@@ -788,7 +793,8 @@ test('each camera submits one tree shape by distance and only the near one casts
         check(36, .5, [1,0]);
         check(40, 1.8, [0,1], 17);
         check(156, 1.8, [0,1], 65);
-        check(172, 1.8, [0,0], 71);
+        check(272, 1.8, [0,1], 100);
+        check(310, 1.8, [0,0], 120);
         check(14, 1.8, [1,0]);
     } finally {
         world?.dispose();

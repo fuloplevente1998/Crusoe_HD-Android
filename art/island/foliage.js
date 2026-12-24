@@ -118,10 +118,10 @@ function repeatingTexture(data, size, format) {
 
 // Four bytes per shared vertex. The colour and depth passes use exactly the
 // same weights, even though the depth shader has no vertex colours.
-// Each plant ends somewhere in the last third of its range, a tree in the last
+// Each low plant ends somewhere beyond two fifths of its range, a tree in the last
 // tenth, by its own place, and grows in from nothing there. The shader below
 // uses the same numbers.
-export const reachOf = (x, z, tree) => 1 - (tree ? .1 : .34) * ((x * .27639 + z * .82719) % 1);
+export const reachOf = (x, z, tree) => 1 - (tree ? .1 : .6) * ((x * .27639 + z * .82719) % 1);
 
 export function prepareFoliage(geometry, name, range = 255) {
     if (geometry.hasAttribute('foliage')) return;
@@ -191,7 +191,7 @@ export function sway(shader, time, focus) {
             }
         }
         // Grow in at the edge of the range (reachOf).
-        float limit = range*${TILE.toFixed(2)}*(1.-(species>.5 ? .1 : .34)*fract(dot(instanceMatrix[3].xz,vec2(.27639,.82719))));
+        float limit = range*${TILE.toFixed(2)}*(1.-(species>.5 ? .1 : .6)*fract(dot(instanceMatrix[3].xz,vec2(.27639,.82719))));
         transformed *= 1.-smoothstep(.84,1.,distance(instanceMatrix[3].xz,focus.xz)/limit);
         // Project a single world-space breeze onto each rotated plant's axes.
         vec2 breeze = vec2(.94,.34);
