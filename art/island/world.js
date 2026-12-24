@@ -5,6 +5,7 @@ import { coats } from './coat.js';
 import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landscape.js';
 import { crownTexture, crownNormals, meadow, prepareFoliage, sway } from './foliage.js';
 import { treeDetail, middleLimit, nearLimit, portraitFactor, budScale } from './tree-detail.js';
+import { distantPlant } from './horizon.js';
 import { wrack } from './structures.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
@@ -148,6 +149,10 @@ const weatheredNames = new Set([
     ...[0,1,3,6,7,13,20,22,23,24,25,26,27,28,29,30,31,32,33,35,39,64,65,66,67,68,69,70,71,72,73,74,75,79,80,86,90,92,96,97,98].map(id => finds[id]),
 ]);
 export const isWeathered = name => weatheredNames.has(name);
+// Taller landmarks remain legible beyond the pickup and wildlife range.
+const landmarks = new Set([...campIds, 11, 17, 18, 19, 21, 54, 84, 89, 93, 94, 138]);
+export const isLandmark = id => landmarks.has(id);
+
 export function itemScale(id) {
     if (campIds.has(id) || id === 94 || id === 138) return 1;
     return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
@@ -229,18 +234,14 @@ function hangingVines() {
     return geometry;
 }
 
-// Cluster neighbouring vertices of the painted GLB once per species. Only
-// distant instances use the reduced mesh, never hero, items or picking surfaces.
-function distantGeometry(source, spacing, name) {
-    const tree = name === 'canopy' || name === 'southPalm';
+// Cluster painted rock vertices once. Picking surfaces stay full-size.
+function distantRock(source, spacing) {
     const { position, color } = source.attributes;
     const clusters = new Map(), points = [], colors = [], weights = [], triangles = [];
     const indices = new Uint32Array(position.count);
     for (let i = 0; i < position.count; i++) {
         const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-        // A merged leaf and branch would let the wind move the distant trunk.
-        const cell = [x, y, z].map(n => Math.round(n / spacing)).join(',');
-        const key = tree && source.attributes.foliage.getW(i) > 0 ? cell + 'L' : cell;
+        const key = [x, y, z].map(n => Math.round(n / spacing)).join(',');
         if (!clusters.has(key)) {
             clusters.set(key, weights.length);
             points.push(0,0,0);
@@ -688,12 +689,12 @@ export function scenery(map, kit, time, tone, sky) {
         }
     }
 
-    // Low plants reach farther than before so the follow camera's horizon is not
-    // bare. Beyond the detail radius they draw the clustered mesh.
-    const ranges = { tuft: 11, flower: 12, groundcover: 9, fronds: 11, fern: 11, rock: 48,
-        canopy: 52, lianas: 9, southPalm: 52, strandGrass: 10, bamboo: 24, meadow: 11, wrack: 10 };
-    const spacing = { rock: .28, canopy: .54, southPalm: .46, bamboo: .16,
-        flower: .13, fronds: .18, fern: .19 };
+    // Keep distinct layers all the way to the distant treeline. The old
+    // shadow zone stays local and low plants use folded silhouettes beyond it.
+    const ranges = { tuft: 12, flower: 23, groundcover: 10, fronds: 28, fern: 22, rock: 60,
+        canopy: 64, lianas: 9, southPalm: 64, strandGrass: 14, bamboo: 39, meadow: 16,
+        wrack: 12, bridge: 54, southChest: 36, log: 32, giantLog: 42 };
+    const silhouettes = new Set(['canopy','southPalm','bamboo','flower','fronds','fern']);
     const swaying = ['fern', 'lianas', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm', 'meadow'];
     const vines = instances.has('lianas') ? hangingVines() : null;
     const grass = instances.has('meadow') ? meadow() : null;
@@ -725,8 +726,9 @@ export function scenery(map, kit, time, tone, sky) {
         mesh.name = name;
         root.add(mesh);
         let far;
-        if (spacing[name]) {
-            far = new T.InstancedMesh(distantGeometry(geometry, spacing[name], name), material, list.length);
+        if (name === 'rock' || silhouettes.has(name)) {
+            const reduced = name === 'rock' ? distantRock(geometry, .37) : distantPlant(name);
+            far = new T.InstancedMesh(reduced, material, list.length);
             if (moves) {
                 prepareFoliage(far.geometry, name);
                 crownNormals(far.geometry, name);
@@ -787,8 +789,8 @@ export function scenery(map, kit, time, tone, sky) {
         const side = size * 3 - 1;
         const row = Math.floor(z) * 3 + 1;
         const forward = camera ? -camera.matrixWorld.elements[10] : 0;
-        const start = Math.max(0, row - Math.round(134 - 40 * forward));
-        const end = Math.min(side, row + Math.round(134 + 40 * forward));
+        const start = Math.max(0, row - Math.round(157 - 47 * forward));
+        const end = Math.min(side, row + Math.round(157 + 47 * forward));
         updateTerrain(start, end, camera, frustum);
         for (const [name, list] of instances) {
             const { mesh, far, middle, near, rows } = meshes.get(name);
@@ -796,7 +798,7 @@ export function scenery(map, kit, time, tone, sky) {
             // Keep the full canopy inside the nearby shadow zone. Outside,
             // keep every tree but use the existing reduced mesh sooner.
             const detailRadius = name === 'canopy' || name === 'southPalm' ? 9
-                : name === 'bamboo' || name === 'flower' || name === 'fronds' || name === 'fern' ? 7 : 14;
+                : name === 'bamboo' ? 7 : silhouettes.has(name) ? 6 : 14;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
             let count = 0, distant = 0, branches = 0, leaves = 0;
@@ -808,10 +810,10 @@ export function scenery(map, kit, time, tone, sky) {
                 if (name === 'rock' && item.matrix.elements[5] < .75 && distance > 100) continue;
                 // Retain nearby shadow casters. Farther away only submit visible trees and
                 // rocks, allowing for wind and small camera movements between refreshes.
-                if (camera && distance > 81) {
+                if (camera && (distance > 81 || !mesh.castShadow)) {
                     bounds.copy(mesh.geometry.boundingSphere).applyMatrix4(item.matrix);
                     if (name === 'canopy' || name === 'southPalm') bounds.radius *= 1.65;
-                    bounds.radius += 2 + .03 * bounds.center.distanceTo(camera.position);
+                    bounds.radius += 1.55 + .03 * bounds.center.distanceTo(camera.position);
                     if (!frustum.intersectsSphere(bounds)) continue;
                 }
                 // A pebble and a cliff share a model. Select the level by
