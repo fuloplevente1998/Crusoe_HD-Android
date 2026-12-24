@@ -108,12 +108,7 @@ public final class GameActivity extends Activity {
     }
 
     boolean autoCamera(){return cameraSettings().autoCamera();}
-
-    private GraphicsSettings graphicsSettings;
-    GraphicsSettings graphics(){
-        if(graphicsSettings==null)graphicsSettings=new GraphicsSettings(this,settings);
-        return graphicsSettings;
-    }
+    GraphicsSettings graphics(){return new GraphicsSettings(this,settings);}
 
     int cameraSensitivity(){return cameraSettings().sensitivity();}
 
