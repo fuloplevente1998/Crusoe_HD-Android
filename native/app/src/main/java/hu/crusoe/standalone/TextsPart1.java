@@ -219,6 +219,14 @@ final class TextsPart1 {
         map.put("Apály · dagály 12:00-kor","Low tide · high tide at 12:00");
         map.put("Apálykor a gázlón át, dagálykor a felső kerülőn érheted el. Kihagyható, nem zár el semmit.","At low tide via the ford, at high tide via the upper detour. Optional, blocks nothing.");
         map.put("2,5D kamera","2.5D camera");
+        map.put("2,5D grafika","2.5D graphics");
+        map.put("Alacsony","Low");
+        map.put("Közepes","Medium");
+        map.put("Ultra","Ultra");
+        map.put("Folyamatosabb játék régebbi telefonon, kevesebb részlettel.","Smoother play on older phones, with less detail.");
+        map.put("Kiegyensúlyozott látvány és sebesség. Ez az alapbeállítás.","Balanced looks and speed. This is the default.");
+        map.put("Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Erős telefonra, jobban melegít és több energiát használ.","Reflective water, light shafts, lush plants and rain. For powerful phones: runs warmer and uses more battery.");
+        map.put("Az ultra grafika itt nem indult el. Közepesre váltottam.","Ultra graphics could not start here. Switched to medium.");
         map.put("Kézi","Manual");
         map.put("Követés","Follow");
         map.put("Forgásérzékenység","Turn sensitivity");

@@ -109,6 +109,12 @@ public final class GameActivity extends Activity {
 
     boolean autoCamera(){return cameraSettings().autoCamera();}
 
+    private GraphicsSettings graphicsSettings;
+    GraphicsSettings graphics(){
+        if(graphicsSettings==null)graphicsSettings=new GraphicsSettings(this,settings);
+        return graphicsSettings;
+    }
+
     int cameraSensitivity(){return cameraSettings().sensitivity();}
 
     private LinearLayout settingsGroup(LinearLayout parent){
@@ -161,6 +167,7 @@ public final class GameActivity extends Activity {
             settings();gameView.invalidate();
         });
         cameraSettings().build(settingsGroup(controls));
+        graphics().build(settingsGroup(controls));
         LinearLayout storage=settingsGroup(saves);
         storage.addView(label("Mentésfájl",17,GamePanels.GOLD));
         TextView status=label(saveSync.status(),15,Color.LTGRAY);

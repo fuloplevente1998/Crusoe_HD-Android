@@ -74,6 +74,18 @@ public final class GameView extends View {
         if(island!=null)island.camera.setSensitivity(percent);
     }
 
+    /** Új grafikai fokozat: a megnyitott 2,5D nézet ugyanabból a kameraállásból tölt újra. */
+    void reloadIsland(){
+        if(island==null)return;
+        resetInput();
+        try{
+            island.reload();
+        }catch(RuntimeException unavailable){
+            closeIsland();
+        }
+        invalidate();
+    }
+
     private void toggleIsland(){
         if(island!=null){
             if(!island.loaded())closeIsland();

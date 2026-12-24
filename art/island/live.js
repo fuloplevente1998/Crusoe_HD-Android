@@ -3,6 +3,7 @@ import { animals, createMap, detailModels, finds, isLandmark, isWeathered, itemS
 import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
+import { quality } from './quality.js';
 
 // Native indices use a 180-wide stride on every island. The wire format is compact.
 export function decodeMap(encoded, area = 'island') {
@@ -190,9 +191,9 @@ export function liveObjects(map, world, kit) {
             center = row * map.size + col;
         // Keep the original all-round range. Preload a broad sector beyond it
         // so turns and taps are ready before the player reaches a new tile.
-        const near = portrait ? 34 : 29;
-        const small = portrait ? 48 : 40;
-        const radius = portrait ? 59 : 50;
+        const near = Math.round((portrait ? 34 : 29) * quality.objects);
+        const small = Math.round((portrait ? 48 : 40) * quality.objects);
+        const radius = Math.round((portrait ? 59 : 50) * quality.objects);
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
             const raw = atob(objects);

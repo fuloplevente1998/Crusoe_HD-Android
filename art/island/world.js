@@ -7,6 +7,9 @@ import { crownTexture, crownNormals, meadow, prepareFoliage, sway } from './foli
 import { treeDetail, middleLimit, nearLimit, portraitFactor, budScale } from './tree-detail.js';
 import { distantPlant } from './horizon.js';
 import { wrack } from './structures.js';
+import { quality } from './quality.js';
+import { lushNames, lushPlant, plantLush } from './lush.js';
+import { finishLeaves, finishStone, finishWood } from './surface.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -340,6 +343,7 @@ export function scenery(map, kit, time, tone, sky) {
             diffuseColor.rgb+=vec3(.094,.082,.065)*smoothstep(.62,.85,weather);
             totalEmissiveRadiance += vec3(1.,.285,.036)*firelight*firePower*(.36+diffuseColor.rgb);
             `);
+        if (quality.ultra) finishWood(shader);
     };
     // Only the occupied deck gets a sightline. Leave moored sails opaque.
     const deck = weathered.clone();
@@ -440,10 +444,12 @@ export function scenery(map, kit, time, tone, sky) {
             diffuseColor.rgb+=scale*vec3(.045,.065,.012)*lichen*moss;
             `,
             );
+        if (quality.ultra) finishStone(shader);
     };
     // Both cameras follow the castaway, so both keep a sightline through foliage.
     plantMat.defines = { FOLLOW_ISLAND: 1 };
     const crownMat = plantMat.clone();
+    plantMat.alphaToCoverage = crownMat.alphaToCoverage = quality.ultra;
     crownMat.defines = { ...plantMat.defines, BROADLEAF: 1 };
     // Only the two extra tree layers carry an attachment point and a limit.
     plantMat.defaultAttributeValues = crownMat.defaultAttributeValues = { bud: [0,0,0,0] };
@@ -542,6 +548,7 @@ export function scenery(map, kit, time, tone, sky) {
                     if (dither < cover) discard;
                 #endif
             `);
+        if (quality.ultra) finishLeaves(shader);
     };
     function place(name, x, z, scale, angle, base = height(x, z)) {
         if (!instances.has(name)) instances.set(name, []);
@@ -643,6 +650,10 @@ export function scenery(map, kit, time, tone, sky) {
                 place('bamboo', x - .26, z + .18, .99 + r*.37, a);
             } else if (r > .41) place('fronds', x + .33, z - .27, .58 + r*.46, a);
         }
+        if (quality.ultra && !isWater(t) && !bridge && !ford) {
+            plantLush(place, random, { x, z, a, r, base, rock, forest,
+                meadow: forest || t === 1, sand: t === 0, open: !plant && !rock, bare: id === -1 });
+        }
         if (!ANDROID_GAME && id >= 0 && id !== 95) {
             const name = detailModels[id] ?? finds[id];
             if (!name) throw Error('Nincs modell: ' + id);
@@ -691,15 +702,14 @@ export function scenery(map, kit, time, tone, sky) {
 
     // Keep distinct layers all the way to the distant treeline. The old
     // shadow zone stays local and low plants use folded silhouettes beyond it.
-    const ranges = { tuft: 12, flower: 23, groundcover: 10, fronds: 28, fern: 22, rock: 60,
-        canopy: 64, lianas: 9, southPalm: 64, strandGrass: 14, bamboo: 39, meadow: 16,
-        wrack: 12, bridge: 54, southChest: 36, log: 32, giantLog: 42 };
+    const { ranges, detailTiles, casterTiles } = quality;
     const silhouettes = new Set(['canopy','southPalm','bamboo','flower','fronds','fern']);
-    const swaying = ['fern', 'lianas', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm', 'meadow'];
+    const swaying = ['fern', 'lianas', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm', 'meadow', ...lushNames];
     const vines = instances.has('lianas') ? hangingVines() : null;
     const grass = instances.has('meadow') ? meadow() : null;
     for (const [name, list] of instances) {
         const geometry = name === 'lianas' ? vines : name === 'meadow' ? grass
+            : lushNames.includes(name) ? lushPlant(name)
             : name === 'wrack' ? wrack() : kit.getObjectByName(name)?.geometry;
         if (!geometry) throw Error('Hiányzó GLB: ' + name);
         let material = stillMat;
@@ -719,7 +729,7 @@ export function scenery(map, kit, time, tone, sky) {
         for (let row = 1; row <= size; row++) rows[row] += rows[row - 1];
         const mesh = new T.InstancedMesh(geometry, material, list.length);
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'lianas', 'meadow', 'wrack'].includes(name);
+        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'lianas', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
         if (moves && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
@@ -740,12 +750,17 @@ export function scenery(map, kit, time, tone, sky) {
         // Detail receives the same light and wind as the core. Only the core
         // is rendered into the shadow map. Geometry lives with the shared kit.
         let middle, near;
-        if (name === 'canopy' || name === 'southPalm') {
+        if (middleLimit && (name === 'canopy' || name === 'southPalm')) {
             const detail = treeDetail(name);
             const layer = (g, suffix) => {
                 const batch = new T.InstancedMesh(g, material, list.length);
                 batch.name = name + suffix;
                 batch.receiveShadow = true;
+                if (quality.ultra && suffix === '-branches') {
+                    // Dappled light: the leaf sprays join the shadow of the crown.
+                    batch.castShadow = true;
+                    batch.customDepthMaterial = windDepth;
+                }
                 batch.frustumCulled = false;
                 root.add(batch);
                 return batch;
@@ -797,8 +812,8 @@ export function scenery(map, kit, time, tone, sky) {
             const radius = ranges[name] ?? 20;
             // Keep the full canopy inside the nearby shadow zone. Outside,
             // keep every tree but use the existing reduced mesh sooner.
-            const detailRadius = name === 'canopy' || name === 'southPalm' ? 9
-                : name === 'bamboo' ? 7 : silhouettes.has(name) ? 6 : 14;
+            const detailRadius = name === 'canopy' || name === 'southPalm' ? detailTiles.tree
+                : name === 'bamboo' ? detailTiles.bamboo : silhouettes.has(name) ? detailTiles.low : 14;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
             let count = 0, distant = 0, branches = 0, leaves = 0;
@@ -810,7 +825,7 @@ export function scenery(map, kit, time, tone, sky) {
                 if (name === 'rock' && item.matrix.elements[5] < .75 && distance > 100) continue;
                 // Retain nearby shadow casters. Farther away only submit visible trees and
                 // rocks, allowing for wind and small camera movements between refreshes.
-                if (camera && (distance > 81 || !mesh.castShadow)) {
+                if (camera && (distance > casterTiles ** 2 || !mesh.castShadow)) {
                     bounds.copy(mesh.geometry.boundingSphere).applyMatrix4(item.matrix);
                     if (name === 'canopy' || name === 'southPalm') bounds.radius *= 1.65;
                     bounds.radius += 1.55 + .03 * bounds.center.distanceTo(camera.position);
@@ -818,7 +833,7 @@ export function scenery(map, kit, time, tone, sky) {
                 }
                 // A pebble and a cliff share a model. Select the level by
                 // projected size instead of rendering full cliffs at pebble scale.
-                const lod = name === 'rock' ? Math.min(7, 4*item.matrix.elements[5]) : detailRadius;
+                const lod = name === 'rock' ? Math.min(detailTiles.rock, 4*item.matrix.elements[5]) : detailRadius;
                 if (far && distance > lod * lod) far.setMatrixAt(distant++, item.matrix);
                 else {
                     mesh.setMatrixAt(count++, item.matrix);

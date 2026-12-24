@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { collector, eachFork } from './flora.js';
+import { quality } from './quality.js';
 import { crownNormals, prepareFoliage } from './foliage.js';
 
 // Two instanced layers on top of the original tree. The base alone casts
@@ -10,7 +11,8 @@ const radial = a => new T.Vector3(Math.cos(a), 0, Math.sin(a));
 
 // Include one unit of camera travel between visibility updates. The shader
 // fades out each layer before the CPU stops submitting its instances.
-export const middleLimit = 29, nearLimit = 22, portraitFactor = .83, budScale = 2048;
+export const { middleLimit, nearLimit } = quality;
+export const portraitFactor = .83, budScale = 2048;
 // Group each spray with its supporting twig so a LOD change folds it back
 // to the same attachment point. Fine palm leaflets fold to their own rib.
 function attach(out, origin) {

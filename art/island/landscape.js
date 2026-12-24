@@ -2,6 +2,10 @@ import { gridRow } from './terrain-window.js';
 import { leafTexture } from './foliage.js';
 import * as T from 'three';
 import { firePower } from './fire.js';
+import { quality } from './quality.js';
+import { clearWater } from './water.js';
+import { reflectUniforms } from './glint.js';
+import { finishGround } from './surface.js';
 
 export const TILE = 2.56;
 const rockDecor = new Set([55, 56, 57, 58, 62, 63, 65]);
@@ -286,6 +290,10 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 #include <colorspace_fragment>
             }`,
     });
+    if (quality.ultra) {
+        surface.fragmentShader = clearWater(seaLevel, heightScale);
+        reflectUniforms(surface.uniforms, sky);
+    }
     const water = new T.Mesh(new T.PlaneGeometry(width + 470, width + 470, 112, 112), surface);
     water.rotation.x = -Math.PI / 2;
     water.position.set(width * 0.5, 0, width * 0.5);
@@ -615,6 +623,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                 *(.24+diffuseColor.rgb)*(.75+.48*detail);
             `,
             );
+        if (quality.ultra) finishGround(shader, sky);
     };
     const ground = new T.Mesh(grid, mat);
     ground.receiveShadow = true;

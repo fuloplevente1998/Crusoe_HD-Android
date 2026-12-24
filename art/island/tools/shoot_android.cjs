@@ -11,15 +11,22 @@ const hours = (hourList || '12,18.6,23').split(',').map(Number);
 // STOPS=Hid,Tutaj picks stops; ROWS=6 zooms in (default 15 visible rows).
 const only = process.env.STOPS ? process.env.STOPS.split(',') : null;
 const viewRows = +(process.env.ROWS || 15);
+// QUALITY=low|medium|ultra opens that graphics tier, WEATHER=0..5, VIEW=915x412 sets the viewport.
 // AT=Name:x:z:yaw[;Name:x:z:yaw] adds custom stops (tile coordinates) and shoots only those.
 const extra = process.env.AT ? process.env.AT.split(';').map(s => s.split(':').map((v, i) => i ? +v : v)) : null;
 const stops = extra || [['Kezdopart', 7, 147, 1.27], ['Tabor', 24, 129, 2], ['Hid', 13, 90, 1.35], ['Tutaj', 94, 94, -.4],
   ['Dzsungel', 36, 22, 1.3], ['Roncs', 152, 30, .24]].filter(([name]) => !only || only.includes(name));
 
-const size = 180, cells = new Uint8Array(size * size * 3), objects = new Uint8Array(size * size), walk = new Uint8Array(size * size);
+const quality = process.env.QUALITY ? `?quality=${process.env.QUALITY}` : '';
+const weather = +(process.env.WEATHER || 0);
+const [width, tallness] = (process.env.VIEW || '412x915').split('x').map(Number);
+
+// AREA=cove|reef|fog photographs another map; combine it with AT.
+const region = process.env.AREA || 'island';
+const size = { island: 180, cove: 24, reef: 32, fog: 40 }[region], cells = new Uint8Array(size * size * 3), objects = new Uint8Array(size * size), walk = new Uint8Array(size * size);
 for (const line of fs.readFileSync(csv, 'utf8').trim().split(/\r?\n/).slice(1)) {
   const [area, x, y, ground, plant, rock, object, bridge, w] = line.split(',');
-  if (area !== 'island') continue;
+  if (area !== region) continue;
   const i = +y * size + +x;
   cells.set([+ground, +plant, +bridge ? 2 : +rock ? 1 : 0], 3 * i);
   objects[i] = +object + 1;
@@ -43,23 +50,25 @@ const server = http.createServer((req, res) => {
   });
 }).listen(0, async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: +(process.env.SCALE || 1) });
+  const ctx = await browser.newContext({ viewport: { width, height: tallness }, deviceScaleFactor: +(process.env.SCALE || 1) });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  // A hand-cranked clock: the same frame every run, so tiers and builds compare pixel by pixel.
+  await page.addInitScript(() => { let now = 1000; performance.now = () => now; window.tick = ms => { now += ms; }; });
+  await page.goto(`http://127.0.0.1:${server.address().port}/${quality}`);
   await page.waitForFunction(() => window.islandStatus === 1 || window.islandStatus === -1, null, { timeout: 180000 });
   let first = true;
   for (const hour of hours) {
     for (const [name, sx, sz, yaw] of stops) {
       const [x, z] = near(sx, sz);
-      const state = { x, z, hour, weather: 0, face: yaw - .35, stride: 0, moving: false, afloat: false, selected: -1,
+      const state = { x, z, hour, weather, face: yaw - .35, stride: 0, moving: false, afloat: false, selected: -1,
         yaw: yaw - Math.PI, tilt: 1, viewRows, wear: name === 'Tabor' ? [0, 0, 107, 103] : [-1, -1, -1, -1] };
-      if (first) Object.assign(state, { area: 'island', passage: -1, terrain: b64(cells), objects: b64(objects) });
+      if (first) Object.assign(state, { area: region, passage: -1, terrain: b64(cells), objects: b64(objects) });
       first = false;
-      await page.evaluate(s => window.drawIsland(s), state);
-      for (let k = 0; k < 8; k++) { await page.waitForTimeout(120); await page.evaluate(s => window.drawIsland(s), { ...state, terrain: undefined, objects: undefined }); }
+      await page.evaluate(s => { window.tick(50); window.drawIsland(s); }, state);
+      for (let k = 0; k < 8; k++) { await page.evaluate(s => { window.tick(50); window.drawIsland(s); }, { ...state, terrain: undefined, objects: undefined }); }
       const zoom = viewRows === 15 ? '' : `-r${viewRows}`;
       await page.screenshot({ path: `${outDir}/a${String(hour).replace('.', '_')}-${name}${zoom}.png`, timeout: 180000 });
       console.log(JSON.stringify({ hour, name, ...(await page.evaluate(() => window.islandInfo?.())) }));

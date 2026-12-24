@@ -933,6 +933,73 @@ public class GameActivityTest {
         assertTrue(create().autoCamera());
     }
 
+    @Test public void graphicsTierPersistsAndReloadsTheOpenIsland()throws Exception {
+        GameActivity a=create();
+        assertEquals("medium",a.graphics().level());
+        a.settings();
+        GamePanels.Panel settings=a.panels.top();
+        assertTrue(button(settings,"Közepes").isSelected());
+        button(settings,"Alacsony").performClick();
+        assertEquals("low",a.graphics().level());
+        assertTrue(button(settings,"Alacsony").isSelected());
+        assertFalse(button(settings,"Közepes").isSelected());
+        assertFalse(a.gameView.islandOpen());
+        settings.dismiss();
+
+        GameActivity b=create();
+        assertEquals("low",b.graphics().level());
+        b.start(false);
+        render(b,720,1500);
+        tap(b,580,60);
+        assertTrue(b.gameView.islandOpen());
+        android.webkit.WebView first=page(b.panels);
+        assertTrue(Shadows.shadowOf(first).getLastLoadedUrl().endsWith("index.html?quality=low"));
+        GameEngine game=b.engine;
+        b.settings();
+        screenshot("graphics-settings",renderPanels(b,720,1500));
+        button(b.panels.top(),"Ultra").performClick();
+        android.webkit.WebView second=page(b.panels);
+        assertNotSame(first,second);
+        assertTrue(Shadows.shadowOf(second).getLastLoadedUrl().endsWith("index.html?quality=ultra"));
+        // The page is served from the APK whatever the tier in its address.
+        android.webkit.WebResourceResponse index=Shadows.shadowOf(second).getWebViewClient()
+                .shouldInterceptRequest(second,request(second.getUrl()));
+        assertEquals("text/html",index.getMimeType());
+        assertTrue(b.gameView.islandOpen());
+        assertSame(game,b.engine);
+        b.onBackPressed();
+        render(b,720,1500);
+        // A page that dies before its first frame falls back to the usual tier.
+        assertTrue(Shadows.shadowOf(second).getWebViewClient().onRenderProcessGone(second,null));
+        assertEquals("medium",b.graphics().level());
+        assertTrue(b.gameView.islandOpen());
+        assertTrue(Shadows.shadowOf(page(b.panels)).getLastLoadedUrl().endsWith("index.html?quality=medium"));
+    }
+
+    @Test public void unknownGraphicsTierMeansMedium(){
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit()
+                .putString("graphicsQuality","extreme").commit();
+        GameActivity a=Robolectric.buildActivity(GameActivity.class).setup().get();
+        assertEquals("medium",a.graphics().level());
+    }
+
+    private static android.webkit.WebView page(android.view.ViewGroup panels){
+        for(int i=0;i<panels.getChildCount();i++)
+            if(panels.getChildAt(i) instanceof android.webkit.WebView web)return web;
+        throw new AssertionError("no island page");
+    }
+
+    private static android.webkit.WebResourceRequest request(String url){
+        return new android.webkit.WebResourceRequest(){
+            @Override public android.net.Uri getUrl(){return android.net.Uri.parse(url);}
+            @Override public boolean isForMainFrame(){return true;}
+            @Override public boolean isRedirect(){return false;}
+            @Override public boolean hasGesture(){return false;}
+            @Override public String getMethod(){return "GET";}
+            @Override public java.util.Map<String,String> getRequestHeaders(){return java.util.Map.of();}
+        };
+    }
+
     @Test public void cameraModesRespectLegacySettingInEnglish(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit()
                 .putBoolean("autoCamera",false).commit();
