@@ -31,7 +31,7 @@ public final class GameView extends View {
     Placement placement;
     public int screen=TITLE;
     public long lastFrame;
-    private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF(),edge=new RectF();
     private final Bitmap terrain,objects;
@@ -49,8 +49,9 @@ public final class GameView extends View {
     private final Paint[] terrainPaints=new Paint[16];
     private final FootbridgeArt bridges=new FootbridgeArt(TILE);
     private float logicalWidth=720,logicalHeight=1280,scale=1,contentLeft;
-    private float cameraX,cameraY,joyX,joyY,joyOriginX,joyOriginY;
-    private IslandRenderer island;
+    float joyX,joyY;
+    private float cameraX,cameraY,joyOriginX,joyOriginY;
+    IslandRenderer island;
     private boolean looking,pressedHud;
     private float dragYaw;
     // Joystick directions stay anchored to the camera angle at touch-down
@@ -99,6 +100,7 @@ public final class GameView extends View {
         resetInput();
         island=new IslandRenderer(this);
         updateCameraSensitivity(activity.cameraSensitivity());
+        applyControls();
         try{
             island.open();
         }catch(RuntimeException unavailable){
@@ -113,7 +115,18 @@ public final class GameView extends View {
         lastFrame=0;
     }
 
-    private float touchX(float pixel){return (pixel-getPaddingLeft())/scale-contentLeft;}
+    float touchX(float pixel){return (pixel-getPaddingLeft())/scale-contentLeft;}
+    float touchY(float pixel){return (pixel-getPaddingTop())/scale;}
+
+    /** The two-handed controls look over his shoulder, the classic ones from high up. */
+    void applyControls(){
+        resetInput();
+        if(island!=null)island.camera.setLift(activity.twoHanded()?activity.cameraSettings().lift():1);
+    }
+    boolean canLook(){return island!=null&&island.camera.settled();}
+    void look(float dx,float dy){if(island!=null)island.camera.look(dx,dy);}
+    void rememberCamera(){if(island!=null)activity.cameraSettings().keepLift(island.camera.lift());}
+    private ThumbControls thumbs;
     private final IslandHud hud;
 
     void drawPanelIcon(Canvas canvas,int tab,float size){
@@ -148,7 +161,8 @@ public final class GameView extends View {
     boolean onHud(float x,float y){
         return hud.tab(x,y)>=0||hud.mapHit(x,y)||onControls(x,y)||statusBounds.contains(x,y)||noticeBounds.contains(x,y);
     }
-    private int joyPointer=-1,tapPointer=-1,resultPointer=-1;
+    int joyPointer=-1;
+    private int tapPointer=-1,resultPointer=-1;
     private float tapStartX,tapStartY,resultStartX,resultStartY;
     private WorldAction pressedAction;
     final ArrayList<WorldAction> worldActions=new ArrayList<>(5);
@@ -162,6 +176,7 @@ public final class GameView extends View {
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
+        thumbs=new ThumbControls(this,hud);
         maps=new MapImages(activity.data);
         Bitmap mask=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
         Paint maskPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -183,7 +198,7 @@ public final class GameView extends View {
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
-    public void resetInput(){joyPointer=tapPointer=hookPointer=resultPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;}
+    public void resetInput(){joyPointer=tapPointer=hookPointer=resultPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;if(thumbs!=null)thumbs.reset();}
     private void text(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
     private void centered(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
     private void box(Canvas c,float l,float t,float r,float b,float radius,int color){p.setShader(null);p.setColor(color);dest.set(l,t,r,b);c.drawRoundRect(dest,radius,radius,p);}
@@ -206,7 +221,7 @@ public final class GameView extends View {
         scale=Math.min(width/(wideHarvest?1220f:wideMap?1080f:720f),height/(wideScene?720f:900f));
         logicalHeight=height/scale;
         logicalWidth=wideScene?width/scale:720;
-        if(screen==WORLD)hud.layout(logicalWidth,logicalHeight);
+        if(screen==WORLD){hud.layout(logicalWidth,logicalHeight,activity.twoHanded());thumbs.layout(logicalWidth,logicalHeight);}
         contentLeft=(width/scale-logicalWidth)/2;
         if(contentLeft>0||wideHarvest)canvas.drawColor(INK);
         canvas.save();
@@ -222,7 +237,7 @@ public final class GameView extends View {
                 float angle=island==null?0:island.yaw();
                 boolean autoCamera=island!=null&&activity.autoCamera();
                 if(island!=null)island.camera.setAutoFollow(autoCamera);
-                float inputAngle=autoCamera&&joyPointer>=0?joyYaw:angle;
+                float inputAngle=autoCamera&&joyPointer>=0&&!activity.twoHanded()?joyYaw:angle;
                 float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
                 // Only this simulation step counts as travel. Loading, landing and
                 // changing maps between frames must not steer the camera.
@@ -230,7 +245,8 @@ public final class GameView extends View {
                 activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
                 travelX=activity.engine.x-startX;
                 travelY=activity.engine.y-startY;
-                if(island!=null)island.camera.follow(travelX,travelY,dt);
+                if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,joyX,joyY,joyPointer>=0);
+                else if(island!=null)island.camera.follow(travelX,travelY,dt);
                 sceneryTime+=dt;
                 if(activity.quickSaves())saveSeconds+=dt;
                 if(saveSeconds>20){activity.save();saveSeconds=0;}
@@ -495,16 +511,16 @@ public final class GameView extends View {
         hud.minimap(c,e,maps.current(e));
         hud.menu(c);
         updateWorldActions();
+        boolean moving=joyPointer>=0 && e.walking && (joyX!=0 || joyY!=0);
+        if(activity.twoHanded()){
+            thumbs.draw(c,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw());
+            return;
+        }
         for(int i=0;i<Math.min(2,worldActions.size());i++){
             WorldAction action=worldActions.get(i);
             if(i>0&&action.tool()!=HarvestGame.BOW)continue;
-            int tile=action.target();
-            if(tile<0)continue;
-            String name=Texts.t(action.tool()==HarvestGame.COCONUT?"Kókuszpálma":activity.data.items[placement!=null?placement.item:e.objectAt(tile)].name);
-            if(action.tool()==HarvestGame.BOW){
-                String missing=e.harvestRequirement(action.tool(),tile);
-                if(!missing.isEmpty())name=Texts.t(missing);
-            }
+            String name=targetName(action);
+            if(name==null)continue;
             float cx=actionLeft(i)+actionWidth()/2,base=actionTop(worldActions.size()-1)-6;
             p.setTypeface(body);p.setTextSize(20);
             float half=Math.min(actionWidth()/2,Math.max(44,p.measureText(name)/2+18));
@@ -512,7 +528,6 @@ public final class GameView extends View {
             centered(c,name,cx,base-9,Math.min(20,(half*2-12)*20/p.measureText(name)),WHITE);
         }
         // Joystick uses its own pointer; a second finger can press the action button.
-        boolean moving=joyPointer>=0 && e.walking && (joyX!=0 || joyY!=0);
         hud.joystick(c,112,stickY(),joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw());
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
@@ -525,6 +540,18 @@ public final class GameView extends View {
             float font=Math.min(22,22*(labelRight-labelLeft)/p.measureText(Texts.t(action.label())));
             centered(c,action.label(),(labelLeft+labelRight)/2,top+32+font*.33f,font,INK);
         }
+    }
+
+    /** What the action is about, or what a hunt still needs. */
+    String targetName(WorldAction action){
+        GameEngine e=activity.engine;
+        int tile=action.target();
+        if(tile<0)return null;
+        if(action.tool()==HarvestGame.BOW){
+            String missing=e.harvestRequirement(action.tool(),tile);
+            if(!missing.isEmpty())return Texts.t(missing);
+        }
+        return Texts.t(action.tool()==HarvestGame.COCONUT?"Kókuszpálma":activity.data.items[placement!=null?placement.item:e.objectAt(tile)].name);
     }
 
     private boolean available(WorldAction a){
@@ -545,7 +572,7 @@ public final class GameView extends View {
         };
     }
 
-    private void updateWorldActions(){
+    void updateWorldActions(){
         GameEngine engine=activity.engine;
         worldActions.clear();
         if(placement!=null&&!placement.open())placement=null;
@@ -607,6 +634,12 @@ public final class GameView extends View {
     }
     private float actionTop(int index){
         return logicalHeight-(landscape()?98:200)-(index/2)*(ACTION_HEIGHT+ACTION_GAP);
+    }
+
+    /** The walk goes on while something is picked up; everything else lets go of the stick. */
+    void releaseAction(WorldAction action){
+        if(activity.twoHanded()&&action.tool()==INTERACT&&action.label().equals("Felvétel"))thumbs.release();
+        else resetInput();
     }
 
     private WorldAction worldActionAt(float x,float y){
@@ -1190,6 +1223,7 @@ public final class GameView extends View {
             }return true;
         }
         if(activity.paused)return true;
+        if(activity.twoHanded())return thumbs.touch(event,action,index,pointer,x,y);
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
             if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();joyYaw=island==null?0:island.yaw();updateJoystick(x,y);}
             else if(tapPointer<0){
@@ -1222,7 +1256,7 @@ public final class GameView extends View {
         invalidate();return true;
     }
     private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
-    private void tap(float x,float y){
+    void tap(float x,float y){
         GameEngine e=activity.engine;
         if(hud.mapHit(x,y)){placement=null;openMap(-1);return;}
         int tab=hud.tab(x,y);

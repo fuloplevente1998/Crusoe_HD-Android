@@ -194,4 +194,60 @@ public class IslandCameraTest {
         assertFalse(camera.returning());
         assertEquals(0,camera.overheadAlpha());
     }
+
+    // ---- Two-handed controls
+
+    private static float chase(IslandCamera camera,float stickX,float stickY,float seconds){
+        for(int i=0;i<seconds*60;i++){
+            double yaw=camera.heading();
+            float moveX=(float)(stickX*Math.cos(yaw)+stickY*Math.sin(yaw))*.046f,moveY=(float)(stickY*Math.cos(yaw)-stickX*Math.sin(yaw))*.046f;
+            camera.chase(moveX,moveY,1f/60,stickX,stickY,true);
+        }
+        return camera.heading();
+    }
+
+    @Test public void aStickHeldAsideBendsTheWalkWhileForwardAndBackLeaveTheViewAlone(){
+        assertEquals(0,chase(settledCamera(6),0,-1,3),.001);
+        assertEquals(0,chase(settledCamera(6),0,1,3),.001);
+        assertEquals(0,chase(settledCamera(6),.1f,-1,3),.001);
+        float right=chase(settledCamera(6),1,0,1),left=chase(settledCamera(6),-1,0,1);
+        assertEquals(-right,left,.001);
+        // About a radian a second: lively, but no spinning.
+        assertTrue(left>.6&&left<1.1);
+        // It comes to rest when he stops.
+        IslandCamera camera=settledCamera(6);
+        chase(camera,-1,0,1);
+        for(int i=0;i<60;i++)camera.chase(0,0,1f/60,0,0,false);
+        float rest=camera.heading();
+        for(int i=0;i<60;i++)camera.chase(0,0,1f/60,0,0,false);
+        assertEquals(rest,camera.heading(),.0001);
+    }
+
+    @Test public void onARouteTheCameraSettlesBehindHimFromAnySide(){
+        for(double course:new double[]{0,1,2.5,Math.PI,-2}){
+            IslandCamera camera=settledCamera(6);
+            for(int i=0;i<60*6;i++)camera.chase((float)-Math.sin(course)*.046f,(float)-Math.cos(course)*.046f,1f/60,0,0,false);
+            assertEquals(0,Math.IEEEremainder(camera.heading()-course,2*Math.PI),.03);
+        }
+    }
+
+    @Test public void aDragTurnsAndRaisesTheCameraAndTheFollowWaits(){
+        IslandCamera camera=settledCamera(6);
+        camera.setLift(IslandCamera.DEFAULT_LIFT);
+        camera.look(100,0);
+        assertEquals(-.6f,camera.yaw(),.001);
+        camera.look(0,100);
+        assertTrue(camera.lift()>IslandCamera.DEFAULT_LIFT+.15f);
+        for(int i=0;i<20;i++)camera.look(0,200);
+        assertEquals(1,camera.lift(),0);
+        for(int i=0;i<20;i++)camera.look(0,-200);
+        assertEquals(0,camera.lift(),0);
+        float looked=camera.heading();
+        assertEquals(looked,chase(camera,-1,0,IslandCamera.LOOK_HOLD_SECONDS-.1f),.0001);
+        assertTrue(chase(camera,-1,0,1)>looked+.2f);
+        // With the follow switched off only the finger turns it.
+        camera.setAutoFollow(false);
+        looked=camera.heading();
+        assertEquals(looked,chase(camera,-1,0,3),.0001);
+    }
 }

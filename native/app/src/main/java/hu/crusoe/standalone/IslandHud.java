@@ -30,10 +30,11 @@ final class IslandHud {
             new int[]{0xffffe8a4,0xffffd17c,0xffe6a14c},null,Shader.TileMode.CLAMP));
     }
 
-    void layout(float width,float height){
+    /** With `thumbs` the big action button takes the corner below the three tabs. */
+    void layout(float width,float height,boolean thumbs){
         boolean wide=width>height;
         right=width-65;
-        middle=wide?height/2:height-168;
+        middle=wide?height/2-(thumbs?22:0):height-(thumbs?492:168);
         mapX=wide?103:width-105;
         mapY=wide?282:190;
     }
@@ -255,6 +256,32 @@ final class IslandHud {
         c.drawRoundRect(0,0,width,height,r,r,line(0xff52311c,3));
         c.drawRoundRect(4,4,width-4,height-4,r-4,r-4,line(0xbafff2c5,2));
         c.translate(r,r);
+        actionIcon(c,name,r);
+        c.restore();
+    }
+
+    /** A round button of the two-handed controls. Things lying around show themselves. */
+    void actionDisc(Canvas c,String name,int item,float radius){
+        c.drawCircle(0,4,radius+5,fill(0x66041313));
+        c.drawCircle(0,0,radius+3,fill(0xff402514));
+        c.save();
+        c.scale(radius/R,radius/R);
+        c.drawCircle(0,0,R+1,brass);
+        c.restore();
+        c.drawCircle(0,0,radius-3,fill(INK));
+        if(name.equals("Felvétel")&&item>=0){
+            float size=radius*1.28f;
+            itemArt.draw(c,item,0,size*.42f,size,size);
+        }else actionIcon(c,name,radius+1);
+    }
+
+    void pill(Canvas c,float left,float top,float right,float bottom,int color){
+        float r=(bottom-top)/2;
+        c.drawRoundRect(left,top,right,bottom,r,r,fill(color));
+        c.drawRoundRect(left,top,right,bottom,r,r,line(0x8cffd182,1.5f));
+    }
+
+    private void actionIcon(Canvas c,String name,float r){
         c.drawCircle(0,0,r-4,fill(0xff94561e));
         c.drawCircle(0,0,r-6,fill(INK));
         int index=switch(name){
@@ -271,7 +298,7 @@ final class IslandHud {
         };
         if(index>=0)icon(c,actionIcons,3,index,r-6);
         else if(name.equals("Sátor bontása")){
-            itemArt.draw(c,GameEngine.TENT_ITEM,0,r-10,height-16,height-16);
+            itemArt.draw(c,GameEngine.TENT_ITEM,0,r-10,2*r-16,2*r-16);
         }
         else if(name.equals("Eredmény")){
             c.drawLine(-10,-16,-10,16,line(GOLD,3));
@@ -283,6 +310,5 @@ final class IslandHud {
             boolean craft=name.equals("Készítés")||name.equals("Építés");
             icon(c,menuIcons,2,craft?1:3,r-6);
         }
-        c.restore();
     }
 }

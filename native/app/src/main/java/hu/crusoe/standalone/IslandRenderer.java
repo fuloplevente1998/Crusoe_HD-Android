@@ -144,6 +144,7 @@ final class IslandRenderer {
             float yaw=camera.yaw();
             int alpha=camera.overheadAlpha();
             snapshot.placement = owner.placement;
+            snapshot.lift = camera.lift();
             String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
             WebView web = page;
             web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {

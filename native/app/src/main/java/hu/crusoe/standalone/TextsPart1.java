@@ -223,6 +223,13 @@ final class TextsPart1 {
         map.put("Folyamatosabb játék régebbi telefonon, kevesebb részlettel.","Smoother play on older phones, with less detail.");
         map.put("Az ultra grafika itt nem indult el. Közepesre váltottam.","Ultra graphics could not start here. Switched to medium.");
         map.put("Kézi","Manual");
+        map.put("Irányítás","Controls");
+        map.put("Kétkezes","Two-handed");
+        map.put("Klasszikus","Classic");
+        map.put("Bal hüvelykujj: mozgás. A képernyőt máshol húzva a kamera fordul, lefelé húzva emelkedik. Jobbra lent a nagy gomb a legfontosabb művelet.","Left thumb: walk. Drag anywhere else to turn the camera, drag down to raise it. The big button at the lower right does the most important thing nearby.");
+        map.put("Magas kamera, a műveletek feliratos gombokon.","High camera, actions on labelled buttons.");
+        map.put("A kamera csak akkor fordul, ha húzod.","The camera turns only when you drag it.");
+        map.put("Séta közben a kamera mögéd fordul. Húzás után másfél másodpercig vár.","The camera swings behind you as you walk. After a drag, it waits a second and a half.");
         map.put("Követés","Follow");
         map.put("Forgásérzékenység","Turn sensitivity");
         map.put("A kamera menetirányba fordul. Húzás után 4 másodpercig vár.","The camera turns as you move. After a swipe, it waits 4 seconds.");

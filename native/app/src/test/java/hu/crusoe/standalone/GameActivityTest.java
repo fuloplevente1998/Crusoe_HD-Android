@@ -9,6 +9,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.*;
@@ -19,6 +20,11 @@ import org.robolectric.annotation.*;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class GameActivityTest {
     private static final int MAP_TOP=(1280-672)/2;
+    // These tests tap the labelled buttons of the classic controls. ThumbControlsTest
+    // covers the two-handed ones, the default.
+    @Before public void classicControls(){
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putBoolean("twoHandedControls",false).commit();
+    }
     // The game defaults to English; these tests assert Hungarian labels, so
     // pin the saved language to Hungarian before onCreate reads it.
     private GameActivity create(){

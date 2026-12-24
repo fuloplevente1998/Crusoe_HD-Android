@@ -8,6 +8,8 @@ final class IslandFrame {
     private GameEngine source;
     /** The tiles offered for a building or camp gear, or null. */
     Placement placement;
+    /** Height of the camera, 1 is the view of the classic controls. */
+    float lift=1;
     private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
@@ -53,6 +55,7 @@ final class IslandFrame {
                 .append(",\"raftArt\":").append(game.raftArt())
                 .append(",\"selected\":").append(game.selected)
                 .append(",\"yaw\":").append(yaw).append(",\"tilt\":").append(tilt)
+                .append(",\"lift\":").append(lift)
                 .append(",\"viewRows\":").append(viewRows).append(",\"wear\":[");
         for (int slot = 0; slot < 4; slot++) {
             if (slot > 0) json.append(',');

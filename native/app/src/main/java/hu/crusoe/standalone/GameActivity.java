@@ -108,6 +108,8 @@ public final class GameActivity extends Activity {
     }
 
     boolean autoCamera(){return cameraSettings().autoCamera();}
+    /** Left thumb walks, right thumb looks; off brings back the classic controls. */
+    boolean twoHanded(){return cameraSettings().twoHanded();}
     GraphicsSettings graphics(){return new GraphicsSettings(this,settings);}
 
     int cameraSensitivity(){return cameraSettings().sensitivity();}
@@ -701,7 +703,7 @@ public final class GameActivity extends Activity {
     }
     void performWorldAction(GameView.WorldAction action){
         engine.stop();
-        gameView.resetInput();
+        gameView.releaseAction(action);
         if(action.tool()==GameView.PLACE||action.tool()==GameView.CANCEL_PLACE){
             Placement placement=gameView.placement;
             if(placement!=null&&(action.tool()==GameView.CANCEL_PLACE||placement.confirm(action.target())))gameView.placement=null;
