@@ -19,10 +19,6 @@ const gloss = (power, amount) => `
     reflectedLight.directDiffuse += directLight.color*pow(saturate(dot(normal,halfway)),${power.toFixed(1)})*${amount};`;
 
 export function finishLeaves(shader) {
-    // Soften the sightline with multisample coverage instead of hard dots.
-    shader.fragmentShader = shader.fragmentShader.replace('if (dither < cover) discard;', `
-                    diffuseColor.a = clamp(1.04-cover+.3*(dither-.5)*step(.004,cover),0.,1.);
-                    if (diffuseColor.a < .06) discard;`);
     patch(shader, {
         normals: `
             float veins = (1.-depthFade)*blade;

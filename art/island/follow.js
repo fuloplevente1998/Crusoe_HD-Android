@@ -10,14 +10,25 @@ export function followFocus(anchor, feet, tilt, dt) {
     return anchor.lerp(feet, 1 - tilt * Math.exp(-dt * 13));
 }
 
+// `lift` raises the camera: 0 looks over Robinson's shoulder, 1 is the high view
+// of the classic controls. Elevation in degrees, world units across, field of view.
+const views = { portrait: [[11.5, 33], [11.6, 18.4], [51, 41]], landscape: [[9, 28], [7.4, 11.8], [47, 33]] };
+export const highest = 1.7;
+export function viewAt(lift, portrait) {
+    const [elevation, span, fov] = views[portrait ? 'portrait' : 'landscape']
+        .map(([low, high], i) => MathUtils.lerp(low, high, i ? Math.min(1, lift) : lift));
+    return { elevation: MathUtils.degToRad(elevation), span, fov };
+}
+const reach = (span, fov) => span / (2 * Math.tan(MathUtils.degToRad(fov) / 2));
+
 // Match the native view's tile scale at the start, then travel along an arc
 // around the player's feet. The projection shift keeps the route ahead visible.
-export function followCamera(camera, feet, yaw, tilt, viewRows) {
-    const portrait = camera.aspect < 1;
-    const elevation = MathUtils.lerp(Math.PI / 2, MathUtils.degToRad(portrait ? 33 : 28), tilt);
-    const span = MathUtils.lerp(viewRows * TILE, portrait ? 18.4 : 11.8, tilt);
-    camera.fov = MathUtils.lerp(24, portrait ? 41 : 33, tilt);
-    const distance = span / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2));
+export function followCamera(camera, feet, yaw, tilt, viewRows, lift = 1) {
+    const view = viewAt(lift, camera.aspect < 1);
+    const elevation = MathUtils.lerp(Math.PI / 2, view.elevation, tilt);
+    const span = MathUtils.lerp(viewRows * TILE, view.span, tilt);
+    camera.fov = MathUtils.lerp(24, view.fov, tilt);
+    const distance = reach(span, camera.fov);
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     offset.set(sin * Math.cos(elevation), Math.sin(elevation), cos * Math.cos(elevation));
     camera.position.copy(feet).addScaledVector(offset, distance);
@@ -27,6 +38,22 @@ export function followCamera(camera, feet, yaw, tilt, viewRows) {
     camera.projectionMatrix.elements[9] = MathUtils.lerp(-.02, .46, tilt);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
+}
+
+// The lowest view from `lift` upward with no hill or boulder between the camera
+// and Robinson. `top` is the height of the scene at a point of the world.
+export function clearLift(feet, yaw, lift, portrait, top) {
+    const sin = Math.sin(yaw), cos = Math.cos(yaw), chest = feet.y + 1.05;
+    for (let rise = lift; rise < highest; rise += .08) {
+        const { elevation, span, fov } = viewAt(rise, portrait);
+        const distance = reach(span, fov), away = distance * Math.cos(elevation);
+        const slope = (feet.y + distance * Math.sin(elevation) - chest) / away;
+        let clear = true;
+        for (let d = 1.7; clear && d < away + 1; d += .85)
+            clear = top(feet.x + sin * d, feet.z + cos * d) + .3 < chest + slope * d;
+        if (clear) return rise;
+    }
+    return highest;
 }
 
 // Native face is an eight-way sprite direction. Keep the actual course when

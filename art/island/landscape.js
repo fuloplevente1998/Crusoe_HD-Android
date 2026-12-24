@@ -10,6 +10,8 @@ import { reflectUniforms } from './glint.js';
 import { finishGround } from './surface.js';
 
 import { regionAt } from './biomes.js';
+import { relief } from './relief.js';
+import { cliffHead, cliffNormal, cliffPaint } from './cliffs.js';
 
 export const TILE = 2.56;
 const rockDecor = new Set([55, 56, 57, 58, 62, 63, 65]);
@@ -319,7 +321,7 @@ function ocean(field, surf, width, time, tone, map, sky) {
 // `tall(x, z)` says whether the plant on a tile is a tree or bamboo, drawn at any
 // distance. Low plants are culled near the castaway, so their dark footprint fades too.
 // `sky` may carry the daylight `direction` and `phase` uniforms (daylight.js) for the water.
-export function landscape(map, time, tone, focus = new T.Vector3(), tall = () => true, sky = {}) {
+export function landscape(map, time, tone, focus = new T.Vector3(), tall = () => true, sky = {}, chips) {
     const { size, cells } = map;
     const step = 3;
     const samples = size * step;
@@ -356,13 +358,15 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         return own ? new T.Color(base.r * own[0], base.g * own[1], base.b * own[2]) : base;
     });
     const shelf = shelfDistance(size, level);
+    // Hills and cliffs, on top of the shore profile that the water relies on.
+    const hills = relief(map), crag = new T.Color(0x9c8f7c).lerp(soil[7], .25 + .5 * region.stone);
     for (let j = 0; j < samples; j++)
         for (let i = 0; i < samples; i++) {
             const x = (i - 1) / step,
                 z = (j - 1) / step;
             const ix = Math.floor(x),
                 iz = Math.floor(z);
-            let h = 0,
+            let h = 0, hill = 0, foot = Infinity, brow = 0,
                 offshore = 0,
                 leafWeight = 0, stoneWeight = 0,
                 waterWeight = 0,
@@ -377,6 +381,9 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                     if (w < 0.001) continue;
                     const wet = isWater(t);
                     h += level[k] * w;
+                    hill += hills[k] * w;
+                    foot = Math.min(foot, hills[k]);
+                    brow = Math.max(brow, hills[k]);
                     offshore += shelf[k] * w;
                     if (wet) waterWeight += w;
                     else if (stones[k]) stoneWeight += w;
@@ -400,18 +407,24 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             if ([7, 9, 10, 11, 15].includes(t)) h += ridge * 0.43;
             h += grain * 0.071;
             if (!isWater(t)) h = Math.max(0.083, h);
+            // Broken ledges between the tile centres of a cliff.
+            hill /= weight;
+            if (brow - foot > 2 && hill > .6 && stoneWeight / weight > .3 && (i % step !== 1 || j % step !== 1))
+                hill += .34 * Math.sin(x * 5.3 + 2 * Math.sin(z * 3.7)) * Math.cos(z * 4.9 + x);
+            const base = h;
+            h += hill;
             heights[j * samples + i] = h;
             // Only compress submerged depths below the wave trough. The ground,
             // tide, height queries and picking keep the original height samples.
             const optical = h < -.08 ? -.08 + (h + .08) * (offshore / weight / shelfTiles) : h;
             depth[j * samples + i] = clamp(Math.round(seaLevel + optical * heightScale), 0, 255);
             vertex.multiplyScalar((0.96 + 0.073 * grain) / weight);
-            if (h < 0.24 && h > 0 && t !== 4) vertex.lerp(sand, 0.76);
+            if (base < 0.24 && h < .5 && h > 0 && t !== 4) vertex.lerp(sand, 0.76);
             // Native wet sand marks the exposed ford. Keep the route clear of green edges.
             if (t === 8 && map.area === 'cove') vertex.lerp(mud, .85);
             else if (t === 9 || t === 11) vertex.lerp(jungle, Math.min(.72, leafWeight / weight));
             else vertex.lerp(grass, Math.min(t === 7 ? .38 : .95, 2.8 * leafWeight / weight));
-            const dry = t !== 4 && !(t === 8 && map.area === 'cove') && h > .24;
+            const dry = t !== 4 && !(t === 8 && map.area === 'cove') && (base > .24 || hill > .3);
             if (stoneWeight && dry) {
                 // A broken mineral fringe follows the rock, fading into the native soil.
                 const apron = T.MathUtils.smoothstep(stoneWeight / weight, .035, .82);
@@ -511,13 +524,16 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         shader.uniforms.leaves = { value: leaves };
         shader.uniforms.focus = { value: focus };
         shader.uniforms.surf = { value: surf };
+        shader.uniforms.crag = { value: crag };
+        shader.uniforms.cragChips = { value: chips?.() };
         shader.vertexShader =
-            'attribute float shade, roots, shelter; varying float cover, rootDark, shadeWeight;\n' +
+            'attribute float shade, roots, shelter; varying float cover, rootDark, shadeWeight; varying vec3 facing;\n' +
             'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
                 `#include <begin_vertex>
                 ground=position;
+                facing=normal;
                 cover=shade;
                 rootDark=roots;
                 shadeWeight=shelter;
@@ -528,8 +544,8 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         shader.fragmentShader =
             'uniform float firePower, seconds; uniform vec3 dayTone, phase; varying float warmth; varying vec3 ground;\n' +
             noise +
-            'uniform sampler2D leaves, surf; uniform vec3 focus; varying float cover, rootDark, shadeWeight;\n' +
-            shader.fragmentShader.replace(
+            'uniform sampler2D leaves, surf; uniform vec3 focus; varying float cover, rootDark, shadeWeight;\n' + cliffHead +
+            shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + cliffNormal).replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
             // Every noise() below runs only where its weight is above zero. The
@@ -635,6 +651,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             coast*=1.-vec3(.49,.39,.2)*tideline;
             coast=mix(coast,coast*vec3(.49,.81,.94)+vec3(.03,.15,.15),sheet*.86);
             coast=mix(coast,vec3(.92,.97,.96),lip*.73);
+            ${cliffPaint}
             // Break the canopy shadow with the same leaf pattern as the ground.
             // Retain cool greens under the trees and warm light in clearings.
             float gaps=0.;

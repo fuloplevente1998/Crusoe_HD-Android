@@ -3,7 +3,7 @@ import * as T from 'three';
 import { firePower } from './fire.js';
 import { coats } from './coat.js';
 import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landscape.js';
-import { crownTexture, prepareFoliage, sway } from './foliage.js';
+import { crownTexture, prepareFoliage, reachOf, sway } from './foliage.js';
 import { cutLeaves, cutShadow, paintLeaf, readLeaf } from './leaf-cards.js';
 import { leafSheet } from './leaf-paint.js';
 import { farPlants, plantNames, plantShape } from './plant-shapes.js';
@@ -195,6 +195,10 @@ export function decoration(plant, terrain, variation) {
     return variation > 0.28 ? 'flower' : 'fern';
 }
 
+// Soften an opening with multisample coverage instead of hard dots.
+const openUp = `diffuseColor.a = clamp(1.04-cover+.3*(dither-.5)*step(.004,cover),0.,1.);
+                    if (diffuseColor.a < .06) discard;`;
+
 export const randomAt = (x, z) => random(x, z);
 function random(x, z) {
     const n = Math.sin(38.1 * x + 73.79 * z) * 43758.5453;
@@ -214,6 +218,8 @@ export function createMap(area, cells = ASSETS.areas[area]) {
 // `sky` holds the daylight direction and phase uniforms for the water (daylight.js).
 export function scenery(map, kit, time, tone, sky) {
     const { size, cells } = map;
+    // The chips of boulders and cliffs, painted on first use.
+    let chips;
     // `clearing` thins the plants around Robinson while he looks for a place (placing.js).
     const focus = new T.Vector3(), clearing = { value: 0 };
     const tall = (x, z) => {
@@ -221,7 +227,7 @@ export function scenery(map, kit, time, tone, sky) {
         const kind = plant ? decoration(plant, t, random(x, z)) : null;
         return kind === 'canopy' || kind === 'palm' || kind === 'bamboo' || kind === 'chest' || kind === 'log' || kind === 'rock';
     };
-    const { ground, sea, height, field, surf, hearth, leaves, shadeRoots, shadeCanopy } = landscape(map, time, tone, focus, tall, sky);
+    const { ground, sea, height, field, surf, hearth, leaves, shadeRoots, shadeCanopy } = landscape(map, time, tone, focus, tall, sky, () => chips ??= stoneRelief());
     const root = new T.Group();
     root.add(ground, sea);
     const instances = new Map();
@@ -315,8 +321,21 @@ export function scenery(map, kit, time, tone, sky) {
     // face toward the sun shadows itself in thin stripes.
     stone.side = T.FrontSide;
     stone.shadowSide = T.BackSide;
-    let chips;
-    stone.onBeforeCompile = shader => stoneSurface(shader, palette(map.area).stone, chips ??= stoneRelief());
+    stone.alphaToCoverage = true;
+    stone.onBeforeCompile = shader => {
+        stoneSurface(shader, palette(map.area).stone, chips ??= stoneRelief());
+        // A boulder between the camera and Robinson opens up around him.
+        shader.uniforms.focus = { value: focus };
+        shader.fragmentShader = 'uniform vec3 focus;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+            {
+                vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
+                float gap = length((vViewPosition.xy-toHero.xy*vViewPosition.z/max(.1,toHero.z))*vec2(1.12,.72));
+                float cover = (1.-smoothstep(.75,1.35,gap))*smoothstep(.35,.9,toHero.z-vViewPosition.z);
+                cover = max(cover, 1.-smoothstep(1.2,2.8,vViewPosition.z));
+                float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+                ${openUp}
+            }`);
+    };
     // Both cameras follow the castaway, so both keep a sightline through foliage.
     plantMat.defines = { FOLLOW_ISLAND: 1 };
     const crownMat = plantMat.clone();
@@ -329,11 +348,11 @@ export function scenery(map, kit, time, tone, sky) {
     const leafPicture = () => sheet ??= leafSheet();
     const windDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
     windDepth.onBeforeCompile = shader => {
-        sway(shader, time);
+        sway(shader, time, focus);
         cutShadow(shader, leafPicture());
     };
     plantMat.onBeforeCompile = crownMat.onBeforeCompile = function (shader) {
-        sway(shader, time);
+        sway(shader, time, focus);
         shader.uniforms.sunDirection = sky?.direction ?? { value: new T.Vector3(0,1,0) };
         shader.uniforms.phase = sky?.phase ?? { value: new T.Vector3(1,1,0) };
         shader.vertexShader = `varying vec3 leaf; varying float blade;
@@ -403,8 +422,8 @@ export function scenery(map, kit, time, tone, sky) {
                     cover = max(cover, .84*clearing*(1.-smoothstep(3.4,5.2,gap))*smoothstep(-4.2,-2.4,toHero.z-vViewPosition.z));
                     float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
                     // Fade blades that brush the lens instead of filling the view.
-                    cover = max(cover, 1.-smoothstep(.45,1.3,vViewPosition.z));
-                    if (dither < cover) discard;
+                    cover = max(cover, 1.-smoothstep(1.4,4.6,vViewPosition.z));
+                    ${openUp}
                 #endif
             `);
         cutLeaves(shader, leafPicture());
@@ -441,7 +460,7 @@ export function scenery(map, kit, time, tone, sky) {
             else if (name === 'rock' && scale>.24) shadeCanopy(x,z,1.59*scale,.86);
         }
         transform.updateMatrix();
-        instances.get(name).push({ x, z, matrix: transform.matrix.clone() });
+        instances.get(name).push({ x, z, reach: reachOf(x * TILE, z * TILE, isTree(name) || name === 'southPalm'), matrix: transform.matrix.clone() });
     }
     for (let i = 0; i < cells.length; i++) {
         const [t, plant, rock, id, bridge] = cells[i];
@@ -565,6 +584,7 @@ export function scenery(map, kit, time, tone, sky) {
     // shadow zone stays local and low plants use folded silhouettes beyond it.
     const { ranges, detailTiles, casterTiles } = quality;
     const silhouettes = new Set(farPlants);
+    const rangeOf = name => ranges[isTree(name) ? 'tree' : name] ?? 20;
     for (const [name, list] of instances) {
         const moves = plantNames.includes(name), exported = kit.getObjectByName(name)?.geometry;
         const geometry = moves ? plantShape(name) : name === 'wrack' ? wrack()
@@ -579,7 +599,7 @@ export function scenery(map, kit, time, tone, sky) {
         if (name === 'rock') material = stone;
         if (name === 'log' || name === 'giantLog') material = bark;
         if (moves) {
-            prepareFoliage(geometry, name);
+            prepareFoliage(geometry, name, rangeOf(name));
             material = isTree(name) ? crownMat : plantMat;
         }
         if (animals.has(name)) material = coat.get(breathing, name);
@@ -591,7 +611,7 @@ export function scenery(map, kit, time, tone, sky) {
         const simple = !animals.has(name) && name !== 'rock' && name !== 'wrack' && exported && !moves && itemShape(name, exported, 1);
         const reduced = simple || (name === 'rock' ? boulder(exported, 2) : silhouettes.has(name) && plantShape(name, true));
         if (simple && isWeathered(name)) crafted(reduced, name);
-        if (reduced && moves) prepareFoliage(reduced, name);
+        if (reduced && moves) prepareFoliage(reduced, name, rangeOf(name));
         // Stones cast the shadow of a simpler stone. Plants and planks keep
         // their own: every folded leaf and gap shows in the shade below it.
         const mesh = new T.InstancedMesh(name === 'rock' ? withShade(geometry, boulder(exported, 3)) : geometry, material, list.length);
@@ -657,7 +677,7 @@ export function scenery(map, kit, time, tone, sky) {
         updateTerrain(start, end, camera, frustum, mistHides(haze));
         for (const [name, list] of instances) {
             const { mesh, far, rows, simple } = meshes.get(name);
-            const radius = ranges[isTree(name) ? 'tree' : name] ?? 20;
+            const radius = rangeOf(name), sprouts = plantNames.includes(name);
             // Keep the full canopy inside the nearby shadow zone. Outside,
             // keep every tree but use the existing reduced mesh sooner.
             const detailRadius = isTree(name) || name === 'southPalm' ? detailTiles.tree
@@ -668,9 +688,10 @@ export function scenery(map, kit, time, tone, sky) {
             for (let i = first; i < last; i++) {
                 const item = list[i];
                 const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
-                if (distance >= radius ** 2) continue;
-                if (name === 'rock' && item.matrix.elements[5] < .24 && distance > 25) continue;
-                if (name === 'rock' && item.matrix.elements[5] < .75 && distance > 100) continue;
+                // The shader has shrunk a plant to nothing here. Allow for the way to the next tile.
+                if (distance >= (sprouts ? radius * item.reach + 1.5 : radius) ** 2) continue;
+                if (name === 'rock' && item.matrix.elements[5] < .24 && distance > 81) continue;
+                if (name === 'rock' && item.matrix.elements[5] < .75 && distance > 400) continue;
                 // Retain nearby shadow casters. Farther away only submit visible trees and
                 // rocks, allowing for wind and small camera movements between refreshes.
                 if (camera) {

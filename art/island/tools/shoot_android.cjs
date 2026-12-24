@@ -29,6 +29,7 @@ const turn = +(process.env.TURN || 0), stride = +(process.env.STRIDE || 0);
 // RAFT=138|<sail raft id> puts the player on board.
 const raft = +(process.env.RAFT || 0);
 
+// LIFT=0..1 is the height of the camera: 1 is the view of the classic controls.
 // AREA=cove|reef|fog photographs another map; combine it with AT.
 const region = process.env.AREA || 'island';
 const size = { island: 180, cove: 24, reef: 32, fog: 40 }[region], cells = new Uint8Array(size * size * 3), objects = new Uint8Array(size * size), walk = new Uint8Array(size * size);
@@ -72,7 +73,7 @@ const server = http.createServer((req, res) => {
     for (const [name, sx, sz, yaw] of stops) {
       const [x, z] = near(sx, sz);
       const state = { x, z, hour, weather, face: yaw - .35 + turn, stride, moving: false, afloat: !!raft, raftArt: raft, selected: -1,
-        yaw: yaw - Math.PI, tilt: 1, viewRows, wear: name === 'Tabor' ? [0, 0, 107, 103] : wear };
+        yaw: yaw - Math.PI, tilt: 1, viewRows, lift: +(process.env.LIFT || .3), wear: name === 'Tabor' ? [0, 0, 107, 103] : wear };
       if (first) Object.assign(state, { area: region, passage: -1, terrain: b64(cells), objects: b64(objects) });
       first = false;
       await page.evaluate(s => { window.tick(50); window.drawIsland(s); }, state);
