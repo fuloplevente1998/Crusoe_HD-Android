@@ -1,18 +1,15 @@
 import * as T from 'three';
 import { TILE } from './landscape.js';
 
-// Small things on the ground, made easy to find. The overhead map draws them
-// nearly as wide as a tile, so the models grow to a similar size here. A soft
-// light on the ground tells them from flowers and grass: gold where Robinson
-// can pick something up, red around an animal that attacks him.
+// Small things on the ground, made easy to find without making them giants: a
+// soft light on the ground tells them from flowers and grass. It is gold where
+// Robinson can pick something up, red around an animal that attacks him. Only
+// the very smallest and the coiled snakes grow a little. Nothing small may pass
+// a third of Robinson's height.
 const grown = Object.entries({
-    1.9: [0, 13, 20, 22, 24, 25, 26, 28, 30, 31, 32, 33, 64, 65, 70, 71, 73, 74, 80, 86, 90, 92, 98, 104, 107, 108, 109, 110],
-    1.7: [3, 39, 68, 72, 75, 103, 105, 106, 114],
-    1.6: [1, 12, 23, 29, 67],
-    1.5: [2, 7, 27, 40, 111, 118, 119],
-    1.4: [35, 45, 48, 56, 57, 58, 59, 115, 116, 120, 128],
-    1.3: [6, 8, 66, 97, 99, 101, 102, 113, 121, 124, 127, 136, 139],
-    1.2: [49, 76, 77, 78, 91, 96, 100, 112, 122, 125, 126, 141],
+    1.3: [28],
+    1.2: [13, 48],
+    1.15: [30, 31, 32, 33, 49, 70, 71, 74, 92],
 }).flatMap(([scale, ids]) => ids.map(id => [id, +scale]));
 const scales = new Map(grown);
 export const findScale = id => scales.get(id) ?? 1;
@@ -61,7 +58,20 @@ export function groundLights(world) {
     mesh.renderOrder = 6;
     mesh.count = 0;
     world.root.add(mesh);
-    const place = new T.Matrix4();
+    const place = new T.Matrix4(), centre = new T.Vector3();
+    // The ring fits the thing and sits right below it, however it is turned.
+    function fit(model, danger) {
+        const { geometry, scale, userData } = model;
+        const ring = userData.ring = { wide: danger ? (userData.id < 48 ? 1.25 : .9) : .6, x: 0, z: 0 };
+        if (danger || !geometry) return ring;
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        const { min, max } = geometry.boundingBox;
+        ring.wide = T.MathUtils.clamp(1.55 * scale.x * Math.max(max.x - min.x, max.z - min.z) / TILE, .46, .92);
+        centre.set((min.x + max.x) / 2, 0, (min.z + max.z) / 2).multiply(scale).applyQuaternion(model.quaternion);
+        ring.x = centre.x;
+        ring.z = centre.z;
+        return ring;
+    }
     return {
         mesh,
         update(things, x, z, lit) {
@@ -71,9 +81,8 @@ export function groundLights(world) {
                 if (count === most || !(danger || lit(id))) continue;
                 const far = Math.hypot(tx - x, tz - z), strength = 1 - T.MathUtils.smoothstep(far, reach * .6, reach);
                 if (strength <= 0) continue;
-                const wide = (danger ? (id < 48 ? 1.25 : .98) : .92) * TILE;
-                const { x: px, y, z: pz } = model.position;
-                place.makeScale(wide, 1, wide).setPosition(px, Math.max(y, .03) + .035, pz);
+                const { wide, x: dx, z: dz } = model.userData.ring ?? fit(model, danger), { x: px, y, z: pz } = model.position;
+                place.makeScale(wide * TILE, 1, wide * TILE).setPosition(px + dx, Math.max(y, .03) + .035, pz + dz);
                 mesh.setMatrixAt(count, place);
                 spots.setXYZW(count++, tx * 1.7 + tz * 2.3, danger ? 1 : 0, strength, 0);
             }

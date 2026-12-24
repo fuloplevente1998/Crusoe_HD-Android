@@ -119,8 +119,8 @@ Ha az Ultra oldal az első képkocka előtt leáll, a játék Közepesre vált, 
 
 ![Balról: ködös éjszaka korábban és most, a rét délben korábban és most](visible.jpg)
 
-- **Méret** (`pickups.js`): a kis felvehető tárgyak és a kígyók legfeljebb 1,9-szeresükre nőttek, így a mező nagy részét kitöltik, ahogy a 2D nézetben. A fűszálak előtt látszanak, Crusoe, a fák és a sziklák mögött.
-- **Fénykör:** 21 mezőn belül arany kör jelzi a felvehető tárgyat, piros a támadó állatot (alligátor, jaguár, zöld kígyó, boa). Egyetlen rajzolási hívás. A tábor építményei nem kapnak kört.
+- **Láthatóság** (`pickups.js`): a tárgyak megtartották a méretüket, csak a bogyó, a gomba, a szög, néhány kis kagyló, a puskapor és a kígyók nőttek 15–30%-ot. Az apróságok Crusoe magasságának nagyjából a harmadáig érnek. A fűszálak előtt látszanak, Crusoe, a fák és a sziklák mögött.
+- **Fénykör:** 21 mezőn belül arany kör jelzi a felvehető tárgyat, piros a támadó állatot (alligátor, jaguár, zöld kígyó, boa). A kör a tárgy méretéhez igazodik. Egyetlen rajzolási hívás. A tábor építményei nem kapnak kört.
 - **Köd és eső** (`mist.js`, `daylight.js`): a pára a tengerre és az égre is hat, éjjel sötétkék. A sűrű köd Crusoe mögött kezdődik, a közvetlen környezete tiszta marad. Derült időben a pára nem változott.
 - **Előre épített modellek** (`live.js`): egy tárgyfajta első megjelenése 40–60 ms-os megakadást okozott séta közben. A modellek álló kameránál, a legközelebbivel kezdve készülnek el. Tíz másodperc állás után a szigetet átszelő séta leghosszabb tárgyfrissítése 57 ms helyett 3 ms volt.
 

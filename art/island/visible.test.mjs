@@ -48,14 +48,21 @@ test('fog and rain are dark at night and lie over the sea and the sky too', () =
     }
 });
 
-test('small finds are nearly as wide as on the overhead map and stay on their tile', () => {
+test('small finds can be seen but stay small next to Robinson', () => {
     const material = new T.MeshBasicMaterial(), world = { stillMat: material, weathered: material, bark: material, stone: material };
-    const box = new T.Box3(), size = new T.Vector3();
+    const box = new T.Box3(), size = new T.Vector3(), body = new T.Box3();
+    kit.updateMatrixWorld(true);
+    kit.traverse(o => { if (o.isSkinnedMesh) body.expandByObject(o, true); });
+    const tall = body.max.y - body.min.y;
+    assert.ok(tall > 2 && tall < 3);
     for (const id of Object.keys(finds).map(Number).filter(id => lit(id) || id === 48 || id === 49)) {
         const model = makeObject(id, kit, world);
-        box.setFromObject(model, true).getSize(size).divideScalar(TILE);
-        assert.ok(Math.max(size.x, size.y, size.z) > .36, `${finds[id]} ${size.toArray()}`);
-        assert.ok(Math.max(size.x, size.z) < .95, `${finds[id]} ${size.toArray()}`);
+        box.setFromObject(model, true).getSize(size);
+        const share = Math.max(size.x, size.y, size.z) / tall;
+        assert.ok(share > .27, `${finds[id]} ${share}`);
+        // Tools and timber are as long as they were, a berry or a shell never comes near them.
+        assert.ok(share < (findScale(id) > 1 && id !== 48 && id !== 49 ? .33 : .7), `${finds[id]} ${share}`);
+        assert.ok(Math.max(size.x, size.z) < .95 * TILE, finds[id]);
     }
     for (const id of [9, 16, 18, 50, 143]) assert.equal(findScale(id), 1);
 });
@@ -78,6 +85,16 @@ test('gold light under finds, red under the animals that attack', () => {
     lights.mesh.getMatrixAt(1, at);
     where.setFromMatrixPosition(at);
     assert.ok(Math.abs(where.x - 6 * TILE) < 1e-5 && where.y > .2);
+    // The ring follows the outline of a thing whose model is off its origin.
+    const shell = new T.Mesh(new T.BoxGeometry(.8, .5, .6).translate(.3, .25, 0));
+    shell.position.set(5 * TILE, .2, 5 * TILE);
+    shell.rotation.y = Math.PI / 2;
+    Object.assign(shell.userData, { id: 65, tx: 5, tz: 5 });
+    lights.update([shell], 5, 6, lit);
+    lights.mesh.getMatrixAt(0, at);
+    where.setFromMatrixPosition(at);
+    assert.ok(Math.abs(where.x - 5 * TILE) < 1e-5 && Math.abs(where.z - 5 * TILE + .3) < 1e-5);
+    assert.ok(at.elements[0] > .8 && at.elements[0] < .7 * TILE);
     lights.update([], 5, 6, lit);
     assert.equal(lights.mesh.count, 0);
 });
