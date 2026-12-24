@@ -10,6 +10,7 @@ import { beastShape } from './beasts.js';
 import { roughAt, unitPixels } from './detail.js';
 import { placing } from './placing.js';
 import { groundLights } from './pickups.js';
+import { layOn, slopeAt } from './relief.js';
 
 // Native indices use a 180-wide stride on every island. The wire format is compact.
 export function decodeMap(encoded, area = 'island') {
@@ -104,7 +105,7 @@ const selection = new T.Mesh(
     new T.RingGeometry(0.87, 1, 32),
     new T.MeshBasicMaterial({ color: 0xffda73, side: T.DoubleSide }),
 );
-selection.rotation.x = -Math.PI / 2;
+selection.geometry.rotateX(-Math.PI / 2);
 
 // Every item of a kind shares its far shapes, on every island.
 const farShapes = new Map(), shapeKey = (id, level) => id * 4 + level;
@@ -132,7 +133,7 @@ export function liveObjects(map, world, kit) {
             keepPickSurface(model, kit.getObjectByName(finds[id]).geometry, true);
             model.rotation.y = Math.PI / 2;
             model.scale.set(2.42, .78, 1.65);
-        }
+        } else layOn(model, slopeAt(world.height, tx, tz, TILE));
         model.traverse((o) => {
             o.castShadow = o.receiveShadow = o.name !== 'Flames';
         });
@@ -191,6 +192,7 @@ export function liveObjects(map, world, kit) {
             walking.add(model);
             motion.frame = poseFrame;
             poseAnimal(model, seconds, 1-left);
+            layOn(model, slopeAt(world.height, gx, gz, TILE));
         }
         // A dropped end frame, a new turn or a paused view must settle at
         // the logical tile, never at the last interpolated point.
@@ -202,6 +204,7 @@ export function liveObjects(map, world, kit) {
             }
             motion.frame = poseFrame;
             poseAnimal(model, seconds);
+            layOn(model, slopeAt(world.height, tx, tz, TILE));
         }
     }
     function update(state, portrait) {
@@ -215,6 +218,7 @@ export function liveObjects(map, world, kit) {
             const sx = state.selected % 180,
                 sz = Math.floor(state.selected / 180);
             selection.position.set(sx * TILE, Math.max(0, world.height(sx, sz)) + 0.1, sz * TILE);
+            layOn(selection, slopeAt(world.height, sx, sz, TILE));
         }
         raft.visible = afloat;
         if (afloat) {

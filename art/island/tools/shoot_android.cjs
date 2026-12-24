@@ -71,7 +71,7 @@ const server = http.createServer((req, res) => {
   let first = true;
   for (const hour of hours) {
     for (const [name, sx, sz, yaw] of stops) {
-      const [x, z] = near(sx, sz);
+      const [x, z] = raft ? [sx, sz] : near(sx, sz);
       const state = { x, z, hour, weather, face: yaw - .35 + turn, stride, moving: false, afloat: !!raft, raftArt: raft, selected: -1,
         yaw: yaw - Math.PI, tilt: 1, viewRows, lift: +(process.env.LIFT || .3), wear: name === 'Tabor' ? [0, 0, 107, 103] : wear };
       if (first) Object.assign(state, { area: region, passage: -1, terrain: b64(cells), objects: b64(objects) });

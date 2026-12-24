@@ -74,3 +74,19 @@ export function relief({ area, size, cells }) {
     settle();
     return rise;
 }
+
+// How the ground leans at a tile position: the rise per world unit along x and z.
+export function slopeAt(height, x, z, tile, reach = .3) {
+    if (height(x, z) < .1) return [0, 0];
+    const run = 2 * reach * tile;
+    return [(height(x + reach, z) - height(x - reach, z)) / run, (height(x, z + reach) - height(x, z - reach)) / run];
+}
+
+// Lay a model on the slope below it, whichever way it faces.
+export function layOn(model, [alongX, alongZ]) {
+    const { rotation } = model, sin = Math.sin(rotation.y), cos = Math.cos(rotation.y);
+    const lean = v => Math.atan(Math.max(-.32, Math.min(.32, v)));
+    rotation.order = 'YXZ';
+    rotation.x = -lean(sin * alongX + cos * alongZ);
+    rotation.z = lean(cos * alongX - sin * alongZ);
+}
