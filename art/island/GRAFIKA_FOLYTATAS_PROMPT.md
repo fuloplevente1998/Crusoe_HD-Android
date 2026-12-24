@@ -9,7 +9,7 @@ Folytasd a Robinson Crusoe böngészős/Android-WebView-s Three.js látvány tov
 **Ág:** `claude/island-graphics-v2` (a `main` `a9018f2` állapotára épül). Ezen dolgozz tovább, ne nyiss újat. Ne merge-elj a mainre, ne nyiss PR-t, ne tölts fel semmit Play-re, a workflow-khoz és az aláírókulcshoz ne nyúlj. A natív Java-játékhoz (`native/`) ne nyúlj.
 
 **Mi kész (3 commit az ágon):**
-- `refine.js`: Robinson és az állatok lekerekítése, `dressCastaway`, `refineWildlife` (+ `refine.test.mjs`).
+- `refine.js`: Robinson lekerekítése, `dressCastaway` (+ `refine.test.mjs`).
 - `grade.js` és `daylight.js`: színkorrekció, kékebb ég, naposabb fény.
 - `foliage.js`: rétifű, az alacsony növények csak a horizontig.
 - `viewer.js`, `world.js`, `landscape.js`: a kamera elől a lomb kimarad (alacsony lomb átengedett, fa- és bambuszszár tömör), a gyökérárnyék a közeli alacsony növényekhez kötve. Ez a "Törött tutaj" hibát javította (nagy barna fal a kamera előtt), a Muse-féle piros háromszög sincs meg.

@@ -1,8 +1,11 @@
 import * as T from 'three';
+import { itemShape } from './items.js';
+import { kinds } from './sculpt.js';
+import { cuts } from './outfit.js';
 
 // Model coordinates from castaway.py, Y up. Fit the details to the head in its
 // bind pose so the animation and the imported bone axes stay intact.
-export function finishCastaway(hero, kit) {
+export function finishCastaway(hero, kit, cloth) {
     const head = hero.getObjectByName('Head');
     const details = new T.Group();
     hero.add(details);
@@ -74,15 +77,18 @@ export function finishCastaway(hero, kit) {
     hat.castShadow = hat.receiveShadow = true;
     // Reuse the pickup meshes in head-bone space, including their painted trim.
     const hats = [0, 1, 2, 3].map(i => kit?.getObjectByName('hat' + i)?.geometry);
+    if (cloth) hat.material = cloth;
     let equipped;
     hat.userData.equip = id => {
         if (equipped === id) return;
         equipped = id;
-        const shape = hats[id - 111];
+        const shape = hats[id - 111] && itemShape('hat' + (id - 111), hats[id - 111]);
         hat.visible = id >= 0;
         hat.geometry = shape ?? straw;
-        hat.scale.setScalar(shape ? 1.06 : 1);
-        hat.position.y = shape ? .54 : 0;
+        // Pulled down over the curls, the brim just above the brow.
+        const [wide, tall, y] = shape ? [[1.38,1.26,.41], [1.45,1.20,.39], [1.46,1.46,.42], [1.26,1,.37]][id - 111] : [1, 1, 0];
+        hat.scale.set(wide, tall, wide);
+        hat.position.y = y;
     };
     details.add(hat);
     return hat;
@@ -105,75 +111,101 @@ export function lowerWardrobe(hero) {
     index.needsUpdate = true;
     // Paint the folds once in bind space, so highlights move with the cloth.
     const linen = shirt.geometry.attributes;
-    const dyes = [0xc9b18c, 0x5e3a2e, 0x8a6f52, 0x7a4a2a].map(c => new T.Color(c));
-    const fabric = [];
+    const fabric = [], braces = [];
     for (let i = 0; i < linen.position.count; i++) {
         const { position, color } = linen;
-        if (color.getY(i) < .43) continue; // leather, buckle and neckline
-        const x = position.getX(i), y = position.getY(i);
+        const x = position.getX(i), y = position.getY(i), r = color.getX(i), blue = color.getZ(i);
+        // Braces and buckles become cord and bone; the collar and pendant stay.
+        if (y < 1.62 && r > .15 && blue < r * .3 && (color.getY(i) > .43 || r < .4) && Math.abs(x) > .05)
+            braces.push([i, r > .4, r > .4 ? 1 : r / .25]);
+        if (color.getY(i) < .43 || blue < r * .3) continue; // leather, buckle and neckline
         const fold = .94 + .075 * Math.cos(36 * x + 5 * y) + .055 * Math.sin(29 * y - 4 * x);
-        fabric.push([i, color.getX(i) * fold]);
+        fabric.push([i, color.getX(i) * fold, x, y, position.getZ(i)]);
     }
 
     const boots = hero.getObjectByName('Boots');
-    const cloth = [0xc9b18c, 0xb7a37e, 0x6e4a30, 0x8a6f52].map(c => new T.Color(c));
-    const shoes = [0x7a4a2a, 0xc9b18c, 0xc2a15c, 0x6e4a30].map(c => new T.Color(c));
-    const skin = new T.Color(0xc97643), wrap = new T.Color(0x71472e);
+    const skin = new T.Color(0xc97643), dye = new T.Color();
+    const thread = (geometry, i, kind) => geometry.attributes.grain?.setW(i, kinds[kind] ?? 0);
     const panels = ['Trousers', 'Beach'].map(name => {
-        const { color, position } = hero.children.find(o => o.name.startsWith(name)).geometry.attributes;
+        const { geometry } = hero.children.find(o => o.name.startsWith(name)), { color, position } = geometry.attributes;
         const vertices = [];
         for (let i = 0; i < color.count; i++) {
             const blue = color.getZ(i);
             if (blue > color.getX(i)*2 && blue > color.getY(i))
-                vertices.push([i, position.getY(i), Math.min(1.3, blue/.185),
+                vertices.push([i, position.getX(i), position.getY(i), Math.min(1.3, blue/.185),
                     .95 + .1 * Math.cos(43 * position.getX(i) + 8 * position.getY(i))]);
         }
-        return { color, vertices };
+        return { geometry, color, vertices };
     });
     const leather = boots.geometry.attributes.color;
-    const upper = [];
-    for (let i = 0; i < leather.count; i++)
-        if (leather.getX(i) > .12) upper.push([i, Math.min(1.2, leather.getX(i)/.227)]);
+    const upper = [], soles = [];
+    for (let i = 0; i < leather.count; i++) {
+        if (leather.getX(i) > .12) upper.push([i, Math.min(1.2, leather.getX(i)/.227), boots.geometry.attributes.position.getY(i)]);
+        else soles.push(i);
+    }
     // Optional trims (attire.js): [bare chest | always | bare feet].
     const trims = hero.getObjectByName('Trims')?.geometry;
     let previousFeet, previousLegs, previousTop;
     return (feet, legs, top = -1) => {
         if (feet !== previousFeet || top !== previousTop) {
-            const dye = dyes[top - 99];
-            if (top !== previousTop && dye) {
-                for (const [i, k] of fabric) linen.color.setXYZ(i, dye.r*k, dye.g*k, dye.b*k);
+            const cut = cuts.tops[top - 99];
+            if (top !== previousTop && cut) {
+                for (const [i, k, x, y, z] of fabric) {
+                    dye.set(cut.dye(x, y, z)).multiplyScalar(k);
+                    linen.color.setXYZ(i, dye.r, dye.g, dye.b);
+                    thread(shirt.geometry, i, cut.kind);
+                }
+                for (const [i, buckle, k] of braces) {
+                    dye.set(buckle ? cut.buckle : cut.brace).multiplyScalar(k);
+                    linen.color.setXYZ(i, dye.r, dye.g, dye.b);
+                    thread(shirt.geometry, i, buckle ? 'shell' : 'straw');
+                }
                 linen.color.needsUpdate = true;
+                if (linen.grain) linen.grain.needsUpdate = true;
             }
             previousTop = top;
             shirt.visible = top >= 0;
             const start = shirt.visible ? upperBody.length : 0;
-            const end = shoes[feet-107] ? upperBody.length : index.count;
+            // Sandals leave the feet and shins in view.
+            const shoe = cuts.shoes[feet-107], covered = shoe && !shoe.open;
+            const end = covered ? upperBody.length : index.count;
             beach.geometry.setDrawRange(start, end - start);
             beach.visible = end > start;
             if (trims) {
                 const { chest, feet: bare } = trims.userData.ranges;
                 const from = shirt.visible ? chest : 0;
-                trims.setDrawRange(from, trims.index.count - (shoes[feet-107] ? bare : 0) - from);
+                trims.setDrawRange(from, trims.index.count - (covered ? bare : 0) - from);
             }
         }
         if (feet !== previousFeet) {
             previousFeet = feet;
-            const shoe = shoes[feet-107];
-            boots.visible = !!shoe;
-            if (shoe) {
-                for (const [i,k] of upper) leather.setXYZ(i,shoe.r*k,shoe.g*k,shoe.b*k);
+            const shoe = cuts.shoes[feet-107];
+            boots.visible = !!shoe && !shoe.open;
+            if (boots.visible) {
+                for (const [i, k, y] of upper) {
+                    dye.set(shoe.dye(y)).multiplyScalar(k);
+                    leather.setXYZ(i, dye.r, dye.g, dye.b);
+                    thread(boots.geometry, i, shoe.kind);
+                }
+                dye.set(shoe.sole);
+                for (const i of soles) { leather.setXYZ(i, dye.r, dye.g, dye.b); thread(boots.geometry, i, shoe.soleKind); }
                 leather.needsUpdate = true;
+                if (boots.geometry.attributes.grain) boots.geometry.attributes.grain.needsUpdate = true;
             }
         }
         if (legs === previousLegs) return;
         previousLegs = legs;
-        for (const {color, vertices} of panels) {
-            for (const [i,y,base,fold] of vertices) {
-                const c = (legs < 0 || legs === 104) && y < .70 ? skin : cloth[legs-103] ?? wrap;
-                const k = base * (c === skin ? 1 : fold);
-                color.setXYZ(i,c.r*k,c.g*k,c.b*k);
+        const cut = cuts.legs[legs-103] ?? cuts.rags;
+        for (const {geometry, color, vertices} of panels) {
+            for (const [i,x,y,base,fold] of vertices) {
+                // Shorts end above the knee; the ragged hem below it is a hide wrap.
+                const wrap = cut.short && y < .53, bare = cut.short && y < .70 && !wrap;
+                dye.copy(bare ? skin : dye.set(wrap ? 0x9a6a42 : cut.dye(x, y))).multiplyScalar(base * (bare ? 1 : fold));
+                color.setXYZ(i, dye.r, dye.g, dye.b);
+                thread(geometry, i, bare ? 'skin' : wrap ? 'leather' : cut.kind);
             }
             color.needsUpdate = true;
+            if (geometry.attributes.grain) geometry.attributes.grain.needsUpdate = true;
         }
     };
 }

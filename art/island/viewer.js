@@ -1,16 +1,16 @@
 import { softenIsland } from './soft-light.js';
-import { dressCastaway, refineCastaway, refineWildlife } from './refine.js';
+import { dressCastaway, refineCastaway } from './refine.js';
 import { trimCastaway } from './attire.js';
 import { leafPicture } from './leaf-paint.js';
 import { plantShape } from './plant-shapes.js';
 import { quality } from './quality.js';
 import { postPipeline } from './post.js';
 import { atmosphere } from './air.js';
-import { buildStructures } from './structures.js';
 import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
+import { outfits } from './outfit.js';
 import { daylight } from './daylight.js';
 import { followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
@@ -338,16 +338,13 @@ async function start() {
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     softenIsland(kit);
-    buildStructures(kit);
     hero = kit.getObjectByName('Robinson');
     refineCastaway(hero);
     trimCastaway(hero);
-    dressCastaway(hero, light.tone);
+    const cloth = dressCastaway(hero, light.tone);
     // Hair locks, beard and the straw hat, as in the game; the preview shows the bandana.
-    hat = finishCastaway(hero, kit);
+    hat = finishCastaway(hero, kit, cloth);
     hat.visible = false;
-    refineWildlife(kit, ['jaguar', 'goat', 'peccary', 'porcupine', 'gator', 'turtle', 'iguana', 'toucan',
-        'parrot', 'ibis', 'gull', 'pelican', 'crab', 'boa', 'snake', 'shark']);
     hero.traverse((mesh) => {
         if (['Linen', 'Boots', 'Rucksack'].includes(mesh.name)) mesh.visible = false;
         if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
@@ -404,11 +401,12 @@ async function start() {
 }
 function connectGame() {
     let items;
-    const dressBody = lowerWardrobe(hero);
+    const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
     function dress([head, top, feet, legs]) {
         dressBody(feet, legs, top);
         hat.userData.equip(head);
+        sewOn(top, feet, legs);
         bandana.visible = !hat.visible;
     }
     addEventListener('resize', size);

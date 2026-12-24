@@ -1,4 +1,8 @@
 import * as T from 'three';
+import { craftPaint, craftVertex } from './craft.js';
+import { relief } from './glint.js';
+import { noise } from './landscape.js';
+import { quality } from './quality.js';
 
 // Small sculpted trims for Robinson, built at load in castaway.py's Blender
 // coordinates (x right, -y forward, z up) and bound rigidly to the exported
@@ -325,11 +329,20 @@ export function trimCastaway(hero) {
 }
 
 // Shared character shader: per-vertex gloss and metal from the finish attribute.
+// Clothes also carry the weave, hide or fur of craft.js; skin stays as painted.
 export function finishShader(shader) {
-    shader.vertexShader = 'attribute vec2 finish;\nvarying vec2 vFinish;\n' + shader.vertexShader.replace(
-        '#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;');
-    shader.fragmentShader = 'varying vec2 vFinish;\n' + shader.fragmentShader
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .26, vFinish.x);')
+    const raised = quality.name !== 'low';
+    shader.vertexShader = 'attribute vec2 finish;\nvarying vec2 vFinish;\n' + craftVertex.head + shader.vertexShader.replace(
+        '#include <begin_vertex>', `#include <begin_vertex>\nvFinish = finish;\n${craftVertex.body}`);
+    shader.fragmentShader = 'varying vec2 vFinish; varying vec3 part; flat varying float kind;\n' + noise + shader.fragmentShader
+        .replace('void main() {', (raised ? relief : '') + 'void main() {')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 bare = diffuseColor.rgb;
+        ${craftPaint}
+        if (made==0) { diffuseColor.rgb = bare; rise = 0.; shine = vec2(0.,20.); }`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (raised ? '\nnormal = embossed(normal,.0075*rise);' : ''))
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, .26, max(vFinish.x, .7*min(1.,shine.x)));`)
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         material.specularColor = mix(material.specularColor, vec3(.045), vFinish.x);
         material.specularColor = mix(material.specularColor, diffuseColor.rgb * .9, vFinish.y);

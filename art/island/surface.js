@@ -40,14 +40,6 @@ export function finishStone(shader) {
     patch(shader, { lights: gloss(18, '(.03+.05*chip)*(1.-moss)') });
 }
 
-export function finishWood(shader) {
-    patch(shader, {
-        normals: `
-            normal = embossed(normal, closeUp*(1.-cloth)*.011*stripe);`,
-        lights: gloss(22, '.055*(.4+stripe)'),
-    });
-}
-
 export function finishGround(shader, sky) {
     reflectUniforms(shader.uniforms, sky);
     // The clear sea draws its own rim, so the painted one can recede.

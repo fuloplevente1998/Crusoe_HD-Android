@@ -1,0 +1,93 @@
+import * as T from 'three';
+import { quality } from './quality.js';
+
+// One seamless skin over a few rounded volumes. The volumes melt into each
+// other (a smooth minimum of their distances), so shoulders, necks and paws
+// flow like a body instead of a pile of balls. Volumes off the middle line
+// are mirrored. Built once per species, on first sight.
+export const ball = (centre, radii, blend = .1) => ({ centre, radii: Array.isArray(radii) ? radii : [radii, radii, radii], blend });
+export const limb = (from, to, start, end, blend = .08) => ({ from, to, start, end, blend });
+
+function field(parts) {
+    const list = parts.map(p => p.centre
+        ? { round: true, c: p.centre, r: p.radii, i: p.radii.map(v => 1 / v), blend: p.blend }
+        : { a: p.from, d: p.to.map((v, k) => v - p.from[k]), l: 1 / (p.to.reduce((sum, v, k) => sum + (v - p.from[k]) ** 2, 0) || 1), s: p.start, g: p.end - p.start, blend: p.blend });
+    return (x, y, z) => {
+        x = Math.abs(x);
+        let best = 1e9;
+        for (const p of list) {
+            let d;
+            if (p.round) {
+                const a = (x - p.c[0]) * p.i[0], b = (y - p.c[1]) * p.i[1], c = (z - p.c[2]) * p.i[2], n = Math.sqrt(a * a + b * b + c * c);
+                const e = a * p.i[0], f = b * p.i[1], g = c * p.i[2];
+                d = n < 1e-6 ? -Math.min(...p.r) : n * (n - 1) / Math.sqrt(e * e + f * f + g * g);
+            } else {
+                const a = x - p.a[0], b = y - p.a[1], c = z - p.a[2];
+                const t = Math.max(0, Math.min(1, (a * p.d[0] + b * p.d[1] + c * p.d[2]) * p.l));
+                const e = a - t * p.d[0], f = b - t * p.d[1], g = c - t * p.d[2];
+                d = Math.sqrt(e * e + f * f + g * g) - p.s - t * p.g;
+            }
+            const h = Math.max(p.blend - Math.abs(best - d), 0) / p.blend;
+            best = Math.min(best, d) - h * h * p.blend * .25;
+        }
+        return best;
+    };
+}
+
+// Surface nets, then one step onto the true surface. colour(x, y, z, normal).
+export function skin(sculpt, parts, colour, kind = 'fur', cell = .042) {
+    if (quality.name === 'low') cell *= 1.18;
+    const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+    for (const p of parts) for (let k = 0; k < 3; k++) {
+        const [a, b] = p.centre ? [p.centre[k] - p.radii[k], p.centre[k] + p.radii[k]]
+            : [Math.min(p.from[k] - p.start, p.to[k] - p.end), Math.max(p.from[k] + p.start, p.to[k] + p.end)];
+        low[k] = Math.min(low[k], a); high[k] = Math.max(high[k], b);
+    }
+    const distance = field(parts), wide = Math.ceil(high[0] / cell) + 2;
+    const nx = 2 * wide + 1, ny = Math.ceil((high[1] - low[1]) / cell) + 5, nz = Math.ceil((high[2] - low[2]) / cell) + 5;
+    const oy = low[1] - 2 * cell, oz = low[2] - 2 * cell, at = (i, j, k) => i + nx * (j + ny * k);
+    const value = new Float32Array(nx * ny * nz);
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i <= wide; i++) {
+        value[at(wide + i, j, k)] = value[at(wide - i, j, k)] = distance(i * cell, oy + j * cell, oz + k * cell);
+    }
+    const id = new Int32Array(value.length).fill(-1), first = sculpt.position.length / 3, shade = new T.Color(), n = new T.Vector3();
+    let count = 0;
+    const slope = (x, y, z) => {
+        const e = cell * .35;
+        n.set(distance(x + e, y, z) - distance(x - e, y, z), distance(x, y + e, z) - distance(x, y - e, z), distance(x, y, z + e) - distance(x, y, z - e));
+        return n.lengthSq() ? n.normalize() : n.set(0, 1, 0);
+    };
+    for (let k = 0; k + 1 < nz; k++) for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
+        let sx = 0, sy = 0, sz = 0, hits = 0;
+        for (let c = 0; c < 8; c++) for (let axis = 0; axis < 3; axis++) {
+            if (c >> axis & 1) continue;
+            const a = [c & 1, c >> 1 & 1, c >> 2 & 1], b = [...a];
+            b[axis] = 1;
+            const u = value[at(i + a[0], j + a[1], k + a[2])], v = value[at(i + b[0], j + b[1], k + b[2])];
+            if (u < 0 === v < 0) continue;
+            const t = u / (u - v);
+            sx += a[0] + (b[0] - a[0]) * t; sy += a[1] + (b[1] - a[1]) * t; sz += a[2] + (b[2] - a[2]) * t;
+            hits++;
+        }
+        if (!hits) continue;
+        let x = (i - wide + sx / hits) * cell, y = oy + (j + sy / hits) * cell, z = oz + (k + sz / hits) * cell;
+        const off = Math.max(-cell, Math.min(cell, distance(x, y, z)));
+        slope(x, y, z);
+        x -= off * n.x; y -= off * n.y; z -= off * n.z;
+        slope(x, y, z);
+        id[at(i, j, k)] = first + count++;
+        sculpt.position.push(x, y, z);
+        sculpt.normal.push(n.x, n.y, n.z);
+        shade.set(colour(x, y, z, n));
+        sculpt.color.push(shade.r, shade.g, shade.b);
+        sculpt.grain.push(z, y, x, 12);
+    }
+    const quad = (a, b, c, d, turn) => sculpt.index.push(...(turn ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+    for (let k = 1; k + 1 < nz; k++) for (let j = 1; j + 1 < ny; j++) for (let i = 1; i + 1 < nx; i++) {
+        const here = value[at(i, j, k)] < 0;
+        if (here !== value[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], here);
+        if (here !== value[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], here);
+        if (here !== value[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], here);
+    }
+    return sculpt;
+}

@@ -1,14 +1,14 @@
 import { noise } from './landscape.js';
 
-// Painted detail for the wildlife: fur strands, rosettes, bristles, scales,
-// shell plates, feathers and shark skin, drawn in the rest-pose model space
-// so they ride the morph-target gait. Each species keeps its own mesh and
-// draw call; only the material differs, and all species share one program.
+// Painted detail for the wildlife of beasts.js: fur strands, rosettes, scales,
+// shell, feathers and shark skin, drawn in the rest-pose model space so they
+// ride the morph-target gait. `grain.w` names what a part is made of. Each
+// species keeps its own mesh and draw call; all share one program.
 // The pattern also returns a height, which tilts the shading normal (raised
 // scales and plates, sunken seams), and each kind gets its own surface:
 // a soft rim on fur and feathers, a wet glint on scales, shell and shark skin.
 const kinds = {
-    goat: 0, jaguar: 1, peccary: 2, porcupine: 2, gator: 3, iguana: 3, snake: 3, boa: 3,
+    goat: 0, jaguar: 1, peccary: 2, porcupine: 2, gator: 3, iguana: 3, snake: 8, boa: 8,
     turtle: 4, toucan: 5, parrot: 5, ibis: 5, gull: 5, pelican: 5, crab: 6, shark: 7,
 };
 export const coatKind = name => kinds[name] ?? -1;
@@ -28,90 +28,93 @@ vec2 cells(vec2 p) {
     }
     return vec2(first, second - first);
 }
-vec3 paintCoat(vec3 color, vec3 p, float kind, float closeUp, out float height) {
-    float broad = noise(p.zy * 6. + p.x * 3.);
-    color *= .92 + .16 * broad;
+// Fur strokes: fine across the lie of the hair, a few hand-widths long.
+float strands(vec3 p, vec3 lie) {
+    vec3 across = normalize(cross(lie, vec3(.31, .22, .92)));
+    float a = dot(p, across), b = dot(p, cross(lie, across)), along = dot(p, lie);
+    return .6 * noise(vec2(a * 74. + b * 41., along * 9. + b * 6.)) + .4 * noise(vec2(a * 150. - b * 90., along * 17.));
+}
+// Overlapping rounded plates, two rows deep: x = distance from the edge of the
+// plate on top, y = its own shade. Used for feathers and for reptile scales.
+vec2 shingles(vec2 q, float reach) {
+    float row = floor(q.y);
+    for (float k = 1.; k > -1.5; k--) {
+        vec2 cell = vec2(q.x + .5 * mod(row + k, 2.), row + k);
+        vec2 d = vec2(fract(cell.x) - .5, q.y - cell.y - .5);
+        float r = length(d * vec2(1., d.y < 0. ? .72 : 1.4));
+        if (r < reach) return vec2(reach - r, hash(vec2(floor(cell.x), cell.y)));
+    }
+    return vec2(0., .5);
+}
+vec3 paintCoat(vec3 color, vec4 q, float kind, float closeUp, out float height) {
+    vec3 p = q.xyz;
     height = 0.;
+    // Eyes, claws, bills and horns keep the clean paint of the model.
+    bool pelt = q.w > 11.5, shell = q.w > 6.5 && q.w < 7.5, scaly = q.w > 7.5 && q.w < 8.5;
+    if (!pelt && !scaly && !(shell && (kind == 4. || kind == 6.))) return color;
+    float broad = kind > 7.5 ? .5 : noise(p.zy * 6. + p.x * 3.);
+    color *= .93 + .14 * broad;
     if (kind < 2.5) {
-        // Fur lies back along the body: long streaks in z, fine across.
-        float strand = noise(vec2(p.x * 40. + p.y * 46., p.z * 7. + p.y * 3.));
-        color *= 1. + closeUp * (.3 * strand - .15);
-        height = strand * .5;
-        if (kind > .5 && kind < 1.5 && color.r > .3 && color.r > 1.6 * color.b) {
-            // Jaguar rosettes on the flanks and back: small broken rings around a
-            // deeper tawny centre, between the large painted spots of the model.
-            // Head and legs carry small solid dots instead (rings there read as a second face).
-            float flank = (1. - smoothstep(.28, .4, p.z)) * smoothstep(.3, .42, p.y);
-            vec2 r = cells(vec2(p.z * 13., p.y * 13. + p.x * 5.));
-            float ring = smoothstep(.17, .24, r.x) * (1. - smoothstep(.3, .38, r.x));
-            ring *= smoothstep(.35, .65, noise(p.zy * 34.) + .25);
-            vec2 d = cells(vec2(p.z * 22. + p.x * 9., p.y * 22.));
-            float spot = 1. - smoothstep(.1, .16, d.x);
-            color = mix(color, color * vec3(.88, .66, .44), flank * (1. - smoothstep(.1, .24, r.x)));
-            color = mix(color, vec3(.09, .06, .04), mix(spot * .6 * closeUp, ring * .7, flank));
-        }
-        if (kind > 1.5) {
-            // Peccary and porcupine: fine coarse bristles, a few pale tips on the
-            // back behind the head (on the face they read as scratches).
-            float quill = noise(vec2(p.x * 64. + p.y * 52., p.z * 11.));
-            color *= .8 + .3 * quill;
-            float back = smoothstep(.4, .7, p.y) * (1. - smoothstep(.2, .45, p.z));
-            color = mix(color, vec3(.8, .74, .6), closeUp * .3 * smoothstep(.7, .9, quill) * back);
-            height = quill;
+        vec3 lie = normalize(vec3(p.x * 1.2, -.35 - .5 * smoothstep(.5, .1, p.y), -.8));
+        float strand = strands(p, lie);
+        color *= 1. + closeUp * (.44 * strand - .22);
+        height = strand;
+        if (kind > .5 && kind < 1.5 && color.r > .3) {
+            // Rosettes wrap round the trunk; legs, neck and belly carry solid dots.
+            float flank = (1. - smoothstep(.24, .36, p.z)) * smoothstep(-.52, -.44, p.z) * smoothstep(.36, .46, p.y);
+            float around = .2 * atan(p.x, p.y - .5);
+            vec2 r = cells(vec2(p.z * 9.5, around * 11.));
+            float size = .30 + .10 * noise(p.zy * 9.);
+            float ring = smoothstep(size - .13, size - .07, r.x) * (1. - smoothstep(size, size + .06, r.x));
+            ring *= smoothstep(.30, .42, noise(vec2(p.z * 30., around * 34.)) + .10);
+            color = mix(color, color * vec3(.82, .55, .30), flank * (1. - smoothstep(size - .13, size - .02, r.x)) * .8);
+            vec2 d = cells(vec2(p.z * 17. + p.x * 9., p.y * 17.));
+            float dots = (1. - smoothstep(.17, .23, d.x)) * (1. - smoothstep(.40, .46, p.z)) * smoothstep(.06, .12, p.y);
+            color = mix(color, vec3(.035, .022, .016), mix(dots, ring, flank) * .93);
+        } else if (kind > 1.5) {
+            color *= .86 + .28 * strand;
         }
     } else if (kind < 3.5) {
-        // Scales in rows along the body, larger and ridged along the back.
-        vec2 grid = vec2(p.z * 26., (p.y + abs(p.x)) * 26.);
-        grid.x += .5 * mod(floor(grid.y), 2.);
-        vec2 f = abs(fract(grid) - .5);
-        float seam = smoothstep(.36, .5, max(f.x, f.y * 1.1));
-        vec2 back = cells(vec2(p.z * 9., p.x * 9.));
-        float ridge = smoothstep(.25, .45, p.y);
-        float scute = ridge * (1. - smoothstep(.02, .09, back.y));
-        color *= 1. - closeUp * .3 * seam - .3 * scute;
-        color *= 1. + .18 * smoothstep(.55, .9, noise(grid * .5));
-        // Pale belly scales below the flank line.
-        color = mix(color, color * vec3(1.25, 1.22, .9), (1. - smoothstep(.06, .16, p.y)) * .5);
-        height = (1. - seam) * (1. - ridge) + ridge * smoothstep(.02, .2, back.y) * 1.6;
+        // Small scales on the flanks, broad belly plates, larger keeled ones on top.
+        vec2 s = shingles(vec2((p.y + abs(p.x) * .8) * 24., -p.z * 24.), .74);
+        float edge = 1. - smoothstep(.0, .16, s.x);
+        color *= (.86 + .28 * s.y) * (1. - closeUp * .42 * edge);
+        height = closeUp * smoothstep(.0, .3, s.x);
     } else if (kind < 4.5) {
-        // Turtle shell: domed plates with growth rings; the skin below gets fine scales.
-        vec2 plate = cells(p.xz * 6.5);
-        float shell = smoothstep(.2, .3, p.y);
-        float rings = .5 + .5 * sin(plate.x * 38.);
-        float suture = smoothstep(.02, .12, plate.y);
-        color *= mix(1. - .2 * closeUp * smoothstep(.6, .9, noise(p.xz * 40.)),
-                     (.8 + .22 * rings * closeUp) * (.7 + .55 * suture), shell);
-        color = mix(color, color * vec3(1.18, 1.05, .7), shell * smoothstep(.55, .8, noise(p.xz * 9.)) * .6);
-        height = shell * (1.4 * suture * (1. - .5 * plate.x) + .25 * rings)
-            + (1. - shell) * .5 * noise(p.xz * 40.);
+        if (shell) {
+            // Growth lines and dry patches over the painted plates of the model.
+            float wear = noise(p.xz * 60.) * .5 + noise(p.zx * 21.) * .5;
+            color *= .84 + .32 * wear;
+            height = wear * .5;
+        } else {
+            // Dark pads on pale skin.
+            vec2 c = cells(vec2(p.z * 13. + p.x * 3., p.y * 13. + abs(p.x) * 11.));
+            float pad = smoothstep(.05, .20, c.y);
+            color = mix(color * 1.45 + vec3(.10, .09, .03), color * .86, pad);
+            height = pad;
+        }
     } else if (kind < 5.5) {
-        // Feathers overlap in scalloped rows; pale edges and dark shafts.
-        // Rows wander a little, so necks and breasts do not read as rings.
-        float row = p.y * 19. + 1.3 * noise(p.zx * 7.);
-        vec2 q = vec2(p.z * 15. + abs(p.x) * 6. + .5 * floor(row), row);
-        vec2 f = fract(q) - vec2(.5, 0.);
-        float edge = smoothstep(.38, .5, length(f * vec2(1., .8)));
-        float shaft = 1. - smoothstep(.02, .07, abs(f.x));
-        // Wings and tails (away from the body axis) carry the strongest pattern.
-        float wing = .45 + .55 * smoothstep(.08, .2, abs(p.x));
-        color *= 1. + closeUp * wing * (.14 * edge - .1 * shaft * (1. - f.y));
-        color *= 1. + .1 * wing * (smoothstep(.0, .6, f.y) - .5);
-        // Each feather lies over the next row: thick at its root, thin at the tip.
-        height = wing * (1. - f.y) * (1. - edge);
+        // Soft overlapping feathers; long flight feathers are modelled.
+        vec2 s = shingles(vec2(p.x * 13. + p.z * 5., (p.z * .55 - p.y) * 17.), .74);
+        float edge = 1. - smoothstep(.0, .20, s.x);
+        float barb = noise(vec2(p.x * 90. + p.z * 60., p.y * 22.));
+        float loose = closeUp * (1. - smoothstep(.13, .17, abs(p.x)));
+        color *= 1. + loose * (.16 * s.y - .06 - .20 * edge) + closeUp * .10 * (barb - .5);
+        height = barb * .3;
     } else if (kind < 6.5) {
-        // Crab shell: speckles, bumps and a wet sheen on top.
+        // Crab shell: fine speckles and pores.
         float bump = noise(p.xz * 34.);
-        float speck = smoothstep(.7, .84, bump);
-        color = mix(color, color * vec3(.6, .3, .2), speck * .7);
-        color *= 1. + .25 * smoothstep(.25, .4, p.y);
+        color = mix(color, color * vec3(.6, .3, .2), smoothstep(.7, .84, bump) * .6);
+        color *= 1. + .2 * smoothstep(.25, .4, p.y);
         height = bump;
+    } else if (kind < 7.5) {
+        color *= .92 + .16 * noise(p.zx * 20.);
     } else {
-        // Shark: mottled countershading and five gill slits behind the head.
-        float gills = (1. - smoothstep(.01, .03, abs(fract(p.z * 28.) - .5) * .25)) *
-            step(.2, p.z) * step(p.z, .38) * smoothstep(.05, .2, abs(p.x)) * (1. - smoothstep(.04, .2, abs(p.y)));
-        color *= .9 + .2 * noise(p.zx * 20.);
-        color *= 1. - .5 * gills * closeUp;
-        height = -gills;
+        // Snakes: x runs along the body, y around it.
+        vec2 s = shingles(vec2(p.y * 46., -p.x * 14.), .74);
+        float edge = 1. - smoothstep(.0, .16, s.x);
+        color *= (.86 + .28 * s.y) * (1. - closeUp * .45 * edge);
+        height = closeUp * smoothstep(.0, .3, s.x);
     }
     return color;
 }
@@ -121,16 +124,18 @@ vec3 coatNormal(vec3 normal, vec3 surface, float height, float amount, float fac
     vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
     float det = dot(sx, r1) * facing;
     vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+    // No tilt where the height jumps within a pixel: it would sparkle.
+    amount *= 1. - smoothstep(.15, .45, fwidth(height));
     return normalize(abs(det) * normal - amount * grad);
 }
 `;
 
 // Strength of the bump, the rim (fur and feathers) and the wet glint per kind:
-// goat, jaguar, bristles, scales, turtle, feathers, crab, shark.
+// goat, jaguar, bristles, scales, turtle, feathers, crab, shark, snakes.
 const surface = /* glsl */ `
-const float coatBump[8] = float[8](.008, .008, .006, .007, .008, .01, .006, .005);
-const float coatRim[8] = float[8](.42, .42, .3, 0., 0., .3, 0., 0.);
-const float coatGlint[8] = float[8](0., 0., 0., .2, .18, 0., .35, .3);
+const float coatBump[9] = float[9](.0030, .0026, .0034, .0045, .0040, .0016, .0040, .0, .0040);
+const float coatRim[9] = float[9](.42, .42, .3, 0., 0., .3, 0., 0., 0.);
+const float coatGlint[9] = float[9](0., 0., 0., .16, .12, 0., .35, .3, .22);
 `;
 
 // One coat material per base material and species, created on demand.
@@ -146,12 +151,12 @@ export function coats() {
         material.onBeforeCompile = (shader, renderer) => {
             inner.call(material, shader, renderer);
             shader.uniforms.coat = { value: kind };
-            shader.vertexShader = 'varying vec3 coatPos;\n' + shader.vertexShader.replace(
-                '#include <begin_vertex>', '#include <begin_vertex>\ncoatPos = position;');
-            shader.fragmentShader = 'uniform float coat; varying vec3 coatPos;\n' + noise + pattern + surface +
+            shader.vertexShader = 'attribute vec4 grain; uniform float coat; varying vec4 coatPos;\n' + shader.vertexShader.replace(
+                '#include <begin_vertex>', '#include <begin_vertex>\ncoatPos = vec4(coat > 7.5 ? grain.xyz : position, grain.w);');
+            shader.fragmentShader = 'uniform float coat; varying vec4 coatPos;\n' + noise + pattern + surface +
                 shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
                 int coatIndex = int(coat + .5);
-                float coatDetail = 1. - smoothstep(.012, .05, length(fwidth(coatPos)));
+                float coatDetail = 1. - smoothstep(.012, .05, length(fwidth(coatPos.xyz)));
                 float coatHeight;
                 diffuseColor.rgb = paintCoat(diffuseColor.rgb, coatPos, coat, coatDetail, coatHeight);`
                 ).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -171,7 +176,7 @@ export function coats() {
                     // (the bumped normal alone turns it into glitter).
                     vec3 sheen = normalize(mix(coatSmooth, normal, .3));
                     float glint = pow(saturate(dot(sheen, normalize(sun + eye))), 24.);
-                    totalEmissiveRadiance += light * coatGlint[coatIndex] * glint * saturate(dot(sheen, sun) * 4.);
+                    totalEmissiveRadiance += light * (coatPos.w > 10.5 && coatPos.w < 11.5 ? .9 : coatGlint[coatIndex]) * glint * saturate(dot(sheen, sun) * 4.);
                 }
                 #endif`);
         };
