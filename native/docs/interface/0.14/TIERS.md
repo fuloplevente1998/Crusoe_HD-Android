@@ -1,6 +1,6 @@
 # Grafikai fokozatok a 2,5D nézetben
 
-Beállítások → **2,5D grafika** → Alacsony, Közepes vagy Ultra. Az alapérték a Közepes. A növények és a sziklák mindhárom fokozaton ugyanolyan alakúak, a fokozatok a felbontásban, a látótávban, az árnyékban és az effektekben térnek el. A Közepes a 0.14-test143 vizét és látótávját tartja meg. A színek mindhárom fokozaton valamivel világosabbak és telítettebbek lettek. A választás a `graphicsQuality` készülékbeállításba kerül. A játékmentés, a játékszabályok és a 2D nézet nem változik.
+Beállítások → **2,5D grafika** → Alacsony, Közepes vagy Ultra. Az alapérték a Közepes. A növények, a sziklák, a tárgyak, az állatok és Crusoe mindhárom fokozaton ugyanolyan alakúak, a fokozatok a felbontásban, a látótávban, az árnyékban és az effektekben térnek el. A Közepes a 0.14-test143 vizét és látótávját tartja meg. A színek mindhárom fokozaton valamivel világosabbak és telítettebbek lettek. A választás a `graphicsQuality` készülékbeállításba kerül. A játékmentés, a játékszabályok és a 2D nézet nem változik.
 
 ![Ugyanaz a híd: felül Alacsony, középen Közepes, alul Ultra](tiers-bridge.jpg)
 
@@ -56,6 +56,24 @@ A levél körvonalát nem háromszögek adják, hanem egy festett, átlátszó s
 
 A sziklák letört lapú tömbök. A felszínüket egy indításkor festett, varrat nélkül ismétlődő kép adja: letört lapok, gödrök, szemcse (`stone-paint.js`). Vonalat nem rajzolunk rájuk, mert a korábbi repedésminta csíknak látszott. A letörések mérete minden kövön azonos, így a nagy szikla nem felnagyított kavics. Moha a tövükön és a tetejük mélyedéseiben nő, a kövek színe egyenként tér el. Az új szikla az eredeti kő befoglaló méretén belül marad.
 
+## Crusoe
+
+![Felül a korábbi Crusoe négy ruhában, alul az új: rongyokban, majd saját készítésű ruhákban](crusoe.jpg)
+
+A korábbi figura nagyjából ötven összetolt gömbből állt. Az új test egyetlen folytonos bőrfelület: váll, mellkas, has, kar, láb, ujjak és lábujjak. Az arc szemhéjat, orrnyerget, bajuszt és rétegelt szakállt kapott, a haj tincsekből áll. A csontváz, a járás és a méretek változatlanok, ezért a ruhák és a tutaj fedélzete ugyanúgy illeszkedik. A nadrág lazán áll a lábon, a rövidnadrág alatt szabad a térd.
+
+A ruhákon látszik, hogy Crusoe maga készítette őket: egyenetlen öltések csontárral és ínnal, foltok más anyagból, rojtos szélek, fűzött bőrcipő, szalmából font szandál, levélkalap. Egyetlen darab nem saját munka: a hajóroncsból származó kabát, az is kopott és foltozott. A földön heverő és a viselt ruha ugyanazokat az öltéseket használja (`needlework.js`).
+
+## Tárgyak, tábor, hajók és állatok
+
+![Berendezett próbatábor az Ultrán](camp.jpg)
+
+![Felül a korábbi tárgyak, alul az újak egy része](objects.jpg)
+
+![Balra a korábbi állatok, jobbra az újak](animals.jpg)
+
+A térkép minden felvehető tárgya, a tábor építményei, a hajók és az állatok új, lekerekített alakot kaptak. A fa, a vászon, a bőr, a szalma, a kő, a fém és a szőr mintáját a felület a tárgy saját irányához igazítva rajzolja (`craft.js`), letöltendő kép nincs hozzá. Az azonosítók, a kijelölhető terület, a fedélzetek magassága és a ládák, tűzhelyek működése nem változott.
+
 ## Felépítés
 
 A fokozat a WebGL-oldal címében jut el a megjelenítőhöz (`index.html?quality=ultra`), átváltáskor az oldal újratölt, a kameraállás megmarad. A számértékek egy helyen, a [`quality.js`](../../../../art/island/quality.js) fájlban vannak.
@@ -70,6 +88,14 @@ A fokozat a WebGL-oldal címében jut el a megjelenítőhöz (`index.html?qualit
 | `leaf-cards.js` | A levélkép kivágása és színezése, az árnyékban is |
 | `boulder.js` | A sziklák alakja és felülete |
 | `stone-paint.js` | A letört kőfelszín festett domborzata |
+| `sculpt.js`, `organic.js` | Modellezőkészlet: lapok, csövek, forgástestek, illetve varrat nélküli testek |
+| `craft.js`, `coat.js` | A tárgyak anyagai, illetve az állatok szőre, tolla és pikkelye |
+| `items.js`, `items-*.js` | A felvehető tárgyak |
+| `camp-*.js`, `carpentry.js` | A tábor építményei, a hajók és az ácsmunka közös elemei |
+| `structures.js` | A partra sodort hínár és uszadék |
+| `beasts.js` | Az állatok |
+| `robinson.js` | Crusoe teste, arca, haja és szakálla |
+| `needlework.js`, `outfit.js` | Öltések, foltok, csomók, illetve a viselt ruhák varrása |
 | `post.js` | Az Ultra képfeldolgozása: tükörkép, árnyalás, fénysugarak, ragyogás, színezés |
 | `water.js`, `glint.js` | Az Ultra vize és a közös tükröződés |
 | `surface.js` | Levél, kő, fa és talaj Ultra-felülete |
@@ -84,16 +110,16 @@ Háromszögek és rajzolási hívások egy képkockában, délben, 915 × 412 k�
 
 | Hely | Alacsony | Közepes | Ultra |
 |---|---:|---:|---:|
-| Kezdőpart | 343 212 · 58 | 419 888 · 72 | 516 124 · 109 |
-| Tábor | 483 811 · 66 | 606 151 · 81 | 811 713 · 130 |
-| Híd | 388 866 · 60 | 508 994 · 90 | 588 014 · 135 |
-| Tutaj | 281 606 · 56 | 377 642 · 70 | 555 322 · 117 |
-| Dzsungel | 451 408 · 72 | 607 836 · 97 | 891 028 · 152 |
-| Roncs | 285 425 · 67 | 352 101 · 79 | 587 000 · 153 |
+| Kezdőpart | 368 808 · 59 | 494 267 · 73 | 621 703 · 111 |
+| Tábor | 519 774 · 68 | 706 707 · 83 | 964 304 · 134 |
+| Híd | 438 807 · 61 | 638 986 · 91 | 773 221 · 137 |
+| Tutaj | 306 838 · 57 | 446 419 · 71 | 661 930 · 118 |
+| Dzsungel | 493 680 · 74 | 735 507 · 99 | 1 073 818 · 154 |
+| Roncs | 348 681 · 68 | 468 750 · 80 | 809 734 · 155 |
 
 Az Alacsony számai azt a képkockát mutatják, amelyikben az árnyék is frissül. Az Ultra hívásaiból 11 a képfeldolgozásé.
 
-A test143 a dzsungelben 745 189 háromszöget rajzolt 94 hívással, a Közepes most 607 836-ot 97 hívással. A Híd az egyetlen hely, ahol a Közepes többet rajzol nála (508 994 a korábbi 423 671 helyett). A mérés Chromium és SwiftShader alatt futott, rögzített órával, a natív HUD nélkül. Telefonos sebesség ebből nem következik.
+Az új tárgyak, állatok, ruhák és Crusoe a test146-hoz képest az Alacsonyon 7–22%, a Közepesen 17–33%, az Ultrán 19–38% háromszöget adnak hozzá, a rajzolási hívások száma legfeljebb 4-gyel nőtt. A test143 a dzsungelben 745 189 háromszöget rajzolt 94 hívással, a Közepes most 735 507-et 99 hívással. A hídnál a Közepes többet rajzol nála (638 986 a korábbi 423 671 helyett). Crusoe önmagában nem lett nehezebb: ruha nélkül 26 239 háromszög a hajával együtt, korábban a haja nélkül 24 228. A mérés Chromium és SwiftShader alatt futott, rögzített órával, a natív HUD nélkül. Telefonos sebesség ebből nem következik.
 
 ```bash
 cd art/island && npm ci && bash tools/build_island.sh && node android.mjs build/android
@@ -108,3 +134,5 @@ QUALITY=ultra VIEW=915x412 SCALE=2 NODE_PATH=$(npm root -g) node tools/shoot_and
 - Az Ultra vihara a sűrű erdőben.
 - Sűrű lomb közvetlenül a kamera előtt: az egymást fedő, átlátszó szélű levelek itt terhelik legjobban a telefont.
 - A közeli és a távoli fa váltása séta közben.
+- Crusoe járása és arca közelről, mind a négy öltözetben, tutajon és hídon is.
+- Sok lerakott tárgy és állat egy helyen: képkockaütem a berendezett táborban.
