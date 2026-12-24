@@ -20,13 +20,48 @@ final class IslandRenderer {
     private IslandFrame snapshot = new IslandFrame();
     private WebView page;
     private boolean ready, sending, rendered;
-    final IslandCamera camera;
+    IslandCamera camera;
+    /** Loaded, but out of sight until the 3D button is pressed (IslandStandby). */
+    private boolean asleep;
     private long previousFrame;
     private int overheadAlpha=255;
     private float shownYaw;
     // The native overhead view stands in while a page loads, and it faces north.
     float yaw(){return rendered?shownYaw:0;}
     boolean loaded(){return rendered;}
+    boolean opened(){return page!=null;}
+
+    void sleep(){
+        asleep=true;
+        if(page!=null)page.setVisibility(View.INVISIBLE);
+    }
+
+    /** Start the way down behind him anew, from wherever he stands now. */
+    void wake(){
+        asleep=false;
+        camera=new IslandCamera(owner.activity.engine.playerFacing());
+        overheadAlpha=255;
+        shownYaw=0;
+        previousFrame=SystemClock.uptimeMillis();
+        if(page!=null)page.setVisibility(View.VISIBLE);
+    }
+
+    /** Build the map and its textures ahead of time. False while the page still loads. */
+    boolean warm(GameEngine game){
+        if(!ready||sending||page==null)return false;
+        sending=true;
+        snapshot.placement=null;
+        snapshot.lift=IslandCamera.DEFAULT_LIFT;
+        String state=snapshot.update(game,SystemClock.uptimeMillis(),new IslandCamera(game.playerFacing()).heading(),1,GameView.VIEW_ROWS);
+        WebView web=page;
+        web.evaluateJavascript("window.drawIsland("+state+")",result->{
+            if(page!=web)return;
+            sending=false;
+            if("true".equals(result))rendered=true;
+            else owner.post(()->{if(page==web)fail();});
+        });
+        return true;
+    }
 
     IslandRenderer(GameView owner) {
         this.owner = owner;
@@ -44,6 +79,7 @@ final class IslandRenderer {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.setWebViewClient(new LocalClient(activity.getAssets()));
+        if (asleep) web.setVisibility(View.INVISIBLE);
         activity.panels.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
         web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().level());
         owner.postDelayed(timeout, 20000);
@@ -64,6 +100,11 @@ final class IslandRenderer {
 
     private void fail() {
         if (page == null) return;
+        if (asleep) {
+            // Nobody has asked for it yet, so nobody needs to hear about it.
+            owner.standby.failed();
+            return;
+        }
         GraphicsSettings graphics = owner.activity.graphics();
         if (!rendered && GraphicsSettings.ULTRA.equals(graphics.level())) {
             // Too much for this phone's GPU or memory: the usual tier may still run.
@@ -72,6 +113,7 @@ final class IslandRenderer {
             owner.reloadIsland();
             return;
         }
+        rendered = false;
         owner.closeIsland();
         owner.activity.engine.say("A 2,5D nézethez WebGL 2-t támogató Android WebView szükséges.");
         owner.invalidate();
@@ -127,6 +169,7 @@ final class IslandRenderer {
             if ("1".equals(result)) {
                 ready = true;
                 owner.removeCallbacks(timeout);
+                if (asleep) owner.standby.ready(this);
                 owner.invalidate();
             } else if ("-1".equals(result)) fail();
             else owner.postDelayed(this::checkReady, 80);
@@ -147,10 +190,12 @@ final class IslandRenderer {
             snapshot.lift = camera.lift();
             String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
             WebView web = page;
+            IslandCamera filmed = camera;
             web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
                 // A reload may have replaced the page since the call.
                 if (page != web) return;
                 sending = false;
+                if (camera != filmed || asleep) return;
                 if (!"true".equals(result)) {
                     owner.post(() -> { if (page == web) fail(); });
                     return;

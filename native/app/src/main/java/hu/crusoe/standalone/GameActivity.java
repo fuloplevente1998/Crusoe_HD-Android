@@ -78,6 +78,7 @@ public final class GameActivity extends Activity {
         drive=new DrivePanel(this);
         engine=new GameEngine(data);gameView=new GameView(this);
         panels=new GamePanels(this,gameView);setContentView(panels);
+        gameView.standby.prepare();
     }
     void useSaveDirectory(File directory){
         saveFile=new File(directory,SaveBackup.PRIMARY);
@@ -1476,10 +1477,14 @@ public final class GameActivity extends Activity {
         if(night!=null)night.clock.removeCallbacks(night.update);
         else if(quickSaves()&&!gameView.saveFinishedHarvestOnPause())save();}
     @Override protected void onResume(){super.onResume();foreground=true;if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level>=TRIM_MEMORY_BACKGROUND||level==TRIM_MEMORY_RUNNING_CRITICAL)if(gameView!=null)gameView.standby.drop();
+    }
     @Override protected void onDestroy(){
         if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
-        if(gameView!=null)gameView.closeIsland();
+        if(gameView!=null){gameView.closeIsland();gameView.standby.drop();}
         if(saveSync!=null)saveSync.close();
         if(drive!=null)drive.close();
         if(feedbackTone!=null)feedbackTone.release();

@@ -8,6 +8,7 @@ import { camp, items, itemShape } from './items.js';
 import { beastShape } from './beasts.js';
 import { animals, finds } from './world.js';
 import { crafted } from './craft.js';
+import { grown } from './items-grown.js';
 
 async function loadKit() {
     const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
@@ -54,7 +55,8 @@ test('every item, structure and vessel has a sculpted model in the place of the 
         g.computeBoundingBox();
         old.computeBoundingBox();
         const size = g.boundingBox.getSize(new T.Vector3()).length(), was = old.boundingBox.getSize(new T.Vector3()).length();
-        assert.ok(size > .86 * was && size < 1.12 * was, `${name} keeps its size (${(size / was).toFixed(2)})`);
+        // Growing plants have the height of the 2D view (visible.test.mjs).
+        if (!grown[name]) assert.ok(size > .86 * was && size < 1.12 * was, `${name} keeps its size (${(size / was).toFixed(2)})`);
         assert.ok(Math.abs(g.boundingBox.min.y - old.boundingBox.min.y) < .26, `${name} stands on the ground (${(g.boundingBox.min.y - old.boundingBox.min.y).toFixed(2)})`);
         const limit = ['ship', 'wreck'].includes(name) ? 40000 : camp[name] ? 16000 : 7800;
         assert.ok(g.index.count / 3 <= limit, `${name} has ${g.index.count / 3} triangles`);

@@ -497,7 +497,7 @@ test('detailed items keep their original scales and hit surfaces throughout the 
     assert.ok(kit.getObjectByName('southChest').geometry !== kit.getObjectByName('chest').geometry);
 });
 
-test('placed camp items have distinct, grounded 2.5D shapes', async () => {
+test('placed camp items have distinct, grounded 3D shapes', async () => {
     const { makeObject } = await import('./live.js');
     const kit = await loadKit();
     const { Box3 } = await import('three');
@@ -505,8 +505,11 @@ test('placed camp items have distinct, grounded 2.5D shapes', async () => {
     for (const id of [9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]) {
         const box = new Box3().setFromObject(makeObject(id, kit, {}));
         // Hearth stones and pegs may sit a little in the sand.
-        assert.ok(box.min.y > -0.08, `id ${id} sinks below ground: ${box.min.y}`);
-        assert.ok(box.max.x - box.min.x <= 2.56 && box.max.z - box.min.z <= 2.56,
+        assert.ok(box.min.y > -0.09, `id ${id} sinks below ground: ${box.min.y}`);
+        // Robinson fits into his homes: their eaves reach over the next tile,
+        // but never as far as someone standing there.
+        const most = id === 9 || id === 10 ? 3.6 : 2.56;
+        assert.ok(box.max.x - box.min.x <= most && box.max.z - box.min.z <= most,
             `id ${id} overflows its tile`);
         assert.ok(id === 60 || box.max.y > 0.4, `id ${id} is too flat`);
         const key = [box.min, box.max].flatMap(v => [v.x, v.y, v.z].map(n => n.toFixed(2))).join(',');

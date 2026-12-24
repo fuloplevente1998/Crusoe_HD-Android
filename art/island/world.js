@@ -168,9 +168,17 @@ export const isWeathered = name => weatheredNames.has(name);
 const landmarks = new Set([...campIds, 11, 17, 18, 19, 21, 54, 84, 89, 93, 94, 138]);
 export const isLandmark = id => landmarks.has(id);
 
+// Plants that are harvested where they grow stand higher than the finds around
+// them (items-grown.js). They are seen from afar, but still ringed as finds.
+export const growing = new Set([6, 7, 38]);
+export const seenAfar = id => isLandmark(id) || id === 6 || id === 38;
+// Beside Robinson everything has the proportions of the 2D view: he can walk
+// into the tent and the hut, and the logs reach to his chest.
 export function itemScale(id) {
-    if (campIds.has(id) || id === 94 || id === 138) return 1;
-    return (({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
+    if (campIds.has(id) || growing.has(id) || id === 94 || id === 138) {
+        return { 9: 1.35, 10: 1.35, 137: 1.35, 15: 1.15, 85: 1.15, 16: 1.25, 129: 1.3, 130: 1.3, 131: 1.2 }[id] ?? 1;
+    }
+    return (({ 21: 1.71, 54: 1.54, 93: 2.6, 98: 1.8, 39: 1.75, 20: 1.65, 35: 1.4, 41: 1.55, 47: 1.45, 49: 1.5,
         120: 1.1, 121: 1.1, 122: 1.1, 123: 1.1, 124: 1.1, 125: 1.1,
         126: 1.1, 127: 1.1, 128: 1.1, 134: 1.0, 135: 1.1, 136: 1.1,
         139: 1.2, 141: 1.1 })[id] ?? 1.18) * findScale(id);
@@ -277,6 +285,22 @@ export function scenery(map, kit, time, tone, sky) {
             }`);
     };
     // Small finds and wildlife, never hidden by the grass on their tile.
+    // Huts, tents and tall growth between the camera and Robinson open up around him.
+    const standing = weathered.clone();
+    standing.alphaToCoverage = true;
+    standing.onBeforeCompile = shader => {
+        weathered.onBeforeCompile(shader);
+        shader.uniforms.focus = { value: focus };
+        shader.fragmentShader = 'uniform vec3 focus;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+            {
+                vec3 toHero = -(viewMatrix * vec4(focus,1.)).xyz;
+                float gap = length((vViewPosition.xy-toHero.xy*vViewPosition.z/max(.1,toHero.z))*vec2(1.12,.68));
+                float cover = (1.-smoothstep(.8,1.45,gap))*smoothstep(.45,1.1,toHero.z-vViewPosition.z);
+                cover = max(cover, 1.-smoothstep(1.2,3.2,vViewPosition.z));
+                float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+                ${openUp}
+            }`);
+    };
     const lying = aboveGrass(weathered.clone());
     lying.onBeforeCompile = weathered.onBeforeCompile;
     const prowling = aboveGrass(stillMat.clone());
@@ -759,10 +783,11 @@ export function scenery(map, kit, time, tone, sky) {
         weathered.dispose();
         deck.dispose();
         lying.dispose();
+        standing.dispose();
         prowling.dispose();
         field.dispose();
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, lying, prowling, deck, bark, stone, focus, clearing };
+    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing };
 }

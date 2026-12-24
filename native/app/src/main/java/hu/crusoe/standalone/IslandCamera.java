@@ -2,7 +2,7 @@ package hu.crusoe.standalone;
 
 /** Reversible camera travel, advanced only for frames the WebView can display. */
 final class IslandCamera {
-    static final int DURATION_MS=1500;
+    static final int DURATION_MS=1000;
     /** How long a manual orbit suppresses the automatic follow. */
     static final float MANUAL_HOLD_SECONDS=4f;
     // Deliberately calm follow: small steering changes should not swing
@@ -144,8 +144,10 @@ final class IslandCamera {
 
     /** Height of the camera: 0 is low behind him, 1 the view of the classic controls. */
     static final float DEFAULT_LIFT=.3f;
-    static final float TURN_RATE=1.05f, ROUTE_RATE=1.6f, LOOK_HOLD_SECONDS=1.5f;
-    private float lift=1,chaseRate;
+    static final float TURN_RATE=.8f, ROUTE_RATE=1.6f, LOOK_HOLD_SECONDS=1.5f;
+    private static final float WOBBLE=.3f, TOWARD=.65f, SIDESTEP_SECONDS=.6f;
+    private float lift=1,chaseRate,aside;
+    private boolean swinging;
     float lift(){return lift;}
     void setLift(float value){lift=Math.max(0,Math.min(1,value));}
 
@@ -160,31 +162,31 @@ final class IslandCamera {
     }
 
     /**
-     * Swings behind him while he walks. Forward is always away from the camera,
-     * so with the stick held aside he goes round in a wide bend; pulled back he
-     * comes toward the camera and nothing turns. On a route the view settles
-     * behind him from any side.
+     * Swings behind him while he walks, and leaves his course alone (see Course).
+     * A wobble of the stick or a short sidestep turns nothing, and neither does
+     * walking toward the camera with the stick pulled back.
      */
-    void chase(float moveX,float moveY,float dt,float stickX,float stickY,boolean stick){
+    void chase(float moveX,float moveY,float dt,boolean stick){
         if(!settled()||!autoFollow||!Float.isFinite(dt)||dt<=0)return;
         float step=Math.min(dt,.05f),length=(float)Math.hypot(moveX,moveY),wanted=0;
-        if(manualHold>0)manualHold=Math.max(0,manualHold-Math.min(dt,.1f));
-        else if(length>=.0005f&&length<1){
-            double turn=stick?Math.atan2(-stickX,-stickY)
-                :Math.IEEEremainder(Math.atan2(-moveX,-moveY)-heading,2*Math.PI);
+        if(manualHold>0){
+            manualHold=Math.max(0,manualHold-Math.min(dt,.1f));
+            swinging=false;
+            aside=0;
+        }else if(length>=.0005f&&length<1){
+            double turn=Math.IEEEremainder(Math.atan2(-moveX,-moveY)-heading,2*Math.PI);
             float away=(float)Math.abs(turn);
-            if(stick)wanted=TURN_RATE*bend(away)*Math.min(1,(float)Math.hypot(stickX,stickY));
-            else wanted=Math.min(ROUTE_RATE,away*1.7f);
-            wanted=Math.copySign(wanted*sensitivity,(float)turn);
+            aside=away>WOBBLE&&away<Math.PI-TOWARD?aside+step:0;
+            if(!stick||aside>SIDESTEP_SECONDS)swinging=true;
+            if(away<.012f)swinging=false;
+            if(swinging)wanted=Math.copySign(Math.min(stick?TURN_RATE:ROUTE_RATE,away*1.7f)*sensitivity,(float)turn);
+        }else{
+            swinging=false;
+            aside=0;
         }
         chaseRate+=(wanted-chaseRate)*(1-(float)Math.exp(-step*(wanted==0?7:4)));
         if(wanted==0&&Math.abs(chaseRate)<.002f)chaseRate=0;
         heading=(float)Math.IEEEremainder(heading+chaseRate*step,2*Math.PI);
-    }
-    /** How much a stick at this angle from forward turns the view: nothing for a wobble, nothing toward the camera. */
-    private static float bend(float away){
-        float start=smooth(Math.max(0,Math.min(1,(away-.14f)/.4f)));
-        return away<Math.PI/2?start*(float)Math.sin(away):smooth(Math.max(0,1-(away-(float)Math.PI/2)/.95f));
     }
 
     int overheadAlpha(){

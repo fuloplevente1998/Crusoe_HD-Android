@@ -110,6 +110,13 @@ final class IslandHud {
         c.restore();
     }
 
+    /** The 3D view is on its way: a light runs along the foot of its button. */
+    void loading(Canvas c,float seconds){
+        c.drawRoundRect(546,74,598,80,3,3,line(0x55402610,1.5f));
+        float at=558+28*(.5f-.5f*(float)Math.cos(seconds*4));
+        c.drawRoundRect(at-11,74.5f,at+11,79.5f,3,3,enamel);
+    }
+
     void joystick(Canvas c,float x,float y,float stickX,float stickY,float dx,float dy,float yaw){
         c.save();
         c.translate(x,y);

@@ -7,7 +7,7 @@ import { daylight } from './daylight.js';
 import { landscape, sky, TILE } from './landscape.js';
 import { mistHides, mistStart } from './mist.js';
 import { findScale, groundLights, threats } from './pickups.js';
-import { animals, finds, isLandmark } from './world.js';
+import { animals, finds, growing, isLandmark } from './world.js';
 import { decodeMap, liveObjects, makeObject } from './live.js';
 
 const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
@@ -55,7 +55,7 @@ test('small finds can be seen but stay small next to Robinson', () => {
     kit.traverse(o => { if (o.isSkinnedMesh) body.expandByObject(o, true); });
     const tall = body.max.y - body.min.y;
     assert.ok(tall > 2 && tall < 3);
-    for (const id of Object.keys(finds).map(Number).filter(id => lit(id) || id === 48 || id === 49)) {
+    for (const id of Object.keys(finds).map(Number).filter(id => lit(id) && !growing.has(id) || id === 48 || id === 49)) {
         const model = makeObject(id, kit, world);
         box.setFromObject(model, true).getSize(size);
         const share = Math.max(size.x, size.y, size.z) / tall;
@@ -65,6 +65,22 @@ test('small finds can be seen but stay small next to Robinson', () => {
         assert.ok(Math.max(size.x, size.z) < .95 * TILE, finds[id]);
     }
     for (const id of [9, 16, 18, 50, 143]) assert.equal(findScale(id), 1);
+});
+
+test('growing plants keep the proportions of the 2D view and can be tapped among their leaves', () => {
+    const material = new T.MeshBasicMaterial(), world = { stillMat: material, weathered: material, bark: material, stone: material };
+    const size = new T.Vector3(), body = new T.Box3();
+    kit.traverse(o => { if (o.isSkinnedMesh) body.expandByObject(o, true); });
+    const tall = body.max.y - body.min.y;
+    for (const [id, least, most] of [[6, 1.1, 1.35], [38, 1.35, 1.6], [7, .45, .8]]) {
+        const model = makeObject(id, kit, world);
+        const share = new T.Box3().setFromObject(model, true).getSize(size).y / tall;
+        assert.ok(share > least && share < most, `${finds[id]} ${share}`);
+        assert.ok(Math.max(size.x, size.z) < 1.1 * TILE, `${finds[id]} ${size.x} ${size.z}`);
+        model.updateMatrixWorld();
+        const tap = new T.Raycaster(new T.Vector3(.2, .4 * size.y, 6), new T.Vector3(0, 0, -1));
+        assert.equal(tap.intersectObject(model).length > 0, true, finds[id]);
+    }
 });
 
 test('gold light under finds, red under the animals that attack', () => {

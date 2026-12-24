@@ -425,7 +425,7 @@ async function start() {
     $('#error').hidden = true;
 }
 // Everything that lies, stands or walks on the tiles (live.js).
-let items;
+let items, built = {};
 function connectGame() {
     const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
@@ -442,7 +442,13 @@ function connectGame() {
     window.pickIsland = (x, y) => items?.pick(camera, x, y) ?? -1;
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
-        if (state.terrain) {
+        // The page is made ready before the 3D button is pressed, with the island as
+        // it is then. The same ground does not have to be built twice.
+        if (state.terrain && state.terrain === built.terrain && state.area === built.area) {
+            focus.set(Infinity, Infinity, Infinity);
+            sudden = true;
+        } else if (state.terrain) {
+            built = { area: state.area, terrain: state.terrain };
             if (world) {
                 scene.remove(world.root);
                 world.dispose();

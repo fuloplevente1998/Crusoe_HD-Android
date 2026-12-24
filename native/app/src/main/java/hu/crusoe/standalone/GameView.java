@@ -57,9 +57,13 @@ public final class GameView extends View {
     // Joystick directions stay anchored to the camera angle at touch-down
     // while the automatic follow turns the view, so holding the stick still
     // keeps one world direction instead of spiralling with the camera.
-    private float joyYaw,travelX,travelY;
+    private final Course course=new Course();
+    private float travelX,travelY;
 
     boolean islandOpen(){return island!=null;}
+    final IslandStandby standby=new IslandStandby(this);
+    /** Rows of tiles in a usual picture, for the 3D view prepared ahead. */
+    static final float VIEW_ROWS=15;
 
     // QA-only FPS meter (.qatest package): records real frame times in the
     // world view and shows a small overlay. Never started in release.
@@ -68,8 +72,9 @@ public final class GameView extends View {
 
     void closeIsland(){
         if(island==null)return;
-        island.close();
+        IslandRenderer used=island;
         island=null;
+        if(!standby.park(used))used.close();
         resetInput();
         centerCamera();
         invalidate();
@@ -81,7 +86,11 @@ public final class GameView extends View {
 
     /** Új grafikai fokozat: a megnyitott 2,5D nézet ugyanabból a kameraállásból tölt újra. */
     void reloadIsland(){
-        if(island==null)return;
+        if(island==null){
+            standby.drop();
+            standby.prepare();
+            return;
+        }
         resetInput();
         try{
             island.reload();
@@ -91,18 +100,18 @@ public final class GameView extends View {
         invalidate();
     }
 
-    private void toggleIsland(){
+    void toggleIsland(){
         if(island!=null){
             if(!island.loaded())closeIsland();
             else {island.camera.reverse();resetInput();}
             return;
         }
         resetInput();
-        island=new IslandRenderer(this);
+        island=standby.take();
         updateCameraSensitivity(activity.cameraSensitivity());
         applyControls();
         try{
-            island.open();
+            if(!island.opened())island.open();
         }catch(RuntimeException unavailable){
             closeIsland();
             activity.engine.say("A 2,5D nézet megnyitásához frissítsd az Android WebView-t.");
@@ -237,7 +246,7 @@ public final class GameView extends View {
                 float angle=island==null?0:island.yaw();
                 boolean autoCamera=island!=null&&activity.autoCamera();
                 if(island!=null)island.camera.setAutoFollow(autoCamera);
-                float inputAngle=autoCamera&&joyPointer>=0&&!activity.twoHanded()?joyYaw:angle;
+                float inputAngle=course.view(joyPointer>=0,joyX,joyY,angle);
                 float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
                 // Only this simulation step counts as travel. Loading, landing and
                 // changing maps between frames must not steer the camera.
@@ -245,7 +254,7 @@ public final class GameView extends View {
                 activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
                 travelX=activity.engine.x-startX;
                 travelY=activity.engine.y-startY;
-                if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,joyX,joyY,joyPointer>=0);
+                if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,joyPointer>=0);
                 else if(island!=null)island.camera.follow(travelX,travelY,dt);
                 sceneryTime+=dt;
                 if(activity.quickSaves())saveSeconds+=dt;
@@ -256,6 +265,7 @@ public final class GameView extends View {
             else{
                 // Keep the playable native view until the first local WebGL frame.
                 float rows=(landscape()?getHeight()/scale:logicalHeight)/TILE;
+                if(island==null)standby.tick(activity.engine,now/1000000);
                 int alpha=island==null?255:island.draw(activity.engine,rows);
                 if(alpha==255)drawWorld(canvas);
                 else if(alpha>0){
@@ -481,7 +491,9 @@ public final class GameView extends View {
         c.save();c.translate(controlsLeft(),0);
         hud.cameraControls(c);
         boolean overhead=island==null||island.camera.returning();
-        centered(c,overhead?"2,5D":"2D",572,67,overhead?22:25,INK);
+        boolean loading=island!=null&&!island.loaded();
+        centered(c,overhead?"3D":"2D",572,loading?63:67,25,INK);
+        if(loading)hud.loading(c,sceneryTime);
         c.restore();
         String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
         for(int i=0;i<4;i++){
@@ -1225,7 +1237,7 @@ public final class GameView extends View {
         if(activity.paused)return true;
         if(activity.twoHanded())return thumbs.touch(event,action,index,pointer,x,y);
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
-            if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();joyYaw=island==null?0:island.yaw();updateJoystick(x,y);}
+            if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();updateJoystick(x,y);}
             else if(tapPointer<0){
                 tapPointer=pointer;tapStartX=x;tapStartY=y;pressedAction=worldActionAt(x,y);
                 pressedHud=onHud(x,y);
@@ -1237,7 +1249,7 @@ public final class GameView extends View {
             int t=event.findPointerIndex(tapPointer);
             if(t>=0&&looking&&island!=null){
                 float dx=touchX(event.getX(t))-tapStartX;
-                if(Math.abs(dx)>=40){island.camera.drag(dragYaw,dx);joyYaw=island.camera.heading();}
+                if(Math.abs(dx)>=40)island.camera.drag(dragYaw,dx);
             }
         }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;}
