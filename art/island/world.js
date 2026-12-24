@@ -10,6 +10,7 @@ import { farPlants, plantNames, plantShape } from './plant-shapes.js';
 import { isTree } from './trees.js';
 import { biomeAt, treeIn } from './biomes.js';
 import { boulder, stoneSurface } from './boulder.js';
+import { stoneRelief } from './stone-paint.js';
 import { wrack } from './structures.js';
 import { quality } from './quality.js';
 import { plantLush } from './lush.js';
@@ -316,7 +317,8 @@ export function scenery(map, kit, time, tone, sky) {
     // face toward the sun shadows itself in thin stripes.
     stone.side = T.FrontSide;
     stone.shadowSide = T.BackSide;
-    stone.onBeforeCompile = shader => stoneSurface(shader, palette(map.area).stone);
+    let chips;
+    stone.onBeforeCompile = shader => stoneSurface(shader, palette(map.area).stone, chips ??= stoneRelief());
     // Both cameras follow the castaway, so both keep a sightline through foliage.
     plantMat.defines = { FOLLOW_ISLAND: 1 };
     const crownMat = plantMat.clone();
@@ -685,6 +687,7 @@ export function scenery(map, kit, time, tone, sky) {
         }
         breathing.dispose();
         stone.dispose();
+        chips?.dispose();
         bark.dispose();
         windDepth.dispose();
         plantMat.dispose();
