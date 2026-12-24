@@ -60,6 +60,75 @@ function stem(out, path, width, colour, sides = 4) {
     }
 }
 
+// Bromeliads grow in a rosette from the junction between a root and trunk.
+// The orange flower stays inside the silhouette of the obstacle.
+function rosette(out, origin, angle) {
+    for (let i=0; i<14; i++) {
+        const a = angle + 2.4*i, t = i/13;
+        const axis = radial(a).setY(2.2-1.66*t);
+        out.blade(origin, axis, .55+.32*t, .093+.062*t, .22+.31*t,
+            [0x9cc842,0x3caa5d,0x248250,0x146e52][Math.floor(t*3.99)],
+            {segments:4, fold:.72, twist:.42*Math.sin(3*a)});
+    }
+    const stalk = radial(angle).multiplyScalar(.24).setY(.9);
+    out.blade(origin,stalk,.95,.031,0,0x8eaa40);
+    for (let j=0; j<12; j++) {
+        const bud = origin.clone().addScaledVector(stalk,.53+.037*j);
+        const dir = radial(angle+j*2.4).setY(.82+.07*j);
+        out.blade(bud,dir,.32-.013*j,.083-.003*j,.16,
+            [0xb81f19,0xf53c0c,0xff7611,0xffc936][Math.floor(j/3)],
+            {segments:3,fold:.65,twist:.6});
+    }
+    attach(out,origin);
+}
+
+// Follow the exported trunk bends (flora.py) so the ridges meet the old forks.
+// Each ridge folds back to the trunk before the near layer disappears.
+function trunk(out, coconut) {
+    const centre = t => coconut
+        ? new T.Vector3(1.48*t*t - .28*Math.sin(t*Math.PI), 5.25*t, -.22*Math.sin(4*t))
+        : new T.Vector3(-.08 + .22*t, .56 + 1.24*t, -.06*t);
+    if (coconut) {
+        // Raised collars where the old fronds broke off.
+        for (let i = 1; i < 21; i++) {
+            const t = (i+.35)/22, p = centre(t);
+            const radius = .14 + .11*(1-t)**2;
+            const tangent = centre(t+.02).sub(centre(t-.02)).normalize();
+            stem(out, [p.clone().addScaledVector(tangent,-.053), p,
+                p.clone().addScaledVector(tangent,.023)], [radius-.017,radius+.013,radius-.006],
+                i%2 ? 0xb58352 : 0x976138, 10);
+            attach(out,p);
+        }
+        return;
+    }
+    for (let i = 0; i < 11; i++) {
+        const path = [];
+        for (let j = 0; j <= 6; j++) {
+            const t = j/6, a = i*2*Math.PI/11 + .16*Math.sin(i+3*t);
+            path.push(centre(t).addScaledVector(radial(a), .29-.09*t));
+        }
+        stem(out, path, [.06,.044,.059,.047,.048,.036,.022],
+            [0x73432a,0x956441,0x613720][i%3], 5);
+        attach(out,centre(.5));
+    }
+    rosette(out,centre(.25).addScaledVector(radial(1.7),.29),1.7);
+    rosette(out,centre(.81).addScaledVector(radial(4.5),.26),4.5);
+    // A climbing pepper vine wraps around the bark, with paired heart leaves.
+    const vine = [];
+    for (let j = 0; j <= 24; j++) {
+        const t = j/24, a = 1.5 + t*8.6;
+        const p = centre(t).addScaledVector(radial(a), .36-.09*t);
+        vine.push(p);
+        if (j%2) {
+            const side = j%4 === 1 ? 1 : -1;
+            out.blade(p, radial(a+side*.85).setY(.19), .29+.04*Math.sin(j), .126,
+                .52, side>0 ? 0x54a447 : 0x2d8442, {segments:4, fold:.45, twist:.56*side});
+        }
+    }
+    stem(out, vine, vine.map(()=>.019), 0x635128);
+    attach(out,centre(.52));
+}
+
 function broadleaf(middle, near, random) {
     // Layer secondary branches below each fork. Silhouettes alternate between
     // hanging dark leaves, mature jade sprays and lighter new growth.
@@ -158,6 +227,7 @@ export function treeDetail(name) {
     if (name === 'canopy') broadleaf(middle, near, random);
     else if (name === 'southPalm') palm(middle, near, random);
     else throw new Error('Unknown tree: ' + name);
+    trunk(near, name === 'southPalm');
     const detail = {
         middle: geometry(middle, name, middleLimit),
         near: geometry(near, name, nearLimit),

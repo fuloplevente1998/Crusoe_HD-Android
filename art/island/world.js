@@ -429,6 +429,14 @@ export function scenery(map, kit, time, tone, sky) {
             diffuseColor.rgb=mix(diffuseColor.rgb,growth*(.58+.74*grain),.83*moss);
             float lichen=smoothstep(.15,.26,mottling+.16*(grain-.5))*smoothstep(.32,.62,localPos.y);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.54,.44,.23),lichen*(.48-.32*limestone));
+            // Weathering collects in fractured ledges. Highlight only the
+            // upper lip and let the cracks blur out before they shimmer.
+            float scale=1.-smoothstep(.028,.115,length(fwidth(uv)));
+            float fault=sin(dot(uv,vec2(4.6,-7.2))+localPos.y*4.+mottling*1.63);
+            float split=1.-smoothstep(.012,.13,abs(fault));
+            float lip=smoothstep(.04,.18,fault)*(1.-smoothstep(.18,.32,fault));
+            diffuseColor.rgb*=1.+scale*(.27*lip-.61*split);
+            diffuseColor.rgb+=scale*vec3(.045,.065,.012)*lichen*moss;
             `,
             );
     };
@@ -499,7 +507,10 @@ export function scenery(map, kit, time, tone, sky) {
                     float light = smoothstep(.08,.88,paint.r);
                     vec3 shade = mix(vec3(.27,.44,.78),vec3(1.48,1.51,1.13),light);
                     vec3 lime = vec3(.089,.103,.025)*(light*light + .42*paint.g);
-                    vec3 bark = diffuseColor.rgb*(.62 + .87*paint.r + .27*paint.g);
+                    float furrow = sin(39.*ridge+4.*paint.r);
+                    float ridges = smoothstep(.34,.95,furrow)-smoothstep(.51,.91,-furrow);
+                    vec3 bark = diffuseColor.rgb*(.68 + .86*paint.r + .27*paint.g
+                        + .31*ridges*(1.-smoothstep(.02,.08,fwidth(ridge))));
                     float moss = (1.-smoothstep(.0,1.1,leaf.y))*smoothstep(.32,.68,paint.r);
                     bark = mix(bark,vec3(.057,.134,.043),.78*moss);
                     vec3 pigment = mix(bark,diffuseColor.rgb*shade + lime,blade);
@@ -598,6 +609,11 @@ export function scenery(map, kit, time, tone, sky) {
                 place(fern ? 'fern' : r < .5 ? 'fronds' : 'flower',
                     x + .31 * Math.cos(a), z + .34 * Math.sin(a), fern ? .68 + .46*r : .73, a);
                 place('groundcover', x, z, 1.3, a);
+                if (forest && base === 'canopy' && r > .56 && !ford && !bridge) {
+                    // Low rosettes at root level. Keep the centre of paths and
+                    // the target tile of any item clear.
+                    place('flower', x-.32*Math.sin(a), z+.32*Math.cos(a), .87+.34*r, a+1.6);
+                }
                 if (base === 'palm') place('fronds', x, z, .78 + .45*r, a);
                 if (base === 'canopy' && !forest) place('fronds', x, z, .75 + .38*r, a);
                 if (forest && base === 'canopy') {
@@ -638,7 +654,8 @@ export function scenery(map, kit, time, tone, sky) {
             // floor tiles. The tile centre stays clear for items and wildlife.
             for (let k = 0; k < (forest ? 2 : 3); k++) {
                 const b = a + k * 2.4 + random(z + k, x) * 1.1, d = .3 + .17 * random(x + k, z - k);
-                place('meadow', x + d * Math.cos(b), z + d * Math.sin(b), .8 + .5 * random(x - k, z + 3), b);
+                place('meadow', x + d * Math.cos(b), z + d * Math.sin(b),
+                    (forest ? 1.18 : .92) + .57 * random(x - k, z + 3), b);
             }
         }
         if (!isWater(t) && !bridge && !ford && !rock && id === -1) {
@@ -648,9 +665,9 @@ export function scenery(map, kit, time, tone, sky) {
                 const dz = random(x, z + 2) > .5 ? .34 : -.34;
                 if (!forest || r > .26) place('groundcover', x + dx, z + dz, .57 + r*.68, a);
                 place('tuft', x + dx, z + dz, .52 + r*.44, a);
-                if (forest && r < .22) {
+                if (forest && r < .32) {
                     place('fronds', x-dx, z-dz, .54 + 1.52*r, a);
-                } else if (r < (forest ? .65 : .28)) {
+                } else if (r < (forest ? .79 : .32)) {
                     place('fern', x-dx, z-dz, forest ? .76 + r*.81 : .45, a);
                 }
             } else if (t !== 4 && r < .54) {
@@ -676,7 +693,7 @@ export function scenery(map, kit, time, tone, sky) {
     const ranges = { tuft: 11, flower: 12, groundcover: 9, fronds: 11, fern: 11, rock: 48,
         canopy: 52, lianas: 9, southPalm: 52, strandGrass: 10, bamboo: 24, meadow: 11, wrack: 10 };
     const spacing = { rock: .28, canopy: .54, southPalm: .46, bamboo: .16,
-        flower: .13, fronds: .18, fern: .12 };
+        flower: .13, fronds: .18, fern: .19 };
     const swaying = ['fern', 'lianas', 'tuft', 'canopy', 'bamboo', 'flower', 'fronds', 'strandGrass', 'southPalm', 'meadow'];
     const vines = instances.has('lianas') ? hangingVines() : null;
     const grass = instances.has('meadow') ? meadow() : null;

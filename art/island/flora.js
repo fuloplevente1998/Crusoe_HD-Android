@@ -162,6 +162,34 @@ function understory(geometry) {
     return merge(geometry, out);
 }
 
+// Young lime-green fronds rise through an outer skirt of older dark pinnae.
+// Only existing land fern instances use this geometry, never the tidal fringe.
+function fern(geometry) {
+    const out = collector();
+    const foot = new T.Vector3(0,.034,0);
+    for (let i = 0; i < 7; i++) {
+        const a = i*2.39996, age = i/6;
+        const direction = new T.Vector3(Math.cos(a),0,Math.sin(a));
+        const side = new T.Vector3(-direction.z,0,direction.x);
+        const length = .53 + .49*age, lift = 1.54 - .61*age, sag = .48 + .37*age;
+        const hue = [0x95c943,0x63b445,0x339957,0x197e53][Math.floor(i/2)];
+        const axis = direction.clone().setY(lift);
+        out.blade(foot,axis,length*axis.length(),.028,sag/axis.length(),0x83a135,{segments:5});
+        for (let j = 1; j <= 8; j++) {
+            const t = j/9;
+            const p = foot.clone().addScaledVector(direction,t*length);
+            p.y += t*length*(lift-sag*t);
+            for (const sign of [-1,1]) {
+                const d = direction.clone().multiplyScalar(.34+.6*t).addScaledVector(side,sign);
+                d.y = .3 + .24*lift - .57*t;
+                out.blade(p,d,.13+.23*Math.sin(t*Math.PI),.054,.4,hue,
+                    {twist:.45*sign, fold:.54, tone:.75+.42*t});
+            }
+        }
+    }
+    return merge(geometry,out);
+}
+
 // The exported canopy contains only bark and green blades (flora.py).
 // Keep the forks exactly in place, replacing the large pointed leaf fans.
 // Compact the vertices too: the distance mesh clusters every source vertex.
@@ -311,7 +339,7 @@ function palm(geometry) {
 
 export function growFlora(kit) {
     seed = 91;
-    for (const [name, grow] of [['bamboo', bamboo], ['canopy', canopy], ['southPalm', palm], ['fronds', understory]]) {
+    for (const [name, grow] of [['bamboo', bamboo], ['canopy', canopy], ['southPalm', palm], ['fronds', understory], ['fern', fern]]) {
         const mesh = kit.getObjectByName(name);
         if (!mesh?.geometry) continue;
         const old = mesh.geometry;

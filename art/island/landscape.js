@@ -271,6 +271,12 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float laceFront=smoothstep(.34,.72,curl+lace*.46);
                 foam=max(foam*.60,rim*(.26+.54*curl)+swash*.41*detail);
                 foam+=wave*(.17+.77*laceFront);
+                // Broken bubbles trail the receding crest. The optical depth
+                // still comes from the same world data as the navigable shelf.
+                float bubbles=smoothstep(.44,.8,curl+.21*sin(flow.x+flow.y));
+                float wake=1.-smoothstep(.05,.46,abs(arc-.51));
+                foam+=wake*bubbles*.34*detail*(1.-smoothstep(.22,1.42,front));
+                color*=1.-vec3(.34,.13,.06)*smoothstep(.04,.44,shore)*(1.-smoothstep(.53,1.26,shore));
                 color+=vec3(.023,.132,.095)*wave*day;
                 color+=sparkle*glitter*(1.6+1.4*detail)*(1.-min(foam,1.));
                 color=mix(color,mix(vec3(.27,.44,.68),vec3(.91,.99,1.),smoothstep(.05,.6,day)),min(foam,.92));
@@ -540,7 +546,18 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             leafLitter*=.32+detail*1.1+tuft*.38+flecks*.98;
             float litter=smoothstep(.57,.91,fallen.r)*(.23+.77*canopy);
             leafLitter+=vec3(.31,.14,.012)*litter;
+            // Fallen copper leaves and patches of moss interrupt the uniform
+            // grass tint without extending the forest across a sandy path.
+            float floorMask = margin*grassMask*closeUp;
+            float soilTone = smoothstep(.34,.69,detail+.17*tuft);
+            float copper = smoothstep(.35,.8,fallen.r)*fallen.g*(1.-soilTone);
+            leafLitter *= mix(vec3(.64,.83,1.08),vec3(1.23,1.11,.8),soilTone);
             coast=mix(coast,leafLitter,margin*grassMask*.91);
+            coast=mix(coast,vec3(.54,.204,.039),floorMask*copper*.76);
+            // Wind combs the exposed sand into shallow ridges that fade
+            // toward the waterline and at grazing camera angles.
+            float duneRidge = sin(ground.z*21.+ground.x*4.+3.6*detail+1.4*ridges);
+            coast *= 1.+sandMask*closeUp*(1.-damp)*(.077*duneRidge+.04*tuft);
             // Root shade belongs to low plants that world.js only draws near the
             // castaway. Fade it out with them, leaving no dark stamps in the distance.
             float rooted=1.-smoothstep(${(9 * TILE).toFixed(2)},${(11.5 * TILE).toFixed(2)},distance(ground.xz,focus.xz));
