@@ -4,11 +4,22 @@ A kezdőlap **Folytatás** gombja fölött látszik a mentett kaland napja, hely
 
 Mozgó állatnál koppints az állat képére. A közelségét a játék a látható helyzete alapján méri. Ha egy felvehető tárgy mellett állat is van, a **Felvétel** és a **Vadászat** egyszerre is megjelenhet. A címkén látod, melyik gomb mihez tartozik. Ha hiányzik a felszerelés, a **Vadászat** fölött megjelenik, mire van szükséged. Ilyenkor a koppintás csak üzenetet mutat, a készleted változatlan marad.
 
+## Kétkezes és klasszikus irányítás
+
+A **Beállítások → Játék → Irányítás** alatt választhatsz. A **Kétkezes** az alap, a **Klasszikus** a korábbi magas kamerát és a feliratos gombokat hozza vissza.
+
+- **Bal hüvelykujj:** mozgás. Az érintőkar oda ugrik, ahol a bal alsó részen lenyomod. Egy rövid koppintás itt is a tájra szól.
+- **Húzás bárhol máshol:** a kamera fordul, lefelé húzva emelkedik, felfelé húzva Robinson válla mögé ereszkedik. A magasságot a játék megjegyzi. Két ujjal egyszerre mehetsz és nézhetsz körül.
+- **Nagy gomb jobbra lent:** a legközelebbi dolog fő művelete. Ha íjad és nyilad van, és támadó állat áll melletted, a **Vadászat** kerül ide.
+- **Kisebb gombok a nagy körül:** a többi közeli művelet. Felvétel közben a kart nem kell elengedned.
+
+2D-ben ugyanezek a gombok használhatók, a húzásnak ott nincs szerepe. Dombra érve a kamera magától följebb emelkedik, hogy ne kerüljön a föld alá.
+
 ## Tájolás és nézetváltás
 
 Álló és fekvő helyzetben is játszhatsz. A **2,5D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
 Bal felül látod a helyet, az időt és az állapotjelzőket. Az üzenetek néhány másodperc után eltűnnek. Az állapotpanelre koppintva újra megjelenítheted vagy elrejtheted a legutóbbi üzenetet. A túlélési figyelmeztetések addig maradnak láthatók, amíg szükséged van rájuk. Középen a kép felső részét is használhatod irányításra.
-A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a kalapács a **Készítést**, a könyv a **Naplót** nyitja meg. Álló módban a jobb alsó sarokban, fekvőben a jobb oldal közepén vannak. A közelben használható műveletek aranyszínű gombokon jelennek meg az ikonok mellett. Az érintőkar bal alul marad.
+A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a kalapács a **Készítést**, a könyv a **Naplót** nyitja meg. Álló módban a nagy műveletgomb fölött, fekvőben a jobb oldal közepén vannak. Az érintőkar bal alul marad.
 
 A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelzők alatt látható. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
 
@@ -16,8 +27,9 @@ A szünetgombbal elérhető **Pihenő → Beállítások** menüben játék köz
 
 A **Beállítások → Játék → 2,5D kamera** alatt választhatsz módot. A 2,5D nézetben a **Pihenő** menüben is válthatsz. Az aranyszínű gomb jelzi az aktív módot. A játék megjegyzi a választást.
 
-- **Kézi** módban a kamera Robinsonnal halad, a szöget vízszintes húzással állíthatod.
-- **Követés** módban a kamera menetirányba fordul. Vízszintes húzás után négy másodpercig megtartja a kézzel beállított szöget. Az érintőkar lenyomásakor érvényes nézet határozza meg a haladási irányt, így a kamera forgása közben is egyenesen tudsz menni.
+- **Kézi** módban a kamera Robinsonnal halad, és csak akkor fordul, ha húzod.
+- **Követés** módban a kamera séta közben Robinson mögé fordul. Húzás után másfél másodpercig megtartja a beállított nézetet. Előre és hátra tartott karnál a nézet nem fordul el.
+- **Követés** klasszikus irányításnál: a húzás után négy másodpercig vár. Az érintőkar lenyomásakor érvényes nézet határozza meg a haladási irányt, így a kamera forgása közben is egyenesen tudsz menni.
 
 Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 2,5D-hez WebGL 2-t támogató Android WebView kell. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
 

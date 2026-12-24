@@ -18,7 +18,8 @@ Beállítások → **Látvány** → Alacsony, Közepes vagy Ultra. Az alapért�
 | Árnyéktérkép | 512, minden második képkocka | 1024 | 2048, közel 1,8-szoros kiterjedés |
 | Festett levélkép oldala | 1024 képpont | 2048 | 2048 |
 | Teljes fa, azon túl ritkább rács ugyanazzal az alakkal | 5 mezőig | 7 | 9 |
-| Fák látótávja | 52 mező | 64 | 64 |
+| Fák látótávja | 56 mező | 74 | 84 |
+| Fű látótávja | 13 mező | 23 | 32 |
 
 Csak az Ultrában:
 

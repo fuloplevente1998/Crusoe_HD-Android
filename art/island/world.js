@@ -623,15 +623,18 @@ export function scenery(map, kit, time, tone, sky) {
         mesh.renderOrder = order.near;
         castFirst(mesh);
         root.add(mesh);
-        let far;
-        if (reduced) {
-            far = new T.InstancedMesh(reduced, material, list.length);
-            far.frustumCulled = false;
-            far.name = name + '-far';
-            far.renderOrder = order.far;
-            root.add(far);
-        }
-        meshes.set(name, { mesh, far, rows, simple: !!simple });
+        const rougher = (geometry, suffix) => {
+            const other = new T.InstancedMesh(geometry, material, list.length);
+            other.frustumCulled = false;
+            other.name = name + suffix;
+            other.renderOrder = order.far;
+            root.add(other);
+            return other;
+        };
+        const far = reduced ? rougher(reduced, '-far') : undefined;
+        // Hundreds of stones lie along the horizon: there a corner is thinner than a pixel.
+        const speck = name === 'rock' ? rougher(boulder(exported, 1), '-speck') : undefined;
+        meshes.set(name, { mesh, far, speck, rows, simple: !!simple });
     }
     // Keep the island transforms resident. Upload just the active prefix, not
     // every allocated instance on the entire island, when the camera moves.
@@ -649,7 +652,7 @@ export function scenery(map, kit, time, tone, sky) {
     const updateTerrain = terrainWindow(ground.geometry, size*3);
     const previousProjection = new T.Matrix4();
     let previous, hadCamera = false;
-    const zone = shadowZone(), close = [], distant = [];
+    const zone = shadowZone(), close = [], distant = [], tiny = [];
     // With a camera, draw from near to far. `sun` limits the shadow casters.
     // `height` of the picture in pixels says when the simple models will do.
     function center(x, z, camera, sun, height = 0, haze = 0) {
@@ -676,7 +679,7 @@ export function scenery(map, kit, time, tone, sky) {
         // Beyond this distance the haze has swallowed 85% of the picture.
         updateTerrain(start, end, camera, frustum, mistHides(haze));
         for (const [name, list] of instances) {
-            const { mesh, far, rows, simple } = meshes.get(name);
+            const { mesh, far, speck, rows, simple } = meshes.get(name);
             const radius = rangeOf(name), sprouts = plantNames.includes(name);
             // Keep the full canopy inside the nearby shadow zone. Outside,
             // keep every tree but use the existing reduced mesh sooner.
@@ -684,7 +687,7 @@ export function scenery(map, kit, time, tone, sky) {
                 : name === 'bamboo' ? detailTiles.bamboo : silhouettes.has(name) ? detailTiles.low : 14;
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
-            close.length = distant.length = 0;
+            close.length = distant.length = tiny.length = 0;
             for (let i = first; i < last; i++) {
                 const item = list[i];
                 const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
@@ -706,7 +709,8 @@ export function scenery(map, kit, time, tone, sky) {
                 // projected size instead of rendering full cliffs at pebble scale.
                 const lod = name === 'rock' ? Math.min(detailTiles.rock, 4*item.matrix.elements[5]) : detailRadius;
                 const away = simple ? !item.casts && camera && roughAt(unitPixels(camera, height) * item.matrix.elements[5] / item.depth) : distance > lod * lod;
-                (far && away ? distant : close).push(item);
+                const small = speck && camera && away && unitPixels(camera, height) * item.matrix.elements[5] < 18 * item.depth;
+                (small ? tiny : far && away ? distant : close).push(item);
             }
             if (camera) {
                 close.sort(castersFirst);
@@ -722,13 +726,18 @@ export function scenery(map, kit, time, tone, sky) {
             if (!far) continue;
             for (let i = 0; i < distant.length; i++) far.setMatrixAt(i, distant[i].matrix);
             submit(far, distant.length);
+            if (!speck) continue;
+            for (let i = 0; i < tiny.length; i++) speck.setMatrixAt(i, tiny[i].matrix);
+            submit(speck, tiny.length);
         }
     }
     function dispose() {
         // Plant shapes are shared between islands: release only their buffers.
-        meshes.forEach(({mesh, far}, name) => {
+        meshes.forEach(({mesh, far, speck}, name) => {
             mesh.dispose();
             far?.dispose();
+            speck?.dispose();
+            speck?.geometry.dispose();
             if (name === 'rock' || name === 'wrack') mesh.geometry.dispose();
             if (name === 'rock') far.geometry.dispose();
         });
