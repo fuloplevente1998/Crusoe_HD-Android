@@ -99,10 +99,19 @@ A fokozat a WebGL-oldal címében jut el a megjelenítőhöz (`index.html?qualit
 | `post.js` | Az Ultra képfeldolgozása: tükörkép, árnyalás, fénysugarak, ragyogás, színezés |
 | `water.js`, `glint.js` | Az Ultra vize és a közös tükröződés |
 | `surface.js` | Levél, kő, fa és talaj Ultra-felülete |
+| `draw-order.js`, `detail.js` | Rajzolási sorrend és árnyékvetők, illetve a távoli tárgyak részletessége |
 | `lush.js`, `air.js` | Az Ultra növényeinek helye, illetve eső, rovarok, virágpor |
 | `GraphicsSettings.java` | A választó és a mentett beállítás |
 
 Ha az Ultra oldal az első képkocka előtt leáll, a játék Közepesre vált, újratölt, és üzenetet ír ki.
+
+## Gyorsítás azonos képpel
+
+- **Rajzolási sorrend** (`draw-order.js`): elöl a közeli növények és tárgyak, utánuk a távoliak, a talaj, a tenger és az ég. A takart képpontok talaj-, víz- és égszámítása elmarad.
+- **Árnyék**: az árnyéktérképbe csak az a növény és szikla kerül, amelynek az árnyéka oda vethet. A sziklák árnyéka egy egyszerűbb kőből készül. A növények és a híd a teljes alakjuk árnyékát vetik, mert ott a rövidítés látszott.
+- **Távoli tárgyak és állatok** (`detail.js`): ahol egy világegység 32 képpontnál kisebb, a modell körülbelül 40, 14 képpont alatt 30 százaléknyi háromszögből áll. Az alak ugyanabból a leírásból készül, helye, színe és kijelölhető területe változatlan. A határon 12% ráhagyás védi a villogástól. Az egyszerűbb alakok akkor épülnek fel, amikor a kamera áll, ezért séta közben nem okoznak akadást.
+- **Talaj a párában** (`terrain-window.js`): ott, ahol a pára a kép 85%-át már elnyeli, negyedannyi háromszög rajzolja a talajt. A két rács varrat nélkül illeszkedik.
+- **Felületszámítás**: a zajminták csak ott futnak, ahol a súlyuk nagyobb nullánál (száraz talajon nincs hullámfény, a parttól távol nincs habszámítás).
 
 ## Mérés
 
