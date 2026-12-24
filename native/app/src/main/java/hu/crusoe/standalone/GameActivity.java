@@ -42,7 +42,7 @@ public final class GameActivity extends Activity {
     private File recoveryBase(){
         return continuationMode?new File(getFilesDir(),SaveBackup.CONTINUATION):saveFile;
     }
-    private void saveCurrent(GameEngine target)throws IOException {
+    void saveCurrent(GameEngine target)throws IOException {
         if(quickSaves())writeSleepSave(target);
     }
     private void writeSleepSave(GameEngine target)throws IOException {
@@ -731,25 +731,8 @@ public final class GameActivity extends Activity {
                 }catch(IOException e){message("A ruházat változását nem sikerült menteni.");}
             });
         }
-        if(GameEngine.isMovableCampItem(id)){
-            sheetButton(actions,"Lerakás",true).setOnClickListener(v->{
-                try {
-                    if(engine.placeCampItem(id,()->saveCurrent(engine))){
-                        panels.dismissAll();
-                        engine.say("Leraktad: "+data.items[id].name+".");
-                    }else message("A lerakáshoz keress szabad, száraz helyet.");
-                }catch(IOException e){message("A lerakást nem sikerült menteni. Próbáld újra.");}
-            });
-        }
-        if(id==GameEngine.TENT_ITEM){
-            sheetButton(actions,"Felállítás",true).setOnClickListener(v->{
-                try {
-                    if(engine.placeTent(()->saveCurrent(engine))){
-                        panels.dismissAll();
-                        engine.say("Felállítottad a sátrat.");
-                    }else message("A sátor felállításához keress szabad, száraz helyet.");
-                }catch(IOException e){message("A sátor felállítását nem sikerült menteni. Próbáld újra.");}
-            });
+        if(id==GameEngine.TENT_ITEM||GameEngine.isMovableCampItem(id)){
+            sheetButton(actions,id==GameEngine.TENT_ITEM?"Felállítás":"Lerakás",true).setOnClickListener(v->choosePlace(id,false));
         }
         if(data.items[id].attributes[1]>=0){
             content.addView(label(engine.consumptionPreview(id),17,data.items[id].attributes[6]<0?0xffe5a18a:0xffb7d2a1));
@@ -781,9 +764,21 @@ public final class GameActivity extends Activity {
         }
         detailPanel(data.items[id].name,content,actions);
     }
+    /** Closes the panels and lets the player pick a tile around Robinson. */
+    private void choosePlace(int item,boolean build){
+        gameView.placement=Placement.begin(this,item,build);
+        if(gameView.placement!=null)panels.dismissAll();
+        else message(build?"Nincs szabad építési hely a közelben.":"A lerakáshoz keress szabad, száraz helyet.");
+    }
     void performWorldAction(GameView.WorldAction action){
         engine.stop();
         gameView.resetInput();
+        if(action.tool()==GameView.PLACE||action.tool()==GameView.CANCEL_PLACE){
+            Placement placement=gameView.placement;
+            if(placement!=null&&(action.tool()==GameView.CANCEL_PLACE||placement.confirm(action.target())))gameView.placement=null;
+            gameView.invalidate();
+            return;
+        }
         if(action.tool()==GameView.CAMP_STORAGE){
             if(engine.canOpenCampStorage(action.target()))campStorage(action.target());
             return;
@@ -1297,6 +1292,7 @@ public final class GameActivity extends Activity {
         Button create=sheetButton(actions,"Elkészítés",true);create.setEnabled(ready);
         GamePanels.Panel detail=detailPanel(data.items[recipe.item].name,content,actions);
         create.setOnClickListener(v->{
+            if(Placement.chooses(recipe.item)){choosePlace(recipe.item,true);return;}
             String result;
             try{
                 result=engine.craftAndSave(recipe.item,
@@ -1540,6 +1536,7 @@ public final class GameActivity extends Activity {
         if(gameView.screen==GameView.DEAD)returnToTitle();
         else if(gameView.screen==GameView.HARVEST)gameView.closeHarvest();
         else if(gameView.screen==GameView.MAP)gameView.closeMap();
+        else if(gameView.screen==GameView.WORLD&&gameView.placement!=null)gameView.placement=null;
         else if(gameView.screen==GameView.WORLD)pauseMenu();
         else super.onBackPressed();
     }

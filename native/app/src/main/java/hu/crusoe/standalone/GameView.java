@@ -17,6 +17,7 @@ public final class GameView extends View {
     static final int CAMP_STORAGE=-6;
     static final int COOK=-7;
     static final int STORY=-8;
+    static final int PLACE=-9, CANCEL_PLACE=-10;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_HEIGHT=64, ACTION_GAP=10;
     private static final float TILE=48;
@@ -26,6 +27,8 @@ public final class GameView extends View {
     private static final int BUOY=0xfff0a565;
     public final GameActivity activity;
     public final ItemArt itemArt;
+    /** Set while the player picks a tile for a building or camp gear. */
+    Placement placement;
     public int screen=TITLE;
     public long lastFrame;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
@@ -149,7 +152,7 @@ public final class GameView extends View {
     private int joyPointer=-1,tapPointer=-1,resultPointer=-1;
     private float tapStartX,tapStartY,resultStartX,resultStartY;
     private WorldAction pressedAction;
-    private final ArrayList<WorldAction> worldActions=new ArrayList<>(5);
+    final ArrayList<WorldAction> worldActions=new ArrayList<>(5);
     private float saveSeconds;
     private final Typeface serif=GamePanels.HEADING;
     private final Typeface body=GamePanels.BODY;
@@ -376,6 +379,7 @@ public final class GameView extends View {
         }
         if(e.inIsland())bridges.draw(c);
         c.restore();
+        if(placement!=null)placement.drawSites(c,p,ox,oy,TILE,sceneryTime);
         // A single Y-ordered pass draws only visible tiles and the player.
         boolean playerDrawn=false;
         for(int yy=top;yy<=bottom;yy++){
@@ -422,12 +426,13 @@ public final class GameView extends View {
                     }else if(id==GameEngine.CAMPFIRE_ITEM){
                         drawCampfire(c,px,py,size);
                     }else itemArt.draw(c,id,px,py,size,size);
-                    if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=activity.data.items[id].name;float half=id==76?38:110;
+                    if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=Texts.t(activity.data.items[id].name);p.setTypeface(body);p.setTextSize(17);float half=p.measureText(name)/2+14;
                         float labelBottom=py-(id==84?size*.73f:size);
                         box(c,px-half,labelBottom-31,px+half,labelBottom-1,10,0xdd102e2e);centered(c,name,px,labelBottom-10,17,GOLD);}
                 }
                 if(!e.inReef()&&!e.inFog()&&i==e.passageTile())drawBuoy(c,px,py);
             }
+            if(placement!=null&&placement.tile()/180==yy)placement.drawPreview(c,itemArt,ox,oy,TILE,sizeFor(placement.item),sceneryTime);
         }
         if(!playerDrawn)drawPlayer(c,ox,oy);
         if(!e.route.isEmpty()){
@@ -565,10 +570,10 @@ public final class GameView extends View {
             if(i>0&&action.tool()!=HarvestGame.BOW)continue;
             int tile=action.target();
             if(tile<0)continue;
-            String name=action.tool()==HarvestGame.COCONUT?"Kókuszpálma":activity.data.items[e.objectAt(tile)].name;
+            String name=Texts.t(action.tool()==HarvestGame.COCONUT?"Kókuszpálma":activity.data.items[placement!=null?placement.item:e.objectAt(tile)].name);
             if(action.tool()==HarvestGame.BOW){
                 String missing=e.harvestRequirement(action.tool(),tile);
-                if(!missing.isEmpty())name=missing;
+                if(!missing.isEmpty())name=Texts.t(missing);
             }
             float cx=actionLeft(i)+actionWidth()/2,base=actionTop(worldActions.size()-1)-6;
             p.setTypeface(body);p.setTextSize(20);
@@ -587,7 +592,7 @@ public final class GameView extends View {
             p.setTypeface(body);p.setTextSize(22);
             // Reserve the entire icon circle and an inset at the rounded right edge.
             float labelLeft=left+ACTION_HEIGHT, labelRight=left+widthAction-12;
-            float font=Math.min(22,22*(labelRight-labelLeft)/p.measureText(action.label()));
+            float font=Math.min(22,22*(labelRight-labelLeft)/p.measureText(Texts.t(action.label())));
             centered(c,action.label(),(labelLeft+labelRight)/2,top+32+font*.33f,font,INK);
         }
     }
@@ -605,7 +610,7 @@ public final class GameView extends View {
             case HarvestGame.BOW -> game.withinReach(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
-            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK -> true; // Already gated by the engine.
+            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,PLACE,CANCEL_PLACE -> true; // Already gated by the engine.
             default -> game.harvestRequirement(a.tool(),a.target()).isEmpty();
         };
     }
@@ -613,6 +618,8 @@ public final class GameView extends View {
     private void updateWorldActions(){
         GameEngine engine=activity.engine;
         worldActions.clear();
+        if(placement!=null&&!placement.open())placement=null;
+        if(placement!=null){placement.actions(worldActions);return;}
         collectWorldActions(engine);
         worldActions.removeIf(action->!available(action));
     }
@@ -641,12 +648,9 @@ public final class GameView extends View {
                     canCut?"Levágás":"Bozótvágó"));
             }
             else{
-                String label=engine.canRestAt(target)?"Pihenés"
-                    :item==ExpansionCatalog.RAIN_COLLECTOR||item==ExpansionCatalog.FISH_TRAP||item==ExpansionCatalog.TREASURE?"Használat"
-                    :item==18||item==84?"Építés":GameEngine.isWorkshop(item)?"Készítés"
-                    :item==11?"Favágás":item==GameEngine.PIRATE_SHIP?"Eredmény":tool>0?"Használat":"Felvétel";
-                worldActions.add(new WorldAction(INTERACT,target,label));
-                if(label.equals("Felvétel")||label.equals("Favágás")){
+                String label=CampActions.label(engine,target,tool);
+                if(label!=null)worldActions.add(new WorldAction(INTERACT,target,label));
+                if(label==null||label.equals("Felvétel")||label.equals("Favágás")){
                     int animal=engine.nearestAnimal();
                     if(animal>=0)worldActions.add(new WorldAction(HarvestGame.BOW,animal,"Vadászat"));
                 }
@@ -661,9 +665,8 @@ public final class GameView extends View {
                 &&engine.objectAt(target)!=ExpansionCatalog.BIG_CHEST){
             worldActions.add(new WorldAction(CAMP_STORAGE,target,"Tároló"));
         }
-        if(!selectedPalm&&engine.canCookAt(target)){
-            worldActions.add(new WorldAction(COOK,target,"Főzés"));
-        }
+        int fire=selectedPalm?-1:CampActions.fire(engine,target);
+        if(fire>=0)worldActions.add(new WorldAction(COOK,fire,"Főzés"));
         if(engine.storyAction()>0)
             worldActions.add(new WorldAction(STORY,-1,engine.storyActionLabel()));
     }
@@ -789,7 +792,7 @@ public final class GameView extends View {
             if(relief){p.setColor(0x99152d23);c.drawCircle(px,py+1,9,p);}
             itemArt.draw(c,17,px,py+8,30,30);
             p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
-            String name=activity.data.items[id].name;
+            String name=Texts.t(activity.data.items[id].name);
             float labelX=mapLabelLeft(px,p.measureText(name),left+side);
             if(relief){
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
@@ -815,7 +818,7 @@ public final class GameView extends View {
         }
         if(mapFocus>=0&&e.objectAt(mapFocus)>=0){
             float markerX=mapPosition(mapFocus%180,left,side,size),markerY=mapPosition(mapFocus/180,top,side,size);
-            String name=activity.data.items[e.objectAt(mapFocus)].name;
+            String name=Texts.t(activity.data.items[e.objectAt(mapFocus)].name);
             p.setTypeface(body);p.setTextSize(MAP_LABEL_SIZE);
             float width=p.measureText(name),labelX=mapLabelLeft(markerX,width,left+side);
             box(c,labelX-4,markerY-31,labelX+width+4,markerY-4,5,INK);
@@ -886,7 +889,7 @@ public final class GameView extends View {
         if(activity.engine.objectAt(tile)<0)return Double.POSITIVE_INFINITY;
         float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,mapTop(),side,size);
         p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
-        float width=p.measureText(activity.data.items[activity.engine.objectAt(tile)].name);
+        float width=p.measureText(Texts.t(activity.data.items[activity.engine.objectAt(tile)].name));
         float labelX=mapLabelLeft(px,width,left+side);
         double distance=Math.hypot(x-px,y-py);
         boolean label=x>=labelX&&x<=labelX+width&&y>=py-29&&y<=py-5;
@@ -1294,9 +1297,10 @@ public final class GameView extends View {
     private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
     private void tap(float x,float y){
         GameEngine e=activity.engine;
-        if(hud.mapHit(x,y)){openMap(-1);return;}
+        if(hud.mapHit(x,y)){placement=null;openMap(-1);return;}
         int tab=hud.tab(x,y);
         if(tab>=0){
+            placement=null;
             e.stop();
             if(tab==0)activity.inventory();
             else if(tab==1)activity.crafting();
@@ -1338,6 +1342,7 @@ public final class GameView extends View {
         navigateTo(target);
     }
     private void navigateTo(int target){
+        if(placement!=null){placement.tap(target);return;}
         GameEngine e=activity.engine;
         int tile=e.wildlifeTapTarget(target);
         e.selected=e.objectAt(tile)>=0||e.coconutPalm(tile)?tile:-1;

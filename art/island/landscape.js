@@ -4,6 +4,7 @@ import * as T from 'three';
 import { firePower } from './fire.js';
 import { quality } from './quality.js';
 import { order } from './draw-order.js';
+import { mistHead, mistUniforms, overSky, overWater } from './mist.js';
 import { clearWater } from './water.js';
 import { reflectUniforms } from './glint.js';
 import { finishGround } from './surface.js';
@@ -58,8 +59,9 @@ float fbm(vec2 p) {
 
 export function sky(time, light) {
     const material = new T.ShaderMaterial({
-        uniforms: { time, sunDir: light.direction, tone: light.tone, phase: light.phase ?? { value: new T.Vector3(1, 1, 0) } },
+        uniforms: { time, sunDir: light.direction, tone: light.tone, phase: light.phase ?? { value: new T.Vector3(1, 1, 0) }, ...mistUniforms(light.veil) },
         side: T.BackSide,
+        fog: true,
         depthWrite: false,
         vertexShader: `
             varying vec3 ray;
@@ -73,6 +75,7 @@ export function sky(time, light) {
             varying vec3 ray;
             uniform vec3 sunDir, tone, phase;
             uniform float time;
+            ${mistHead}
             ${noise}
             void main(){
                 vec3 r = normalize(ray);
@@ -140,6 +143,7 @@ export function sky(time, light) {
                 gl_FragColor=vec4(col*tone,1.);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
+                ${overSky}
             }`,
     });
     const dome = new T.Mesh(new T.SphereGeometry(290, 32, 18), material);
@@ -181,7 +185,9 @@ function ocean(field, surf, width, time, tone, map, sky) {
             sandbar: { value: new T.Vector3(...region.shallows) },
             turquoise: { value: new T.Vector3(...region.lagoon) },
             deep: { value: new T.Vector3(...region.deep) },
+            ...mistUniforms(sky.veil),
         },
+        fog: true,
         vertexShader: `
             varying vec3 point;
             uniform float time;
@@ -199,6 +205,7 @@ function ocean(field, surf, width, time, tone, map, sky) {
             uniform sampler2D field, surf;
             ${noise}
             uniform vec3 sandbar, turquoise, deep;
+            ${mistHead}
             void main(){
                 vec2 p = point.xz;
                 vec2 uv = (p+${TILE * 0.5}) / width;
@@ -295,6 +302,7 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 gl_FragColor=vec4(color*tone,1.);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
+                ${overWater}
             }`,
     });
     if (quality.ultra) {

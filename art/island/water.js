@@ -1,5 +1,6 @@
 import { noise, TILE } from './landscape.js';
 import { reflection } from './glint.js';
+import { mistHead, overWater } from './mist.js';
 
 // The sea of the ultra tier. Same uniforms, plane and depth field as the
 // painted sea in landscape.js, but lit like water: a sandy bed seen through a
@@ -10,6 +11,7 @@ uniform float time, width;
 uniform vec3 tone, sunDir, daylight;
 uniform sampler2D field, surf;
 uniform vec3 sandbar, turquoise, deep;
+${mistHead}
 ${noise}
 ${reflection}
 float columnAt(vec2 p, float level) {
@@ -117,4 +119,5 @@ void main() {
     gl_FragColor = vec4(color*tone,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    ${overWater}
 }`;

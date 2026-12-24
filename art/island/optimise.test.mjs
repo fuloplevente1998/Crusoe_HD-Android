@@ -7,9 +7,9 @@ import { roughAt } from './detail.js';
 import { castFirst, castersFirst, lightTravel, shadowZone, withShade } from './draw-order.js';
 import { camp, items, itemShape } from './items.js';
 import { beastShape } from './beasts.js';
-import { animals } from './world.js';
+import { animals, finds } from './world.js';
 import { boulder } from './boulder.js';
-import { decodeMap } from './live.js';
+import { decodeMap, liveObjects } from './live.js';
 import { landscape, TILE } from './landscape.js';
 import { followCamera } from './follow.js';
 import { terrainWindow } from './terrain-window.js';
@@ -132,4 +132,41 @@ test('coarse ground in the haze joins the fine ground without a gap', () => {
             assert.ok(clear === 500 ? count === side * side * 6 : count < side * side * 6);
         }
     }
+});
+
+test('unseen kinds are built while the camera rests, nearest first', () => {
+    const size = 90, count = size * size;
+    const map = decodeMap(btoa('\0'.repeat(count * 3)));
+    const objects = new Uint8Array(count), put = (id, x, z) => { objects[z * size + x] = id + 1; };
+    // Bow, axe and pot, all out of sight and none of them built in this file before.
+    put(83, 88, 2); put(6, 2, 70); put(87, 88, 88);
+    const asked = [], spy = { getObjectByName: name => { asked.push(name); return kit.getObjectByName(name); } };
+    const world = { root: new T.Group(), ground: new T.Mesh(), height: () => 0, clearing: { value: 0 } };
+    const things = liveObjects(map, world, spy);
+    things.update({ x: 2, z: 2, yaw: 0, selected: -1, objects: btoa(String.fromCharCode(...objects)) }, true);
+    assert.equal(world.root.children.filter(o => o.userData.tx !== undefined).length, 0);
+    asked.length = 0;
+    const camera = new T.PerspectiveCamera();
+    const now = performance.now, clock = { at: 1e6 };
+    performance.now = () => clock.at;
+    try {
+        for (let i = 0; i < 9; i++) {
+            clock.at += 100;
+            camera.position.x += 1;
+            camera.updateMatrixWorld();
+            things.detail(camera, 800);
+        }
+        assert.deepEqual(asked, [], 'nothing is built while walking');
+        const order = [];
+        for (let i = 0; i < 9; i++) {
+            clock.at += 100;
+            asked.length = 0;
+            things.detail(camera, 800);
+            if (asked.length) order.push(asked[0]);
+        }
+        assert.equal(order.length, 3);
+        assert.equal(new Set(order).size, 3);
+        assert.equal(order[0], finds[6]);
+        assert.equal(order[2], finds[87]);
+    } finally { performance.now = now; }
 });

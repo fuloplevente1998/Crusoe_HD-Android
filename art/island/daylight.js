@@ -4,6 +4,9 @@ const dawn = new Color(0xff9254), noon = new Color(0xffebc6), moon = new Color(0
 const haze = new Color(0xff9871), mist = new Color(0x96d4eb), dusk = new Color(0x344c89);
 const warm = new Color(1.13, .57, .41), clear = new Color(1, 1, 1), cool = new Color(.28, .49, .87);
 const sky = new Color(0xaadaff);
+// Fog and rain by night and by day. By night they are dark, like the sky above them.
+const fogNight = new Color(0x3a5075), fogDay = new Color(0xcfe0dc), rainNight = new Color(0x2c4063), rainDay = new Color(0x536e87);
+const wet = new Color();
 
 // The clock comes from the game, including sleep, loading a save and the tide change.
 // Reuse the one shadow map. The same direction and tint reach the sky and water.
@@ -12,10 +15,13 @@ export function daylight() {
     const tone = new Color();
     // x: daylight (0 night, 1 day), y: high sun, z: overcast. The sky picks its palette from these.
     const phase = new Vector3(1, 1, 0);
+    // How much of the fog lies over the sea and the sky (mist.js).
+    const veil = { value: 0 };
     return {
         direction: { value: direction },
         tone: { value: tone },
         phase: { value: phase },
+        veil,
         // weather: 0 sunny, 1 cloudy, 2 rain, 3 storm, 4 fog, 5 heat
         // (WeatherSystem). Only light/fog tint changes here; gameplay
         // effects stay in the native engine.
@@ -33,11 +39,12 @@ export function daylight() {
                 : weather === 1 || weather === 4 ? .85 : weather === 5 ? 1.08 : 1;
             // Daytime leans on the sun and a blue sky for shape; nights keep the old level.
             sun.intensity = (1.14 + day * 1.31 + high * .63) * dim;
-            fill.intensity = (1.65 - day * .22 - high * .13) * (weather === 3 ? .8 : 1);
+            fill.intensity = (1.65 - day * .22 - high * .13) * (weather === 3 ? 1 - .2 * day : 1);
             fill.color.setHex(0xc5deff).lerp(sky, .83 * day);
             fog.color.copy(dusk).lerp(haze, day).lerp(mist, high);
-            if (weather === 4) fog.color.lerp(new Color(0xcfe0dc), .65);
-            if (weather === 2 || weather === 3) fog.color.lerp(new Color(0x536e87), .5);
+            if (weather === 4) fog.color.lerp(wet.copy(fogNight).lerp(fogDay, day), .65 + .2 * (1 - day));
+            if (weather === 2 || weather === 3) fog.color.lerp(wet.copy(rainNight).lerp(rainDay, day), .5 + .2 * (1 - day));
+            veil.value = [0, 0, .8, .9, 1, 0][weather] ?? 0;
             tone.copy(cool).lerp(warm, day).lerp(clear, high);
         },
     };

@@ -59,6 +59,10 @@ final class TextsPart2 {
         map.put("Felvétel","Pick up");
         map.put("Felállítottad a sátrat.","You pitched the tent.");
         map.put("Lerakás","Set down");
+        map.put("Ide teszem","Place here");
+        map.put("Megnézés","Look");
+        map.put("Válassz helyet: koppints egy világító mezőre.","Choose a spot: tap a glowing tile.");
+        map.put("Oda nem kerülhet. Koppints egy világító mezőre.","It cannot go there. Tap a glowing tile.");
         map.put("A lerakáshoz keress szabad, száraz helyet.","Find free, dry ground to set it down.");
         map.put("A lerakást nem sikerült menteni. Próbáld újra.","Setting it down could not be saved. Try again.");
         map.put("A felvételt nem sikerült menteni. Próbáld újra.","Picking it up could not be saved. Try again.");

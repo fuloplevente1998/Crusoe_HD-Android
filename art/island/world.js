@@ -19,6 +19,8 @@ import { finishLeaves } from './surface.js';
 import { beastShape } from './beasts.js';
 import { itemShape } from './items.js';
 import { roughAt, unitPixels } from './detail.js';
+import { mistHides } from './mist.js';
+import { aboveGrass, findScale } from './pickups.js';
 import { castersFirst, castFirst, nearFirst, order, shadowZone, withShade } from './draw-order.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
@@ -168,10 +170,10 @@ export const isLandmark = id => landmarks.has(id);
 
 export function itemScale(id) {
     if (campIds.has(id) || id === 94 || id === 138) return 1;
-    return ({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
+    return (({ 21: 1.71, 38: 0.5, 54: 1.54, 93: 2,
         120: 1.1, 121: 1.1, 122: 1.1, 123: 1.1, 124: 1.1, 125: 1.1,
         126: 1.1, 127: 1.1, 128: 1.1, 134: 1.0, 135: 1.1, 136: 1.1,
-        139: 1.2, 141: 1.1 })[id] ?? 1.18;
+        139: 1.2, 141: 1.1 })[id] ?? 1.18) * findScale(id);
 }
 const palms = [5, 13, 18, 21, 22, 49];
 export const animals = new Set(
@@ -212,7 +214,8 @@ export function createMap(area, cells = ASSETS.areas[area]) {
 // `sky` holds the daylight direction and phase uniforms for the water (daylight.js).
 export function scenery(map, kit, time, tone, sky) {
     const { size, cells } = map;
-    const focus = new T.Vector3();
+    // `clearing` thins the plants around Robinson while he looks for a place (placing.js).
+    const focus = new T.Vector3(), clearing = { value: 0 };
     const tall = (x, z) => {
         const [t, plant] = map.cell(x, z) ?? [];
         const kind = plant ? decoration(plant, t, random(x, z)) : null;
@@ -267,6 +270,11 @@ export function scenery(map, kit, time, tone, sky) {
                 if (fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))) < cut) discard;
             }`);
     };
+    // Small finds and wildlife, never hidden by the grass on their tile.
+    const lying = aboveGrass(weathered.clone());
+    lying.onBeforeCompile = weathered.onBeforeCompile;
+    const prowling = aboveGrass(stillMat.clone());
+    prowling.onBeforeCompile = stillMat.onBeforeCompile;
     const breathing = stillMat.clone();
     breathing.onBeforeCompile = (shader) => {
         shader.uniforms.seconds = time;
@@ -356,8 +364,9 @@ export function scenery(map, kit, time, tone, sky) {
                 vColor.rgb += vec3(.29,.19,.021)*glow*blade*phase.x*(1.-phase.z);
             }`);
         shader.uniforms.focus = { value: focus };
+        shader.uniforms.clearing = clearing;
         shader.uniforms.leaves = { value: this === crownMat ? sprays : leaves };
-        shader.fragmentShader = 'uniform vec3 focus; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
+        shader.fragmentShader = 'uniform vec3 focus; uniform float clearing; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
             shader.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
                 // Card normals (plant-shapes.js) already face out of the plant on both sides of a leaf.
                 normal = mix(normal, normalize(vNormal), vCard.z);`)
@@ -391,6 +400,7 @@ export function scenery(map, kit, time, tone, sky) {
                     // follow camera; narrow the cut with it so near plants stay whole.
                     float reach = clamp(toHero.z/24.,.36,1.);
                     float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(-.16,.33,toHero.z-vViewPosition.z);
+                    cover = max(cover, .84*clearing*(1.-smoothstep(3.4,5.2,gap))*smoothstep(-4.2,-2.4,toHero.z-vViewPosition.z));
                     float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
                     // Fade blades that brush the lens instead of filling the view.
                     cover = max(cover, 1.-smoothstep(.45,1.3,vViewPosition.z));
@@ -643,8 +653,8 @@ export function scenery(map, kit, time, tone, sky) {
         const forward = camera ? -camera.matrixWorld.elements[10] : 0;
         const start = Math.max(0, row - Math.round(157 - 47 * forward));
         const end = Math.min(side, row + Math.round(157 + 47 * forward));
-        // The haze (exp2 fog) has swallowed 85% of the picture at this distance.
-        updateTerrain(start, end, camera, frustum, haze > 0 ? 1.377 / haze : undefined);
+        // Beyond this distance the haze has swallowed 85% of the picture.
+        updateTerrain(start, end, camera, frustum, mistHides(haze));
         for (const [name, list] of instances) {
             const { mesh, far, rows, simple } = meshes.get(name);
             const radius = ranges[isTree(name) ? 'tree' : name] ?? 20;
@@ -718,9 +728,11 @@ export function scenery(map, kit, time, tone, sky) {
         coat.dispose();
         weathered.dispose();
         deck.dispose();
+        lying.dispose();
+        prowling.dispose();
         field.dispose();
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, deck, bark, stone, focus };
+    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, lying, prowling, deck, bark, stone, focus, clearing };
 }

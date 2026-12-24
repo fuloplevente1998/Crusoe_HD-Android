@@ -1965,6 +1965,8 @@ public class GameActivityTest {
         resumed.panels.top().findViewWithTag("inventory:"+tentItem).performClick();
         pressDialogButton(resumed.panels.top(),"Felállítás");
         assertNull(resumed.panels.top());
+        render(resumed,720,1280);
+        tap(resumed,500,1112); // The tile he faces is offered first.
         assertEquals(0,loaded.inventory[tentItem]);
         assertEquals(0,loaded.inventory[12]);
         int moved=loaded.findObject(tentItem);
@@ -2559,8 +2561,9 @@ public class GameActivityTest {
         pressDialogButton(camp,"Sátor receptje");
         GamePanels.Panel recipe=activity.panels.top();
         pressDialogButton(recipe,"Elkészítés");
-        activity.panels.top().dismiss();
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNull(activity.panels.top());
+        render(activity,720,1280);
+        tap(activity,500,1112);
         assertTrue(game.findObject(9)>=0);
 
         GamePanels.Panel raft=openJourneyJournal(activity);
