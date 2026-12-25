@@ -201,12 +201,14 @@ final class SoundScene {
             default->null;
         };
     }
+    private static boolean isBird(int item){return item>=51&&item<=53||item==62||item==63;}
     private static float pitch(int item){return switch(item){case 62->.74f;case 63->1.3f;case 61->1.25f;case 55->.8f;default->1;};}
 
     private void animals(GameEngine e,float yaw,float dt){
         call-=dt;warn-=dt;
         int chosen=-1;float weight=0,threat=9;int hunter=-1;
         boolean speak=call<=0;
+        boolean night=daylight(e.hour)<.3f;
         int range=speak?9:3;
         for(int dy=-range;dy<=range;dy++)for(int dx=-range;dx<=range;dx++){
             int tx=(int)e.x+dx,ty=(int)e.y+dy;
@@ -215,7 +217,7 @@ final class SoundScene {
             if(voice(item)==null)continue;
             float far=(float)Math.hypot(tx+.5f-e.x,ty+.5f-e.y);
             if(GameEngine.animalThreat(item)!=null&&far<threat){threat=far;hunter=tile;}
-            if(!speak||far>9)continue;
+            if(!speak||far>9||night&&isBird(item))continue;
             float w=1/(1+far);weight+=w;
             if(random.nextFloat()*weight<w)chosen=tile;
         }
@@ -224,7 +226,7 @@ final class SoundScene {
             warn=between(5,8);call=Math.max(call,2.5f);
             cry(e,hunter,yaw,1);
         }else if(speak){
-            call=between(5,12);
+            call=between(7,17);
             if(chosen>=0)cry(e,chosen,yaw,.8f);
         }
     }
