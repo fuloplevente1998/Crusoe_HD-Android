@@ -2,6 +2,7 @@ package hu.crusoe.standalone;
 
 /** What the sea brings while the island sleeps: one event at each dawn. */
 final class DawnEvents {
+    private static final int[] FRUIT={0,24,25,27}, SHELLS={67,71,72,66}, SNAILS={65,64,68};
     private DawnEvents(){}
 
     /**
@@ -14,22 +15,30 @@ final class DawnEvents {
         game.expansion.lastEventDay=game.day;
         int kind=1+(int)Math.floorMod(game.day*1103515245L+12345,8);
         game.expansion.lastEventKind=kind;
+        // The same kind comes back every eight days, with something else each time.
+        int turn=game.day/8;
         switch(kind){
             case ExpansionState.EVENT_CRATE->{
                 if(spawnOnShore(game,50))game.say("Éjjel egy láda sodródott partra a közelben.");
             }
             case ExpansionState.EVENT_FRUIT->{
-                if(spawnOnShore(game,0))game.say("A parti fákon érett gyümölcs jelent meg.");
+                if(spawnOnShore(game,FRUIT[turn%FRUIT.length]))game.say("A parti fákon érett gyümölcs jelent meg.");
             }
-            case ExpansionState.EVENT_BIRDS->game.say("Madárraj húzott át a sziget fölött; a part mentén tollak és csigaházak maradtak.");
+            case ExpansionState.EVENT_BIRDS->{
+                spawnOnShore(game,SNAILS[turn%SNAILS.length]);
+                game.say("Madárraj húzott át a sziget fölött; a part mentén tollak és csigaházak maradtak.");
+            }
             case ExpansionState.EVENT_FISH->game.say("Ma különösen gazdag a haljárás a part menti vizekben.");
             case ExpansionState.EVENT_WRECK->{
-                if(spawnOnShore(game,37))game.say("Új roncsdarab, deszkák sodródtak partra.");
+                if(turn%2==1){
+                    if(spawnOnShore(game,13))game.say("Szögekkel teli roncsdarab sodródott partra.");
+                }else if(spawnOnShore(game,37))game.say("Új roncsdarab, deszkák sodródtak partra.");
             }
             case ExpansionState.EVENT_SHELL->{
-                if(spawnOnShore(game,67))game.say("Apálykor kagylók maradtak a homokban.");
+                if(spawnOnShore(game,SHELLS[turn%SHELLS.length]))game.say("Apálykor kagylók maradtak a homokban.");
             }
-            case ExpansionState.EVENT_BOTTLE->game.say("Palackpostát vetett partra a víz: „A köd mögött világítótorony áll. A fénye hazavezet.”");
+            case ExpansionState.EVENT_BOTTLE->game.say(game.finds.tell()?"Palackpostát vetett partra a víz: egy régi rajzot. Bejelöltem a helyet a térképen."
+                :"Palackpostát vetett partra a víz: „A köd mögött világítótorony áll. A fénye hazavezet.”");
             case ExpansionState.EVENT_SHIP->game.say(game.expansion.endgame(ExpansionState.END_LIGHTHOUSE)
                 ?"Távoli hajó fényei látszottak az éjjel; a világítótorony fénye felé tartott."
                 :"Távoli hajó fényei látszottak az éjjel, de jelzés nélkül továbbhaladt.");

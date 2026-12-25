@@ -836,6 +836,7 @@ public final class GameActivity extends Activity {
                     engine.say(result);message(result);
                 }
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
+                case Discoveries.CAVE_ACTION,Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
                 case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 10->{String result=engine.repairLighthouse(()->saveCurrent(engine));engine.say(result);message(result);}
@@ -1386,6 +1387,7 @@ public final class GameActivity extends Activity {
             content.addView(label("A napi feladatok opcionálisak; napváltáskor újak jönnek, "
                 +"a be nem fejezett vagy át nem vett feladat lejár.",13,Color.LTGRAY));
         }
+        FindPanel.journal(this,content);
         content.addView(label("Időjárás",18,0xffefcf94));
         content.addView(label("Most: "+engine.weatherName()
             +" · Következő: "+WeatherSystem.NAMES[engine.forecastWeather()],15,GamePanels.IVORY));

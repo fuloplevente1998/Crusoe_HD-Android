@@ -17,7 +17,7 @@ public final class GameEngine {
     private static final int SAVE_V8 = 0x43535638; // CSV8: Csendes-zátony objects + log shortcut
     private static final int SAVE_V9 = 0x43535639; // CSV9: CSV8 + quest state (gameplay expansion)
     private static final int SAVE_V10 = 0x43535640; // CSV10: + Fog Island, new items, weather/stats/endgame
-    private static final int MAX_ITEM_AMOUNT = 1_000_000;
+    static final int MAX_ITEM_AMOUNT = 1_000_000;
     private static final int CLOTHING_SLOTS = 4;
     static final int BAMBOO_ITEM = 38;
     static final int MACHETE_ITEM = 96;
@@ -74,6 +74,7 @@ public final class GameEngine {
     final ExpansionState expansion=new ExpansionState();
     final Exposure exposure=new Exposure(this);
     final FirstDay firstDay=new FirstDay(this);
+    final Discoveries finds=new Discoveries(this);
     private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
     public final ArrayDeque<Integer> route=new ArrayDeque<>();
@@ -509,7 +510,7 @@ public final class GameEngine {
         energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor():SurvivalRules.IDLE_ENERGY_PER_SECOND));
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}
-        exposure.update(dt);firstDay.update(dt);
+        exposure.update(dt);firstDay.update(dt);finds.update(dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
         if(!afloat&&(area==Area.ISLAND||area==Area.FOG)){
@@ -1924,6 +1925,17 @@ public final class GameEngine {
         return new StorySnapshot(storyFlags,dailyDay,dailyTask.clone(),dailyProgress.clone(),dailyClaimed,
             quests.snapshot(),expansion.snapshot(),notice,noticeRevision);
     }
+    /** Runs a change of the story and saves it; when the save fails everything is as before. */
+    void savingStory(Runnable change,Runnable undo,SaveCommit save)throws IOException {
+        StorySnapshot before=storySnapshot();
+        change.run();
+        try {
+            save.commit();
+        }catch(IOException e){
+            undo.run();storyRestore(before);
+            throw e;
+        }
+    }
     private void storyRestore(StorySnapshot snapshot){
         storyFlags=snapshot.flags();dailyDay=snapshot.dailyDay();
         System.arraycopy(snapshot.tasks(),0,dailyTask,0,2);
@@ -2055,7 +2067,7 @@ public final class GameEngine {
             if(near(FogIsland.HARBOR_TILE,1.8f))return 9;
             return 0;
         }
-        if(!inReef())return 0;
+        if(!inReef())return finds.action();
         if(storyHas(STORY_ANSWER_SEEN)&&near(QuietReef.HARBOR_TILE,1.8f)
             &&(storyHas(STORY_STAY)||storyHas(STORY_HOME)))return 8;
         if(!storyHas(STORY_SIGNAL_LIT)&&near(QuietReef.SIGNAL_TILE,1.8f))return 1;
@@ -2080,6 +2092,9 @@ public final class GameEngine {
             case 10->"Világítótorony javítása";
             case 11->"Mentőhajó jelzése";
             case 12->"Ivás a forrásból";
+            case Discoveries.CAVE_ACTION->"Barlang";
+            case Discoveries.STASH_ACTION->"Átkutatás";
+            case Discoveries.DIG_ACTION->"Ásás";
             default->"";
         };
     }

@@ -61,5 +61,59 @@ final class TextsPart4 {
         map.put("Kihagyod az útmutatót? A következő célt a Naplóban mindig megtalálod.",
             "Skip the guide? The Journal always shows your next goal.");
         map.put("Kihagyom","Skip");
+        map.put("Barlang","Cave");
+        map.put("Rejtekhely","Stash");
+        map.put("Kincs","Treasure");
+        map.put("Átkutatás","Search");
+        map.put("Ásás","Dig");
+        map.put("A kapitány kincse","The captain's treasure");
+        map.put("Sötét nyílás a sziklafalban: egy barlang! Bejelöltem a térképen.",
+            "A dark opening in the rock: a cave! Marked on the map.");
+        map.put("Egymásra rakott kövek: valaki elrejtett itt valamit. Bejelöltem a térképen.",
+            "Piled stones: somebody has hidden something here. Marked on the map.");
+        map.put("Koromsötét van odabent. Lámpás vagy égő fáklya kell. Fáklyát tábortűznél gyújthatsz egy ágból és egy száraz fűből.",
+            "It is pitch dark inside. You need a lantern or a burning torch. Light a torch at a campfire with a branch and dry grass.");
+        map.put("Túl fáradt vagy hozzá. Előbb pihenj egyet.","You are too tired for that. Take a rest first.");
+        map.put("Túl fáradt vagy az ásáshoz. Előbb pihenj egyet.","You are too tired to dig. Take a rest first.");
+        map.put("Itt nincs mit keresni.","There is nothing to look for here.");
+        map.put("A víz új dolgokat mosott be a járatokba.","The water has washed new things into the tunnels.");
+        map.put("A bejárat mögött kiszélesedik a járat. A falnál hasznos dolgokat találsz.",
+            "Behind the mouth the tunnel widens. You find useful things by the wall.");
+        map.put("Mélyebben csepeg a víz, denevérek rebbennek fel a fényre.",
+            "Deeper inside water drips, and bats flutter up at the light.");
+        map.put("A legbelső teremben egy viaszos vászonba csavart rajz hever: egy térkép darabja!",
+            "In the last chamber lies a drawing wrapped in waxed cloth: a piece of a map!");
+        map.put("A kövek alatt egy olajos bőrtok lapul. Egy térkép darabja van benne!",
+            "Under the stones lies an oiled leather case with a piece of a map in it!");
+        map.put("A kövek alatt egy hajótörött holmija lapul. Neki már nem kell.",
+            "Under the stones lie the belongings of a castaway. They need them no more.");
+        map.put("A homok alatt vasalt láda koppan. A kapitány kabátja és egy egész hajóra való felszerelés van benne!",
+            "Under the sand you hit an iron-bound chest. It holds the captain's coat and gear for a whole ship!");
+        map.put("Megtaláltad a kapitány kincsét!","You found the captain's treasure!");
+        map.put("Összeállt a kincsestérkép! A kereszt a térképen mutatja, hol áss.",
+            "The treasure map is whole! The cross on the map shows where to dig.");
+        map.put("Térképdarab: ","Map piece: ");
+        map.put("Szögekkel teli roncsdarab sodródott partra.","A piece of wreck full of nails drifted ashore.");
+        map.put("Palackpostát vetett partra a víz: egy régi rajzot. Bejelöltem a helyet a térképen.",
+            "The sea brought a message in a bottle: an old drawing. The place is marked on the map.");
+        map.put("délkeletre","to the southeast");
+        map.put("délnyugatra","to the southwest");
+        map.put("északnyugatra","to the northwest");
+        map.put("északkeletre","to the northeast");
+        map.put("keletre","to the east");
+        map.put("nyugatra","to the west");
+        map.put("északra","to the north");
+        map.put("délre","to the south");
+        map.put("Tovább a mélybe","Go deeper");
+        map.put("Vissza a napfényre","Back to daylight");
+        map.put("Kincsestérkép · ","Treasure map · ");
+        map.put(" darab"," pieces");
+        map.put("Barlangok: ","Caves: ");
+        map.put("Rejtekhelyek: ","Stashes: ");
+        map.put("Felfedezések a térképen","Finds on the map");
+        map.put("A következő nyom: ","Next trail: ");
+        map.put("A sziget barlangjai és kőrakásai egy régi térkép darabjait rejtik. A barlangokba lámpás vagy fáklya kell.",
+            "The caves and stone piles of the island hide the pieces of an old map. The caves need a lantern or a torch.");
+        map.put("Rendben","OK");
     }
 }

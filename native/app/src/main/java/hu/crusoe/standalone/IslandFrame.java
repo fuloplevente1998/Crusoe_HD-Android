@@ -16,6 +16,7 @@ final class IslandFrame {
     private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
+    private String finds;
     // At most 128 sparse edits. Index is in the compact map, not the
     // 180-wide native grid. A reset always sends the complete snapshot.
     private final byte[] edits = new byte[128 * 3];
@@ -96,11 +97,14 @@ final class IslandFrame {
             json.append(",\"terrain\":\"").append(terrain(game)).append('"');
             objects = new byte[size * size];
             Arrays.fill(objects, (byte) -1);
+            finds = null;
         }
         // Deliver the destination object in the same frame as the first step.
         if (reset || now >= nextScan || wildlifeTurn != game.wildlifeTurn()) {
             wildlifeTurn = game.wildlifeTurn();
             nextScan = now + OBJECT_INTERVAL_MS;
+            String places = game.finds.places();
+            if (!places.equals(finds)) json.append(",\"finds\":").append(finds = places);
             int used = 0;
             for (int y = 0, i = 0; y < size; y++) {
                 for (int x = 0; x < size; x++, i++) {

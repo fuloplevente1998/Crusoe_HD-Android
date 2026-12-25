@@ -55,6 +55,8 @@ final class Exposure {
     static boolean roof(int item){
         return item==GameEngine.TENT_ITEM||item==HUT||item==ExpansionCatalog.SHELTER;
     }
+    /** Whether the last notice has been there long enough to be read. */
+    boolean quiet(){return quiet>=PATIENCE;}
     boolean byFire(){see();return !game.afloat()&&fire<=WARM;}
     boolean sheltered(){see();return !game.afloat()&&covered;}
     boolean firelit(){see();return fire<=LIT;}
@@ -62,8 +64,9 @@ final class Exposure {
     static final int NO_LIGHT=0, LANTERN=1, TORCH=2;
     /** What he holds up in the dark. The torch comes first, so it is seen burning down. */
     int lamp(){
-        if(darkness(game.hour)<=0||game.isDead())return NO_LIGHT;
+        if(game.isDead())return NO_LIGHT;
         if(game.expansion.torch>0)return TORCH;
+        if(darkness(game.hour)<=0)return NO_LIGHT;
         return game.inventory[ExpansionCatalog.LANTERN]>0||game.inventory[ExpansionCatalog.NAV_KIT]>0
             ||game.inventory[ExpansionCatalog.EXPEDITION_PACK]>0?LANTERN:NO_LIGHT;
     }
@@ -163,9 +166,9 @@ final class Exposure {
         return soaked()&&!byFire()&&!roof(game.objectAt(tile))?.8f:1;
     }
 
-    /** Offered at a campfire from the late afternoon on, while no torch burns. */
+    /** Offered at a campfire from the late afternoon on, or for a dark cave, while no torch burns. */
     boolean canLightTorch(){
-        return !game.isDead()&&!game.afloat()&&(game.hour>=17||game.hour<5)&&byFire()
+        return !game.isDead()&&!game.afloat()&&(game.hour>=17||game.hour<5||game.finds.wantsTorch())&&byFire()
             &&game.expansion.torch<1&&game.inventory[ExpansionCatalog.LANTERN]==0
             &&game.inventory[BRANCH]>0&&game.inventory[DRY_GRASS]>0;
     }

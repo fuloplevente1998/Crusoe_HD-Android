@@ -10,6 +10,7 @@ import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { heldLight } from './lamp.js';
+import { discoveries } from './discoveries.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
@@ -233,7 +234,7 @@ const focus = new T.Vector3();
 // The camera height the player chose, and the one that looks over the hills.
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, prints, contact, lamp, deck = 0;
+let legs, prints, contact, lamp, places, deck = 0;
 const groundAt = (x, z) => T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 const aim = new T.Vector3(),
@@ -461,10 +462,12 @@ function connectGame() {
             map = decodeMap(state.terrain, state.area);
             world = scenery(map, kit, time, light.tone, light);
             items = liveObjects(map, world, kit);
+            places = discoveries(map, world, kit);
             scene.add(world.root);
         }
         fireClock.value = time.value;
         items.update(state, camera.aspect < 1);
+        places.update(state);
         dress(state.wear);
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);

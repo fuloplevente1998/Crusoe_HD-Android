@@ -26,9 +26,11 @@ public class GameActivityTest {
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putBoolean("twoHandedControls",false).commit();
     }
     // The game defaults to English; these tests assert Hungarian labels, so
-    // pin the saved language to Hungarian before onCreate reads it.
+    // pin the saved language to Hungarian before onCreate reads it. The card of the
+    // guided first day has its own test (FirstDayCardTest).
     private GameActivity create(){
-        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").commit();
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu")
+            .putBoolean("firstDayDone",true).commit();
         return Robolectric.buildActivity(GameActivity.class).setup().get();
     }
     @Test public void defaultsToEnglishWithLanguageToggle(){
@@ -2664,6 +2666,9 @@ public class GameActivityTest {
         GameEngine reef=activity.engine;
         reef.inventory[7]=3;reef.inventory[8]=2;reef.inventory[3]=2;
         reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
+        // The step is on a button he can really press, not only in the engine.
+        activity.gameView.updateWorldActions();
+        assertTrue(activity.gameView.worldActions.stream().anyMatch(a->a.tool()==GameView.STORY&&a.label().equals("Jelzőtűz")));
         activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Jelzőtűz"));
         assertTrue(reef.storyHas(GameEngine.STORY_ANSWER_SEEN));
         // After the answer the journal offers the optional glowing path,

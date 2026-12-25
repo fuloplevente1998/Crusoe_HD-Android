@@ -40,6 +40,7 @@ public final class GameView extends View {
     private final PlayerArt playerArt;
     private final NightVeil night=new NightVeil();
     final GuideCard guide=new GuideCard();
+    final DiscoveryArt finds=new DiscoveryArt();
     private HarvestScenery harvestScenery;
     private HarvestGame shownHarvest;
     private String harvestResult;
@@ -398,6 +399,7 @@ public final class GameView extends View {
                 int id=e.objectAt(i);
                 if(rock>0&&rock<50&&!e.passable(xx,yy)&&(!e.inIsland()||!IslandTrail.hasFootbridge(xx,yy))
                     &&decoration==0&&id<0)sprite(c,objects,1,px,py,65,60);
+                finds.onTile(c,e.finds,i,px,py);
                 if(id>=0){
                     int origin=e.wildlifeStepOrigin(i);
                     if(origin!=i){
@@ -627,7 +629,7 @@ public final class GameView extends View {
             case HarvestGame.BOW -> game.withinReach(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
-            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,PLACE,CANCEL_PLACE -> true; // Already gated by the engine.
+            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE -> true; // Already gated by the engine.
             default -> game.harvestRequirement(a.tool(),a.target()).isEmpty();
         };
     }
@@ -827,6 +829,7 @@ public final class GameView extends View {
             text(c,name,labelX,py-9,MAP_LABEL_SIZE,WHITE);
             p.clearShadowLayer();
         }
+        finds.marks(c,e,left,top,side);
         if(!e.inReef()&&!e.inFog()){
             int passage=e.passageTile();
             float buoyX=mapPosition(passage%180,left,side,size),buoyY=mapPosition(passage/180,top,side,size);
@@ -879,8 +882,8 @@ public final class GameView extends View {
         GameEngine engine=activity.engine;
         int size=engine.mapSize();
         int marker=mapMarkerAt(engine,x,y,left,side,size);
-        int tx=marker>=0?marker%180:(int)((x-left)/side*size);
-        int ty=marker>=0?marker/180:(int)((y-top)/side*size);
+        int place=marker>=0?marker:engine.finds.markNear((x-left)/side*size,(y-top)/side*size,side/size);
+        int tx=place>=0?place%180:(int)((x-left)/side*size),ty=place>=0?place/180:(int)((y-top)/side*size);
         if(marker<0&&mapFocus==ty*180+tx&&engine.objectAt(mapFocus)<0){
             mapFocus=-1;
             mapNotice="A kijelölt tárgy már nincs ezen a helyen.";

@@ -28,13 +28,16 @@ final class ExpansionState {
     float wet, torch;
     /** The step of the guided first day, 0 without a guide (FirstDay). */
     int guide;
+    /** Discoveries: chambers seen in the four caves (two bits each), emptied stashes, places on the map, flags, last visits. */
+    int caves, stashes, placesKnown, findFlags;
+    final int[] caveDays=new int[Discoveries.CAVES];
 
     record Snapshot(int[] counters,long[] unique,int flags,int eventDay,int eventKind,int override,int trapDay,
-                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch,int guide) {}
+                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch,int guide,int[] finds) {}
     Snapshot snapshot(){
         return new Snapshot(new int[]{pickups,crafts,eats,rests,sails,minigames,
             expeditions,distanceHundredths,areasVisited},craftedUnique.clone(),
-            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch,guide);
+            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch,guide,finds());
     }
     void restore(Snapshot s){
         pickups=s.counters()[0];crafts=s.counters()[1];eats=s.counters()[2];
@@ -46,12 +49,19 @@ final class ExpansionState {
         lastEventKind=s.eventKind();weatherOverride=s.override();fishTrapDay=s.trapDay();
         rodCatches=s.rodCatches();sleepArea=s.sleepArea();sleepTile=s.sleepTile();
         wet=s.wet();torch=s.torch();guide=s.guide();
+        finds(s.finds(),0);
     }
     boolean isDefault(){
         Snapshot s=snapshot();
         for(int c:s.counters())if(c!=0)return false;
         for(long u:craftedUnique)if(u!=0)return false;
         return endgameFlags==0&&lastEventDay==0&&weatherOverride<0&&fishTrapDay==0&&rodCatches==0&&sleepArea<0&&!eventful();
+    }
+    /** Slots 27 to 34 of layout 3. */
+    private int[] finds(){return new int[]{caves,stashes,placesKnown,findFlags,caveDays[0],caveDays[1],caveDays[2],caveDays[3]};}
+    private void finds(int[] from,int at){
+        caves=from[at];stashes=from[at+1];placesKnown=from[at+2];findFlags=from[at+3];
+        System.arraycopy(from,at+4,caveDays,0,caveDays.length);
     }
     private static int clampCount(int value){return Math.max(0,Math.min(MAX_COUNT,value));}
     void countPickup(){pickups=clampCount(pickups+1);}
@@ -74,7 +84,7 @@ final class ExpansionState {
     boolean endgame(int flag){return (endgameFlags&flag)!=0;}
 
     /** Layout 3 is only written while one of its own fields says something. */
-    private boolean eventful(){return hundredths(wet)>0||hundredths(torch)>0||guide!=0;}
+    private boolean eventful(){return hundredths(wet)>0||hundredths(torch)>0||guide!=0||(caves|stashes|placesKnown|findFlags)!=0;}
     private static int hundredths(float value){return Math.round(value*100);}
 
     int[] encode(){
@@ -88,7 +98,7 @@ final class ExpansionState {
         for(int i=0;i<3;i++){out[14+i*2]=(int)craftedUnique[i];out[15+i*2]=(int)(craftedUnique[i]>>>32);}
         out[20]=fishTrapDay;
         if(survivalState){out[21]=rodCatches;out[22]=sleepArea;out[23]=sleepTile;}
-        if(eventful){out[24]=hundredths(wet);out[25]=hundredths(torch);out[26]=guide;}
+        if(eventful){out[24]=hundredths(wet);out[25]=hundredths(torch);out[26]=guide;System.arraycopy(finds(),0,out,27,8);}
         return out;
     }
     void decode(int[] data){
@@ -104,8 +114,11 @@ final class ExpansionState {
             if(data[24]<0||data[24]>10_000||data[25]<0||data[25]>Exposure.TORCH_HOURS*100)
                 throw new IllegalArgumentException("expansion exposure");
             if(data[26]<0||data[26]>FirstDay.STEPS)throw new IllegalArgumentException("expansion guide");
+            if((data[27]&~0xff)!=0||(data[28]&~0x3f)!=0||(data[29]&~0x3ff)!=0||(data[30]&~3)!=0
+                    ||data[31]<0||data[32]<0||data[33]<0||data[34]<0)
+                throw new IllegalArgumentException("expansion finds");
             // Kept free for later states: a newer save must not be read as an older one.
-            for(int i=27;i<LENGTH_3;i++)if(data[i]!=0)throw new IllegalArgumentException("expansion reserve");
+            for(int i=35;i<LENGTH_3;i++)if(data[i]!=0)throw new IllegalArgumentException("expansion reserve");
         }
         for(int i=1;i<=8;i++)if(data[i]<0||data[i]>MAX_COUNT)
             throw new IllegalArgumentException("expansion counter");
@@ -125,6 +138,7 @@ final class ExpansionState {
         fishTrapDay=data[20];
         rodCatches=legacy?0:data[21];sleepArea=legacy?-1:data[22];sleepTile=legacy?-1:data[23];
         wet=eventful?data[24]/100f:0;torch=eventful?data[25]/100f:0;guide=eventful?data[26]:0;
+        finds(eventful?data:new int[8],eventful?27:0);
     }
     void reset(){restore(new ExpansionState().snapshot());}
     @Override public String toString(){return Arrays.toString(encode());}
