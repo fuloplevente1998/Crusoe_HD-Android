@@ -79,6 +79,12 @@ public class FieldViewTest {
     private float x(){return view.field.buttonX();}
     private float y(){return view.field.buttonY();}
 
+    @Test public void theTimeAtTheRodIsWrittenInTheLanguageOfTheGame(){
+        HarvestGame rod=play(HarvestGame.ROD);
+        assertTrue(FieldView.seconds(rod).endsWith(" mp"));
+        Texts.english=true;
+        try{assertTrue(FieldView.seconds(rod).endsWith(" s"));}finally{Texts.english=false;}
+    }
     private java.util.List<String> offered(){
         view.updateWorldActions();
         return view.worldActions.stream().map(GameView.WorldAction::label).toList();

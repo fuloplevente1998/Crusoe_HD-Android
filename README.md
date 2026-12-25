@@ -1,6 +1,6 @@
-# Robinson Crusoe – Új kaland
+# Robinson Crusoe: New Adventure
 
-*[English version below](#robinson-crusoe--a-new-adventure-english)*
+*[English version below](#robinson-crusoe-new-adventure-english)*
 
 Hajótörést szenvedtél egy lakatlan szigeten. Gyűjts, építs, vadássz, készíts eszközöket, javítsd meg a tutajt, építs hajót – és találd meg a hazavezető utat. Ez a klasszikus mobilos túlélőjáték modern, saját motoros Android-változata, magyar felülettel.
 
@@ -25,7 +25,7 @@ Hajótörést szenvedtél egy lakatlan szigeten. Gyűjts, építs, vadássz, ké
 
 Az aláírt APK a [GitHub Releases](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases) oldalon érhető el. Töltsd le a legújabb kiadást, és telepítsd Androidon (a rendszer kérheti az ismeretlen forrásból való telepítés engedélyezését). A frissítések ugyanazzal az aláírással készülnek, így a meglévő telepítés és mentések megmaradnak.
 
-Jelenlegi állapot: **0.17**, aktív fejlesztés alatt. A játék végigjátszható; egyes részletek (telefonos teljesítmény, további grafika) még finomítás alatt állnak. Részletek: [kiadási jegyzetek](native/docs/releases/0.17.md) · [roadmap](native/planning/ROADMAP.md).
+Jelenlegi állapot: **1.0**, aktív fejlesztés alatt. A játék végigjátszható; egyes részletek (telefonos teljesítmény, további grafika) még finomítás alatt állnak. Részletek: [kiadási jegyzetek](native/docs/releases/1.0.md) · [roadmap](native/planning/ROADMAP.md).
 
 ## Fejlesztőknek
 
@@ -55,9 +55,9 @@ Ez a projekt a [GNU General Public License v3.0](LICENSE) (GPL-3.0) feltételei 
 
 ---
 
-# Robinson Crusoe – A New Adventure (English)
+# Robinson Crusoe: New Adventure (English)
 
-*[Magyar változat fent](#robinson-crusoe--új-kaland)*
+*[Magyar változat fent](#robinson-crusoe-new-adventure)*
 
 Shipwrecked on a deserted island, you gather, build, hunt and craft your way from a broken raft to a seaworthy ship – and find your way home. A modern, native Android take on the classic mobile survival game, with a Hungarian interface.
 
@@ -82,7 +82,7 @@ Shipwrecked on a deserted island, you gather, build, hunt and craft your way fro
 
 The signed APK is available from [GitHub Releases](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases). Download the latest release and install it on Android (you may need to allow installs from unknown sources). Updates use the same signing key, so your installation and saves carry over.
 
-Current state: **0.17**, under active development. The game is playable end to end; some details (phone performance, further artwork) are still being refined. See the [release notes](native/docs/releases/0.17.md) and the [roadmap](native/planning/ROADMAP.md).
+Current state: **1.0**, under active development. The game is playable end to end; some details (phone performance, further artwork) are still being refined. See the [release notes](native/docs/releases/1.0.md) and the [roadmap](native/planning/ROADMAP.md).
 
 ## For developers
 

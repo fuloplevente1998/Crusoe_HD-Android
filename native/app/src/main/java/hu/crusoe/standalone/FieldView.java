@@ -321,6 +321,8 @@ final class FieldView {
     float plateX(){return view.width()/2;}
     float plateTop(){return wide()?18:view.statusBottom()+14;}
 
+    /** What is left of the time at the rod. */
+    static String seconds(HarvestGame game){return game.rodSecondsLeft()+(Texts.english?" s":" mp");}
     private void hud(Canvas c,HarvestGame game){
         back.set(view.width()-150,24,view.width()-16,84);
         key(c,back,"Vissza",false,22);
@@ -329,8 +331,8 @@ final class FieldView {
         pill(c,plate(game),plateX(),plateTop(),24,urgent?GOLD:WHITE);
         if(game.tool==HarvestGame.ROD&&game.phase!=HarvestGame.REEL){
             String spot=Texts.t(engine().fishingSpotName());
-            pill(c,(spot.isEmpty()?"":Character.toUpperCase(spot.charAt(0))+spot.substring(1)+" · ")+game.rodSecondsLeft()+" mp",plateX(),plateTop()+50,18,0xffb9cdbb);
-        }else if(game.tool==HarvestGame.ROD)pill(c,game.rodSecondsLeft()+" mp",plateX(),plateTop()+50,18,0xffb9cdbb);
+            pill(c,(spot.isEmpty()?"":Character.toUpperCase(spot.charAt(0))+spot.substring(1)+" · ")+seconds(game),plateX(),plateTop()+50,18,0xffb9cdbb);
+        }else if(game.tool==HarvestGame.ROD)pill(c,seconds(game),plateX(),plateTop()+50,18,0xffb9cdbb);
         float x=buttonX(),y=buttonY();
         if(game.tool==HarvestGame.COCONUT&&game.held){
             float px=x+game.dragX*PULL,py=y+game.dragY*PULL;
