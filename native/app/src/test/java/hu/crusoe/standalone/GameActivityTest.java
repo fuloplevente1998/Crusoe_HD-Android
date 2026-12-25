@@ -272,6 +272,8 @@ public class GameActivityTest {
             assertTrue(view.islandOpen());
             view.drawHUD(new Canvas(overlay),0);
             view.closeIsland();
+            // The next adventure of the test opens in 2D again.
+            activity.cameraSettings().keepView3d(false);
             activity.paused=true;
             screenshot(name+"-hud",overlay);
             String frame=new IslandFrame().update(game,1000,yaw,1,h/48f);

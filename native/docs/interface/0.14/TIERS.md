@@ -17,7 +17,7 @@ Beállítások → **Látvány** → Alacsony, Közepes vagy Ultra. Az alapért�
 | Automatikus felbontáscsökkentés | 85%, 70% | 88%, 75% | 88%, 76%, 64% |
 | Árnyéktérkép | 512, minden második képkocka | 1024 | 2048, közel 1,8-szoros kiterjedés |
 | Festett levélkép oldala | 1024 képpont | 2048 | 2048 |
-| Teljes fa, azon túl ritkább rács ugyanazzal az alakkal | 5 mezőig | 7 | 9 |
+| Teljes fa, ha egy világegység legalább ennyi képpont ([áttűnés](../0.16/LANDSCAPE.md#távoli-növények-és-sziklák)) | 30 | 27 | 23 |
 | Fák látótávja | 82 mező | 112 | 126 |
 | Fű látótávja | 20 mező | 38 | 50 |
 

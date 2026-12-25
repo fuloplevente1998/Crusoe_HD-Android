@@ -1,7 +1,7 @@
 import { MathUtils, Vector3 } from 'three';
 import { TILE } from './landscape.js';
 
-const offset = new Vector3();
+const offset = new Vector3(), pivot = new Vector3(), up = new Vector3();
 
 // Exponential damping is independent of frame rate. Do not pan across a teleport
 // or introduce a position discontinuity when returning to the overhead view.
@@ -21,9 +21,16 @@ export function viewAt(lift, portrait) {
 }
 const reach = (span, fov) => span / (2 * Math.tan(MathUtils.degToRad(fov) / 2));
 
+// Robinson's eyes above his feet: the camera comes closer to them and draws back
+// from them. `headAt` is their place on the screen, from -1 at the foot to 1 at the top.
+export const EYES = 2.1;
+export const headAt = portrait => portrait ? -.13 : .03;
+
 // Match the native view's tile scale at the start, then travel along an arc
-// around the player's feet. The projection shift keeps the route ahead visible.
-export function followCamera(camera, feet, yaw, tilt, viewRows, lift = 1) {
+// around the player. The projection shift keeps the route ahead visible. `zoom`
+// is the share of the usual distance. With `head` his eyes keep their place on the
+// screen however high or near the camera is, the classic view holds his feet.
+export function followCamera(camera, feet, yaw, tilt, viewRows, lift = 1, zoom = 1, head = false) {
     const view = viewAt(lift, camera.aspect < 1);
     const elevation = MathUtils.lerp(Math.PI / 2, view.elevation, tilt);
     const span = MathUtils.lerp(viewRows * TILE, view.span, tilt);
@@ -31,23 +38,32 @@ export function followCamera(camera, feet, yaw, tilt, viewRows, lift = 1) {
     const distance = reach(span, camera.fov);
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     offset.set(sin * Math.cos(elevation), Math.sin(elevation), cos * Math.cos(elevation));
-    camera.position.copy(feet).addScaledVector(offset, distance);
+    pivot.copy(feet).setY(feet.y + EYES * tilt);
+    camera.position.copy(feet).addScaledVector(offset, distance).sub(pivot)
+        .multiplyScalar(MathUtils.lerp(1, zoom, tilt)).add(pivot);
     // Explicit order keeps north up even at exactly 90 degrees.
     camera.rotation.set(-elevation, yaw, 0, 'YXZ');
     camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[9] = MathUtils.lerp(-.02, .46, tilt);
+    let shift = .46;
+    if (head) {
+        pivot.sub(camera.position);
+        up.set(-sin * Math.sin(elevation), Math.cos(elevation), -cos * Math.sin(elevation));
+        shift = pivot.dot(up) / -pivot.dot(offset) * camera.projectionMatrix.elements[5] - headAt(camera.aspect < 1);
+    }
+    camera.projectionMatrix.elements[9] = MathUtils.lerp(-.02, shift, tilt);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
 }
 
 // The lowest view from `lift` upward with no hill or boulder between the camera
 // and Robinson. `top` is the height of the scene at a point of the world.
-export function clearLift(feet, yaw, lift, portrait, top) {
+export function clearLift(feet, yaw, lift, portrait, top, zoom = 1) {
     const sin = Math.sin(yaw), cos = Math.cos(yaw), chest = feet.y + 1.05;
     for (let rise = lift; rise < highest; rise += .08) {
         const { elevation, span, fov } = viewAt(rise, portrait);
-        const distance = reach(span, fov), away = distance * Math.cos(elevation);
-        const slope = (feet.y + distance * Math.sin(elevation) - chest) / away;
+        const distance = reach(span, fov), away = distance * Math.cos(elevation) * zoom;
+        const height = MathUtils.lerp(EYES, distance * Math.sin(elevation), zoom);
+        const slope = (feet.y + height - chest) / away;
         let clear = true;
         for (let d = 1.7; clear && d < away + 1; d += .85)
             clear = top(feet.x + sin * d, feet.z + cos * d) + .3 < chest + slope * d;

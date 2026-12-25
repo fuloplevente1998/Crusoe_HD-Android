@@ -1,6 +1,7 @@
 import { noise, TILE } from './landscape.js';
 import { reflection } from './glint.js';
 import { mistHead, overWater } from './mist.js';
+import { clearShore } from './shore.js';
 
 // The sea of the ultra tier. Same uniforms, plane and depth field as the
 // painted sea in landscape.js, but lit like water: a sandy bed seen through a
@@ -94,29 +95,31 @@ void main() {
     // A shore cut by the map edge must not drag its foam out to the horizon.
     shore += max(0.,max(abs(uv.x-.5),abs(uv.y-.5))-.5)*width/${TILE.toFixed(2)};
     // No front reaches this far out: open water skips the foam.
+    float foam = 0.;
+    vec3 white = mix(vec3(.20,.31,.48),mix(vec3(1.,.80,.68),vec3(.94,.99,1.),high),day);
     if (shore < 1.6 || rain > 0.) {
     float bank = noise(p*.31)-.5, curl = noise(p*3.7+c.x*.8-time*.3);
     float lace = 1.-smoothstep(.0,.34,abs(noise(p*2.6+b.yz*.35+time*vec2(.1,-.14))-.5)*2.);
     lace *= .45+.55*(1.-smoothstep(.0,.5,abs(noise(p*6.1-c.yz*.2-time*.12)-.5)*2.));
     float grain = mix(.55,smoothstep(.22,.75,noise(p*13.+c.x*3.)),fine);
     float reach = .11+.06*sin(time*1.1+bank*7.+.23*p.x);
-    float lap = 1.-smoothstep(reach,reach+.14,shore+.16*(curl-.5));
+    float lap = 1.-smoothstep(reach-.04,reach+.16,shore+.2*(curl-.5));
+    lap *= smoothstep(.3,.7,curl+.35*lace);
     float front = shore+.34*bank+.10*(a.x-.5)+.05*(curl-.5);
     float roll = sin(front*8.6+time*1.3);
     float crest = smoothstep(.80,.99,roll)*smoothstep(.12,.3,front)*(1.-smoothstep(.45,1.25,front));
     float trail = smoothstep(-.35,.95,roll)*(1.-smoothstep(.95,1.,roll))*(1.-smoothstep(.3,1.15,front));
-    float foam = lap*(.38+.55*curl)*(.55+.45*grain);
+    foam = lap*(.28+.5*curl)*(.55+.45*grain);
     foam += crest*(.22+.68*smoothstep(.32,.66,curl))*(.5+.5*grain);
     foam += trail*lace*.55*mid*(.35+.65*grain);
     foam += rain*mid*.10*lace;
-    foam *= smoothstep(-.05,.05,depth+.05);
-    vec3 white = mix(vec3(.20,.31,.48),mix(vec3(1.,.80,.68),vec3(.94,.99,1.),high),day);
-    color = mix(color,white*(.80+.25*grain),clamp(foam,0.,.93));
+    white *= .80+.25*grain;
     }
+    ${clearShore()}
 
     vec3 far = mix(vec3(.03,.08,.14),mix(vec3(.4,.32,.4),vec3(.15,.47,.60),high),day);
     color = mix(color,far,.85*smoothstep(60.,230.,dist));
-    gl_FragColor = vec4(color*tone,1.);
+    gl_FragColor = vec4(color*tone,shown);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     ${overWater}

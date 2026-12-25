@@ -10,14 +10,16 @@ const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(
 // World units per second at a stroll and at a full run (2.8 tiles a second).
 export const strolling = 2, running = 7.17;
 // The way of a whole cycle of two steps, and the share a foot spends on the ground.
-export const cycle = speed => .7 + .365 * Math.min(speed, 8);
-export const duty = speed => clamp(.62 - .0495 * speed, .26, .6);
+// At full speed he lopes: long, easy steps, three a second, instead of pattering.
+// A foot that stays longer than a unit on the ground would pull the hips down.
+export const cycle = speed => { const more = Math.max(0, Math.min(speed, 8) - strolling); return .7 + .365 * Math.min(speed, 8) + (.215 + .013 * more) * more; };
+export const duty = speed => clamp(Math.min(.62 - .0495 * speed, 1.02 / cycle(speed)), .2, .6);
 
 // Where one foot is at `phase`: `along` from the landing (0) to the push-off (1)
 // and back, how high it is lifted, and how far the heel is raised over the toes.
 export function footAt(phase, speed) {
     const p = euclideanModulo(phase, 1), share = duty(speed), run = clamp((speed - strolling) / (running - strolling), 0, 1);
-    const push = lerp(.55, .95, run);
+    const push = lerp(.55, .8, run);
     if (p < share) {
         const s = p / share;
         return { down: true, along: s, lift: 0, heel: push * smoothstep(s, .5, 1) - .22 * (1 - smoothstep(s, 0, .22)) };
@@ -25,8 +27,8 @@ export function footAt(phase, speed) {
     const s = (p - share) / (1 - share);
     return {
         down: false, along: 1 - s * s * (3 - 2 * s),
-        lift: lerp(.13, .40, run) * Math.sin(Math.PI * s ** .8),
-        heel: lerp(push + run * .5 * Math.sin(Math.PI * Math.min(1, s * 1.6)), -.22, smoothstep(s, .1, .92)),
+        lift: lerp(.13, .27, run) * Math.sin(Math.PI * s ** .8),
+        heel: lerp(push + run * .3 * Math.sin(Math.PI * Math.min(1, s * 1.6)), -.22, smoothstep(s, .1, .92)),
     };
 }
 
@@ -96,7 +98,7 @@ export function gait(hero, ground) {
         lastHeading = heading;
         const heightAt = (a, b) => planted ? ground(x + a * cos + b * sin, z - a * sin + b * cos) - hero.position.y : 0;
         const slope = clamp((heightAt(0, .5) - heightAt(0, -.5)), -.8, .8);
-        state.lean = damp(state.lean, weight * (.05 + .15 * run) + .30 * slope * weight, 8, dt);
+        state.lean = damp(state.lean, weight * (.05 + .08 * run) + .30 * slope * weight, 8, dt);
         state.bank = damp(state.bank, clamp(-veer * .05, -.16, .16) * weight * run, 7, dt);
 
         const travel = duty(speed) * cycle(speed), ahead = lerp(.5, .42, run);
@@ -116,7 +118,7 @@ export function gait(hero, ground) {
             leg.firm = now.down || weight < .5;
         }
         // The body dips onto the foot it lands on; walking, it rises over it.
-        const bounce = weight * (lerp(-.018, .045, run) * -Math.cos(step) - lerp(.045, .075, run));
+        const bounce = weight * (lerp(-.018, .055, run) * -Math.cos(step) - lerp(.045, .07, run));
         hips.position.y += bounce;
         hipTurn.copy(hips.quaternion);
         hipPlace.copy(hips.position);
@@ -155,8 +157,8 @@ export function gait(hero, ground) {
         twist(head, X, -.7 * state.lean);
         twist(head, Y, .12 * swing);
         for (const { arm, forearm, way: side } of arms) {
-            twist(arm, X, -.5 * side * swing + .18 * run * weight);
-            twist(forearm, X, -(1.15 * run + .2) * weight);
+            twist(arm, X, -.42 * side * swing + .12 * run * weight);
+            twist(forearm, X, -(.7 * run + .2) * weight);
         }
     };
     // The arms of the clip swing against the legs: its left foot stands at .97.

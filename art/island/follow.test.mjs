@@ -71,7 +71,7 @@ const total = meshes => meshes.reduce((sum, mesh) => sum + mesh.count, 0);
 
 test('trees keep their place, material and shape as the visible rows change', async () => {
     const { scenery, createMap } = await import('./world.js');
-    const { Matrix4 } = await import('three');
+    const { DirectionalLight, Matrix4 } = await import('three');
     const kit = await loadKit();
     const size = 40;
     const cells = Array.from({length: size ** 2}, () => [3,0,0,-1,0]);
@@ -81,17 +81,17 @@ test('trees keep their place, material and shape as the visible rows change', as
         const world = scenery(createMap('island', cells), kit, {value:0}, {value:new Vector3(1,1,1)});
         const near = treesOf(world, false), far = treesOf(world, true), matrix = new Matrix4();
         assert.ok(near.length && near.length === far.length);
-        function rowOf(meshes) {
-            meshes.find(m => m.count).getMatrixAt(0, matrix);
+        function rowOf(mesh) {
+            mesh.getMatrixAt(0, matrix);
             // One outline per species: a tree is scaled, never stretched.
             const [sx, sy, sz] = [0, 4, 8].map(k => Math.hypot(...matrix.elements.slice(k, k + 3)));
-            assert.ok(Math.abs(sx - sy) < 1e-4 && Math.abs(sz - sy) < 1e-4);
+            assert.ok(Math.abs(sx - sy) < 1e-4 && Math.abs(sz - sy) < 1e-4, `${sx} ${sy} ${sz}`);
             return Math.round(matrix.elements[14] / TILE);
         }
         for (const z of [1, 38, 1]) {
             world.center(2, z);
-            assert.equal(total(near), 1);
-            assert.equal(rowOf(near), z);
+            assert.equal(total(near), 2, 'without a camera every tree is a full one');
+            assert.deepEqual(near.filter(m => m.count).map(rowOf).sort((a, b) => a - b), [1, 38]);
         }
         for (const mesh of near) {
             const reduced = far.find(m => m.name === mesh.name + '-far');
@@ -101,26 +101,31 @@ test('trees keep their place, material and shape as the visible rows change', as
             checkTreeWind(mesh);
             checkTreeWind(reduced);
         }
-        const camera = new PerspectiveCamera(50, .5, .04, 150);
+        const camera = new PerspectiveCamera(50, .5, .04, 150), height = 760, sun = new DirectionalLight();
+        sun.position.set(9, 12, 6);
+        sun.shadow.camera.right = 14;
         camera.position.set(2*TILE, 3, 7*TILE);
         camera.updateMatrixWorld();
-        world.center(2, 7, camera);
+        // Shade falls at the far end only: a caster keeps the full mesh.
+        sun.target.position.set(38*TILE, 0, 20*TILE);
+        sun.position.add(sun.target.position);
+        world.center(2, 7, camera, sun, height);
         assert.equal(total(near), 1, 'a nearby tree keeps its full mesh');
-        camera.position.z = 14*TILE;
+        camera.position.z = 19.5*TILE;
         for (const direction of [0, Math.PI, 0]) {
             camera.rotation.y = direction;
             camera.updateMatrixWorld();
-            world.center(2, 14, camera);
-            assert.deepEqual([total(near), total(far)], [0, 1], 'trees beyond the shadow zone use the reduced mesh');
-            assert.equal(rowOf(far), direction ? 38 : 1);
+            world.center(2, 19, camera, sun, height);
+            assert.deepEqual([total(near), total(far)], [0, 1], 'a small tree uses the reduced mesh');
+            assert.equal(rowOf(far.find(m => m.count)), direction ? 38 : 1);
         }
         // The opposite tree used to be outside the 26-tile draw distance.
         camera.position.z = TILE;
         camera.rotation.y = Math.PI;
         camera.updateMatrixWorld();
-        world.center(2, 1, camera);
+        world.center(2, 1, camera, sun, height);
         assert.equal(total(far), 1);
-        assert.equal(rowOf(far), 38);
+        assert.equal(rowOf(far.find(m => m.count)), 38);
         world.dispose();
     } finally {
         delete globalThis.ANDROID_GAME;
@@ -760,44 +765,5 @@ test('boarding switches between the sail and plain deck without rebuilding the s
     for (const [raftArt, name] of [[138, 'sailRaft'], [94, 'raft'], [undefined, 'raft']]) {
         items.update({x:4, z:4, selected:-1, yaw:0, face:0, afloat:true, raftArt}, false);
         assert.ok(world.root.children.some(o => o.visible && o.geometry === itemShape(name, kit.getObjectByName(name).geometry)));
-    }
-});
-
-test('each camera submits one tree shape by distance and only the near one casts a shadow', async () => {
-    const { scenery, createMap } = await import('./world.js');
-    const kit = await loadKit();
-    const cells = Array.from({length: 124**2}, () => [11,0,0,-1,0]);
-    cells[5*124 + 4][1] = 33;
-    cells[5*124 + 5][1] = 5;
-    globalThis.ANDROID_GAME = true;
-    let world;
-    try {
-        world = scenery(createMap('island', cells), kit, {value:0}, {value:new Vector3(1,1,1)});
-        const camera = new PerspectiveCamera(50, 1.8, .04, 440);
-        function check(distance, aspect, expected, heroZ = 5) {
-            camera.aspect = aspect;
-            camera.updateProjectionMatrix();
-            camera.position.set(4.5*TILE, 3, 5*TILE + distance);
-            camera.updateMatrixWorld();
-            world.center(4.5, heroZ, camera);
-            const palms = ['southPalm', 'southPalm-far'].map(name => [world.root.getObjectByName(name)]);
-            for (const shapes of [palms, [treesOf(world, false), treesOf(world, true)]]) {
-                assert.deepEqual(shapes.map(total), expected, shapes[0][0].name + ' at ' + distance);
-                assert.deepEqual(shapes.map(list => list.some(m => m.castShadow)), [true,false]);
-                assert.equal(shapes[1][0].material, shapes[0][0].material);
-            }
-        }
-        check(14, 1.8, [1,0]);
-        check(24, 1.8, [1,0]);
-        check(24, .5, [1,0]);
-        check(36, .5, [1,0]);
-        check(40, 1.8, [0,1], 17);
-        check(156, 1.8, [0,1], 65);
-        check(272, 1.8, [0,1], 100);
-        check(310, 1.8, [0,0], 120);
-        check(14, 1.8, [1,0]);
-    } finally {
-        world?.dispose();
-        delete globalThis.ANDROID_GAME;
     }
 });

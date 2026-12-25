@@ -244,6 +244,7 @@ public final class GameActivity extends Activity {
             if(engine.voyageCompleted())showVoyageSummary();
             else if(!restoreNight())save();
         }
+        gameView.restoreView();
         gameView.invalidate();
     }
     public boolean save(){
@@ -338,7 +339,7 @@ public final class GameActivity extends Activity {
             }
         }catch(IOException e){message("Az utolsó élő mentés nem tölthető be. A jelenlegi mentésedet nem módosítottam.");return;}
         engine=next;engine.say("Az utolsó élő mentést visszatöltöttem.");gameView.screen=GameView.WORLD;
-        gameView.centerCamera();gameView.resetInput();paused=!foreground||panels.top()!=null;gameView.invalidate();
+        gameView.centerCamera();gameView.resetInput();gameView.restoreView();paused=!foreground||panels.top()!=null;gameView.invalidate();
         if(engine.voyageCompleted())showVoyageSummary();
     }
     public void confirmNewGame(){

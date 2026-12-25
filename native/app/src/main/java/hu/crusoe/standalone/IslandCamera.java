@@ -32,6 +32,8 @@ final class IslandCamera {
 
     void reverse(){returning=!returning;cancelFollow();}
     boolean returning(){return returning;}
+    /** Already behind him: no travel from the overhead view. */
+    void settle(){elapsed=DURATION_MS;returning=false;}
     boolean settled(){return elapsed==DURATION_MS&&!returning;}
     boolean finished(){return returning&&elapsed==0;}
     void advance(long millis){
@@ -150,6 +152,12 @@ final class IslandCamera {
     private boolean swinging;
     float lift(){return lift;}
     void setLift(float value){lift=Math.max(0,Math.min(1,value));}
+
+    /** Distance from his head, as a share of the usual one. */
+    static final float NEAREST=.4f, FARTHEST=2f;
+    private float zoom=1;
+    float zoom(){return zoom;}
+    void setZoom(float value){if(Float.isFinite(value))zoom=Math.max(NEAREST,Math.min(FARTHEST,value));}
 
     /** A drag of the finger: sideways it goes round him, down it climbs. */
     void look(float dx,float dy){

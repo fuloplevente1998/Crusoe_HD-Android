@@ -19,6 +19,7 @@ import { finishLeaves } from './surface.js';
 import { beastShape } from './beasts.js';
 import { itemShape } from './items.js';
 import { roughAt, unitPixels } from './detail.js';
+import { levelsAt, markLevel, swapLevels } from './levels.js';
 import { mistHides } from './mist.js';
 import { aboveGrass, findScale } from './pickups.js';
 import { castersFirst, castFirst, nearFirst, order, shadowZone, withShade } from './draw-order.js';
@@ -168,8 +169,8 @@ export const isWeathered = name => weatheredNames.has(name);
 const landmarks = new Set([...campIds, 11, 17, 18, 19, 21, 54, 84, 89, 93, 94, 138]);
 export const isLandmark = id => landmarks.has(id);
 
-// A tree of the horizon has fewer pixels than this to a unit of the world.
-const horizonPixels = 14;
+// A pebble fades out where a unit of it is this many pixels.
+const speckled = 4;
 
 // Plants that are harvested where they grow stand higher than the finds around
 // them (items-grown.js). They are seen from afar, but still ringed as finds.
@@ -233,6 +234,8 @@ export function scenery(map, kit, time, tone, sky) {
     let chips;
     // `clearing` thins the plants around Robinson while he looks for a place (placing.js).
     const focus = new T.Vector3(), clearing = { value: 0 };
+    // Pixels to a world unit at distance 1. Without a camera every plant is near.
+    const unit = { value: 1e6 };
     const tall = (x, z) => {
         const [t, plant] = map.cell(x, z) ?? [];
         const kind = plant ? decoration(plant, t, random(x, z)) : null;
@@ -351,6 +354,7 @@ export function scenery(map, kit, time, tone, sky) {
     stone.alphaToCoverage = true;
     stone.onBeforeCompile = shader => {
         stoneSurface(shader, palette(map.area).stone, chips ??= stoneRelief());
+        swapLevels(shader, unit);
         // A boulder between the camera and Robinson opens up around him.
         shader.uniforms.focus = { value: focus };
         shader.fragmentShader = 'uniform vec3 focus;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -454,6 +458,7 @@ export function scenery(map, kit, time, tone, sky) {
                 #endif
             `);
         cutLeaves(shader, leafPicture());
+        swapLevels(shader, unit);
         if (quality.ultra) finishLeaves(shader);
     };
     function place(name, x, z, scale, angle, base = height(x, z)) {
@@ -609,9 +614,11 @@ export function scenery(map, kit, time, tone, sky) {
 
     // Keep distinct layers all the way to the distant treeline. The old
     // shadow zone stays local and low plants use folded silhouettes beyond it.
-    const { ranges, detailTiles, casterTiles } = quality;
+    const { ranges, detail, casterTiles } = quality;
     const silhouettes = new Set(farPlants), bounds = new T.Sphere();
     const rangeOf = name => ranges[isTree(name) ? 'tree' : name] ?? 20;
+    const limitsOf = name => name === 'rock' ? detail.rock : name === 'bamboo' ? detail.bamboo
+        : isTree(name) || name === 'southPalm' ? detail.tree : silhouettes.has(name) ? detail.low : [0];
     for (const [name, list] of instances) {
         const moves = plantNames.includes(name), exported = kit.getObjectByName(name)?.geometry;
         const geometry = moves ? plantShape(name) : name === 'wrack' ? wrack()
@@ -641,9 +648,10 @@ export function scenery(map, kit, time, tone, sky) {
             item.centre = bounds.center.clone();
             item.radius = bounds.radius * (name === 'southPalm' ? 1.65 : 1);
             item.scale = item.matrix.elements[5];
+            item.foot = new T.Vector3().setFromMatrixPosition(item.matrix);
         }
         const simple = !animals.has(name) && name !== 'rock' && name !== 'wrack' && exported && !moves && itemShape(name, exported, 1);
-        const reduced = simple || (name === 'rock' ? boulder(exported, 2) : silhouettes.has(name) && plantShape(name, true));
+        const reduced = simple || (name === 'rock' ? boulder(exported, 3) : silhouettes.has(name) && plantShape(name, true));
         if (simple && isWeathered(name)) crafted(reduced, name);
         if (reduced && moves) prepareFoliage(reduced, name, rangeOf(name));
         // Stones cast the shadow of a simpler stone. Plants and planks keep
@@ -662,6 +670,8 @@ export function scenery(map, kit, time, tone, sky) {
             other.frustumCulled = false;
             other.name = name + suffix;
             other.renderOrder = order.far;
+            // Its crown stands in the same shade as the full model.
+            other.receiveShadow = suffix === '-far';
             root.add(other);
             return other;
         };
@@ -671,6 +681,12 @@ export function scenery(map, kit, time, tone, sky) {
         const least = name === 'rock' ? boulder(exported, 1) : horizonPlants.includes(name) && plantShape(name, 2);
         if (least && moves) prepareFoliage(least, name, rangeOf(name));
         const speck = least ? rougher(least, '-speck') : undefined;
+        if (moves || name === 'rock') {
+            const [first, second] = limitsOf(name);
+            markLevel(mesh.geometry, 0, first);
+            if (far) markLevel(reduced, first, least ? second : 0);
+            if (least) markLevel(least, second, moves ? 0 : speckled);
+        }
         meshes.set(name, { mesh, far, speck, rows, simple: !!simple });
     }
     // Keep the island transforms resident. Upload just the active prefix, not
@@ -710,6 +726,7 @@ export function scenery(map, kit, time, tone, sky) {
         }
         previous = key;
         hadCamera = !!camera;
+        unit.value = camera && height ? unitPixels(camera, height) : 1e6;
         // Bias the terrain strip toward the horizon, retaining ground behind
         // the camera for shadows and the transition to the overhead view.
         const side = size * 3 - 1;
@@ -724,33 +741,35 @@ export function scenery(map, kit, time, tone, sky) {
         for (const [name, list] of instances) {
             const { mesh, far, speck, rows, simple } = meshes.get(name);
             const radius = rangeOf(name), sprouts = plantNames.includes(name), stony = name === 'rock';
-            // Keep the full canopy inside the nearby shadow zone. Outside,
-            // keep every tree but use the existing reduced mesh sooner.
-            const detailRadius = isTree(name) || name === 'southPalm' ? detailTiles.tree
-                : name === 'bamboo' ? detailTiles.bamboo : silhouettes.has(name) ? detailTiles.low : 14;
+            const limits = far && !simple && limitsOf(name);
             const first = rows[Math.max(0, Math.round(z - radius))];
             const last = rows[Math.min(size, Math.round(z + radius) + 1)];
             close.length = distant.length = tiny.length = 0;
-            const pixels = camera && unitPixels(camera, height), crop = sprouts ? 0 : radius;
+            const pixels = camera && height && unitPixels(camera, height), crop = sprouts ? 0 : radius;
             for (let i = first; i < last; i++) {
                 const item = list[i];
                 const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
                 // The shader has shrunk a plant to nothing here. Allow for the way to the next tile.
                 if (distance >= (crop || radius * item.reach + 1.5) ** 2) continue;
-                if (stony && (item.scale < .24 && distance > 81 || item.scale < .75 && distance > 400)) continue;
                 // Retain nearby shadow casters. Farther away only submit visible trees and
                 // rocks, allowing for wind and small camera movements between refreshes.
                 if (camera) {
-                    item.depth = item.centre.distanceTo(camera.position);
+                    item.depth = item.foot.distanceTo(camera.position);
                     item.casts = mesh.castShadow && zone.holds(item.centre, item.radius);
                     if (!(item.casts && distance <= casterTiles ** 2) && hidden(item.centre, item.radius + 1.55 + .03 * item.depth)) continue;
                 } else item.casts = true;
-                // A pebble and a cliff share a model. Select the level by
-                // projected size instead of rendering full cliffs at pebble scale.
-                const lod = stony ? Math.min(detailTiles.rock, 4 * item.scale) : detailRadius;
-                const away = simple ? !item.casts && camera && roughAt(pixels * item.scale / item.depth) : distance > lod * lod;
-                const small = speck && away && pixels > 0 && pixels * item.scale < (sprouts ? horizonPixels : 18) * item.depth;
-                (small ? tiny : far && away ? distant : close).push(item);
+                // A pebble and a cliff share a model, so the size on the screen decides.
+                // A plant that casts a shadow keeps the full one: the shade is drawn from it.
+                const seen = pixels ? pixels * item.scale / item.depth : Infinity;
+                if (stony && seen * 1.04 < speckled) continue;
+                if (simple) (!item.casts && camera && roughAt(seen) ? distant : close).push(item);
+                else if (!limits || !pixels) close.push(item);
+                else {
+                    const [full, less, least] = levelsAt(seen, limits);
+                    if (full || item.casts && !stony) close.push(item);
+                    if (less) distant.push(item);
+                    if (least && speck) tiny.push(item);
+                }
             }
             if (camera) {
                 close.sort(castersFirst);

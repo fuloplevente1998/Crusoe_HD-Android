@@ -20,6 +20,8 @@ final class IslandRenderer {
     private IslandFrame snapshot = new IslandFrame();
     private WebView page;
     private boolean ready, sending, rendered;
+    /** Android took the page's memory while the game was in the background. */
+    private boolean lost;
     IslandCamera camera;
     /** Loaded, but out of sight until the 3D button is pressed (IslandStandby). */
     private boolean asleep;
@@ -29,6 +31,7 @@ final class IslandRenderer {
     // The native overhead view stands in while a page loads, and it faces north.
     float yaw(){return rendered?shownYaw:0;}
     boolean loaded(){return rendered;}
+    int overheadAlpha(){return overheadAlpha;}
     boolean opened(){return page!=null;}
 
     void sleep(){
@@ -115,6 +118,7 @@ final class IslandRenderer {
         }
         rendered = false;
         owner.closeIsland();
+        owner.activity.cameraSettings().keepView3d(false);
         owner.activity.engine.say("A 3D nézethez WebGL 2-t támogató Android WebView szükséges.");
         owner.invalidate();
     }
@@ -154,8 +158,13 @@ final class IslandRenderer {
 
         @Override public boolean onRenderProcessGone(WebView web, RenderProcessGoneDetail detail) {
             if (web == page) {
-                rendered = false;
-                fail();
+                // Only a page that worked and was taken away behind the player's back comes
+                // again as it was: one that dies in the game would keep dying.
+                lost = rendered && !asleep && owner.activity.paused && !detail.didCrash();
+                ready = rendered = false;
+                overheadAlpha = 255;
+                if (lost) owner.invalidate();
+                else fail();
             }
             return true;
         }
@@ -178,6 +187,12 @@ final class IslandRenderer {
 
     int draw(GameEngine game, float viewRows) {
         long now = SystemClock.uptimeMillis();
+        if (lost && !owner.activity.paused) {
+            // Back in the game: the same view from the same place.
+            lost = false;
+            owner.reloadIsland();
+            return overheadAlpha;
+        }
         if (ready && !sending && !owner.activity.paused) {
             // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
@@ -188,6 +203,8 @@ final class IslandRenderer {
             int alpha=camera.overheadAlpha();
             snapshot.placement = owner.placement;
             snapshot.lift = camera.lift();
+            snapshot.zoom = camera.zoom();
+            snapshot.head = owner.activity.twoHanded();
             String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
             WebView web = page;
             IslandCamera filmed = camera;

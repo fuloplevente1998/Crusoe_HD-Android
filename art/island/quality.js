@@ -17,8 +17,9 @@ const medium = {
         wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54 },
     // World units from the camera drawn with the fine ground.
     fineGround: 105,
-    // Tiles drawn with the full model before the silhouette takes over.
-    detailTiles: { tree: 7, bamboo: 5, low: 6, rock: 7 },
+    // Screen pixels to a world unit where the second and the third model of a
+    // plant or a boulder take over (levels.js).
+    detail: { tree: [27, 12], bamboo: [32, 12], low: [36, 11], rock: [54, 22] },
     // Side of the painted leaf sheet (leaf-paint.js) in pixels.
     leafSheet: 2048,
     // Item ranges, as a share of the full distance.
@@ -38,7 +39,7 @@ export const tiers = {
             tree: 82, southPalm: 82, strandGrass: 25, bamboo: 58, meadow: 30,
             wrack: 22, bridge: 64, southChest: 30, log: 26, giantLog: 34 },
         fineGround: 70,
-        detailTiles: { tree: 5, bamboo: 3, low: 4, rock: 5 },
+        detail: { tree: [30, 13], bamboo: [36, 13], low: [40, 12], rock: [58, 24] },
         leafSheet: 1024,
         objects: .8,
     },
@@ -54,7 +55,7 @@ export const tiers = {
             tree: 126, southPalm: 126, strandGrass: 60, bamboo: 98, meadow: 68, wrack: 50,
             turf: 36, monstera: 46, creeper: 44, strew: 28 },
         fineGround: 140,
-        detailTiles: { tree: 9, bamboo: 7, low: 8, rock: 8 },
+        detail: { tree: [23, 10], bamboo: [28, 10], low: [32, 10], rock: [48, 20] },
         ultra: true,
     },
 };

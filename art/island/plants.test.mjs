@@ -13,7 +13,8 @@ import { farPlants, horizonPlants, plantNames, plantShape } from './plant-shapes
 const variants = [...plantNames.map(name => [name, 0]), ...farPlants.map(name => [name, 1]), ...horizonPlants.map(name => [name, 2])];
 const isTree = name => name.startsWith('tree');
 const budget = { southPalm: 2200, bamboo: 1550, creeper: 700 };
-const farBudget = { southPalm: 270, bamboo: 470 };
+// Every leaf is there in the distance too, with fewer folds.
+const farBudget = { southPalm: 560, bamboo: 470 };
 
 test('the painted cells fit the sheet without touching each other', () => {
     const boxes = Object.entries(cells);
@@ -37,9 +38,9 @@ test('every plant shape is shared, bounded in triangles and ready for the wind',
             assert.ok(attribute.array.every(Number.isFinite), label);
         }
         assert.ok(index.array.every(i => i < position.count), label);
-        const limit = far === 2 ? 210 : (far ? farBudget : budget)[name] ?? (isTree(name) ? far ? 1200 : 4100 : far ? 80 : 400);
+        const limit = far === 2 ? 350 : (far ? farBudget : budget)[name] ?? (isTree(name) ? far ? 1200 : 4100 : far ? 165 : 400);
         assert.ok(index.count / 3 <= limit, `${label}: ${index.count / 3} triangles`);
-        if (far) assert.ok(index.count < (far === 2 ? .61 : .46) * plantShape(name, far - 1).index.count, label);
+        if (far) assert.ok(index.count < (far === 2 ? .8 : .47) * plantShape(name, far - 1).index.count, label);
         prepareFoliage(geometry, name);
         assert.ok(geometry.attributes.foliage && geometry.attributes.species, label);
     }

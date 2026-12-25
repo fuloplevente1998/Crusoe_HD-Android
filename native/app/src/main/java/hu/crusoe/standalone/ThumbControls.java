@@ -46,6 +46,11 @@ final class ThumbControls {
 
     /** After a pick-up the walk goes on: only the finger on the button is done. */
     void release(){thumb=-1;dragging=false;pressed=null;}
+    /** The pinch takes over a finger that began to look round or to walk. */
+    void release(int pointer){
+        if(pointer==thumb)release();
+        if(view.joyPointer<0){stickX=restX;stickY=restY;}
+    }
 
     float mainX(){return width-(wide?170:123);}
     float mainY(){return height-(wide?122:215);}
@@ -123,8 +128,9 @@ final class ThumbControls {
         c.drawText(text,x-p.measureText(text)/2,top+5+font*.5f+size*.36f,p);
     }
 
-    private boolean onStick(float x,float y){
-        return Math.hypot(x-restX,y-restY)<=110||x<Math.min(width*.38f,340)&&y>height*(wide?.46f:.62f);
+    boolean onRing(float x,float y){return Math.hypot(x-restX,y-restY)<=110;}
+    boolean onStick(float x,float y){
+        return onRing(x,y)||x<Math.min(width*.38f,340)&&y>height*(wide?.46f:.62f);
     }
 
     boolean touch(MotionEvent event,int action,int index,int pointer,float x,float y){

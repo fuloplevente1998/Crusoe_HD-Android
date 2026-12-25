@@ -100,12 +100,21 @@ public final class GameView extends View {
         invalidate();
     }
 
+    /** The button of the 2D and the 3D view. */
     void toggleIsland(){
-        if(island!=null){
-            if(!island.loaded())closeIsland();
-            else {island.camera.reverse();resetInput();}
-            return;
-        }
+        if(island==null)openIsland();
+        else if(!island.loaded())closeIsland();
+        else {island.camera.reverse();resetInput();}
+        activity.cameraSettings().keepView3d(island!=null&&!island.camera.returning());
+    }
+    /** The adventure goes on in the view it was left in, without the way down behind him. */
+    void restoreView(){
+        if(island!=null||screen!=WORLD||!activity.cameraSettings().view3d())return;
+        openIsland();
+        if(island!=null)island.camera.settle();
+        else activity.cameraSettings().keepView3d(false);
+    }
+    private void openIsland(){
         resetInput();
         island=standby.take();
         updateCameraSensitivity(activity.cameraSensitivity());
@@ -130,12 +139,30 @@ public final class GameView extends View {
     /** The two-handed controls look over his shoulder, the classic ones from high up. */
     void applyControls(){
         resetInput();
-        if(island!=null)island.camera.setLift(activity.twoHanded()?activity.cameraSettings().lift():1);
+        if(island==null)return;
+        island.camera.setLift(activity.twoHanded()?activity.cameraSettings().lift():1);
+        island.camera.setZoom(activity.cameraSettings().zoom());
+    }
+    float zoom(){return island==null?1:island.camera.zoom();}
+    void setZoom(float zoom){if(island!=null)island.camera.setZoom(zoom);}
+    boolean onAction(float x,float y){return (activity.twoHanded()?thumbs.at(x,y):worldActionAt(x,y))!=null;}
+    boolean onStickRing(float x,float y){return activity.twoHanded()?thumbs.onRing(x,y):x<230&&Math.abs(y-stickY()+14)<95;}
+    boolean nearStick(float x,float y){return activity.twoHanded()&&thumbs.onStick(x,y);}
+    /** The pinch takes this finger away from the walk, the look or the tap it began. */
+    void releaseFinger(int pointer){
+        if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;}
+        if(pointer==tapPointer){tapPointer=-1;pressedAction=null;looking=false;}
+        thumbs.release(pointer);
     }
     boolean canLook(){return island!=null&&island.camera.settled();}
     void look(float dx,float dy){if(island!=null)island.camera.look(dx,dy);}
-    void rememberCamera(){if(island!=null)activity.cameraSettings().keepLift(island.camera.lift());}
+    void rememberCamera(){
+        if(island==null)return;
+        if(activity.twoHanded())activity.cameraSettings().keepLift(island.camera.lift());
+        activity.cameraSettings().keepZoom(island.camera.zoom());
+    }
     private ThumbControls thumbs;
+    private final PinchZoom pinch=new PinchZoom(this);
     private final IslandHud hud;
 
     void drawPanelIcon(Canvas canvas,int tab,float size){
@@ -207,7 +234,7 @@ public final class GameView extends View {
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
-    public void resetInput(){joyPointer=tapPointer=hookPointer=resultPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;if(thumbs!=null)thumbs.reset();}
+    public void resetInput(){joyPointer=tapPointer=hookPointer=resultPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;pinch.reset();if(thumbs!=null)thumbs.reset();}
     private void text(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
     private void centered(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
     private void box(Canvas c,float l,float t,float r,float b,float radius,int color){p.setShader(null);p.setColor(color);dest.set(l,t,r,b);c.drawRoundRect(dest,radius,radius,p);}
@@ -232,7 +259,7 @@ public final class GameView extends View {
         logicalWidth=wideScene?width/scale:720;
         if(screen==WORLD){hud.layout(logicalWidth,logicalHeight,activity.twoHanded());thumbs.layout(logicalWidth,logicalHeight);}
         contentLeft=(width/scale-logicalWidth)/2;
-        if(contentLeft>0||wideHarvest)canvas.drawColor(INK);
+        if(wideHarvest||contentLeft>0&&(island==null||island.overheadAlpha()==255))canvas.drawColor(INK);
         canvas.save();
         canvas.translate(getPaddingLeft()+contentLeft*scale,getPaddingTop());
         canvas.scale(scale,scale);
@@ -266,13 +293,8 @@ public final class GameView extends View {
                 // Keep the playable native view until the first local WebGL frame.
                 float rows=(landscape()?getHeight()/scale:logicalHeight)/TILE;
                 if(island==null)standby.tick(activity.engine,now/1000000);
-                int alpha=island==null?255:island.draw(activity.engine,rows);
-                if(alpha==255)drawWorld(canvas);
-                else if(alpha>0){
-                    int layer=canvas.saveLayerAlpha(null,alpha);
-                    drawWorld(canvas);
-                    canvas.restoreToCount(layer);
-                }
+                if(island!=null)island.draw(activity.engine,rows);
+                drawBackdrop(canvas);
                 if(activity.engine.hour<6||activity.engine.hour>19)canvas.drawColor(0x5513234a);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
                 drawHUD(canvas,activity.paused?0:dt);
@@ -289,8 +311,18 @@ public final class GameView extends View {
         boolean harvestMoving=screen==HARVEST&&shownHarvest!=null&&!shownHarvest.finished;
         if((screen==WORLD||harvestMoving)&&!activity.paused)postInvalidateOnAnimation();
     }
+    /** The 2D world, as far as it still covers the 3D view behind this one. */
+    private void drawBackdrop(Canvas c){
+        int alpha=island==null?255:island.overheadAlpha();
+        if(alpha==255)drawWorld(c);
+        else if(alpha>0){
+            int layer=c.saveLayerAlpha(null,alpha);
+            drawWorld(c);
+            c.restoreToCount(layer);
+        }
+    }
     private void drawDeath(Canvas c){
-        drawWorld(c);box(c,0,0,720,logicalHeight,0,0xe8102425);
+        drawBackdrop(c);box(c,0,0,720,logicalHeight,0,0xe8102425);
         float top=logicalHeight*.28f;
         centered(c,"A KALAND VÉGET ÉRT",360,top,32,GOLD);
         wrapped(c,activity.quickSaves()?"Robinson életereje elfogyott. Visszatérhetsz az utolsó élő mentéshez, vagy új kalandot kezdhetsz."
@@ -714,7 +746,7 @@ public final class GameView extends View {
     }
 
     private void drawMap(Canvas c){
-        drawWorld(c);
+        drawBackdrop(c);
         c.drawColor(0xa5102425);
         float side=MAP_SIDE,left=mapLeft(),top=mapTop(),right=left+side,bottom=top+side;
         boolean wide=landscape(),relief=islandOpen();
@@ -889,7 +921,7 @@ public final class GameView extends View {
             RectF panel=layout.panel;
             c.save();
             c.clipOutRect(panel.left+32,panel.top+2,panel.right-32,panel.bottom-2);
-            drawWorld(c);
+            drawBackdrop(c);
             c.drawColor(0x99102425);
             c.restore();
             box(c,panel.left,panel.top,panel.right,panel.bottom,32,0xffbc9c66);
@@ -1234,7 +1266,7 @@ public final class GameView extends View {
                 }invalidate();
             }return true;
         }
-        if(activity.paused)return true;
+        if(activity.paused||pinch.touch(event,action,index,pointer))return true;
         if(activity.twoHanded())return thumbs.touch(event,action,index,pointer,x,y);
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
             if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();updateJoystick(x,y);}

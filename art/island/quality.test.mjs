@@ -15,7 +15,7 @@ test('medium keeps the light and buffers of 0.14-test143 and sees farther', () =
     assert.deepEqual(medium, {
         name: 'medium', pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
         shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .5, fineGround: 105,
-        detailTiles: { tree: 7, bamboo: 5, low: 6, rock: 7 },
+        detail: { tree: [27, 12], bamboo: [32, 12], low: [36, 11], rock: [54, 22] },
         leafSheet: 2048, objects: 1, ultra: false,
     });
     assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
@@ -26,7 +26,11 @@ test('medium keeps the light and buffers of 0.14-test143 and sees farther', () =
 test('low draws nothing farther or finer than medium', () => {
     const { low, medium } = tiers;
     for (const name in medium.ranges) assert.ok(low.ranges[name] <= medium.ranges[name], name);
-    for (const name in medium.detailTiles) assert.ok(low.detailTiles[name] <= medium.detailTiles[name], name);
+    // A higher limit in pixels swaps a model sooner.
+    for (const name in medium.detail) for (const i of [0, 1]) {
+        assert.ok(low.detail[name][i] >= medium.detail[name][i], name);
+        assert.ok(tiers.ultra.detail[name][i] <= medium.detail[name][i], name);
+    }
     for (const key of ['pixelRatio', 'pixels', 'shadowMap', 'leafSheet', 'objects', 'fineGround']) {
         assert.ok(low[key] <= medium[key], key);
     }

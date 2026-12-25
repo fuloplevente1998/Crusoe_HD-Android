@@ -10,6 +10,7 @@ A **Beállítások → Játék → Irányítás** alatt választhatsz. A **Kétk
 
 - **Bal hüvelykujj:** mozgás. Az érintőkar oda ugrik, ahol a bal alsó részen lenyomod. Egy rövid koppintás itt is a tájra szól.
 - **Húzás bárhol máshol:** a kamera fordul, lefelé húzva emelkedik, felfelé húzva Robinson válla mögé ereszkedik. A magasságot a játék megjegyzi. Két ujjal egyszerre mehetsz és nézhetsz körül.
+- **Két ujj a tájon:** széthúzva közelebb jön a kamera, összecsípve távolodik, mindkét irányítással. Robinson feje közben a helyén marad. A távolságot a játék megjegyzi, és a **Beállítások → Játék → 3D kamera → Kameratávolság** csúszkán is állítható (40–200%).
 - **Nagy gomb jobbra lent:** a legközelebbi dolog fő művelete. Ha íjad és nyilad van, és támadó állat áll melletted, a **Vadászat** kerül ide.
 - **Kisebb gombok a nagy körül:** a többi közeli művelet. Felvétel közben a kart nem kell elengedned.
 
@@ -17,7 +18,7 @@ A **Beállítások → Játék → Irányítás** alatt választhatsz. A **Kétk
 
 ## Tájolás és nézetváltás
 
-Álló és fekvő helyzetben is játszhatsz. A **3D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
+Álló és fekvő helyzetben is játszhatsz. A **3D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A játék abban a nézetben nyílik meg legközelebb, amelyikben abbahagytad. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
 Bal felül látod a helyet, az időt és az állapotjelzőket. Az üzenetek néhány másodperc után eltűnnek. Az állapotpanelre koppintva újra megjelenítheted vagy elrejtheted a legutóbbi üzenetet. A túlélési figyelmeztetések addig maradnak láthatók, amíg szükséged van rájuk. Középen a kép felső részét is használhatod irányításra.
 A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a kalapács a **Készítést**, a könyv a **Naplót** nyitja meg. Álló módban a nagy műveletgomb fölött, fekvőben a jobb oldal közepén vannak. Az érintőkar bal alul marad.
 
@@ -47,7 +48,7 @@ A helyi játék és mentés internet nélkül is használható. A Drive elérés
 
 ## Térkép
 
-2D-ben a klasszikus térképet látod. A 3D nézet térképén a fehér nyíl mutatja a helyedet és az irányodat. A domborzat alatt ugyanaz a sziget van, a célpontokat ugyanott éred el. Fekvő módban a **Vissza** gomb jobb oldalt található.
+2D-ben a klasszikus térképet látod. 3D-ben a térkép mögött a 3D világ marad. A 3D nézet térképén a fehér nyíl mutatja a helyedet és az irányodat. A domborzat alatt ugyanaz a sziget van, a célpontokat ugyanott éred el. Fekvő módban a **Vissza** gomb jobb oldalt található.
 
 Ha a **Készítés** panelen egy szerszám hiányzik, és az aktuális térképen felszedhető, a receptben megjelenik mellette a **Térképen** gomb. A játék kiemeli a lelőhelyet. Az útkeresés a kiemelt jelölő megérintésével indul.
 

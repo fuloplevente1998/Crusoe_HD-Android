@@ -4,7 +4,8 @@ import { thinned } from './far-shapes.js';
 
 // Every plant of the island, built from curved cards with painted leaves
 // (leaf-paint.js), smooth tubes and swollen spheres. `far` asks for the
-// silhouette that takes over beyond quality.detailTiles.
+// same plant on fewer triangles for the distance (levels.js). It keeps every
+// leaf in its place, so nothing changes shape as you walk up to it.
 const TAU = Math.PI * 2;
 export const UP = new T.Vector3(0, 1, 0);
 const { lerp, smoothstep } = T.MathUtils;
@@ -127,18 +128,18 @@ function southPalm(far) {
     });
     const ring = t => Math.abs(Math.sin(t * 50));
     out.tube(trunk, t => .135 + .13 * (1 - t) ** 2.4 + (far ? 0 : .014 * ring(t)), 0xc49566,
-        { sides: far ? 5 : 11, steps: far ? 6 : 48, tone: t => far ? .95 : .72 + .38 * ring(t) });
-    const top = V(1.48, 5.22, .166), count = far ? 12 : 17;
+        { sides: far ? 6 : 11, steps: far ? 8 : 48, tone: t => far ? .95 : .72 + .38 * ring(t) });
+    const top = V(1.48, 5.22, .166), count = 17;
     for (let i = 0; i < count; i++) {
         const age = i / (count - 1), swing = Math.sin(age * 2.6);
         out.leaf('palm', top, radial(i * 2.39996 + .3).setY(lerp(1.15, -.12, age ** .8)), lerp(2.5, 3.25, swing), .78, {
-            droop: lerp(.34, .5, age) + .06 * random(), fold: .62, steps: far ? 4 : 9, tone: 1.1,
+            droop: lerp(.34, .5, age) + .06 * random(), fold: .62, steps: far ? 5 : 9, tone: 1.1,
             colour: [0x8fb63e, 0x62a63c, 0x429640, 0x2c8449, 0x286f3c][Math.min(4, Math.floor(age * 5))], twist: .5 * (random() - .5) });
     }
-    if (!far) for (let i = 0; i < 5; i++) {
+    if (!horizon) for (let i = 0; i < 5; i++) {
         const nut = radial(i * 1.26).multiplyScalar(.2).add(top).setY(5 - .05 * (i % 2));
         out.tube([nut.clone().setY(nut.y + .14), nut, nut.clone().setY(nut.y - .14)], t => .13 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)),
-            0x8a5a2c, { sides: 7, steps: 6 });
+            0x8a5a2c, { sides: far ? 4 : 7, steps: far ? 3 : 6 });
     }
     return out;
 }
@@ -181,29 +182,28 @@ function rosette(out, cell, count, { reach, lift, half, droop, colours, steps, s
     return out;
 }
 
-const fern = far => rosette(new Shape(), 'fern', far ? 6 : 11, { reach: [.95, 1.12], lift: [2.2, .55], half: .235, droop: [.35, .55],
+const fern = far => rosette(new Shape(), 'fern', 11, { reach: [.95, 1.12], lift: [2.2, .55], half: .235, droop: [.35, .55],
     colours: [0x7cc04a, 0x3fa34e, 0x2b8a55, 0x58ad45], steps: far ? 3 : 7 });
 
 function fronds(far) {
-    const out = rosette(new Shape(), 'banana', far ? 5 : 8, { reach: [1.75, 1.35], lift: [2.8, .8], half: .27, droop: [.18, .5],
+    const out = rosette(new Shape(), 'banana', 8, { reach: [1.75, 1.35], lift: [2.8, .8], half: .27, droop: [.18, .5],
         colours: [0x86cc45, 0x3aae55, 0x239a60, 0x62b03c], steps: far ? 3 : 7 });
-    if (far) return out;
     // Heliconia: scarlet and gold bracts alternate up an arching stalk.
     const low = V(.12, .7, .1), high = V(.3, 1.35, .26);
-    out.tube([V(), low, high], () => .02, 0x869638, { sides: 5, steps: 6 });
+    out.tube([V(), low, high], () => .02, 0x869638, { sides: far ? 3 : 5, steps: far ? 3 : 6 });
     for (let i = 0; i < 7; i++) {
         out.leaf('strap', low.clone().lerp(high, i / 6), V(i % 2 ? 1 : -1, .6 + .15 * i, .4), .4 - .03 * i, .07,
-            { droop: -.2, fold: .6, steps: 4, colour: i > 4 ? 0xffb20a : i % 2 ? 0xff4a1c : 0xe8231c, tone: 1.3 });
+            { droop: -.2, fold: .6, steps: far ? 1 : 4, flat: far, colour: i > 4 ? 0xffb20a : i % 2 ? 0xff4a1c : 0xe8231c, tone: 1.3 });
     }
     return out;
 }
 
 function flower(far) {
-    const out = rosette(new Shape(), 'strap', far ? 6 : 12, { reach: [.55, .62], lift: [1.8, .4], half: .062, droop: [.3, .6],
+    const out = rosette(new Shape(), 'strap', 12, { reach: [.55, .62], lift: [1.8, .4], half: .062, droop: [.3, .6],
         colours: [0x59a943, 0x3a9450, 0x86bf4a], steps: far ? 2 : 5 });
     for (let i = 0; i < 4; i++) {
         const d = radial(i * 1.7 + .4), tip = d.clone().multiplyScalar(.22 + .06 * i).setY(.52 + .11 * i);
-        if (!far) out.tube([V(), d.clone().multiplyScalar(.1).setY(.3), tip], () => .011, 0x6d9040, { sides: 3, steps: 4 });
+        if (!horizon) out.tube([V(), d.clone().multiplyScalar(.1).setY(.3), tip], () => .011, 0x6d9040, { sides: 3, steps: far ? 2 : 4 });
         out.patch('flower', tip, d.clone().setY(.95), i, .32, () => V(d.x * .4, 1, d.z * .4).normalize(),
             [0xff7ab0, 0xffc648, 0xf05a4a, 0xffe9d2][i], () => 1.35);
     }
@@ -271,8 +271,8 @@ const shapes = {
 export const plantNames = Object.keys(shapes);
 export const farPlants = ['southPalm', 'bamboo', 'flower', 'fronds', 'fern'];
 // Of so many leaves the horizon keeps one, grown to cover the same share.
-const sparse = { bamboo: 5, treeAlmond: 5, treeTall: 6, treeFern: 2, treeBanana: 2, treePandanus: 5, treeRain: 4, treeSlim: 4, treeFlame: 4 };
-export const horizonPlants = ['southPalm', ...Object.keys(sparse), 'treeRavenala'];
+const sparse = { bamboo: 3, treeAlmond: 3, treeTall: 3, treePandanus: 3, treeRain: 2, treeSlim: 2, treeFlame: 2 };
+export const horizonPlants = ['southPalm', ...Object.keys(sparse), 'treeFern', 'treeBanana', 'treeRavenala', 'fern', 'fronds', 'flower'];
 // trees.js adds the broadleaf trees. All of them have a far version.
 export function addTrees(trees) {
     Object.assign(shapes, trees);
@@ -280,7 +280,7 @@ export function addTrees(trees) {
     farPlants.push(...Object.keys(trees));
 }
 const built = new Map();
-// `far`: 0 near, 1 the silhouette beyond detailTiles, 2 the one of the horizon.
+// `far`: 0 near, 1 the same leaves on fewer triangles, 2 the one of the horizon.
 export function plantShape(name, far = 0) {
     const key = `${name}-${+far}`;
     if (!built.has(key)) {

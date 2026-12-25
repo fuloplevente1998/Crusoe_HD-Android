@@ -230,7 +230,7 @@ function centreShadow() {
 
 const focus = new T.Vector3();
 // The camera height the player chose, and the one that looks over the hills.
-let lift = 1, raised = 1, sudden = true;
+let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
 let legs, prints, contact, deck = 0;
 const groundAt = (x, z) => T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
@@ -261,10 +261,10 @@ function update3D(dt) {
     if (ANDROID_GAME) {
         followFocus(focus, hero.position, tilt, dt);
         // Rise over a hill or a boulder at once, come back down slowly.
-        const needed = clearLift(focus, yaw, lift, camera.aspect < 1, sceneTop);
+        const needed = clearLift(focus, yaw, lift, camera.aspect < 1, sceneTop, zoom);
         raised = sudden ? needed : T.MathUtils.damp(raised, needed, needed > raised ? 5.5 : 1.6, dt);
         sudden = false;
-        followCamera(camera, focus, yaw, tilt, viewRows, raised);
+        followCamera(camera, focus, yaw, tilt, viewRows, raised, zoom, head);
         // Preserve contrast as the camera moves farther behind the hero.
         const weatherFog = player.weather === 4 ? 2.6 : player.weather === 3 ? 1.7
             : player.weather === 2 ? 1.35 : 1;
@@ -464,7 +464,7 @@ function connectGame() {
         fireClock.value = time.value;
         items.update(state, camera.aspect < 1);
         dress(state.wear);
-        ({ yaw, tilt, viewRows, lift = 1 } = state);
+        ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
         player.weather = state.weather ?? 0;
         const now = performance.now();

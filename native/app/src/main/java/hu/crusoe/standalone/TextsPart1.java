@@ -226,12 +226,14 @@ final class TextsPart1 {
         map.put("Irányítás","Controls");
         map.put("Kétkezes","Two-handed");
         map.put("Klasszikus","Classic");
-        map.put("Bal hüvelykujj: mozgás. A képernyőt máshol húzva a kamera fordul, lefelé húzva emelkedik. Jobbra lent a nagy gomb a legfontosabb művelet.","Left thumb: walk. Drag anywhere else to turn the camera, drag down to raise it. The big button at the lower right does the most important thing nearby.");
+        map.put("Bal hüvelykujj: mozgás, máshol húzva kamera. Jobbra lent a nagy gomb a fő művelet.","Left thumb: walk. Drag elsewhere: camera. The big button at the lower right does the main action.");
         map.put("Magas kamera, a műveletek feliratos gombokon.","High camera, actions on labelled buttons.");
         map.put("A kamera csak akkor fordul, ha húzod.","The camera turns only when you drag it.");
         map.put("Séta közben a kamera mögéd fordul. Húzás után másfél másodpercig vár.","The camera swings behind you as you walk. After a drag, it waits a second and a half.");
         map.put("Követés","Follow");
         map.put("Forgásérzékenység","Turn sensitivity");
+        map.put("Kameratávolság","Camera distance");
+        map.put("két ujjal is","or pinch");
         map.put("A kamera menetirányba fordul. Húzás után 4 másodpercig vár.","The camera turns as you move. After a swipe, it waits 4 seconds.");
         map.put("A kamera szögét vízszintes húzással állíthatod.","Swipe left or right to turn the camera.");
         map.put("Automatikus mentés","Automatic saving");
