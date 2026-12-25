@@ -66,7 +66,7 @@ public class SeaArtTest {
     }
     @Test public void scenesFillTheirFrameAndEveryPieceIsSeen(){
         Bitmap last=null;
-        for(int scene=0;scene<7;scene++)for(int[] size:new int[][]{{640,288},{480,190}}){
+        for(int scene=0;scene<=SeaArt.TENT;scene++)for(int[] size:new int[][]{{640,288},{480,190}}){
             int k=scene;Bitmap now=paint(size[0]+40,size[1]+40,c->{c.translate(20,20);art.scene(c,k,63,size[0],size[1]);});
             int[] p=pixels(now);int w=now.getWidth();
             assertTrue("scene "+scene+" fills its frame",seen(now)>size[0]*size[1]*.97f);
@@ -77,6 +77,8 @@ public class SeaArtTest {
         for(int i=0;i<6;i++){int bit=1<<i;
             assertTrue("piece "+i+" is seen alone",differ(empty,paint(640,288,c->art.scene(c,SeaArt.ROOM,bit,640,288)))>300);
             assertTrue("piece "+i+" is missed",differ(full,paint(640,288,c->art.scene(c,SeaArt.ROOM,63&~bit,640,288)))>300);}
+        Bitmap bare=paint(640,288,c->art.scene(c,SeaArt.TENT,0,640,288));
+        for(int bit:new int[]{1,4,8})assertTrue("in the tent "+bit+" is seen",differ(bare,paint(640,288,c->art.scene(c,SeaArt.TENT,bit,640,288)))>300);
     }
     private static Map<String,Object> kept(Object from)throws Exception {
         Map<String,Object> all=new HashMap<>();

@@ -171,15 +171,15 @@ class SeaArt extends FridayArt {
         if(medals[cell]==null)medals[cell]=paintMedal(medal,earned);
         put(c,medals[cell],x-size/2,y-size/2,size,size,255);
     }
-    /** The picture of a window. a: for ROOM the bits of the furniture. */
+    /** The picture of a window. a: for ROOM and TENT the bits of the furniture. */
     void scene(Canvas c,int scene,int a,float width,float height){
         int wide=Math.round(width),high=Math.round(height);
-        if(wide<8||high<8||scene<BOTTLE||scene>ROOM)return;
+        if(wide<8||high<8||scene<BOTTLE||scene>TENT)return;
         // Larger than this they gain nothing.
         float less=Math.min(1,1200f/wide);
-        int w=Math.round(wide*less),h=Math.round(high*less),is=scene*64+(scene==ROOM?a&63:0);
+        int w=Math.round(wide*less),h=Math.round(high*less),is=scene*64+(scene>=ROOM?a&63:0);
         if(!shows(0,is,w,h)){
-            Bitmap picture=shows(1,is,w,h)?shown[1]:scene==ROOM?new HutScene().paint(a&63,w,h):new SeaScenes().paint(scene,w,h);
+            Bitmap picture=shows(1,is,w,h)?shown[1]:scene==ROOM?new HutScene().paint(a&63,w,h):scene==TENT?new TentScene().paint(a&63,w,h):new SeaScenes().paint(scene,w,h);
             shown[1]=shown[0];shownIs[1]=shownIs[0];shown[0]=picture;shownIs[0]=is;
         }
         put(c,shown[0],0,0,width,height,255);

@@ -147,6 +147,35 @@ public class SeaViewTest {
         assertFalse(room.inside());
         picture(view,"otthon-2d",720,1280);
     }
+    @Test public void theTentIsARoomOfItsOwn()throws Exception{
+        int at=(int)game.y*180+(int)game.x,place=-1;
+        for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&game.passable(t%180,t/180)&&game.objectAt(t)<0)place=t;
+        game.objects[place]=(byte)(GameEngine.TENT_ITEM+1);
+        later(1);
+        Hut tent=game.homestead.tent;
+        press("Belépés",true);frames(40);
+        HutRoom room=game.homestead.room;
+        assertTrue(room.inside()&&room.tent());
+        for(int i=0;i<Hut.COUNT;i++)if(tent.takes(i)){
+            give(tent.cost(i));
+            activity.panels.dismissAll();
+            press("Berendezés",true);
+            press("Elkészítem");
+            assertTrue(i+": "+game.notice,tent.has(i));
+        }
+        assertTrue(says(activity.panels.top(),"3/3"));
+        page("sator-kesz");
+        activity.panels.dismissAll();
+        picture(view,"sator",720,1280);
+        room.x=2.4f;room.y=1.4f;
+        press("Tároló",true);activity.panels.dismissAll();
+        press("Áthelyezés",true);assertTrue(room.held()>=0);press("Mégsem",true);
+        room.x=1.5f;room.y=.9f;
+        press("Pihenés",true);assertTrue(says(activity.panels.top(),"2 perc"));activity.panels.dismissAll();
+        room.y=3.4f;
+        press("Kilépés",true);frames(40);
+        assertFalse(room.inside());
+    }
     private void frames(int count){for(int i=0;i<count;i++)view.room.tick(.03f,0,0);}
     private void press(String label,boolean onScreen){
         view.updateWorldActions();
