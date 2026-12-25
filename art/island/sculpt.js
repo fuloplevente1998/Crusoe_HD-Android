@@ -9,7 +9,7 @@ const TAU = Math.PI * 2;
 const { lerp } = T.MathUtils;
 export const kinds = { skin: 0, wood: 1, iron: 2, brass: 3, cloth: 4, straw: 5, leather: 6, shell: 7, scales: 8, stone: 9, leaf: 10, glass: 11, fur: 12,
     // Only for the rooms he walks in (hut-paint.js).
-    plank: 13, mat: 14, rug: 15, sail: 16, soil: 17, thatch: 18, plait: 19 };
+    plank: 13, mat: 14, rug: 15, sail: 16, soil: 17, thatch: 18, plait: 19, bark: 20 };
 
 const other = new T.Color();
 export const tone = (hex, f) => new T.Color(hex).multiplyScalar(f);

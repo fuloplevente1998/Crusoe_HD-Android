@@ -55,7 +55,7 @@ export function insideMaterial(plan = hut, canvas = '') {
             + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${roomPaint(tent)}`);
         craftLight(shader);
         shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `// Light that has been about the room, among all the wood or below the canvas.
-            irradiance=${tent ? 'vec3(1.,.89,.78)*1.34' : 'mix(vec3(1.,.84,.69),vec3(1.,.92,.82),saturate(open-.9))*2.7'}*(.80+.20*dot(normal,hemisphereLights[0].direction));
+            irradiance=${tent ? 'vec3(1.,.89,.78)*1.34' : 'mix(vec3(1.,.87,.74),vec3(1.,.94,.86),saturate(open-.9))*2.75'}*(.80+.20*dot(normal,hemisphereLights[0].direction));
             #include <lights_fragment_end>
             reflectedLight.indirectDiffuse*=open*sky;
             ${canvas ? through : ''}

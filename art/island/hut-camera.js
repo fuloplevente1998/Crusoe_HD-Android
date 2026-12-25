@@ -78,7 +78,7 @@ export function roomCamera() {
             // Along a wall she keeps away from it, so it does not fill half of the picture.
             const beside = plan.beside[portrait ? 0 : 1], keepX = halfX - beside * cz * cz, keepZ = halfZ - beside * sx * sx;
             const fromX = clamp(feet.x, -keepX, keepX), fromZ = clamp(feet.z, -keepZ, keepZ);
-            const wide = portrait ? 74 : 56, shift = portrait ? .10 : .28, slant = rise * .80 + degToRad(3.5 + (held ? 5 : 0) + (plan.tent ? 9 * abs(2 * sx * cz) + (portrait ? 0 : 4) : 0));
+            const askew = abs(2 * sx * cz), wide = portrait ? 74 : 56 + (plan.tent ? 12 * askew : 0), shift = portrait ? .10 : .28, slant = rise * .80 + degToRad(3.5 + (held ? 5 : 0) + (plan.tent ? portrait ? 9 * askew : 4 : 0));
             up[1] = tan(degToRad(wide / 2)); up[0] = -up[1];
             right[0] = up[1] * camera.aspect * (shift - 1.03); right[1] = up[1] * camera.aspect * (shift + 1.03);
             const reach = (angle, step, least) => {

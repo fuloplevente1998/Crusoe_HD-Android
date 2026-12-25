@@ -2,7 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bed as bedOf } from './camp-homes.js';
 import { works } from './camp-work.js';
-import { board, both, BRASS, cord, cushion, DARK, IRON, lash, LINEN, log, OAK, PALE, RED, ROPE, row, TEAL, WOOD } from './carpentry.js';
+import { board, both, branch, BRASS, cord, cushion, DARK, IRON, lash, LINEN, log, OAK, PALE, RED, ROPE, row, TEAL, WOOD } from './carpentry.js';
 import { crafted } from './craft.js';
 import { mask } from './hut-decor.js';
 import { RUG as RUG_SIZE, rugColour } from './hut-paint.js';
@@ -25,13 +25,13 @@ const bed = s => s.at([0, 0, CELL / 2], null, [1.05, 1, 1.22], bedOf(1.11));
 const box = s => s.at([0, 0, -.19], null, .69, works.bigChest);
 
 function table(s) {
-    row(4, i => board(s, [0, .86, -.33 + i * .22], [1.16, .055, .210], [OAK, 0xb97a42, 0xd29a5c, 0xc08448][i], [0, .006 * (i - 1.5), 0]));
+    row(4, i => board(s, [0, .86, -.33 + i * .22], [[1.18, 1.10, 1.14, 1.20][i], .055, .206], [0xa9794a, 0x8d6a48, 0xb0875a, 0x967050][i], [.006 * (i - 1.5), .010 * (i - 1.5), .008 * (i % 2 ? 1 : -1)]));
     both(e => {
-        both(d => { log(s, [e * .50, 0, d * .34], [e * .44, .84, d * .28], .044, WOOD, { sides: 8, steps: 2 }); lash(s, [e * .447, .75, d * .287], [0, 1, 0], .046, 3, .014); });
-        log(s, [e * .455, .78, -.36], [e * .455, .78, .36], .030, DARK, { sides: 6, steps: 1 });
-        log(s, [e * .485, .24, -.30], [e * .485, .24, .30], .026, DARK, { sides: 6, steps: 1 });
+        both(d => { branch(s, [e * .50, 0, d * .34], [e * .44, .84, d * .28], .044, 0x86684a, { sides: 7, steps: 5, bend: .012 }); lash(s, [e * .447, .75, d * .287], [0, 1, 0], .046, 3, .014); });
+        branch(s, [e * .455, .78, -.36], [e * .455, .78, .36], .030, 0x6f5640, { sides: 6, steps: 4, bend: .010 });
+        branch(s, [e * .485, .24, -.30], [e * .485, .24, .30], .026, 0x6f5640, { sides: 6, steps: 4, bend: .010 });
     });
-    log(s, [-.48, .27, 0], [.48, .27, 0], .026, DARK, { sides: 6, steps: 1 });
+    branch(s, [-.48, .27, 0], [.48, .27, 0], .026, 0x6f5640, { sides: 6, steps: 4, bend: .010 });
     // A chart held down by a shell, a cup, a candle end and a bowl of fruit.
     s.at([-.16, .891, .05], [0, .22, 0], 1, m => {
         m.sheet((u, v) => { const x = (u - .5) * .56, z = (.5 - v) * .40; return [x, .002 + .055 * max(0, abs(x) - .20) ** 2 * 60 * .5, z]; }, 12, 8, (x, y, z) => { const land = sin(x * 11 + 1) + cos(z * 15 + x * 6); return abs(x) > .262 || abs(z) > .186 ? 0xb58a4c : land > .75 ? 0x9caf62 : land > .60 ? 0x7a5a34 : 0xf0dcaa; }, 'leather');
@@ -54,10 +54,10 @@ const BOARDS = [.12, .62, 1.12, 1.62], LETTERS = [1.12, 1.62];
 function shelf(s) {
     const z = BACK + .30;
     both(e => {
-        both(d => { log(s, [e * .55, 0, z + d * .17], [e * .54, 2.08, z + d * .16], .034, WOOD, { sides: 7, steps: 2 }); });
+        both(d => { branch(s, [e * .55, 0, z + d * .17], [e * .54, 2.08, z + d * .16], .034, 0x7d6248, { sides: 7, steps: 7, bend: .012 }); });
         for (const y of BOARDS) lash(s, [e * .545, y + .01, z + .168], [0, 1, 0], .036, 3, .012);
     });
-    for (const y of BOARDS) both(d => board(s, [0, y, z + d * .098], [1.16, .038, .188], y > 1 ? OAK : 0xb97a42, [0, 0, 0]));
+    for (const y of BOARDS) both(d => board(s, [0, y, z + d * .098], [1.16 + .03 * d * sin(y * 9), .038, .186], [0xa07650, 0x8a6a4a][(d > 0) ^ (y > 1)], [0, .006 * d, .005 * sin(y * 7 + d)]));
     board(s, [0, 2.05, z], [1.18, .034, .42], OAK, [0, 0, 0]);
     // Earthenware, sacks, books from the wreck, rope and a coconut.
     s.at([-.32, .14, z], null, 1, j => { j.lathe([[0, 0], [.08, .002], [.135, .10], [.140, .17], [.085, .28], [.070, .31], [.088, .34], [.070, .335], [0, .29]], (x, y) => abs(y - .17) < .024 ? 0x3f7f78 : mix(0xb5633a, 0xd68a58, y * 3), 'shell', { sides: 16 }); });

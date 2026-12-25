@@ -38,7 +38,8 @@ function hut() {
 test('the room and every piece are finite and light', () => {
     const { core, walls } = shellShape();
     for (const shell of [core, walls]) for (const { array } of Object.values(shell.attributes)) assert.ok(array.every(Number.isFinite));
-    assert.ok(drawn(core) + drawn(walls) < 36500, `${drawn(core) + drawn(walls)}`);
+    // More than the 36500 of the smooth room: bent logs, branches with knots, uneven boards.
+    assert.ok(drawn(core) + drawn(walls) < 48000, `${drawn(core) + drawn(walls)}`);
     assert.ok(core.userData.shade / 3 < 400, 'a plain box for the sun');
     assert.ok(core.userData.open < core.userData.full);
     for (const thing of [BED, TABLE, SHELF, LAMP, TROPHIES, RUG]) {

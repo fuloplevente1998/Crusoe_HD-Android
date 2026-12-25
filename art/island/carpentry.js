@@ -26,6 +26,12 @@ export function log(s, from, to, r, colour = WOOD, { sides = 10, steps = 2, top 
         b.lathe([.90, .62, .34, 0].map(q => [q * top, length]), rings, 'skin', { sides, bump });
     });
 }
+// A branch or a thin trunk as it grew: never quite straight, thicker at one end, with knots.
+export function branch(s, from, to, r, colour = WOOD, { sides = 8, steps = 8, bend = .03, taper = .86, ends = false, kind = 'bark' } = {}) {
+    const a = new T.Vector3(...from), d = new T.Vector3(...to).sub(a), seed = s.random() * 9, side = new T.Vector3(abs(d.y) > abs(d.x) + abs(d.z) ? 1 : 0, abs(d.y) > abs(d.x) + abs(d.z) ? 0 : 1, 0).cross(d).normalize(), up = side.clone().cross(d).normalize();
+    const path = Array.from({ length: 5 }, (_, i) => { const t = i / 4, off = i % 4 ? bend : 0; return a.clone().addScaledVector(d, t).addScaledVector(side, off * sin(seed * 3 + i * 2.1)).addScaledVector(up, off * cos(seed * 5 + i * 1.7)).toArray(); });
+    return s.tube(path, [r, r * taper], (t, u) => mix(colour, tone(colour, .62), .5 + .5 * sin(u * 13 + t * 9 + seed)), kind, { sides, steps, cap: ends, bump: (t, u) => 1 + .07 * sin(u * 2 + seed + t * 5) + .06 * sin(u * 3 - t * 17) + .16 * max(0, sin(t * 11 + seed * 2)) ** 8 * max(0, cos(u - seed)) });
+}
 // Turns of cord around a timber, across the line from `at` along `dir`.
 export function lash(s, at, dir, r, turns = 3, thick = .018, colour = ROPE) {
     const { turn } = aim([0, 0, 0], dir);
