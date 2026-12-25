@@ -1,4 +1,4 @@
-# Play áruház és weboldal frissítése · 1.0
+# Play áruház és weboldal frissítése · 1.01
 
 Ez az útmutató annak szól, aki a feltöltést végzi (Muse vagy a tulajdonos). Minden szöveg és kép kész, csak a helyére kell tenni. A csomag neve `hu.crusoe.standalone.fresh`, a fejlesztő FulTechStudios.
 
@@ -17,7 +17,7 @@ A magyar (hu-HU) és az angol (en-US) adatlapot is ki kell tölteni.
 | Kiemelt grafika, 1024 × 500 | `kiemelt-grafika.png` | ugyanaz |
 | Telefonos képek | `hu-HU/telefon-allo/` 1–8. | `en-US/telefon-allo/` 1–8. |
 | 7 és 10 hüvelykes táblagép | `hu-HU/telefon-fekvo/` 1–8. | `en-US/telefon-fekvo/` 1–8. |
-| Kiadási megjegyzések (500) | `hu-HU/ujdonsagok-1.0.txt` | `en-US/ujdonsagok-1.0.txt` |
+| Kiadási megjegyzések (500) | `hu-HU/ujdonsagok-1.01.txt` | `en-US/ujdonsagok-1.01.txt` |
 
 - A Play készüléktípusonként legfeljebb 8 képet enged. Ezért az álló sorozat megy a telefonhoz, a fekvő a táblagéphez. A fekvő képek a telefonhoz is jók, ha a tulajdonos vegyesen szeretné: 5 álló és 3 fekvő.
 - A számozás a sorrend: 1–5. 3D, 6–8. 2D. A régi képeket előbb törölni kell.
@@ -25,7 +25,7 @@ A magyar (hu-HU) és az angol (en-US) adatlapot is ki kell tölteni.
 
 ## 2. Play Console → Alkalmazástartalom
 
-A válaszok a `play` címkével készült, hirdetés nélküli csomagra igazak.
+A táblázat a `play` címkével készült, hirdetés nélküli csomagra igaz. **A tesztreklámos csomagnál** (belső vagy zárt teszt) a Hirdetések és a Hirdetésazonosító válasza Igen (cél: hirdetés vagy marketing), az adatbiztonság pedig a Google [adatközlési oldala](https://developers.google.com/admob/android/privacy/play-data-disclosure) szerint töltendő ki.
 
 | Kérdés | Válasz | Miért |
 |---|---|---|
@@ -41,9 +41,9 @@ Az adatbiztonsági és a tartalmi kérdőívet a tulajdonos nézze át beküldé
 
 ## 3. A feltöltendő csomag
 
-A Play Console-ba **csak a `play` címkével készült `Crusoe-Native-Play.aab`** tölthető fel. Az átadott zipben ez a `csomag/` mappában van, ellenőrizve.
+**Nyilvános kiadásba** csak a `play` címkével készült, hirdetés nélküli `Crusoe-Native-Play.aab` való. **Belső vagy zárt tesztbe** a `github` címkével készült `.aab` is mehet, abban Google-tesztreklám van.
 
-A GitHub Releases `Crusoe.apk` fájlja és a `github` címkével készült `.aab` Google-mintahirdetést tartalmaz, az áruházba nem való.
+A GitHub Releases `Crusoe.apk` fájlja szintén Google-tesztreklámot tartalmaz.
 
 Újabb csomag később így készül: GitHub → Actions → **Native Android update APK** → Run workflow, `build_label`: `play`, a hirdetéses mezők üresen. A kész futás Artifacts részéből 14 napig tölthető le.
 
@@ -73,6 +73,6 @@ A `web/` mappa három fájlja a `gh-pages` ág `docs/` mappájában lévő, azon
 
 - [ ] Mindkét nyelven az új név, a rövid és a teljes leírás látszik
 - [ ] Mindkét nyelven 8 új telefonos és 8 új táblagépes kép van, régi nem maradt
-- [ ] A feltöltött csomag verziója 1.0, és `play` címkével készült
+- [ ] A feltöltött csomag verziója 1.01, és nyilvános kiadásnál `play` címkével készült
 - [ ] A weboldalon sehol nincs „Új kaland” vagy „2,5D”
 - [ ] Az adatvédelmi link a Play-adatlapról megnyílik

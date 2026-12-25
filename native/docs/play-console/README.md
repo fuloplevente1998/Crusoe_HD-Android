@@ -1,4 +1,4 @@
-# Play Console · 1.0
+# Play Console · 1.01
 
 Az áruházi adatlap és a weboldal teljes anyaga. A feltöltés lépései és a kérdőívek válaszai: **[UTMUTATO.md](UTMUTATO.md)**.
 
