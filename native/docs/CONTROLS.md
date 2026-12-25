@@ -120,7 +120,7 @@ A zátonyon a Napló vezet: elhagyott tábor és hordó, hosszú ösvény az és
 
 ## Minijátékok
 
-A kókuszdobálás, a horgászat és a hálózás ott zajlik, ahol állsz: a pálmánál vagy a víz szélén, 2D-ben és 3D-ben is. Mindhármat a jobb alsó kerek gomb vezérli. A **Vissza** gombbal bármikor abbahagyhatod, az elhasznált kő vagy csali nem jár vissza.
+A kókuszdobálás, a horgászat és a hálózás ott zajlik, ahol állsz, 2D-ben és 3D-ben is. Nem kell a pálma vagy a víz mellé állnod, három-négy mezőről is elindul. Mindhármat a jobb alsó kerek gomb vezérli. A **Vissza** gombbal bármikor abbahagyhatod, az elhasznált kő vagy csali nem jár vissza.
 
 - **Kókusz.** Húzd lefelé a gombot, mint egy csúzlit. A pontsor mutatja a kő útját, az arany gyűrű azt a kókuszt, amelyet eltalálnál. Engedd el, és repül a kő. Egy kókuszhoz két találat kell 11 másodpercen belül, a fogyó gyűrű mutatja, meddig. Tíz dobásból legalább ötöt kell leverni. Egy kör egy kőbe kerül.
 - **Horgászat.** Várd meg, amíg az úszó elmerül és megjelenik a felkiáltójel, akkor nyomd meg a gombot. Tartva húzod be a halat. Figyeld a **Zsinór** sávot: ha pirosba ér, engedd el egy pillanatra, különben elszakad. Egy kör 45 másodperc és egy giliszta.
@@ -130,7 +130,7 @@ A kókuszdobálás, a horgászat és a hálózás ott zajlik, ahol állsz: a pá
 
 ## Vadászat és védekezés
 
-- **Íj.** Ha van íjad és nyilad, a hat mezőn belüli állatnál megjelenik a **Vadászat** gomb. Tartsd nyomva: az íj megfeszül, a kör az állatra szűkül. Engedd el, amikor a legkisebb. Egy köteg tíz lövésre elég, a gomb mellett látod, mennyi nyilad van. A kis állatokhoz egy jó lövés elég, a jaguárhoz három, az alligátorhoz négy.
+- **Íj.** Ha van íjad és nyilad, a nyolc mezőn belüli állatnál megjelenik a **Vadászat** gomb. Tartsd nyomva: az íj megfeszül, a kör az állatra szűkül. Engedd el, amikor a legkisebb. Egy köteg tíz lövésre elég, a gomb mellett látod, mennyi nyilad van. A kis állatokhoz egy jó lövés elég, a jaguárhoz három, az alligátorhoz négy.
 - **Ütés.** A melletted álló támadót bozótvágóval, fejszével, késsel vagy kalapáccsal elűzheted. A kígyó egy ütésre elszalad, a jaguár és az alligátor kettőre. Ha épp a támadás előtt ütsz, egy is elég.
 - **Figyelmeztetés.** Támadás előtt piros gyűrű szűkül az állatra, fölötte felkiáltójel áll. Ilyenkor üthetsz, vagy elléphetsz.
 

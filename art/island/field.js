@@ -61,7 +61,17 @@ export function minigames(scene, kit) {
         root.add(mesh);
         return mesh;
     };
-    const nuts = add(coconut(), matte, 7), bob = add(bobber(), matte);
+    // The coconuts hang among the leaves, yet every one of them is to be seen: they
+    // are drawn as if they were `nearer` metres closer. That is behind Robinson, or
+    // well above him.
+    const nearer = { value: 0 }, hanging = matte.clone();
+    hanging.onBeforeCompile = shader => {
+        shader.uniforms.nearer = nearer;
+        shader.vertexShader = 'uniform float nearer;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+            vec4 front = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + nearer, 1.);
+            gl_Position.z = front.z / front.w * gl_Position.w;`);
+    };
+    const nuts = add(coconut(), hanging, 7), bob = add(bobber(), matte);
     const stone = add(painted(new T.IcosahedronGeometry(.085, 1), y => 0x8b9088), matte);
     nuts.castShadow = true;
     const flat = (colour, opacity) => new T.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
@@ -93,6 +103,9 @@ export function minigames(scene, kit) {
         const palm = world.crown(game.palm % 180, Math.floor(game.palm / 180), crown), reach = REACH * (.62 + .43 * palm);
         const place = (u, v, out) => out.copy(crown).addScaledVector(right, u * reach).setY(crown.y + v * reach);
         nuts.count = game.nuts.length;
+        world.sight?.value.set(crown.x, crown.y, crown.z, 1);
+        hand.copy(kit.arms.left);
+        nearer.value = Math.max(3.3, Math.min(6, a.copy(crown).sub(hand).dot(ahead) - .8));
         game.nuts.forEach(([u, v, hits, fall, left, marked, shake], i) => {
             place(u + shake * .07, v, at);
             // In front of the trunk and the ribs of the leaves.
@@ -109,7 +122,6 @@ export function minigames(scene, kit) {
             else if (hits === 1) mark.add(RING, at, NUT * 1.75, FOAM, left);
         });
         nuts.instanceMatrix.needsUpdate = true;
-        hand.copy(kit.arms.left);
         if (game.pull) {
             const [u, v, dx, dy] = game.pull;
             mark.dots(hand, place(u, v, end), .5, 16);
@@ -232,6 +244,7 @@ export function minigames(scene, kit) {
         pose: game => game.tool === ROD ? 'rod' : game.tool === NET ? (game.net || game.cast && game.cast[3] < 1 ? 'net' : null) : game.pull || game.stone ? 'draw' : null,
         update(game, ground) {
             root.visible = !!game;
+            ground?.sight?.value.setW(0);
             if (!game) return;
             world = ground;
             // Right and ahead on the screen (FieldView.java turns the camera to `look`).

@@ -15,10 +15,11 @@ final class Texts {
     static boolean english = true;
     private static final Map<String,String> ITEMS = new HashMap<>();
     private static final Map<String,String> MAP = new HashMap<>();
-    private static List<String> fragments;
+    private static List<String> words;
 
     static void registerItems(GameData data) {
         ITEMS.clear();
+        words = null;
         for (GameData.Item item : data.items)
             if (item.english != null && !item.english.isEmpty()) ITEMS.put(item.name, item.english);
     }
@@ -30,22 +31,19 @@ final class Texts {
         String item = ITEMS.get(s);
         if (item != null) return item;
         String out = s.replaceAll("^(\\d+)\\. nap", "Day $1");
-        for (String key : fragments()) {
-            if (out.contains(key)) out = out.replace(key, MAP.get(key));
-        }
-        List<String> names = new ArrayList<>(ITEMS.keySet());
-        names.sort((a,b) -> b.length() - a.length());
-        for (String name : names) if (out.contains(name)) out = out.replace(name, ITEMS.get(name));
+        for (String key : words()) out = WholeWords.swap(out, key, MAP.containsKey(key) ? MAP.get(key) : ITEMS.get(key));
         return out;
     }
 
-    private static List<String> fragments() {
-        if (fragments == null) {
-            fragments = new ArrayList<>();
-            for (String key : MAP.keySet()) if (key.length() >= 4) fragments.add(key);
-            fragments.sort((a,b) -> b.length() - a.length());
+    /** The pieces of the dictionary and the names of the things, the longest first. */
+    private static List<String> words() {
+        if (words == null) {
+            Set<String> all = new HashSet<>(ITEMS.keySet());
+            for (String key : MAP.keySet()) if (key.length() >= 4) all.add(key);
+            words = new ArrayList<>(all);
+            words.sort(Comparator.comparingInt(String::length).reversed().thenComparing(Comparator.naturalOrder()));
         }
-        return fragments;
+        return words;
     }
 
     static int dictionarySize() { return MAP.size(); }

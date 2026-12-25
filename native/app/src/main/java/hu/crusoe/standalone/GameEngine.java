@@ -1518,22 +1518,11 @@ public final class GameEngine {
     public boolean coconutPalm(int tile){
         return tile>=0&&area.contains(tile%180,tile/180)&&mapTile(GameData.DECOR,tile%180,tile/180)==18;
     }
-    public int nearestPalm(){
-        if(coconutPalm(selected)&&near(selected,1.8f))return selected;
-        int best=-1;double distance=1.81;
-        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(area.size-1,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(area.size-1,(int)x+2);xx++){
-            int tile=yy*180+xx;if(!coconutPalm(tile))continue;
-            double d=Math.hypot(xx+.5-x,yy+.5-y);if(d<distance){distance=d;best=tile;}
-        }return best;
-    }
+    public int nearestPalm(){return Palm.nearest(this);}
     static final int CAMP_FISHING_RADIUS=8;
-    /** Quality of the deep-water spot beside the player: 0 poor, 1 average, 2 rich; -1 without one. */
+    /** Quality of the deep-water spot he can cast to: 0 poor, 1 average, 2 rich; -1 without one. */
     public int fishingSpotQuality(){
-        int tx=(int)x,ty=(int)y,tile=-1;
-        for(int[] d:new int[][]{{0,-1},{-1,0},{1,0},{0,1}}){
-            int xx=tx+d[0],yy=ty+d[1];
-            if(area.contains(xx,yy)&&mapTile(GameData.TERRAIN,xx,yy)==5){tile=yy*180+xx;break;}
-        }
+        int tile=Pool.water(this,5);
         if(tile<0)return -1;
         int quality=Math.floorMod(tile*2654435761L>>>7,3)==0?0:Math.floorMod(tile*40503L>>>3,3)==0?2:1;
         return nearOwnCamp()?Math.min(2,quality+1):quality;
@@ -1565,11 +1554,11 @@ public final class GameEngine {
         if(inventory[bait]<=0&&!(tool==HarvestGame.BOW&&expansion.arrows>0))return "Szükséges: "+data.items[bait].name;
         if(tool==HarvestGame.COCONUT){
             if(!coconutPalm(target))return "Állj egy kókuszpálma mellé, vagy válaszd ki a pályán.";
-            if(!near(target,1.8f))return "Menj közelebb a kókuszpálmához.";
+            if(!near(target,Palm.THROW))return "Menj közelebb a kókuszpálmához.";
         }else if(tool==81){
             if(!huntable(target))return "Válassz egy vadászható állatot.";
             if(!combat.inSight(target))return "Menj közelebb az állathoz.";
-        }else if(!nearWater(tool==83?4:5))return tool==83?"A hálót sekély víz (világos part) mellett használd.":"A botot mélyebb víz (türkiz tenger) mellett használd.";
+        }else if(Pool.water(this,tool==83?4:5)<0)return tool==83?"A hálót sekély víz (világos part) mellett használd.":"A botot mélyebb víz (türkiz tenger) mellett használd.";
         return "";
     }
     public String startHarvest(int tool,int target,long seed){

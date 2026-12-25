@@ -7,7 +7,7 @@ mkdir -p build/engine-tests
 "$TASK_JAVAC" -encoding UTF-8 -d build/engine-tests \
   app/src/main/java/hu/crusoe/standalone/GameData.java \
   app/src/main/java/hu/crusoe/standalone/HungarianTexts.java \
-  app/src/main/java/hu/crusoe/standalone/Texts.java \
+  app/src/main/java/hu/crusoe/standalone/Texts.java app/src/main/java/hu/crusoe/standalone/WholeWords.java \
   app/src/main/java/hu/crusoe/standalone/TextsPart1.java \
   app/src/main/java/hu/crusoe/standalone/TextsPart2.java \
   app/src/main/java/hu/crusoe/standalone/TextsPart3.java \
@@ -35,7 +35,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/DawnEvents.java \
   app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java \
   app/src/main/java/hu/crusoe/standalone/HarvestGame.java \
-  app/src/main/java/hu/crusoe/standalone/Pool.java \
+  app/src/main/java/hu/crusoe/standalone/Pool.java app/src/main/java/hu/crusoe/standalone/Palm.java \
   app/src/main/java/hu/crusoe/standalone/Combat.java \
   app/src/main/java/hu/crusoe/standalone/SoundMix.java \
   app/src/main/java/hu/crusoe/standalone/SoundScene.java \

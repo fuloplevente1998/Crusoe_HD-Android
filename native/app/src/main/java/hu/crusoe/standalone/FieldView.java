@@ -86,8 +86,11 @@ final class FieldView {
         if(view.island!=null){
             boolean palm=game.tool==HarvestGame.COCONUT,net=game.tool==HarvestGame.NET;
             // A little from the side, so that he does not stand before his target.
-            look=(float)Math.atan2(e.x-x,e.y-y)-(palm?.34f:.40f);
-            view.island.camera.field(look,palm?.06f:net?wide()?.95f:.55f:wide()?.42f:.30f,palm?wide()?1.02f:.88f:net?wide()?.85f:.95f:wide()?.68f:.80f);
+            look=palm?Palm.behind(game.targetTile,e.x,e.y):(float)Math.atan2(e.x-x,e.y-y)-.40f;
+            // A palm farther off is low enough for a closer look.
+            float off=palm?Math.max(0,Math.min(1,((float)Math.hypot(e.x-x,e.y-y)-1.5f)/2)):0;
+            view.island.camera.field(look,palm?.06f:net?wide()?.95f:.55f:wide()?.42f:.30f,
+                palm?(wide()?1.02f:.88f)-(wide()?.24f:.12f)*off:net?wide()?.85f:.95f:wide()?.68f:.80f);
         }
         // Between him and the target; the crown is high above the foot of the palm.
         if(game.tool==HarvestGame.COCONUT)view.lookAt((e.x+x)/2,(e.y-1.1f+y+.5f-CROWN)/2,dt);

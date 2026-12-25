@@ -694,7 +694,7 @@ public final class GameView extends View {
         }
         if(engine.nearWater(5))worldActions.add(new WorldAction(HarvestGame.ROD,-1,engine.fishingSpotQuality()==2?"Horgászat ★":"Horgászat"));
         if(engine.nearWater(4))worldActions.add(new WorldAction(HarvestGame.NET,-1,"Hálózás"));
-        if(!selectedPalm&&palm>=0)worldActions.add(new WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
+        if(!selectedPalm&&engine.near(palm,1.8f))worldActions.add(new WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
         if(!selectedPalm&&engine.canPackTent(target))worldActions.add(new WorldAction(PACK_TENT,target,"Sátor bontása"));
         if(!selectedPalm&&engine.canPackCampItem(target))worldActions.add(new WorldAction(PACK_TENT,target,"Felvétel"));
         if((!selectedPalm||engine.selected==target)&&engine.canOpenCampStorage(target)
@@ -706,11 +706,20 @@ public final class GameView extends View {
         if(engine.exposure.canLightTorch())worldActions.add(new WorldAction(TORCH,-1,"Fáklya"));
         if(engine.storyAction()>0)
             worldActions.add(new WorldAction(STORY,-1,engine.storyActionLabel()));
+        // What a throw or a cast still reaches comes after everything beside him.
+        farther(HarvestGame.ROD,-1,engine.fishingSpotQuality()==2?"Horgászat ★":"Horgászat");
+        farther(HarvestGame.NET,-1,"Hálózás");
+        farther(HarvestGame.COCONUT,palm,"Kókusz");
         int prey=engine.combat.armed()?engine.combat.prey():-1;
         if(prey>=0){
             worldActions.removeIf(action->action.tool()==HarvestGame.BOW);
             worldActions.add(new WorldAction(HarvestGame.BOW,prey,"Vadászat"));
         }
+    }
+
+    private void farther(int tool,int target,String label){
+        for(WorldAction action:worldActions)if(action.tool()==tool)return;
+        worldActions.add(new WorldAction(tool,target,label));
     }
 
     private float actionWidth(){return worldActions.size()>1?170:192;}

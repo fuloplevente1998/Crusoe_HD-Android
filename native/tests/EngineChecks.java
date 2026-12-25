@@ -412,7 +412,7 @@ public final class EngineChecks {
         e.startHarvest(14,-1,2);e.cancelHarvest();
         check(e.inventory[90]==0&&e.harvest==null,"Cancelling keeps bait spent and leaves no active session");
         e.inventory[90]=1;e.x=10.5f;e.y=147.5f;
-        if(!e.nearWater(5))check(!e.startHarvest(14,-1,3).isEmpty()&&e.inventory[90]==1,"Inland rod use fails without consuming bait");
+        if(Pool.water(e,5)<0)check(!e.startHarvest(14,-1,3).isEmpty()&&e.inventory[90]==1,"Inland rod use fails without consuming bait");
         e.inventory[83]=1;e.inventory[26]=2;shore(e,4);
         check(e.startHarvest(83,-1,4).isEmpty()&&e.inventory[26]==1,"Net uses original shallow water 4 and one potato");
         g=e.harvest;reward=g.reward;

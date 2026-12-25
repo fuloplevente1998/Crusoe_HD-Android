@@ -12,7 +12,15 @@ final class BarePhone {
     private BarePhone(){}
     static GameActivity launch(){
         GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
-        activity.panels.dispatchApplyWindowInsets(new WindowInsets.Builder().build());
+        activity.panels.dispatchApplyWindowInsets(plain());
         return activity;
+    }
+    /** No bars, no hole, square corners. The builder writes the corners into an
+     *  object that every later builder of the same run starts from, so they are
+     *  taken back one by one. */
+    static WindowInsets plain(){
+        WindowInsets.Builder insets=new WindowInsets.Builder();
+        for(int corner=0;corner<4;corner++)insets.setRoundedCorner(corner,null);
+        return insets.build();
     }
 }

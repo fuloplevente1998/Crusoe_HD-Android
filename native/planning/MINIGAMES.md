@@ -17,19 +17,20 @@ A minijátéknak és a harcnak is a jobb alsó kerek gomb a vezérlője. Megéri
 ## Változatlan szabályok
 
 - **Költség.** Egy kő, egy giliszta vagy egy burgonya egy kör, indításkor fogy el. Megszakításkor nem jár vissza.
-- **Kókusz.** A 18-as kódú pálmák mellett indul, 5–7 kókusszal. Az első találat 11 másodpercig érvényes, ezt a fogyó gyűrű mutatja. Egy kő két egymás melletti kókuszt is eltalálhat. A jutalom egy kókusz.
-- **Bot.** 14-es eszköz, 90-es giliszta, szomszédos 5-ös terepkód. A fogások: 40, 56, 57, 58, a horgászhely minősége szerint.
-- **Háló.** 83-as eszköz, 26-os burgonya, szomszédos 4-es terepkód. Jutalom: 59, 60 vagy 2.
+- **Kókusz.** A 18-as kódú pálmákra 3,5 mezőről lehet dobni, 5–7 kókusszal. Az első találat 11 másodpercig érvényes, ezt a fogyó gyűrű mutatja. Egy kő két egymás melletti kókuszt is eltalálhat. A jutalom egy kókusz.
+- **Bot.** 14-es eszköz, 90-es giliszta, 5-ös terepkód 4 mezőn belül. A fogások: 40, 56, 57, 58, a horgászhely minősége szerint.
+- **Háló.** 83-as eszköz, 26-os burgonya, 4-es terepkód 4 mezőn belül. Jutalom: 59, 60 vagy 2.
 - **Íj.** 81-es eszköz, 45-ös nyílköteg, tíz lövés kötegenként. Az elejtett állat eltűnik a világból, és egy darab kerül a tarisznyába.
 - A minijáték alatt a világ ideje áll. A harc alatt nem, az a világban zajlik.
 - A jutalom és a mentés egy lépés. Ha a mentés nem sikerül, a kártya **Mentés újra** gombot ad, a harcban pedig az állat a helyén marad, és egy újabb nyíllal elejthető.
 
 ## Mi változott
 
+- **Hatótáv.** A kókuszhoz, a bothoz és a hálóhoz nem kell a pálma vagy a víz mellé állni. Ami közvetlenül Crusoe mellett van, annak a művelete megelőzi a távolabbiakat a nagy gombon.
 - **Horgászat.** A halra várni kell. A túl korai nyomás kicsit késlelteti a kapást. Fárasztáskor a zsinór feszülését sáv mutatja, a pirosban kilenc tized másodperc után elszakad.
 - **Hálózás.** Két halraj körbejár a vízben, a háló oda esik, ahová viszed. A túl sokáig nyitva tartott háló visszaereszkedik.
 - **Medence.** A játék a parton állva megkeresi a legnagyobb szabad vizet (`Pool.java`), és ehhez méri a halak útját. Keskeny csatornában sem nehezebb.
-- **Vadászat helyett harc.** Az íj az egész világban használható 6 mezőn belül, ha szikla nem takarja az állatot. A nyilak egyesével fogynak.
+- **Vadászat helyett harc.** Az íj az egész világban használható 8 mezőn belül (oldalra 7, ennyi látszik álló telefonon), ha szikla nem takarja az állatot. A nyilak egyesével fogynak.
 
 ## Kis harc · `Combat.java`
 
@@ -47,13 +48,13 @@ A megkezdett köteg maradék nyilai a CSV10 bővítési blokk 35-ös helyére ke
 
 | Rész | Fájl |
 | --- | --- |
-| Szabályok és idő | `HarvestGame.java`, `Pool.java`, `Combat.java` |
+| Szabályok és idő | `HarvestGame.java`, `Pool.java`, `Palm.java`, `Combat.java` |
 | 2D rajz, lapkák, gomb, eredménykártya | `FieldView.java`, `FightView.java` |
 | Ami a 3D nézethez kerül | `SceneFrame.java` (a képkocka `field`, `fight` és `aim` mezője) |
 | 3D rajz | `field.js`, `fight.js`, karok: `arms.js`, jelek: `marks.js`, zsinórok és botok: `strands.js` |
 | Kamera | `IslandCamera.field`, `leaveField`, `watch` |
 
-A 3D kamera a minijáték idejére Crusoe mögé áll, a pálma, a víz vagy az állat felé, és utána visszaadja a beállított magasságot és távolságot. Íjfeszítéskor annyit fordul, hogy a célpont látsszon, mozgás közben nem.
+A 3D kamera a minijáték idejére Crusoe mögé áll, a pálma koronája, a víz vagy az állat felé, és utána visszaadja a beállított magasságot és távolságot. A korona helyét a `Palm.heart` és a `world.js` `crown` függvénye azonos képlettel számolja. A kókuszok a levelek előtt rajzolódnak, a korona elé lógó más fák áttetszővé válnak. Íjfeszítéskor annyit fordul, hogy a célpont látsszon, mozgás közben nem.
 
 ## Ellenőrzés
 
@@ -61,4 +62,4 @@ A 3D kamera a minijáték idejére Crusoe mögé áll, a pálma, a víz vagy az 
 
 ## Horgászhelyek és táborparti horgászat
 
-A mély víz melletti parti mező horgászhelyként három minőségű lehet: szegényes, átlagos vagy gazdag. A minőség a szomszédos mély vizű mező koordinátájából determinisztikusan adódik, ezért nem kerül a mentésbe. A szegényes hely főleg barna halat ad (60%), a gazdag hely a kék, sárga és gömbhalat (25/30/35%). Az átlagos hely az eddigi egyenlő esélyt tartja. Ha a játékos zászlója, sátra vagy kunyhója 8 mezőn belül van, a hely egy fokozatot javul, és „Táborparti" előtagot kap. A gazdag hely gombja csillagot kap, a minijáték lapkája kiírja a hely nevét. Az arányok és a 8 mezős sugár új natív megvalósítás, nem igazoltan az eredeti szabálya. A tesztek: `SurvivalChecks`.
+A mély víz melletti parti mező horgászhelyként három minőségű lehet: szegényes, átlagos vagy gazdag. A minőség a legközelebbi mély vizű mező koordinátájából determinisztikusan adódik, ezért nem kerül a mentésbe. A szegényes hely főleg barna halat ad (60%), a gazdag hely a kék, sárga és gömbhalat (25/30/35%). Az átlagos hely az eddigi egyenlő esélyt tartja. Ha a játékos zászlója, sátra vagy kunyhója 8 mezőn belül van, a hely egy fokozatot javul, és „Táborparti" előtagot kap. A gazdag hely gombja csillagot kap, a minijáték lapkája kiírja a hely nevét. Az arányok és a 8 mezős sugár új natív megvalósítás, nem igazoltan az eredeti szabálya. A tesztek: `SurvivalChecks`.

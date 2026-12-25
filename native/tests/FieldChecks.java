@@ -188,19 +188,24 @@ public final class FieldChecks {
 
     private static void pools()throws Exception {
         for(int code:new int[]{4,5}){
-            int seen=0;
+            int seen=0,cast=0;
             for(int y=2;y<178;y+=3)for(int x=2;x<178;x+=3){
                 GameEngine e=engineAt(x,y);
-                if(e==null||!e.nearWater(code))continue;
+                if(e==null)continue;
+                int water=Pool.water(e,code);
+                check(water>=0||!e.nearWater(code),"Water beside him is always in reach");
+                if(water<0)continue;
+                if(!e.nearWater(code))cast++;
+                check(Math.hypot(water%180+.5-e.x,water/180+.5-e.y)<Pool.CAST,"The cast is not longer than it may be");
                 Pool pool=Pool.find(e,code);
                 seen++;
                 check(pool.r()>=Pool.LEAST&&pool.r()<=Pool.MOST,"The pool has a playable size");
                 check(Math.hypot(pool.x()-e.x,pool.y()-e.y)<=4.2,"The pool lies before him");
                 int ground=e.mapTile(GameData.TERRAIN,(int)pool.x(),(int)pool.y());
-                check(ground>=4&&ground<=6,"The middle of the pool is water at "+x+","+y+": "+ground);
+                check(ground>=code&&(ground==4||e.waterTile((int)pool.x(),(int)pool.y())),"The middle of the pool is water at "+x+","+y+": "+ground);
                 check(Math.abs(Math.hypot(pool.aheadX(),pool.aheadY())-1)<.001,"It has a direction");
             }
-            check(seen>40,"Pools were tried all round the shores: "+seen);
+            check(seen>40&&cast>20,"Pools were tried all round the shores: "+seen+", from farther off "+cast);
         }
     }
     private static GameEngine shared;
@@ -233,5 +238,29 @@ public final class FieldChecks {
         double toward=Math.atan2(palm/180+.5-thrower.y,palm%180+.5-thrower.x),facing=thrower.playerFacing()*Math.PI/4;
         check(Math.cos(toward-facing)>.9,"He turns toward the palm");
         check(thrower.harvest.pool==null,"There is no water under a palm");
+        reach();
+    }
+    /** A few steps from the palm or the shore are no hindrance any more. */
+    private static void reach()throws Exception {
+        GameEngine e=new GameEngine(data);
+        int palm=-1;
+        for(int tile=0;tile<180*180&&palm<0;tile++)if(e.coconutPalm(tile)&&e.passable(tile%180+3,tile/180))palm=tile;
+        e.selected=palm;e.inventory[3]=1;
+        e.x=palm%180+.5f+3.4f;e.y=palm/180+.5f;
+        check(e.nearestPalm()==palm&&e.harvestRequirement(HarvestGame.COCONUT,palm).isEmpty(),"The stone reaches a palm three tiles away");
+        e.x+=.3f;
+        check(e.nearestPalm()!=palm&&!e.startHarvest(HarvestGame.COCONUT,palm,1).isEmpty()&&e.inventory[3]==1,"Farther away it costs nothing and does not start");
+        // The same crown as in the 3D view (playing.test.mjs has the same numbers).
+        for(double[] known:new double[][]{{29610,91.5560,165.0840},{3471,51.3872,19.8097},{30776,175.9637,170.6104},{21946,167.0005,122.1413}}){
+            double[] heart=Palm.heart((int)known[0]);
+            check(Math.hypot(heart[0]-known[1],heart[1]-known[2])<.002,"The crown of palm "+(int)known[0]+": "+heart[0]+", "+heart[1]);
+        }
+        for(int turn=0;turn<16;turn++){
+            float x=palm%180+.5f+(float)Math.cos(turn*Math.PI/8)*2.5f,y=palm/180+.5f+(float)Math.sin(turn*Math.PI/8)*2.5f;
+            double[] heart=Palm.heart(palm);
+            double look=Palm.behind(palm,x,y),ahead=-(heart[0]-x)*Math.sin(look)-(heart[1]-y)*Math.cos(look),
+                aside=(heart[0]-x)*Math.cos(look)-(heart[1]-y)*Math.sin(look);
+            check(Math.hypot(heart[0]-x,heart[1]-y)<1.2||ahead>0&&Math.abs(aside)<.5,"The camera sees the crown beside him: "+ahead+", "+aside);
+        }
     }
 }

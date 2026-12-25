@@ -23,6 +23,10 @@ final class SceneFrame {
     private static void field(StringBuilder json,GameEngine game,HarvestGame field,float look){
         Pool pool=field.pool;
         float x=pool!=null?pool.x():field.targetTile%180+.5f,y=pool!=null?pool.y():field.targetTile/180+.5f;
+        if(field.tool==HarvestGame.COCONUT){
+            double[] crown=Palm.heart(field.targetTile);
+            x=(float)crown[0];y=(float)crown[1];
+        }
         aim(json,x-game.x,y-game.y);
         json.append(",\"field\":{\"tool\":").append(field.tool).append(",\"look\":").append(round(look)).append(",\"seconds\":").append(round(field.elapsed));
         if(field.tool==HarvestGame.COCONUT)coconuts(json,field);

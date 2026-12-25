@@ -150,5 +150,50 @@ final class TextsPart4 {
         map.put("Az íjat a gomb nyomva tartásával feszítsd meg.","Hold the button to draw the bow.");
         map.put("A zsákmányt nem sikerült menteni. Ellenőrizd a tárhelyet, majd lőj újra.",
             "The catch could not be saved. Check the storage, then shoot again.");
+        // Older messages that were still Hungarian in the English game.
+        map.put("Felvetted: ","Picked up: ");
+        map.put("Leraktad: ","Put down: ");
+        map.put(". A tarisznyából lerakhatod máshol.",". You can put it down elsewhere from the backpack.");
+        map.put(": a Felvétel gombbal felveheted és máshol lerakhatod. Főzni a tűzrakóhely Főzés gombjával tudsz.",
+            ": press Pick up to take it and put it down elsewhere. To cook, use the Cook button of the fireplace.");
+        map.put("A halcsapda ma már adott halat. Holnap újra megnézheted.",
+            "The fish trap has already given a fish today. Check it again tomorrow.");
+        map.put("A halcsapdában egy barna hal vár. +1 Barna hal","A brown fish is waiting in the trap. +1 Brown fish");
+        map.put("A tarisznyád tele van esővízzel.","Your backpack is full of rainwater.");
+        map.put("Az esővízgyűjtő száraz. Esőben megtelik.","The rain collector is dry. It fills up in the rain.");
+        map.put("Az esővízgyűjtő csak esőben vagy vihar után ad vizet.","The rain collector gives water only in rain or after a storm.");
+        map.put("Fejlesztett láda: a Tároló gombbal nyithatod meg, nagyobb kapacitással.",
+            "Reinforced chest: open it with the Storage button, it holds more.");
+        map.put("Megtaláltad a Ködsziget kincsét: régi érmék és egy iránytű. +1 Kincsesláda",
+            "You found the treasure of Fog Island: old coins and a compass. +1 Treasure chest");
+        map.put("Expedíció a Ködszigetre","Expedition to Fog Island");
+        map.put("Visszaút a zátonyra","Back to the reef");
+        map.put("Világítótorony javítása","Repair the lighthouse");
+        map.put("Mentőhajó jelzése","Signal the rescue ship");
+        map.put("Ivás a forrásból","Drink from the spring");
+        map.put("A kikötőtől északkeletre, a sziklás magaslaton áll a jelzőállomás. A táborban jelzőfény-alkatrész, a keleti roncsnál lencse vár; a javításhoz faszén és gyanta is kell. A forrás a sziget közepén ivóvizet ad, a barlangban kincs rejtőzik. A kikötőből bármikor visszatérhetsz a Csendes-zátonyra.",
+            "The signal station stands on the rocky height northeast of the harbour. A signal-light part waits in the camp and a lens at the eastern wreck; the repair needs charcoal and resin too. The spring in the middle of the island gives drinking water, and a treasure hides in the cave. You can return to Quiet Reef from the harbour at any time.");
+        map.put("A világítótorony újra működik. A jelzőállomásnál jelezhetsz a mentőhajónak; a játék utána is folytatódik, a mentésed megmarad.",
+            "The lighthouse works again. At the signal station you can signal the rescue ship; the game goes on afterwards and your save stays.");
+        map.put("A mentőhajó megkapta a jelzést. A sziget szabadon bejárható; a kikötőből bármikor visszatérhetsz a Csendes-zátonyra.",
+            "The rescue ship has seen the signal. The island is yours to explore; you can return to Quiet Reef from the harbour at any time.");
+        map.put("A választást nem sikerült menteni. Próbáld újra.","The choice could not be saved. Try again.");
+        map.put("Éjjel egy láda sodródott partra a közelben.","A chest washed ashore nearby during the night.");
+        map.put("A parti fákon érett gyümölcs jelent meg.","Ripe fruit has appeared on the trees by the shore.");
+        map.put("Madárraj húzott át a sziget fölött; a part mentén tollak és csigaházak maradtak.",
+            "A flock of birds flew over the island and left feathers and snail shells along the shore.");
+        map.put("Ma különösen gazdag a haljárás a part menti vizekben.","Today the waters along the shore are especially full of fish.");
+        map.put("Új roncsdarab, deszkák sodródtak partra.","New wreckage: planks have washed ashore.");
+        map.put("Apálykor kagylók maradtak a homokban.","The low tide left shells in the sand.");
+        map.put("Palackpostát vetett partra a víz: „A köd mögött világítótorony áll. A fénye hazavezet.”",
+            "A message in a bottle washed ashore: “A lighthouse stands behind the fog. Its light leads home.”");
+        map.put("Távoli hajó fényei látszottak az éjjel; a világítótorony fénye felé tartott.",
+            "The lights of a distant ship were seen at night; it was heading for the light of the lighthouse.");
+        map.put("Távoli hajó fényei látszottak az éjjel, de jelzés nélkül továbbhaladt.",
+            "The lights of a distant ship were seen at night, but without a signal it sailed on.");
+        map.put("fázol","you are cold");
+        map.put("átáztál","you are soaked");
+        map.put("sötét van","it is dark");
+        map.put("tűz melegít","warmed by the fire");
     }
 }

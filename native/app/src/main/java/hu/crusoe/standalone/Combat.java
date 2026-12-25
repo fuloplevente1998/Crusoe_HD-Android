@@ -12,7 +12,8 @@ import java.util.Map;
  */
 final class Combat {
     static final int ARROWS=45, SHOTS=10;
-    static final float RANGE=6, REACH=1.8f;
+    /** The bow reaches so far, sideways only as far as a standing phone shows the map. */
+    static final float RANGE=8, SIDE=7, REACH=1.8f;
     /** The ring is closed after FULL seconds, the arms tire after STEADY. */
     static final float LEAST=.25f, FULL=1f, STEADY=2.6f;
     static final float FRIGHT=45, SHY=8;
@@ -126,6 +127,7 @@ final class Combat {
     boolean inSight(int tile){
         if(!game.huntable(tile)||distance(tile)>RANGE)return false;
         float x=game.visibleX(tile),y=game.visibleY(tile);
+        if(Math.abs(x-game.x)>SIDE)return false;
         int steps=(int)Math.ceil(distance(tile)*2);
         for(int i=1;i<steps;i++){
             float t=i/(float)steps;

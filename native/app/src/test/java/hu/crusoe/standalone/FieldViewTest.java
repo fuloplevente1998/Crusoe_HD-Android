@@ -79,6 +79,45 @@ public class FieldViewTest {
     private float x(){return view.field.buttonX();}
     private float y(){return view.field.buttonY();}
 
+    private java.util.List<String> offered(){
+        view.updateWorldActions();
+        return view.worldActions.stream().map(GameView.WorldAction::label).toList();
+    }
+    @Test public void aPalmAndTheWaterAreInReachFromAFewStepsAway()throws Exception {
+        begin();
+        game.inventory[3]=2;game.inventory[14]=1;game.inventory[90]=2;
+        int spot=-1;
+        for(int tile=0;tile<180*180&&spot<0;tile++){
+            if(!game.passable(tile%180,tile/180))continue;
+            game.x=tile%180+.5f;game.y=tile/180+.5f;
+            int palm=game.nearestPalm();
+            if(palm>=0&&!game.near(palm,2.6f)&&!game.nearWater(5)&&Pool.water(game,5)>=0&&game.interactionTarget()<0)spot=tile;
+        }
+        assertTrue("a beach with a palm and the sea a few steps off",spot>=0);
+        var offers=offered();
+        assertTrue(""+offers,offers.contains("Kókusz")&&offers.stream().anyMatch(label->label.startsWith("Horgászat")));
+        // Whatever lies at his feet comes first.
+        game.objects[spot]=(byte)(3+1);
+        offers=offered();
+        assertEquals("Felvétel",offers.get(ThumbControls.main(game,view.worldActions)));
+        assertTrue(offers.contains("Kókusz"));
+        game.objects[spot]=0;
+        view.updateWorldActions();
+        activity.performWorldAction(view.worldActions.stream().filter(a->a.label().equals("Kókusz")).findFirst().orElseThrow());
+        assertEquals(GameView.HARVEST,view.screen);
+        tick(25);
+        touch(MotionEvent.ACTION_DOWN,x(),y());
+        touch(MotionEvent.ACTION_MOVE,x()+20,y()+70);
+        screenshot("field-coconut-far",render(720,1500));
+        touch(MotionEvent.ACTION_CANCEL,x()+20,y()+70);
+        game.cancelHarvest();view.screen=GameView.WORLD;
+        assertEquals("",game.startHarvest(HarvestGame.ROD,-1,5));
+        assertTrue("the float lands on the water",game.waterTile((int)game.harvest.pool.x(),(int)game.harvest.pool.y()));
+        view.screen=GameView.HARVEST;
+        tick(40);
+        screenshot("field-rod-far",render(720,1500));
+    }
+
     @Test public void aStoneFliesWhenThePulledSlingIsLetGoAndNeverOtherwise()throws Exception {
         begin();
         game.inventory[3]=2;

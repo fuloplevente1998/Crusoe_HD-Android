@@ -75,7 +75,9 @@ public final class CombatChecks {
         check(e.combat.scared(goat)&&e.combat.stuck>0&&e.objectAt(goat)==4,"The missed goat takes fright");
 
         e=field(4,7);arm(e,1);
-        check(e.combat.prey()<0&&!e.combat.draw(beast(e,4)),"Seven tiles are too far");
+        check(e.combat.prey()==beast(e,4)&&e.combat.draw(beast(e,4)),"Seven tiles away the bow still reaches");
+        e=field(4,8);arm(e,1);
+        check(e.combat.prey()<0&&!e.combat.draw(beast(e,4)),"What a standing phone does not show is no target");
         // However he shoots, a steady full draw at close range never misses.
         for(int i=0;i<=10;i++){
             e=field(4,2);arm(e,1);

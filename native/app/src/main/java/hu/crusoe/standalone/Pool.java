@@ -7,9 +7,28 @@ package hu.crusoe.standalone;
  */
 record Pool(float x,float y,float r,float fromX,float fromY) {
     static final float LEAST=.7f, MOST=2.1f;
+    /** The rod and the net fly so many tiles from the shore. */
+    static final float CAST=4;
+
+    /** The nearest tile with this water, -1 without one in reach: beside him first. */
+    static int water(GameEngine game,int code){
+        int tx=(int)game.x,ty=(int)game.y,best=-1,r=(int)CAST;
+        for(int[] d:new int[][]{{0,-1},{-1,0},{1,0},{0,1}})
+            if(is(game,tx+d[0],ty+d[1],code))return (ty+d[1])*180+tx+d[0];
+        double closest=CAST-.3;
+        for(int y=ty-r;y<=ty+r;y++)for(int x=tx-r;x<=tx+r;x++){
+            double away=Math.hypot(x+.5-game.x,y+.5-game.y);
+            if(away<closest&&is(game,x,y,code)&&depth(game,x,y)>=code){closest=away;best=y*180+x;}
+        }
+        return best;
+    }
+    private static boolean is(GameEngine game,int x,int y,int code){
+        return x>=0&&y>=0&&x<game.mapSize()&&y<game.mapSize()&&game.mapTile(GameData.TERRAIN,x,y)==code;
+    }
 
     static Pool find(GameEngine game,int code){
-        float bestX=game.x,bestY=game.y,best=-9,radius=LEAST;
+        int tile=water(game,code);
+        float bestX=tile<0?game.x:tile%180+.5f,bestY=tile<0?game.y:tile/180+.5f,best=-9,radius=LEAST;
         double facing=game.playerFacing()*Math.PI/4;
         for(int ring=3;ring<=8;ring++)for(int turn=0;turn<24;turn++){
             double angle=turn*Math.PI/12;

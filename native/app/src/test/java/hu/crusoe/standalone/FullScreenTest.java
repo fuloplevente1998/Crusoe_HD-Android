@@ -25,6 +25,7 @@ public class FullScreenTest {
         activity=Robolectric.buildActivity(GameActivity.class).setup().get();
         view=activity.gameView;
     }
+    @After public void squareCornersForTheOtherTests(){BarePhone.plain();}
     /** A phone with a camera hole on its upper short edge, bars gone; `right` is lying down the other way round. */
     private Bitmap phone(String name,boolean wide,boolean right)throws Exception {
         android.graphics.Insets hole=android.graphics.Insets.of(wide&&!right?HOLE:0,wide?0:HOLE,wide&&right?HOLE:0,0);

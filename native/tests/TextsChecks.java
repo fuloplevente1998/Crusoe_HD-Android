@@ -2,6 +2,7 @@ package hu.crusoe.standalone;
 
 import java.io.*;
 import java.nio.file.*;
+import java.util.regex.*;
 
 /** English UI layer: completeness, passthrough and item names. */
 public final class TextsChecks {
@@ -42,7 +43,32 @@ public final class TextsChecks {
             {"Tartsd nyomva a gombot, és engedd el, amikor a kör összeszűkült.","Hold the button, and let go when the ring has closed."},
             {"Elszakadt a zsinór. Engedj rajta, amikor a mutató pirosba ér.","The line snapped. Ease off when the mark gets into the red."}};
         for(String[] pair:said)check(Texts.t(pair[0]).equals(pair[1]),pair[0]+" -> "+Texts.t(pair[0]));
+        // A short word of the dictionary is not to be swapped inside the name of a thing.
+        for(GameData.Item item:data.items)for(String around:new String[]{"Szükséges: %s","%s elmenekült.","+1 %s","%s (2)"}){
+            String at=around.replace("%s",""),english=Texts.t(around.replace("%s",item.name));
+            check(english.contains(item.english),"name in a sentence: "+at+item.name+" -> "+english);
+        }
+        everyMessageIsTranslated(Path.of(args[0]).resolve("../../java").normalize());
         Texts.english=false;
         System.out.println("TextsChecks OK "+checks);
+    }
+    /** No message in the sources keeps Hungarian letters in the English game. The
+     *  measuring tools of the test builds and the goals (with their own English) aside. */
+    private static void everyMessageIsTranslated(Path sources)throws IOException{
+        Pattern literal=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""),hungarian=Pattern.compile("[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]");
+        java.util.Set<String> own=java.util.Set.of(" db a táskában  ·  "," féle  ·  "," lépés"," lépésre","Eredmény másolása");
+        java.util.List<Path> files;
+        try(var all=Files.walk(sources)){files=all.filter(f->f.toString().endsWith(".java")).toList();}
+        check(files.size()>40,"sources to read at "+sources);
+        for(Path file:files){
+            String name=file.getFileName().toString();
+            if(name.startsWith("Texts")||name.equals("QuestCatalog.java"))continue;
+            String code=Files.readString(file).replaceAll("(?m)^\\s*(/?\\*|//).*$","").replaceAll("\"\\s*\\+\\s*\"","");
+            for(Matcher found=literal.matcher(code);found.find();){
+                String hu=found.group(1).translateEscapes();
+                if(own.contains(hu)||hu.contains("FPS")||hu.startsWith("Teszt")||hu.contains("Mérj külön"))continue;
+                check(!hungarian.matcher(Texts.t(hu)).find(),name+", untranslated: "+hu+" -> "+Texts.t(hu));
+            }
+        }
     }
 }
