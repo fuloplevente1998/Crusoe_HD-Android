@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bed as bedOf } from './camp-homes.js';
-import { chest as chestOf } from './camp-work.js';
+import { works } from './camp-work.js';
 import { board, both, BRASS, cord, cushion, DARK, IRON, lash, LINEN, log, OAK, PALE, RED, ROPE, row, TEAL, WOOD } from './carpentry.js';
 import { crafted } from './craft.js';
 import { mask } from './hut-decor.js';
+import { RUG as RUG_SIZE, rugColour } from './hut-paint.js';
 import { CELL, hut, turned } from './hut-plan.js';
 import { Sculpt, mix, smooth, tone } from './sculpt.js';
 import { hanging, sleepingBag, wickerChest } from './tent-gear.js';
@@ -20,7 +21,8 @@ const TAU = Math.PI * 2, { sin, cos, PI, abs, min, max } = Math, BACK = -CELL / 
 export const FLAME = 2.52, flameOf = (plan, col) => plan.tent && col !== 1 ? 2.26 : FLAME;
 
 const bed = s => s.at([0, 0, CELL / 2], null, [1.05, 1, 1.22], bedOf(1.11));
-const box = s => s.at([0, 0, -.19], null, 1, chestOf({ w: 1.04, d: .66, h: .50, colour: 0x9a5c36, metal: BRASS, kind: 'brass', arch: .24 }));
+// The big chest of the camp.
+const box = s => s.at([0, 0, -.19], null, .69, works.bigChest);
 
 function table(s) {
     row(4, i => board(s, [0, .86, -.33 + i * .22], [1.16, .055, .210], [OAK, 0xb97a42, 0xd29a5c, 0xc08448][i], [0, .006 * (i - 1.5), 0]));
@@ -76,7 +78,7 @@ function letter(s, i) {
 }
 function lamp(s) {
     hanging(s, FLAME, 3.30);
-    s.tube(smooth([[0, FLAME + .36, 0], [.035, FLAME + .33, 0], [.01, FLAME + .30, 0], [-.03, FLAME + .33, 0]], 7), .010, IRON, 'iron', { sides: 5, steps: 7 });
+    s.tube(smooth([[0, FLAME + .45, 0], [.035, FLAME + .42, 0], [.01, FLAME + .38, 0], [-.03, FLAME + .42, 0]], 7), .010, IRON, 'iron', { sides: 5, steps: 7 });
 }
 function trophies(s) {
     const z = BACK + .13;
@@ -101,14 +103,8 @@ function medal(s, i) {
 function rug(s) {
     // Woven on the loom: over two by two cells, from the cell at its north-west corner.
     s.at([0, .010, 0], null, 1, r => {
-        const wide = 1.10, long = 1.13, N = 24, M = 30;
-        r.sheet((u, v) => { const x = (2 * u - 1) * wide, z = (1 - 2 * v) * long; return [x + .012 * sin(z * 6), .012 + .006 * sin(x * 5 + 1) * sin(z * 4), z + .012 * sin(x * 5)]; }, N, M, (x, y, z) => {
-            const a = abs(x) / wide, b = abs(z) / long;
-            if (max(a, b) > .93) return RED;
-            if (max(a, b) > .84) return LINEN;
-            const d = a * 1.05 + b, ring = d * 5.2;
-            return b > .70 ? [TEAL, 0xe0a437][Math.floor(abs(x) * 7) % 2] : d < .18 ? RED : [LINEN, TEAL, 0xe0a437, RED, 0x8a4f2c, LINEN][Math.floor(ring) % 6];
-        }, 'cloth');
+        const [wide, long] = RUG_SIZE;
+        r.sheet((u, v) => { const x = (2 * u - 1) * wide, z = (1 - 2 * v) * long; return [x + .012 * sin(z * 6), .012 + .006 * sin(x * 5 + 1) * sin(z * 4), z + .012 * sin(x * 5)]; }, 24, 30, (x, y, z) => rugColour(x, z), 'rug', { grain: (u, v) => [(2 * u - 1) * wide, (1 - 2 * v) * long, 0, 1] });
         both(e => row(34, i => { const x = -wide + 2 * wide * (i + .5) / 34; r.tube([[x, .012, e * long], [x + .02 * sin(i * 5), .008, e * (long + .10)]], .009, 0xe8d3a0, 'straw', { sides: 3, steps: 1, cap: false }); }));
     });
 }

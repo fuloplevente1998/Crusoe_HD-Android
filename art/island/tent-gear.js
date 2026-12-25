@@ -1,15 +1,18 @@
-import { both, BRASS, cord, cushion, lantern, LINEN, RED, ROPE, row, TEAL } from './carpentry.js';
+import { both, BRASS, cord, cushion, LINEN, RED, ROPE, row, TEAL } from './carpentry.js';
+import { lantern } from './items-tools.js';
 import { mix, smooth, tone } from './sculpt.js';
 
 // What he puts in his tent, like the furniture of the hut: the back toward -z, the middle of
 // its (first) cell at the origin.
 const { sin, cos, PI, abs, min, max, sign } = Math, TAU = 2 * PI;
 
-// Clear glass: what makes it glow is the light in it (hut-light.js).
-export const clear = (x, y, z) => mix(0x5d7478, 0xb9cdc8, .45 + .35 * sin(Math.atan2(x, z) * 2 + 1) - abs(y) * 2);
+// The lantern he carries. Without fire its glass is dull: what makes it glow is the light in it
+// (hut-light.js).
+const clear = (x, y, z) => mix(0x8d8a78, 0xe0dcc6, .45 + .35 * sin(Math.atan2(x, z) * 2 + 1) - abs(y - .39) * .9);
+const SIZE = .44;
 export function hanging(s, flame, cordEnd) {
-    lantern(s, [0, flame, 0], 1.16, clear);
-    cord(s, [[0, flame + .30, 0], [0, cordEnd, 0]], .012);
+    s.at([0, flame - .39 * SIZE, 0], null, SIZE, l => lantern(l, clear));
+    cord(s, [[0, flame + .38, 0], [0, cordEnd, 0]], .012);
     s.at([0, cordEnd - .06, 0], [PI / 2, 0, 0], 1, c => c.at([0, -.03, 0], null, 1, q => q.coil(.072, .012, 3, ROPE)));
 }
 
@@ -41,12 +44,12 @@ export function wickerChest(s) {
     s.at([0, .01, -.16], null, 1, c => {
         const straw = [0xc99a52, 0xb07f3c, 0xdcb36c];
         // Thick canes in rows, each over and under the ribs.
-        c.sheet((u, v) => { const [x, z] = around(u, 1, 1), rows = v * 9, weave = .010 * cos(u * TAU * 24 + PI * Math.round(rows)), f = .93 + .07 * v; return [x * (W * f + weave), H * v, z * (D * f + weave)]; }, 96, 9,
-            (x, y, z, u, v) => tone(straw[Math.round(v * 9) % 3], .84 + .24 * (.5 + .5 * cos(u * TAU * 24 + PI * Math.round(v * 9)))), 'straw', { grain: (u, v, p) => [u * 2.4, p[1], 0] });
+        c.sheet((u, v) => { const [x, z] = around(u, 1, 1), rows = v * 9, weave = .006 * cos(u * TAU * 24 + PI * Math.round(rows)), f = .93 + .07 * v; return [x * (W * f + weave), H * v, z * (D * f + weave)]; }, 96, 9,
+            (x, y, z, u, v) => straw[Math.round(v * 3) % 3], 'plait', { grain: (u, v, p) => [u * 3, p[1], 0] });
         for (const [y, r, f] of [[.012, .024, .94], [H, .026, 1.0], [H + .045, .024, 1.03]]) c.tube(Array.from({ length: 24 }, (_, i) => { const [x, z] = around(i / 24, W * f, D * f); return [x, y, z]; }), r, (t, u) => mix(0xa9763a, 0xd9ac62, .5 + .5 * sin(t * 260 + u * TAU)), 'straw', { sides: 6, steps: 48, closed: true });
         // The lid, a little arched.
         c.sheet((u, v) => { const [x, z] = around(u, 1, 1), r = 1 - v, up = .13 * (1 - r ** 2.4); return [x * r * W * 1.02, H + .05 + up + .005 * cos(u * TAU * 20 + PI * Math.round(v * 7)), z * r * D * 1.02]; }, 60, 7,
-            (x, y, z, u, v) => tone(straw[(Math.round(v * 7) + 1) % 3], .86 + .22 * (.5 + .5 * cos(u * TAU * 20 + PI * Math.round(v * 7)))), 'straw', { grain: (u, v, p) => [u * 2.4, v * .4, 0] });
+            (x, y, z, u, v) => straw[(Math.round(v * 2) + 1) % 3], 'plait', { grain: (u, v, p) => [p[0], p[2], 0] });
         both(e => {
             c.tube(smooth([[e * .22, H - .20, D + .022], [e * .22, H + .03, D + .036], [e * .22, H + .135, D * .62], [e * .22, H + .185, 0], [e * .22, H + .135, -D * .62], [e * .22, H - .02, -D - .02]], 13), .026, 0x7f4727, 'leather', { sides: 6, steps: 18, flat: .5 });
             c.box([e * .22, H - .05, D + .040], [.082, .070, .020], BRASS, 'brass');

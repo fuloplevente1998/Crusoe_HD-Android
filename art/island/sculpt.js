@@ -7,7 +7,9 @@ import { quality } from './quality.js';
 // lay wood grain, weave or scales on it without a texture.
 const TAU = Math.PI * 2;
 const { lerp } = T.MathUtils;
-export const kinds = { skin: 0, wood: 1, iron: 2, brass: 3, cloth: 4, straw: 5, leather: 6, shell: 7, scales: 8, stone: 9, leaf: 10, glass: 11, fur: 12 };
+export const kinds = { skin: 0, wood: 1, iron: 2, brass: 3, cloth: 4, straw: 5, leather: 6, shell: 7, scales: 8, stone: 9, leaf: 10, glass: 11, fur: 12,
+    // Only for the rooms he walks in (hut-paint.js).
+    plank: 13, mat: 14, rug: 15, sail: 16, soil: 17, thatch: 18, plait: 19 };
 
 const other = new T.Color();
 export const tone = (hex, f) => new T.Color(hex).multiplyScalar(f);
@@ -74,8 +76,9 @@ export class Sculpt {
             this.normal.push(p.x, p.y, p.z);
             this.#shade.set(typeof colour === 'function' ? colour(...q, i) : colour);
             this.color.push(this.#shade.r, this.#shade.g, this.#shade.b);
-            const g = grain ? grain(i) : q;
-            this.grain.push(g[0] + shift, g[1] + shift * .37, g[2], kinds[kind] ?? 0);
+            // A fourth number keeps the pattern where it is on the part.
+            const g = grain ? grain(i) : q, apart = g[3] ? 0 : shift;
+            this.grain.push(g[0] + apart, g[1] + apart * .37, g[2], kinds[kind] ?? 0);
         });
         return this;
     }

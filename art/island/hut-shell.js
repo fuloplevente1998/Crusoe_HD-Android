@@ -6,7 +6,7 @@ import { mix, smooth, tone } from './sculpt.js';
 // The bare room: walls of logs, a floor of boards, the thatch seen from below, the door and
 // the windows with their shutters set open. It is only ever seen from the inside.
 const { sin, cos, PI, abs, min, max, ceil } = Math, { halfX: HALF_X, halfZ: HALF_Z, middle, openings } = hut;
-const LOGS = [0xcb9a68, 0xb98757, 0xd6a878, 0xc29060], CLAY = 0x5b4330, STRAW = 0xc79a52, SHADE = 0x6e4c26;
+const LOGS = [0xc78d55, 0xb87c48, 0xd29a62, 0xbf844e], CLAY = 0x5b4330, STRAW = 0xe2a24e, SHADE = 0x8d5729;
 
 // The free stretches of a wall of half length `long` between heights `from` and `to`.
 function free(wall, long, from, to) {
@@ -30,7 +30,7 @@ function side(s, { wall, long, at, turn, way }) {
             for (const [a, b] of spans(ROW * i, ROW * (i + 1))) {
                 const n = max(1, ceil((b - a) / .75));
                 w.sheet((u, v) => { const x = a + (b - a) * u, t = (v - .5) * 2.5, q = r * (1 + .035 * sin(x * 2.1 + seed) + .03 * sin(x * 5 + t * 2 + seed)); return [x, y + q * sin(t), -.045 + q * cos(t)]; }, n, 6,
-                    (x, h, z) => mix(colour, tone(colour, .62), .38 + .30 * sin(x * 1.7 + seed + 4 * z) + .22 * sin((h - y) * 30 + seed)), 'wood');
+                    (x, h, z) => mix(colour, tone(colour, .66), .30 + .26 * sin(x * 1.7 + seed + 4 * z) + .18 * sin((h - y) * 30 + seed)), 'plank', { grain: (u, v, p) => [p[0], v * .39, 0] });
             }
             // Clay between the logs.
             if (i) for (const [a, b] of spans(ROW * (i - .5), ROW * (i + .5))) w.sheet((u, v) => [a + (b - a) * u, ROW * i + (v - .5) * .13, .042], max(1, ceil((b - a) / 1.5)), 1, (x, h) => mix(CLAY, 0x7d6244, .5 + .5 * sin(x * 7 + h * 60)), 'stone');
@@ -58,7 +58,7 @@ function gable(s, e) {
     const canes = 34;
     row(canes, i => {
         const z = -HALF_Z + 2 * HALF_Z * (i + .5) / canes, top = roofAt(z) + .24, wide = HALF_Z / canes * 1.06;
-        if (top - WALL > .06) s.sheet((u, v) => { const t = (u - .5) * PI; return [e * (HALF_X + .05 - .07 * cos(t)), WALL + (top - WALL) * v, z + wide * sin(t)]; }, 3, 2, (x, y) => tone(mix(0xd2ab5c, 0xb48b42, (i * .618) % 1), abs((y * 2.1 + i * .37) % 1 - .5) < .04 ? .6 : 1), 'skin', { flip: e > 0 });
+        if (top - WALL > .06) s.sheet((u, v) => { const t = (u - .5) * PI; return [e * (HALF_X + .05 - .07 * cos(t)), WALL + (top - WALL) * v, z + wide * sin(t)]; }, 3, 2, (x, y) => tone(mix(0xdcab64, 0xbd8a4c, (i * .618) % 1), abs((y * 2.1 + i * .37) % 1 - .5) < .04 ? .6 : 1), 'skin', { flip: e > 0 });
     });
     s.tube([[e * (HALF_X - .05), WALL + .62, -HALF_Z + 1.1], [e * (HALF_X - .05), WALL + .62, HALF_Z - 1.1]], .035, 0xa9783f, 'wood', { sides: 5, steps: 6 });
 }
@@ -94,9 +94,9 @@ function floor(s) {
     row(boards, i => {
         const z = -HALF_Z - .1 + wide * (i + .5), cut = -L + 2 * L * (.24 + .52 * ((i * .618) % 1)), seed = s.random() * 9;
         for (const [a, b] of [[-L, cut - .006], [cut + .006, L]]) {
-            const colour = tone(mix(0xc79a68, 0xdcb482, s.random()), .90 + .16 * s.random()), n = max(2, ceil((b - a) / .8)), lift = .006 * s.random();
+            const colour = tone(mix(0xb9824e, 0xd3a065, s.random()), .90 + .16 * s.random()), n = max(2, ceil((b - a) / .8)), lift = .006 * s.random();
             const edge = [[-.485, -.030], [-.455, 0], [.455, 0], [.485, -.030]];
-            s.sheet((u, v) => { const [q, y] = edge[Math.round(v * 3)]; return [a + (b - a) * u, y + lift, z - q * wide]; }, n, 3, (x, y) => tone(colour, y < -.01 ? .45 : 1 - .10 * max(0, sin(x * 1.3 + seed))), 'wood');
+            s.sheet((u, v) => { const [q, y] = edge[Math.round(v * 3)]; return [a + (b - a) * u, y + lift, z - q * wide]; }, n, 3, (x, y) => tone(colour, y < -.01 ? .45 : 1 - .10 * max(0, sin(x * 1.3 + seed))), 'plank');
             // Pegs at the ends.
             for (const x of [a + .09, b - .09]) if (abs(x) < HALF_X) both(d => s.sheet((u, v) => [x + (u - .5) * .034, lift + .004, z + d * wide * .27 + (.5 - v) * .034], 1, 1, 0x4a2e1a, 'wood'));
         }
@@ -110,12 +110,12 @@ function roof(s) {
         row(courses, c => s.sheet((u, v) => {
             const x = (2 * u - 1) * L, z = min(out, (c + 1.12 - 1.18 * v) / courses * out), t = 1 - v;
             return [x, roofAt(z) + .155 - .085 * t + .012 * sin(x * 9 + c * 2) + .010 * sin(x * 23 + c), e * z];
-        }, 22, 2, (x, y, z, u, v) => mix(mix(STRAW, 0xe3bd74, .5 + .5 * sin(x * 13 + c * 5)), SHADE, .25 + .62 * v + .12 * sin(x * 31 + c)), 'straw', { flip: e < 0, grain: (u, v, p) => [p[2] * 1.1, p[0], 0] }));
+        }, 22, 2, (x, y, z, u, v) => mix(mix(STRAW, 0xf3c67a, .5 + .5 * sin(x * 13 + c * 5)), SHADE, .25 + .62 * v + .12 * sin(x * 31 + c)), 'thatch', { flip: e < 0, grain: (u, v, p) => [p[2] * 1.1, p[0], 0] }));
         // Behind the courses, where she looks up between them.
         s.sheet((u, v) => { const z = (out + .02) * (1 - v); return [(2 * u - 1) * L, roofAt(z) + .20, e * z]; }, 6, 2, tone(SHADE, .8), 'straw', { flip: e < 0 });
         // Rafters, and split bamboo across them.
         row(8, i => { const x = -HALF_X + .02 + (2 * HALF_X - .04) * i / 7; log(s, [x, roofAt(0) + .02, 0], [x, roofAt(out) + .02, e * out], .062, [0x9a6238, 0x8a5631][i % 2], { sides: 7, steps: 4, ends: false }); });
-        row(5, i => { const z = .55 + i * .62; s.tube([[-L, roofAt(z) + .085, e * z], [L, roofAt(z) + .085, e * z]], .030, (t, u) => mix(0xd9b35e, 0xa98438, .5 + .5 * sin(t * 90) ** 9 + .2 * sin(u * 9)), 'skin', { sides: 5, steps: 12, cap: false }); });
+        row(5, i => { const z = .55 + i * .62; s.tube([[-L, roofAt(z) + .085, e * z], [L, roofAt(z) + .085, e * z]], .030, (t, u) => mix(0xe0b06a, 0xb5854c, .5 + .5 * sin(t * 90) ** 9 + .2 * sin(u * 9)), 'skin', { sides: 5, steps: 12, cap: false }); });
     });
     log(s, [-L, RIDGE + .02, 0], [L, RIDGE + .02, 0], .095, 0x8a5631, { sides: 8, steps: 10, ends: false });
     // Collar beams over the columns of the floor: the lantern hangs from one of them.

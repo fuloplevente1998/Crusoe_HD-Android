@@ -1,4 +1,5 @@
-import { both, cord, DARK, lash, LINEN, log, ROPE, row, stone, TEAL, WOOD } from './carpentry.js';
+import { both, cord, DARK, lash, LINEN, log, ROPE, row, stone, WOOD } from './carpentry.js';
+import { MAT } from './hut-paint.js';
 import { roomShell } from './hut-walls.js';
 import { SLOPE, slopeAt, tent } from './hut-plan.js';
 import { mix, smooth, tone } from './sculpt.js';
@@ -8,13 +9,13 @@ import { mix, smooth, tone } from './sculpt.js';
 // a mat of grass. In the south the flap is tied back, in the north a seam stands open.
 const { sin, cos, PI, abs, min, max } = Math, TAU = 2 * PI, clamp = v => min(1, max(0, v));
 const { wallZ: Z, ridge: TOP, openings: [door, back] } = tent;
-const CANVAS = 0xfff0cf, DUSTY = 0xe3cb9b, SEAM = 0xa98250, CANE = 0xc79a52, SAND = 0xe4bd8a;
+const CANVAS = 0xfff3d9, DUSTY = 0xeedcb6, SEAM = 0xb98f5a, CANE = 0xd9a45c, SAND = 0xf3d39a;
 // The canvas in cross-section, evenly along its length.
 const curve = smooth(SLOPE.map(([x, y]) => [x, y, 0]), 41);
 const across = v => { const t = clamp(v) * 40, i = min(39, Math.floor(t)), k = t - i; return [curve[i][0] + (curve[i + 1][0] - curve[i][0]) * k, curve[i][1] + (curve[i + 1][1] - curve[i][1]) * k]; };
 const RIBS = [-.88, .88];
 
-const cloth = (y, a) => y < .20 ? TEAL : mix(CANVAS, DUSTY, .55 - .14 * y + .22 * sin(a * 2.3 + y * 1.9) + .12 * sin(a * 7 - y * 5));
+const cloth = (y, a) => mix(CANVAS, DUSTY, .62 - .16 * y + .16 * sin(a * 1.3 + y * 1.1));
 // Between the canes the cloth hangs in a little.
 function slope(z, v, more = 0) {
     const [x, y] = across(v), gap = z < RIBS[0] ? (z + Z) / (RIBS[0] + Z) : z > RIBS[1] ? (Z - z) / (Z - RIBS[1]) : (z - RIBS[0]) / (RIBS[1] - RIBS[0]);
@@ -26,12 +27,12 @@ const inner = e => (z, v, more) => { const [x, y] = slope(z, v, more); return [e
 // The cloth is one-sided: whoever stands behind it looks through it.
 function sheet(s, e) {
     const at = inner(e), options = { flip: e < 0 };
-    s.sheet((u, v) => at((2 * u - 1) * (Z + .05), v), 26, 16, (x, y, z) => cloth(y, z + e), 'cloth', { ...options, grain: (u, v) => [u * 9.4, v * 8.6, 0] });
+    s.sheet((u, v) => at((2 * u - 1) * (Z + .05), v), 26, 16, (x, y, z) => cloth(y, z + e), 'sail', { ...options, grain: (u, v, p) => [u * 5.58, v * 4.9, p[1]] });
     // Seams between the widths of the cloth.
-    for (const z of [-1.75, -.02, 1.70]) s.sheet((u, v) => at(z + (u - .5) * .05, v, .008), 1, 14, SEAM, 'cloth', options);
+    for (const z of [-1.75, -.02, 1.70]) s.sheet((u, v) => at(z + (u - .5) * .05, v, .008), 1, 14, SEAM, 'sail', { ...options, grain: (u, v) => [u * .05, v * 4.9, 1] });
     // A patch, sewn on with long stitches.
     const [z0, v0, wide, high, colour] = patch(e);
-    s.sheet((u, v) => at(z0 + wide * u + .02 * sin(v * 5), v0 + high * v + .008 * sin(u * 4), .016), 5, 4, (x, y) => tone(colour, .92 + .12 * sin(y * 20)), 'cloth', options);
+    s.sheet((u, v) => at(z0 + wide * u + .02 * sin(v * 5), v0 + high * v + .008 * sin(u * 4), .016), 5, 4, (x, y) => tone(colour, .92 + .12 * sin(y * 20)), 'sail', { ...options, grain: (u, v) => [u * wide, v * high * 4.9, 1] });
 }
 // What holds it up on one side.
 function side(s, e) {
@@ -58,7 +59,7 @@ function end(s, d, edge, ys, n, more = 0) {
     both(e => s.sheet((u, v) => {
         const y = ys[Math.round(v * (ys.length - 1))], inner = edge(y), x = inner + (max(inner, slopeAt(y) + .07) + more - inner) * u; // A little past the slopes, so that no gap shows.
         return [e * x, y, d * (Z + more - .035 * sin(PI * clamp(x / 2.2)) * sin(PI * y / TOP))];
-    }, n, ys.length - 1, (x, y) => cloth(y, x + d * 2), 'cloth', { flip: e * d > 0, grain: (u, v, p) => [p[0] * 1.7, p[1] * 1.7, 0] }));
+    }, n, ys.length - 1, (x, y) => cloth(y, x + d * 2), 'sail', { flip: e * d > 0, grain: (u, v, p) => [p[0], p[1], p[1]] }));
 }
 const rows = (...parts) => parts.flatMap(([a, b, n]) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n));
 const parted = y => y >= door.high ? 0 : door.half * (y < 1.1 ? .90 + .10 * y / 1.1 : (1 - (y - 1.1) / (door.high - 1.1)) ** .6);
@@ -85,7 +86,7 @@ function south(s) {
             const y = (door.high - .02) * (1 - v), free = y > tie ? sin(PI * clamp((door.high - y) / (door.high - tie)) ** .8) : 0;
             const w = y > tie ? .09 + .24 * free : .09 + .22 * (1 - y / tie) ** .7;
             return [e * (parted(y) + .03 - .04 * sin(PI * v) + w * u), y, Z - .05 - (.05 + .035 * sin(u * PI * 5 + v * 2)) * min(1, v * 6)];
-        }, 14, 16, (x, y, z, u) => y < .16 ? TEAL : mix(CANVAS, SEAM, .30 * (.5 - .5 * sin(u * PI * 5 + 2)) + .15 * u), 'cloth', { flip: e > 0 });
+        }, 14, 16, (x, y, z, u) => mix(CANVAS, SEAM, .30 * (.5 - .5 * sin(u * PI * 5 + 2)) + .15 * u), 'sail', { flip: e > 0, grain: (u, v, p) => [p[0], p[1], p[1]] });
         s.at([e * (door.half + .065), tie, Z - .10], [0, 0, e * .25], [1, 1, .85], c => c.coil(.075, .017, 3, ROPE));
         cord(s, smooth([[e * (door.half + .10), tie, Z - .09], [e * 1.0, tie + .03, Z - .10], [e * 1.62, tie + .14, Z - .16]], 5), .013);
         lash(s, [e * 1.66, tie + .10, Z - .17], [-e * .53, 1, 0], .062, 3, .014);
@@ -99,7 +100,7 @@ function north(s) {
     both(e => {
         s.tube(row9(i => { const y = low + (high - low) * i / 8; return [e * (slit(y) + .012), y, z + .012]; }), .017, tone(ROPE, .86), 'straw', { sides: 5, steps: 16 });
         // The lip of the cloth, turned back.
-        s.sheet((u, v) => { const y = low + (high - low) * v, w = slit(y); return [e * (w + .02 + .17 * u * (w / back.half) ** .7), y, z + .006 + .05 * sin(PI * u) * (w / back.half)]; }, 5, 14, (x, y, h, u) => mix(CANVAS, SEAM, .15 + .5 * u), 'cloth', { flip: e < 0 });
+        s.sheet((u, v) => { const y = low + (high - low) * v, w = slit(y); return [e * (w + .02 + .17 * u * (w / back.half) ** .7), y, z + .006 + .05 * sin(PI * u) * (w / back.half)]; }, 5, 14, (x, y, h, u) => mix(CANVAS, SEAM, .15 + .5 * u), 'sail', { flip: e < 0, grain: (u, v, p) => [p[0], p[1], 1] });
         row(5, i => { const y = middle - .42 + i * .21; s.at([e * (slit(y) + .115), y, z + .055], [PI / 2, 0, 0], 1, c => c.lathe([[.012, 0], [.026, .004], [.022, .010], [.012, .008]], 0xd9a03a, 'brass', { sides: 8 })); });
         cord(s, smooth([[e * .05, high + .02, z + .03], [e * .10, high - .20, z + .07], [e * .09, high - .42, z + .06]], 5), .009);
     });
@@ -115,16 +116,11 @@ function floor(s) {
     const X = SLOPE[0][0] + .06, L = Z + .06;
     // Sand, trodden dark where he walks.
     s.sheet((u, v) => { const x = (2 * u - 1) * X, z = (1 - 2 * v) * L, rim = clamp((abs(x) - 1.9) * 1.6) + clamp((abs(z) - 2.35) * 2); return [x, -.004 + .006 * sin(x * 5 + z * 3) * sin(z * 4) + (abs(z) > 2.2 && abs(x) < .8 ? 0 : .055 * min(1, rim)), z]; }, 20, 24,
-        (x, y, z) => mix(SAND, 0xb98a5c, .62 * clamp(1.25 - Math.hypot(x / 1.7, (z - .3) / 2.4)) + .16 * sin(x * 6 + z * 2) * sin(z * 5)), 'stone');
+        (x, y, z) => mix(SAND, 0xd9ab70, .55 * clamp(1.25 - Math.hypot(x / 1.7, (z - .3) / 2.4)) + .10 * sin(x * 2.6 + z) * sin(z * 2.1)), 'soil', { grain: (u, v, p) => [p[0], p[2], 0, 1] });
     row(11, i => { const a = i * 2.4; stone(s, [(1.5 + .75 * sin(i * 5)) * (sin(a) > 0 ? 1 : -1), .02, 2.3 * cos(a * 1.7)], [.035 + .02 * sin(i), .022, .03], [0xb8ad9c, 0x8f857a, 0xe3d3ba][i % 3], [6, 4]); });
-    // A mat of plaited grass.
-    const wide = .98, from = -.72, long = 2.62;
-    s.sheet((u, v) => { const x = (2 * u - 1) * wide, z = from + long * (1 - v); return [x + .014 * sin(z * 5), .016 + .004 * sin(x * 7) * sin(z * 6), z + .012 * sin(x * 6)]; }, 14, 24, (x, y, z, u, v) => {
-        const a = abs(2 * u - 1), b = abs(2 * v - 1);
-        if (a > .90 || b > .95) return 0x8a6236;
-        const zig = ((z * 3.8 + abs(((x * 2.2) % 1 + 1) % 1 - .5) * 1.3) % 1 + 1) % 1;
-        return zig < .22 ? 0x9a7446 : zig > .62 && b > .72 ? 0x4f8a78 : mix(0xe2c691, 0xc9a56a, .5 + .5 * sin(x * 31));
-    }, 'straw', { grain: (u, v, p) => [p[0] * .8, p[2] * .55, 0] });
+    // A mat of plaited grass. What it is dyed with is painted strand by strand (hut-paint.js).
+    const wide = MAT[0], from = -.72, long = 2 * MAT[1];
+    s.sheet((u, v) => { const x = (2 * u - 1) * wide, z = from + long * (1 - v); return [x + .014 * sin(z * 5), .016 + .004 * sin(x * 7) * sin(z * 6), z + .012 * sin(x * 6)]; }, 14, 24, (x, y, z) => mix(0xf0cd92, 0xe0b26e, .5 + .5 * sin(x * 2.3 + 1) * sin(z * 1.9)), 'mat', { grain: (u, v) => [(2 * u - 1) * wide, (1 - 2 * v) * MAT[1], 0, 1] });
     both(e => row(26, i => { const x = -wide + 2 * wide * (i + .5) / 26, z = e > 0 ? from + long : from; s.tube([[x, .014, z], [x + .03 * sin(i * 5), .010, z + e * (.07 + .03 * sin(i * 3))]], .010, 0xd4b47c, 'straw', { sides: 3, steps: 1, cap: false }); }));
 }
 function roof(s) {

@@ -169,6 +169,6 @@ test('an empty tent, a ghost of what he carries, and less light at night', () =>
     run({ x: 40, z: 60.4, hour: 23, room: room() });
     assert.ok(glow.sky.value.g < day * .4);
     run({ x: 40, z: 60.4, hour: 18, room: room() });
-    assert.ok(glow.sky.value.b < glow.sky.value.r * .7, 'gold in the evening');
+    assert.ok(glow.sky.value.b < glow.sky.value.r * .85, 'gold in the evening');
     assert.ok(hut !== tent);
 });

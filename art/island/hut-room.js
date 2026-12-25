@@ -4,7 +4,7 @@ import { darkness, warm } from './friday-place.js';
 import { obstacles, roomCamera } from './hut-camera.js';
 import { flameOf, furnish, LAMP, pieceOf, pieceShape, placed, SHELF, STOOL } from './hut-furniture.js';
 import { hiding, nearBuffer } from './hut-hide.js';
-import { fitting, ghostMaterial, glow, insideMaterial, shadeMaterial } from './hut-light.js';
+import { dusk, fitting, ghostMaterial, glow, insideMaterial, shadeMaterial, veilMaterial, veilShape } from './hut-light.js';
 import { hut, planOf } from './hut-plan.js';
 import { shellShape } from './hut-shell.js';
 import { leaveOut } from './hut-walls.js';
@@ -39,7 +39,7 @@ export function hutRoom(scene, hero, gl) {
     };
     // The shell of each room, once it has been seen.
     const shells = new Map();
-    let plan = hut, shell, walls, stuff, dark, ghost, flame, guest, world, hide, room = null, layout, seconds = 0, power = 0, refit = 0, blocks = [], hanging = null, shaded = 1, opaque = [], spot = null;
+    let plan = hut, shell, walls, stuff, dark, ghost, flame, veil, guest, world, hide, room = null, layout, seconds = 0, power = 0, refit = 0, blocks = [], hanging = null, opaque = [], spot = null;
     root.name = 'hut room';
     root.visible = false;
 
@@ -48,16 +48,20 @@ export function hutRoom(scene, hero, gl) {
         dark = new T.Mesh(new T.BufferGeometry(), shadeMaterial());
         ghost = new T.Mesh(pieceShape(SHELF), ghostMaterial());
         flame = warm(() => 0, 0, 0, .1, .42).air;
-        dark.frustumCulled = ghost.frustumCulled = flame.frustumCulled = false;
-        ghost.matrixAutoUpdate = ghost.visible = false;
-        root.add(stuff, dark, ghost, flame);
+        veil = new T.Mesh(new T.BufferGeometry(), veilMaterial());
+        // Over all of the island, below the light of the lantern.
+        veil.renderOrder = 60;
+        flame.renderOrder = 61;
+        dark.frustumCulled = ghost.frustumCulled = flame.frustumCulled = veil.frustumCulled = false;
+        ghost.matrixAutoUpdate = ghost.visible = veil.visible = false;
+        root.add(stuff, dark, ghost, flame, veil);
         scene.add(root);
     }
     function choose(next) {
         if (!stuff) build();
         for (const own of shells.values()) own.shell.visible = own.walls.visible = next === own.plan;
         if (!shells.has(next)) {
-            const { core, walls } = next.tent ? tentShape() : shellShape(), own = { plan: next, shell: shade(new T.Mesh(core, insideMaterial(next, next.tent && 'cloth'))), walls: new T.Mesh(walls, insideMaterial(next, next.tent && 'frame')) };
+            const { core, walls } = next.tent ? tentShape() : shellShape(), own = { plan: next, veil: veilShape(next), shell: shade(new T.Mesh(core, insideMaterial(next, next.tent && 'cloth'))), walls: new T.Mesh(walls, insideMaterial(next, next.tent && 'frame')) };
             own.walls.receiveShadow = true;
             own.walls.frustumCulled = false;
             own.walls.renderOrder = -5;
@@ -65,7 +69,7 @@ export function hutRoom(scene, hero, gl) {
             root.add(own.shell, own.walls);
         }
         plan = next;
-        ({ shell, walls } = shells.get(next));
+        ({ shell, walls, veil: veil.geometry } = shells.get(next));
         stuff.material = insideMaterial(next);
     }
     // Everything he does not carry is one mesh, made again when something has been moved.
@@ -115,13 +119,18 @@ export function hutRoom(scene, hero, gl) {
         if (guest) guest.model.visible = false;
         glow.lamp.value = glow.hand.value = power = 0;
     }
-    // What comes through the canvas: gold in the evening, little at night and in the rain.
+    // What comes in from the sky: like honey while the sun is low, little and blue at night, dull in the rain.
     function under(hour, weather) {
+        const low = 1 - smoothstep(sin((hour - 6.5) * Math.PI / 12), .02, .5);
         const night = darkness(hour);
-        glow.sky.value.setRGB(1, 1, 1).lerp(gold, smoothstep(hour, 16.2, 18.3)).lerp(late, night).multiplyScalar(weather > 1 ? .80 : 1);
-        shaded = 1 - .42 * night;
+        glow.sky.value.setRGB(1, 1, 1).lerp(gold, low).lerp(rain, weather > 1 ? .7 : 0).lerp(late, night);
+        // On him it falls the same way. The low sun has coloured him already.
+        plain.setScalar(1 - .12 * low).lerp(late, .7 * night).multiply(skin);
+        dim = dusk(hour);
     }
-    const gold = new T.Color(1.02, .74, .44), late = new T.Color(.20, .25, .36), tinted = new T.Color(), lantern = new T.Color(1.62, 1.12, .74), plain = new T.Color(.94, .92, .90);
+    const gold = new T.Color(.85, .74, .66), rain = new T.Color(.70, .76, .80), late = new T.Color(.23, .30, .44);
+    const tinted = new T.Color(), lantern = new T.Color(1.62, 1.12, .74), skin = new T.Color(1.52, 1.33, 1.06), plain = new T.Color();
+    let dim = 0;
     return {
         root, view,
         get inside() { return !!room; },
@@ -147,7 +156,7 @@ export function hutRoom(scene, hero, gl) {
                 view.cut();
                 power = room.lit ? 1 : 0;
             }
-            if (plan.tent) under(state.hour, state.weather ?? 0);
+            under(state.hour, state.weather ?? 0);
             arrange(room);
             const held = room.held >= 0 && room.things.find(([thing]) => thing === room.held);
             ghost.visible = !!held;
@@ -174,7 +183,7 @@ export function hutRoom(scene, hero, gl) {
             feet.copy(hero.position).sub(root.position);
             power = damp(power, room.lit ? 1 : 0, 5, dt);
             const flicker = 1 + .03 * sin(seconds * 5) + .02 * sin(seconds * 11.3);
-            glow.lamp.value = 1.02 * power * flicker;
+            glow.lamp.value = (plan.tent ? 1.05 : 1.7) * power * flicker;
             if (hanging) glow.lampAt.value.set(hanging[0], hanging[2], hanging[1]);
             flame.visible = power > .02 && !!hanging;
             if (flame.visible) { flame.position.copy(glow.lampAt.value); flame.material.uniforms.power.value = .75 * power * flicker; }
@@ -182,7 +191,7 @@ export function hutRoom(scene, hero, gl) {
             glow.handAt.value.set(feet.x + .5 * sin(hero.rotation.y), 1.75, feet.z + .5 * Math.cos(hero.rotation.y));
             // The lantern on his skin and clothes.
             const near = hanging ? power / (1 + .05 * ((feet.x - hanging[0]) ** 2 + (feet.z - hanging[1]) ** 2)) : 0;
-            tinted.copy(plain).multiplyScalar(plan.tent ? shaded : 1).lerp(lantern, max(near, min(.7, 3 * (lamp?.power ?? 0))));
+            tinted.copy(plain).lerp(lantern, max(near, min(.7, 3 * (lamp?.power ?? 0))));
             for (const [material, color] of opaque) if (color) material.color.copy(color).multiply(tinted);
             if (guest?.model.visible) {
                 const [x, z] = plan.middle(room.guest % plan.wide, floor(room.guest / plan.wide));
@@ -198,6 +207,9 @@ export function hutRoom(scene, hero, gl) {
             view.update(camera, root.position, feet, focus, state, { moving, held: room.held >= 0, blocks, lamp: hanging, plan }, dt);
             leaveOut(walls.geometry, view.out);
             const { x, y, z } = camera.position, above = state.tilt < 1;
+            veil.visible = dim > 0 && !above;
+            veil.material.uniforms.night.value = dim;
+            for (let i = 0; i < 4; i++) veil.material.uniforms.there.value.setComponent(i, view.out[i] ? 0 : 1);
             shell.userData.open = above && y - root.position.y > plan.top;
             shell.geometry.setDrawRange(0, shell.userData.open ? shell.geometry.userData.open : shell.geometry.userData.full);
             const seen = above ? 1 : smoothstep(hypot(x - hero.position.x, z - hero.position.z), .50, 1.05) * lerp(1, 0, smoothstep(view.peek, .25, .7));
