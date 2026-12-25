@@ -222,11 +222,11 @@ public final class HomesteadChecks {
         old.day=31;old.objects[(int)old.y*180+(int)old.x+1]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
         old.expansion.distanceHundredths=600_000;old.expansion.caves=255;old.expansion.areasVisited=15;
         old.expansion.craftedUnique[0]=0x3ffffffL<<30;
-        old.say("");run(old,16);
+        old.say("");run(old,45);
         Achievements m=old.homestead.medals;
         for(int medal:new int[]{1,3,5,8,9,10,11,15})check(m.earned(medal),"earned "+Achievements.NAMES[medal]);
         check(!m.earned(12)&&!m.earned(13)&&!m.earned(14)&&!m.earned(7),"not these");
-        check(told.contains("Eddigi eredményeid a naplóban: "+m.count()+"/16"),"one message");
+        check(told.contains("Eddigi eredményeid a naplóban: "+m.count()+"/"+Achievements.COUNT),"one message");
         int before=m.count();
         old.expansion.home[Homestead.TRUST]=3;old.expansion.endgameFlags|=ExpansionState.END_LIGHTHOUSE|ExpansionState.SAILING_RAFT;old.expansion.findFlags|=Discoveries.DUG;
         old.expansion.home[Homestead.FLAGS]|=Homestead.HARVESTED;old.expansion.home[Homestead.PEN_TILE]=20*180+21;old.expansion.home[Homestead.GOATS]=1;
@@ -247,7 +247,7 @@ public final class HomesteadChecks {
         check(Arrays.equals(back.encode(),block)&&back.arrows==2,"read back");
         back.decode(plain.encode());
         check(back.home[Homestead.TRUST]==0,"an older save clears it");
-        for(int[] bad:new int[][]{{40,4},{41,-1},{42,179},{43,1},{43,4},{45,0},{46,64},{46,5},{46,8},{49,1<<16},{50,4},{51,1},{55,1},{36,1}}){
+        for(int[] bad:new int[][]{{40,4},{41,-1},{42,179},{43,1},{43,4},{45,0},{46,64},{46,5},{46,8},{49,1<<Achievements.COUNT},{50,4},{51,1},{55,1},{36,1}}){
             int[] broken=block.clone();broken[bad[0]]=bad[1];
             boolean refused=false;
             try{new ExpansionState().decode(broken);}catch(IllegalArgumentException x){refused=true;}

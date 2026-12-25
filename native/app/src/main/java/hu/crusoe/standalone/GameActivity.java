@@ -349,7 +349,7 @@ public final class GameActivity extends Activity {
         LinearLayout content=list();
         content.addView(label("A hajó elkészült. Robinson elhagyhatja a szigetet.",17,GamePanels.IVORY));
         content.addView(label("Túlélt napok: "+engine.day,16,GamePanels.GOLD));
-        if(engine.homestead.friday.helps())content.addView(label("Péntek is a fedélzeten van. Ketten indultok haza.",16,GamePanels.IVORY));
+        if(engine.homestead.friday.helps())content.addView(label(engine.homestead.canoe.stays()?"Péntek a partról integet. A sziget az otthona, és mindig visszavár.":"Péntek is a fedélzeten van. Ketten indultok haza.",16,GamePanels.IVORY));
         content.addView(label("A folytatás külön mentésből indul; a klasszikus befejezett állás megmarad.",15,Color.LTGRAY));
         Button finish=sheetButton(content,"Befejezés",true);
         Button adventure=sheetButton(content,"Új kaland: A Csendes-zátony",false);
@@ -811,6 +811,7 @@ public final class GameActivity extends Activity {
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
                 case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->HomesteadPanel.act(this,engine.storyAction());
                 case Friday.LOOK,Friday.HEARTH,Friday.TALK,Friday.LIGHT->FridayPanel.open(this,engine.storyAction());
+                case SeaLife.WATCH,SeaLife.READ,Canoe.LOOK,Canoe.BOAT,Hut.ENTER->SeaPanel.open(this,engine.storyAction());
                 case Discoveries.CAVE_ACTION,Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
                 case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
@@ -1297,7 +1298,7 @@ public final class GameActivity extends Activity {
             content.addView(label("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. "
                 +"A hajóról csak apálykor látni a jelet.",15,0xffb7d2a1));
         engine.quests.syncStory(engine.storyFlags());
-        HomesteadPanel.journal(this,content);
+        SeaPanel.journal(this,content);HomesteadPanel.journal(this,content);
         TextView quests=label("Küldetések · "+engine.quests.completedCount()
             +"/"+QuestCatalog.DEFS.length,18,0xffefcf94);
         quests.setTag("quest-heading");

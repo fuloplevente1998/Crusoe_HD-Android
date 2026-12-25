@@ -53,7 +53,7 @@ final class Friday {
         if(step==NONE)return f[DAY]==0&&f[CAMP]==0&&f[SHORE]==0;
         return room(f[CAMP]-1)&&room(f[SHORE]-1);
     }
-    private static boolean room(int tile){
+    static boolean room(int tile){
         int x=tile%180,y=tile/180;
         return tile>=0&&x>=ROOM&&y>=ROOM&&x<180-ROOM&&y<180-ROOM;
     }
@@ -67,7 +67,7 @@ final class Friday {
     boolean covers(int tile){
         return step()>NONE&&(around(tile,camp())||around(tile,shore()));
     }
-    private static boolean around(int tile,int middle){
+    static boolean around(int tile,int middle){
         return Math.abs(tile%180-middle%180)<=1&&Math.abs(tile/180-middle/180)<=1;
     }
     /** A fire that warms and gives light. */
@@ -75,7 +75,7 @@ final class Friday {
         return friend()&&tile==camp()||step()==BONFIRE&&tile==shore()&&game.exposure.dark();
     }
     /** Where he is now, or -1. */
-    int tile(){return friend()?(onShore()?shore():camp())+1:guest;}
+    int tile(){return home.canoe.rides()?-1:friend()?(onShore()?shore():camp())+1:guest;}
     /** For the 3D view and the map picture, see Homestead.places. */
     void places(StringBuilder out){
         if(step()==NONE)return;
@@ -108,7 +108,7 @@ final class Friday {
         news=Texts.t("Idegen lábnyomok látszanak a parton")+": "+game.finds.way(shore)+".";
     }
     /** The nearest free ground that can be walked to from the place meant for it: he may have built there. */
-    private int findRoom(int from,int apart){
+    int findRoom(int from,int apart){
         BitSet seen=new BitSet();
         ArrayDeque<Integer> way=new ArrayDeque<>();
         seen.set(from);way.add(from);
@@ -198,7 +198,7 @@ final class Friday {
         for(int i=0;i<cost.length;i+=2)if(game.inventory[cost[i]]<cost[i+1])return false;
         return true;
     }
-    private void pay(int[] cost){for(int i=0;i<cost.length;i+=2)game.inventory[cost[i]]-=cost[i+1];}
+    void pay(int[] cost){for(int i=0;i<cost.length;i+=2)game.inventory[cost[i]]-=cost[i+1];}
     String buildHut(GameEngine.SaveCommit save)throws IOException {
         if(step()!=MET||action()!=TALK)return home.tell("Nincs itt senki.");
         if(!has(HUT_COST))return home.tell("Hiányzik hozzá alapanyag.");

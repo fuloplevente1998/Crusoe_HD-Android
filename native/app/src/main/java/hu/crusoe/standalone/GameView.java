@@ -43,6 +43,7 @@ public final class GameView extends View {
     final DiscoveryArt finds=new DiscoveryArt();
     final HomesteadArt homestead=new HomesteadArt();
     final FridayArt friday=new FridayArt();
+    final SeaArt seaArt=new SeaArt();
     final FieldView field;
     final FightView fight;
     private final Paint[] terrainPaints=new Paint[16];
@@ -501,15 +502,26 @@ public final class GameView extends View {
             if(tile==story.camp())friday.place(c,5,story.campStage(),0,x,y,sceneryTime);
             if(tile==story.tile())friday.place(c,6,story.friend()?1:0,story.hasNews()?1:0,x,y,sceneryTime);
         }
+        SeaLife sea=home.sea;
+        if(tile==sea.turtle())seaArt.place(c,8,sea.toWater(tile)+4&7,0,x,y,sceneryTime);
+        if(tile==sea.nest())seaArt.place(c,9,sea.hatching()?1:0,sea.toWater(tile),x,y,sceneryTime);
+        if(tile==sea.bottle())seaArt.place(c,10,0,0,x,y,sceneryTime);
+        if(home.canoe.lies()&&tile==home.canoe.oar())seaArt.place(c,11,0,0,x,y,sceneryTime);
+        if(home.canoe.stands()&&tile==home.canoe.hull())seaArt.place(c,12,home.canoe.step()>=Canoe.MENDED?1:0,sea.toWater(tile),x,y,sceneryTime);
         int bed=tile-home.garden();
         if(home.garden()>=0&&bed>=0&&bed<Homestead.BEDS)homestead.place(c,3,home.crop(bed),home.stage(bed)+(home.wet(bed)?4:0),x,y,sceneryTime);
     }
+    private int around;
     void drawPlayer(Canvas c,float ox,float oy){
         GameEngine e=activity.engine;
         float px=ox+e.x*TILE,py=oy+e.y*TILE;
         if(e.afloat()){
             float size=sizeFor(GameEngine.RAFT_ITEM);
             itemArt.draw(c,e.raftArt(),px,py+4+size*.2f,size,size);
+            SeaLife sea=e.homestead.sea;
+            if(sea.company()!=0)around=sea.company();
+            if(sea.shown>0)seaArt.company(c,around,sea.shown,px,py,sceneryTime);
+            if(e.homestead.canoe.rides())seaArt.mate(c,px,py+4,sceneryTime);
         }
         night.pool(c,e,px,py,TILE,sceneryTime);
         boolean away=e.playerFacing()>=5&&e.playerFacing()<=7;

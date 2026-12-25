@@ -30,12 +30,17 @@ final class Homestead {
     private final GameEngine game;
     final Achievements medals;
     final Friday friday;
+    final SeaLife sea;
+    final Canoe canoe;
+    final Hut hut;
+    final Challenge challenge;
     private float wait, still;
     private String news;
     private int danger=-1, stormTold=-1;
     /** How many times it has screeched, for the sounds. */
     int alarms;
-    Homestead(GameEngine game){this.game=game;medals=new Achievements(game);friday=new Friday(game,this);}
+    Homestead(GameEngine game){this.game=game;medals=new Achievements(game);friday=new Friday(game,this);
+        sea=new SeaLife(game,this);canoe=new Canoe(game,this);hut=new Hut(game,this);challenge=new Challenge(game);}
 
     private static int at(int x,int y){return y*180+x;}
     int[] state(){return game.expansion.home;}
@@ -72,10 +77,10 @@ final class Homestead {
     private void bed(int bed,int crop,int stage,boolean wet){state()[BED+bed]=crop|stage<<3|(wet?WET:0);}
 
     /** The fence cannot be walked through; the beds can. */
-    boolean blocks(int tile){return get(PEN_TILE)>0&&within(tile,pen(),WIDE,DEEP)||friday.blocks(tile);}
+    boolean blocks(int tile){return get(PEN_TILE)>0&&within(tile,pen(),WIDE,DEEP)||friday.blocks(tile)||canoe.blocks(tile);}
     /** Ground that is taken already. */
     boolean covers(int tile){
-        return tile==PERCH_TILE||blocks(tile)||friday.covers(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
+        return tile==PERCH_TILE||blocks(tile)||friday.covers(tile)||sea.covers(tile)||canoe.covers(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
     }
     private static boolean within(int tile,int corner,int wide,int deep){
         int x=tile%180-corner%180,y=tile/180-corner/180;
@@ -93,7 +98,7 @@ final class Homestead {
             if(!tame())add(out,1,PERCH_TILE,trust(),0);
             if(pen()>=0)add(out,2,pen(),goats(),milked()?1:0);
             if(garden()>=0)for(int i=0;i<BEDS;i++)add(out,3,garden()+i,crop(i),stage(i)+(wet(i)?4:0));
-            friday.places(out);
+            friday.places(out);sea.places(out);canoe.places(out);hut.places(out);
         }
         return out.append(']').toString();
     }
@@ -105,6 +110,14 @@ final class Homestead {
         json.append(",\"parrot\":").append(alarmed()?1:0);
         if(alarmed())json.append(",\"alarm\":").append((float)alarm());
     }
+    /** Who is out there with the raft, for the 3D view. */
+    void company(StringBuilder json){
+        if(!game.afloat())return;
+        if(sea.company()!=0)json.append(",\"sea\":").append(sea.company());
+        if(canoe.rides())json.append(",\"mate\":1");
+    }
+    /** Share of the weariness of walking that is left at home and with a friend at the other oar. */
+    float ease(){return hut.ease()*(canoe.rides()?.5f:1);}
     boolean alarmed(){return danger>=0;}
     /** The way to the danger, 0 to the east, a quarter turn to the south. */
     double alarm(){return danger<0?0:Math.atan2(game.visibleY(danger)-game.y,game.visibleX(danger)-game.x);}
@@ -112,11 +125,12 @@ final class Homestead {
     // ---- time
 
     void update(float dt){
+        sea.drift(dt);
         wait-=dt;still-=dt;
         if(wait>0||game.isDead())return;
         wait=.5f;
         int told=game.noticeRevision;
-        medals.look();friday.update();
+        medals.look();friday.update();sea.update();hut.update();challenge.update();
         if(game.inIsland()){
             if(WeatherSystem.RAIN<=game.weather())for(int i=0;i<BEDS;i++)if(garden()>=0)state()[BED+i]|=WET;
             if((get(FLAGS)&PERCH_SEEN)==0&&game.near(PERCH_TILE,SIGHT)){
@@ -126,6 +140,8 @@ final class Homestead {
         }
         if(tame())watch();
         if(news==null)news=friday.news();
+        if(news==null)news=sea.news();
+        if(news==null)news=challenge.news();
         if(news==null)news=medals.news();
         // Never over a warning of this very moment.
         if(news!=null&&told==game.noticeRevision&&game.exposure.quiet()){game.say(news);news=null;}
@@ -157,7 +173,7 @@ final class Homestead {
     /** Four in the morning: what had water has grown. */
     void dawn(int weather){
         boolean watered=friday.watersTonight();
-        friday.dawn();
+        friday.dawn();sea.dawn();
         if(garden()<0)return;
         boolean ripe=false;
         for(int i=0;i<BEDS;i++){
@@ -172,11 +188,13 @@ final class Homestead {
 
     int action(){
         int story=friday.action();
+        if(story==0)story=sea.action();
+        if(story==0)story=canoe.action();
         if(story!=0)return story;
         if(pen()>=0&&goats()<MOST_GOATS&&game.inventory[ROPE]>0&&wildGoat()>=0)return CATCH;
         if(pen()>=0&&nearBlock(pen(),WIDE,DEEP,1.4f))return goats()>0&&!milked()?MILK:PEN;
         if(garden()>=0&&nearBlock(garden(),BEDS,1,1.2f))return GARDEN;
-        return !tame()&&game.near(PERCH_TILE,REACH)?FEED:0;
+        return !tame()&&game.near(PERCH_TILE,REACH)?FEED:hut.action();
     }
     String label(){
         int action=game.storyAction();
@@ -186,6 +204,11 @@ final class Homestead {
             case MILK->"Fejés";
             case PEN->"Karám";
             case GARDEN->"Veteményes";
+            case SeaLife.WATCH->"Teknős";
+            case SeaLife.READ->"Palackposta";
+            case Canoe.LOOK->"Törött evező";
+            case Canoe.BOAT->"Kenu";
+            case Hut.ENTER->"Otthon";
             default->friday.label(action);
         };
     }
@@ -253,10 +276,12 @@ final class Homestead {
         return true;
     }
     /** Ground that nothing else needs: free now, and free on the map he came to. */
-    boolean free(int x,int y){
+    boolean free(int x,int y){return clear(x,y)&&game.dryBuildingGround(x,y);}
+    /** The same, and the wet sand by the water too. */
+    boolean clear(int x,int y){
         int tile=at(x,y);
         return x>0&&y>0&&x<179&&y<179&&game.passable(x,y)&&game.objectAt(tile)<0&&game.data.layers[GameData.OBJECTS][tile]==0
-            &&game.dryBuildingGround(x,y)&&!IslandTrail.hasFootbridge(x,y)&&!IslandTrail.reservedForTrail(x,y)&&!covers(tile)&&game.finds.kindAt(tile)==Discoveries.NOTHING;
+            &&!IslandTrail.hasFootbridge(x,y)&&!IslandTrail.reservedForTrail(x,y)&&!covers(tile)&&game.finds.kindAt(tile)==Discoveries.NOTHING;
     }
     /** The corner of the plot he faces most, or -1. A pen keeps a free way all around it, so it can never close a path. */
     int site(boolean pen){

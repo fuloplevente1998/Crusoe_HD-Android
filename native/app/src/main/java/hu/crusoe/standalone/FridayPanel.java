@@ -87,6 +87,7 @@ final class FridayPanel {
                 offer(content,WORKS[work],true,save->friday.ask(work,save),null);
             }
         }
+        if(step==Friday.BONFIRE)SeaPanel.talk(activity,content);
         show("Péntek",content);
     }
     private void bonfire(){

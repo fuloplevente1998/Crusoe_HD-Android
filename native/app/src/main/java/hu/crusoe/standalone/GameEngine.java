@@ -510,7 +510,7 @@ public final class GameEngine {
         int currentWeather=weather();
         food=Math.max(0,food-dt*SurvivalRules.FOOD_PER_SECOND);
         water=Math.max(0,water-dt*SurvivalRules.WATER_PER_SECOND*WeatherSystem.waterFactor(currentWeather));
-        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor():SurvivalRules.IDLE_ENERGY_PER_SECOND));
+        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor()*homestead.ease():SurvivalRules.IDLE_ENERGY_PER_SECOND));
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}
         exposure.update(dt);firstDay.update(dt);finds.update(dt);homestead.update(dt);
@@ -1684,6 +1684,7 @@ public final class GameEngine {
             case QuestManager.EV_MINIGAME->expansion.countMinigame();
             default->{}
         }
+        homestead.challenge.event(event,item);
         int completed=quests.record(event,item);
         if(completed>0)say("Küldetés teljesítve! A Naplóban veheted át a jutalmat.");
         switch(event){
@@ -2107,8 +2108,7 @@ public final class GameEngine {
             case Discoveries.CAVE_ACTION->"Barlang";
             case Discoveries.STASH_ACTION->"Átkutatás";
             case Discoveries.DIG_ACTION->"Ásás";
-            case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN,Friday.LOOK,Friday.HEARTH,Friday.TALK,Friday.LIGHT->homestead.label();
-            default->"";
+            default->homestead.label();
         };
     }
 
@@ -2461,7 +2461,7 @@ public final class GameEngine {
                 }
             }
             int expansionLength=in.readInt();
-            if(expansionLength<1||expansionLength>64)
+            if(expansionLength<1||expansionLength>128)
                 throw new IOException("Invalid expansion state");
             int[] expansionData=new int[expansionLength];
             for(int i=0;i<expansionLength;i++)expansionData[i]=in.readInt();
