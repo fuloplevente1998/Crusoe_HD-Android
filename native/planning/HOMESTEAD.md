@@ -22,11 +22,11 @@ Régi recept, cél, tárgyszám vagy járható út nem változott. Új tárgy si
 
 ## Eredmények · `Achievements.java`
 
-Tizenhat érem, a Napló tetején az „Eredmények és társak” gomb mögött. Régi mentés betöltésekor a már teljesített érmek egyszerre, egyetlen üzenettel érkeznek. A megszerzett érem megmarad.
+Húsz érem (az utolsó négy a tengerhez, a kenuhoz és az otthonhoz tartozik), a Napló tetején az „Eredmények és társak” gomb mögött. Régi mentés betöltésekor a már teljesített érmek egyszerre, egyetlen üzenettel érkeznek. A megszerzett érem megmarad.
 
 ## Mentés
 
-A CSV10 bővítési blokk **4-es elrendezése**: a 3-as 40 mezője után 16 új. Csak akkor íródik, ha ezek közül valamelyik nem nulla, addig a mentés bájtra a régi. Az 1–3-as elrendezés továbbra is olvasható. Az 1.0 a 4-es elrendezést már nem olvassa.
+A CSV10 bővítési blokk **4-es elrendezése**: a 3-as 40 mezője után 16 új. Csak akkor íródik, ha ezek közül valamelyik nem nulla, addig a mentés bájtra a régi. Az 1–3-as elrendezés továbbra is olvasható. Az 1.0 a 4-es elrendezést már nem olvassa. Az 5-ös: [LIVING_SEA.md](LIVING_SEA.md).
 
 | Hely | Mező |
 | --- | --- |
