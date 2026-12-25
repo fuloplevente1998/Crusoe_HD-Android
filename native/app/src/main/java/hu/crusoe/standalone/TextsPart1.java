@@ -208,7 +208,7 @@ final class TextsPart1 {
         map.put("Közepes","Medium");
         map.put("Ultra","Ultra");
         map.put("Folyamatosabb játék régebbi telefonon, kevesebb részlettel.","Smoother play on older phones, with less detail.");
-        map.put("Az ultra grafika itt nem indult el. Közepesre váltottam.","Ultra graphics could not start here. Switched to medium.");
+        map.put("Az ultra grafika most nem indult el, addig közepesen fut. A beállításod megmarad.","Ultra graphics did not start this time, so medium runs for now. Your setting is kept.");
         map.put("Kézi","Manual");
         map.put("Irányítás","Controls");
         map.put("Kétkezes","Two-handed");

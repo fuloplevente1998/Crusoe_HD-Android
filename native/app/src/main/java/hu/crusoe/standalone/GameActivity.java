@@ -22,6 +22,7 @@ public final class GameActivity extends Activity {
     GamePanels panels;
     private GamePanels.Panel shortRestPanel;
     private boolean foreground=true;
+    boolean foreground(){return foreground;}
     private File saveFile;
     private File checkpointFile;
     // The reef continuation lives in its own save pair, so starting it
@@ -108,6 +109,8 @@ public final class GameActivity extends Activity {
     boolean autoCamera(){return cameraSettings().autoCamera();}
     /** Left thumb walks, right thumb looks; off brings back the classic controls. */
     boolean twoHanded(){return cameraSettings().twoHanded();}
+    /** Ultra did not start this time. His choice stays, and the next start tries it again. */
+    boolean easedGraphics;
     GraphicsSettings graphics(){return new GraphicsSettings(this,settings);}
 
     int cameraSensitivity(){return cameraSettings().sensitivity();}

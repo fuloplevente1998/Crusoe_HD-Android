@@ -993,11 +993,23 @@ public class GameActivityTest {
         assertSame(game,b.engine);
         b.onBackPressed();
         render(b,720,1500);
-        // A page that dies before its first frame falls back to the usual tier.
+        // In the background the page is held back by Android: waiting there is no failure.
+        b.onPause();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(3*IslandRenderer.PATIENCE_MS));
+        assertSame(second,page(b.panels));
+        b.onResume();
+        // A page that dies before its first frame gives way to the usual tier, but his choice stays.
         assertTrue(Shadows.shadowOf(second).getWebViewClient().onRenderProcessGone(second,null));
-        assertEquals("medium",b.graphics().level());
+        assertEquals("ultra",b.graphics().level());
         assertTrue(b.gameView.islandOpen());
         assertTrue(Shadows.shadowOf(page(b.panels)).getLastLoadedUrl().endsWith("index.html?quality=medium"));
+        // He may ask for it again at once, and the next start of the game does so by itself.
+        b.settings(SettingsPanel.LOOK);
+        assertTrue(b.panels.top().findViewWithTag("graphics:ultra").isSelected());
+        b.panels.top().findViewWithTag("graphics:ultra").performClick();
+        assertTrue(Shadows.shadowOf(page(b.panels)).getLastLoadedUrl().endsWith("index.html?quality=ultra"));
+        GameActivity c=create();
+        assertEquals("ultra",c.graphics().running());
     }
 
     @Test public void unknownGraphicsTierMeansMedium(){

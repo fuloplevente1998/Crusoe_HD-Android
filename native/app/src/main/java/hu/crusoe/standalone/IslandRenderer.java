@@ -84,8 +84,8 @@ final class IslandRenderer {
         web.setWebViewClient(new LocalClient(activity.getAssets()));
         if (asleep) web.setVisibility(View.INVISIBLE);
         activity.panels.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
-        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().level());
-        owner.postDelayed(timeout, 20000);
+        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().running());
+        owner.postDelayed(timeout, PATIENCE_MS);
     }
 
     /** Load the page again for another graphics tier, keeping the camera. */
@@ -97,8 +97,15 @@ final class IslandRenderer {
         open();
     }
 
-    private final Runnable timeout = () -> {
-        if (!rendered && page != null) fail();
+    /** The first ultra island takes a slower phone well over twenty seconds. */
+    static final int PATIENCE_MS = 45000;
+    private final Runnable timeout = new Runnable() {
+        @Override public void run() {
+            if (rendered || page == null) return;
+            // Android holds the page back while the game is in the background: that is no failure.
+            if (!owner.activity.foreground()) owner.postDelayed(this, PATIENCE_MS);
+            else fail();
+        }
     };
 
     private void fail() {
@@ -109,10 +116,11 @@ final class IslandRenderer {
             return;
         }
         GraphicsSettings graphics = owner.activity.graphics();
-        if (!rendered && GraphicsSettings.ULTRA.equals(graphics.level())) {
+        if (!rendered && GraphicsSettings.ULTRA.equals(graphics.running())) {
             // Too much for this phone's GPU or memory: the usual tier may still run.
-            graphics.setLevel(GraphicsSettings.MEDIUM);
-            owner.activity.engine.say("Az ultra grafika itt nem indult el. Közepesre váltottam.");
+            // His choice is not touched.
+            owner.activity.easedGraphics = true;
+            owner.activity.engine.say("Az ultra grafika most nem indult el, addig közepesen fut. A beállításod megmarad.");
             owner.reloadIsland();
             return;
         }
@@ -196,7 +204,10 @@ final class IslandRenderer {
         if (ready && !sending && !owner.activity.paused) {
             // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
-            if (!rendered) owner.postDelayed(timeout, 20000);
+            if (!rendered) {
+                owner.removeCallbacks(timeout);
+                owner.postDelayed(timeout, PATIENCE_MS);
+            }
             if(rendered)camera.advance(now-previousFrame);
             previousFrame=now;
             float yaw=camera.yaw();
