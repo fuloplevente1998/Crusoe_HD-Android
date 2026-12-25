@@ -224,6 +224,7 @@ public final class SeaChecks {
         e.objects[place]=(byte)(Exposure.HUT+1);
         hold(e,2,10,1);button(e,Hut.ENTER,"Belépés");
         check(h.ease()==1&&!shows(e,"[13,"),"bare");
+        check(e.restMinutes(place)==3,"no bed yet");
         for(int i=0;i<Hut.COUNT;i++){
             int thing=i;
             Arrays.fill(e.inventory,0);
@@ -233,6 +234,7 @@ public final class SeaChecks {
             check(h.has(i)&&h.count()==i+1,"in its place");
         }
         idle(e,save->h.furnish(0,save));
+        check(e.restMinutes(place)==2&&e.campPreview(place).contains("2 "),"a bed of his own, from outside too");
         check(Math.abs(h.ease()-.82f)<.001&&shows(e,"[13,"+place+",63,0]"),"home");
         e.objects[place]=0;hold(e,2,10,1);check(h.ease()==1&&e.storyAction()!=Hut.ENTER,"without the hut");
     }

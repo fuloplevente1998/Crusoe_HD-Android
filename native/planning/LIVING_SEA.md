@@ -13,7 +13,7 @@ A felhasználó kérte mind a négyet (1.02). Régi recept, cél, tárgyszám é
 | Palackposta | A 4. naptól háromnaponta egy a parton, összesen tíz levél. A Naplóban újraolvashatók. Némelyik a kincses helyek egyikét is elárulja. |
 | Péntek kenuja · `Canoe.java` | A közös máglya utáni naptól: törött evező, a sodródott kenu, közös javítás, első út. Utána naponta egy közös halászat, és Péntek a tutajodra is felül. |
 | Döntés | Az első út után megbeszélitek: Péntek veled tart haza, vagy a szigeten marad. Bármikor megváltoztatható, a befejezés szövege ezt követi. |
-| Otthon · `Hut.java` | A saját kunyhónál hat berendezés: ágy, asztal, polc, lámpás, trófea, szőnyeg. Darabonként 3%-kal lassabban fáradsz. |
+| Otthon · `Hut.java` | A saját kunyhónál hat berendezés: ágy, asztal, polc, lámpás, trófea, szőnyeg. Darabonként 3%-kal lassabban fáradsz. Kész ággyal a hosszú pihenés 3 helyett 2 perc, kintről is. |
 | Napi kihívás · `Challenge.java` | Reggelente egy feladat este nyolcig, azonnali jutalommal. Minden ötödik nagyobb ajándékot ad. |
 
 ## A rajzok szerződése

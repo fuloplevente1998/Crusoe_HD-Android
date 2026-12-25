@@ -1022,7 +1022,9 @@ public final class GameEngine {
     private boolean hasBedOrShelter(int tile){
         return contextAvailable(SINGLE_BED_ITEM)||contextAvailable(DOUBLE_BED_ITEM)
             ||objectAt(tile)==ExpansionCatalog.HAMMOCK
-            ||objectAt(tile)==ExpansionCatalog.SHELTER;
+            ||objectAt(tile)==ExpansionCatalog.SHELTER
+            // The bed made inside the hut, also when he goes to sleep from outside.
+            ||objectAt(tile)==Exposure.HUT&&inIsland()&&homestead.hut.has(HutRoom.BED);
     }
     private float restHours(int tile){
         return objectAt(tile)==17?LONG_REST_HOURS:(hour<6?6-hour:30-hour);
