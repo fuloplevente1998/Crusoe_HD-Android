@@ -16,6 +16,7 @@ A játék minden kísérlet végén ablakban mondja meg az eredményt: hova és 
 | Üzenet | Teendő |
 | --- | --- |
 | A bejelentkezés félbeszakadt (16-os kód vagy kód nélkül), rögtön a fiók kiválasztása után; vagy 10-es kód | A Google Cloud-projektben hiányzik vagy eltér az Android OAuth-kliens. Csomagnév: `hu.crusoe.standalone.fresh`. A GitHubról telepített APK SHA-1 értéke `EB:01:2C:B1:02:47:84:40:66:68:C3:72:7D:DD:AD:FC:21:A3:11:89`. A Playből telepítetthez **külön** kliens kell a Play Console → Alkalmazásaláírás oldalon látható SHA-1 értékkel. Tesztállapotú projektnél a fiókot a tesztelők közé is fel kell venni. |
+| Ugyanez a **teszt** alkalmazásban („Crusoe TESZT”) | Saját Android-kliens kell neki: csomagnév `hu.crusoe.standalone.fresh.test`, SHA-1 `EB:01:2C:B1:02:47:84:40:66:68:C3:72:7D:DD:AD:FC:21:A3:11:89`. |
 | 403, „nincs bekapcsolva a Google Drive API” | Google Cloud → API-k → Google Drive API → Engedélyezés. |
 | „Nem kapott engedélyt a Drive-hoz” | A Google ablakában a Drive melletti négyzet üresen maradt. |
 

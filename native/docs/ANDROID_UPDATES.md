@@ -19,7 +19,9 @@ A repó tulajdonosa a `native/scripts/configure_github_signing.sh` szkripttel is
 
 ## GitHub-build
 
-Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A `github` címke teljes verziószámú GitHub-kiadást készít mintahirdetésekkel. Az éles Play Console-build címkéje `play`. A build az eredeti csomagnévvel és aláírással készül.
+Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A `github` címke teljes verziószámú GitHub-kiadást készít mintahirdetésekkel. Az éles Play Console-build címkéje `play`. A `rcN`, `github` és `play` build az eredeti csomagnévvel készül.
+
+A **`testN` build külön alkalmazás**: „Crusoe TESZT”, csomagneve `hu.crusoe.standalone.fresh.test`. Mindig ugyanazzal az állandó kulccsal készül, ezért minden új teszt frissítésként települ az előzőre. A Playből telepített játék mellett is elfér, a mentéseik külön vannak; mentést fájllal lehet átvinni. A test155 és a korábbiak még az eredeti csomagnevet viselik.
 
 A sikeres futás végén az **Artifacts → crusoe-native-update-…** ZIP tartalmazza a **`Crusoe.apk`** frissítőt, a **`Crusoe-Native-Play.aab`** Play-csomagot, a `SHA256SUMS` és a `verification.json` fájlt. Ehhez GitHub-bejelentkezés kell. A Fresh APK azonos aláíróval és magasabb verziókóddal frissíti a telepített **Új kaland** alkalmazást. A hiányzó titokkal futtatott build a tesztek után leáll.
 

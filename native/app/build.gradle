@@ -76,6 +76,7 @@ android {
         targetSdk identity.target_sdk
         versionCode selectedCode.toInteger()
         versionName selectedVersionName
+        manifestPlaceholders['appLabel'] = 'Robinson Crusoe: New Adventure'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_21; targetCompatibility JavaVersion.VERSION_21 }
     signingConfigs { stable {
@@ -88,6 +89,11 @@ android {
         debug { signingConfig signingConfigs.stable }
         release {
             signingConfig signingConfigs.stable
+            // A test build is its own app beside the one from the Play Store, always with the same key.
+            if (buildLabel.startsWith('test')) {
+                applicationIdSuffix '.test'
+                manifestPlaceholders['appLabel'] = 'Crusoe TESZT'
+            }
             // R8 code shrinking/obfuscation + resource shrinking, release only.
             // Prepared in a draft PR; do not merge until Levi's on-device trial
             // (old-save load/write, WebGL view, Drive sync) has passed.
