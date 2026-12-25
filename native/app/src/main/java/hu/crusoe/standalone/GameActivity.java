@@ -111,18 +111,8 @@ public final class GameActivity extends Activity {
 
     int cameraSensitivity(){return cameraSettings().sensitivity();}
 
-    private LinearLayout settingsGroup(LinearLayout parent){
-        LinearLayout group=list();
-        group.setPadding(dp(12),dp(6),dp(12),dp(10));
-        group.setBackground(panels.shaded(0xff204b45,0xff113331,16,0xff537266));
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
-        params.bottomMargin=dp(10);
-        parent.addView(group,params);
-        return group;
-    }
-
     int settingsTab;
-    /** Opens the tab used last, so saving and Drive steps return to where they began. */
+    /** Opens the tab used last, so saving and Drive steps return to where they began. In a game this is the pause. */
     void settings(){new SettingsPanel(this,settings).show(settingsTab,saveSync,drive);}
     void settings(int tab){settingsTab=tab;settings();}
 
@@ -131,7 +121,6 @@ public final class GameActivity extends Activity {
         Texts.english=english;
         settings.edit().putString("language",english?"en":"hu").apply();
         panels.dismissAll();
-        if(open&&gameView.screen==GameView.WORLD)pauseMenu();
         if(open)settings();
         gameView.invalidate();
     }
@@ -155,17 +144,6 @@ public final class GameActivity extends Activity {
         return saveFile.getPath()+saveFile.lastModified()+":"+saveFile.length()+RecoveryJournal.exists(getFilesDir(),false);
     }
     SaveSummary saveSummary(){return SaveSummary.read(data,getFilesDir(),saveFile,!quickSaves());}
-
-    private void rowButton(LinearLayout row,String title,boolean enabled,Runnable action){
-        Button button=panels.button(title,false);
-        button.setPadding(dp(4),dp(6),dp(4),dp(6));
-        button.setEnabled(enabled);
-        button.setOnClickListener(v->action.run());
-        LinearLayout.LayoutParams position=new LinearLayout.LayoutParams(0,-1,1);
-        position.topMargin=dp(6);
-        if(row.getChildCount()>0)position.setMarginStart(dp(6));
-        row.addView(button,position);
-    }
 
     void settingButton(LinearLayout content,String title,Runnable action){
         sheetButton(content,title,false).setOnClickListener(v->action.run());
@@ -1472,24 +1450,15 @@ public final class GameActivity extends Activity {
         content.addView(button,position);
         return button;
     }
-    public void pauseMenu(){
-        LinearLayout content=list();
-        Button resume=sheetButton(content,"Játék folytatása",true);
-        Runnable refresh=gameView.islandOpen()?cameraSettings().build(settingsGroup(content)):null;
-        LinearLayout shortcuts=new LinearLayout(this);
-        content.addView(shortcuts);
-        Button title=sheetButton(content,"Vissza a főmenübe",false);
-        GamePanels.Panel pause=panel("Pihenő",content,false);
-        pause.onReveal=refresh;
-        resume.setOnClickListener(v->pause.dismiss());
-        rowButton(shortcuts,"Beállítások",true,()->settings(SettingsPanel.GAME));
-        if(rewards.available())sheetButton(content,"Jutalom bónusz",false).setOnClickListener(v->{
-            pause.dismiss();rewards.open(()->saveCurrent(engine));
-        });
-        if(quickSaves())rowButton(shortcuts,"Mentés",true,()->{pause.dismiss();if(save())engine.say("A kalandot elmentettem.");});
-        title.setOnClickListener(v->{pause.dismiss();if(quickSaves())returnToTitle();
-            else confirm("Vissza a főmenübe","Az utolsó alvás óta végzett műveletek elvesznek.",
-                "Vissza a főmenübe",this::returnToTitle);});
+    /** The pause is the settings page itself, with the actions of a running game on it. */
+    public void pauseMenu(){settings();}
+    void saveNow(){if(save())engine.say("A kalandot elmentettem.");}
+    boolean bonusAvailable(){return rewards.available();}
+    void openBonus(){rewards.open(()->saveCurrent(engine));}
+    void leaveToTitle(){
+        if(quickSaves())returnToTitle();
+        else confirm("Vissza a főmenübe","Az utolsó alvás óta végzett műveletek elvesznek.",
+            "Vissza a főmenübe",this::returnToTitle);
     }
     @Override public void onBackPressed(){
         GamePanels.Panel active=panels.top();

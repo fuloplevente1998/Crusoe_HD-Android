@@ -11,7 +11,8 @@ import java.util.ArrayList;
 /**
  * The settings: one full page with a tab each for the game, the picture and
  * the saves. Test builds get a fourth tab. All tabs are built at once, so a
- * switch only shows another one.
+ * switch only shows another one. Opened in a game it is the pause as well:
+ * going on, saving and leaving stay in view whichever tab is open.
  */
 final class SettingsPanel {
     static final int GAME=0,LOOK=1,SAVES=2,TESTS=3;
@@ -43,7 +44,7 @@ final class SettingsPanel {
             pages.add(columns[i]);
             page.tabs.addView(tab(i,columns.length));
         }
-        panel=a.panels.showPage("Beállítások",page);
+        panel=a.panels.showPage(page.paused?"Pihenő":"Beállítások",page);
         game(columns[GAME]);
         a.graphics().build(this,columns[LOOK]);
         saves(columns[SAVES],sync,drive);
@@ -401,7 +402,9 @@ final class SettingsPanel {
 
     /** Upright the tabs lie under the title, on a wide screen they stand at the left. */
     private final class Page extends ViewGroup {
-        final TextView title=text("Beállítások",25,GamePanels.IVORY);
+        final boolean paused=a.gameView.screen==GameView.WORLD;
+        final TextView title=text(paused?"Pihenő":"Beállítások",25,GamePanels.IVORY);
+        final LinearLayout actions=new LinearLayout(a),others=new LinearLayout(a);
         final Button close=a.panels.button("",false),back=new IconButton(a,MenuIcons.BACK,INK);
         final LinearLayout tabs=new LinearLayout(a);
         final ScrollView scroll=new ScrollView(a);
@@ -442,7 +445,16 @@ final class SettingsPanel {
             privacy.setBackground(new RippleDrawable(ColorStateList.valueOf(0x447f6e4a),null,a.panels.surface(Color.WHITE,10,Color.TRANSPARENT)));
             privacy.setOnClickListener(v->a.privacy());
             footer.addView(privacy,new LinearLayout.LayoutParams(-2,-1));
-            for(View child:new View[]{title,close,tabs,scroll,footer,back})addView(child);
+            if(paused)pauseActions();
+            for(View child:new View[]{title,close,tabs,scroll,footer,back,actions})addView(child);
+        }
+
+        private void pauseActions(){
+            actions.addView(action("Játék folytatása",true,true,()->panel.cancel()));
+            if(a.quickSaves())others.addView(action("Mentés most",false,true,()->{panel.dismiss();a.saveNow();}));
+            if(a.bonusAvailable())others.addView(action("Jutalom bónusz",false,true,()->{panel.dismiss();a.openBonus();}));
+            others.addView(action("Főmenü",false,true,()->{panel.dismiss();a.leaveToTitle();}));
+            actions.addView(others);
         }
 
         @Override protected void onMeasure(int widthSpec,int heightSpec){
@@ -455,20 +467,25 @@ final class SettingsPanel {
         private void place(int w,int h,boolean layout){
             int left=getPaddingLeft(),top=getPaddingTop(),right=w-getPaddingRight(),bottom=h-getPaddingBottom();
             boolean wide=right-left>bottom-top;
-            int side=dp(16),bar=dp(48);
-            if(!layout)turn(wide);
+            int side=dp(16),bar=dp(48),gap=dp(8);
+            // Lying down the actions are one row under the page, upright two rows.
+            int under=!paused?0:wide?bar:2*bar+gap;
+            if(!layout){turn(wide);if(paused)line(wide,bar,gap);}
             if(wide){
                 int span=Math.min(right-left,dp(1100)),x=left+(right-left-span)/2+side,rail=dp(196),y=top+dp(12);
                 box(title,x+dp(4),y,rail-dp(4),bar,layout);
                 y+=bar+dp(6);
                 int foot=bottom-dp(12)-bar;
-                box(back,x,foot,rail,bar,layout);
-                box(footer,x,foot-dp(42),rail,dp(40),layout);
-                int count=tabs.getChildCount(),most=foot-dp(46)-y;
+                box(back,x,foot,paused?0:rail,paused?0:bar,layout);
+                int note=paused?bottom-dp(52):foot-dp(42);
+                box(footer,x,note,rail,dp(40),layout);
+                int count=tabs.getChildCount(),most=note-dp(4)-y;
                 box(tabs,x,y,rail,Math.max(0,Math.min(most,count*dp(54)+dp(10))),layout);
                 box(close,x,y,0,0,layout);
                 int from=x+rail+side;
-                box(scroll,from,top+dp(12),x-side+span-side-from,Math.max(0,bottom-top-dp(18)),layout);
+                int content=x-side+span-side-from;
+                box(scroll,from,top+dp(12),content,Math.max(0,bottom-top-dp(18)-(paused?under+gap:0)),layout);
+                box(actions,from,bottom-dp(12)-under,paused?content:0,under,layout);
             }else{
                 int span=Math.min(right-left-2*side,dp(620)),x=left+(right-left-span)/2,y=top+dp(14);
                 box(title,x,y,span-bar-dp(8),bar,layout);
@@ -479,7 +496,8 @@ final class SettingsPanel {
                 box(back,x,y,0,0,layout);
                 int foot=bottom-dp(44);
                 box(footer,x,foot,span,dp(40),layout);
-                box(scroll,x,y,span,Math.max(0,foot-y),layout);
+                box(actions,x,foot-under,paused?span:0,under,layout);
+                box(scroll,x,y,span,Math.max(0,foot-y-(paused?under+gap:0)),layout);
             }
         }
 
@@ -487,6 +505,20 @@ final class SettingsPanel {
             if(layout)view.layout(x,y,x+width,y+height);
             else view.measure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(height,MeasureSpec.EXACTLY));
+        }
+
+        private void line(boolean wide,int bar,int gap){
+            actions.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+            View resume=actions.getChildAt(0);
+            resume.setLayoutParams(new LinearLayout.LayoutParams(wide?0:-1,bar,wide?1:0));
+            LinearLayout.LayoutParams rest=new LinearLayout.LayoutParams(wide?0:-1,bar,wide?2:0);
+            if(wide)rest.setMarginStart(gap);else rest.topMargin=gap;
+            others.setLayoutParams(rest);
+            for(int i=0;i<others.getChildCount();i++){
+                LinearLayout.LayoutParams at=new LinearLayout.LayoutParams(0,-1,1);
+                if(i>0)at.setMarginStart(gap);
+                others.getChildAt(i).setLayoutParams(at);
+            }
         }
 
         private void turn(boolean wide){

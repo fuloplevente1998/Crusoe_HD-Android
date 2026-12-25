@@ -80,12 +80,18 @@ public class FullScreenTest {
         activity.start(false);
         activity.engine.say("");
         Bitmap free=phone("teljes-szabad",false,false);
-        activity.pauseMenu();
-        Bitmap veiled=phone("teljes-piheno",false,false);
+        activity.journal();
+        Bitmap veiled=phone("teljes-naplo",false,false);
         for(int y:new int[]{HOLE/2,HOLE*2+300}){
             int before=free.getPixel(780,y),after=veiled.getPixel(780,y);
             assertTrue("as dark behind the hole as below it, at "+y,Color.green(after)<Color.green(before)-20);
         }
+        activity.panels.top().cancel();
+        activity.pauseMenu();
+        Bitmap page=phone("teljes-piheno",false,false);
+        int margin=page.getWidth()-3;
+        for(int y:new int[]{HOLE/2,HOLE*2+300})
+            assertEquals("the pause page reaches under the cutout, at "+y,page.getPixel(margin,y),page.getPixel(3,y));
         activity.panels.top().cancel();
         activity.inventory();
         phone("teljes-tarisznya",true,false);
