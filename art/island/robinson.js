@@ -114,7 +114,7 @@ const head = (x, y, z, n) => {
 
 // Each vertex follows the bones of the volumes nearest to it.
 const melt = .020;
-function bind(sculpt, parts, from, index) {
+export function bind(sculpt, parts, from, index) {
     const reach = parts.filter(p => !p.cut).map(p => [p.bone, distanceTo(p)]), skinIndex = [], skinWeight = [];
     for (let i = from; i < sculpt.position.length / 3; i++) {
         const x = sculpt.position[3 * i], y = sculpt.position[3 * i + 1], z = sculpt.position[3 * i + 2], near = new Map();
@@ -138,7 +138,7 @@ function flesh(parts, colour, size, index) {
     for (let i = 3; i < s.grain.length; i += 4) s.grain[i] = 0;
     return Object.assign(s, bind(s, parts, 0, index));
 }
-function pick(piece, keep) {
+export function pick(piece, keep) {
     const out = Object.fromEntries(Object.keys(attributes).map(k => [k, []])), ids = new Map();
     out.index = [];
     for (let i = 0; i < piece.index.length; i += 3) {
@@ -151,7 +151,7 @@ function pick(piece, keep) {
     }
     return out;
 }
-function join(pieces) {
+export function join(pieces) {
     const geometry = new T.BufferGeometry(), index = [];
     let first = 0;
     for (const piece of pieces) { for (const i of piece.index) index.push(first + i); first += piece.position.length / 3; }

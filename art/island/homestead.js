@@ -2,6 +2,7 @@ import * as T from 'three';
 import { aim, cord, lash, OAK, ROPE, row, stone, WOOD } from './carpentry.js';
 import { crafted } from './craft.js';
 import { withShade } from './draw-order.js';
+import { FRIDAY, fridays } from './friday-place.js';
 import { BED, gardenShape } from './homestead-garden.js';
 import { herd } from './homestead-goat.js';
 import { companion, parrotBird, perching } from './homestead-parrot.js';
@@ -262,6 +263,7 @@ export function homestead(map, world, hero) {
         };
         return { model, animate, tx: middle, tz };
     }
+    const friday = fridays(world, hero, here, { heightAt, settled, levels, put });
     // Beds side by side are one garden.
     function rows(list) {
         const beds = list.filter(([kind]) => kind === BEDS).sort((a, b) => a[1] - b[1]), out = [];
@@ -272,28 +274,35 @@ export function homestead(map, world, hero) {
         return out;
     }
     function drop(key) {
-        const { model } = shown.get(key);
+        const { model, dispose } = shown.get(key);
         root.remove(model);
+        dispose?.();
         model.traverse(o => { if (o.geometry?.userData.own) o.geometry.dispose(); o.skeleton?.dispose(); });
         shown.delete(key);
     }
-    const build = { [PERCH]: ([, tile, trust]) => perch(tile, trust), [PEN]: ([, tile, goats, milked]) => corral(tile, goats, milked) };
+    const build = {
+        [PERCH]: ([, tile, trust]) => perch(tile, trust), [PEN]: ([, tile, goats, milked]) => corral(tile, goats, milked),
+        ...friday.build,
+    };
+    // What only changes its ways keeps its model.
+    const lasting = { [PEN]: 'pen', [FRIDAY]: 'friday' };
 
     return {
         // What the game says: `home` when something changed, the parrot in every frame.
-        update({ home, parrot, alarm, x, z, field, fight, moving, afloat, yaw }) {
+        update({ home, parrot, alarm, x, z, hour, field, fight, moving, afloat, yaw }) {
             here[0] = x; here[1] = z;
+            friday.update({ home, hour, x, z });
             if (home) {
                 places = [
-                    // The same pen keeps its goats where they stand.
-                    ...home.filter(([kind]) => kind !== BEDS).map(entry => ({ key: entry[0] === PEN ? `pen ${entry[1]}` : String(entry), entry, tx: entry[1] % 180, tz: floor(entry[1] / 180), make: () => build[entry[0]]?.(entry) })),
+                    ...home.filter(([kind]) => kind !== BEDS).map(entry => ({ key: lasting[entry[0]] ? `${lasting[entry[0]]} ${entry[1]}` : String(entry), entry, tx: entry[1] % 180, tz: floor(entry[1] / 180), make: () => build[entry[0]]?.(entry) })),
                     ...rows(home).map(beds => ({ key: String(beds), tx: beds[0][1] % 180, tz: floor(beds[0][1] / 180), make: () => garden(beds) })),
                 ];
                 const now = new Set(places.map(place => place.key));
                 for (const key of [...shown.keys()]) if (!now.has(key)) drop(key);
                 for (const { key, entry } of places) shown.get(key)?.set?.(entry[2], entry[3]);
                 const bare = new Map();
-                for (const [kind, tile] of home) if (kind === BEDS) bare.set(tile, 1); else if (kind === PEN) for (let i = 0; i < 6; i++) bare.set(tile + i % 3 + 180 * floor(i / 3), 1);
+                for (const [kind, tile, stage] of home) if (kind === BEDS) bare.set(tile, 1); else if (kind === PEN) for (let i = 0; i < 6; i++) bare.set(tile + i % 3 + 180 * floor(i / 3), 1);
+                else friday.bare(kind, tile, stage, t => bare.set(t, 1));
                 world.bare?.(bare);
             }
             // One new thing in a frame: modelling them all at once would be felt.
@@ -314,6 +323,7 @@ export function homestead(map, world, hero) {
             seconds += dt;
             tame?.update(dt, call);
             for (const { model, animate, tx, tz } of shown.values()) if (animate && model.visible) animate(dt, hypot(tx - here[0], tz - here[1]));
+            friday.animate();
         },
     };
 }
