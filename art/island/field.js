@@ -10,7 +10,7 @@ import { bend } from './strands.js';
 const COCONUT = 3, ROD = 14, NET = 83;
 const FOAM = 0xfff3cf, GOLD = 0xffc85e, ROPE = 0xe6d3a5, WOOD = 0xa8713f, CANE = 0xc9924f;
 // The heart of a crown to the edge of the coconuts, and one coconut.
-const REACH = .98, NUT = .20;
+const REACH = .98, NUT = .235;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
 function painted(geometry, paint) {
@@ -240,6 +240,8 @@ export function minigames(scene, kit) {
 
     const draws = { [COCONUT]: coconuts, [ROD]: rod, [NET]: net };
     return {
+        // The top of the crown he throws at, for the camera (fitBoth in follow.js).
+        top: () => end.copy(crown).setY(crown.y + 1.1),
         // What his arms do in the game.
         pose: game => game.tool === ROD ? 'rod' : game.tool === NET ? (game.net || game.cast && game.cast[3] < 1 ? 'net' : null) : game.pull || game.stone ? 'draw' : null,
         update(game, ground) {

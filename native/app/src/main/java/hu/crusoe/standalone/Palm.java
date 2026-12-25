@@ -38,6 +38,6 @@ final class Palm {
         double near=Math.max(0,1-away/1.2);
         x+=tx/trunk*near*1.5;y+=ty/trunk*near*1.5;
         // A step aside, so that he does not stand before it.
-        return (float)(Math.atan2(x,y)-Math.min(.34,.36/Math.max(.6,away)));
+        return (float)(Math.atan2(x,y)-Math.min(.42,.7/Math.max(.6,away)));
     }
 }

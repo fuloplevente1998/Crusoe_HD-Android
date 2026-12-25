@@ -20,7 +20,7 @@ import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
 import { daylight } from './daylight.js';
-import { clearLift, followCamera, followFocus, travelHeading } from './follow.js';
+import { clearLift, fitBoth, followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMap, scenery, isPalm, decoration, randomAt } from './world.js';
@@ -237,6 +237,8 @@ function centreShadow() {
 
 const focus = new T.Vector3();
 // The camera height the player chose, and the one that looks over the hills.
+let drawnBack = 0;
+const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
 let legs, prints, contact, lamp, places, deck = 0;
@@ -274,6 +276,11 @@ function update3D(dt) {
         raised = sudden ? needed : T.MathUtils.damp(raised, needed, needed > raised ? 5.5 : 1.6, dt);
         sudden = false;
         followCamera(camera, focus, yaw, tilt, viewRows, raised, zoom, head);
+        // Throwing at coconuts: the whole crown has to be on the screen, and he below it.
+        const palm = scenePart.field?.tool === 3 && play?.game.top();
+        drawnBack = Math.abs(drawnBack - Number(!!palm)) < .004 ? Number(!!palm) : T.MathUtils.damp(drawnBack, Number(!!palm), 5, dt);
+        if (palm) crownTop.copy(palm);
+        fitBoth(camera, focus, crownTop, drawnBack * tilt);
         // Preserve contrast as the camera moves farther behind the hero.
         const weatherFog = player.weather === 4 ? 2.6 : player.weather === 3 ? 1.7
             : player.weather === 2 ? 1.35 : 1;
