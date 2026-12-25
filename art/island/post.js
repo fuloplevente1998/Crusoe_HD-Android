@@ -2,6 +2,7 @@ import * as T from 'three';
 import { noise } from './landscape.js';
 import { grade } from './grade.js';
 import { mirror } from './glint.js';
+import { nearShare } from './hut-hide.js';
 
 // The ultra pipeline. The island is drawn once into a multisampled HDR target.
 // Everything after that works at half size or less, except the last pass:
@@ -15,8 +16,11 @@ void main() { uv0 = uv; gl_Position = vec4(position.xy,0.,1.); }`;
 
 const unproject = /* glsl */ `
 uniform mat4 unprojection, cameraWorld;
+uniform float close;
 // View position at a point of the picture, from the depth buffer value there.
 vec3 viewAt(vec2 uv, float d) {
+    // Inside the hut its walls and what is in it take the first share of the depths (hut-hide.js).
+    d = d < close ? d/close : (d-close)/(1.-close);
     vec4 p = unprojection*vec4(vec3(uv,d)*2.-1.,1.);
     return p.xyz/p.w;
 }
@@ -44,7 +48,7 @@ export function postPipeline(renderer, light) {
     const time = { value: 0 }, focus = { value: new T.Vector3() }, haze = { value: 0 };
     const beam = { value: new T.Vector3() };
     const depth = { value: scene.depthTexture }, picture = { value: scene.texture };
-    const shared = { pixel, unprojection, cameraWorld, depth, sunDir: light.direction, phase: light.phase, tone: light.tone };
+    const shared = { close: nearShare, pixel, unprojection, cameraWorld, depth, sunDir: light.direction, phase: light.phase, tone: light.tone };
 
     const shrink = pass(`
         varying vec2 uv0;

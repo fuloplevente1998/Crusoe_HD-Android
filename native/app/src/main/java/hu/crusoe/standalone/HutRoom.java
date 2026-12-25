@@ -73,7 +73,8 @@ final class HutRoom {
     private void enter(){
         if(home.hut.action()!=Hut.ENTER)return;
         inside=true;held=-1;changes++;
-        x=3.5f;y=solid(-1)[DOOR-WIDE]?4.4f:3.2f;
+        boolean[] full=solid(-1);
+        x=3.5f;y=full[DOOR-WIDE]?4.4f:full[DOOR-2*WIDE]?3.4f:2.8f;
         game.selected=home.hut.tile();
         game.face(0,-1);
     }

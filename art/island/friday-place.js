@@ -17,7 +17,7 @@ const { smoothstep } = T.MathUtils;
 const few = quality.name === 'low';
 const tileOf = tile => [tile % 180, floor(tile / 180)];
 // How dark it is, by the clock of daylight.js.
-const darkness = hour => 1 - smoothstep(sin((hour - 6.5) * PI / 12), -.21, .10);
+export const darkness = hour => 1 - smoothstep(sin((hour - 6.5) * PI / 12), -.21, .10);
 const flicker = (seconds, shift = 0) => 1 + .095 * sin(seconds * 6.7 + shift) + .055 * sin(seconds * 11.6 + shift * 2);
 const night = { value: 0 };
 
@@ -91,7 +91,7 @@ function trail(heightAt, tile, way, seen) {
 // away a warm patch on the sand and a halo in the air stand for it, without a real light.
 let flame, patch, halo;
 const glowing = body => ({ uniforms: { power: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, ...body });
-function warm(heightAt, tx, tz, wide, high) {
+export function warm(heightAt, tx, tz, wide, high) {
     patch ??= new T.ShaderMaterial(glowing({
         vertexShader: 'varying vec2 at; void main(){ at=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
         fragmentShader: 'uniform float power; varying vec2 at; void main(){ float r=1.-min(1.,length(at)); gl_FragColor=vec4(mix(vec3(1.,.22,.02),vec3(1.,.36,.07),r)*power*r*r*(.35+.65*r),1.);\n#include <colorspace_fragment>\n}',

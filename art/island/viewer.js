@@ -20,6 +20,7 @@ import { minigames } from './field.js';
 import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
 import { homestead } from './homestead.js';
+import { hutRoom } from './hut-room.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
@@ -245,8 +246,8 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, prints, contact, lamp, places, home, deck = 0;
-const groundAt = (x, z) => T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
+let legs, prints, contact, lamp, places, home, hut, deck = 0;
+const groundAt = (x, z) => hut?.inside ? hut.floor : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 const aim = new T.Vector3(),
     offset = new T.Vector3();
@@ -268,6 +269,7 @@ function update3D(dt) {
     legs.update(dt, moving, !player.afloat);
     lamp?.update(dt, world.hearth);
     if (play) act(dt);
+    if (hut?.inside) hut.animate(dt, lamp);
     perf.lap('Crusoe és minijáték');
     home?.animate(dt);
     perf.lap('társak és tábor');
@@ -282,7 +284,8 @@ function update3D(dt) {
         const needed = clearLift(focus, yaw, lift, camera.aspect < 1, sceneTop, zoom);
         raised = sudden ? needed : T.MathUtils.damp(raised, needed, needed > raised ? 5.5 : 1.6, dt);
         sudden = false;
-        followCamera(camera, focus, yaw, tilt, viewRows, raised, zoom, head);
+        if (hut?.inside) hut.camera(camera, focus, { yaw, tilt, viewRows, lift, zoom, head }, player.moving, dt);
+        else followCamera(camera, focus, yaw, tilt, viewRows, raised, zoom, head);
         // Throwing at coconuts: the whole crown has to be on the screen, and he below it.
         const palm = scenePart.field?.tool === 3 && play?.game.top();
         drawnBack = Math.abs(drawnBack - Number(!!palm)) < .004 ? Number(!!palm) : T.MathUtils.damp(drawnBack, Number(!!palm), 5, dt);
@@ -440,7 +443,7 @@ async function start() {
     legs = gait(hero, groundAt);
     prints = footprints();
     scene.add(prints.mesh);
-    legs.landed = (px, pz, heading, side) => prints.press(map, groundAt, px, pz, heading, side, time.value);
+    legs.landed = (px, pz, heading, side) => hut?.inside || prints.press(map, groundAt, px, pz, heading, side, time.value);
     mixer = new T.AnimationMixer(hero);
     const clip = (name) => mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play();
     idle = clip('Idle');
@@ -548,7 +551,7 @@ function connectGame() {
     window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.name}`);
     window.startTrials = () => { tried = trials(variants()); };
     window.trialReport = () => tried?.report() ?? '';
-    window.pickIsland = (x, y) => items?.pick(camera, x, y) ?? -1;
+    window.pickIsland = (x, y) => hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
         perf.begin(state.x, state.z);
@@ -560,6 +563,7 @@ function connectGame() {
         } else if (state.terrain) {
             built = { area: state.area, terrain: state.terrain };
             if (world) {
+                hut?.leave();
                 scene.remove(world.root);
                 world.dispose();
             }
@@ -578,6 +582,13 @@ function connectGame() {
         if (waiting()) return 'wait';
         fireClock.value = time.value;
         perf.lap('új terület');
+        // In or out of his hut the picture changes at once: no gliding from one to the other.
+        if (state.room) hut ??= hutRoom(scene, hero, renderer.getContext());
+        if (hut?.update(state, world)) {
+            focus.set(Infinity, Infinity, Infinity);
+            sudden = true;
+            player.course = undefined;
+        }
         items.update(state, camera.aspect < 1);
         perf.lap('tárgyak és állatok');
         places.update(state);

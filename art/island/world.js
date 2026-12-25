@@ -728,6 +728,7 @@ export function scenery(map, kit, time, tone, sky) {
         }
         meshes.set(name, { mesh, far, speck, blocks, spots, simple: !!simple });
     }
+    const plants = new Set([...meshes.values()].flatMap(({ mesh, far, speck }) => [mesh, far, speck]));
     // Keep the island transforms resident. Upload just the active prefix, not
     // every allocated instance on the entire island, when the camera moves.
     function submit(mesh, count) {
@@ -753,12 +754,15 @@ export function scenery(map, kit, time, tone, sky) {
     // Tiles where he has dug or fenced (homestead.js): nothing wild grows there.
     let cleared = new Map();
     const bare = tiles => { cleared = tiles; previous = undefined; };
+    // While he is in his hut (hut-hide.js): which plants stand in its way, and what no opening shows.
+    let room = null;
+    const indoors = next => { room = next; previous = undefined; };
     // With a camera, draw from near to far. `sun` limits the shadow casters.
     // `height` of the picture in pixels says when the simple models will do.
     function center(x, z, camera, sun, height = 0, haze = 0) {
         const key = Math.round(x) + size * Math.round(z);
         if (key === previous && !!camera === hadCamera && (!camera || (previousProjection.equals(camera.projectionMatrix)
-            && previousPosition.distanceToSquared(camera.position) < cameraTravel*cameraTravel
+            && previousPosition.distanceToSquared(camera.position) < (room ? room.travel ** 2 : cameraTravel*cameraTravel)
             && previousRotation.angleTo(camera.quaternion) < cameraTurn)) && !zone.moved(sun)) return;
         zone.aim(sun);
         if (camera) {
@@ -770,6 +774,7 @@ export function scenery(map, kit, time, tone, sky) {
         }
         previous = key;
         hadCamera = !!camera;
+        if (camera) room?.look(camera.position);
         unit.value = camera && height ? unitPixels(camera, height) : 1e6;
         // Bias the terrain strip toward the horizon, retaining ground behind
         // the camera for shadows and the transition to the overhead view.
@@ -791,7 +796,7 @@ export function scenery(map, kit, time, tone, sky) {
             const pixels = camera && height && unitPixels(camera, height);
             for (const { from, to, west, east, north, south, range, ball } of blocks) {
               const gapX = Math.max(0, west - x, x - east), gapZ = Math.max(0, north - z, z - south), gap = gapX * gapX + gapZ * gapZ;
-              if (gap >= range) continue;
+              if (gap >= range || room?.unseen(ball.center.x, ball.center.y, ball.center.z, ball.radius + 4)) continue;
               if (camera && gap > casterTiles ** 2 && hidden(ball.center.x, ball.center.y, ball.center.z,
                   ball.radius + 1.55 + .03 * (eye.distanceTo(ball.center) + ball.radius))) continue;
               for (let i = from, at = from * SPOT; i < to; i++, at += SPOT) {
@@ -799,6 +804,7 @@ export function scenery(map, kit, time, tone, sky) {
                 if (distance >= spots[at + 2]) continue;
                 const item = list[i];
                 if (cleared.size && cleared.has(Math.round(item.z) * 180 + Math.round(item.x))) continue;
+                if (room && (room.blocked(name, item, spots[at + 10]) || room.unseen(item.centre.x, item.centre.y, item.centre.z, item.radius + 3))) continue;
                 // Retain nearby shadow casters. Farther away only submit visible trees and
                 // rocks, allowing for wind and small camera movements between refreshes.
                 if (camera) {
@@ -876,5 +882,5 @@ export function scenery(map, kit, time, tone, sky) {
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, bare, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
+    return { root, ground, center, bare, indoors, plants, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
 }

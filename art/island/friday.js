@@ -50,7 +50,7 @@ const paint = /* glsl */ `
     }
     #include <alphamap_fragment>`;
 const skins = new WeakMap();
-function skinOf(hero, world) {
+export function skinOf(hero, world) {
     const source = hero.getObjectByName('Beach')?.material;
     if (!source) return { material: world.weathered, fire: { at: { value: new T.Vector3() }, glow: { value: 0 } } };
     if (!skins.has(source)) {
@@ -112,7 +112,7 @@ const basis = new T.Matrix4(), side = new T.Vector3(), square = new T.Vector3();
 // Along a bone, with the hinge of the elbow across it.
 const frame = (along, hinge, out) => { side.copy(hinge).addScaledVector(along, -hinge.dot(along)).normalize(); square.crossVectors(along, side); return out.setFromRotationMatrix(basis.makeBasis(along, side, square)); };
 const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1), HINGE = new T.Vector3(-1, 0, 0);
-function arm(bone, name, e) {
+export function arm(bone, name, e) {
     const [shoulder, elbow, wrist] = ['Arm', 'Forearm', 'Hand'].map(part => place[part + name]), one = bone['Arm' + name], two = bone['Forearm' + name], hand = bone['Hand' + name];
     const u0 = elbow.clone().sub(shoulder), f0 = wrist.clone().sub(elbow), a = u0.length(), b = f0.length();
     u0.normalize(); f0.normalize();

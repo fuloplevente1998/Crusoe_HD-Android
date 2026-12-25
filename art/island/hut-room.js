@@ -1,0 +1,183 @@
+import * as T from 'three';
+import { fridayReady } from './friday-figure.js';
+import { warm } from './friday-place.js';
+import { obstacles, roomCamera } from './hut-camera.js';
+import { FLAME, furnish, LAMP, pieceShape, placed, SHELF, STOOL } from './hut-furniture.js';
+import { hiding, nearBuffer } from './hut-hide.js';
+import { fitting, ghostMaterial, glow, insideMaterial, shadeMaterial } from './hut-light.js';
+import { HALF_X, HALF_Z, middle } from './hut-plan.js';
+import { shellShape } from './hut-shell.js';
+import { TILE } from './landscape.js';
+import { seated } from './raft-mate.js';
+
+// Robinson's hut from the inside (`room` in the state, HutRoom.java). It stands on the island
+// where the hut is, so its door and windows look out on the real shore, sea and sky. Built
+// when he first goes in, kept from then on, and nothing of it is there while he is outside.
+const { sin, max, min, floor, atan2, hypot } = Math, { damp, smoothstep, lerp } = T.MathUtils;
+
+// The floor lies over all the ground in the room. Where a cliff comes in the rock stays behind the wall.
+export function floorAt(height, tx, tz) {
+    let top = -Infinity;
+    const x = HALF_X / TILE, z = HALF_Z / TILE;
+    for (let i = 0; i <= 10; i++) for (let j = 0; j <= 8; j++) top = max(top, height(tx + x * (i / 5 - 1), tz + z * (j / 4 - 1)));
+    return max(.34, min(top, height(tx, tz) + 1.1)) + .07;
+}
+
+export function hutRoom(scene, hero, gl) {
+    const root = new T.Group(), depths = nearBuffer(gl), view = roomCamera(), feet = new T.Vector3(), matrix = new T.Matrix4();
+    const shade = (mesh, part = 0) => {
+        // The sun sees the simpler shape behind the full one.
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.onBeforeShadow = () => { const { geometry: g } = mesh; g.setDrawRange(g.index.count - g.userData.shade, g.userData.shade); };
+        mesh.onAfterShadow = () => { const { geometry: g } = mesh; g.setDrawRange(0, mesh.userData.open ? g.userData.open : g.index.count - g.userData.shade); };
+        mesh.frustumCulled = false;
+        // Before everything else, so what the walls hide is not painted at all.
+        mesh.renderOrder = -5 + part;
+        return mesh;
+    };
+    let shell, stuff, dark, ghost, flame, guest, world, hide, room = null, layout, seconds = 0, power = 0, refit = 0, blocks = [], hanging = null, opaque = [], spot = null;
+    root.name = 'hut room';
+    root.visible = false;
+
+    function build() {
+        shell = shade(new T.Mesh(shellShape(), insideMaterial()));
+        stuff = shade(new T.Mesh(new T.BufferGeometry(), insideMaterial()), 1);
+        dark = new T.Mesh(new T.BufferGeometry(), shadeMaterial());
+        ghost = new T.Mesh(pieceShape(SHELF), ghostMaterial());
+        flame = warm(() => 0, 0, 0, .1, .42).air;
+        dark.frustumCulled = ghost.frustumCulled = flame.frustumCulled = false;
+        ghost.matrixAutoUpdate = ghost.visible = false;
+        root.add(shell, stuff, dark, ghost, flame);
+        scene.add(root);
+    }
+    // Everything he does not carry is one mesh, made again when something has been moved.
+    function arrange({ things, held, guest: cell, letters, medals }) {
+        const next = JSON.stringify([things.filter(([thing]) => thing !== held), cell, letters, medals]);
+        if (next === layout) return;
+        layout = next;
+        const standing = things.filter(([thing]) => thing !== held), lamp = standing.find(([thing]) => thing === LAMP);
+        for (const mesh of [stuff, dark]) mesh.geometry.dispose();
+        const made = furnish(cell >= 0 ? [...standing, [STOOL, cell % 7, floor(cell / 7), 0]] : standing, { letters, medals });
+        stuff.geometry = made.geometry;
+        dark.geometry = made.shade;
+        blocks = obstacles(standing, SHELF);
+        hanging = lamp ? middle(lamp[1], lamp[2]) : null;
+    }
+    // Robinson is drawn with the room, and grows faint where the camera has no other place to be.
+    function own() {
+        depths.take(root);
+        depths.take(hero);
+        hero.traverse(({ isMesh, material }) => {
+            // The spot under his feet is made for sand.
+            if (isMesh && material.isMeshBasicMaterial && material.polygonOffset && !spot) { spot = [material, material.color.clone()]; material.color.setRGB(.22, .24, .32); }
+            if (!isMesh || material.transparent || opaque.some(([m]) => m === material)) return;
+            opaque.push([material, material.color?.clone(), material.opacity, material.alphaHash]);
+            material.alphaHash = true;
+            material.needsUpdate = true;
+        });
+        world?.root.traverse(o => { if (o.userData.company) depths.take(o); });
+    }
+    function leave() {
+        if (!room) return;
+        room = null;
+        hide.leave();
+        depths.end();
+        for (const [material, color, opacity, hashed] of opaque) {
+            if (color) material.color.copy(color);
+            material.opacity = opacity;
+            material.alphaHash = hashed;
+            material.needsUpdate = true;
+        }
+        opaque = [];
+        if (spot) spot[0].color.copy(spot[1]);
+        spot = null;
+        hero.visible = true;
+        root.visible = false;
+        if (guest) guest.model.visible = false;
+        glow.lamp.value = glow.hand.value = power = 0;
+    }
+    const tinted = new T.Color(), lantern = new T.Color(1.62, 1.12, .74), plain = new T.Color(.94, .92, .90);
+    return {
+        root, view,
+        get inside() { return !!room; },
+        get floor() { return root.position.y; },
+        // Says whether he has just gone in or out. `now` is the world the state belongs to.
+        update(state, now) {
+            const was = !!room;
+            if (room && (!state.room || now !== world || state.room.tile !== room.tile)) leave();
+            if (!state.room) return was;
+            if (!shell) build();
+            const entering = !room;
+            room = state.room;
+            if (entering) {
+                world = now;
+                hide = hiding(world);
+                const tx = room.tile % 180, tz = floor(room.tile / 180);
+                root.position.set(tx * TILE, floorAt(world.height, tx, tz), tz * TILE);
+                root.visible = true;
+                root.updateMatrixWorld();
+                hide.enter(root.position);
+                depths.begin();
+                own();
+                view.cut();
+                power = room.lit ? 1 : 0;
+            }
+            arrange(room);
+            const held = room.held >= 0 && room.things.find(([thing]) => thing === room.held);
+            ghost.visible = !!held;
+            if (held) {
+                ghost.geometry = pieceShape(held[0], room);
+                placed(ghost.matrix, ...held);
+                ghost.matrixWorldNeedsUpdate = true;
+                fitting(room.fits);
+            }
+            if (room.guest >= 0 && !guest && fridayReady()) {
+                guest = seated(world, hero);
+                guest.mesh.castShadow = guest.mesh.receiveShadow = true;
+                guest.mesh.frustumCulled = false;
+                root.add(guest.model);
+                depths.take(guest.model);
+            }
+            if (guest) guest.model.visible = room.guest >= 0;
+            return entering;
+        },
+        // After Robinson has been moved and posed.
+        animate(dt, lamp) {
+            seconds += dt;
+            if (refit++ % 20 === 0) own();
+            feet.copy(hero.position).sub(root.position);
+            power = damp(power, room.lit ? 1 : 0, 5, dt);
+            const flicker = 1 + .03 * sin(seconds * 5) + .02 * sin(seconds * 11.3);
+            glow.lamp.value = 1.02 * power * flicker;
+            if (hanging) glow.lampAt.value.set(hanging[0], FLAME, hanging[1]);
+            flame.visible = power > .02 && !!hanging;
+            if (flame.visible) { flame.position.copy(glow.lampAt.value); flame.material.uniforms.power.value = .75 * power * flicker; }
+            glow.hand.value = 5.2 * (lamp?.power ?? 0);
+            glow.handAt.value.set(feet.x + .5 * sin(hero.rotation.y), 1.75, feet.z + .5 * Math.cos(hero.rotation.y));
+            // The lantern on his skin and clothes.
+            const near = hanging ? power / (1 + .05 * ((feet.x - hanging[0]) ** 2 + (feet.z - hanging[1]) ** 2)) : 0;
+            tinted.copy(plain).lerp(lantern, max(near, min(.7, 3 * (lamp?.power ?? 0))));
+            for (const [material, color] of opaque) if (color) material.color.copy(color).multiply(tinted);
+            if (guest?.model.visible) {
+                const [x, z] = middle(room.guest % 7, floor(room.guest / 7));
+                // He sits toward the middle of the room, and looks up at his friend.
+                const face = atan2(-x, .6 - z), way = atan2(feet.x - x, feet.z - z) - face;
+                guest.model.position.set(x, 0, z);
+                guest.sit(dt, face, .455, { friend: T.MathUtils.clamp(atan2(sin(way), Math.cos(way)), -1.2, 1.2), shin: 1.46, swing: .012, foot: .06 });
+                guest.fire.at.value.copy(glow.lampAt.value).add(root.position);
+                guest.fire.glow.value = .55 * power;
+            }
+        },
+        camera(camera, focus, state, moving, dt) {
+            view.update(camera, root.position, feet, focus, state, { moving, held: room.held >= 0, blocks, lamp: hanging }, dt);
+            const { x, y, z } = camera.position, above = state.tilt < 1;
+            shell.userData.open = y - root.position.y > 2.95;
+            shell.geometry.setDrawRange(0, shell.userData.open ? shell.geometry.userData.open : shell.geometry.userData.full);
+            const seen = above ? 1 : smoothstep(hypot(x - hero.position.x, z - hero.position.z), .50, 1.05) * lerp(1, 0, smoothstep(view.peek, .25, .7));
+            hero.visible = seen > .04;
+            for (const [material] of opaque) material.opacity = seen;
+            hide.update(camera.position, above);
+        },
+        leave,
+    };
+}
