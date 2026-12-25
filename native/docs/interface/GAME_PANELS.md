@@ -17,8 +17,14 @@ A [jóváhagyott látványterv](crusoe-panels-mockup.png) balról jobbra a Beál
 ![Balról: kezdőlap mentett kalanddal, első indítás, Beállítások: Játék, Látvány, Mentés](title-settings.jpg)
 
 - **Kezdőlap** (`TitleScreen.java`): ha van mentés, a „Folytatás” a fő gomb. Fölötte a mentett nap, óra, hely, a négy állapotsáv és a mentés ideje áll (`SaveSummary.java`). A kártya csak olvassa a mentést. Első indításkor az „Új kaland” a fő gomb, a „Van már mentésem” a Mentés fülre visz.
-- **Játék:** hang, rezgés, nyelv, irányítás, 3D kamera. **Látvány:** a három grafikai fokozat ugyanarról a partszakaszról készült képpel. **Mentés:** a mentett kaland, a Google Drive és a mentésfájl.
+- **Játék:** hang, rezgés, nyelv, irányítás, 3D kamera. A Hang sorából nyílik a **Hangerő** panel (zene, környezet, hatások). **Látvány:** a három grafikai fokozat ugyanarról a partszakaszról készült képpel. **Mentés:** a mentett kaland, a Google Drive és a mentésfájl.
 - Fekvő nézetben a kezdőlap gombjai balra kerülnek, a Beállítások fülei a kártyák mellé.
+
+## Teljes képernyő
+
+- A játék állóban és fekvőben is teljes képernyős (`FullScreen.java`). Az állapotsáv és a navigációs sáv rejtve van, a szélről behúzva néhány másodpercre látszik.
+- A világ, a kezdőlap és az ablakok háttere a kamerakivágás mögé is ér. A gombok, az állapotpanel és az ablakok kártyái elkerülik a kivágást, fekvő módban a kijelző lekerekített sarkát is.
+- Új felület a biztonságos margót a `FullScreen.safe` hívásból vegye.
 
 ## Helyválasztás lerakáskor
 
@@ -38,11 +44,13 @@ Egy tárgynál minden művelethez egy gomb tartozik (`CampActions.java`). A mozg
 
 A játék saját ablakai, megerősítései, szövegdobozai és állapotjelzései a közös `GamePanels` felületre épülnek. A játékon belül az `AlertDialog`, a rendszerstílusú párbeszédablak és a rendszer-`Toast` helyett a játék saját elemeit használjuk. Az Android dokumentumválasztója kezeli a tárhely- és Google Drive-fájlok kiválasztását. A megerősítések és a szinkron állapotjelzései a játékban jelennek meg.
 
-A térkép, a minijátékok és a főmenü saját játékfelületek. A panel mérete nem változtat a recepteken, a játékidőn vagy a mentés formátumán.
+A térkép, a minijátékok és a főmenü saját játékfelületek. A minijáték a világ képén fut: felül egy lapka mondja, hogy áll, jobb felül a **Vissza**, jobb lent egyetlen kerek gomb van, az eredményt középen nyíló kártya mutatja (`FieldView.java`). Az a nyomás, amelyik a kört befejezte, nem zárhatja be a kártyát. A panel mérete nem változtat a recepteken, a játékidőn vagy a mentés formátumán.
 
 ## Kétkezes irányítás
 
 - Alapértelmezett. A `ThumbControls.java` rajzolja és kezeli, a műveletek listája és feltételei a klasszikus gombokéval közösek (`GameView.updateWorldActions`).
 - A nagy gomb sugara 56, a kisebbeké 38 egység. A nevük alattuk, sötétzöld lapkán áll. A nagy gomb fölött a tárgy neve vagy a hiányzó felszerelés olvasható.
+- Támadó állat mellett az **Ütés**, íjjal a **Vadászat** kerül a nagy gombra. Az ütés a gomb lenyomásakor, a lövés az elengedésekor történik (`FightView.java`).
 - A **Sátor bontása** soha nem kerül a nagy gombra.
 - Álló módban a Tarisznya, a Készítés és a Napló a nagy gomb fölé kerül.
+- Fekvő módban a minitérkép a jobb felső sarokban áll, alatta a három gomb, balra mellette a nézetváltó és a szünet. Az állapotpanel balra fent marad, alatta a teljes bal oldal a mozgásé.

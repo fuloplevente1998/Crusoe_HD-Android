@@ -48,10 +48,11 @@ final class GamePanels extends FrameLayout {
             Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         position.setMargins(dp(20), dp(noticeTopMarginDp(false)), dp(20), 0);
         layers.addView(notice, position);
+        layers.setClipToPadding(false);
         clearNotice = () -> notice.setVisibility(GONE);
         setOnApplyWindowInsetsListener((view, insets) -> {
-            layers.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            android.graphics.Rect safe = FullScreen.safe(insets);
+            layers.setPadding(safe.left, safe.top, safe.right, safe.bottom);
             return insets;
         });
     }
@@ -66,7 +67,6 @@ final class GamePanels extends FrameLayout {
 
     /** A page that covers the whole screen, the display cutout included. */
     Panel showPage(String title, View page) {
-        layers.setClipToPadding(false);
         return add(new Panel(title, page));
     }
 
@@ -252,7 +252,7 @@ final class GamePanels extends FrameLayout {
             dockParams.bottomMargin=layers.getPaddingBottom()+dp(10);
         }
         for (int i=0; i<layers.getChildCount(); i++)
-            if (layers.getChildAt(i) instanceof Panel panel && panel.page!=null) panel.cover();
+            if (layers.getChildAt(i) instanceof Panel panel) panel.cover();
         super.onMeasure(w,h);
     }
 
@@ -283,7 +283,7 @@ final class GamePanels extends FrameLayout {
             int right = layers.getPaddingRight(), bottom = layers.getPaddingBottom();
             LayoutParams position = (LayoutParams) getLayoutParams();
             position.setMargins(-left, -top, -right, -bottom);
-            page.setPadding(left, top, right, bottom);
+            (page == null ? this : page).setPadding(left, top, right, bottom);
         }
 
         Panel(String title, LinearLayout content, LinearLayout actions, boolean bottom, Runnable onCancel) {

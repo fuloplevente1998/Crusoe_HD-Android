@@ -17,7 +17,7 @@ public final class GameEngine {
     private static final int SAVE_V8 = 0x43535638; // CSV8: Csendes-zátony objects + log shortcut
     private static final int SAVE_V9 = 0x43535639; // CSV9: CSV8 + quest state (gameplay expansion)
     private static final int SAVE_V10 = 0x43535640; // CSV10: + Fog Island, new items, weather/stats/endgame
-    private static final int MAX_ITEM_AMOUNT = 1_000_000;
+    static final int MAX_ITEM_AMOUNT = 1_000_000;
     private static final int CLOTHING_SLOTS = 4;
     static final int BAMBOO_ITEM = 38;
     static final int MACHETE_ITEM = 96;
@@ -40,7 +40,7 @@ public final class GameEngine {
     static final int PIRATE_SHIP = 19;
     static final int SAILCLOTH_ITEM = 12;
     static final int LARGE_SAIL_ITEM = 54;
-    private static final int SAILCLOTH_SITE = 159 * 180 + 20;
+    static final int SAILCLOTH_SITE = 159 * 180 + 20;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
     private static final int WILDLIFE_RANGE=2, WILDLIFE_VIEW=8;
     static final int SHARK_ITEM=55;
@@ -72,6 +72,10 @@ public final class GameEngine {
     private final byte[] reefObjects=QuietReef.initialObjects();
     private final byte[] fogObjects=FogIsland.initialObjects();
     final ExpansionState expansion=new ExpansionState();
+    final Exposure exposure=new Exposure(this);
+    final FirstDay firstDay=new FirstDay(this);
+    final Discoveries finds=new Discoveries(this);
+    final Combat combat=new Combat(this);
     private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
     public final ArrayDeque<Integer> route=new ArrayDeque<>();
@@ -109,7 +113,7 @@ public final class GameEngine {
         return false;
     }
 
-    private enum Area {
+    enum Area {
         ISLAND(0,180,97,96),
         COVE(1,DriftwoodCove.SIZE,12,19),
         // The reef passage tile is its harbor arrival, not a raft buoy:
@@ -146,7 +150,7 @@ public final class GameEngine {
     boolean coveKeepsakeAvailable(){return DriftwoodCove.keepsakeAvailable(coveObjects);}
     int mapSize(){return area.size;}
     int passageTile(){return area.passageY*180+area.passageX;}
-    private byte[] currentObjects(){return switch(area){case ISLAND->objects;case COVE->coveObjects;case REEF->reefObjects;case FOG->fogObjects;};}
+    byte[] currentObjects(){return switch(area){case ISLAND->objects;case COVE->coveObjects;case REEF->reefObjects;case FOG->fogObjects;};}
     int mapTile(int layer,int tx,int ty){return mapTile(area,layer,tx,ty);}
     private int mapTile(Area map,int layer,int tx,int ty){
         return switch(map){case ISLAND->data.tile(layer,tx,ty);case COVE->DriftwoodCove.tile(layer,tx,ty);case REEF->QuietReef.tile(layer,tx,ty);case FOG->FogIsland.tile(layer,tx,ty);};
@@ -172,7 +176,7 @@ public final class GameEngine {
     public boolean passable(int tx,int ty){
         return passable(area,currentObjects(),tx,ty,hour);
     }
-    private boolean passable(Area map,byte[] world,int tx,int ty,float atHour){
+    boolean passable(Area map,byte[] world,int tx,int ty,float atHour){
         if(!map.contains(tx,ty))return false;
         int i=ty*180+tx,r=mapTile(map,GameData.ROCKS,tx,ty);
         if(waterTile(map,tx,ty)){
@@ -188,10 +192,10 @@ public final class GameEngine {
         return world[i]==0||map==Area.ISLAND&&world[i]!=data.layers[GameData.OBJECTS][i]&&isRoamingSpecies((world[i]&255)-1);
     }
 
-    private boolean waterTile(int tx,int ty){
+    boolean waterTile(int tx,int ty){
         return waterTile(area,tx,ty);
     }
-    private boolean waterTile(Area map,int tx,int ty){
+    boolean waterTile(Area map,int tx,int ty){
         if(!map.contains(tx,ty))return false;
         return switch(mapTile(map,GameData.TERRAIN,tx,ty)){case 5,6,12,13,14->true;default->false;};
     }
@@ -291,7 +295,7 @@ public final class GameEngine {
             x=previousX;y=previousY;selected=previousSelection;
             throw e;
         }
-        animalContact.clear();
+        animalContact.clear();combat.reset();
         String message=wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
             :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
         if(firstCoveLanding)message+=" Apálykor valami megcsillant a gázlón túl.";
@@ -372,82 +376,11 @@ public final class GameEngine {
         if(crossesFour){
             ResourceRespawn.restoreOriginalResources(
                 data.layers[GameData.OBJECTS],objects,area!=Area.ISLAND?-1:x,area!=Area.ISLAND?-1:y);
-            restoreIslandSailcloth();
-            dawnWorldEvent();
+            DawnEvents.restoreSailcloth(this);
+            DawnEvents.arrive(this);
         }
     }
 
-    /**
-     * One gentle dynamic-world event per dawn, deterministic by day and
-     * recorded so a reload cannot replay it. Events only add supplies or
-     * information; they never remove anything or block a route.
-     */
-    private void dawnWorldEvent(){
-        if(expansion.lastEventDay==day)return;
-        expansion.lastEventDay=day;
-        int kind=1+(int)Math.floorMod(day*1103515245L+12345,8);
-        expansion.lastEventKind=kind;
-        switch(kind){
-            case ExpansionState.EVENT_CRATE->{
-                if(spawnOnShore(50))say("Éjjel egy láda sodródott partra a közelben.");
-            }
-            case ExpansionState.EVENT_FRUIT->{
-                if(spawnOnShore(0))say("A parti fákon érett gyümölcs jelent meg.");
-            }
-            case ExpansionState.EVENT_BIRDS->say("Madárraj húzott át a sziget fölött; a part mentén tollak és csigaházak maradtak.");
-            case ExpansionState.EVENT_FISH->say("Ma különösen gazdag a haljárás a part menti vizekben.");
-            case ExpansionState.EVENT_WRECK->{
-                if(spawnOnShore(37))say("Új roncsdarab, deszkák sodródtak partra.");
-            }
-            case ExpansionState.EVENT_SHELL->{
-                if(spawnOnShore(67))say("Apálykor kagylók maradtak a homokban.");
-            }
-            case ExpansionState.EVENT_BOTTLE->say("Palackpostát vetett partra a víz: „A köd mögött világítótorony áll. A fénye hazavezet.”");
-            case ExpansionState.EVENT_SHIP->say(expansion.endgame(ExpansionState.END_LIGHTHOUSE)
-                ?"Távoli hajó fényei látszottak az éjjel; a világítótorony fénye felé tartott."
-                :"Távoli hajó fényei látszottak az éjjel, de jelzés nélkül továbbhaladt.");
-            default->{}
-        }
-    }
-    /** Place an item on a free passable tile near the player, if any. */
-    private boolean spawnOnShore(int item){
-        byte[] world=currentObjects();
-        for(int r=4;r<=8;r++)
-            for(int yy=Math.max(0,(int)y-r);yy<=Math.min(area.size-1,(int)y+r);yy++)
-                for(int xx=Math.max(0,(int)x-r);xx<=Math.min(area.size-1,(int)x+r);xx++){
-                    int tile=yy*180+xx;
-                    if(world[tile]==0&&!route.contains(tile)&&passable(xx,yy)&&mapTile(GameData.TERRAIN,xx,yy)==0){
-                        world[tile]=(byte)(item+1);return true;
-                    }
-                }
-        return false;
-    }
-
-    private void restoreIslandSailcloth(){
-        byte cloth=(byte)(SAILCLOTH_ITEM+1);
-        byte[] original=data.layers[GameData.OBJECTS];
-        if(original[SAILCLOTH_SITE]!=cloth)return;
-        // A spare copy may still be waiting on a neighboring tile from a previous dawn.
-        for(byte item:objects)if(item==cloth)return;
-        int playerTile=area!=Area.ISLAND?-1:(int)y*180+(int)x;
-        if(objects[SAILCLOTH_SITE]==0&&playerTile!=SAILCLOTH_SITE){
-            objects[SAILCLOTH_SITE]=cloth;
-            return;
-        }
-
-        // Old saves may have a building on the original beach tile.
-        int col=SAILCLOTH_SITE%180,row=SAILCLOTH_SITE/180;
-        for(int yy=row-1;yy<=row+1;yy++){
-            for(int xx=col-1;xx<=col+1;xx++){
-                int tile=yy*180+xx;
-                if(tile!=playerTile&&original[tile]==0&&objects[tile]==0&&!IslandTrail.reservedForTrail(xx,yy)
-                    &&!waterTile(Area.ISLAND,xx,yy)&&passable(Area.ISLAND,objects,xx,yy,hour)){
-                    objects[tile]=cloth;
-                    return;
-                }
-            }
-        }
-    }
     private void handleFloodedFord(){
         if(DriftwoodCove.ford((int)x,(int)y)){
             x=DriftwoodCove.fordBank((int)x)+.5f;
@@ -524,7 +457,7 @@ public final class GameEngine {
         }else{dx=dy=0;velX=velY=0;}
         float length=(float)Math.hypot(dx,dy);
         if(length>.01){
-            float speed=(energy>0?2.8f:1.4f)*dt;
+            float speed=(energy>0?2.8f:1.4f)*exposure.pace()*combat.pace()*dt;
             float step=manual?speed*(Math.min(1,input)-.12f)/.88f:Math.min(length,speed);
             dx=dx/length*step;dy=dy/length*step;
             if(manual&&dt<.04f){
@@ -575,11 +508,13 @@ public final class GameEngine {
         int currentWeather=weather();
         food=Math.max(0,food-dt*SurvivalRules.FOOD_PER_SECOND);
         water=Math.max(0,water-dt*SurvivalRules.WATER_PER_SECOND*WeatherSystem.waterFactor(currentWeather));
-        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather):SurvivalRules.IDLE_ENERGY_PER_SECOND));
+        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor():SurvivalRules.IDLE_ENERGY_PER_SECOND));
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}
+        exposure.update(dt);firstDay.update(dt);finds.update(dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
+        combat.update(dt);
         if(!afloat&&(area==Area.ISLAND||area==Area.FOG)){
             if(harvest==null)updateWildlife(dt);
             if(area==Area.ISLAND)visit();
@@ -602,11 +537,12 @@ public final class GameEngine {
                 if((!swimming&&!isRoamingSpecies(item))||tile==selected
                     ||wildlifeSteps.containsKey(tile))continue;
                 int home=wildlifeHome(col,row,item);
-                if(home<0||((home^wildlifeTurn)&1)==0)continue;
+                boolean flees=combat.scared(tile);
+                if(home<0||!flees&&((home^wildlifeTurn)&1)==0)continue;
                 int dx=Math.abs(col-playerX),dy=Math.abs(row-playerY);
                 // Snakes remain local ambush hazards, not pursuing predators.
-                boolean predator=item==AnimalThreat.JAGUAR.item||item==AnimalThreat.ALLIGATOR.item;
-                boolean alert=!swimming&&!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
+                boolean predator=!flees&&(item==AnimalThreat.JAGUAR.item||item==AnimalThreat.ALLIGATOR.item);
+                boolean alert=flees||!swimming&&!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
                 // Hold contact for the existing damage timer. Other animals
                 // can retreat, but never leave their home range or cross a route.
                 if(alert&&predator&&dx<=1&&dy<=1)continue;
@@ -617,7 +553,7 @@ public final class GameEngine {
                     if(nextX==playerX&&nextY==playerY)continue;
                     boolean suitable=swimming?openSeaForShark(nextX,nextY)
                         :passable(nextX,nextY)&&!waterTile(nextX,nextY);
-                    if(!suitable)continue;
+                    if(!suitable||predator&&exposure.guarded(nextX,nextY)&&!exposure.guarded(col,row))continue;
                     if(alert){
                         int distance=Math.abs(nextX-playerX)+Math.abs(nextY-playerY);
                         if(predator?distance>=dx+dy:distance<=dx+dy)continue;
@@ -631,6 +567,7 @@ public final class GameEngine {
                     wildlifeSteps.put(next,tile);
                     Float contact=animalContact.remove(tile);
                     if(contact!=null)animalContact.put(next,contact);
+                    combat.moved(tile,next);
                     break;
                 }
             }
@@ -645,7 +582,7 @@ public final class GameEngine {
             for(int col=Math.max(0,playerX-1);col<=Math.min(area.size-1,playerX+1)&&!isDead();col++){
                 int tile=row*180+col;
                 AnimalThreat threat=animalThreat(objectAt(tile));
-                if(threat==null){
+                if(threat==null||combat.scared(tile)||Exposure.fearsFire(threat.item)&&exposure.guarded(playerX,playerY)){
                     animalContact.remove(tile);
                     continue;
                 }
@@ -661,6 +598,33 @@ public final class GameEngine {
         }
         if(hits!=null)say(hits.toString());
         if(isDead())stop();
+    }
+
+    /** How near an attacker beside him is to its attack, 0 to 1. */
+    float windup(int tile){return Math.min(1,animalContact.getOrDefault(tile,0f)/ANIMAL_ATTACK_INTERVAL);}
+    void calm(int tile){animalContact.remove(tile);}
+    boolean huntable(int tile){return tile>=0&&area.contains(tile%180,tile/180)&&isRoamingSpecies(objectAt(tile));}
+    boolean boulder(int tx,int ty){return mapTile(GameData.ROCKS,tx,ty)>0&&!passable(tx,ty);}
+    void face(float dx,float dy){
+        if(dx==0&&dy==0)return;
+        spriteFacing=Math.floorMod((int)Math.round(Math.atan2(dy,dx)*4/Math.PI),8);
+        direction=Math.abs(dx)>Math.abs(dy)?dx<0?1:2:dy<0?3:0;
+    }
+    /** One animal of the hunt goes into the backpack, or nothing happens. */
+    void takeQuarry(int tile,SaveCommit save)throws IOException {
+        int item=objectAt(tile),previousSelection=selected;
+        byte[] layer=currentObjects();
+        byte previous=layer[tile];
+        StorySnapshot story=storySnapshot();
+        layer[tile]=0;inventory[item]++;animalContact.remove(tile);
+        if(selected==tile)selected=-1;
+        recordQuestEvent(QuestManager.EV_MINIGAME,HarvestGame.BOW);
+        try{save.commit();}
+        catch(IOException e){
+            storyRestore(story);
+            layer[tile]=previous;inventory[item]--;selected=previousSelection;
+            throw e;
+        }
     }
 
     static AnimalThreat animalThreat(int item){
@@ -1070,7 +1034,7 @@ public final class GameEngine {
         int item=objectAt(tile);
         if(weather()==WeatherSystem.STORM
             &&item!=ExpansionCatalog.SHELTER&&item!=10)return 0.7f;
-        return 1f;
+        return exposure.restFactor(tile);
     }
     private float longRestHealth(int tile){
         return clamp(health+(restedHealth(tile)-health)*weatherRestFactor(tile));
@@ -1108,14 +1072,17 @@ public final class GameEngine {
         byte[] previousFogObjects=fogObjects.clone();
         float recovery=longRestHealth(tile);
         expansion.sleepArea=area.saveId;expansion.sleepTile=tile;
+        float previousWet=expansion.wet,previousTorch=expansion.torch;
+        boolean rained=Exposure.raining(weather());
         advanceTime(restHours(tile));energy=100;health=recovery;
+        exposure.slept(tile,rained||Exposure.raining(weather()));
         food=longRestFood();water=longRestWater();
         recordQuestEvent(QuestManager.EV_REST,-1);
         try {
             save.commit();
         }catch(IOException e){
             x=previousX;y=previousY;hour=previousHour;day=previousDay;
-            storyRestore(previousStory);
+            storyRestore(previousStory);expansion.wet=previousWet;expansion.torch=previousTorch;
             health=previousHealth;food=previousFood;water=previousWater;energy=previousEnergy;
             selected=previousSelected;walking=previousWalking;notice=previousNotice;
             noticeRevision=previousNoticeRevision;
@@ -1551,22 +1518,11 @@ public final class GameEngine {
     public boolean coconutPalm(int tile){
         return tile>=0&&area.contains(tile%180,tile/180)&&mapTile(GameData.DECOR,tile%180,tile/180)==18;
     }
-    public int nearestPalm(){
-        if(coconutPalm(selected)&&near(selected,1.8f))return selected;
-        int best=-1;double distance=1.81;
-        for(int yy=Math.max(0,(int)y-2);yy<=Math.min(area.size-1,(int)y+2);yy++)for(int xx=Math.max(0,(int)x-2);xx<=Math.min(area.size-1,(int)x+2);xx++){
-            int tile=yy*180+xx;if(!coconutPalm(tile))continue;
-            double d=Math.hypot(xx+.5-x,yy+.5-y);if(d<distance){distance=d;best=tile;}
-        }return best;
-    }
+    public int nearestPalm(){return Palm.nearest(this);}
     static final int CAMP_FISHING_RADIUS=8;
-    /** Quality of the deep-water spot beside the player: 0 poor, 1 average, 2 rich; -1 without one. */
+    /** Quality of the deep-water spot he can cast to: 0 poor, 1 average, 2 rich; -1 without one. */
     public int fishingSpotQuality(){
-        int tx=(int)x,ty=(int)y,tile=-1;
-        for(int[] d:new int[][]{{0,-1},{-1,0},{1,0},{0,1}}){
-            int xx=tx+d[0],yy=ty+d[1];
-            if(area.contains(xx,yy)&&mapTile(GameData.TERRAIN,xx,yy)==5){tile=yy*180+xx;break;}
-        }
+        int tile=Pool.water(this,5);
         if(tile<0)return -1;
         int quality=Math.floorMod(tile*2654435761L>>>7,3)==0?0:Math.floorMod(tile*40503L>>>3,3)==0?2:1;
         return nearOwnCamp()?Math.min(2,quality+1):quality;
@@ -1595,24 +1551,26 @@ public final class GameEngine {
         if(tool!=14&&tool!=83&&tool!=81&&tool!=HarvestGame.COCONUT)return "Ez nem használható ebben a minijátékban.";
         if(inventory[tool]<=0)return "Szükséges eszköz: "+data.items[tool].name;
         int bait=harvestConsumable(tool);
-        if(inventory[bait]<=0)return "Szükséges: "+data.items[bait].name;
+        if(inventory[bait]<=0&&!(tool==HarvestGame.BOW&&expansion.arrows>0))return "Szükséges: "+data.items[bait].name;
         if(tool==HarvestGame.COCONUT){
             if(!coconutPalm(target))return "Állj egy kókuszpálma mellé, vagy válaszd ki a pályán.";
-            if(!near(target,1.8f))return "Menj közelebb a kókuszpálmához.";
+            if(!near(target,Palm.THROW))return "Menj közelebb a kókuszpálmához.";
         }else if(tool==81){
-            if(target<0||target>=objects.length||objectAt(target)<0||data.items[objectAt(target)].attributes[2]!=81)return "Válassz egy vadászható állatot.";
-            if(!withinReach(target))return "Menj közelebb az állathoz.";
-        }else if(!nearWater(tool==83?4:5))return tool==83?"A hálót sekély víz (világos part) mellett használd.":"A botot mélyebb víz (türkiz tenger) mellett használd.";
+            if(!huntable(target))return "Válassz egy vadászható állatot.";
+            if(!combat.inSight(target))return "Menj közelebb az állathoz.";
+        }else if(Pool.water(this,tool==83?4:5)<0)return tool==83?"A hálót sekély víz (világos part) mellett használd.":"A botot mélyebb víz (türkiz tenger) mellett használd.";
         return "";
     }
     public String startHarvest(int tool,int target,long seed){
         String missing=harvestRequirement(tool,target);if(!missing.isEmpty())return missing;
-        int item=tool==81?objectAt(target):tool==HarvestGame.COCONUT?1:-1;
+        if(tool==HarvestGame.BOW)return "Az íjat a gomb nyomva tartásával feszítsd meg.";
         inventory[harvestConsumable(tool)]--; // Reserve once, also on cancellation/restart.
-        stop();harvest=new HarvestGame(tool,target,item,seed,tool==14?fishingSpotQuality():1);
-        if(tool==HarvestGame.BOW&&isRoamingSpecies(item)){
-            int nearby=nearest(true,target);
-            if(nearby>=0)harvest.includeNearby(nearby,objectAt(nearby));
+        stop();combat.letGo();
+        harvest=new HarvestGame(tool,target,seed,tool==14?fishingSpotQuality():1);
+        if(tool==HarvestGame.COCONUT)face(target%180+.5f-x,target/180+.5f-y);
+        else{
+            harvest.pool=Pool.find(this,tool==HarvestGame.NET?4:5);
+            face(harvest.pool.x()-x,harvest.pool.y()-y);
         }
         return "";
     }
@@ -1627,14 +1585,9 @@ public final class GameEngine {
         animalContact.clear();
         harvest=null;
         if(game.won){
-            int reward=game.earnedItem();
-            if(game.tool==81&&objectAt(game.hitTile())!=reward)
-                return "Az állat már nincs itt.";
+            int reward=game.reward;
             if(inventory[reward]>=MAX_ITEM_AMOUNT)
-                return "Siker! A tarisznyád tele van, a jutalom nem fért el: "
-                    +data.items[reward].name
-                    +(game.tool==81?". Az állat a helyén maradt.":"");
-            if(game.tool==81){currentObjects()[game.hitTile()]=0;selected=-1;}
+                return "Siker! A tarisznyád tele van, a jutalom nem fért el: "+data.items[reward].name;
             inventory[reward]++;
             boolean rodBroke=false;
             if(game.tool==HarvestGame.ROD){
@@ -1648,10 +1601,7 @@ public final class GameEngine {
             recordQuestEvent(QuestManager.EV_MINIGAME,game.tool);
             return "Siker! +1 "+data.items[reward].name+(rodBroke?" · A horgászbot eltört.":"");
         }
-        if(game.tool==81){
-            AnimalThreat threat=animalThreat(game.targetItem);
-            if(threat!=null)return "Nem sikerült a vadászat. "+takeAnimalHit(threat);
-        }
+        if(game.snapped)return "Elszakadt a zsinór. Engedj rajta, amikor a mutató pirosba ér.";
         if(game.rodTimeExpired())
             return "Lejárt a horgászat 45 másodperce. A giliszta elfogyott, hal nem került a tarisznyába.";
         return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
@@ -1669,12 +1619,9 @@ public final class GameEngine {
         String previousDeathNotice=animalDeathNotice;
         Map<Integer,Float> previousContact=new HashMap<>(animalContact);
         int previousSelection=selected;
-        int reward=game.won?game.earnedItem():-1;
+        int reward=game.won?game.reward:-1;
         int previousAmount=reward>=0?inventory[reward]:0;
         int previousRods=inventory[HarvestGame.ROD];
-        int target=game.won&&game.tool==HarvestGame.BOW?game.hitTile():-1;
-        byte[] objects=currentObjects();
-        byte previousObject=target>=0?objects[target]:0;
 
         String result=finishHarvest();
         try {
@@ -1688,7 +1635,6 @@ public final class GameEngine {
             selected=previousSelection;
             if(reward>=0)inventory[reward]=previousAmount;
             inventory[HarvestGame.ROD]=previousRods;
-            if(target>=0)objects[target]=previousObject;
             throw e;
         }
         return result;
@@ -1707,7 +1653,7 @@ public final class GameEngine {
         return true;
     }
 
-    public void cancelHarvest(){harvest=null;animalContact.clear();stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
+    public void cancelHarvest(){harvest=null;animalContact.clear();stop();say("A művelet megszakadt. Az elhasznált csali vagy kő nem jár vissza.");}
     // ---- Story expansion (native, not original content) ----
     // Stable one-time chapter flags, saved in CSV8. The classic route and
     // its ending need none of these; they only record the optional cove
@@ -1989,6 +1935,17 @@ public final class GameEngine {
         return new StorySnapshot(storyFlags,dailyDay,dailyTask.clone(),dailyProgress.clone(),dailyClaimed,
             quests.snapshot(),expansion.snapshot(),notice,noticeRevision);
     }
+    /** Runs a change of the story and saves it; when the save fails everything is as before. */
+    void savingStory(Runnable change,Runnable undo,SaveCommit save)throws IOException {
+        StorySnapshot before=storySnapshot();
+        change.run();
+        try {
+            save.commit();
+        }catch(IOException e){
+            undo.run();storyRestore(before);
+            throw e;
+        }
+    }
     private void storyRestore(StorySnapshot snapshot){
         storyFlags=snapshot.flags();dailyDay=snapshot.dailyDay();
         System.arraycopy(snapshot.tasks(),0,dailyTask,0,2);
@@ -2120,7 +2077,7 @@ public final class GameEngine {
             if(near(FogIsland.HARBOR_TILE,1.8f))return 9;
             return 0;
         }
-        if(!inReef())return 0;
+        if(!inReef())return finds.action();
         if(storyHas(STORY_ANSWER_SEEN)&&near(QuietReef.HARBOR_TILE,1.8f)
             &&(storyHas(STORY_STAY)||storyHas(STORY_HOME)))return 8;
         if(!storyHas(STORY_SIGNAL_LIT)&&near(QuietReef.SIGNAL_TILE,1.8f))return 1;
@@ -2145,6 +2102,9 @@ public final class GameEngine {
             case 10->"Világítótorony javítása";
             case 11->"Mentőhajó jelzése";
             case 12->"Ivás a forrásból";
+            case Discoveries.CAVE_ACTION->"Barlang";
+            case Discoveries.STASH_ACTION->"Átkutatás";
+            case Discoveries.DIG_ACTION->"Ásás";
             default->"";
         };
     }
@@ -2589,7 +2549,7 @@ public final class GameEngine {
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
         wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;
-        animalContact.clear();animalDeathNotice="";
+        animalContact.clear();animalDeathNotice="";combat.reset();
         // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations. At most
         // one rescue per game day; in the cove or on the raft it is

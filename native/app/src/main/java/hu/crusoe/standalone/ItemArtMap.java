@@ -8,12 +8,8 @@ package hu.crusoe.standalone;
  *
  * Sheets 0 through 4 and the camp sheet 6 are 4x4 atlases and
  * {@link #CELL} selects a cell. The broken raft has a standalone bitmap.
- * Items without a sheet get a dedicated Canvas drawing in ItemArt.
- *
- * A handful of atlas cells are shared by related items (the five birds, the
- * two snakes, stone/rock, log/giant log, sail/large sail). Those carry a
- * distinct {@link #TINT} and a distinct world size, so every item keeps its
- * own picture identity in the world, backpack and recipes alike.
+ * Every item has a painted picture of its own: no two share a cell and
+ * nothing is drawn from plain shapes (art/items, native/docs/ARTWORK.md).
  */
 final class ItemArtMap {
     static final int BROKEN_RAFT_SHEET = 5;
@@ -22,17 +18,14 @@ final class ItemArtMap {
     static final int EXPANSION2_SHEET = 8;
     static final int WORN_SHEET = 9;
     static final int WORN2_SHEET = 10;
-    static final int[] SHEET = new int[ExpansionCatalog.TOTAL_ITEMS], CELL = new int[ExpansionCatalog.TOTAL_ITEMS], TINT = new int[ExpansionCatalog.TOTAL_ITEMS];
-
-    // Tint kinds, interpreted by ItemArt as color filters.
-    static final int TINT_NONE = 0, TINT_PALE = 1, TINT_RED = 2, TINT_DARK = 3, TINT_BROWN = 4, TINT_WARM = 5;
+    static final int[] SHEET = new int[ExpansionCatalog.TOTAL_ITEMS], CELL = new int[ExpansionCatalog.TOTAL_ITEMS];
 
     static {
         java.util.Arrays.fill(SHEET, -1);
-        assign(0, new int[][]{{1,14},{3,1},{6,3},{7,13},{8,2},{9,6},{11,12},{16,15},{17,11},{18,5},{19,7},{21,1},{38,8},{93,12}});
-        assign(1, new int[][]{{40,0},{56,1},{57,2},{58,3},{2,4},{59,5},{4,6},{41,7},{42,8},{43,9},{44,10},{46,11},{47,12},{48,13},{49,13},{51,14},{52,14},{53,14},{61,15},{62,14},{63,14}});
+        assign(0, new int[][]{{1,14},{6,3},{7,13},{8,2},{9,6},{11,12},{16,15},{17,11},{18,5},{19,7},{21,1},{38,8}});
+        assign(1, new int[][]{{40,0},{56,1},{57,2},{58,3},{2,4},{59,5},{4,6},{41,7},{42,8},{43,9},{44,10},{46,11},{47,12},{48,13},{51,14},{61,15}});
         assign(2, new int[][]{{64,0},{65,1},{66,2},{67,3},{68,4},{70,5},{71,6},{72,7},{73,8},{74,9},{75,10},{90,11},{0,12},{24,13},{25,14},{27,15}});
-        assign(3, new int[][]{{76,0},{5,1},{77,2},{78,3},{79,4},{80,5},{22,6},{23,7},{86,8},{89,9},{96,10},{97,11},{13,12},{12,13},{54,13},{92,14},{98,15}});
+        assign(3, new int[][]{{76,0},{5,1},{77,2},{78,3},{79,4},{80,5},{22,6},{23,7},{86,8},{89,9},{96,10},{97,11},{13,12},{12,13},{92,14},{98,15}});
         assign(4, new int[][]{{26,0},{28,1},{30,2},{31,3},{32,4},{33,5},{20,6},{35,7},{39,8},{36,9},{37,10},{29,11},{69,12},{91,13},{81,14},{83,15}});
         // Painted camp items (approved mockups, native/scripts/build_camp_atlas.py):
         // spit, hut, bed, double bed, weaving frame, loom chair, pottery
@@ -47,15 +40,10 @@ final class ItemArtMap {
         for(int id=99;id<=114;id++){SHEET[id]=WORN_SHEET;CELL[id]=id-99;}
         assign(WORN2_SHEET, new int[][]{{115,0},{116,1},{118,2},{119,3},{14,4},{45,5},{55,6}});
         SHEET[84]=BROKEN_RAFT_SHEET;
-        // Shared cells, told apart by tint (and by world size in GameView):
-        TINT[52] = TINT_PALE;   // Seagull: pale grey-white, not parrot green.
-        TINT[53] = TINT_WARM;   // Pelican: warm pale, drawn larger than the seagull.
-        TINT[3] = TINT_PALE;    // Collectible stone: pale, drawn small.
-        TINT[93] = TINT_DARK;   // Giant log: dark, drawn huge against the log.
-        TINT[54] = TINT_WARM;   // Finished large sail: warm canvas against the sailcloth.
-        TINT[62] = TINT_DARK;   // Toucan: dark body.
-        TINT[63] = TINT_RED;    // Red ibis: red shift.
-        TINT[49] = TINT_BROWN;  // Boa: brown-olive, drawn larger than the green snake.
+        // Pictures that used to be recoloured neighbours: the plain raft, gull,
+        // pelican, toucan, ibis, boa, finished large sail and loose stones.
+        assign(EXPANSION2_SHEET, new int[][]{{94,8},{52,9},{53,10},{62,11},{63,12},{49,13},{54,14},{3,15}});
+        assign(WORN2_SHEET, new int[][]{{93,7}}); // Giant log.
     }
 
     private static void assign(int sheet, int[][] pairs) {
@@ -64,9 +52,8 @@ final class ItemArtMap {
 
     /** Identity of the picture an item is drawn with; equal keys look alike. */
     static String artKey(int id) {
-        if (id < 0 || id >= ExpansionCatalog.TOTAL_ITEMS) return "none";
-        if (SHEET[id] < 0) return "canvas:" + id;
-        return "sheet" + SHEET[id] + ":cell" + CELL[id] + ":tint" + TINT[id];
+        if (id < 0 || id >= ExpansionCatalog.TOTAL_ITEMS || SHEET[id] < 0) return "none";
+        return "sheet" + SHEET[id] + ":cell" + CELL[id];
     }
 
     private ItemArtMap() {}

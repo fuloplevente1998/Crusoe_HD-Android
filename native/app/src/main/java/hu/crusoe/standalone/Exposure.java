@@ -1,0 +1,191 @@
+package hu.crusoe.standalone;
+
+import java.io.IOException;
+
+/**
+ * What the night and the weather do to Crusoe: rain soaks him, a fire dries
+ * him, the dark slows him down without a light, and wet clothes on a cold
+ * night wear him out. Nothing here can kill: the cold stops at COLD_FLOOR.
+ * How wet he is and how long his torch still burns live in ExpansionState.
+ */
+final class Exposure {
+    static final int BRANCH=8, DRY_GRASS=7, HUT=10;
+    static final float SOAKED=50, COLD_FLOOR=20, TORCH_HOURS=6, DARK_PACE=.8f;
+    /** Tiles around a campfire: what it warms, what it lights, where no big cat comes. */
+    static final float WARM=2.6f, LIT=4.2f;
+    static final int GUARDED=3;
+    /** Wool coat, fur trousers, fur boots, fur hat. */
+    private static final int[] WARM_CLOTHES={101,105,110,114};
+    private static final float LOOK=.25f;
+
+    private final GameEngine game;
+    private float sinceLook=LOOK, fire=99;
+    private boolean covered;
+    private int lookedAt=-1;
+    private boolean begun, toldDark, toldWet, toldCold;
+    /** Other messages come first: a warning about the tide must not vanish under this. */
+    private int heard=-1;
+    private float quiet;
+    private static final float PATIENCE=5;
+
+    Exposure(GameEngine game){this.game=game;}
+
+    /** 0 by day, 1 in the middle of the night, with an hour of dusk and dawn. */
+    static float darkness(float hour){
+        float evening=hour<12?0:Math.max(0,Math.min(1,hour-19));
+        float morning=hour>=12?0:Math.max(0,Math.min(1,5.5f-hour));
+        return Math.max(evening,morning);
+    }
+    boolean dark(){return darkness(game.hour)>.6f;}
+
+    /** The fire and the roof he stands by. Nothing moves them, so four looks a second do. */
+    private void look(){
+        int px=(int)game.x,py=(int)game.y,size=game.mapSize();
+        sinceLook=0;lookedAt=py*180+px;fire=99;covered=false;
+        for(int y=Math.max(0,py-5);y<=Math.min(size-1,py+5);y++)
+            for(int x=Math.max(0,px-5);x<=Math.min(size-1,px+5);x++){
+                int item=game.objectAt(y*180+x);
+                if(item<0)continue;
+                float away=(float)Math.hypot(x+.5f-game.x,y+.5f-game.y);
+                if(item==GameEngine.CAMPFIRE_ITEM)fire=Math.min(fire,away);
+                else if(away<=1.9f&&roof(item))covered=true;
+            }
+    }
+    private void see(){if(sinceLook>=LOOK||lookedAt!=(int)game.y*180+(int)game.x)look();}
+    static boolean roof(int item){
+        return item==GameEngine.TENT_ITEM||item==HUT||item==ExpansionCatalog.SHELTER;
+    }
+    /** Whether the last notice has been there long enough to be read. */
+    boolean quiet(){return quiet>=PATIENCE;}
+    boolean byFire(){see();return !game.afloat()&&fire<=WARM;}
+    boolean sheltered(){see();return !game.afloat()&&covered;}
+    boolean firelit(){see();return fire<=LIT;}
+
+    static final int NO_LIGHT=0, LANTERN=1, TORCH=2;
+    /** What he holds up in the dark. The torch comes first, so it is seen burning down. */
+    int lamp(){
+        if(game.isDead())return NO_LIGHT;
+        if(game.expansion.torch>0)return TORCH;
+        if(darkness(game.hour)<=0)return NO_LIGHT;
+        return game.inventory[ExpansionCatalog.LANTERN]>0||game.inventory[ExpansionCatalog.NAV_KIT]>0
+            ||game.inventory[ExpansionCatalog.EXPEDITION_PACK]>0?LANTERN:NO_LIGHT;
+    }
+    boolean canSee(){return !dark()||lamp()!=NO_LIGHT||firelit();}
+    /** He feels his way in the dark. On the water nothing is in his way. */
+    float pace(){return game.afloat()||canSee()?1:DARK_PACE;}
+
+    boolean soaked(){return game.expansion.wet>=SOAKED;}
+    /** How much of the cold his clothes let through, 0 with wool and fur from head to foot. */
+    float chill(){
+        int worn=0;
+        for(int slot=0;slot<4;slot++)for(int item:WARM_CLOTHES)if(game.wornItem(slot)==item)worn++;
+        return 1-worn/4f;
+    }
+    boolean cold(){
+        return soaked()&&(dark()||game.weather()==WeatherSystem.STORM)&&!byFire()&&!sheltered()&&chill()>0;
+    }
+    float energyFactor(){return soaked()?1.6f:1;}
+
+    static boolean raining(int weather){return weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM;}
+    /** Change of wetness per second. Every piece of clothing keeps some of the rain off. */
+    private float soak(int weather){
+        boolean rain=raining(weather);
+        if(byFire())return rain&&!covered?-3:-6;
+        if(sheltered())return -1.7f;
+        if(rain){
+            int worn=0;
+            for(int slot=0;slot<4;slot++)if(game.wornItem(slot)>=0)worn++;
+            return (weather==WeatherSystem.STORM?2.5f:1.4f)*(1-.12f*worn);
+        }
+        if(dark())return -.5f;
+        return weather==WeatherSystem.HEAT?-2.8f:weather==WeatherSystem.SUNNY?-1.7f:-.9f;
+    }
+
+    void update(float dt){
+        sinceLook+=dt;
+        ExpansionState state=game.expansion;
+        int weather=game.weather();
+        if(state.wet>0||raining(weather))state.wet=Math.max(0,Math.min(100,state.wet+soak(weather)*dt));
+        if(state.torch>0){
+            state.torch=Math.max(0,state.torch-dt/18*(raining(weather)&&!sheltered()?3:1));
+            if(state.torch==0&&dark()&&quiet>=PATIENCE)game.say("Kialudt a fáklyád. Tábortűznél gyújthatsz másikat.");
+        }
+        boolean freezing=cold();
+        if(freezing&&game.health>COLD_FLOOR)game.health=Math.max(COLD_FLOOR,game.health-.12f*chill()*dt);
+        if(heard!=game.noticeRevision){heard=game.noticeRevision;quiet=0;}
+        else quiet+=dt;
+        tell(freezing);
+    }
+    /** Each warning comes once, and again only after things have got better. */
+    private void tell(boolean freezing){
+        // A game loaded at midnight has nothing new to tell.
+        if(!begun){begun=true;toldDark=dark();toldWet=soaked();}
+        if(!dark())toldDark=false;
+        if(game.expansion.wet<20)toldWet=toldCold=false;
+        if(quiet<PATIENCE)return;
+        if(dark()&&!toldDark&&!game.afloat()){
+            toldDark=true;
+            if(!canSee())game.say("Besötétedett. Fény nélkül lassabban haladsz: maradj tűz mellett, vagy vigyél fáklyát, lámpást.");
+        }else if(freezing&&!toldCold){
+            toldCold=toldWet=true;
+            game.say("Vizes ruhában fázol, és gyengülsz. Keress tüzet vagy menedéket!");
+        }else if(!toldWet&&soaked()){
+            toldWet=true;
+            game.say("Átáztál, hamarabb elfáradsz. Tűz mellett gyorsan megszáradsz, sátor vagy tető alatt nem ázol tovább.");
+        }
+    }
+    /** Behind the weather in the status panel: the one thing that matters most now. */
+    String status(){
+        String state=cold()?"fázol":soaked()?"átáztál":!canSee()?"sötét van"
+            :byFire()&&(dark()||game.expansion.wet>0)?"tűz melegít":"";
+        // There is no sunshine at night.
+        String sky=game.weather()==WeatherSystem.SUNNY&&dark()?"Csillagos ég":game.weatherName();
+        return state.isEmpty()?sky:sky+" · "+state;
+    }
+
+    /** Jaguars and alligators keep out of the light of a campfire. */
+    boolean guarded(int x,int y){
+        int size=game.mapSize();
+        for(int row=Math.max(0,y-GUARDED);row<=Math.min(size-1,y+GUARDED);row++)
+            for(int col=Math.max(0,x-GUARDED);col<=Math.min(size-1,x+GUARDED);col++)
+                if(game.objectAt(row*180+col)==GameEngine.CAMPFIRE_ITEM)return true;
+        return false;
+    }
+    static boolean fearsFire(int item){return item==42||item==43;}
+
+    /** A long sleep: dry by a fire or under a roof, wet to the skin in the open rain. */
+    void slept(int tile,boolean rained){
+        look();
+        if(byFire()||sheltered()||roof(game.objectAt(tile)))game.expansion.wet=0;
+        else game.expansion.wet=rained?100:Math.max(0,game.expansion.wet-60);
+        game.expansion.torch=0;
+    }
+    /** He sleeps badly in wet clothes. */
+    float restFactor(int tile){
+        look();
+        return soaked()&&!byFire()&&!roof(game.objectAt(tile))?.8f:1;
+    }
+
+    /** Offered at a campfire from the late afternoon on, or for a dark cave, while no torch burns. */
+    boolean canLightTorch(){
+        return !game.isDead()&&!game.afloat()&&(game.hour>=17||game.hour<5||game.finds.wantsTorch())&&byFire()
+            &&game.expansion.torch<1&&game.inventory[ExpansionCatalog.LANTERN]==0
+            &&game.inventory[BRANCH]>0&&game.inventory[DRY_GRASS]>0;
+    }
+    String lightTorch(GameEngine.SaveCommit save)throws IOException {
+        if(!canLightTorch())return "Fáklyához tábortűz, egy ág és egy száraz fű kell.";
+        float before=game.expansion.torch;
+        game.inventory[BRANCH]--;game.inventory[DRY_GRASS]--;
+        game.expansion.torch=TORCH_HOURS;
+        try {
+            save.commit();
+        }catch(IOException e){
+            game.inventory[BRANCH]++;game.inventory[DRY_GRASS]++;
+            game.expansion.torch=before;
+            throw e;
+        }
+        String result="Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik.";
+        game.say(result);
+        return result;
+    }
+}

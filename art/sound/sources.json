@@ -1,0 +1,451 @@
+{
+ "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+ "page": "https://freesound.org/s/<freesound>/",
+ "mirror": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, doi:10.5281/zenodo.4060432)",
+ "clips": {
+  "steps_cornflour": {
+   "freesound": 187381,
+   "split": "dev",
+   "title": "Foley Snow Footsteps .wav",
+   "author": "jamesrodavidson"
+  },
+  "steps_grass": {
+   "freesound": 362249,
+   "split": "dev",
+   "title": "grass footsteps fast.mp3",
+   "author": "DSOADigital"
+  },
+  "steps_dry_leaves": {
+   "freesound": 179339,
+   "split": "eval",
+   "title": "Crunchy Footsteps On Leaves.wav",
+   "author": "lolamadeus"
+  },
+  "steps_plank": {
+   "freesound": 168258,
+   "split": "dev",
+   "title": "Footsteps on Wood",
+   "author": "gmarchisio"
+  },
+  "steps_gravel": {
+   "freesound": 401346,
+   "split": "dev",
+   "title": "SFX_Steps_Gravel_Run.wav",
+   "author": "GiocoSound"
+  },
+  "steps_puddle": {
+   "freesound": 249911,
+   "split": "dev",
+   "title": "footsteps in a water puddle",
+   "author": "hintringer"
+  },
+  "leaves_walk": {
+   "freesound": 421791,
+   "split": "dev",
+   "title": "Walking through leaves",
+   "author": "markbolden"
+  },
+  "wood_knock": {
+   "freesound": 369710,
+   "split": "eval",
+   "title": "Wood Knock",
+   "author": "Mrguff"
+  },
+  "cloth_rip": {
+   "freesound": 133440,
+   "split": "eval",
+   "title": "cloth_ripping.wav",
+   "author": "reg7783"
+  },
+  "axe": {
+   "freesound": 265035,
+   "split": "dev",
+   "title": "woodcutter.wav",
+   "author": "vikend_ratnik"
+  },
+  "wood_crack": {
+   "freesound": 183453,
+   "split": "dev",
+   "title": "Wood Crack 1",
+   "author": "corkscr3w"
+  },
+  "handsaw": {
+   "freesound": 319640,
+   "split": "dev",
+   "title": "handsaw-sawing-wood-01.wav",
+   "author": "Vehicle"
+  },
+  "hammer_nail": {
+   "freesound": 204946,
+   "split": "eval",
+   "title": "Hammering_Wood.wav",
+   "author": "CapsLok"
+  },
+  "chisel": {
+   "freesound": 256953,
+   "split": "dev",
+   "title": "chisels-on-wood.aiff",
+   "author": "Simsym23"
+  },
+  "fire_wood": {
+   "freesound": 166258,
+   "split": "eval",
+   "title": "Fire Crackling",
+   "author": "hpnguyen52"
+  },
+  "eat_apple": {
+   "freesound": 169188,
+   "split": "dev",
+   "title": "apple.wav",
+   "author": "Gorky173"
+  },
+  "eat_carrot": {
+   "freesound": 181271,
+   "split": "dev",
+   "title": "Eating a Carrot",
+   "author": "iamshort"
+  },
+  "drink_gulp": {
+   "freesound": 383742,
+   "split": "eval",
+   "title": "Human Drinking Swallowing Liquid Water",
+   "author": "deleted_user_7146007"
+  },
+  "yawn": {
+   "freesound": 317845,
+   "split": "dev",
+   "title": "Male Yawn Yawning Stretch Stretching Lifting Grunt",
+   "author": "benniknop"
+  },
+  "grunts": {
+   "freesound": 319104,
+   "split": "eval",
+   "title": "Grunts.wav",
+   "author": "AbuNijmeh"
+  },
+  "longbow": {
+   "freesound": 394185,
+   "split": "eval",
+   "title": "Arrow  Loose.wav",
+   "author": "saturdaysoundguy"
+  },
+  "longbow_fly": {
+   "freesound": 394180,
+   "split": "eval",
+   "title": "Arrow Loose and Flyby",
+   "author": "saturdaysoundguy"
+  },
+  "twig_swish": {
+   "freesound": 254866,
+   "split": "eval",
+   "title": "swish twig.wav",
+   "author": "blukotek"
+  },
+  "drop_small": {
+   "freesound": 164594,
+   "split": "dev",
+   "title": "Water splash 1.wav",
+   "author": "Adam_N"
+  },
+  "drop_two": {
+   "freesound": 189504,
+   "split": "dev",
+   "title": "water splash.wav",
+   "author": "music.boy"
+  },
+  "drop_big": {
+   "freesound": 164595,
+   "split": "dev",
+   "title": "Water splash 6.wav",
+   "author": "Adam_N"
+  },
+  "splash": {
+   "freesound": 148317,
+   "split": "eval",
+   "title": "Medium Splash 1.aif",
+   "author": "timgormly"
+  },
+  "paddle_a": {
+   "freesound": 316568,
+   "split": "dev",
+   "title": "Water_Paddle_heavy_027.wav",
+   "author": "EpicWizard"
+  },
+  "paddle_b": {
+   "freesound": 316570,
+   "split": "dev",
+   "title": "Water_Paddle_heavy_025.wav",
+   "author": "EpicWizard"
+  },
+  "paddle_c": {
+   "freesound": 316571,
+   "split": "dev",
+   "title": "Water_Paddle_med_000.wav",
+   "author": "EpicWizard"
+  },
+  "paddle_d": {
+   "freesound": 316575,
+   "split": "dev",
+   "title": "Water_Paddle_med_002.wav",
+   "author": "EpicWizard"
+  },
+  "paddle_e": {
+   "freesound": 316576,
+   "split": "dev",
+   "title": "Water_Paddle_med_001.wav",
+   "author": "EpicWizard"
+  },
+  "paddle_f": {
+   "freesound": 316577,
+   "split": "dev",
+   "title": "Water_Paddle_soft_021.wav",
+   "author": "EpicWizard"
+  },
+  "paddle_g": {
+   "freesound": 316584,
+   "split": "dev",
+   "title": "Water_Paddle_soft_020.wav",
+   "author": "EpicWizard"
+  },
+  "lovebird": {
+   "freesound": 86281,
+   "split": "dev",
+   "title": "agapornis_roseicollis_by_xv920_vogels_1.wav",
+   "author": "xv920"
+  },
+  "goose": {
+   "freesound": 233106,
+   "split": "dev",
+   "title": "Goose - Gobble 1 - 96kHz.wav",
+   "author": "JarredGibb"
+  },
+  "lion_play": {
+   "freesound": 69571,
+   "split": "dev",
+   "title": "Lions two.mp3",
+   "author": "Bidone"
+  },
+  "deep_growl": {
+   "freesound": 185069,
+   "split": "dev",
+   "title": "dragonroar.wav",
+   "author": "juryduty"
+  },
+  "snake_hiss": {
+   "freesound": 352449,
+   "split": "dev",
+   "title": "Hissing.mp3",
+   "author": "tmontgomeryd"
+  },
+  "pig_snort_a": {
+   "freesound": 233147,
+   "split": "dev",
+   "title": "Pig - Snort 1 - 96kHz.wav",
+   "author": "JarredGibb"
+  },
+  "pig_snort_b": {
+   "freesound": 233156,
+   "split": "dev",
+   "title": "Pig - Snort 2 - 96kHz.wav",
+   "author": "JarredGibb"
+  },
+  "pig_snort_c": {
+   "freesound": 233158,
+   "split": "dev",
+   "title": "Pig - Snort 9 - 96kHz.wav",
+   "author": "JarredGibb"
+  },
+  "shaker_rattle": {
+   "freesound": 387215,
+   "split": "dev",
+   "title": "Rattles.wav",
+   "author": "Mrthenoronha"
+  },
+  "shell_crunch": {
+   "freesound": 336619,
+   "split": "dev",
+   "title": "shell crunch - wide 01.wav",
+   "author": "Anthousai"
+  },
+  "goat": {
+   "freesound": 273911,
+   "split": "dev",
+   "title": "goat.aif",
+   "author": "beskhu"
+  },
+  "birds_take_off": {
+   "freesound": 146328,
+   "split": "dev",
+   "title": "Birds flap.mp3",
+   "author": "Kamyarbb"
+  },
+  "exotic_birds": {
+   "freesound": 403063,
+   "split": "dev",
+   "title": "brief-bird-song.wav",
+   "author": "Kneeling"
+  },
+  "jungle_screech": {
+   "freesound": 332726,
+   "split": "dev",
+   "title": "screaming monkey or bird.wav",
+   "author": "sethlind"
+  },
+  "rainforest": {
+   "freesound": 145360,
+   "split": "dev",
+   "title": "Papyrusatmo.wav",
+   "author": "jungh001"
+  },
+  "howler_monkeys": {
+   "freesound": 332724,
+   "split": "dev",
+   "title": "Howler Monkeys - short clip.wav",
+   "author": "sethlind"
+  },
+  "frog": {
+   "freesound": 354132,
+   "split": "dev",
+   "title": "Frog croaking sound effect",
+   "author": "betterchinese"
+  },
+  "thunder_close": {
+   "freesound": 127862,
+   "split": "dev",
+   "title": "Thunder",
+   "author": "Dnab55"
+  },
+  "thunder_strike": {
+   "freesound": 191992,
+   "split": "dev",
+   "title": "thunder.mp3",
+   "author": "pyer75"
+  },
+  "thunder_distant": {
+   "freesound": 193333,
+   "split": "dev",
+   "title": "distant thunder1.mp3",
+   "author": "soundman9826"
+  },
+  "thunder_mountain": {
+   "freesound": 155147,
+   "split": "eval",
+   "title": "Thunderclap on the mountain of the High Atlas in Morocco",
+   "author": "felix.blume"
+  },
+  "waves_calm": {
+   "freesound": 388408,
+   "split": "eval",
+   "title": "Waves",
+   "author": "amccoy711"
+  },
+  "waves_far": {
+   "freesound": 372020,
+   "split": "dev",
+   "title": "20161230 Kijjaz - Pattaya Beach - Far 02",
+   "author": "kijjaz"
+  },
+  "leaves_wind": {
+   "freesound": 238039,
+   "split": "dev",
+   "title": "!rm_wind_distortion.wav",
+   "author": "raremess"
+  },
+  "cicadas_frogs": {
+   "freesound": 344118,
+   "split": "dev",
+   "title": "Cicadas and Frogs Summer.wav",
+   "author": "Bobbsy"
+  },
+  "night_chorus": {
+   "freesound": 414400,
+   "split": "eval",
+   "title": "Mineiros Brasil selva - 3.12.17 - midnight frog chorus short.wav",
+   "author": "samwd"
+  },
+  "rain_brazil": {
+   "freesound": 414393,
+   "split": "eval",
+   "title": "Mineiros Brasil selva - 1.12.17 - afternoon rain - short.wav",
+   "author": "samwd"
+  },
+  "stream": {
+   "freesound": 119501,
+   "split": "eval",
+   "title": "Stream Under Rocks.wav",
+   "author": "ingudios"
+  },
+  "aviary": {
+   "freesound": 204341,
+   "split": "dev",
+   "title": "Birds in aviary.wav",
+   "author": "bunting"
+  },
+  "gull_long": {
+   "freesound": 73497,
+   "split": "eval",
+   "title": "Gull.wav",
+   "author": "nigelcoop"
+  },
+  "gulls": {
+   "freesound": 331685,
+   "split": "dev",
+   "title": "GullsChatter.wav",
+   "author": "LouisDirector"
+  },
+  "camp_fire": {
+   "freesound": 400407,
+   "split": "dev",
+   "title": "oheň_v_lese_v_noci-flame_in_night_in_woods.wav",
+   "author": "speedyrce"
+  },
+  "rain_woods": {
+   "freesound": 328995,
+   "split": "dev",
+   "title": "Rain in Discovery Park Seattle WA USA Nov 2015.ogg",
+   "author": "davenatale"
+  },
+  "rain_steady": {
+   "freesound": 323427,
+   "split": "dev",
+   "title": "rainfall",
+   "author": "Sevin7"
+  },
+  "sparrow": {
+   "freesound": 244458,
+   "split": "eval",
+   "title": "gorrion de quito.mp3",
+   "author": "milton."
+  },
+  "park_birds": {
+   "freesound": 182501,
+   "split": "eval",
+   "title": "Birds Chirping 03",
+   "author": "swiftoid"
+  },
+  "song_bird": {
+   "freesound": 148155,
+   "split": "dev",
+   "title": "Birdsong at Equity Road, Leicester 29.04.11.wav",
+   "author": "LeicesterSoundmap"
+  },
+  "canyon_wind": {
+   "freesound": 135447,
+   "split": "eval",
+   "title": "Windy Canyon.wav",
+   "author": "ciccarelli"
+  },
+  "long_hiss": {
+   "freesound": 406089,
+   "split": "eval",
+   "title": "Hissing Sound.wav",
+   "author": "Yin_Yang_Jake007"
+  },
+  "lion_growl": {
+   "freesound": 270383,
+   "split": "dev",
+   "title": "lion_growls.wav",
+   "author": "stratcat322"
+  }
+ }
+}

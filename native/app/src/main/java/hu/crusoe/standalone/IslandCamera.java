@@ -39,11 +39,13 @@ final class IslandCamera {
     void advance(long millis){
         int step=(int)Math.max(0,Math.min(100,millis));
         elapsed=Math.max(0,Math.min(DURATION_MS,elapsed+(returning?-step:step)));
+        inField=Math.max(0,Math.min(1,inField+(fielding?step:-step)/700f));
     }
     private static float smooth(float x){return x*x*(3-2*x);}
     float tilt(){return smooth(elapsed/(float)DURATION_MS);}
-    float yaw(){return heading*smooth(Math.max(0,(tilt()-.08f)/.92f));}
+    float yaw(){return facing()*smooth(Math.max(0,(tilt()-.08f)/.92f));}
     float heading(){return heading;}
+    private float facing(){return heading+(float)Math.IEEEremainder(fieldHeading-heading,2*Math.PI)*smooth(inField);}
     void cancelFollow(){followX=followY=turnRate=turnAccel=turnIntent=0;aligning=false;}
     void setAutoFollow(boolean enabled){
         if(autoFollow==enabled)return;
@@ -150,13 +152,13 @@ final class IslandCamera {
     private static final float WOBBLE=.3f, TOWARD=.65f, SIDESTEP_SECONDS=.6f;
     private float lift=1,chaseRate,aside;
     private boolean swinging;
-    float lift(){return lift;}
+    float lift(){return lift+(fieldLift-lift)*smooth(inField);}
     void setLift(float value){lift=Math.max(0,Math.min(1,value));}
 
     /** Distance from his head, as a share of the usual one. */
     static final float NEAREST=.4f, FARTHEST=2f;
     private float zoom=1;
-    float zoom(){return zoom;}
+    float zoom(){return zoom+(fieldZoom-zoom)*smooth(inField);}
     void setZoom(float value){if(Float.isFinite(value))zoom=Math.max(NEAREST,Math.min(FARTHEST,value));}
 
     /** A drag of the finger: sideways it goes round him, down it climbs. */
@@ -195,6 +197,32 @@ final class IslandCamera {
         chaseRate+=(wanted-chaseRate)*(1-(float)Math.exp(-step*(wanted==0?7:4)));
         if(wanted==0&&Math.abs(chaseRate)<.002f)chaseRate=0;
         heading=(float)Math.IEEEremainder(heading+chaseRate*step,2*Math.PI);
+    }
+
+    /** Turns until the target of the bow (dx,dy from him) stands within `margin` of the middle. */
+    void watch(float dx,float dy,float margin,float dt){
+        if(!settled()||dx==0&&dy==0||!Float.isFinite(dt)||dt<=0)return;
+        float diff=(float)Math.IEEEremainder(Math.atan2(-dx,-dy)-heading,2*Math.PI);
+        if(Math.abs(diff)<=margin)return;
+        heading=(float)Math.IEEEremainder(heading+(diff-Math.copySign(margin,diff))*(1-(float)Math.exp(-Math.min(dt,.1f)*6)),2*Math.PI);
+        manualHold=MANUAL_HOLD_SECONDS;
+        cancelFollow();
+    }
+
+    // ---- Minigames: behind him, looking at the palm or the water
+
+    private float inField,fieldHeading,fieldLift,fieldZoom=1;
+    private boolean fielding;
+    void field(float heading,float lift,float zoom){
+        fielding=true;fieldHeading=heading;fieldLift=lift;fieldZoom=zoom;
+        cancelFollow();
+    }
+    /** Back to his own height and distance; he keeps looking the same way. */
+    void leaveField(){
+        if(!fielding)return;
+        fielding=false;
+        heading=(float)Math.IEEEremainder(facing(),2*Math.PI);
+        fieldHeading=heading;
     }
 
     int overheadAlpha(){

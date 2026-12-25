@@ -22,8 +22,8 @@ public class PinchZoomTest {
 
     private void start(boolean twoHanded){
         SharedPreferences prefs=RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0);
-        prefs.edit().putString("language","hu").putBoolean("twoHandedControls",twoHanded).commit();
-        activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        prefs.edit().putString("language","hu").putBoolean("view3d",false).putBoolean("firstDayDone",true).putBoolean("twoHandedControls",twoHanded).commit();
+        activity=BarePhone.launch();
         activity.start(false);
         view=activity.gameView;
         view.measure(View.MeasureSpec.makeMeasureSpec(720,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1500,View.MeasureSpec.EXACTLY));

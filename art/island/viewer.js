@@ -9,6 +9,13 @@ import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
+import { heldLight } from './lamp.js';
+import { arms } from './arms.js';
+import { marks } from './marks.js';
+import { strands } from './strands.js';
+import { minigames } from './field.js';
+import { fights } from './fight.js';
+import { discoveries } from './discoveries.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
@@ -232,7 +239,7 @@ const focus = new T.Vector3();
 // The camera height the player chose, and the one that looks over the hills.
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, prints, contact, deck = 0;
+let legs, prints, contact, lamp, places, deck = 0;
 const groundAt = (x, z) => T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 const aim = new T.Vector3(),
@@ -242,7 +249,7 @@ function update3D(dt) {
     const fireDistanceSq = (x - world.hearth.x / TILE) ** 2 + (z - world.hearth.y / TILE) ** 2;
     updateFirelight(light.tone.value.r, fireDistanceSq);
     deck = T.MathUtils.damp(deck, map.cell(x, z)?.[4] ? 1 : 0, 16, dt);
-    const h = player.afloat ? (player.raftArt === 138 ? .31 : .46) : groundAt(x * TILE, z * TILE);
+    const h = player.afloat ? (player.raftArt === 138 ? .31 : .38) : groundAt(x * TILE, z * TILE);
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
     hero.rotation.y = ANDROID_GAME ? player.heading : face;
@@ -253,6 +260,8 @@ function update3D(dt) {
     walk.time = legs.clip() * walk.getClip().duration;
     mixer.update(dt);
     legs.update(dt, moving, !player.afloat);
+    lamp?.update(dt, world.hearth);
+    if (play) act(dt);
     settleShadow(contact, hero, groundAt, player.afloat);
     prints.shine(time.value);
     aim.copy(hero.position);
@@ -318,6 +327,20 @@ function update3D(dt) {
     air?.update(hero.position, time.value, dt, player.weather);
     if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);
     else renderer.render(scene, camera);
+}
+
+// The minigames and the fights (field.js, fight.js) with the arms they need.
+let play, scenePart = {};
+function act(dt) {
+    const { field, fight } = scenePart, { game, war, mark, strand, arms } = play;
+    const pose = field ? game.pose(field) : fight ? war.pose(fight) : null;
+    if (lamp) lamp.lent = !!pose;
+    // He looks up at a crown, and along the arrow.
+    arms.update(dt, pose, field?.tool === 3 ? .52 : 0, fight?.swing);
+    game.update(field, world);
+    war.update(field ? null : fight, world);
+    mark.flush();
+    strand.flush();
 }
 
 let last = 0;
@@ -435,6 +458,12 @@ function connectGame() {
         sewOn(top, feet, legs);
         bandana.visible = !hat.visible;
     }
+    // Built when the first minigame or fight begins.
+    function stage() {
+        const tools = { hero, mark: marks(), strand: strands(), arms: arms(hero) };
+        scene.add(tools.mark.mesh, tools.strand.mesh);
+        return { ...tools, game: minigames(scene, tools), war: fights(scene, tools) };
+    }
     addEventListener('resize', size);
     canvas.addEventListener('webglcontextlost', () => {
         window.islandStatus = -1;
@@ -459,14 +488,20 @@ function connectGame() {
             map = decodeMap(state.terrain, state.area);
             world = scenery(map, kit, time, light.tone, light);
             items = liveObjects(map, world, kit);
+            places = discoveries(map, world, kit);
             scene.add(world.root);
         }
         fireClock.value = time.value;
         items.update(state, camera.aspect < 1);
+        places.update(state);
         dress(state.wear);
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
+        if ((state.field || state.fight) && !play) play = stage();
+        scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
         player.weather = state.weather ?? 0;
+        if (state.lamp) lamp ??= heldLight(hero, kit);
+        lamp?.carry(state.lamp ?? 0);
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
         if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);

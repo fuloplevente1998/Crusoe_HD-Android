@@ -27,8 +27,8 @@ public class StoreShotsTest {
     @Before public void onlyOnRequest(){Assume.assumeNotNull(System.getenv("CRUSOE_STORE_SHOTS"));}
 
     private void begin(float x,float y,float hour,int day)throws Exception {
-        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").commit();
-        activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").putBoolean("view3d",false).putBoolean("firstDayDone",true).commit();
+        activity=BarePhone.launch();
         activity.start(false);
         game=activity.engine;
         game.x=x+.5f;game.y=y+.5f;game.hour=hour;game.day=day;

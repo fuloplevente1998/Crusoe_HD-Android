@@ -116,40 +116,6 @@ public final class EngineChecks {
         check(!game.canPackCampItem(flag),"Flag stays put");
         check(GameEngine.isMovableCampItem(ExpansionCatalog.HAMMOCK)&&!GameEngine.isMovableCampItem(10),"Hammock moves, hut does not");
     }
-    private static void nearbyHunt()throws Exception {
-        GameEngine game=new GameEngine(data);
-        Arrays.fill(game.objects,(byte)0);
-        int tile=(int)game.y*180+(int)game.x;
-        game.objects[tile-1]=5;game.objects[tile+1]=44;
-        game.inventory[81]=1;game.inventory[45]=1;
-        check(game.startHarvest(81,tile-1,31).isEmpty(),"Two-target hunt starts");
-        HarvestGame hunt=game.harvest;
-        check(hunt.other()!=null&&hunt.other().tile()==tile+1,"Second animal keeps its world tile");
-        // Find an aim whose descending arrow hits the closer animal.
-        outer:for(int angle=70;angle<=85;angle++){
-            hunt.aim(angle,40);
-            for(int step=1;step<180;step++){
-                HarvestGame.ShotPoint tip=hunt.bowPreview(step*.01f);
-                if(tip.hit()&&tip.x()<300)break outer;
-            }
-        }
-        hunt.action();
-        for(int i=0;i<80&&hunt.flying&&!hunt.finished;i++)hunt.update(.05f);
-        check(hunt.won&&hunt.earnedItem()==43,"Prediction and hit agree on the second animal");
-        try{
-            game.finishHarvestAndSave(()->{throw new IOException("disk");});
-            throw new AssertionError("Failed hunt write ignored");
-        }catch(IOException expected){
-            check(game.objectAt(tile+1)==43&&game.inventory[43]==0&&game.harvest==hunt,
-                "Failed save restores the actual prey and result");
-        }
-        game.finishHarvestAndSave(()->{});
-        game.finishHarvest();
-        GameEngine loaded=new GameEngine(data);
-        loaded.load(game.encodeSave());
-        check(loaded.objectAt(tile-1)==4&&loaded.objectAt(tile+1)==-1&&loaded.inventory[43]==1
-                &&loaded.inventory[4]==0&&loaded.inventory[45]==0,"Only the hit animal is awarded once after reload");
-    }
 
     private static void workshopChains()throws Exception {
         for(int[] chain:new int[][]{{87,88,16},{118,117},{60,34},{82,16}}){
@@ -436,56 +402,39 @@ public final class EngineChecks {
         check(!e.startHarvest(14,-1,2).isEmpty()&&e.inventory[90]==1,"Repeated start cannot spend extra bait or replace the active game");
         HarvestGame g=e.harvest;int reward=g.reward;
         check(reward==40||reward==56||reward==57||reward==58,"Rod chooses only an original deep-water fish");
-        g.moveHook(40,590);g.action();
-        check(!g.hooked&&!g.finished&&e.inventory[90]==1,"A missed hook leaves the current bait session open");
-        g.moveHook(g.fishX[0],g.fishY[0]);g.action();
+        g.press();g.release();
+        check(!g.hooked&&!g.finished&&e.inventory[90]==1,"A press without a bite leaves the current bait session open");
+        FieldChecks.hook(g);
         check(g.hooked&&!g.finished&&e.inventory[reward]==0,"Hooking a fish requires reeling before any reward");
-        g.moveHook(360,40);e.finishHarvest();
+        FieldChecks.reelIn(g);e.finishHarvest();
         check(e.inventory[reward]==1&&e.inventory[14]==1,"Reeling to the surface awards one fish and preserves the rod");
         e.finishHarvest();check(e.inventory[reward]==1,"Repeated result settlement cannot duplicate a reward");
         e.startHarvest(14,-1,2);e.cancelHarvest();
         check(e.inventory[90]==0&&e.harvest==null,"Cancelling keeps bait spent and leaves no active session");
         e.inventory[90]=1;e.x=10.5f;e.y=147.5f;
-        if(!e.nearWater(5))check(!e.startHarvest(14,-1,3).isEmpty()&&e.inventory[90]==1,"Inland rod use fails without consuming bait");
+        if(Pool.water(e,5)<0)check(!e.startHarvest(14,-1,3).isEmpty()&&e.inventory[90]==1,"Inland rod use fails without consuming bait");
         e.inventory[83]=1;e.inventory[26]=2;shore(e,4);
         check(e.startHarvest(83,-1,4).isEmpty()&&e.inventory[26]==1,"Net uses original shallow water 4 and one potato");
-        g=e.harvest;for(int n=0;n<5;n++){g.action();g.action();while(g.dropping)g.update(.1f);if(g.finished)break;}
-        check(g.finished&&g.attempts<=5,"Net session terminates within five drops; duplicate taps do not add attempts");
-        check(g.won==(g.total>=10),"Net victory requires at least ten caught fish");
+        g=e.harvest;reward=g.reward;
+        int count=e.inventory[reward];
+        for(int n=0;n<5;n++)FieldChecks.castNet(g,.05f,0,0);
+        check(g.finished&&!g.won&&g.attempts==5,"The net session ends with the fifth cast");
         e.finishHarvest();
-        // A controlled interception verifies capture along the moving net, including reward settlement.
-        e.startHarvest(83,-1,5);g=e.harvest;reward=g.reward;
-        for(int n=0;n<2;n++){
-            for(int i=0;i<7;i++){g.fishX[i]=360;g.fishSpeed[i]=0;}
-            g.action();while(g.dropping)g.update(.1f);
-        }
-        check(g.won&&g.total>=10&&g.attempts==2,"Net catches fish along its descent and can win before the fifth drop");
-        int count=e.inventory[reward];e.finishHarvest();
+        check(e.inventory[reward]==count&&e.inventory[83]==1,"An empty net gives nothing and is kept");
+        e.startHarvest(83,-1,5);g=e.harvest;reward=g.reward;count=e.inventory[reward];
+        g.total=10;FieldChecks.castNet(g,.05f,0,0);
+        check(g.won&&g.attempts==1,"Ten fish win before the fifth cast");
+        e.finishHarvest();
         check(e.inventory[reward]==count+1&&e.inventory[83]==1,"Successful net awards one original result and retains its tool");
         int target=e.findObject(4);e.x=target%180+.5f;e.y=target/180+1.5f;e.selected=target;
         int old=e.inventory[4];e.interact();
         check(e.inventory[4]==old&&e.objectAt(target)==4,"Animals cannot be collected as ordinary objects");
         e.inventory[81]=1;
-        check(!e.startHarvest(81,target,7).isEmpty(),"Bow requires an arrow bundle");
-        e.inventory[45]=2;e.x=0;e.y=0;
-        check(!e.startHarvest(81,target,7).isEmpty()&&e.inventory[45]==2,"Distant hunting is rejected atomically");
-        e.x=target%180+.5f;e.y=target/180+1.5f;
-        check(e.startHarvest(81,target,7).isEmpty()&&e.inventory[45]==1,"Hunting reserves one bundle for up to ten shots");
-        e.cancelHarvest();
-        // Find an actual ballistic hit using legal aim settings, rather than setting a victory flag.
-        HarvestGame success=null;
-        outer:for(int angle=10;angle<=85;angle+=5)for(int power=10;power<=100;power+=5){
-            g=new HarvestGame(81,target,4,9);g.aim(angle,power);g.action();
-            for(int t=0;t<120&&g.flying&&!g.finished;t++)g.update(.05f);
-            if(g.won){success=g;break outer;}
-        }
-        check(success!=null&&success.arrowVY>0,"A legal ballistic shot can hit the animal only while descending");
-        e.startHarvest(81,target,9);g=e.harvest;g.aim(success.angle,success.power);g.action();
-        while(!g.finished&&g.flying)g.update(.05f);e.finishHarvest();
-        check(e.inventory[4]==old+1&&e.objectAt(target)==-1&&e.inventory[81]==1,"Successful hunt removes the original animal once and retains the bow");
-        g=new HarvestGame(81,target,4,9);g.aim(85,10);
-        for(int n=0;n<10;n++){g.action();g.action();while(g.flying&&!g.finished)g.update(.1f);}
-        check(g.finished&&!g.won&&g.attempts==10,"Hunting stops after ten misses without duplicate-tap shots");
+        check(!e.harvestRequirement(81,target).isEmpty(),"Bow requires an arrow bundle");
+        e.inventory[45]=2;
+        check(e.harvestRequirement(81,target).isEmpty(),"An armed hunter beside the animal needs nothing else");
+        e.x=0;e.y=0;
+        check(!e.harvestRequirement(81,target).isEmpty(),"Distant hunting is rejected");
         for(String version:new String[]{"031","050"}){
             File legacy=new File("artifacts/baseline-"+version+"/island-v1.save");
             if(legacy.isFile()){
@@ -494,38 +443,20 @@ public final class EngineChecks {
             }
         }
     }
-    static void aimAtCoconut(HarvestGame game,int index){
-        double dx=game.coconutX[index]-54,height=580-game.coconutY[index];
-        for(float angle=50;angle<=85;angle+=.5f){
-            double radians=Math.toRadians(angle),denominator=Math.cos(radians)*Math.cos(radians)*(dx*Math.tan(radians)-height);
-            if(denominator<=0)continue;
-            double speed=Math.sqrt(300*dx*dx/denominator),power=(speed-330)/5;
-            if(power>=40&&power<=100){game.aim(angle,(float)power);return;}
-        }throw new AssertionError("No legal coconut trajectory");
-    }
-    static void throwAt(HarvestGame game,int coconut){
-        aimAtCoconut(game,coconut);game.action();int limit=200;
-        while(game.flying&&!game.finished&&limit-->0)game.update(.05f);
-        check(limit>0,"Coconut projectile completes a legal flight");
-    }
 
     static void harvestStep4Checks()throws Exception {
-        // Rod: dragging only positions, a separate action hooks, reeling
-        // wins, and the 45-second frame ends the round exactly once.
+        // A hooked fish does not stop the clock, and the round ends exactly once.
         GameEngine fisher=new GameEngine(data);shore(fisher,5);
         fisher.inventory[14]=1;fisher.inventory[90]=1;
         check(fisher.startHarvest(14,-1,11).isEmpty()&&fisher.inventory[90]==0,
             "Step-4 rod session reserves one worm");
         HarvestGame rod=fisher.harvest;
-        rod.moveHook(rod.fishX[0],rod.fishY[0]);
-        check(!rod.hooked&&rod.canHookFish(),
-            "Dragging the hook onto the fish only positions it");
-        rod.action();
-        check(rod.hooked&&!rod.finished,"A separate action hooks the fish");
-        for(int frame=0;frame<449;frame++)rod.update(.1f);
+        FieldChecks.hook(rod);rod.release();
+        check(rod.hooked&&!rod.finished,"The press at the bite hooks the fish");
+        while(rod.elapsed<44.95f)rod.update(.01f);
         check(!rod.finished&&rod.rodSecondsLeft()==1,
             "Rod round is still open just before 45 seconds");
-        rod.update(.1f);rod.update(.1f);
+        rod.update(.1f);
         check(rod.finished&&!rod.won&&rod.rodTimeExpired(),
             "Rod round expires at 45 seconds even with a hooked fish");
         int fishReward=rod.reward;
@@ -535,113 +466,6 @@ public final class EngineChecks {
             "Expired rod round spends the worm once and awards nothing: "+expired);
         fisher.finishHarvest();
         check(fisher.inventory[fishReward]==0,"Expired rod result cannot settle twice");
-
-        // Bow preview: every predicted hit is on the descending leg.
-        HarvestGame bow=null;
-        outer:for(int angle=10;angle<=85;angle+=5)for(int power=40;power<=100;power+=5){
-            HarvestGame candidate=new HarvestGame(81,0,4,9);
-            candidate.aim(angle,power);
-            for(int sample=1;sample<140;sample++){
-                HarvestGame.ShotPoint point=candidate.bowPreview(sample*.02f);
-                if(point.hit()&&point.descending()){bow=candidate;break outer;}
-            }
-        }
-        check(bow!=null,"A legal aim predicts a descending bow hit");
-        boolean ascendingHit=false;
-        for(int sample=1;sample<140;sample++){
-            HarvestGame.ShotPoint point=bow.bowPreview(sample*.02f);
-            if(point.hit()&&!point.descending())ascendingHit=true;
-        }
-        check(!ascendingHit,"Bow preview never marks an ascending arrow as a hit");
-
-        // The gold ring must never promise a hit the discrete flight misses.
-        int promised=0;
-        for(int angle=10;angle<=85;angle+=5)for(int power=40;power<=100;power+=5){
-            HarvestGame candidate=new HarvestGame(81,0,4,9);
-            candidate.aim(angle,power);
-            boolean preview=false;
-            for(int sample=1;sample<140;sample++){
-                HarvestGame.ShotPoint point=candidate.bowPreview(sample*.02f);
-                if(point.x()>700||point.y()>640)break;
-                if(point.hit()){preview=true;break;}
-            }
-            if(!preview)continue;
-            promised++;
-            candidate.action();
-            while(candidate.flying&&!candidate.finished)candidate.update(.01f);
-            check(candidate.won,
-                "Previewed bow hit at angle "+angle+" power "+power+" really hits");
-        }
-        check(promised>0,"The bow preview property scan covers real promised hits");
-        for(float frameStep:new float[]{.007f,.016f,.033f,.083f}){
-            HarvestGame lastShot=new HarvestGame(HarvestGame.BOW,0,4,9);
-            lastShot.aim(bow.angle,bow.power);
-            lastShot.attempts=9;
-            lastShot.action();
-            for(int frame=0;frame<1000&&lastShot.flying&&!lastShot.finished;frame++)
-                lastShot.update(frameStep);
-            check(lastShot.won&&lastShot.attempts==10,
-                "The final legal arrow hits at frame step "+frameStep);
-            lastShot.action();
-            check(lastShot.attempts==10,"The resolved last arrow cannot start another shot");
-        }
-
-
-        // A full stack must not delete the hunted animal without a reward.
-        GameEngine capped=new GameEngine(data);
-        int goat=capped.findObject(4);
-        capped.x=goat%180+.5f;capped.y=goat/180+1.5f;capped.selected=goat;
-        capped.inventory[81]=1;capped.inventory[45]=1;capped.inventory[4]=1_000_000;
-        check(capped.startHarvest(81,goat,9).isEmpty(),"Step-4 capped hunt starts");
-        capped.harvest.finished=capped.harvest.won=true;
-        String capResult=capped.finishHarvest();
-        check(capResult.contains("tele van")&&capped.objectAt(goat)==4
-                &&capped.inventory[4]==1_000_000&&capped.inventory[45]==0,
-            "Full-stack hunt keeps the animal and spends only the arrow bundle: "+capResult);
-
-        // Result settlement is transactional: a failed save restores the
-        // animal, reward, health and selection; retry settles exactly once.
-        GameEngine hunter=new GameEngine(data);
-        int target=hunter.findObject(42);
-        hunter.x=target%180+.5f;hunter.y=target/180+1.5f;hunter.selected=target;
-        hunter.inventory[81]=1;hunter.inventory[45]=1;hunter.health=80;
-        check(hunter.startHarvest(81,target,29).isEmpty(),"Step-4 transactional hunt starts");
-        hunter.harvest.finished=hunter.harvest.won=true;
-        try {
-            hunter.finishHarvestAndSave(()->{throw new IOException("test write failure");});
-            throw new AssertionError("A failed hunt-result save must be propagated");
-        }catch(IOException expected){
-            check(hunter.harvest!=null&&hunter.objectAt(target)==42
-                    &&hunter.inventory[42]==0&&hunter.health==80
-                    &&hunter.selected==target&&hunter.inventory[45]==0,
-                "Failed hunt-result save rolls back animal, reward, health and selection");
-        }
-        check(hunter.finishHarvestAndSave(()->{}).contains("+1")
-                &&hunter.objectAt(target)==-1&&hunter.inventory[42]==1,
-            "Retried hunt result settles exactly once");
-        GameEngine reloaded=new GameEngine(data);
-        reloaded.load(hunter.encodeSave());
-        check(reloaded.objectAt(target)==-1&&reloaded.inventory[42]==1
-                &&reloaded.inventory[45]==0,
-            "Hunted animal and its single reward survive save/load");
-
-        // Failed dangerous hunt: damage is transactional too.
-        GameEngine failed=new GameEngine(data);
-        int jaguar=failed.findObject(43);
-        failed.x=jaguar%180+.5f;failed.y=jaguar/180+1.5f;failed.selected=jaguar;
-        failed.inventory[81]=1;failed.inventory[45]=1;failed.health=100;
-        check(failed.startHarvest(81,jaguar,29).isEmpty(),"Step-4 failed hunt starts");
-        failed.harvest.finished=true;
-        try {
-            failed.finishHarvestAndSave(()->{throw new IOException("test write failure");});
-            throw new AssertionError("A failed failed-hunt save must be propagated");
-        }catch(IOException expected){
-            check(failed.health==100&&failed.objectAt(jaguar)==43&&failed.harvest!=null,
-                "Failed save rolls back failed-hunt damage");
-        }
-        failed.finishHarvestAndSave(()->{});
-        check(failed.health==50&&failed.objectAt(jaguar)==43,
-            "Retried failed hunt applies the proven jaguar damage once and keeps the animal");
 
         // Net and coconut cancellation accounting.
         GameEngine netter=new GameEngine(data);shore(netter,4);
@@ -697,66 +521,16 @@ public final class EngineChecks {
         check(!game.walking&&game.playerFacing()==facing,"Releasing the joystick holds the last facing while idle");
     }
 
-    static void joystickAndCoconuts()throws Exception {
-        boolean[] layouts=new boolean[8];
-        for(int seed=0;seed<36;seed++){
-            HarvestGame round=new HarvestGame(3,0,1,seed);
-            int count=round.coconutHits.length;
-            check(count>=5&&count<=7,"Five to seven coconuts per palm");
-            layouts[count]=true;
-            for(int i=count-1;i>=0&&!round.finished;i--){
-                for(int shot=0;shot<2&&round.coconutHits[i]<2&&!round.finished;shot++)throwAt(round,i);
-            }
-            for(int t=0;t<50&&!round.finished;t++)round.update(.1f);
-            check(round.won&&round.total>=5&&round.attempts<=10,"Playable layout "+seed);
-        }
-        check(layouts[5]&&layouts[6]&&layouts[7],"All three palm layouts exercised");
-        HarvestGame bow=new HarvestGame(81,0,4,7);float angle=bow.angle,power=bow.power;
-        HarvestGame coconut=new HarvestGame(HarvestGame.COCONUT,0,1,7);
-        float start=coconut.angle;
-        coconut.steer(.15f,0,.1f);
-        check(coconut.angle==start,"Thumb jitter stays in the minigame dead zone");
-        coconut.steer(.5f,0,.1f);
-        check(coconut.angle>start&&coconut.angle<start+1.5f,"Half travel gives fine aim");
-        float fine=coconut.angle;
-        coconut.steer(1,0,.1f);
-        check(Math.abs(coconut.angle-fine-5)<.001f,"Full deflection keeps the original turn rate");
-        bow.steer(1,-1,.1f);check(bow.angle>angle&&bow.power>power,"Diagonal stick input changes both angle and power continuously");
-        angle=bow.angle;power=bow.power;bow.steer(0,0,.1f);bow.steer(Float.NaN,1,.1f);
-        check(bow.angle==angle&&bow.power==power,"Released stick retains aim and invalid input cannot corrupt it");
-        bow.aim(-999,-999);check(bow.angle==10&&bow.power==40,"Original-style aim clamps angle and minimum power");
-        bow.aim(999,999);check(bow.angle==85&&bow.power==100,"Aim cannot exceed maximum angle or power");
-        bow.action();bow.steer(-1,1,.1f);check(bow.angle==85&&bow.power==100,"In-flight shot keeps its launch aim");
-        HarvestGame rod=new HarvestGame(14,-1,-1,7);float hx=rod.hookX,hy=rod.hookY;
-        rod.steer(.5f,0,.1f);
-        check(rod.hookX>hx&&rod.hookX<hx+8&&rod.hookY==hy,"Fine hook movement uses the same curve");
-        hx=rod.hookX;
-        rod.steer(1,1,.1f);check(rod.hookX>hx&&rod.hookY>hy,"Fishing stick moves the hook on both axes");
-        rod.moveHook(rod.fishX[0],rod.fishY[0]);
-        check(rod.canHookFish()&&rod.rodSecondsLeft()==45,"The fishing cue uses the actual hookable area and round clock");
-        for(int frame=0;frame<100;frame++)rod.update(.1f);
-        check(rod.rodSecondsLeft()==35,"Fishing countdown follows active simulation time");
+    static void coconutSessionChecks()throws Exception {
         GameEngine e=new GameEngine(data);int palm=e.nearestPalm();check(palm>=0&&e.coconutPalm(palm),"Original coconut-palm decoration is reachable from the starting beach");
         check(!e.startHarvest(3,palm,7).isEmpty()&&e.harvest==null,"Coconut game cannot start without a stone");
         e.inventory[3]=2;check(!e.startHarvest(3,-1,7).isEmpty()&&e.inventory[3]==2,"Invalid palm does not consume a stone");
         check(e.startHarvest(3,palm,7).isEmpty()&&e.inventory[3]==1,"Starting coconut game reserves one stone once");
         check(!e.startHarvest(3,palm,7).isEmpty()&&e.inventory[3]==1,"Repeated start cannot consume a second stone");
-        HarvestGame game=e.harvest;throwAt(game,0);
-        check(game.coconutHits[0]==1&&game.total==0,"A first real hit shakes a coconut without awarding it");
-        throwAt(game,0);check(game.coconutHits[0]==2&&game.total>=1,"Two separate stone hits dislodge a coconut");
-        check(e.inventory[1]==0&&!game.won,"One dislodged coconut does not meet the five-coconut goal");
-        for(int index=1;index<5&&!game.finished;index++)while(game.coconutHits[index]<2&&!game.finished&&game.total<5&&game.attempts<10)throwAt(game,index);
-        for(int t=0;t<50&&!game.finished;t++)game.update(.1f);
+        HarvestGame game=e.harvest;FieldChecks.winCoconuts(game);
         check(game.won&&game.total>=5&&game.attempts<=10,"Ten legal throws can dislodge five coconuts and win");
         e.finishHarvest();check(e.inventory[1]==1&&e.inventory[3]==1&&e.coconutPalm(palm),"Coconut win grants the original single reward and preserves the palm");
         e.finishHarvest();check(e.inventory[1]==1,"Coconut result cannot award twice");
-        game=new HarvestGame(3,palm,1,7);throwAt(game,0);
-        check(game.coconutHitRemaining(0)>0&&game.coconutHitRemaining(0)<1,"A coconut's first hit exposes the remaining time");
-        for(int t=0;t<130;t++)game.update(.1f);
-        check(game.coconutHits[0]==0,"Unconfirmed first hit resets after the original eleven-second interval");
-        game=new HarvestGame(3,palm,1,7);game.aim(85,40);
-        for(int shot=0;shot<10;shot++){game.action();game.action();while(game.flying&&!game.finished)game.update(.1f);}
-        check(game.finished&&!game.won&&game.attempts==10,"Coconut game stops after ten misses and ignores duplicate fire taps");
     }
     static void stoneRespawnChecks()throws Exception {
         GameEngine depleted=new GameEngine(data);
@@ -1541,15 +1315,15 @@ public final class EngineChecks {
 
             resumed.x=target%180+.5f;resumed.y=target/180-.5f;
             resumed.inventory[81]=1;resumed.inventory[45]=1;
-            check(resumed.startHarvest(81,target,9).isEmpty(),"The hunt uses the animal's moved tile");
+            check(resumed.harvestRequirement(81,target).isEmpty()&&CombatChecks.shoot(resumed,target,.6f,0),"The hunt uses the animal's moved tile");
             GameEngine interrupted=new GameEngine(data);
             interrupted.load(resumed.encodeSave());
-            check(interrupted.objectAt(target)==goat&&interrupted.harvest==null
+            check(interrupted.objectAt(target)==goat&&interrupted.combat.arrows()==9
                     &&interrupted.inventory[45]==0&&interrupted.inventory[goat]==0,
-                "Interrupted hunt preserves the moving target, spends one bundle and grants no loot");
-            resumed.harvest.finished=resumed.harvest.won=true;
-            resumed.finishHarvest();
-            resumed.finishHarvest();
+                "Interrupted hunt preserves the moving target, spends one arrow and grants no loot");
+            check(CombatChecks.shoot(resumed,target,.6f,0),"The second arrow");
+            resumed.combat.settle(()->{});
+            resumed.combat.settle(()->{});
             resumed.hour=3.999f;
             resumed.update(.1f,0,0);
             resumed.save(file);
@@ -1596,21 +1370,11 @@ public final class EngineChecks {
             check(game.health==100-damage/2&&game.notice.contains(data.items[wearable].name),
                 "Continued contact repeats the hit with half damage and names the protection");
 
-            game.inventory[81]=1;game.inventory[45]=2;
-            check(game.startHarvest(81,target,29).isEmpty(),"Begin a real hunt against the same animal");
-            tick(game,20);
-            check(game.health==100-damage/2,"World attacks pause during a hunt");
-            game.harvest.finished=true;
-            check(game.finishHarvest().contains(data.items[wearable].name)&&game.health==100-damage,
-                "Failed hunting uses the same worn protection");
-
             check(game.toggleClothing(wearable,()->{}),"Take off the matching clothing");
             game.health=100;
-            check(game.startHarvest(81,target,29).isEmpty(),"Start another hunt");
-            game.harvest.finished=true;
-            game.finishHarvest();
-            check(game.health==100-damage&&game.objectAt(target)==animal,
-                "Failed hunting without protection keeps the target and uses full damage");
+            game.combat.scare(target,2);
+            tick(game,15);
+            check(game.health==100,"A frightened animal does not attack");
         }
 
         GameEngine game=new GameEngine(data);
@@ -1815,13 +1579,13 @@ public final class EngineChecks {
     }
 
     private static void graphicsAndHungarianChecks(){
-        // Every usable item has its own picture identity: atlas cell plus
-        // tint, or a dedicated Canvas drawing; no two items share one.
+        // Every usable item has its own painted cell, no two items share one.
+        // Only the unused placeholder of the original catalogue has none.
         Map<String,Integer> keys=new HashMap<>();
         boolean allAssigned=true;
         for(int id=0;id<data.items.length;id++){
             String key=ItemArtMap.artKey(id);
-            if(key.equals("none"))allAssigned=false;
+            if(key.equals("none")!=(id==95))allAssigned=false;
             keys.merge(key,1,Integer::sum);
         }
         check(allAssigned,"All items have an assigned picture, no generic placeholder");
@@ -1840,7 +1604,7 @@ public final class EngineChecks {
         check(!ItemArtMap.artKey(51).equals(ItemArtMap.artKey(52))
             &&!ItemArtMap.artKey(48).equals(ItemArtMap.artKey(49))
             &&!ItemArtMap.artKey(62).equals(ItemArtMap.artKey(63)),
-            "Parrot, toucan, ibis and the two snakes differ by tint");
+            "Parrot, toucan, ibis and the two snakes have pictures of their own");
         // No English player-facing catalog or journal text remains: the
         // pinned pack's English is replaced at load, clothing included.
         String[] englishWords={" the "," this "," you "," your "," with "," from ","PRESS","TOUCH","STAND","CHOOSE"};
@@ -2443,8 +2207,7 @@ public final class EngineChecks {
         int near=reachable(e,8);e.navigate(near%180,near/180);int pending=e.route.size();
         e.update(0,0,0);check(e.energy==energy,"Zero-time frame cannot advance survival state");
         check(pending>0&&e.route.size()==pending,"First zero-time display frame preserves the requested path");
-        file.delete();survivalRestChecks();saveVersionChecks();movableCampChecks();campStorageChecks();journalStoredCampChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();joystickAndCoconuts();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
-        nearbyHunt();
+        file.delete();survivalRestChecks();saveVersionChecks();movableCampChecks();campStorageChecks();journalStoredCampChecks();stoneRespawnChecks();deferredStoneRecoveryChecks();amountLimitChecks();harvestChecks();harvestStep4Checks();characterMovementChecks();coconutSessionChecks();progressionN01Checks();progressionStep3Checks();sailclothSupplyChecks();graphicsAndHungarianChecks();
         workshopChains();
         sleepRecoveryAndRodChecks();wildlifeChecks();offshoreSharkChecks();islandShoreChecks();
         animalProtectionChecks();

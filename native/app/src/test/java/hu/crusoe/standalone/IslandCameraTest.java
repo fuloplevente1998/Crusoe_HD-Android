@@ -275,4 +275,46 @@ public class IslandCameraTest {
         looked=camera.heading();
         assertEquals(looked,chase(camera,-1,0,3),.0001);
     }
+
+    private static IslandCamera open(){
+        IslandCamera camera=new IslandCamera(2);
+        while(!camera.settled())camera.advance(100);
+        return camera;
+    }
+    private static double between(double a,double b){return Math.abs(Math.IEEEremainder(a-b,2*Math.PI));}
+
+    @Test public void aMinigameBorrowsTheCameraAndGivesItBack(){
+        IslandCamera camera=open();
+        camera.orbit(1);camera.setLift(.4f);camera.setZoom(1.5f);
+        // It comes there without a jump, the shorter way round.
+        for(int i=0;i<12;i++){
+            float before=camera.yaw();
+            camera.field(-2.5f,.1f,.8f);camera.advance(100);
+            assertTrue(between(before,camera.yaw())<.8);
+        }
+        assertEquals(0,between(-2.5,camera.yaw()),.001);
+        assertEquals(.1f,camera.lift(),.001);assertEquals(.8f,camera.zoom(),.001);
+        camera.leaveField();camera.leaveField();
+        for(int i=0;i<12;i++)camera.advance(100);
+        // His own height and distance again, still looking the same way.
+        assertEquals(0,between(-2.5,camera.yaw()),.001);
+        assertEquals(.4f,camera.lift(),.001);assertEquals(1.5f,camera.zoom(),.001);
+    }
+
+    @Test public void theBowTurnsTheViewOnlyAsFarAsNeeded(){
+        IslandCamera camera=open();
+        camera.orbit(0);
+        // Ahead of him is (0,-1): already in sight.
+        camera.watch(.1f,-3,.3f,.05f);
+        assertEquals(0,camera.yaw(),0);
+        for(int i=0;i<80;i++){
+            float before=camera.yaw();
+            camera.watch(3,0,.3f,.05f);
+            assertTrue(between(before,camera.yaw())<.5);
+        }
+        assertEquals(.3,between(Math.atan2(-3,0),camera.yaw()),.01);
+        float still=camera.yaw();
+        camera.watch(0,0,.3f,.05f);camera.watch(3,0,.3f,Float.NaN);
+        assertEquals(still,camera.yaw(),0);
+    }
 }

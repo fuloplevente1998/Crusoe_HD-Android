@@ -26,13 +26,15 @@ public class GameActivityTest {
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putBoolean("twoHandedControls",false).commit();
     }
     // The game defaults to English; these tests assert Hungarian labels, so
-    // pin the saved language to Hungarian before onCreate reads it.
+    // pin the saved language to Hungarian before onCreate reads it. The card of the
+    // guided first day has its own test (FirstDayCardTest), the start in 3D has ViewMemoryTest.
     private GameActivity create(){
-        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").commit();
-        return Robolectric.buildActivity(GameActivity.class).setup().get();
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu")
+            .putBoolean("firstDayDone",true).putBoolean("view3d",false).commit();
+        return BarePhone.launch();
     }
     @Test public void defaultsToEnglishWithLanguageToggle(){
-        GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        GameActivity activity=BarePhone.launch();
         assertTrue(Texts.english);
         activity.settings();
         assertTrue(containsText(activity.panels.top(),"Settings"));
@@ -41,7 +43,7 @@ public class GameActivityTest {
         button(activity.panels.top(),"Magyar").performClick();
         assertFalse(Texts.english);
         assertTrue(containsText(activity.panels.top(),"Beállítások"));
-        GameActivity reopened=Robolectric.buildActivity(GameActivity.class).setup().get();
+        GameActivity reopened=BarePhone.launch();
         assertFalse(Texts.english);
         reopened.settings();
         assertTrue(button(reopened.panels.top(),"Magyar").isSelected());
@@ -268,7 +270,7 @@ public class GameActivityTest {
             screenshot(name,render(activity,w,h));
             Bitmap overlay=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
             activity.paused=false;
-            tap(activity,w-140,60);
+            tap(activity,w-(w<h?140:310),60);
             assertTrue(view.islandOpen());
             view.drawHUD(new Canvas(overlay),0);
             view.closeIsland();
@@ -303,9 +305,9 @@ public class GameActivityTest {
         assertEquals(target,(int)game.route.peekLast());
         game.say("A mentést betöltöttem.");
         render(activity,800,360);
-        assertFalse(view.onHud(615,190));
-        assertTrue(view.onHud(103,282));
-        tap(activity,52,141);
+        assertFalse("the left side is free for the stick",view.onHud(103,282));
+        assertTrue("the map stands in the top right corner",view.onHud(1502,92));
+        tap(activity,751,46);
         assertEquals(GameView.MAP,view.screen);
         view.closeMap();
         view.closeIsland();
@@ -455,7 +457,7 @@ public class GameActivityTest {
         GameEngine game=activity.engine;
         game.inventory[3]=11;
         render(activity,1280,720);
-        tap(activity,1146,60);
+        tap(activity,970,60);
         assertTrue(view.islandOpen());
         render(activity,720,1280);
         assertTrue(view.islandOpen());
@@ -464,7 +466,7 @@ public class GameActivityTest {
         assertSame(game,activity.engine);
         assertEquals(11,game.inventory[3]);
         render(activity,1600,720);
-        tap(activity,103,282);
+        tap(activity,1502,92);
         assertEquals(GameView.MAP,view.screen);
         render(activity,1600,720);
         tap(activity,1142,626); // Centre of Vissza in the landscape side panel.
@@ -485,26 +487,26 @@ public class GameActivityTest {
         assertNotEquals(0xff102e2e,scene.getPixel(630,536));
         assertEquals(255,Color.alpha(scene.getPixel(8,270)));
         for(int i=0;i<3;i++){
-            tap(activity,1231,201+i*71);
+            tap(activity,1232,168+Math.round(i*63.6f));
             assertNotNull(activity.panels.top());
             assertTrue(activity.panels.top().title.startsWith(new String[]{"Tarisznya","Készítés","Napló"}[i]));
             activity.onBackPressed();
             render(activity,1280,545);
         }
-        tap(activity,123,213);
+        tap(activity,1206,69);
         assertEquals(GameView.MAP,view.screen);
         view.closeMap();
         render(activity,1280,545);
-        tap(activity,1240,45);
+        tap(activity,1120,35);
         assertEquals("Pihenő",activity.panels.top().title);
         activity.onBackPressed();
-        tap(activity,1179,45);
+        tap(activity,1045,35);
         assertTrue(view.islandOpen());
         render(activity,1280,545);
-        tap(activity,1231,201);
+        tap(activity,1232,168);
         assertEquals("Tarisznya",activity.panels.top().title);
         activity.onBackPressed();
-        tap(activity,1179,45);
+        tap(activity,1045,35);
         assertFalse(view.islandOpen());
     }
 
@@ -990,7 +992,7 @@ public class GameActivityTest {
     @Test public void unknownGraphicsTierMeansMedium(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit()
                 .putString("graphicsQuality","extreme").commit();
-        GameActivity a=Robolectric.buildActivity(GameActivity.class).setup().get();
+        GameActivity a=BarePhone.launch();
         assertEquals("medium",a.graphics().level());
     }
 
@@ -1014,7 +1016,7 @@ public class GameActivityTest {
     @Test public void cameraModesRespectLegacySettingInEnglish(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit()
                 .putBoolean("autoCamera",false).commit();
-        GameActivity a=Robolectric.buildActivity(GameActivity.class).setup().get();
+        GameActivity a=BarePhone.launch();
         a.settings();
         assertEquals("Turn sensitivity",a.panels.top().findViewWithTag("camera-sensitivity").getContentDescription());
         assertTrue(button(a.panels.top(),"Manual").isSelected());
@@ -1331,7 +1333,8 @@ public class GameActivityTest {
         assertTrue(icon.sameAs(world));
         assertEquals(0,world.getPixel(1,1));
         assertEquals(0,world.getPixel(118,118));
-        assertTrue(android.graphics.Color.alpha(world.getPixel(54,48))>240);
+        // No mast and no sail: the sailing raft is another item.
+        for(int x=6;x<120;x+=6)assertEquals(0,world.getPixel(x,40));
         for(int x:new int[]{52,60,68})assertTrue(android.graphics.Color.alpha(world.getPixel(x,96))>220);
     }
 
@@ -2664,6 +2667,9 @@ public class GameActivityTest {
         GameEngine reef=activity.engine;
         reef.inventory[7]=3;reef.inventory[8]=2;reef.inventory[3]=2;
         reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
+        // The step is on a button he can really press, not only in the engine.
+        activity.gameView.updateWorldActions();
+        assertTrue(activity.gameView.worldActions.stream().anyMatch(a->a.tool()==GameView.STORY&&a.label().equals("Jelzőtűz")));
         activity.performWorldAction(new GameView.WorldAction(GameView.STORY,-1,"Jelzőtűz"));
         assertTrue(reef.storyHas(GameEngine.STORY_ANSWER_SEEN));
         // After the answer the journal offers the optional glowing path,
@@ -2805,198 +2811,6 @@ public class GameActivityTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,a.engine.inventory[5]);assertEquals(1,a.engine.inventory[76]);assertEquals(0,a.engine.inventory[3]);
         a.panels.top().dismiss();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(a.paused);
     }
-    @Test public void harvestPortraitPreservesProportionsAndTouchCoordinates(){
-        HarvestLayout layout=new HarvestLayout();
-        for(int height:new int[]{900,1120,1280,1496,1600}){
-            layout.update(720,height,false);
-            assertEquals(layout.sx,layout.sy,.001);
-            assertEquals(360,layout.fieldX(360),.001);
-            assertEquals(320,layout.fieldY((height-70)/2f),.001);
-            assertTrue(layout.top>=205);
-            assertTrue(layout.top+640*layout.sy<=layout.action.top-65);
-        }
-    }
-
-    @Test public void harvestSceneryInBothOrientations()throws Exception {
-        GameActivity activity=create();
-        activity.start(false);
-        activity.paused=true;
-        activity.gameView.screen=GameView.HARVEST;
-        for(int tool:new int[]{HarvestGame.COCONUT,HarvestGame.BOW,HarvestGame.ROD,HarvestGame.NET}){
-            HarvestGame game=new HarvestGame(tool,0,4,42);
-            activity.engine.harvest=game;
-            if(tool==HarvestGame.COCONUT)game.coconutHits[2]=1;
-            if(tool==HarvestGame.NET)game.action();
-            for(int step=0;step<15;step++)game.update(.1f);
-            Bitmap portrait=render(activity,720,1280);
-            Bitmap wide=render(activity,1280,720);
-            screenshot("harvest-"+tool+"-portrait",portrait);
-            Bitmap tall=render(activity,616,1280);
-            screenshot("harvest-"+tool+"-tall",tall);
-            assertNotEquals(0xff102e2e,tall.getPixel(308,40));
-            assertEquals(0xff102e2e,tall.getPixel(308,151));
-            screenshot("harvest-"+tool+"-landscape",wide);
-            // Both orientations use the same inset gold rim and filled action.
-            assertEquals(0xffedc37e,portrait.getPixel(645,38));
-            assertEquals(0xffedc37e,wide.getPixel(1187,25));
-            assertEquals(0xffedc37e,portrait.getPixel(650,1090));
-            assertEquals(0xffedc37e,wide.getPixel(1220,543));
-            assertTrue(portrait.sameAs(render(activity,720,1280)));
-            // A rounded clip, shared by the scenery and the moving foreground.
-            assertEquals(0xff102e2e,portrait.getPixel(22,287));
-            assertNotEquals(0xff102e2e,portrait.getPixel(56,320));
-            assertNotEquals(wide.getPixel(260,2),wide.getPixel(300,45));
-            // No second framed panel at the old field boundary (640 - 340 * 720/640).
-            assertNotEquals(0xffedc37e,wide.getPixel(257,360));
-            assertNotEquals(portrait.getPixel(85,410),portrait.getPixel(345,410));
-            game.update(.1f);
-            assertRegionChanged(portrait,render(activity,720,1280),20,285,680,640);
-        }
-    }
-
-    @Test public void harvestResultsUseTheActivityAndFitShortAndLongMessages()throws Exception {
-        GameActivity activity=create();
-        activity.start(false);
-        activity.paused=true;
-        activity.gameView.screen=GameView.HARVEST;
-        for(int tool:new int[]{HarvestGame.COCONUT,HarvestGame.BOW,HarvestGame.ROD,HarvestGame.NET}){
-            HarvestGame game=new HarvestGame(tool,0,4,42);
-            assertEquals("PRÓBÁLD ÚJRA",GameView.harvestHeading(game,false));
-            game.won=true;
-            assertEquals("MENTÉSRE VÁR",GameView.harvestHeading(game,true));
-            String expected=tool==HarvestGame.COCONUT?"SIKERES KÓKUSZSZÜRET":
-                tool==HarvestGame.BOW?"SIKERES VADÁSZAT":"SIKERES FOGÁS";
-            assertEquals(expected,GameView.harvestHeading(game,false));
-        }
-        HarvestGame coconut=new HarvestGame(HarvestGame.COCONUT,0,1,42);
-        activity.engine.harvest=coconut;
-        coconut.attempts=7;
-        coconut.total=5;
-        for(int i=0;i<5;i++){
-            coconut.coconutHits[i]=2;
-            coconut.coconutFall[i]=580-coconut.coconutY[i];
-        }
-        coconut.finished=coconut.won=true;
-        Bitmap result=render(activity,360,760);
-        screenshot("harvest-coconut-success",result);
-        assertNull(activity.engine.harvest);
-        assertEquals(0xff102e2e,result.getPixel(180,269));
-        assertNotEquals(0xff102e2e,result.getPixel(50,269));
-        assertNotEquals(0xff102e2e,result.getPixel(180,331));
-        HarvestGame rod=new HarvestGame(HarvestGame.ROD,0,1,42);
-        activity.engine.harvest=rod;
-        rod.elapsed=45;
-        rod.finished=true;
-        Bitmap timeout=render(activity,800,600);
-        screenshot("harvest-rod-timeout",timeout);
-        // The second line of the long message still fits on the card.
-        assertEquals(0xff102e2e,timeout.getPixel(400,233));
-        assertNotEquals(0xff102e2e,timeout.getPixel(400,260));
-        assertNull(activity.engine.harvest);
-    }
-
-    @Test public void wideHarvestRodUsesTheVisibleFieldWithInsetsAndRestoresAfterRotation()throws Exception {
-        GameActivity a=create();a.start(false);shore(a.engine,5);
-        a.engine.inventory[14]=1;a.engine.inventory[90]=2;
-        assertEquals("",a.engine.startHarvest(HarvestGame.ROD,-1,42));
-        a.gameView.screen=GameView.HARVEST;
-        HarvestGame game=a.engine.harvest;
-        render(a,720,1280);
-        a.gameView.setPadding(45,0,0,0);
-        Bitmap scene=render(a,1280,545);
-        screenshot("native-wide-fishing",scene);
-        assertNotEquals(0xff102e2e,scene.getPixel(20,305)); // scenery continues under the cutout
-        assertNotEquals(0xff102e2e,scene.getPixel(70,305));
-        assertNotEquals(0xff102e2e,scene.getPixel(1200,305));
-        // The 640-unit-high field fills the safe height, with its midpoint at x=662.5.
-        float unit=545/640f,mid=662.5f;
-        touch(a,MotionEvent.ACTION_DOWN,mid-160*unit,410*unit);
-        assertEquals(200,game.hookX,.01);
-        assertEquals(410,game.hookY,.01);
-        touch(a,MotionEvent.ACTION_MOVE,mid+140*unit,250*unit);
-        assertEquals(500,game.hookX,.01);
-        assertEquals(250,game.hookY,.01);
-        touch(a,MotionEvent.ACTION_UP,mid+140*unit,250*unit);
-        tap(a,mid+(game.fishX[0]-360)*unit,game.fishY[0]*unit);
-        assertTrue(game.hooked);
-        touch(a,MotionEvent.ACTION_DOWN,mid+(game.hookX-360)*unit,game.hookY*unit);
-        touch(a,MotionEvent.ACTION_MOVE,mid,37);
-        touch(a,MotionEvent.ACTION_UP,mid,37);
-        assertTrue(game.won);
-        screenshot("native-wide-result",render(a,1280,545));
-        assertEquals(1,a.engine.inventory[game.reward]);
-        tap(a,1155,435);
-        assertEquals(GameView.WORLD,a.gameView.screen);
-        assertEquals(1,a.engine.inventory[90]);
-    }
-
-    @Test public void wideHarvestCoconutSupportsTwoThumbsAndRotation()throws Exception {
-        GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
-        assertEquals("",a.engine.startHarvest(HarvestGame.COCONUT,a.engine.nearestPalm(),7));
-        a.gameView.screen=GameView.HARVEST;
-        HarvestGame game=a.engine.harvest;
-        screenshot("native-wide-coconut",render(a,1280,545));
-        float angle=game.angle;
-        multi(a,MotionEvent.ACTION_DOWN,new int[]{7},new float[]{90},new float[]{411});
-        a.gameView.lastFrame=System.nanoTime()-60_000_000;
-        render(a,1280,545);
-        assertTrue(game.angle<angle);
-        for(int action:new int[]{MotionEvent.ACTION_POINTER_DOWN,MotionEvent.ACTION_POINTER_UP}){
-            multi(a,action|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new int[]{7,12},
-                    new float[]{90,1156},new float[]{411,435});
-        }
-        assertEquals(1,game.attempts);
-        assertTrue(game.flying);
-        render(a,720,1280);
-        assertSame(game,a.engine.harvest);
-        assertEquals(1,a.engine.inventory[3]);
-        tap(a,630,58);
-        assertEquals(GameView.WORLD,a.gameView.screen);
-    }
-
-    @Test public void wideHarvestNetAndHuntHaveSideButtonsOnTabletAndPhone()throws Exception {
-        GameActivity a=create();a.start(false);shore(a.engine,4);
-        a.engine.inventory[83]=1;a.engine.inventory[26]=1;
-        assertEquals("",a.engine.startHarvest(HarvestGame.NET,-1,42));
-        a.gameView.screen=GameView.HARVEST;
-        screenshot("native-wide-net",render(a,1024,768));
-        tap(a,925,645);
-        assertTrue(a.engine.harvest.dropping);
-        tap(a,944,48);
-        assertEquals(GameView.WORLD,a.gameView.screen);
-        int target=a.engine.findObject(4);a.engine.x=target%180+.5f;a.engine.y=target/180+1.5f;
-        a.engine.inventory[81]=1;a.engine.inventory[45]=1;
-        assertEquals("",a.engine.startHarvest(HarvestGame.BOW,target,9));
-        a.gameView.screen=GameView.HARVEST;
-        screenshot("native-wide-hunt",render(a,1280,720));
-        tap(a,640,45);
-        assertEquals(GameView.HARVEST,a.gameView.screen);
-        tap(a,1150,574);
-        assertEquals(1,a.engine.harvest.attempts);
-        tap(a,1190,54);
-        assertEquals(GameView.WORLD,a.gameView.screen);
-    }
-
-    @Test public void coconutActionUsesTwoFingerStickAndFireWithoutReleaseShots()throws Exception {
-        GameActivity a=create();a.start(false);a.engine.inventory[3]=2;
-        int palm=a.engine.nearestPalm();assertTrue(palm>=0);a.engine.selected=palm;
-        render(a,720,1280);
-        tap(a,500,1112);
-        assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(1,a.engine.inventory[3]);render(a,720,1280);HarvestGame g=a.engine.harvest;
-        assertEquals(HarvestGame.COCONUT,g.tool);float angle=g.angle,power=g.power;
-        multi(a,MotionEvent.ACTION_DOWN,new int[]{7},new float[]{87},new float[]{1086});tick(a,5);
-        assertTrue(g.angle<angle);assertTrue(g.power>power);assertEquals(0,g.attempts);
-        screenshot("native-coconut-joystick",render(a,720,1280));
-        multi(a,MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new int[]{7,12},new float[]{87,500},new float[]{1086,1110});
-        multi(a,MotionEvent.ACTION_POINTER_UP|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new int[]{7,12},new float[]{87,500},new float[]{1086,1110});
-        assertTrue(g.flying);assertEquals(1,g.attempts);
-        multi(a,MotionEvent.ACTION_UP,new int[]{7},new float[]{87},new float[]{1086});assertEquals(1,g.attempts);
-        while(g.flying&&!g.finished)g.update(.1f);
-        angle=g.angle;power=g.power;tick(a,3);assertEquals(angle,g.angle,0);assertEquals(power,g.power,0);
-        touch(a,MotionEvent.ACTION_DOWN,500,1110);touch(a,MotionEvent.ACTION_CANCEL,500,1110);touch(a,MotionEvent.ACTION_UP,500,1110);assertEquals(1,g.attempts);
-        touch(a,MotionEvent.ACTION_DOWN,186,1127);a.onPause();a.onResume();tick(a,3);assertEquals(angle,g.angle,0);
-        a.onBackPressed();assertEquals(GameView.WORLD,a.gameView.screen);assertEquals(1,a.engine.inventory[3]);
-    }
     @Test public void strawShoesCanBeEquippedSwappedAndTakenOffAcrossRestarts()throws Exception {
         GameActivity activity=create();
         activity.start(false);
@@ -3071,27 +2885,37 @@ public class GameActivityTest {
         return activity;
     }
 
+    /** The bow is drawn while the finger is down, and only the arrow that leaves it is spent. */
+    private void drawsAt(GameActivity a,float x,float y,int tile){
+        GameEngine g=a.engine;
+        touch(a,MotionEvent.ACTION_DOWN,x,y);
+        assertTrue(g.combat.drawing);
+        assertEquals(tile,g.combat.target);
+        assertEquals(1,g.inventory[45]);
+        a.gameView.resetInput();
+        assertFalse(g.combat.drawing);
+        assertEquals(1,g.inventory[45]);
+    }
+
     @Test public void visibleAnimalInReachCanBeChosenAcrossTheRangeBoundary(){
         GameActivity a=movingGoat();
         GameEngine g=a.engine;
         g.x=43.5f;g.y=14.5f;
         a.gameView.centerCamera();
         render(a,720,1280);
-        tap(a,500,1112);
-        assertNotNull(g.harvest);
-        assertEquals(GOAT_HOME+180,g.harvest.targetTile);
-        assertEquals(0,g.inventory[45]);
+        drawsAt(a,500,1112,GOAT_HOME+180);
     }
 
     @Test public void visibleAnimalOutOfReachCannotStartAnEarlyHunt(){
         GameActivity a=movingGoat();
         GameEngine g=a.engine;
-        g.x=43.5f;g.y=17.5f;
         g.selected=GOAT_HOME+180;
-        assertFalse(g.startHarvest(81,g.selected,7).isEmpty());
+        g.x=43.5f;g.y=16.5f+Combat.RANGE+1;
+        assertFalse(g.combat.draw(g.selected));
         assertEquals(1,g.inventory[45]);
-        for(int i=0;i<12;i++)g.update(.1f,0,0);
-        assertEquals("",g.startHarvest(81,g.selected,7));
+        g.y=18.5f;
+        assertTrue(g.combat.draw(g.selected));
+        assertEquals(1,g.inventory[45]);
     }
 
     @Test public void visibleAnimalExplainsMissingEquipmentWithoutSpendingAnything()throws Exception {
@@ -3101,13 +2925,13 @@ public class GameActivityTest {
         screenshot("animal-missing",render(a,720,1280));
         tap(a,500,1112);
         assertTrue(containsText(a.panels,g.data.items[81].name));
-        assertNull(g.harvest);
+        assertFalse(g.combat.drawing);
         assertEquals(1,g.inventory[45]);
         g.inventory[81]=1;g.inventory[45]=0;
         render(a,1280,720);
         tap(a,1060,650);
         assertTrue(containsText(a.panels,g.data.items[45].name));
-        assertNull(g.harvest);
+        assertFalse(g.combat.drawing);
         assertEquals(0,g.inventory[45]);
     }
 
@@ -3127,8 +2951,7 @@ public class GameActivityTest {
         assertEquals(GOAT_HOME+180,g.selected);
         assertEquals(g.selected,g.interactionTarget());
         render(a,720,1280);
-        tap(a,500,1112);
-        assertNotNull(g.harvest);
+        drawsAt(a,500,1112,GOAT_HOME+180);
         assertEquals(8,g.objectAt(branch));
     }
 
@@ -3142,16 +2965,14 @@ public class GameActivityTest {
         render(a,720,1280);
         tap(a,500,1112);
         assertEquals(before+1,g.inventory[8]);
-        assertNull(g.harvest);
+        assertFalse(g.combat.drawing);
         assertEquals(1,g.inventory[45]);
         for(int tile=0;tile<g.objects.length;tile++){
             if(g.coconutPalm(tile)&&!g.near(tile,5)){g.selected=tile;break;}
         }
         assertTrue(g.coconutPalm(g.selected));
         render(a,720,1280);
-        tap(a,500,1112);
-        assertNotNull(g.harvest);
-        assertEquals(GOAT_HOME+180,g.harvest.targetTile);
+        drawsAt(a,500,1112,GOAT_HOME+180);
     }
 
     @Test public void visibleAnimalSecondButtonTargetsAnimalAndNotNearbyPickup(){
@@ -3161,9 +2982,7 @@ public class GameActivityTest {
         g.objects[branch]=9;
         g.selected=branch;
         render(a,720,1280);
-        tap(a,320,1112);
-        assertNotNull(g.harvest);
-        assertEquals(GOAT_HOME+180,g.harvest.targetTile);
+        drawsAt(a,320,1112,GOAT_HOME+180);
         assertEquals(8,g.objectAt(branch));
     }
 
@@ -3206,7 +3025,8 @@ public class GameActivityTest {
                     }
                     assertTrue(g.route.isEmpty());
                     assertEquals(dest,g.interactionTarget());
-                    assertEquals("",g.harvestRequirement(81,dest));
+                    assertEquals(dest,g.combat.prey());
+                    assertTrue(g.combat.draw(dest));
                 }
                 tested++;
             }
@@ -3261,61 +3081,10 @@ public class GameActivityTest {
 
         tap(activity,408,627);
         assertEquals(moved,game.selected);
-        tap(activity,500,1112);
-        assertNotNull(game.harvest);
-        assertEquals(moved,game.harvest.targetTile);
-        assertEquals(4,game.harvest.targetItem);
+        drawsAt(activity,500,1112,moved);
+        assertEquals(4,game.objectAt(moved));
     }
 
-    @Test public void predictedDescendingBirdShotEarnsExactlyOneSavedReward()throws Exception {
-        GameActivity activity=create();
-        activity.start(false);
-        GameEngine game=activity.engine;
-        int bird=51,target=game.findObject(bird);
-        game.x=target%180+.5f;
-        game.y=target/180+1.5f;
-        game.selected=target;
-        game.inventory[81]=1;
-        game.inventory[45]=1;
-        render(activity,720,1280);
-        tap(activity,500,1112);
-        HarvestGame hunt=game.harvest;
-        assertNotNull(hunt);
-        render(activity,720,1280);
-        float flight=-1;
-        search:for(int angle=15;angle<=85;angle+=5)for(int power=40;power<=100;power+=5){
-            hunt.aim(angle,power);
-            for(float t=.08f;t<2.8f;t+=.04f)if(hunt.bowPreview(t).hit()){
-                flight=t;
-                break search;
-            }
-        }
-        assertTrue(flight>0);
-        assertTrue(hunt.bowPreview(flight).descending());
-        tap(activity,500,1110);
-        assertTrue(hunt.flying);
-        for(int frame=0;frame<100&&hunt.flying&&!hunt.finished;frame++)hunt.update(.05f);
-        render(activity,720,1280);
-        assertTrue(hunt.won);
-        assertEquals(1,game.inventory[bird]);
-        assertEquals(-1,game.objectAt(target));
-        GameEngine saved=new GameEngine(activity.data);
-        saved.load(activity.localBackup().primary());
-        assertEquals(1,saved.inventory[bird]);
-        assertEquals(0,saved.inventory[45]);
-    }
-
-    @Test public void rodJoystickMovesHooksAndReelsWithSeparateButton()throws Exception {
-        GameActivity a=create();a.start(false);shore(a.engine,5);a.engine.inventory[14]=1;a.engine.inventory[90]=1;
-        assertEquals("",a.engine.startHarvest(14,-1,42));a.gameView.screen=GameView.HARVEST;render(a,720,1280);HarvestGame g=a.engine.harvest;
-        float x=g.hookX,y=g.hookY;touch(a,MotionEvent.ACTION_DOWN,169,1168);tick(a,8);touch(a,MotionEvent.ACTION_UP,169,1168);
-        assertTrue(g.hookX>x+40);assertTrue(g.hookY>y+40);assertFalse(g.hooked);assertFalse(g.finished);
-        g.fishX[0]=g.hookX;g.fishY[0]=g.hookY;g.fishSpeed[0]=0;tap(a,500,1110);assertTrue(g.hooked);
-        screenshot("native-fishing-joystick",render(a,720,1280));int reward=g.reward;
-        touch(a,MotionEvent.ACTION_DOWN,128,1069);tick(a,20);touch(a,MotionEvent.ACTION_UP,128,1069);
-        assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);assertEquals(0,a.engine.inventory[90]);
-        tap(a,500,1110);assertEquals(GameView.WORLD,a.gameView.screen);a.start(true);assertEquals(1,a.engine.inventory[reward]);
-    }
     @Test public void oppositeStickReversesTravelAndCamera(){
         GameActivity activity=create();activity.start(false);
         GameEngine game=activity.engine;
@@ -3415,172 +3184,53 @@ public class GameActivityTest {
         assertRegionChanged(west,render(activity,720,1280),315,607,90,24);
     }
 
-    @Test public void minigameToolsRenderInDifferentOrientations()throws Exception {
-        GameActivity activity=create();
-        activity.start(false);
-        GameEngine game=activity.engine;
-        activity.gameView.screen=GameView.HARVEST;
-        activity.paused=true;
-        for(int item:new int[]{113,100,103,109}){
-            game.inventory[item]=1;
-            assertTrue(game.toggleClothing(item,()->{}));
-        }
-        game.harvest=new HarvestGame(HarvestGame.BOW,0,51,9);
-        game.harvest.aim(20,60);
-        Bitmap low=render(activity,720,1280);
-        game.harvest.aim(70,60);
-        Bitmap high=render(activity,720,1280);
-        assertRegionChanged(low,high,22,797,122,96);
-        screenshot("native-archer-aim",high);
-
-        game.harvest=new HarvestGame(HarvestGame.ROD,-1,-1,9);
-        game.harvest.moveHook(130,160);
-        Bitmap shortCast=render(activity,720,1280);
-        game.harvest.moveHook(550,290);
-        Bitmap longCast=render(activity,720,1280);
-        assertRegionChanged(shortCast,longCast,140,289,220,68);
-        screenshot("native-angler-rod",longCast);
-    }
-
     private void assertRegionChanged(Bitmap a,Bitmap b,int x,int y,int width,int height){
         assertFalse(Bitmap.createBitmap(a,x,y,width,height).sameAs(Bitmap.createBitmap(b,x,y,width,height)));
     }
 
-    @Test public void draggingTheHookDoesNotSetItOnRelease(){
-        GameActivity activity=create();
-        activity.start(false);shore(activity.engine,5);
-        activity.engine.inventory[14]=1;activity.engine.inventory[90]=1;
-        assertEquals("",activity.engine.startHarvest(14,-1,42));
-        activity.gameView.screen=GameView.HARVEST;
-        render(activity,720,1280);
-        HarvestGame game=activity.engine.harvest;
-        game.fishX[0]=360;game.fishY[0]=130;game.fishSpeed[0]=0;
-        touch(activity,MotionEvent.ACTION_DOWN,300,415f);
-        touch(activity,MotionEvent.ACTION_MOVE,360,415f);
-        touch(activity,MotionEvent.ACTION_UP,360,415f);
-        assertTrue(game.canHookFish());
-        assertFalse(game.hooked);
-        tap(activity,500,1110);
-        assertTrue(game.hooked);
-    }
-
-    @Test public void contextualRodButtonCatchesReelsSavesExactlyOneFish()throws Exception {
-        GameActivity a=create();a.start(false);shore(a.engine,5);
-        Arrays.fill(a.engine.objects,(byte)0);
-        a.engine.inventory[14]=1;a.engine.inventory[90]=2;render(a,720,1280);
-        tap(a,500,1112);
-        assertFalse(a.paused);assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(1,a.engine.inventory[90]);
-        render(a,720,1280);HarvestGame g=a.engine.harvest;int reward=g.reward;
-        screenshot("native-fishing",render(a,720,1280));
-        tap(a,500,1110);
-        assertFalse(g.finished);assertFalse(g.hooked);
-        assertEquals(1,a.engine.inventory[90]);
-        touch(a,MotionEvent.ACTION_DOWN,g.fishX[0],285+g.fishY[0]);
-        touch(a,MotionEvent.ACTION_UP,g.fishX[0],285+g.fishY[0]);assertTrue(g.hooked);
-        touch(a,MotionEvent.ACTION_DOWN,g.hookX,285+g.hookY);
-        touch(a,MotionEvent.ACTION_MOVE,360,325);touch(a,MotionEvent.ACTION_UP,360,325);
-        GameEngine beforeNextFrame=new GameEngine(a.data);
-        beforeNextFrame.load(a.localBackup().primary());
-        assertEquals(1,beforeNextFrame.inventory[reward]);
-        render(a,720,1280);assertTrue(g.won);assertEquals(1,a.engine.inventory[reward]);
-        render(a,720,1280);assertEquals(1,a.engine.inventory[reward]);assertNull(a.engine.harvest);
-        tap(a,360,1110);assertEquals(GameView.WORLD,a.gameView.screen);
-        a.start(true);assertEquals(1,a.engine.inventory[reward]);assertEquals(1,a.engine.inventory[90]);
-    }
-
-    @Test public void fishingCancelAndBackgroundDoNotHookOrSpendAgain(){
-        GameActivity a=create();a.start(false);shore(a.engine,5);
-        a.engine.inventory[14]=1;a.engine.inventory[90]=1;render(a,720,1280);
-        tap(a,500,1112);
-        assertEquals(GameView.HARVEST,a.gameView.screen);
-        assertEquals(0,a.engine.inventory[90]);
-        render(a,720,1280);HarvestGame g=a.engine.harvest;
-        float fishY=285+g.fishY[0];
-        touch(a,MotionEvent.ACTION_DOWN,g.fishX[0],fishY);
-        touch(a,MotionEvent.ACTION_CANCEL,g.fishX[0],fishY);
-        touch(a,MotionEvent.ACTION_UP,g.fishX[0],fishY);
-        assertFalse(g.hooked);
-        assertFalse(g.finished);
-        float elapsed=g.elapsed;
-        a.onPause();a.onResume();tick(a,3);
-        assertFalse(g.hooked);
-        assertEquals(0,a.engine.inventory[90]);
-        assertTrue(g.elapsed>=elapsed);
-        a.onBackPressed();
-        assertEquals(GameView.WORLD,a.gameView.screen);
-        assertNull(a.engine.harvest);
-        assertEquals(0,a.engine.inventory[90]);
-    }
-
-    @Test public void holdingTheActionButtonThroughTheFinishKeepsTheResultOpen(){
-        GameActivity a=create();a.start(false);shore(a.engine,5);
-        a.engine.inventory[14]=1;a.engine.inventory[90]=1;
-        assertEquals("",a.engine.startHarvest(14,-1,42));
-        a.gameView.screen=GameView.HARVEST;
-        render(a,720,1280);
-        HarvestGame g=a.engine.harvest;int reward=g.reward;
-        g.moveHook(g.fishX[0],g.fishY[0]);g.action();
-        assertTrue(g.hooked);
-        // The press starts before the result exists; releasing it afterwards
-        // must not dismiss the result the player has not seen yet.
-        touch(a,MotionEvent.ACTION_DOWN,500,1110);
-        g.moveHook(360,40);
-        assertTrue(g.finished&&g.won);
-        render(a,720,1280);
-        touch(a,MotionEvent.ACTION_UP,500,1110);
-        assertEquals(GameView.HARVEST,a.gameView.screen);
-        assertEquals(1,a.engine.inventory[reward]);
-        // A press that starts outside the button and slides onto it neither.
-        touch(a,MotionEvent.ACTION_DOWN,500,1000);
-        touch(a,MotionEvent.ACTION_UP,500,1110);
-        assertEquals(GameView.HARVEST,a.gameView.screen);
-        // A fresh tap on the result button closes it, reward stays single.
-        tap(a,500,1110);
-        assertEquals(GameView.WORLD,a.gameView.screen);
-        assertEquals(1,a.engine.inventory[reward]);
-    }
-
-    @Test public void completedHuntRetriesSaveWithoutDuplicatingTheReward()throws Exception {
+    @Test public void aHuntThatCannotBeSavedLeavesTheAnimalAndTheBackpackAsTheyWere()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
         int target=game.findObject(42);
         assertTrue(target>=0);
         game.x=target%180+.5f;
-        game.y=target/180+1.5f;
+        game.y=target/180+2.5f;
         game.selected=target;
         game.inventory[81]=1;
         game.inventory[45]=2;
-        assertEquals("",game.startHarvest(81,target,29));
-        activity.gameView.screen=GameView.HARVEST;
         assertTrue(activity.save());
         SaveBackup.Snapshot before=activity.localBackup();
         File blocked=blockNextCheckpoint(activity);
 
-        HarvestGame hunt=game.harvest;
-        hunt.finished=hunt.won=true;
-        render(activity,720,1280);
-        assertEquals(GameView.HARVEST,activity.gameView.screen);
-        assertSame(hunt,game.harvest);
+        game.combat.downed=target;
+        activity.settleHunt();
+        assertEquals(-1,game.combat.downed);
         assertEquals(42,game.objectAt(target));
         assertEquals(target,game.selected);
         assertEquals(0,game.inventory[42]);
-        tap(activity,500,1110);
         assertTrue(before.sameSaves(activity.localBackup()));
-        assertEquals(0,game.inventory[42]);
 
+        // It stands with its last strength: one more arrow is enough, and the prize is single.
         Files.delete(blocked.toPath());
-        tap(activity,500,1110);
-        assertNull(game.harvest);
+        int arrows=game.combat.arrows();
+        for(int tries=0;tries<4&&game.objectAt(target)==42;tries++){
+            game.health=100;
+            assertTrue(game.combat.draw(target));
+            game.combat.update(1.2f);
+            assertTrue(game.combat.release(0,0));
+            for(int i=0;i<10&&game.combat.downed<0;i++)game.combat.update(.05f);
+            if(game.combat.downed>=0)activity.settleHunt();
+        }
+        assertEquals(arrows-1,game.combat.arrows());
         assertEquals(-1,game.objectAt(target));
         assertEquals(1,game.inventory[42]);
-        assertEquals(1,game.inventory[45]);
         activity.onPause();
 
         GameActivity restarted=create();
         restarted.start(true);
         assertEquals(1,restarted.engine.inventory[42]);
-        assertEquals(1,restarted.engine.inventory[45]);
+        assertEquals(arrows-1,restarted.engine.combat.arrows());
         assertEquals(-1,restarted.engine.objectAt(target));
     }
 
@@ -3603,7 +3253,10 @@ public class GameActivityTest {
         assertEquals(0,game.inventory[reward]);
         assertEquals(0,game.inventory[26]);
         Files.delete(blocked.toPath());
-        tap(activity,500,1110);
+        // The first press of the button saves, the second one leaves.
+        android.graphics.RectF again=activity.gameView.field.doneArea();
+        tap(activity,again.centerX(),again.centerY());
+        assertEquals(GameView.HARVEST,activity.gameView.screen);
         assertNull(game.harvest);
         assertEquals(1,game.inventory[reward]);
         assertEquals(0,game.inventory[26]);
@@ -3615,17 +3268,15 @@ public class GameActivityTest {
         assertEquals(0,restarted.engine.inventory[26]);
     }
 
-    @Test public void restartRecoversStagedHuntAndSkipsAnAlreadyPublishedResult()throws Exception {
+    @Test public void restartRecoversAStagedCatchAndSkipsAnAlreadyPublishedResult()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
-        int target=game.findObject(42);
-        assertTrue(target>=0);
-        game.x=target%180+.5f;
-        game.y=target/180+1.5f;
-        game.inventory[81]=1;
-        game.inventory[45]=2;
-        assertEquals("",game.startHarvest(81,target,29));
+        shore(game,4);
+        game.inventory[83]=1;
+        game.inventory[26]=2;
+        assertEquals("",game.startHarvest(83,-1,42));
+        int reward=game.harvest.reward;
         activity.gameView.screen=GameView.HARVEST;
         assertTrue(activity.save());
         SaveBackup.Snapshot before=activity.localBackup();
@@ -3646,9 +3297,8 @@ public class GameActivityTest {
         Files.delete(blocked.toPath());
         restarted.start(true);
         assertEquals(GameView.WORLD,restarted.gameView.screen);
-        assertEquals(1,restarted.engine.inventory[42]);
-        assertEquals(1,restarted.engine.inventory[45]);
-        assertEquals(-1,restarted.engine.objectAt(target));
+        assertEquals(1,restarted.engine.inventory[reward]);
+        assertEquals(1,restarted.engine.inventory[26]);
         assertFalse(journal.exists());
 
         // Model a stop just after publication, before the journal was removed.
@@ -3658,9 +3308,8 @@ public class GameActivityTest {
         assertFalse(journal.exists());
         GameActivity reopened=create();
         reopened.start(true);
-        assertEquals(1,reopened.engine.inventory[42]);
-        assertEquals(1,reopened.engine.inventory[45]);
-        assertEquals(-1,reopened.engine.objectAt(target));
+        assertEquals(1,reopened.engine.inventory[reward]);
+        assertEquals(1,reopened.engine.inventory[26]);
     }
 
     @Test public void corruptPendingResultIsQuarantinedAndLeavesThePreviousSavePlayable()throws Exception {
@@ -3686,25 +3335,6 @@ public class GameActivityTest {
         activity.start(true);
         assertEquals(GameView.WORLD,activity.gameView.screen);
         assertEquals(64,activity.engine.food,0);
-    }
-    @Test public void netAndHuntingRenderAndBackCancelsWithoutRefundOrWorldMovement()throws Exception {
-        GameActivity a=create();a.start(false);shore(a.engine,4);
-        a.engine.inventory[83]=1;a.engine.inventory[26]=1;
-        assertEquals("",a.engine.startHarvest(83,-1,42));a.gameView.screen=GameView.HARVEST;
-        screenshot("native-net",render(a,720,1280));float x=a.engine.x,y=a.engine.y;
-        tap(a,360,1110);assertTrue(a.engine.harvest.dropping);
-        a.paused=true;float time=a.engine.harvest.elapsed;
-        a.gameView.lastFrame=System.nanoTime()-90_000_000;render(a,720,1280);
-        assertEquals(time,a.engine.harvest.elapsed,0);a.paused=false;
-        a.onBackPressed();assertEquals(GameView.WORLD,a.gameView.screen);assertNull(a.engine.harvest);assertEquals(0,a.engine.inventory[26]);
-        assertEquals(x,a.engine.x,0);assertEquals(y,a.engine.y,0);
-        int target=a.engine.findObject(4);a.engine.x=target%180+.5f;a.engine.y=target/180+1.5f;
-        a.engine.inventory[81]=1;a.engine.inventory[45]=1;
-        assertEquals("",a.engine.startHarvest(81,target,9));a.gameView.screen=GameView.HARVEST;
-        screenshot("native-hunting",render(a,720,1280));
-        float beforeAngle=a.engine.harvest.angle;touch(a,MotionEvent.ACTION_DOWN,186,1127);tick(a,6);touch(a,MotionEvent.ACTION_UP,186,1127);assertTrue(a.engine.harvest.angle>beforeAngle);
-        tap(a,500,1110);assertTrue(a.engine.harvest.flying);assertEquals(1,a.engine.harvest.attempts);
-        a.onBackPressed();assertNull(a.engine.harvest);assertEquals(4,a.engine.objectAt(target));
     }
     private boolean containsText(View view,String text){
         if(view instanceof android.widget.TextView t&&t.getText().toString().contains(text))return true;
@@ -4166,26 +3796,6 @@ public class GameActivityTest {
         assertFalse(a.engine.isDead());assertEquals(0,a.engine.inventory[76]);
         a.engine.health=0;a.checkGameOver();a.restoreCheckpoint();
         assertFalse(a.engine.isDead());assertEquals(0,a.engine.inventory[76]);
-    }
-
-    @Test public void lethalHuntingFailureShowsDeathWithoutDuplicatingAnimalOrAmmunition()throws Exception {
-        GameActivity a=create();a.start(false);GameEngine e=a.engine;
-        int target=e.findObject(42);assertTrue(target>=0);e.x=target%180+.5f;e.y=target/180+1.5f;
-        e.health=40;e.inventory[81]=1;e.inventory[45]=1;
-        assertEquals("",e.startHarvest(81,target,29));a.gameView.screen=GameView.HARVEST;a.save();
-        SaveBackup.Snapshot before=a.localBackup();
-        File blocked=blockNextCheckpoint(a);
-        e.harvest.finished=true;e.harvest.won=false;render(a,720,1280);
-        assertEquals(GameView.HARVEST,a.gameView.screen);assertEquals(40,e.health,0);
-        assertTrue(e.animalDeathNotice().isEmpty());
-        assertNotNull(e.harvest);assertTrue(before.sameSaves(a.localBackup()));
-        Files.delete(blocked.toPath());
-        a.onPause();
-        assertEquals(GameView.DEAD,a.gameView.screen);assertTrue(e.isDead());assertNull(e.harvest);
-        assertEquals(42,e.objectAt(target));assertEquals(0,e.inventory[45]);assertEquals(0,e.inventory[42]);
-        assertArrayEquals(before.checkpoint(),a.localBackup().checkpoint());
-        a.restoreCheckpoint();assertFalse(a.engine.isDead());assertEquals(40,a.engine.health,0);
-        assertEquals(0,a.engine.inventory[45]);assertEquals(42,a.engine.objectAt(target));
     }
 
     @Test public void islandAnimalAttackUsesWornFootwearAndRestoresLastLivingSave()throws Exception {

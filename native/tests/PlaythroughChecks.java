@@ -136,10 +136,9 @@ final class PlaythroughChecks {
             "[PT #10] Horgászás indul, giliszta egyszer fogy");
         HarvestGame harvest=game.harvest;
         int reward=harvest.reward;
-        harvest.moveHook(harvest.fishX[0],harvest.fishY[0]);
-        harvest.action();
+        FieldChecks.hook(harvest);
         check(harvest.hooked,"[PT #10] Hal akasztva");
-        harvest.moveHook(360,40);
+        FieldChecks.reelIn(harvest);
         game.finishHarvest();
         check(game.inventory[reward]==1&&game.inventory[14]==1,
             "[PT #10] Felhúzás után jutalom egyszer, bot megmarad");

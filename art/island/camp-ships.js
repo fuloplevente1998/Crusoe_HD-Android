@@ -36,21 +36,11 @@ const raft = broken => s => {
         cord(s, smooth([[.60, .44, .95], [.85, .40, .60], [.70, .39, .35], [.95, .39, .20], [1.12, .30, .55], [1.18, .08, .85]], 18), .024);
         return;
     }
-    row(9, i => board(s, [-.92 + i * .23, .462, -.05], [.215, .036, 1.80 + .06 * (i % 3)], 0xb8804c));
-    // Side mast with a lug sail, so the way ahead stays in view.
-    log(s, [-.78, .30, 0], [-.78, 3.12, 0], .068, WOOD, { top: .042, steps: 7 });
-    s.ball([-.78, 3.15, 0], .050, BRASS, 'brass', { nu: 10, nv: 7 });
-    log(s, [-.88, 1.21, .02], [1.06, 1.21, .02], .040, OAK, { steps: 2, sides: 8 });
-    canvas(s, (u, v) => { const t = v, w = .05 + 1.66 * t; return [-.71 + u * w, 2.55 - 1.30 * t + .05 * sin(PI * t) * u, -.34 * sin(PI * (.10 + .90 * t)) * sin(PI * (.12 + u * .80)) - .01]; }, [18, 20], (x, y, z, u, v) => abs(u - .5) < .085 ? RED : mix(0xfff3d6, 0xe0c391, .25));
-    s.tube(Array.from({ length: 11 }, (_, i) => { const t = i / 10; return [-.71 + .05 + 1.66 * t, 2.55 - 1.30 * t + .05 * sin(PI * t), -.34 * sin(PI * (.10 + .90 * t)) * sin(PI * .92) - .01]; }), .016, ROPE, 'straw', { sides: 5, steps: 14 });
-    row(5, i => lash(s, [-.78, 1.35 + i * .26, 0], [0, 1, 0], .056, 2, .013));
-    canvas(s, (u, v) => [-.75 + .62 * u * (1 - .08 * v), 3.05 - .30 * v * (1 - u) - .15 * u - .03 * sin(u * 6), .10 * u * sin(u * 8)], [12, 4], (x, y, z, u) => tone(RED, 1.05 + .12 * sin(u * 8)));
-    cord(s, [[-.78, 2.98, 0], [1.02, .50, .74]], .013); cord(s, [[-.78, 2.98, 0], [-.98, .50, .92]], .013); cord(s, [[-.78, 2.98, 0], [-.98, .50, -.92]], .013);
-    crate(s, [.62, .48, .66], [.46, .36, .42], .10);
-    s.at([-.42, .48, .70], null, 1, b => cask(b, .20, .42, 0x9c5f38));
-    s.at([.18, .485, .76], null, 1, c => c.coil(.13, .020, 3, ROPE));
-    oar(s, [.80, .72, -.62], [1.02, .32, -1.10]);
-    lantern(s, [.86, .67, .30], .9);
+    // The plain raft has no mast: bare logs, a water cask, a coil of rope and an oar.
+    // Sailcloth and a mast make it the sailing raft below.
+    s.at([-.70, .372, .42], [0, .5, 0], 1.12, b => cask(b, .20, .42, 0x9c5f38));
+    s.at([.62, .385, .46], null, 1, c => c.coil(.16, .024, 3, ROPE));
+    oar(s, [.93, .505, 1.12], [.70, .505, -.92]);
 };
 
 function sailRaft(s) {

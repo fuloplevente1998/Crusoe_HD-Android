@@ -43,7 +43,7 @@ public class FootbridgeShotsTest {
     }
 
     @Test public void footbridgesRenderOnTwoPortraitRatios()throws Exception {
-        GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        GameActivity activity=BarePhone.launch();
         activity.start(false);
         GameEngine game=activity.engine;
         for(int i=0;i<IslandTrail.FOOTBRIDGES.length;i++){

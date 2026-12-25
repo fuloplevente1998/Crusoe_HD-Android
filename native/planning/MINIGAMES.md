@@ -1,45 +1,65 @@
-# Natív minijátékok – 0.6.0
+# Minijátékok és kis harc
 
-Saját Java-szimuláció és Android Canvas-felület, eredeti végrehajtható kód nélkül. Az eredeti szabályokat a felhasználó helyi példányán ellenőriztük; a nyilvános forrás nem tartalmazza a kereskedelmi JAR/JAD-ot vagy a visszafejtett kódját.
+Kókuszdobálás, horgászat és hálózás a sziget valódi pálmáján és vizén, 2D-ben és 3D-ben is. A vadászat helyét kis léptékű harc vette át magában a világban. A PR #187 része. A 0.6–0.16 kiadások külön pályára rajzolt, érintőkaros változata megszűnt, leírása a fájl korábbi állapotában olvasható (`git show native-v0.16:native/planning/MINIGAMES.md`).
 
-## Irányítás
+## Egy gomb mindenhez
 
-A vadászat, kókuszdobálás és horgászat közös, folyamatos érintőkart használ. Az oldalirány a szöget, a fel/le irány az erőt változtatja a ballisztikus játékokban; horgászatkor két tengelyen a horgot mozgatja. A külön akciógomb másik ujjal is megnyomható. Elengedéskor a kar középállásba tér, de a beállított szög és erő megmarad. A kar elengedése nem lő és nem akasztja meg magától a horgot.
+A minijátéknak és a harcnak is a jobb alsó kerek gomb a vezérlője. Megérintés, tartás, húzás és elengedés: ennyi a teljes bemenet. Másik ujj, hívás, panel vagy a telefon elforgatása elengedi a gombot, és ilyenkor semmi sem repül el.
 
-Az érintésmegszakítás, menüváltás és háttérbe küldés elengedi az aktív vezérlést. Visszatéréskor új érintés kell a folytatáshoz. A még repülő lövedék iránya utólag nem változtatható. A szög 10–85°, az erő 40–100%; a kezdőérték 70° és 40%. A vadászat röppályajelzője a lefelé tartó szakaszt is kirajzolja. Az arany karika előre jelzi, ha a nyíl hegye az állat várható helyzetét eléri. A horgászat egy mellément megakasztástól folytatódik a kör eredeti 45 másodperces natív időkeretén belül. A fizika és az érzékenység új megvalósítás, nem igazoltan azonos az eredetivel.
+| Játék | A gomb | Cél |
+| --- | --- | --- |
+| Kókusz | Húzd lefelé, mint egy csúzlit. A pontsor és az arany gyűrű mutatja, mit találna el. Elengedve repül a kő. | 5 kókusz legfeljebb 10 dobásból, kókuszonként két találattal |
+| Horgászat | Várd meg, amíg az úszó elmerül, és nyomd meg. Tartva húzod a halat, elengedve lazul a zsinór. | Egy hal 45 másodperc alatt |
+| Hálózás | Tartva nyílik a háló, az ujjad a halak felé viszi, elengedve repül. | 10 hal legfeljebb 5 dobásból |
+| Íj (**Vadászat**) | Tartva feszül az íj, és a kör az állatra szűkül. Elengedve repül a nyíl. | Az elejtett állat a tarisznyába kerül |
+| Szerszám (**Ütés**) | Egy érintés egy ütés, az ujj lenyomásakor. | Elűzi a támadót |
 
-A vadászat sűrűbb időpontokban keresi a lefelé tartó nyíl várható találatát. A kókuszdobás a tényleges kőpályához tartozó céljelzést és az első találatból hátralévő időt mutatja. Horgászatnál arany jelzés mutatja a megakasztható helyzetet, és látható a 45 másodperces körből hátralévő idő. A horog elhúzása csak pozicionál. Megakasztáshoz külön gomb vagy rövid koppintás használható, felhúzáshoz a gomb, az érintőkar vagy a felszínre húzott horog.
+## Változatlan szabályok
 
-A vadászat és a horgászat külön karakterpózt használ. A karakteren ugyanaz az öltözet jelenik meg, mint a szigeten. A vadászíj és az induló nyíl a beállított szöggel fordul, repülés közben a nyíl iránya a sebességvektort követi. A horgászbot a horog irányába mozdul, kapáskor hajlik, és a zsinór a bot hegyétől fut a horogig.
+- **Költség.** Egy kő, egy giliszta vagy egy burgonya egy kör, indításkor fogy el. Megszakításkor nem jár vissza.
+- **Kókusz.** A 18-as kódú pálmákra 3,5 mezőről lehet dobni, 5–7 kókusszal. Az első találat 11 másodpercig érvényes, ezt a fogyó gyűrű mutatja. Egy kő két egymás melletti kókuszt is eltalálhat. A jutalom egy kókusz.
+- **Bot.** 14-es eszköz, 90-es giliszta, 5-ös terepkód 4 mezőn belül. A fogások: 40, 56, 57, 58, a horgászhely minősége szerint.
+- **Háló.** 83-as eszköz, 26-os burgonya, 4-es terepkód 4 mezőn belül. Jutalom: 59, 60 vagy 2.
+- **Íj.** 81-es eszköz, 45-ös nyílköteg, tíz lövés kötegenként. Az elejtett állat eltűnik a világból, és egy darab kerül a tarisznyába.
+- A minijáték alatt a világ ideje áll. A harc alatt nem, az a világban zajlik.
+- A jutalom és a mentés egy lépés. Ha a mentés nem sikerül, a kártya **Mentés újra** gombot ad, a harcban pedig az állat a helyén marad, és egy újabb nyíllal elejthető.
 
-## Az eredetiben ellenőrzött, használt szabályok
+## Mi változott
 
-- Horgászbot: 14-es eszköz, 90-es giliszta, szomszédos 5-ös terepkód. A lehetséges fogások 40, 56, 57, 58. A horog megakasztása után a halat a felszínre kell húzni. Az érintőkar mellett a közvetlen horoghúzás is használható.
-- Háló: 83-as eszköz, 26-os burgonya, szomszédos 4-es terepkód. Legfeljebb öt merítés, legalább tíz elfogott hal. A siker egy tárgyat ad, nem tíz darabot. Az eredeti véletlen jutalomlista 59, 60, 2; a 60-as bejegyzés szőnyeg. Ezt egyelőre megtartjuk.
-- Íj: 81-es eszköz, 45-ös nyílbejegyzés. Egy készletegység tízlövéses minijátékot jelent, ezért a felület nyílcsomagként magyarázza. Csak a lefelé tartó lövedék találata számít. Siker esetén az állat kikerül a világból, egy példány a tarisznyába kerül. A célpont harmadik tárgyadatoszlopának értéke 81.
-- Kókusz: a világ 18-as dekorációs kódú pálmatípusa használható kővel (3). Egy kókuszt két külön dobás találata mozdít le. Az első találat 11 másodpercig érvényes, majd a kókusz visszaáll. Legalább öt kókuszt kell leverni, legfeljebb tíz dobásból. Egy dobás több külön kókuszt is érinthet. A leesés megjelenik, a sikeres kör jutalma egy 1-es kókuszbejegyzés.
-- Veszélyes vadászat sikertelenségekor a védelem nélküli sérülés: alligátor/jaguár 50, zöld kígyó 10, boa 20 életpont.
+- **Hatótáv.** A kókuszhoz, a bothoz és a hálóhoz nem kell a pálma vagy a víz mellé állni. Ami közvetlenül Crusoe mellett van, annak a művelete megelőzi a távolabbiakat a nagy gombon.
+- **Horgászat.** A halra várni kell. A túl korai nyomás kicsit késlelteti a kapást. Fárasztáskor a zsinór feszülését sáv mutatja, a pirosban kilenc tized másodperc után elszakad.
+- **Hálózás.** Két halraj körbejár a vízben, a háló oda esik, ahová viszed. A túl sokáig nyitva tartott háló visszaereszkedik.
+- **Medence.** A játék a parton állva megkeresi a legnagyobb szabad vizet (`Pool.java`), és ehhez méri a halak útját. Keskeny csatornában sem nehezebb.
+- **Vadászat helyett harc.** Az íj az egész világban használható 8 mezőn belül (oldalra 7, ennyi látszik álló telefonon), ha szikla nem takarja az állatot. A nyilak egyesével fogynak.
 
-## Natív szabályok és tudatos eltérések (#10)
+## Kis harc · `Combat.java`
 
-- A lövedékfizika, célméretek, elrendezés és sebességek új megvalósítások. Az eredeti célzás minden lövés utáni visszaállítása helyett itt megmarad a beállítás. A bot 45 másodperces korláttal működik, az eredeti teljes menekülési/horogmozgási modell nincs átültetve.
-- A kókuszjáték 5–7 célpontot sorsol, két eltolt sorban. Az eredeti öt–hét kókuszt választott változó pálmaelrendezésből. A natív változat minden közeli 18-as dekorációs pálmánál indítható; az eredetiben a pálma véletlen belső képkockája (8) is feltétel volt. A hozzáférést a játékos számára látható pálmához kötjük, így egy rejtett képkocka nem akadályozza a dobást.
-- Most egy kő fogy egy teljes kókuszos kör indításakor. Az eredeti kő-újrahasználati/kopási számlálója és az eredmény utáni automatikus következő minijáték-indítás nincs átültetve. A pálma nem tűnik el, a kör újraindítható új kővel.
-- A háló hét halból álló egyszerűsített hullámokat használ. A kiválasztott szárazföldi állat mellett a legközelebbi, szintén elérhető másik szárazföldi állat is megjelenik. Egy lövés legfeljebb egy egyedet talál el. A két külön pálya kis kijelzőn is megkülönböztethető. A vadászati kudarc ugyanazt a ruházati védelmet használja, mint a szigeti támadás. Sikertelen körnél az eredetileg kiválasztott állat jelenti a veszélyt. [Szigeti állatok](ORIGINAL_AUDIT_0_8.md#állatok-a-szigeten)
-- A minijáték közben a világ ideje és túlélési értékei szünetelnek. Az eredeti összes erőnléti és morálhatása még nincs átültetve.
-- A csali, kő vagy nyílcsomag indításkor fogy el. Megszakítás vagy folyamatújraindítás sem adja vissza. Folyamaton belüli háttérbe helyezés szüneteltet; folyamatkilövés után a szigetre tér vissza a játék az elhasznált készlettel. A lezárt jutalom mentődik. Tele tarisznyánál a sikeres vadászat nem tünteti el az állatot jutalom nélkül. A bot 45 másodperces köre akasztott hallal is lejárhat; ilyenkor kifejezett üzenet jelzi, hogy a giliszta elfogyott és jutalom nincs.
-- A grafika és az animáció fejlesztés alatt áll; több faj még közös képet használ.
+- **Íj.** A kör egy másodperc alatt szűkül össze, 2,6 másodperc után elfárad a kar, és újra tágulni kezd. A nyíl a körön belül bárhová eshet. Teljesen megfeszítve kettőt sebez, félig egyet. Negyed másodpercnél rövidebb nyomás nem lő. Feszítve fele sebességgel jár Crusoe.
+- **Erő.** Alligátor 8, jaguár 6, óriáskígyó és pekari 4, a többi állat 2. A sérült állat fölött sáv mutatja, mennyi ereje maradt. Egy perc nyugalom után felépül.
+- **Ütés.** Bozótvágóval, fejszével, késsel vagy kalapáccsal, ha a támadó 1,8 mezőn belül van. A kígyó egy ütésre elmenekül, a jaguár és az alligátor kettőre. A támadás előtti utolsó pillanatban elég egy is. Az elűzött állat 45 másodpercig kerüli Crusoet. Ütéssel nem lehet vadászni.
+- **Jelzés.** Támadás előtt piros gyűrű szűkül az állatra, fölötte felkiáltójel. A támadások ereje, ideje és a ruhák védelme változatlan.
+- **Félénk állatok.** A közelükbe csapódó nyíl elől 8 másodpercig menekülnek.
 
-A 45 másodperces botidő és a háló hét halból álló, merítésenként újrainduló hulláma rövid, önálló mobilos köröket ad. A jutalomlistát megtartottuk a 60-as szőnyeggel együtt. A célzás elengedése nem lő, a következő körhöz külön indítás kell. Az egy kő/kör szabály és az idő megállítása megszakításkor is egyértelmű költséget ad. A saját célméretek, 600 egység/s² gyorsulás és a nyílhegyre számított ütközés a képernyőn látható előrejelzést követik. A történeti képletek teljes egyezése nem igazolt.
+## Mentés
+
+A megkezdett köteg maradék nyilai a CSV10 bővítési blokk 35-ös helyére kerülnek ([ISLAND_LIFE.md](ISLAND_LIFE.md)). Az állatok sérülése, ijedtsége és a futó minijáték nem mentődik. A régi mentések nyílkötegei egész kötegként megmaradnak.
+
+## Felépítés
+
+| Rész | Fájl |
+| --- | --- |
+| Szabályok és idő | `HarvestGame.java`, `Pool.java`, `Palm.java`, `Combat.java` |
+| 2D rajz, lapkák, gomb, eredménykártya | `FieldView.java`, `FightView.java` |
+| Ami a 3D nézethez kerül | `SceneFrame.java` (a képkocka `field`, `fight` és `aim` mezője) |
+| 3D rajz | `field.js`, `fight.js`, karok: `arms.js`, jelek: `marks.js`, zsinórok és botok: `strands.js` |
+| Kamera | `IslandCamera.field`, `leaveField`, `watch` |
+
+A 3D kamera a minijáték idejére Crusoe mögé áll, a pálma koronája, a víz vagy az állat felé, és utána visszaadja a beállított magasságot és távolságot. A korona helyét a `Palm.heart` és a `world.js` `crown` függvénye azonos képlettel számolja. A kókuszok a levelek előtt rajzolódnak, a korona elé lógó más fák áttetszővé válnak. Íjfeszítéskor annyit fordul, hogy a célpont látsszon, mozgás közben nem.
 
 ## Ellenőrzés
 
-A tiszta Java-motorvizsgálat valódi lövedékröptetésekkel éri el az öt kókuszos célt: az egy és két találat különbsége, 11 másodperces visszaállás, tízdobásos korlát, egyszeri költség és jutalom is ellenőrzött. A joystick két tengelye, elengedett és hibás bemenet, határok és halászati horogmozgás is vizsgált. A 4. lépés regressziós próbái külön ellenőrzik a horogpozicionálás és akasztás szétválasztását, a 45 másodperces határt, a lefelé tartó nyíl előnézetét, a tele készletes vadászatot, az eredménymentési hiba rollbackjét sikerült és sikertelen vadászatnál, valamint a háló- és kókuszmegszakítás elszámolását.
-
-Az Android/Skia-tesztek valódi, külön ujjazonosítókkal küldött kétujjas eseményekkel tartják a kart és adják le a lövést; elengedés, ACTION_CANCEL és háttérből visszatérés után is ellenőrzik a viselkedést. A horgászati érintőkar és külön megakasztásgomb teljes fogási, felhúzási és mentési folyamata is lefut.
-
-A helyi ellenőrzés a változatlan 0.3.1-es és a GitHubon rögzített 0.5.0-s motorral készített mentéseket is betölti. Ezek helyi, eredeti világadatokat tartalmazó tesztbemenetek. A minijátékok állapota továbbra is az eddigi jutalom- és mentési útvonalon halad. A 0.8 ruházata külön mentési mezőket használ.
+`FieldChecks` és `CombatChecks` a szabályokat, a mentést és a nehézséget nézi. Lejátszott körökben a pontosan célzó játékos kókusznál 86–100%-ban, a botnál és a hálónál mindig nyer, a véletlen nyomkodás a botnál 15%, a célzatlan háló 0%. `FieldViewTest`, `FightViewTest` és `IslandCameraTest` az érintéseket, a kártyákat, a képernyőméreteket és a 3D-nek átadott adatokat ellenőrzi, a `playing.test.mjs` a 3D rajzot.
 
 ## Horgászhelyek és táborparti horgászat
 
-A mély víz melletti parti mező horgászhelyként három minőségű lehet: szegényes, átlagos vagy gazdag. A minőség a szomszédos mély vizű mező koordinátájából determinisztikusan adódik, ezért nem kerül a mentésbe. A szegényes hely főleg barna halat ad (60%), a gazdag hely a kék, sárga és gömbhalat (25/30/35%). Az átlagos hely az eddigi egyenlő esélyt tartja. Ha a játékos zászlója, sátra vagy kunyhója 8 mezőn belül van, a hely egy fokozatot javul, és „Táborparti" előtagot kap. A gazdag hely gombja csillagot kap, a minijáték állapotsora kiírja a hely nevét. Az arányok és a 8 mezős sugár új natív megvalósítás, nem igazoltan az eredeti szabálya. A tesztek: `SurvivalChecks`.
+A mély víz melletti parti mező horgászhelyként három minőségű lehet: szegényes, átlagos vagy gazdag. A minőség a legközelebbi mély vizű mező koordinátájából determinisztikusan adódik, ezért nem kerül a mentésbe. A szegényes hely főleg barna halat ad (60%), a gazdag hely a kék, sárga és gömbhalat (25/30/35%). Az átlagos hely az eddigi egyenlő esélyt tartja. Ha a játékos zászlója, sátra vagy kunyhója 8 mezőn belül van, a hely egy fokozatot javul, és „Táborparti" előtagot kap. A gazdag hely gombja csillagot kap, a minijáték lapkája kiírja a hely nevét. Az arányok és a 8 mezős sugár új natív megvalósítás, nem igazoltan az eredeti szabálya. A tesztek: `SurvivalChecks`.

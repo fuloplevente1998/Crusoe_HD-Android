@@ -61,7 +61,7 @@ public final class GameActivity extends Activity {
     private SharedPreferences settings;
     private SaveSync saveSync;
     private DrivePanel drive;
-    private android.media.ToneGenerator feedbackTone;
+    SoundBoard sound;
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -76,8 +76,10 @@ public final class GameActivity extends Activity {
         Texts.registerItems(data);
         saveSync=new SaveSync(this,settings);
         drive=new DrivePanel(this);
+        sound=new SoundBoard(this,settings);
         engine=new GameEngine(data);gameView=new GameView(this);
         panels=new GamePanels(this,gameView);setContentView(panels);
+        FullScreen.enter(this);
         gameView.standby.prepare();
     }
     void useSaveDirectory(File directory){
@@ -93,13 +95,7 @@ public final class GameActivity extends Activity {
         if(settings.getBoolean("vibration",true)){
             gameView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         }
-        if(!settings.getBoolean("sound",true))return;
-        try{
-            if(feedbackTone==null)feedbackTone=new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC,22);
-            feedbackTone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP,42);
-        }catch(RuntimeException ignored){
-            // Some Android devices cannot allocate an audio output here.
-        }
+        sound.tap();
     }
 
     private CameraSettings cameraSettings;
@@ -225,7 +221,8 @@ public final class GameActivity extends Activity {
                 }
                 return;
             }
-        }else if(quickSaves()){
+        }else if(!settings.getBoolean("firstDayDone",false))next.firstDay.begin();
+        if(!resume&&quickSaves()){
             try{
                 SaveBackup.deleteContinuation(getFilesDir());
                 writeSleepSave(next);
@@ -276,7 +273,7 @@ public final class GameActivity extends Activity {
 
     String settleHarvest() throws IOException {
         HarvestGame game=engine.harvest;
-        int item=game.won?game.earnedItem():-1;
+        int item=game.won?game.reward:-1;
         int before=item<0?0:engine.inventory[item];
         String result=engine.finishHarvestAndSave(!quickSaves()||continuationMode
             ?()->saveCurrent(engine)
@@ -285,6 +282,15 @@ public final class GameActivity extends Activity {
         engine.say(result);
         checkGameOver(true);
         return result;
+    }
+    /** The animal the arrow brought down goes into the backpack and into the save at once. */
+    void settleHunt(){
+        int item=engine.objectAt(engine.combat.downed),before=item<0?0:engine.inventory[item];
+        try{
+            String result=engine.combat.settle(()->saveCurrent(engine));
+            if(item>=0)rewards.earned(engine,item,engine.inventory[item]-before,2);
+            if(!result.isEmpty())engine.say(result);
+        }catch(IOException e){engine.say("A zsákmányt nem sikerült menteni. Ellenőrizd a tárhelyet, majd lőj újra.");}
     }
     private boolean checkpointLoadable(){
         if(!hasCheckpoint())return false;
@@ -704,6 +710,7 @@ public final class GameActivity extends Activity {
         else message(build?"Nincs szabad építési hely a közelben.":"A lerakáshoz keress szabad, száraz helyet.");
     }
     void performWorldAction(GameView.WorldAction action){
+        if(action.tool()==GameView.STRIKE){engine.combat.strike();return;}
         engine.stop();
         gameView.releaseAction(action);
         if(action.tool()==GameView.PLACE||action.tool()==GameView.CANCEL_PLACE){
@@ -718,6 +725,12 @@ public final class GameActivity extends Activity {
         }
         if(action.tool()==GameView.COOK){
             if(engine.canCookAt(action.target()))campCooking(action.target());
+            return;
+        }
+        if(action.tool()==GameView.TORCH){
+            try{engine.exposure.lightTorch(()->saveCurrent(engine));sound.play("fire_light",1,0,1,0);}
+            catch(IOException e){engine.say("A fáklyát nem sikerült menteni. Próbáld újra.");}
+            gameView.invalidate();
             return;
         }
         if(action.tool()==GameView.SEA_PASSAGE){
@@ -752,10 +765,14 @@ public final class GameActivity extends Activity {
             try{
                 if(engine.canPackCampItem(action.target())){
                     String name=data.items[engine.objectAt(action.target())].name;
-                    if(engine.packCampItem(action.target(),()->saveCurrent(engine)))
+                    if(engine.packCampItem(action.target(),()->saveCurrent(engine))){
+                        sound.play("pick_wood",1,0,.9f,0);
                         engine.say("Felvetted: "+name+". A tarisznyából lerakhatod máshol.");
-                }else if(engine.packTent(action.target(),()->saveCurrent(engine)))
+                    }
+                }else if(engine.packTent(action.target(),()->saveCurrent(engine))){
+                    sound.play("pick_leaves",1,0,.9f,0);
                     engine.say("A sátor a tarisznyában van.");
+                }
             }catch(IOException e){engine.say("A felvételt nem sikerült menteni. Próbáld újra.");}
             gameView.invalidate();
             return;
@@ -830,6 +847,7 @@ public final class GameActivity extends Activity {
                     engine.say(result);message(result);
                 }
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
+                case Discoveries.CAVE_ACTION,Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
                 case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 10->{String result=engine.repairLighthouse(()->saveCurrent(engine));engine.say(result);message(result);}
@@ -1284,6 +1302,13 @@ public final class GameActivity extends Activity {
         }
     }
 
+    /** This device has been through the guided first day; a new adventure starts without it. */
+    void firstDayDone(){settings.edit().putBoolean("firstDayDone",true).apply();}
+    void leaveFirstDay(){
+        confirm("Első napi útmutató","Kihagyod az útmutatót? A következő célt a Naplóban mindig megtalálod.","Kihagyom",()->{
+            engine.firstDay.skip();firstDayDone();save();gameView.invalidate();
+        });
+    }
     public void journal(){
         LinearLayout content=list();
         JourneyJournal.Entry entry=JourneyJournal.current(engine);
@@ -1373,12 +1398,15 @@ public final class GameActivity extends Activity {
             content.addView(label("A napi feladatok opcionálisak; napváltáskor újak jönnek, "
                 +"a be nem fejezett vagy át nem vett feladat lejár.",13,Color.LTGRAY));
         }
+        FindPanel.journal(this,content);
         content.addView(label("Időjárás",18,0xffefcf94));
         content.addView(label("Most: "+engine.weatherName()
             +" · Következő: "+WeatherSystem.NAMES[engine.forecastWeather()],15,GamePanels.IVORY));
         String weatherWarning=WeatherSystem.warning(engine.forecastWeather());
         if(!weatherWarning.isEmpty())
             content.addView(label(weatherWarning,14,0xfff0c3a0));
+        content.addView(label("Esőben átázol: tűznél gyorsan megszáradsz, sátorban, kunyhóban nem ázol. Vizesen hamarabb fáradsz, éjjel fázol is; a gyapjú és a szőrme melegít.",14,Color.LTGRAY));
+        content.addView(label("Sötétben fény nélkül lassabban haladsz. Lámpás, fáklya vagy tábortűz világít, a tűz pedig távol tartja a jaguárt és az alligátort.",14,Color.LTGRAY));
         content.addView(label("Statisztika",18,0xffefcf94));
         content.addView(label("Túlélt napok: "+engine.day
             +" · Felfedezett helyszínek: "+engine.expansion.placesVisited()+"/4"
@@ -1473,11 +1501,12 @@ public final class GameActivity extends Activity {
         else if(gameView.screen==GameView.WORLD)pauseMenu();
         else super.onBackPressed();
     }
-    @Override protected void onPause(){super.onPause();foreground=false;paused=true;gameView.resetInput();
+    @Override protected void onPause(){super.onPause();foreground=false;paused=true;sound.pause();gameView.resetInput();
         if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null)night.clock.removeCallbacks(night.update);
         else if(quickSaves()&&!gameView.saveFinishedHarvestOnPause())save();}
-    @Override protected void onResume(){super.onResume();foreground=true;if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
+    @Override protected void onResume(){super.onResume();foreground=true;sound.resume();if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)FullScreen.enter(this);}
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
         if(level>=TRIM_MEMORY_BACKGROUND||level==TRIM_MEMORY_RUNNING_CRITICAL)if(gameView!=null)gameView.standby.drop();
@@ -1488,7 +1517,7 @@ public final class GameActivity extends Activity {
         if(gameView!=null){gameView.closeIsland();gameView.standby.drop();}
         if(saveSync!=null)saveSync.close();
         if(drive!=null)drive.close();
-        if(feedbackTone!=null)feedbackTone.release();
+        if(sound!=null)sound.close();
         super.onDestroy();
     }
 }

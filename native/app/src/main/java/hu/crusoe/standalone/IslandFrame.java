@@ -8,6 +8,9 @@ final class IslandFrame {
     private GameEngine source;
     /** The tiles offered for a building or camp gear, or null. */
     Placement placement;
+    /** The minigame on the screen or null, and the way the camera looks in it. */
+    HarvestGame field;
+    float look;
     /** Height of the camera, 1 is the view of the classic controls. */
     float lift=1;
     /** Share of the usual distance, and whether his head keeps its place on the screen. */
@@ -16,6 +19,7 @@ final class IslandFrame {
     private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
+    private String finds;
     // At most 128 sparse edits. Index is in the compact map, not the
     // 180-wide native grid. A reset always sends the complete snapshot.
     private final byte[] edits = new byte[128 * 3];
@@ -56,6 +60,7 @@ final class IslandFrame {
                 .append(",\"moving\":").append(game.walking && !game.afloat())
                 .append(",\"afloat\":").append(game.afloat())
                 .append(",\"raftArt\":").append(game.raftArt())
+                .append(",\"lamp\":").append(game.exposure.lamp())
                 .append(",\"selected\":").append(game.selected)
                 .append(",\"yaw\":").append(yaw).append(",\"tilt\":").append(tilt)
                 .append(",\"lift\":").append(lift)
@@ -67,6 +72,7 @@ final class IslandFrame {
         }
         json.append(']');
         if (placement != null) placement.write(json);
+        SceneFrame.write(json, game, field, look);
         // Animals glide between tiles; without this the 3D view could only
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();
@@ -95,11 +101,14 @@ final class IslandFrame {
             json.append(",\"terrain\":\"").append(terrain(game)).append('"');
             objects = new byte[size * size];
             Arrays.fill(objects, (byte) -1);
+            finds = null;
         }
         // Deliver the destination object in the same frame as the first step.
         if (reset || now >= nextScan || wildlifeTurn != game.wildlifeTurn()) {
             wildlifeTurn = game.wildlifeTurn();
             nextScan = now + OBJECT_INTERVAL_MS;
+            String places = game.finds.places();
+            if (!places.equals(finds)) json.append(",\"finds\":").append(finds = places);
             int used = 0;
             for (int y = 0, i = 0; y < size; y++) {
                 for (int x = 0; x < size; x++, i++) {

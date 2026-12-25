@@ -14,6 +14,14 @@ final class QuestManager {
         EV_COVE=6, EV_REEF=7, EV_STORY=8, EV_MINIGAME=9, EV_DAILY=10,
         EV_FOG=11, EV_ENDGAME=12;
 
+    /** What just happened, for the ears only: never saved, dropped when a step is undone. */
+    record Heard(int event,int item) {}
+    static final int HEARD_DONE=100;
+    final java.util.ArrayDeque<Heard> heard=new java.util.ArrayDeque<>();
+    void hear(int event,int item){
+        if(heard.size()<8)heard.add(new Heard(event,item));
+    }
+
     private final int[] progress=new int[QuestCatalog.DEFS.length];
     private final boolean[] done=new boolean[QuestCatalog.DEFS.length];
     private final boolean[] claimed=new boolean[QuestCatalog.DEFS.length];
@@ -21,6 +29,7 @@ final class QuestManager {
     record Snapshot(int[] progress,boolean[] done,boolean[] claimed) {}
     Snapshot snapshot(){return new Snapshot(progress.clone(),done.clone(),claimed.clone());}
     void restore(Snapshot s){
+        heard.clear();
         System.arraycopy(s.progress(),0,progress,0,progress.length);
         System.arraycopy(s.done(),0,done,0,done.length);
         System.arraycopy(s.claimed(),0,claimed,0,claimed.length);
@@ -50,12 +59,14 @@ final class QuestManager {
     /** Feed one gameplay event; returns how many quests just completed. */
     int record(int event,int item){
         int completed=0;
+        hear(event,item);
         for(int i=0;i<QuestCatalog.DEFS.length;i++){
             QuestCatalog.Def d=QuestCatalog.DEFS[i];
             if(done[i]||d.event()!=event||!active(i))continue;
             if(d.item()>=0&&d.item()!=item)continue;
             if(++progress[i]>=d.target()){progress[i]=d.target();done[i]=true;completed++;}
         }
+        if(completed>0)hear(HEARD_DONE,-1);
         return completed;
     }
     /** Story flags can already be set in an old save: sync without rewards lost. */

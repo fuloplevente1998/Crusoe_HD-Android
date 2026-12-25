@@ -233,7 +233,8 @@ export function scenery(map, kit, time, tone, sky) {
     // The chips of boulders and cliffs, painted on first use.
     let chips;
     // `clearing` thins the plants around Robinson while he looks for a place (placing.js).
-    const focus = new T.Vector3(), clearing = { value: 0 };
+    // `sight` is what he plays at (field.js): trees well before it open up, w of 1 is all the way.
+    const focus = new T.Vector3(), clearing = { value: 0 }, sight = { value: new T.Vector4() };
     // Pixels to a world unit at distance 1. Without a camera every plant is near.
     const unit = { value: 1e6 };
     const tall = (x, z) => {
@@ -415,8 +416,9 @@ export function scenery(map, kit, time, tone, sky) {
             }`);
         shader.uniforms.focus = { value: focus };
         shader.uniforms.clearing = clearing;
+        shader.uniforms.sight = sight;
         shader.uniforms.leaves = { value: this === crownMat ? sprays : leaves };
-        shader.fragmentShader = 'uniform vec3 focus; uniform float clearing; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
+        shader.fragmentShader = 'uniform vec3 focus; uniform float clearing; uniform vec4 sight; uniform sampler2D leaves; varying vec3 leaf; varying float blade;\n' +
             shader.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
                 // Card normals (plant-shapes.js) already face out of the plant on both sides of a leaf.
                 normal = mix(normal, normalize(vNormal), vCard.z);`)
@@ -451,6 +453,12 @@ export function scenery(map, kit, time, tone, sky) {
                     float reach = clamp(toHero.z/24.,.36,1.);
                     float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(-.16,.33,toHero.z-vViewPosition.z);
                     cover = max(cover, .84*clearing*(1.-smoothstep(3.4,5.2,gap))*smoothstep(-4.2,-2.4,toHero.z-vViewPosition.z));
+                    if (sight.w > 0.) {
+                        vec3 toAim = -(viewMatrix * vec4(sight.xyz,1.)).xyz;
+                        float aside = length(vViewPosition.xy-toAim.xy*vViewPosition.z/max(.1,toAim.z));
+                        // The palm itself reaches a little over three metres from its heart.
+                        cover = max(cover, .94*sight.w*(1.-smoothstep(1.7,3.1,aside))*smoothstep(3.2,4.4,toAim.z-vViewPosition.z));
+                    }
                     float dither = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
                     // Fade blades that brush the lens instead of filling the view.
                     cover = max(cover, 1.-smoothstep(1.4,4.6,vViewPosition.z));
@@ -493,6 +501,15 @@ export function scenery(map, kit, time, tone, sky) {
         }
         transform.updateMatrix();
         instances.get(name).push({ x, z, reach: reachOf(x * TILE, z * TILE, isTree(name) || name === 'southPalm'), matrix: transform.matrix.clone() });
+    }
+    // The heart of the crown of the palm on a tile, and its scale (see `place`).
+    function crown(x, z, out) {
+        const r = random(x, z), angle = r * Math.PI * 2, scale = .74 + .28 * r;
+        const seed = (x*TILE*.27639 + z*TILE*.82719) % 1 - .5, dx = 1.48 + 3.2*seed, dz = .166 + 1.2*seed;
+        out.set(x * TILE + (dx*Math.cos(angle) + dz*Math.sin(angle)) * scale,
+            Math.max(-.27, height(x, z) - .045) + (5.02 + 2.1*seed) * scale,
+            z * TILE + (dz*Math.cos(angle) - dx*Math.sin(angle)) * scale);
+        return scale;
     }
     for (let i = 0; i < cells.length; i++) {
         const [t, plant, rock, id, bridge] = cells[i];
@@ -823,5 +840,5 @@ export function scenery(map, kit, time, tone, sky) {
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing };
+    return { root, ground, center, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
 }

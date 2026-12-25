@@ -1,8 +1,8 @@
 # Irányítás és mentésszinkron
 
-A kezdőlap **Folytatás** gombja fölött látszik a mentett kaland napja, helye és Crusoe állapota. A nyelv a jobb felső **HU · EN** kapcsolóval váltható. A **Beállítások → Játék** fülön egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
+A kezdőlap **Folytatás** gombja fölött látszik a mentett kaland napja, helye és Crusoe állapota. A nyelv a jobb felső **HU · EN** kapcsolóval váltható. A **Beállítások → Játék** fülön egymástól függetlenül kapcsolható a játék hangja és az érintések rezgése. A Hang kapcsoló alatti **Hangerők** sor külön állítja a zenét, a környezetet és a hatásokat. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
 
-Mozgó állatnál koppints az állat képére. A közelségét a játék a látható helyzete alapján méri. Ha egy felvehető tárgy mellett állat is van, a **Felvétel** és a **Vadászat** egyszerre is megjelenhet. A címkén látod, melyik gomb mihez tartozik. Ha hiányzik a felszerelés, a **Vadászat** fölött megjelenik, mire van szükséged. Ilyenkor a koppintás csak üzenetet mutat, a készleted változatlan marad.
+Mozgó állatnál koppints az állat képére. A távolságát a játék a látható helyzete alapján méri. Ha egy felvehető tárgy mellett állat is van, a **Felvétel** és a **Vadászat** egyszerre is megjelenhet. A címkén látod, melyik gomb mihez tartozik. Ha hiányzik a felszerelés, a **Vadászat** fölött megjelenik, mire van szükséged. Ilyenkor a koppintás csak üzenetet mutat, a készleted változatlan marad.
 
 ## Kétkezes és klasszikus irányítás
 
@@ -11,20 +11,27 @@ A **Beállítások → Játék → Irányítás** alatt választhatsz. A **Kétk
 - **Bal hüvelykujj:** mozgás. Az érintőkar oda ugrik, ahol a bal alsó részen lenyomod. Egy rövid koppintás itt is a tájra szól.
 - **Húzás bárhol máshol:** a kamera fordul, lefelé húzva emelkedik, felfelé húzva Robinson válla mögé ereszkedik. A magasságot a játék megjegyzi. Két ujjal egyszerre mehetsz és nézhetsz körül.
 - **Két ujj a tájon:** széthúzva közelebb jön a kamera, összecsípve távolodik, mindkét irányítással. Robinson feje közben a helyén marad. A távolságot a játék megjegyzi, és a **Beállítások → Játék → 3D kamera → Kameratávolság** csúszkán is állítható (40–200%).
-- **Nagy gomb jobbra lent:** a legközelebbi dolog fő művelete. Ha íjad és nyilad van, és támadó állat áll melletted, a **Vadászat** kerül ide.
+- **Nagy gomb jobbra lent:** a legközelebbi dolog fő művelete. Ha támadó állat áll melletted, az **Ütés** vagy íjjal a **Vadászat** kerül ide.
 - **Kisebb gombok a nagy körül:** a többi közeli művelet. Felvétel közben a kart nem kell elengedned.
 
 2D-ben ugyanezek a gombok használhatók, a húzásnak ott nincs szerepe. Dombra érve a kamera magától följebb emelkedik, hogy ne kerüljön a föld alá.
 
 ## Tájolás és nézetváltás
 
-Álló és fekvő helyzetben is játszhatsz. A **3D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A játék abban a nézetben nyílik meg legközelebb, amelyikben abbahagytad. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
+Álló és fekvő helyzetben is játszhatsz, mindkettőben teljes képernyőn. A telefon értesítési sávja és gombjai rejtve vannak: a képernyő széléről behúzva néhány másodpercre előjönnek. A **3D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. Új játékosnál a kaland **3D-ben** indul, később abban a nézetben nyílik meg, amelyikben abbahagytad. A kevés memóriájú telefon 2D-ben kezd, ott a gombbal válthatsz. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
 Bal felül látod a helyet, az időt és az állapotjelzőket. Az üzenetek néhány másodperc után eltűnnek. Az állapotpanelre koppintva újra megjelenítheted vagy elrejtheted a legutóbbi üzenetet. A túlélési figyelmeztetések addig maradnak láthatók, amíg szükséged van rájuk. Középen a kép felső részét is használhatod irányításra.
-A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a kalapács a **Készítést**, a könyv a **Naplót** nyitja meg. Álló módban a nagy műveletgomb fölött, fekvőben a jobb oldal közepén vannak. Az érintőkar bal alul marad.
+A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a kalapács a **Készítést**, a könyv a **Naplót** nyitja meg. Álló módban a nagy műveletgomb fölött, fekvőben a minitérkép alatt vannak. Az érintőkar bal alul marad.
 
-A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelzők alatt látható. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
+A **minitérkép** mindkét tájolásban jobb felül látható. Fekvő módban a nézetváltó és a szünetgomb balra mellette áll, így a képernyő bal alsó része végig a mozgásé. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
 
 A szünetgombbal elérhető **Pihenő → Beállítások** menüben játék közben is állíthatsz a hangon, a rezgésen, a nyelven, a kamerán és a mentési lehetőségeken. Bezáráskor a Pihenőbe térsz vissza.
+
+### Amit hallani érdemes
+
+- A támadó állatok közeledéskor megszólalnak, abból az irányból, ahol állnak.
+- A lépés hangja elárulja a talajt, a tenger zúgása a part közelségét.
+- Az első mennydörgés a vihar kezdetét jelzi. Kevés élet, víz, élelem vagy energia, illetve az érkező dagály külön figyelmeztető hangot ad.
+- A zene néha megszólal, aztán egy-két percre a sziget hangjai maradnak. Ha a telefonon már szól zene, a játék nem indít másikat.
 
 A **Beállítások → Játék → 3D kamera** alatt választhatsz módot. A 3D nézetben a **Pihenő** menüben is válthatsz. Az aranyszínű gomb jelzi az aktív módot. A játék megjegyzi a választást.
 
@@ -36,7 +43,7 @@ A kar iránya ahhoz a nézethez igazodik, amelyben a hüvelykujjad letette vagy 
 
 Gyalogosan a tájra vagy tárgyra is bökhetsz. A narancssárga bója az öböl átjáróját jelzi. A 3D-hez WebGL 2-t támogató Android WebView kell. A nézet már a kezdőlapon elkezd betölteni, így a gombra rögtön megnyílik. Ha még készül, a gomb alján futó fénycsík látszik. Ha a nézet nem tud elindulni, a játék felülnézetben folytatódik.
 
-Fekvő módban a minijátékok háttere kitölti a képernyőt. A célpontok középen maradnak. Az érintőkar balra, a műveletgomb és az eredmény utáni visszatérés jobbra kerül. Mindkét tájolásban kis kitéréssel finoman célozhatsz, a kar szélén a leggyorsabb a mozgás. Horgászatkor közvetlenül is húzhatod a horgot a vízben. Hálózáskor a jobb oldali **Merítés** gombot használd.
+Minijáték közben a kamera magától Crusoe mögé áll, a pálma vagy a víz felé, utána visszakapod a saját beállításodat. Íjfeszítéskor annyit fordul, hogy lásd az állatot.
 
 ## Mentés Google Drive-ra
 
@@ -67,7 +74,7 @@ A főszigeten az aligátor, a jaguár, a zöld kígyó és az óriáskígyó má
 | Zöld kígyó | 10 | 5 nadrágban |
 | Óriáskígyó (boa) | 20 | 10 fejfedőben |
 
-A ruhadarab adatlapján látszik, melyik állat ellen véd. A felszerelés ugyanezt a védelmet adja sikertelen vadászatkor. Ha elfogy az életerőd, a halálképernyőről visszatöltheted az **Utolsó élő mentést**.
+A ruhadarab adatlapján látszik, melyik állat ellen véd. Ha elfogy az életerőd, a halálképernyőről visszatöltheted az **Utolsó élő mentést**.
 
 A gyűjthető bambusz mellett a **Bozótvágó** gomb kiemeli az eszköz lelőhelyét a térképen. A felszedett bozótvágóval a gomb **Levágás** feliratot kap. A vágás után az eszköz megmarad.
 
@@ -113,26 +120,23 @@ A zátonyon a Napló vezet: elhagyott tábor és hordó, hosszú ösvény az és
 
 ## Minijátékok
 
-| Játék | Bal oldali érintőkar | Jobb oldali gomb |
-| --- | --- | --- |
-| Vadászat | Bal/jobbra: szög. Fel/le: erő, így a röppálya és távolság. | Lövés |
-| Kókuszdobálás | Bal/jobbra: szög. Fel/le: erő. | Dobás |
-| Horgászat | A horog mozgatása két irányban. | Megakasztás, amikor a horog a halon van |
-| Hálózás | Nincs szükség célzásra. | Merítés |
+A kókuszdobálás, a horgászat és a hálózás ott zajlik, ahol állsz, 2D-ben és 3D-ben is. Nem kell a pálma vagy a víz mellé állnod, három-négy mezőről is elindul. Mindhármat a jobb alsó kerek gomb vezérli. A **Vissza** gombbal bármikor abbahagyhatod, az elhasznált kő vagy csali nem jár vissza.
 
-Ha két szárazföldi állat is elérhető, vadászatkor mindkettőt láthatod. A találatért az eltalált állat kerül a tarisznyába. A pálmán öt–hét kókusz lehet, a cél továbbra is öt.
+- **Kókusz.** Húzd lefelé a gombot, mint egy csúzlit. A pontsor mutatja a kő útját, az arany gyűrű azt a kókuszt, amelyet eltalálnál. Engedd el, és repül a kő. Egy kókuszhoz két találat kell 11 másodpercen belül, a fogyó gyűrű mutatja, meddig. Tíz dobásból legalább ötöt kell leverni. Egy kör egy kőbe kerül.
+- **Horgászat.** Várd meg, amíg az úszó elmerül és megjelenik a felkiáltójel, akkor nyomd meg a gombot. Tartva húzod be a halat. Figyeld a **Zsinór** sávot: ha pirosba ér, engedd el egy pillanatra, különben elszakad. Egy kör 45 másodperc és egy giliszta.
+- **Hálózás.** Tartsd nyomva a gombot, amíg a háló kinyílik, közben húzd az ujjad a halak felé, majd engedd el. Öt dobásból tíz halat kell fogni. Egy kör egy burgonyába kerül.
 
-A kar tartásával folyamatosan állítasz, elengedéskor megmarad a célzás. A kart egy ujjal tarthatod, a gombot közben másik ujjal nyomhatod meg. A kar felengedése nem lő. A játék háttérbe küldése megszakítja az aktív érintést.
+![A három minijáték 2D-ben és 3D-ben](previews/minigames.jpg)
 
-Vadászatnál a röppálya és az arany karika segít eltalálni az állatot a lefelé tartó nyíllal. Horgászatnál egy mellément megakasztás után tovább lehet próbálkozni a kör végéig. A horog elhúzása csak pozicionál, megakasztani külön gombbal vagy rövid koppintással lehet. Kapás után húzd a horgot a felszínre, vagy nyomd meg többször a **Húzd fel!** gombot. A kör 45 másodperces: ha lejár, a giliszta elfogyott, és hal nem kerül a tarisznyába.
+## Vadászat és védekezés
 
-Kókusz leveréséhez állj egy kókuszpálma mellé, és koppints a **Kókusz** gombra. Egy körhöz egy kő kell. Tíz dobásból legalább öt kókuszt kell leverni, kókuszonként két találattal. Az első találat után 11 másodpercig remeg a kókusz. Ezen belül kell a második találat. A sikeres kör jutalma egy kókusz a tarisznyában.
+- **Íj.** Ha van íjad és nyilad, a nyolc mezőn belüli állatnál megjelenik a **Vadászat** gomb. Tartsd nyomva: az íj megfeszül, a kör az állatra szűkül. Engedd el, amikor a legkisebb. Egy köteg tíz lövésre elég, a gomb mellett látod, mennyi nyilad van. A kis állatokhoz egy jó lövés elég, a jaguárhoz három, az alligátorhoz négy.
+- **Ütés.** A melletted álló támadót bozótvágóval, fejszével, késsel vagy kalapáccsal elűzheted. A kígyó egy ütésre elszalad, a jaguár és az alligátor kettőre. Ha épp a támadás előtt ütsz, egy is elég.
+- **Figyelmeztetés.** Támadás előtt piros gyűrű szűkül az állatra, fölötte felkiáltójel áll. Ilyenkor üthetsz, vagy elléphetsz.
 
-![Kókuszdobálás](previews/coconut-joystick.png)
+![Íj és ütés 2D-ben és 3D-ben](previews/fights.jpg)
 
-[Horgászat](previews/fishing-joystick.png) · [Vadászat](previews/hunting-joystick.png)
-
-A képek Android/Skia felületi tesztből készültek, irányítás-ellenőrzéshez előkészített helyzetekben. A minijátékok még fejlesztés alatt állnak; a pontos eredeti viselkedéshez viszonyított eltérések: [MINIGAMES.md](../planning/MINIGAMES.md).
+A szabályok részletesen: [MINIGAMES.md](../planning/MINIGAMES.md).
 
 ## Pihenés a táborban
 

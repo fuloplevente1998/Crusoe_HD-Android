@@ -22,7 +22,7 @@ public final class ExpansionChecks {
         for(int id=0;id<144;id++){
             check(names.add(data.items[id].name),"distinct name "+id);
             check(!data.items[id].description.isBlank(),"description "+id);
-            check(!ItemArtMap.artKey(id).equals("none"),"art key "+id);
+            check(ItemArtMap.artKey(id).equals("none")==(id==95),"art key "+id);
         }
         for(ExpansionCatalog.ItemDef def:ExpansionCatalog.ITEMS)
             check(!def.hu().isEmpty()&&!def.en().isEmpty()
