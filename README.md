@@ -6,7 +6,7 @@ Hajótörést szenvedtél egy lakatlan szigeten. Gyűjts, építs, vadássz, ké
 
 | 2D nézet – tábor a déli parton | 3D nézet | Horgász-minijáték |
 |---|---|---|
-| <img src="native/docs/readme/2d-camp.jpg" width="260" alt="2D nézet: tábor sátorral és tűzzel, új HUD minitérképpel"> | <img src="native/docs/readme/3d-view.jpg" width="260" alt="Forgatható 3D nézet: vitorlás tutaj délutáni fényben"> | <img src="native/docs/readme/minigame-fishing.svg" width="260" alt="Horgász-minijáték lebegő álló panelen"> |
+| <img src="native/docs/readme/2d-camp.jpg" width="260" alt="2D nézet: tábor sátorral és tűzzel, új HUD minitérképpel"> | <img src="native/docs/readme/3d-view.jpg" width="260" alt="Forgatható 3D nézet: vitorlás tutaj délutáni fényben"> | <img src="native/docs/readme/minigame-fishing.jpg" width="260" alt="Horgászat a sziget partján, 3D nézetben"> |
 
 ## A játékról
 
@@ -14,7 +14,8 @@ Hajótörést szenvedtél egy lakatlan szigeten. Gyűjts, építs, vadássz, ké
 - **Két nézet, egy világ:** klasszikus 2D felülnézet és forgatható 3D nézet automatikus kamerával – ugyanaz a térkép, ugyanazok a tárgyak és állatok.
 - **120 tárgy és 45 recept:** eszközök, ruházat, műhelyek, tábor, ételek és gyógyszerek készítése nyersanyagokból.
 - **Túlélés:** élet, élelem, víz és erő; evés, ivás, pihenés, sérülés és halálállapot, utolsó élő mentésből való visszatéréssel.
-- **Minijátékok:** horgászat, vadászat, kókuszdobálás és hálózás érintőkaros célzással, álló és fekvő módban is.
+- **Minijátékok:** kókuszdobálás, horgászat és hálózás a sziget valódi pálmáján és vizén, egyetlen gombbal, 2D-ben és 3D-ben is.
+- **Kis harc:** íjjal vadászhatsz, a rád támadó állatot egy szerszám ütésével is elűzheted.
 - **Történet:** naplóvezetés útpontokkal a kezdőparttól a tutajjavításon és hajóépítésen át a klasszikus befejezésig, majd opcionális folytatás a **Csendes-zátonyon** jelzőtűzzel és a „Világító ösvény” melléktörténettel.
 - **Élő sziget:** árapály az Uszadék-öbölben, naponta megújuló erőforrások, mozgó állatok, napi opcionális feladatok.
 - **Mentések:** helyi mentéspárok ellenőrzőponttal és helyreállítással, kézi mentésfájlok, Google Drive-szinkron a rendszer fájlválasztóján keresztül. A régi mentések betölthetők maradnak.
@@ -62,7 +63,7 @@ Shipwrecked on a deserted island, you gather, build, hunt and craft your way fro
 
 | 2D view – camp on the south shore | 3D view | Fishing minigame |
 |---|---|---|
-| <img src="native/docs/readme/2d-camp.jpg" width="260" alt="2D view: camp with tent and fire, current HUD with minimap"> | <img src="native/docs/readme/3d-view.jpg" width="260" alt="Rotatable 3D view: sailing raft in the afternoon light"> | <img src="native/docs/readme/minigame-fishing.svg" width="260" alt="Fishing minigame on the floating portrait panel"> |
+| <img src="native/docs/readme/2d-camp.jpg" width="260" alt="2D view: camp with tent and fire, current HUD with minimap"> | <img src="native/docs/readme/3d-view.jpg" width="260" alt="Rotatable 3D view: sailing raft in the afternoon light"> | <img src="native/docs/readme/minigame-fishing.jpg" width="260" alt="Fishing on the shore of the island in the 3D view"> |
 
 ## About the game
 
@@ -70,7 +71,8 @@ Shipwrecked on a deserted island, you gather, build, hunt and craft your way fro
 - **Two views, one world:** classic 2D top-down and a rotatable 3D view with an automatic camera, sharing the same map, items and animals.
 - **120 items and 45 recipes:** tools, clothing, workshops, camp structures, food and medicine crafted from raw materials.
 - **Survival:** health, food, water and stamina; eating, drinking, resting, injuries and a death state with restore from the last living save.
-- **Minigames:** fishing, hunting, coconut throwing and netting with touch-stick aiming, in portrait and landscape.
+- **Minigames:** coconuts, fishing and netting on the real palms and waters of the island, worked with a single button, in 2D and 3D.
+- **Small fights:** hunt with the bow, and drive an attacking animal away with a blow of a tool.
 - **Story:** a journal with waypoints from the starting shore through raft repair and shipbuilding to the classic ending, plus an optional continuation on the **Quiet Reef** with a signal fire and the “Lighted Path” side story.
 - **Living island:** tides in the Driftwood Cove, daily-renewing resources, roaming animals and optional daily tasks.
 - **Saves:** local save pairs with checkpoints and recovery, manual save files, and Google Drive sync via the system file picker. Older saves remain loadable.

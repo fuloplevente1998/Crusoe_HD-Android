@@ -10,6 +10,11 @@ import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { heldLight } from './lamp.js';
+import { arms } from './arms.js';
+import { marks } from './marks.js';
+import { strands } from './strands.js';
+import { minigames } from './field.js';
+import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
@@ -256,6 +261,7 @@ function update3D(dt) {
     mixer.update(dt);
     legs.update(dt, moving, !player.afloat);
     lamp?.update(dt, world.hearth);
+    if (play) act(dt);
     settleShadow(contact, hero, groundAt, player.afloat);
     prints.shine(time.value);
     aim.copy(hero.position);
@@ -321,6 +327,20 @@ function update3D(dt) {
     air?.update(hero.position, time.value, dt, player.weather);
     if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);
     else renderer.render(scene, camera);
+}
+
+// The minigames and the fights (field.js, fight.js) with the arms they need.
+let play, scenePart = {};
+function act(dt) {
+    const { field, fight } = scenePart, { game, war, mark, strand, arms } = play;
+    const pose = field ? game.pose(field) : fight ? war.pose(fight) : null;
+    if (lamp) lamp.lent = !!pose;
+    // He looks up at a crown, and along the arrow.
+    arms.update(dt, pose, field?.tool === 3 ? .52 : 0, fight?.swing);
+    game.update(field, world);
+    war.update(field ? null : fight, world);
+    mark.flush();
+    strand.flush();
 }
 
 let last = 0;
@@ -438,6 +458,12 @@ function connectGame() {
         sewOn(top, feet, legs);
         bandana.visible = !hat.visible;
     }
+    // Built when the first minigame or fight begins.
+    function stage() {
+        const tools = { hero, mark: marks(), strand: strands(), arms: arms(hero) };
+        scene.add(tools.mark.mesh, tools.strand.mesh);
+        return { ...tools, game: minigames(scene, tools), war: fights(scene, tools) };
+    }
     addEventListener('resize', size);
     canvas.addEventListener('webglcontextlost', () => {
         window.islandStatus = -1;
@@ -470,6 +496,8 @@ function connectGame() {
         places.update(state);
         dress(state.wear);
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
+        if ((state.field || state.fight) && !play) play = stage();
+        scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
         player.weather = state.weather ?? 0;
         if (state.lamp) lamp ??= heldLight(hero, kit);

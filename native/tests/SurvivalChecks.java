@@ -120,7 +120,7 @@ public final class SurvivalChecks {
         check(fish.fishingSpotName().startsWith("Táborparti"),"Camp-side spot is labelled");
         fish.objects[flag]=(byte)under;
         Random rnd=new Random(5);int[] poor=new int[100],rich=new int[100];
-        for(int i=0;i<4000;i++){poor[HarvestGame.rodCatchForTest(0,rnd)]++;rich[HarvestGame.rodCatchForTest(2,rnd)]++;}
+        for(int i=0;i<4000;i++){poor[HarvestGame.rodCatch(0,rnd)]++;rich[HarvestGame.rodCatch(2,rnd)]++;}
         check(poor[40]>rich[40]*3&&rich[58]>poor[58]*3,"Poor spots give mostly brown fish, rich spots more puffer fish");
         System.out.println("Survival checks passed: "+passed);
     }

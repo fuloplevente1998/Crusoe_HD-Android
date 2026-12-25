@@ -23,7 +23,7 @@ public class TitleSettingsTest {
 
     private GameActivity create(String language){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language",language).putBoolean("view3d",false).commit();
-        return Robolectric.buildActivity(GameActivity.class).setup().get();
+        return BarePhone.launch();
     }
     @After public void normalPackage(){GameActivity.qaPackageForTest=null;}
 

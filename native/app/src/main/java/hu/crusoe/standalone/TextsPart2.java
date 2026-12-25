@@ -42,7 +42,7 @@ final class TextsPart2 {
         map.put("Ez nem használható ebben a minijátékban.","This cannot be used in this minigame.");
         map.put("Ez tökéletes lesz deszkák készítéséhez.","This will be perfect for making planks.");
         map.put("Ezek a finom osztrigák sok energiát adnak, de kés kell a felnyitásukhoz.","These tasty oysters give lots of energy, but a knife is needed to open them.");
-        map.put("Ezeknek a pálmafáknak a tetején kókuszok vannak. Talán le tudok dobni néhányat.\nÁllj a kókuszos pálma elé, és válaszd a Kókusz gombot. Az érintőkarral állítod a dobás szögét és erejét, a gombbal dobsz.","There are coconuts atop these palms. Maybe I can knock some down.\nStand before the coconut palm and choose Coconut. Set throw angle and power with the joystick, throw with the button.");
+        map.put("Ezeknek a pálmafáknak a tetején kókuszok vannak. Talán le tudok dobni néhányat.\nÁllj a kókuszos pálma elé, és válaszd a Kókusz gombot. Húzd lefelé a nagy gombot, mint egy csúzlit: a pontsor mutatja, hová repül a kő. Engedd el, és már száll is. Egy kókuszhoz két találat kell.","There are coconuts atop these palms. Maybe I can knock some down.\nStand before the coconut palm and choose Coconut. Pull the big button down like a slingshot: the dots show where the stone will fly. Let go and off it goes. A coconut takes two hits.");
         map.put("Ezen az eszközön: ","On this device: ");
         map.put("Ezt az ételt itt nem kell elkészíteni.","This food does not need cooking here.");
         map.put("Ezzel a remek horgászbottal a halaknak esélyük sincs.","With this fine rod, the fish stand no chance.");
@@ -127,8 +127,6 @@ final class TextsPart2 {
         map.put("Gyűjtsd össze az uszadékot","Collect the driftwood");
         map.put("Gép mindenféle szőnyeg készítéséhez.","A machine for making all kinds of carpets.");
         map.put("HAJÓTÖRÖTT","SHIPWRECKED");
-        map.put("HALÁSZAT HÁLÓVAL","NET FISHING");
-        map.put("HORGÁSZAT","FISHING");
         map.put("Ha elfáradok, aludnom kell, különben meghalok a kimerültségtől.\nA táborodnál a Pihenés gombbal pihenhetsz.","If I get tired, I must sleep or die of exhaustion.\nRest at your camp with the Rest button.");
         map.put("Ha elég tárgyat találok, talán felbecsülhetetlen szerszámokat készíthetek.\nNyisd meg a Készítést, és válaszd ki a receptet.","If I find enough items, I may craft priceless tools.\nOpen Crafting and choose the recipe.");
         map.put("Hajónapló-lap","Ship-log page");
@@ -149,21 +147,18 @@ final class TextsPart2 {
         map.put("Hiányzik: ","Missing: ");
         map.put("Hmm, csak egyféleképpen deríthetem ki.","Hmm, there is only one way to find out.");
         map.put("Hmm, furcsán néz ki. Remélem, nem mérgező.","Hmm, it looks strange. I hope it is not poisonous.");
-        map.put("Hmm, sok állat van errefelé… Bárcsak lenne íjam!\nHa van íjad és nyílvessződ, állj egy állat elé, és válaszd a Vadászat gombot. Az érintőkarral állítod a szöget és az erőt, a gombbal lősz. A nyílnak lefelé tartva kell eltalálnia az állatot.","Hmm, many animals around here… If only I had a bow!\nIf you have a bow and arrows, stand before an animal and choose Hunting. Set angle and power with the joystick, shoot with the button. The arrow must hit the animal while descending.");
+        map.put("Hmm, sok állat van errefelé… Bárcsak lenne íjam!\nHa van íjad és nyílvessződ, tartsd nyomva a Vadászat gombot, és engedd el, amikor a kör összeszűkült az állaton. A közelről támadó állatot egy szerszám ütése is elűzi.","Hmm, many animals around here… If only I had a bow!\nIf you have a bow and arrows, hold the Hunting button and let go when the ring has closed on the animal. An animal that attacks from close by can be driven away with a blow of a tool, too.");
         map.put("Hogyan törjem fel ezt a kókuszt? Talán egy kővel.","How do I crack this coconut? Maybe with a stone.");
         map.put("Hol vagyok? Hol van a hajóm, az Amber Queen? Úgy tűnik, a sors erre az ismeretlen, isten háta mögötti szigetre vetett, és magamra maradtam… A feladás nem lehetőség. Túl kell élnem!","Where am I? Where is my ship, the Amber Queen? Fate cast me onto this unknown, godforsaken island, alone… Giving up is not an option. I must survive!");
         map.put("Horgászat","Fishing");
         map.put("Horgászat ★","Fishing ★");
         map.put("Hosszú pihenés","Long rest");
         map.put("Hosszú pihenés · ","Long rest · ");
-        map.put("HÚZD FEL!","PULL UP!");
         map.put("Hálózás","Net fishing");
         map.put("Hé! Gyere ide, zöld szörnyeteg!","Hey! Come here, green monster!");
         map.put("Hé, ezt megehetem! De előbb meg kell főznöm.","Hey, I can eat this! But I must cook it first.");
         map.put("Hé, kit szurkálsz azokkal a tüskékkel!","Hey, who are you poking with those spikes!");
         map.put("Hé, mi az a tárgy ott a földön?\nÁllj a tárgy elé, és a helyzetfüggő gombbal nézd meg a lehetséges műveleteket.","Hey, what is that item on the ground?\nStand before the item and see possible actions with the context button.");
-        map.put("Húzd a horgot a halhoz!","Pull the hook to the fish!");
-        map.put("Húzd fel a felszínre!","Pull it to the surface!");
         map.put("Hűha, az az óriáskígyó hatalmas… a szeme szinte hipnotikus!","Wow, that giant snake is huge… its eyes are almost hypnotic!");
         map.put("Indulj az ","Head ");
         map.put("Innen nincs szabad gyalogút oda. A rönkös rövidítés a szirt és a kikötő között járható.","No free footpath there from here. The log shortcut between cliff and harbour is passable.");
@@ -191,7 +186,6 @@ final class TextsPart2 {
         map.put("Jó, szívós nyersbőr…","Good, tough rawhide…");
         map.put("KELETI RENGETEG","EASTERN WILDERNESS");
         map.put("Kalózkabát, talán a roncs egykori legénységéé volt.","A pirate coat, perhaps it belonged to the wreck crew.");
-        map.put("Kapás! Húzd fel a felszínre.","A bite! Pull it to the surface.");
         map.put("Közeleg a dagály! Hagyd el a gázlót!","High tide is coming! Leave the ford!");
         map.put("Keleti gázló","Eastern ford");
         map.put("Kelj át az ","Cross ");
@@ -209,7 +203,6 @@ final class TextsPart2 {
         map.put("Kormányozd a tutajt az átjárót jelző bójához.","Steer the raft to the buoy marking the crossing.");
         map.put("Kormányozz szabad partszakasz mellé.","Steer beside a free stretch of shore.");
         map.put("Kormányozz északra, a homokos part mellé. Felszedni csak a partról tudsz.","Steer north, beside the sandy shore. You can only pick up from land.");
-        map.put("KÓKUSZDOBÁLÁS","COCONUT THROWING");
         map.put("Kész: ","Done: ");
         map.put("Készítettem egy kötelet.","I made a rope.");
         map.put("Készíts nagy vitorlát","Make a large sail");
@@ -220,7 +213,6 @@ final class TextsPart2 {
         map.put("Készítsd elő a roncsnál szükséges anyagokat. A szög és a moha a fő sziget lelőhelyein hajnalban újra megjelenik.","Prepare the materials needed at the wreck. Nails and moss reappear at dawn at main island spots.");
         map.put("Készítés","Crafting");
         map.put("Készítés helye","Crafting place");
-        map.put("Két találat kell egy kókuszhoz.","Two hits per coconut.");
         map.put("Kókusz","Coconut");
         map.put("Kókuszdobálás, horgászás és gyűjtés közben is segíthet, csak tényleges sikernél számít.","It can help during coconut throwing, fishing and gathering; only real success counts.");
         map.put("Kókuszpálma","Coconut palm");
@@ -234,12 +226,8 @@ final class TextsPart2 {
         map.put("Leveszem","Take off");
         map.put("Levágás","Cut down");
         map.put("Leválasztás","Disconnect");
-        map.put("LÖVÉS","SHOOT");
-        map.put("MEGAKASZTÁS","HOOK");
         map.put("MENTÉS ÚJRA","SAVE AGAIN");
         map.put("MENTÉSRE VÁR","WAITING TO SAVE");
-        map.put("MERÍTÉS","CAST");
-        map.put("MERÍTÉS…","CASTING…");
         map.put("Magyar","Magyar");
         map.put("Maradok még a szigeten","Stay on the island");
         map.put("Maradok még a szigeten. A megnyitott helyszínek és a Napló továbbra is működnek; a kikötőben később is hazatérhetsz.","I stay on the island. Opened places and the Journal keep working; you can go home later at the harbour.");
@@ -254,8 +242,6 @@ final class TextsPart2 {
         map.put("Meleg szőrmecipő.","Warm fur shoes.");
         map.put("Meleg szőrmenadrág.","Warm fur trousers.");
         map.put("Meleg szőrmesapka.","A warm fur cap.");
-        map.put("Mellément. Próbáld újra!","Missed. Try again!");
-        map.put("Mellément. Állíts a szögön vagy az erőn.","Missed. Adjust angle or power.");
         map.put("Melyik mentést tartod meg?","Which save do you keep?");
         map.put("Menj a közelébe tutajjal és kikötéssel, majd bontsd el puskaporral.","Go near it by raft and docking, then clear it with gunpowder.");
         map.put("Menj a közelébe tutajjal és kikötéssel, majd vágd el fűrésszel.","Go near it by raft and docking, then saw through it.");
@@ -278,7 +264,6 @@ final class TextsPart2 {
         map.put("Mentésfájl","Save file");
         map.put("Mentési hiba","Save error");
         map.put("Mentésszinkron","Save sync");
-        map.put("Meríts, amikor a halak a háló alatt úsznak!","Cast when the fish swim under the net!");
         map.put("Micsoda pompás madár!","What a splendid bird!");
         map.put("Milyen aranyos kis kecske. Gyere ide, kicsim, gyere ide!","What a cute little goat. Come here, little one, come here!");
         map.put("Milyen aranyos kis papagáj. Mondj valamit!","What a cute little parrot. Say something!");
@@ -289,7 +274,6 @@ final class TextsPart2 {
         map.put("Mire használhatnám? Talán ha lenne egy bozótvágóm…","What could I use it for? Maybe if I had a machete…");
         map.put("Miért ne, elég ehetőnek látszik.","Why not, it looks edible enough.");
         map.put("Most ","Now ");
-        map.put("Most akaszd meg!","Strike now!");
         map.put("Most már van egy nagy, kényelmes ágyam.","Now I have a big, comfortable bed.");
         map.put("Most már van egy nagyon hasznos fejszém.","Now I have a very useful axe.");
         map.put("Most, hogy megjavítottam, itt az ideje egy napnak a mangrovemocsarakban.","Now that I repaired it, time for a day in the mangrove marshes.");
@@ -331,7 +315,6 @@ final class TextsPart2 {
         map.put("Napló: a szirtről a jelzőtűz fénye és a túloldali válasz egy vonalba esik. A világító ösvény nem út a térképen, hanem ígéret: valaki figyelt.","Journal: from the cliff, the signal fire light and the answer across align. The glowing path is not a road on the map, but a promise: someone was watching.");
         map.put("Napló: a tábor kihűlt tűzhelye körül apró, világító kövek sorakoznak nyugat felé. Valaki utat jelölt ki magának a sötétben.","Journal: around the cold camp fireplace, small glowing stones line up westward. Someone marked a path in the dark.");
         map.put("Nem igazán tábor, de megteszi.","Not really a camp, but it will do.");
-        map.put("Nem sikerült a vadászat. ","The hunt failed. ");
         map.put("Nem számít, hol vagy: az érett banán mindig érett banán marad!","No matter where you are: a ripe banana stays a ripe banana!");
         map.put("Nicsak, egy kis hal, de azok a szemek!","Look, a small fish, but those eyes!");
         map.put("Nicsak, olyan, mint egy disznóféle.","Look, it is like a pig of some kind.");

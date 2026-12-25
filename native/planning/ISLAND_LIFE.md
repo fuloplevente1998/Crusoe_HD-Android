@@ -1,6 +1,6 @@
 # Éjszaka, első nap, felfedezések
 
-A PR #187 játékmeneti része. A felhasználó a javasolt pontok közül a 2-est (az éjszaka és az időjárás tétje), a 3-ast (vezetett első nap) és a 4-est (több felfedeznivaló) hagyta jóvá. A harc és a minijátékok új külseje döntésre vár.
+A PR #187 játékmeneti része. A felhasználó a javasolt pontok közül a 2-est (az éjszaka és az időjárás tétje), a 3-ast (vezetett első nap) és a 4-est (több felfedeznivaló) hagyta jóvá. A kis harcot és a minijátékok új külsejét utána hagyta jóvá, leírásuk: [MINIGAMES.md](MINIGAMES.md).
 
 Régi recept, cél, járható út vagy minijátékszabály nem változott.
 
@@ -45,7 +45,8 @@ A CSV10 bővítési blokkja új, 3-as elrendezést kapott: 40 egész szám. Csak
 | 29 | ismert helyek, 10 bit |
 | 30 | 1: állt már sötét barlang előtt, 2: kiásta a kincset |
 | 31–34 | a barlangok utolsó kiürítésének napja |
-| 35–39 | fenntartva, nulla |
+| 35 | a megkezdett nyílköteg maradék nyilai, 0–9 |
+| 36–39 | fenntartva, nulla |
 
 A korábbi mentések betölthetők, a hiányzó mezők nullák. A 3-as elrendezésű mentést a 0.16 és a régebbi kiadás sérültnek látja, ezért ilyen mentéssel nem lehet visszalépni régebbi verzióra.
 

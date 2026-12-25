@@ -21,7 +21,7 @@ public class FirstDayCardTest {
 
     @Before public void begin(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").putBoolean("view3d",false).commit();
-        activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        activity=BarePhone.launch();
         view=activity.gameView;
     }
     private void picture(String name,int w,int h)throws Exception {

@@ -308,6 +308,7 @@ final class IslandHud {
             default -> -1;
         };
         if(index>=0)icon(c,actionIcons,3,index,r-6);
+        else if(name.equals("Ütés"))itemArt.draw(c,GameEngine.MACHETE_ITEM,0,r*.62f,r*1.24f,r*1.24f);
         else if(name.equals("Fáklya"))torch.torch(c,-2,8,r/34,0);
         else if(name.equals("Sátor bontása")){
             itemArt.draw(c,GameEngine.TENT_ITEM,0,r-10,2*r-16,2*r-16);

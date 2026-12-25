@@ -21,7 +21,7 @@ public class NightViewTest {
 
     @Before public void begin()throws Exception {
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").putBoolean("view3d",false).commit();
-        activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        activity=BarePhone.launch();
         activity.start(false);
         game=activity.engine;
         game.x=26.5f;game.y=137.5f;game.day=2;game.hour=22;

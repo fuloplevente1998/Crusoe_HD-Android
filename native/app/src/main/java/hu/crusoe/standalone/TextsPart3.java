@@ -35,7 +35,7 @@ final class TextsPart3 {
         map.put("Reklám megtekintése és ébredés","Watch ad and wake");
         map.put("Remek! Egy kalapács! Ez felbecsülhetetlen a készítéshez.","Great! A hammer! Priceless for crafting.");
         map.put("Remek! Most már bármikor rakhatok tüzet.","Great! Now I can make fire any time.");
-        map.put("Rengeteg hal van errefelé. Bárcsak készíthetnék egy hálót…\nHa van hálód és burgonyád csaléteknek, állj a sekély víz elé, és válaszd a Hálózás gombot. A Merítés gombbal engeded le a hálót.","There are plenty of fish around here. If only I could make a net…\nIf you have a net and potatoes for bait, stand before shallow water and choose Net fishing. Lower the net with the Cast button.");
+        map.put("Rengeteg hal van errefelé. Bárcsak készíthetnék egy hálót…\nHa van hálód és burgonyád csaléteknek, állj a sekély víz elé, és válaszd a Hálózás gombot. Tartsd nyomva a gombot, húzd az ujjad a halak felé, és engedd el, amikor a háló kinyílt.","There are plenty of fish around here. If only I could make a net…\nIf you have a net and potatoes for bait, stand before shallow water and choose Net fishing. Hold the button, move your finger toward the fish, and let go when the net has opened.");
         map.put("Rezgés","Vibration");
         map.put("Robinson pihen. Az idő akkor is telik, ha bezárod a játékot.","Robinson is resting. Time passes even if you close the game.");
         map.put("Robinson életereje elfogyott. Visszatérhetsz az utolsó élő mentéshez, vagy új kalandot kezdhetsz.","Robinson health ran out. Return to the last living save or start a new adventure.");
@@ -44,8 +44,6 @@ final class TextsPart3 {
         map.put("Rövid pihenés · 10 másodperc. Élet: ","Short rest · 10 seconds. Health: ");
         map.put("SIKERES FOGÁS","SUCCESSFUL CATCH");
         map.put("SIKERES KÓKUSZSZÜRET","SUCCESSFUL COCONUT HARVEST");
-        map.put("SIKERES VADÁSZAT","SUCCESSFUL HUNT");
-        map.put("SZÖG ","ANGLE ");
         map.put("Segítség!!! Egy cápa!!!","Help!!! A shark!!!");
         map.put("Siker! +1 ","Success! +1 ");
         map.put("Siker! A tarisznyád tele van, a jutalom nem fért el: ","Success! Your backpack is full, the reward did not fit: ");
@@ -65,7 +63,6 @@ final class TextsPart3 {
         map.put("Szép madár vagy, de ne edd meg az összes halamat, hallod!","You are a pretty bird, but do not eat all my fish, hear me!");
         map.put("Szép szőrme…","Nice fur…");
         map.put("Szívós bőrkabát, a vadonban is véd.","A tough leather coat, it protects in the wild too.");
-        map.put("Szög ","Angle ");
         map.put("Szükségem lesz rá, amikor hajóval vitorlázom.","I will need it when I sail by ship.");
         map.put("Szükséges eszköz: ","Required tool: ");
         map.put("Szükséges: ","Required: ");
@@ -102,7 +99,6 @@ final class TextsPart3 {
         map.put("Utolsó feltöltés: ","Last upload: ");
         map.put("Utolsó sikeres szinkron: ","Last successful sync: ");
         map.put("Utána tűzrakóhely és élelem is jól jön, de egyik sem zárja el a tutaj útját.","Afterwards a fireplace and food help too, but neither blocks the raft path.");
-        map.put("VADÁSZAT","HUNTING");
         map.put("VISSZA","BACK");
         map.put("VISSZA A SZIGETRE","BACK TO THE ISLAND");
         map.put("Vadászat","Hunting");
@@ -113,7 +109,6 @@ final class TextsPart3 {
         map.put("Verj le kókuszt dobálással","Knock down coconuts by throwing");
         map.put("Verzió ","Version ");
         map.put("Veszélyesen kevés élet! Keress biztonságot és gyógyító élelmet.","Dangerously low health! Find safety and healing food.");
-        map.put("Vezesd a horgot a halhoz. Az arany jelzésnél akaszd meg, majd húzd a felszínre.","Guide the hook to the fish. Strike at the gold mark, then pull it to the surface.");
         map.put("Vézesd a horgot a halhoz.","Guide the hook to the fish.");
         map.put("Vigyázat: ez a tárgy életet vesz el!","Careful: this item takes health!");
         map.put("Viselve","Worn");
@@ -145,12 +140,9 @@ final class TextsPart3 {
         map.put("holnap","tomorrow");
         map.put("hozzávalók hiányoznak","ingredients missing");
         map.put("köss ki szabad partszakaszon, és onnan gyalogolj tovább.","dock at a free shore stretch and walk on from there.");
-        map.put("lövés","shots");
         map.put("szegényes","poor");
         map.put("tetszőleges sorrendben — az elhagyott tábor, a kikötőpart és a szirt jelzőhelye. ","in any order — the abandoned camp, the harbour shore and the cliff signal place. ");
         map.put("vagy Új kaland: A Csendes-zátony. A folytatás külön mentésből indul, ","or New adventure: The Quiet Reef. The continuation starts from a separate save, ");
-        map.put("°   ERŐ ","°   ENERGY ");
-        map.put("°  ·  Erő ","°  ·  Energy ");
         map.put("Állj egy kókuszpálma mellé, vagy válaszd ki a pályán.","Stand beside a coconut palm, or select it on the field.");
         map.put("Állíts sátrat","Pitch a tent");
         map.put("Állítsd fel a sátrad","Pitch your tent");
@@ -169,8 +161,6 @@ final class TextsPart3 {
         map.put("Építs kunyhót a szövéshez","Build a hut for weaving");
         map.put("Építés","Build");
         map.put("Érdekes gomba. Ehetőnek látszik.","An interesting mushroom. It looks edible.");
-        map.put("Érintőkar: szög és erő. A lefelé tartó nyíl talál. Az arany karika várható találatot jelez.","Joystick: angle and power. A downward arrow hits. The gold ring marks an expected hit.");
-        map.put("Érintőkar: szög és erő. Két találat / kókusz. Cél: 5 kókusz, legfeljebb 10 dobás.","Joystick: angle and power. Two hits per coconut. Goal: 5 coconuts, at most 10 throws.");
         map.put("Íjásznak és ügyes vadásznak érzem magam ezzel az íjjal!","I feel like an archer and skilled hunter with this bow!");
         map.put("Ízletes hal.","Tasty fish.");
         map.put("Ó, ez a gyümölcs nagyon finom.","Oh, this fruit is very tasty.");
@@ -199,8 +189,6 @@ final class TextsPart3 {
         map.put("átlagos","average");
         map.put("és a fűrészed a tábori tárolóban van. Vedd ki, majd vágd el az óriásrönköt.","and your saw is in camp storage. Take it out, then saw through the giant log.");
         map.put("és a puskaporod a tábori tárolóban van. Vedd ki, majd bontsd el a sziklatömböt.","and your gunpowder is in camp storage. Take it out, then clear the boulder.");
-        map.put("↔ szög · ↕ erő","↔ angle · ↕ power");
-        map.put("↔ ↕ horog","↔ ↕ hook");
         map.put("A Robinson Crusoe – Új kaland a játékállást és a beállításokat a készüléken tárolja. A játékhoz nem kell fiók. Az alkalmazás nem használ hirdetéseket vagy követőkódokat, és nem küld játékadatokat a fejlesztőnek.\n\nHa mentésfájlt választasz vagy hozol létre, a játék az Android fájlválasztóján keresztül kezeli azt. A fájlt a kiválasztott helyi vagy felhőalapú szolgáltató tárolja a saját adatvédelmi feltételei szerint. A kapcsolatot a Beállításokban bonthatod, az exportált mentést a tárolási helyén törölheted. Az alkalmazás eltávolítása törli a belső mentést és a beállításokat.\n\nA Google Drive automatikus mentése választható. Engedélyezéskor a Google-fiók azonosítója és e-mail-címe a készülékre kerül. Az alkalmazás a játékállást és az utolsó élő mentést a Google Drive saját, rejtett alkalmazásmappájába tölti fel. A Google a saját adatvédelmi feltételei szerint kezeli ezeket. A fiók leválasztása törli a helyi fiókadatokat és leállítja a további feltöltéseket. A felhőmásolatot a Drive webes beállításaiban az alkalmazások kezelésénél törölheted. Az engedélyt a Google-fiókodban vonhatod vissza.\n\nAdatvédelmi kérdéseket a játék Google Play-oldalán megadott fejlesztői elérhetőségen jelezhetsz.","Robinson Crusoe – A New Adventure stores the game state and settings on your device. No account is needed to play. The app uses no ads or tracking code and sends no game data to the developer.\n\nIf you choose or create a save file, the game handles it through the Android file picker. The file is stored by your chosen local or cloud provider under its own privacy terms. You can disconnect in Settings and delete the exported save at its storage location. Removing the app deletes the internal save and settings.\n\nGoogle Drive automatic saving is optional. When enabled, your Google account identifier and email address are stored on the device. The app uploads the game state and the last living save to Google Drive's own hidden app folder. Google handles these under its own privacy terms. Disconnecting the account deletes local account data and stops further uploads. You can delete the cloud copy in Drive web settings under app management, and revoke permission in your Google account.\n\nFor privacy questions, contact the developer at the address given on the game's Google Play page.");
         map.put("KÖDSZIGET","FOG ISLAND");
         map.put("Ködsziget","Fog Island");

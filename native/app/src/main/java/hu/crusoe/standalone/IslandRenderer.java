@@ -53,7 +53,7 @@ final class IslandRenderer {
     boolean warm(GameEngine game){
         if(!ready||sending||page==null)return false;
         sending=true;
-        snapshot.placement=null;
+        snapshot.placement=null;snapshot.field=null;
         snapshot.lift=IslandCamera.DEFAULT_LIFT;
         String state=snapshot.update(game,SystemClock.uptimeMillis(),new IslandCamera(game.playerFacing()).heading(),1,GameView.VIEW_ROWS);
         WebView web=page;
@@ -202,6 +202,8 @@ final class IslandRenderer {
             float yaw=camera.yaw();
             int alpha=camera.overheadAlpha();
             snapshot.placement = owner.placement;
+            snapshot.field = owner.field.onScreen();
+            snapshot.look = owner.field.look;
             snapshot.lift = camera.lift();
             snapshot.zoom = camera.zoom();
             snapshot.head = owner.activity.twoHanded();

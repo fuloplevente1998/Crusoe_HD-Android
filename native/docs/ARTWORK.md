@@ -6,7 +6,7 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | --- | --- | --- |
 | [objects.png](../app/src/main/assets/art/objects.png) | 16 környezeti tárgy | 1254 × 1254 |
 | [broken-raft.png](../app/src/main/assets/art/broken-raft.png) | A törött tutaj festett, átlátszó tárgyképe | 384 × 228 |
-| [robinson.png](../app/src/main/assets/art/robinson.png) | Nyolcirányú járás, álló póz, külön íjász- és horgászpóz | 1584 × 1056 |
+| [robinson.png](../app/src/main/assets/art/robinson.png) | Nyolcirányú járás és álló póz. A hatodik sor íjász- és horgászpóza már nem használt | 1584 × 1056 |
 | [robinson-clothing.png](../app/src/main/assets/art/robinson-clothing.png) | Színezhető fejfedő, felső, lábbeli, hosszú és rövid alsóruha | 1584 × 1584 |
 | [title.png](../app/src/main/assets/art/title.png) | Főmenü illusztrációja | 1672 × 941 |
 | [terrain.png](../app/src/main/assets/art/terrain.png) | 16 tereptextúra | 1254 × 1254 |
@@ -20,7 +20,7 @@ A fájlok SHA-256 ellenőrzőösszege: [artwork-manifest.json](artwork-manifest.
 
 A karakteratlasz öt rajzolt nézetéből a három nyugati irány vízszintes tükrözéssel készül. Az egy sorban lévő nyolc járásképkockát a megtett út lépteti, az utolsó oszlop a külön álló póz. A mentés továbbra is a négy alapirányt tárolja.
 
-A hatodik sorban külön áll az íjász és a horgász. A [ruházati atlasz előállítója](../scripts/build_clothing_atlas.py) a pózokhoz igazítja az öt réteget. A motor négy mentett viseleti helye választja ki a vásznon megjelenő réteget, a tárgyazonosító pedig az anyag színét. Járáskor a cipő a lépés adott képkockájához igazodik. A három tükrözött nyugati irány a megfelelő ruharétegeket is tükrözi.
+A hatodik sor külön íjász- és horgászképét a játék már nem rajzolja: az íj, a nyíl, a bot, a csúzli és a háló a játék közben készül (`PlayerArt.java`, `FieldView.java`). A [ruházati atlasz előállítója](../scripts/build_clothing_atlas.py) a pózokhoz igazítja az öt réteget. A motor négy mentett viseleti helye választja ki a vásznon megjelenő réteget, a tárgyazonosító pedig az anyag színét. Járáskor a cipő a lépés adott képkockájához igazodik. A három tükrözött nyugati irány a megfelelő ruharétegeket is tükrözi.
 
 
 ## Előnézetek a natív rajzolóból

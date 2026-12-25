@@ -2,16 +2,15 @@ package hu.crusoe.standalone;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.LightingColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 
-/** The map poses and minigame poses share the same saved wardrobe. */
+/** Robinson on the 2D map in his saved wardrobe, and the bow in his hands. */
 final class PlayerArt {
-    private static final int COLUMNS=9, ROWS=6, IDLE=8, ACTION_ROW=5;
+    private static final int COLUMNS=9, ROWS=6, IDLE=8;
     private static final int[] WALK_ROWS={2,1,0,1,2,3,4,3};
     private static final int[] GARMENT_COLORS={
         0xffc7ba8a,0xff96384a,0xffb5c5b6,0xffa77748, // Tops
@@ -58,18 +57,6 @@ final class PlayerArt {
         canvas.skew(-.017f*sway,0);
         draw(canvas,game,row,(int)game.animation,0,0,106,mirror);
         canvas.restore();
-    }
-
-    void idle(Canvas canvas,GameEngine game,float x,float y){
-        draw(canvas,game,2,IDLE,x,y,106,false);
-    }
-
-    void archer(Canvas canvas,GameEngine game,float handX,float handY){
-        draw(canvas,game,ACTION_ROW,0,handX-33,handY+88,124,false);
-    }
-
-    void angler(Canvas canvas,GameEngine game,float handX,float handY){
-        draw(canvas,game,ACTION_ROW,1,handX-24,handY+53,100,false);
     }
 
     private void draw(Canvas canvas,GameEngine game,int row,int frame,float x,float y,int size,boolean mirror){
@@ -119,55 +106,44 @@ final class PlayerArt {
         canvas.drawBitmap(sheet,source,target,spritePaint);
     }
 
-    void bow(Canvas canvas,float angle,boolean drawn){
+    /** Held out from (x,y) along `angle`; `strain` pulls the string back. */
+    void bow(Canvas canvas,float x,float y,float angle,float strain){
         canvas.save();
-        canvas.translate(HarvestGame.LAUNCH_X,HarvestGame.LAUNCH_Y);
-        canvas.rotate(-angle);
-        // The grip lies 28 units along the arrow axis from the nock.
+        canvas.translate(x,y);
+        canvas.rotate(angle);
+        canvas.scale(.8f,.8f);
+        float tip=16-4*strain,tall=38-3*strain;
         curve.reset();
-        curve.moveTo(14,-38);curve.quadTo(30,-23,28,0);
-        curve.quadTo(30,23,14,38);
+        curve.moveTo(tip,-tall);curve.quadTo(33,-23,30,0);
+        curve.quadTo(33,23,tip,tall);
         stroke(canvas,curve,0xff573324,6);
         stroke(canvas,curve,0xffc18b53,3.5f);
         curve.reset();
-        curve.moveTo(14,-38);curve.lineTo(drawn?0:14,0);curve.lineTo(14,38);
+        curve.moveTo(tip,-tall);curve.lineTo(tip-16*strain,0);curve.lineTo(tip,tall);
         stroke(canvas,curve,0xffece0ba,1.5f);
         toolPaint.setColor(0xff44332a);toolPaint.setStrokeWidth(5);
-        canvas.drawLine(28,-6,28,6,toolPaint);
+        canvas.drawLine(30,-6,30,6,toolPaint);
         canvas.restore();
     }
 
+    private static final float ARROW_TIP=21;
     void arrow(Canvas canvas,float x,float y,float angle){
         canvas.save();
         canvas.translate(x,y);
         canvas.rotate(angle);
-        float tip=HarvestGame.ARROW_TIP;
+        float tip=ARROW_TIP;
+        toolPaint.setColor(0xaa3d2a16);toolPaint.setStrokeWidth(4);
+        canvas.drawLine(-tip,0,tip-4,0,toolPaint);
         toolPaint.setColor(0xfff1d59e);toolPaint.setStrokeWidth(2.5f);
         canvas.drawLine(-tip,0,tip-6,0,toolPaint);
         toolPaint.setColor(0xffbd7950);toolPaint.setStrokeWidth(2);
         canvas.drawLine(-tip,0,-tip+5,-4,toolPaint);
         canvas.drawLine(-tip,0,-tip+5,4,toolPaint);
         curve.reset();
-        curve.moveTo(tip,0);curve.lineTo(tip-7,-3);curve.lineTo(tip-7,3);curve.close();
+        curve.moveTo(tip,0);curve.lineTo(tip-7,-3.4f);curve.lineTo(tip-7,3.4f);curve.close();
         toolPaint.setStyle(Paint.Style.FILL);toolPaint.setColor(0xffe5e9e3);
         canvas.drawPath(curve,toolPaint);
         canvas.restore();
-    }
-
-    void rod(Canvas canvas,float handX,float handY,float hookX,float hookY,boolean hooked){
-        float reach=Math.max(-36,Math.min(126,(hookX-handX)*.27f));
-        float drop=Math.max(-20,Math.min(47,(hookY-handY)*.12f));
-        float tipX=handX+72+reach,tipY=handY-42+drop+(hooked?13:0);
-        curve.reset();
-        curve.moveTo(handX-9,handY+6);curve.lineTo(handX,handY);
-        curve.quadTo(handX+35,tipY-(hooked?23:9),tipX,tipY);
-        stroke(canvas,curve,0xff47352d,5);
-        stroke(canvas,curve,0xffd9aa67,2.7f);
-        curve.reset();
-        curve.moveTo(tipX,tipY);
-        curve.quadTo((tipX+hookX)*.5f,hookY-(hooked?22:14),hookX,hookY);
-        stroke(canvas,curve,0xa0102e2e,4);
-        stroke(canvas,curve,Color.rgb(231,231,211),1.6f);
     }
 
     private void stroke(Canvas canvas,Path path,int color,float width){

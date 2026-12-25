@@ -34,7 +34,7 @@ public class IslandStandbyTest {
     }
 
     @Test public void aPreparedPageAnswersTheButtonAndIsKeptForTheNextTime(){
-        GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        GameActivity activity=BarePhone.launch();
         assertNull(page(activity));
         pass(IslandStandby.LOAD_DELAY_MS+50);
         WebView web=page(activity);
@@ -67,7 +67,7 @@ public class IslandStandbyTest {
     }
 
     @Test public void aPageThatFailsInTheBackgroundStaysQuietAndTheButtonStillTries(){
-        GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        GameActivity activity=BarePhone.launch();
         activity.cameraSettings().keepView3d(false);
         activity.start(false);
         String notice=activity.engine.notice;

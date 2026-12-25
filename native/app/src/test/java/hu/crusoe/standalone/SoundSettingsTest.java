@@ -21,7 +21,7 @@ public class SoundSettingsTest {
     private SharedPreferences prefs(){return RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0);}
     private GameActivity start(String language){
         prefs().edit().putString("language",language).commit();
-        return Robolectric.buildActivity(GameActivity.class).setup().get();
+        return BarePhone.launch();
     }
     private Bitmap shot(GameActivity a,String name,int width,int height)throws IOException {
         View view=a.panels;

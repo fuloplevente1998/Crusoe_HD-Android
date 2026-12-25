@@ -22,7 +22,7 @@ public class PlacementTest {
     private GameActivity start(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").putBoolean("view3d",false).putBoolean("firstDayDone",true)
             .putBoolean("twoHandedControls",false).commit();
-        GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        GameActivity activity=BarePhone.launch();
         activity.start(false);
         GameEngine game=activity.engine;
         // Open ground: every one of the eight tiles around him is a free plot.

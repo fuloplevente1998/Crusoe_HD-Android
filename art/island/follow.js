@@ -76,12 +76,15 @@ export function clearLift(feet, yaw, lift, portrait, top, zoom = 1) {
 // the stick is released, but honour explicit turns, boarding and map changes.
 export function travelHeading(player, state, dt) {
     const dx = state.x-player.x, dz = state.z-player.z;
+    // What he aims at or strikes at comes before the way he walks.
+    const face = state.aim ?? state.face;
     const distanceSq = dx*dx + dz*dz;
     if (state.terrain || distanceSq > 1 || player.course === undefined) {
-        player.course = state.face;
-        return state.face;
+        player.course = face;
+        return face;
     }
-    if (state.moving && distanceSq > 1e-8) player.course = Math.atan2(dx, dz);
+    if (state.aim !== undefined) player.course = state.aim;
+    else if (state.moving && distanceSq > 1e-8) player.course = Math.atan2(dx, dz);
     else if (state.afloat || state.face !== player.face || player.afloat !== state.afloat) {
         player.course = state.face;
     }

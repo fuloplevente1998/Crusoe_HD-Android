@@ -57,14 +57,15 @@ final class ThumbControls {
     private float smallX(int slot){return mainX()+ARC[slot*2];}
     private float smallY(int slot){return mainY()+ARC[slot*2+1];}
 
-    /** The action of the big button: the hunt when he is armed and an animal that
-     *  attacks is right beside him, otherwise the nearest thing. Without a bow the
-     *  hunt only explains what is missing. Packing up a tent stays a small button. */
+    /** The action of the big button: a blow at an attacker beside him, the bow while
+     *  one comes near or he picked an animal, otherwise the nearest thing. Without a
+     *  bow the hunt only explains what is missing. Packing up a tent stays small. */
     static int main(GameEngine game,List<GameView.WorldAction> actions){
+        for(int i=0;i<actions.size();i++)if(actions.get(i).tool()==GameView.STRIKE)return i;
         for(int i=0;i<actions.size();i++){
             GameView.WorldAction action=actions.get(i);
-            if(action.tool()==HarvestGame.BOW&&GameEngine.animalThreat(game.objectAt(action.target()))!=null
-                    &&game.near(action.target(),1.8f)&&game.harvestRequirement(action.tool(),action.target()).isEmpty())return i;
+            if(action.tool()==HarvestGame.BOW&&game.combat.armed()&&(game.combat.drawing||game.combat.threat(3)==action.target()
+                    ||game.selected==action.target()))return i;
         }
         for(int i=0;i<actions.size();i++)if(actions.get(i).tool()!=GameView.PACK_TENT)return i;
         return -1;
@@ -111,7 +112,8 @@ final class ThumbControls {
         int item=action.target()>=0?game.objectAt(action.target()):-1;
         hud.actionDisc(c,action.label(),item,radius);
         c.restore();
-        label(c,Texts.t(action.label()),x,y+radius-10,font,radius*2+46,0xf2102e2e);
+        boolean drawn=action.tool()==HarvestGame.BOW&&game.combat.drawing;
+        label(c,Texts.t(drawn?"Engedd el":action.label()),x,y+radius-10,font,radius*2+46,0xf2102e2e);
     }
 
     /** A dark pill with its text, `top` is its upper edge. */
@@ -149,6 +151,7 @@ final class ThumbControls {
                 thumb=pointer;startX=lastX=x;startY=lastY=y;
                 dragging=false;
                 pressed=at(x,y);
+                view.fight.press(pressed);
                 onHud=view.onHud(x,y);
             }
         }else if(action==MotionEvent.ACTION_MOVE){
@@ -171,7 +174,8 @@ final class ThumbControls {
                 GameView.WorldAction chosen=pressed;
                 boolean hudTap=onHud,turned=dragging;
                 release();
-                if(turned)view.rememberCamera();
+                if(view.fight.release())chosen=null;
+                else if(turned)view.rememberCamera();
                 else if(Math.hypot(x-startX,y-startY)<40){
                     view.performClick();
                     GameView.WorldAction current=at(x,y);
@@ -194,7 +198,7 @@ final class ThumbControls {
         if(!dragging){
             double away=Math.hypot(x-startX,y-startY);
             // A press on a button may slip a little more before it becomes a drag.
-            if(onHud||!view.canLook()||away<(pressed!=null?34:TAP_SLOP))return;
+            if(onHud||view.activity.engine.combat.drawing||!view.canLook()||away<(pressed!=null?34:TAP_SLOP))return;
             dragging=true;pressed=null;
             lastX=x;lastY=y;
         }

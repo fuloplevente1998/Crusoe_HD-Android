@@ -22,7 +22,7 @@ public class ViewMemoryTest {
         SharedPreferences prefs=RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0);
         prefs.edit().putString("language","hu").putBoolean("view3d",false).commit();
     }
-    private static GameActivity create(){return Robolectric.buildActivity(GameActivity.class).setup().get();}
+    private static GameActivity create(){return BarePhone.launch();}
     private static Bitmap draw(GameActivity activity){
         GameView view=activity.gameView;
         view.measure(View.MeasureSpec.makeMeasureSpec(720,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1500,View.MeasureSpec.EXACTLY));

@@ -30,14 +30,16 @@ final class ExpansionState {
     int guide;
     /** Discoveries: chambers seen in the four caves (two bits each), emptied stashes, places on the map, flags, last visits. */
     int caves, stashes, placesKnown, findFlags;
+    /** Arrows left in the opened bundle (Combat). */
+    int arrows;
     final int[] caveDays=new int[Discoveries.CAVES];
 
     record Snapshot(int[] counters,long[] unique,int flags,int eventDay,int eventKind,int override,int trapDay,
-                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch,int guide,int[] finds) {}
+                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch,int guide,int[] finds,int arrows) {}
     Snapshot snapshot(){
         return new Snapshot(new int[]{pickups,crafts,eats,rests,sails,minigames,
             expeditions,distanceHundredths,areasVisited},craftedUnique.clone(),
-            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch,guide,finds());
+            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch,guide,finds(),arrows);
     }
     void restore(Snapshot s){
         pickups=s.counters()[0];crafts=s.counters()[1];eats=s.counters()[2];
@@ -49,7 +51,7 @@ final class ExpansionState {
         lastEventKind=s.eventKind();weatherOverride=s.override();fishTrapDay=s.trapDay();
         rodCatches=s.rodCatches();sleepArea=s.sleepArea();sleepTile=s.sleepTile();
         wet=s.wet();torch=s.torch();guide=s.guide();
-        finds(s.finds(),0);
+        finds(s.finds(),0);arrows=s.arrows();
     }
     boolean isDefault(){
         Snapshot s=snapshot();
@@ -84,7 +86,7 @@ final class ExpansionState {
     boolean endgame(int flag){return (endgameFlags&flag)!=0;}
 
     /** Layout 3 is only written while one of its own fields says something. */
-    private boolean eventful(){return hundredths(wet)>0||hundredths(torch)>0||guide!=0||(caves|stashes|placesKnown|findFlags)!=0;}
+    private boolean eventful(){return hundredths(wet)>0||hundredths(torch)>0||guide!=0||arrows!=0||(caves|stashes|placesKnown|findFlags)!=0;}
     private static int hundredths(float value){return Math.round(value*100);}
 
     int[] encode(){
@@ -98,7 +100,7 @@ final class ExpansionState {
         for(int i=0;i<3;i++){out[14+i*2]=(int)craftedUnique[i];out[15+i*2]=(int)(craftedUnique[i]>>>32);}
         out[20]=fishTrapDay;
         if(survivalState){out[21]=rodCatches;out[22]=sleepArea;out[23]=sleepTile;}
-        if(eventful){out[24]=hundredths(wet);out[25]=hundredths(torch);out[26]=guide;System.arraycopy(finds(),0,out,27,8);}
+        if(eventful){out[24]=hundredths(wet);out[25]=hundredths(torch);out[26]=guide;System.arraycopy(finds(),0,out,27,8);out[35]=arrows;}
         return out;
     }
     void decode(int[] data){
@@ -118,7 +120,8 @@ final class ExpansionState {
                     ||data[31]<0||data[32]<0||data[33]<0||data[34]<0)
                 throw new IllegalArgumentException("expansion finds");
             // Kept free for later states: a newer save must not be read as an older one.
-            for(int i=35;i<LENGTH_3;i++)if(data[i]!=0)throw new IllegalArgumentException("expansion reserve");
+            if(data[35]<0||data[35]>=Combat.SHOTS)throw new IllegalArgumentException("expansion arrows");
+            for(int i=36;i<LENGTH_3;i++)if(data[i]!=0)throw new IllegalArgumentException("expansion reserve");
         }
         for(int i=1;i<=8;i++)if(data[i]<0||data[i]>MAX_COUNT)
             throw new IllegalArgumentException("expansion counter");
@@ -138,7 +141,7 @@ final class ExpansionState {
         fishTrapDay=data[20];
         rodCatches=legacy?0:data[21];sleepArea=legacy?-1:data[22];sleepTile=legacy?-1:data[23];
         wet=eventful?data[24]/100f:0;torch=eventful?data[25]/100f:0;guide=eventful?data[26]:0;
-        finds(eventful?data:new int[8],eventful?27:0);
+        finds(eventful?data:new int[8],eventful?27:0);arrows=eventful?data[35]:0;
     }
     void reset(){restore(new ExpansionState().snapshot());}
     @Override public String toString(){return Arrays.toString(encode());}

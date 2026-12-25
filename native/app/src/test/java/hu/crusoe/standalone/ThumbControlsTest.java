@@ -23,7 +23,7 @@ public class ThumbControlsTest {
     private GameActivity start(){
         SharedPreferences prefs=RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0);
         prefs.edit().putString("language","hu").putBoolean("view3d",false).putBoolean("firstDayDone",true).remove("twoHandedControls").commit();
-        GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        GameActivity activity=BarePhone.launch();
         activity.start(false);
         assertTrue(activity.twoHanded());
         GameEngine game=activity.engine;
@@ -102,6 +102,8 @@ public class ThumbControlsTest {
         int harmless=0;
         while(activity.data.items[harmless].attributes[2]!=81||GameEngine.animalThreat(harmless)!=null)harmless++;
         for(int animal:new int[]{ALLIGATOR,harmless}){
+            // The one before may have walked on while the pictures were taken.
+            for(int tile=0;tile<game.objects.length;tile++)if(game.huntable(tile)&&game.combat.distance(tile)<9)game.objects[tile]=0;
             put(game,target,item);
             put(game,beside(game,0,1),animal);
             activity.gameView.updateWorldActions();
@@ -109,14 +111,16 @@ public class ThumbControlsTest {
             for(GameView.WorldAction action:actions)labels.add(action.label());
             assertTrue(labels.toString(),labels.contains("Vadászat")&&labels.contains("Felvétel"));
             if(animal==ALLIGATOR){
-                assertFalse(game.harvestRequirement(HarvestGame.BOW,beside(game,0,1)).isEmpty());
+                assertFalse(game.combat.armed());
+                assertTrue(game.combat.inReach()<0);
                 assertEquals("Felvétel",actions.get(ThumbControls.main(game,actions)).label());
                 Arrays.fill(game.inventory,1);
                 game.energy=100;
-                assertEquals("",game.harvestRequirement(HarvestGame.BOW,beside(game,0,1)));
+                assertTrue(game.combat.armed());
+                assertEquals(beside(game,0,1),game.combat.inReach());
                 activity.gameView.updateWorldActions();
             }
-            assertEquals(animal==ALLIGATOR?"Vadászat":"Felvétel",actions.get(ThumbControls.main(game,actions)).label());
+            assertEquals(animal==ALLIGATOR?"Ütés":"Felvétel",actions.get(ThumbControls.main(game,actions)).label());
             if(animal==ALLIGATOR){
                 screenshot("thumb-attack",render(activity,720,1500));
                 screenshot("thumb-attack-wide",render(activity,1560,720));

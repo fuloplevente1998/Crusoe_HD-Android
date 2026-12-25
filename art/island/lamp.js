@@ -85,11 +85,15 @@ export function heldLight(hero, kit) {
             this.on = !!next;
         },
         on: false,
+        // The hands are needed for something else: he lets go of it, its light stays.
+        lent: false,
         // After the clips and the legs have moved him, before the light is used.
         update(dt, hearth) {
-            weight = damp(weight, this.on ? 1 : 0, this.on ? 7 : 10, dt);
+            const up = this.on && !this.lent;
+            weight = damp(weight, up ? 1 : 0, up ? 7 : 10, dt);
             held.visible = weight > .3;
-            if (weight < .004) { weight = power = 0; return; }
+            if (weight < .004) weight = 0;
+            if (!weight && !this.on) { power = 0; return; }
             const [a, b] = poses[kind];
             arm.quaternion.slerp(a, weight);
             forearm.quaternion.slerp(b, weight);

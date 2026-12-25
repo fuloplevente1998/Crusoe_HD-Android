@@ -494,6 +494,15 @@ export function scenery(map, kit, time, tone, sky) {
         transform.updateMatrix();
         instances.get(name).push({ x, z, reach: reachOf(x * TILE, z * TILE, isTree(name) || name === 'southPalm'), matrix: transform.matrix.clone() });
     }
+    // The heart of the crown of the palm on a tile, and its scale (see `place`).
+    function crown(x, z, out) {
+        const r = random(x, z), angle = r * Math.PI * 2, scale = .74 + .28 * r;
+        const seed = (x*TILE*.27639 + z*TILE*.82719) % 1 - .5, dx = 1.48 + 3.2*seed, dz = .166 + 1.2*seed;
+        out.set(x * TILE + (dx*Math.cos(angle) + dz*Math.sin(angle)) * scale,
+            Math.max(-.27, height(x, z) - .045) + 5.02 * scale,
+            z * TILE + (dz*Math.cos(angle) - dx*Math.sin(angle)) * scale);
+        return scale;
+    }
     for (let i = 0; i < cells.length; i++) {
         const [t, plant, rock, id, bridge] = cells[i];
         const x = i % size,
@@ -823,5 +832,5 @@ export function scenery(map, kit, time, tone, sky) {
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, dispose, height, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing };
+    return { root, ground, center, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing };
 }

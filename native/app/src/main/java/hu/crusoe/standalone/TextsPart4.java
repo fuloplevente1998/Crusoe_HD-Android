@@ -115,5 +115,40 @@ final class TextsPart4 {
         map.put("A sziget barlangjai és kőrakásai egy régi térkép darabjait rejtik. A barlangokba lámpás vagy fáklya kell.",
             "The caves and stone piles of the island hide the pieces of an old map. The caves need a lantern or a torch.");
         map.put("Rendben","OK");
+        // Minigames in the world, the bow and the blow.
+        map.put("Sikeres vadászat! +1 ","Successful hunt! +1 ");
+        map.put("Kókusz ","Coconut ");
+        map.put("A tarisznyád tele van, a jutalom nem fért el: ","Your backpack is full, the reward did not fit: ");
+        map.put(" · dobás "," · throw ");
+        map.put("Hal ","Fish ");
+        map.put("Várd a kapást","Wait for a bite");
+        map.put("Kapás! Nyomd meg a gombot","A bite! Press the button");
+        map.put("Húzd be a halat","Pull the fish in");
+        map.put("Engedj a zsinóron!","Ease off the line!");
+        map.put("Még ne! Várj, amíg elmerül az úszó","Not yet! Wait until the float goes under");
+        map.put("Elment. Várd a következő kapást","It got away. Wait for the next bite");
+        map.put("Húzd és engedd","Pull and let go");
+        map.put("Repül a kő","The stone flies");
+        map.put("Tartsd, majd engedd","Hold, then let go");
+        map.put("Húzod a hálót","Hauling the net");
+        map.put("Tartsd nyomva","Hold it");
+        map.put("Nyomd meg","Press");
+        map.put("Várj","Wait");
+        map.put("Zsinór","Line");
+        map.put("Elszakadt a zsinór. Engedj rajta, amikor a mutató pirosba ér.",
+            "The line snapped. Ease off when the mark gets into the red.");
+        map.put("A művelet megszakadt. Az elhasznált csali vagy kő nem jár vissza.",
+            "The action was interrupted. Used bait or stone is not returned.");
+        map.put("Ütés","Strike");
+        map.put("Engedd el","Let go");
+        map.put("Nyíl","Arrows");
+        map.put("közeledik","coming closer");
+        map.put("támad!","attacks!");
+        map.put(" elmenekült."," ran away.");
+        map.put("Tartsd nyomva a gombot, és engedd el, amikor a kör összeszűkült.",
+            "Hold the button, and let go when the ring has closed.");
+        map.put("Az íjat a gomb nyomva tartásával feszítsd meg.","Hold the button to draw the bow.");
+        map.put("A zsákmányt nem sikerült menteni. Ellenőrizd a tárhelyet, majd lőj újra.",
+            "The catch could not be saved. Check the storage, then shoot again.");
     }
 }

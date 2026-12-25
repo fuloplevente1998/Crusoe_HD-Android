@@ -23,7 +23,7 @@ public class DiscoveryViewTest {
     @Before public void begin(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit()
             .putString("language","hu").putBoolean("view3d",false).putBoolean("firstDayDone",true).commit();
-        activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        activity=BarePhone.launch();
         activity.start(false);
         view=activity.gameView;game=activity.engine;
     }

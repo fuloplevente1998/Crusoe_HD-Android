@@ -273,7 +273,7 @@ public final class GameActivity extends Activity {
 
     String settleHarvest() throws IOException {
         HarvestGame game=engine.harvest;
-        int item=game.won?game.earnedItem():-1;
+        int item=game.won?game.reward:-1;
         int before=item<0?0:engine.inventory[item];
         String result=engine.finishHarvestAndSave(!quickSaves()||continuationMode
             ?()->saveCurrent(engine)
@@ -282,6 +282,15 @@ public final class GameActivity extends Activity {
         engine.say(result);
         checkGameOver(true);
         return result;
+    }
+    /** The animal the arrow brought down goes into the backpack and into the save at once. */
+    void settleHunt(){
+        int item=engine.objectAt(engine.combat.downed),before=item<0?0:engine.inventory[item];
+        try{
+            String result=engine.combat.settle(()->saveCurrent(engine));
+            if(item>=0)rewards.earned(engine,item,engine.inventory[item]-before,2);
+            if(!result.isEmpty())engine.say(result);
+        }catch(IOException e){engine.say("A zsákmányt nem sikerült menteni. Ellenőrizd a tárhelyet, majd lőj újra.");}
     }
     private boolean checkpointLoadable(){
         if(!hasCheckpoint())return false;
@@ -701,6 +710,7 @@ public final class GameActivity extends Activity {
         else message(build?"Nincs szabad építési hely a közelben.":"A lerakáshoz keress szabad, száraz helyet.");
     }
     void performWorldAction(GameView.WorldAction action){
+        if(action.tool()==GameView.STRIKE){engine.combat.strike();return;}
         engine.stop();
         gameView.releaseAction(action);
         if(action.tool()==GameView.PLACE||action.tool()==GameView.CANCEL_PLACE){

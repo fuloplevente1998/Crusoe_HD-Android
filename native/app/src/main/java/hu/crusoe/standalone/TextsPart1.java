@@ -16,9 +16,6 @@ final class TextsPart1 {
         map.put("    Tároló · ","    Storage · ");
         map.put(" (tábori tárolóban: "," (in camp storage: ");
         map.put(" . nap  ·  ","  ·  ");
-        map.put(" / 10 hal     "," / 10 fish     ");
-        map.put(" / 5 kókusz · egy kókuszhoz két találat kell"," / 5 coconuts · two hits per coconut");
-        map.put(" / 5 merítés"," / 5 casts");
         map.put(" 06:00-kor. Élet: "," at 06:00. Health: ");
         map.put(" A kimerült kőlelőhelyek egyikén új kő jelent meg: "," A new stone has appeared at one of the depleted stone spots: ");
         map.put(" Apálykor valami megcsillant a gázlón túl."," At low tide something glinted beyond the ford.");
@@ -51,7 +48,6 @@ final class TextsPart1 {
         map.put(" · Élet "," · Health ");
         map.put(" Új nap kezdődik."," A new day begins.");
         map.put(" életpont)."," health).");
-        map.put(" – vezesd a horgot a halhoz."," – guide the hook to the fish.");
         map.put(" → 100. Élet: változatlan."," → 100. Health: unchanged.");
         map.put("(a rönkös rövidítésen vagy a rendes úton), és dönts: Hazatérek, vagy Maradok még a szigeten.","(via the log shortcut or the normal path), and decide: Go home, or Stay on the island.");
         map.put(") felülírja a helyi játékállást és az utolsó élő mentést.",") overwrites the local game state and the last living save.");
@@ -65,10 +61,7 @@ final class TextsPart1 {
         map.put(". Nyisd meg a Készítés menüt.",". Open the Crafting menu.");
         map.put(". nap","");
         map.put(". nap · Nincs több életerőd."," · No health left.");
-        map.put("/10 hal · ","/10 fish · ");
         map.put("/3. A hazatérés a kikötőben bármikor elérhető marad.","/3. Going home at the harbour remains available any time.");
-        map.put("/5 kókusz · ","/5 coconuts · ");
-        map.put("/5 merítés","/5 casts");
         map.put("8 óra telik el. Élelem: ","8 hours pass. Food: ");
         map.put("A 3D nézet megnyitásához frissítsd az Android WebView-t.","Update Android WebView to open the 3D view.");
         map.put("A 3D nézethez WebGL 2-t támogató Android WebView szükséges.","The 3D view needs an Android WebView with WebGL 2 support.");
@@ -79,8 +72,6 @@ final class TextsPart1 {
         map.put("A Drive-mentést visszaállítottam.","I restored the Drive save.");
         map.put("A Felszállás gombbal használhatod a tutajt.","Use the Board button to use the raft.");
         map.put("A KALAND VÉGET ÉRT","THE ADVENTURE HAS ENDED");
-        map.put("A KŐ REPÜL…","THE STONE FLIES…");
-        map.put("A NYÍL REPÜL…","THE ARROW FLIES…");
         map.put("A SZIGET","THE ISLAND");
         map.put("A SZIGET BELSEJE","ISLAND INTERIOR");
         map.put("A bambuszhoz bozótvágó kell. A sziget déli részén keresd.","Bamboo needs a machete. Look in the southern part of the island.");
@@ -92,7 +83,6 @@ final class TextsPart1 {
         map.put("A döntést nem sikerült menteni. Próbáld újra.","Could not save the decision. Try again.");
         map.put("A fehér pont Robinson. Koppints a célodra vagy egy arany jelölőre az induláshoz.","The white dot is Robinson. Tap your destination or a gold marker to set off.");
         map.put("A fehér pont a tutajod, a narancssárga bója az átjáró.","The white dot is your raft, the orange buoy is the crossing.");
-        map.put("A felszínhez húzott hal a tarisznyába kerül.","A fish pulled to the surface goes into your backpack.");
         map.put("A folytatás külön mentésből indul; a klasszikus befejezett állás megmarad.","The continuation starts from a separate save; the classic completed state remains.");
         map.put("A folytatást nem sikerült megnyitni. A klasszikus mentésed változatlan.","Could not open the continuation. Your classic save is unchanged.");
         map.put("A fájlválasztó nem érhető el ezen az eszközön.","The file picker is unavailable on this device.");
@@ -113,7 +103,6 @@ final class TextsPart1 {
         map.put("A helyi mentés sérült, és a mentésfájl üres. Nem módosítottam semmit.","The local save is damaged and the save file is empty. I changed nothing.");
         map.put("A hordóban egy lap: „Ha ezt olvasod, gyújtsd meg a tüzet a szirten. ","In the barrel, a page: “If you read this, light the fire on the cliff. ");
         map.put("A horgonyhoz és az iránytűhöz puskapor kell. Az északnyugati óriásrönköt fűrésszel bontsd el a térképért. A szextáns a keleti parton van.","The anchor and compass need gunpowder. Saw through the north-western giant log for the map. The sextant is on the eastern shore.");
-        map.put("A horog mellément. Próbáld újra.","The hook missed. Try again.");
         map.put("A hullámok partra sodortak. Keresd meg a roncsból szétszóródott felszerelést.","The waves washed you ashore. Find the equipment scattered from the wreck.");
         map.put("A hálót sekély víz (világos part) mellett használd.","Use the net beside shallow water (light shore).");
         map.put("A jelenlegi mentés nem tölthető be, de egy korábbi érvényes mentés megvan. Visszaállítod? Ez lecseréli a jelenlegi mentést.","The current save cannot be loaded, but an earlier valid save exists. Restore it? This replaces the current save.");
@@ -143,7 +132,6 @@ final class TextsPart1 {
         map.put("A két mentés megegyezik.","The two saves are identical.");
         map.put("A kötelet és a deszkát a sátornál készítsd el. A deszkához gyalú, a javításhoz fűrész és kalapács kell. A szerszámok helyét a térkép mutatja. ","Make the rope and plank at the tent. The plank needs a plane; the repair needs a saw and hammer. The map shows where the tools are. ");
         map.put("A lap üzenete: gyújts tüzet az északi szirten. A hosszú nyugati ösvény vezet fel; ","The page message: light a fire on the northern cliff. The long western path leads up; ");
-        map.put("A lefelé tartó nyíl talál. Figyeld az arany kört!","A downward arrow hits. Watch the gold circle!");
         map.put("A megfigyelőpontok a válaszfény után nyílnak meg a zátonyon.","The observation points open on the reef after the answering light.");
         map.put("A mentés helye nem tölthető be","Save location cannot be loaded");
         map.put("A mentés nem sikerült. Ellenőrizd a szabad tárhelyet.","Saving failed. Check free storage.");
@@ -156,7 +144,6 @@ final class TextsPart1 {
         map.put("A mentést betöltöttem. A kimerült kőlelőhelyek egyikén új kő jelent meg: ","I loaded the save. A new stone appeared at one of the depleted stone spots: ");
         map.put("A mentést feltöltöttem.","I uploaded the save.");
         map.put("A mentést visszaállítottam. A főmenüben folytathatod.","I restored the save. You can continue in the main menu.");
-        map.put("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.","The action was interrupted. Used bait, stone or arrows are not returned.");
         map.put("A művelet még tart.","The action is still in progress.");
         map.put("A műveletet nem sikerült menteni. Próbáld újra.","Could not save the action. Try again.");
         map.put("A napi feladat jutalmát már átvetted.","You have already claimed the daily task reward.");
@@ -196,7 +183,7 @@ final class TextsPart1 {
         map.put("A tárgy már nincs ezen a térképen.","The item is no longer on this map.");
         map.put("A tárolást nem sikerült menteni. Próbáld újra.","Could not save the storage change. Try again.");
         map.put("A tároló üres.","The storage is empty.");
-        map.put("A távolabbi halakhoz horgászbotot kell készítened…\nHa van horgászbotod és gilisztád, állj a mély víz elé, és válaszd a Horgászat gombot. Az érintőkarral mozgatod a horgot, az arany jelzésnél akasztasz, majd felhúzod a halat.","For farther fish you must make a fishing rod…\nIf you have a rod and worms, stand before deep water and choose Fishing. Move the hook with the joystick, strike at the gold mark, then pull the fish up.");
+        map.put("A távolabbi halakhoz horgászbotot kell készítened…\nHa van horgászbotod és gilisztád, állj a mély víz elé, és válaszd a Horgászat gombot. Várd meg, amíg az úszó elmerül, és nyomd meg a gombot. Tartva húzod be a halat, de lazíts, mielőtt a zsinór elszakad.","For farther fish you must make a fishing rod…\nIf you have a rod and worms, stand before deep water and choose Fishing. Wait until the float goes under, then press the button. Hold it to pull the fish in, but ease off before the line snaps.");
         map.put("A távoli mentés közben megváltozott. Ellenőrizd újra a szinkront.","The remote save changed meanwhile. Check sync again.");
         map.put("A tökéletes szerszám a bambusz vágásához.","The perfect tool for cutting bamboo.");
         map.put("A túloldalról fény válaszolt.","A light answered from the other side.");
@@ -245,11 +232,9 @@ final class TextsPart1 {
         map.put("Az utolsó élő mentés nem tölthető be. A jelenlegi mentésedet nem módosítottam.","The last living save cannot be loaded. I did not change your current save.");
         map.put("Az utolsó élő mentést visszatöltöttem.","I reloaded the last living save.");
         map.put("Ágy: a Felvétel gombbal felveheted és máshol lerakhatod. Pihenni a zászlónál, a sátornál vagy a kunyhónál tudsz a Pihenés gombbal.","Bed: pick it up with the Pick up button and set it down elsewhere. Rest at the flag, tent or hut with the Rest button.");
-        map.put("Az állat már nincs itt.","The animal is no longer here.");
         map.put("Az átjáró túloldala foglalt.","The far side of the crossing is occupied.");
         map.put("Az átkelést nem sikerült menteni. Próbáld újra.","Could not save the crossing. Try again.");
         map.put("Az életerőd elfogyott.","Your health has run out.");
-        map.put("Az érintőkar elengedése megtartja a célzást.","Releasing the joystick keeps the aim.");
         map.put("Az északi sziklafal alatt még ","Under the northern rock wall, still ");
         map.put("Az északkeleti öbölben köss ki. A parti ösvényen szedd fel az osztrigát, hogy megnyíljon az út a roncshoz.","Dock in the north-eastern bay. Pick up the oyster on the shore path to open the way to the wreck.");
         map.put("Az étkezést nem sikerült menteni. Próbáld újra.","Could not save the meal. Try again.");
@@ -264,7 +249,6 @@ final class TextsPart1 {
         map.put("Bozótvágó","Machete");
         map.put("Brrr, én innen elmegyek!","Brrr, I am leaving!");
         map.put("Burgonyának látszik. Meg kell főznöm.","It looks like a potato. I must cook it.");
-        map.put("Bökj a Merítés gombra. Fogj 10 halat legfeljebb 5 merítéssel!","Tap Cast. Catch 10 fish in at most 5 casts!");
         map.put("Bőrcipő, megvédi a lábamat a kövektől.","Leather shoes, they protect my feet from stones.");
         map.put("Bőrsapka a nap és az eső ellen.","Leather cap against sun and rain.");
         map.put("CSENDES-ZÁTONY","QUIET REEF");
@@ -272,7 +256,6 @@ final class TextsPart1 {
         map.put("Csak egy lapos kő. Még jól jöhet.","Just a flat stone. It may come in handy.");
         map.put("Csendes-zátony","Quiet Reef");
         map.put("Célpont","Target");
-        map.put("DOBÁS","THROW");
         map.put("Dagály · apály 06:00-kor","High tide · low tide at 06:00");
         map.put("Dagály · apály 18:00-kor","High tide · low tide at 18:00");
         map.put("Drive-mentések","Drive saves");
@@ -284,7 +267,6 @@ final class TextsPart1 {
         map.put("Ebből a szövetből érdekes ruhákat készíthetek.","I can make interesting clothes from this cloth.");
         map.put("Ebből az agyagból fazekat készíthetek! De kell hozzá egy fazekaskorong.","I can make a pot from this clay! But I need a potter wheel.");
         map.put("Ebből már nem fér több a tarisznyádba: ","No more of this fits in your backpack: ");
-        map.put("Egy burgonya egy teljes halászathoz.","One potato for a whole fishing session.");
         map.put("Egy darab vitorla az Amber Queen roncsából.","A piece of sail from the Amber Queen wreck.");
         map.put("Egy gyapotvirág! Most pamutfonalat készíthetek.","A cotton flower! Now I can make cotton thread.");
         map.put("Egy kis tutaj, amit biztosan kalózok hagytak itt. Talán átkelhetek a mocsarakon, ha megjavítom.","A small raft, surely left by pirates. Maybe I can cross the marshes if I repair it.");

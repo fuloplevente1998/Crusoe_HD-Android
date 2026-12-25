@@ -98,7 +98,7 @@ public final class DiscoveryChecks {
         GameEngine back=new GameEngine(data);back.load(e.encodeSave());
         check(Arrays.equals(back.encodeSave(),e.encodeSave())&&back.finds.dug()&&back.finds.mapComplete()&&back.finds.cavesDone()==4
             &&back.expansion.caveDays[0]==e.expansion.caveDays[0],"in the save");
-        for(int[] bad:new int[][]{{27,256},{28,64},{29,1024},{30,4},{31,-1},{35,1}}){
+        for(int[] bad:new int[][]{{27,256},{28,64},{29,1024},{30,4},{31,-1},{35,10},{36,1}}){
             int[] block=e.expansion.encode();block[bad[0]]=bad[1];
             boolean refused=false;
             try{new ExpansionState().decode(block);}catch(IllegalArgumentException x){refused=true;}

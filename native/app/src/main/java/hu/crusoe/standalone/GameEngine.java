@@ -75,6 +75,7 @@ public final class GameEngine {
     final Exposure exposure=new Exposure(this);
     final FirstDay firstDay=new FirstDay(this);
     final Discoveries finds=new Discoveries(this);
+    final Combat combat=new Combat(this);
     private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
     public final ArrayDeque<Integer> route=new ArrayDeque<>();
@@ -191,7 +192,7 @@ public final class GameEngine {
         return world[i]==0||map==Area.ISLAND&&world[i]!=data.layers[GameData.OBJECTS][i]&&isRoamingSpecies((world[i]&255)-1);
     }
 
-    private boolean waterTile(int tx,int ty){
+    boolean waterTile(int tx,int ty){
         return waterTile(area,tx,ty);
     }
     boolean waterTile(Area map,int tx,int ty){
@@ -294,7 +295,7 @@ public final class GameEngine {
             x=previousX;y=previousY;selected=previousSelection;
             throw e;
         }
-        animalContact.clear();
+        animalContact.clear();combat.reset();
         String message=wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
             :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
         if(firstCoveLanding)message+=" Apálykor valami megcsillant a gázlón túl.";
@@ -456,7 +457,7 @@ public final class GameEngine {
         }else{dx=dy=0;velX=velY=0;}
         float length=(float)Math.hypot(dx,dy);
         if(length>.01){
-            float speed=(energy>0?2.8f:1.4f)*exposure.pace()*dt;
+            float speed=(energy>0?2.8f:1.4f)*exposure.pace()*combat.pace()*dt;
             float step=manual?speed*(Math.min(1,input)-.12f)/.88f:Math.min(length,speed);
             dx=dx/length*step;dy=dy/length*step;
             if(manual&&dt<.04f){
@@ -513,6 +514,7 @@ public final class GameEngine {
         exposure.update(dt);firstDay.update(dt);finds.update(dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
+        combat.update(dt);
         if(!afloat&&(area==Area.ISLAND||area==Area.FOG)){
             if(harvest==null)updateWildlife(dt);
             if(area==Area.ISLAND)visit();
@@ -535,11 +537,12 @@ public final class GameEngine {
                 if((!swimming&&!isRoamingSpecies(item))||tile==selected
                     ||wildlifeSteps.containsKey(tile))continue;
                 int home=wildlifeHome(col,row,item);
-                if(home<0||((home^wildlifeTurn)&1)==0)continue;
+                boolean flees=combat.scared(tile);
+                if(home<0||!flees&&((home^wildlifeTurn)&1)==0)continue;
                 int dx=Math.abs(col-playerX),dy=Math.abs(row-playerY);
                 // Snakes remain local ambush hazards, not pursuing predators.
-                boolean predator=item==AnimalThreat.JAGUAR.item||item==AnimalThreat.ALLIGATOR.item;
-                boolean alert=!swimming&&!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
+                boolean predator=!flees&&(item==AnimalThreat.JAGUAR.item||item==AnimalThreat.ALLIGATOR.item);
+                boolean alert=flees||!swimming&&!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
                 // Hold contact for the existing damage timer. Other animals
                 // can retreat, but never leave their home range or cross a route.
                 if(alert&&predator&&dx<=1&&dy<=1)continue;
@@ -564,6 +567,7 @@ public final class GameEngine {
                     wildlifeSteps.put(next,tile);
                     Float contact=animalContact.remove(tile);
                     if(contact!=null)animalContact.put(next,contact);
+                    combat.moved(tile,next);
                     break;
                 }
             }
@@ -578,7 +582,7 @@ public final class GameEngine {
             for(int col=Math.max(0,playerX-1);col<=Math.min(area.size-1,playerX+1)&&!isDead();col++){
                 int tile=row*180+col;
                 AnimalThreat threat=animalThreat(objectAt(tile));
-                if(threat==null||Exposure.fearsFire(threat.item)&&exposure.guarded(playerX,playerY)){
+                if(threat==null||combat.scared(tile)||Exposure.fearsFire(threat.item)&&exposure.guarded(playerX,playerY)){
                     animalContact.remove(tile);
                     continue;
                 }
@@ -594,6 +598,33 @@ public final class GameEngine {
         }
         if(hits!=null)say(hits.toString());
         if(isDead())stop();
+    }
+
+    /** How near an attacker beside him is to its attack, 0 to 1. */
+    float windup(int tile){return Math.min(1,animalContact.getOrDefault(tile,0f)/ANIMAL_ATTACK_INTERVAL);}
+    void calm(int tile){animalContact.remove(tile);}
+    boolean huntable(int tile){return tile>=0&&area.contains(tile%180,tile/180)&&isRoamingSpecies(objectAt(tile));}
+    boolean boulder(int tx,int ty){return mapTile(GameData.ROCKS,tx,ty)>0&&!passable(tx,ty);}
+    void face(float dx,float dy){
+        if(dx==0&&dy==0)return;
+        spriteFacing=Math.floorMod((int)Math.round(Math.atan2(dy,dx)*4/Math.PI),8);
+        direction=Math.abs(dx)>Math.abs(dy)?dx<0?1:2:dy<0?3:0;
+    }
+    /** One animal of the hunt goes into the backpack, or nothing happens. */
+    void takeQuarry(int tile,SaveCommit save)throws IOException {
+        int item=objectAt(tile),previousSelection=selected;
+        byte[] layer=currentObjects();
+        byte previous=layer[tile];
+        StorySnapshot story=storySnapshot();
+        layer[tile]=0;inventory[item]++;animalContact.remove(tile);
+        if(selected==tile)selected=-1;
+        recordQuestEvent(QuestManager.EV_MINIGAME,HarvestGame.BOW);
+        try{save.commit();}
+        catch(IOException e){
+            storyRestore(story);
+            layer[tile]=previous;inventory[item]--;selected=previousSelection;
+            throw e;
+        }
     }
 
     static AnimalThreat animalThreat(int item){
@@ -1531,24 +1562,26 @@ public final class GameEngine {
         if(tool!=14&&tool!=83&&tool!=81&&tool!=HarvestGame.COCONUT)return "Ez nem használható ebben a minijátékban.";
         if(inventory[tool]<=0)return "Szükséges eszköz: "+data.items[tool].name;
         int bait=harvestConsumable(tool);
-        if(inventory[bait]<=0)return "Szükséges: "+data.items[bait].name;
+        if(inventory[bait]<=0&&!(tool==HarvestGame.BOW&&expansion.arrows>0))return "Szükséges: "+data.items[bait].name;
         if(tool==HarvestGame.COCONUT){
             if(!coconutPalm(target))return "Állj egy kókuszpálma mellé, vagy válaszd ki a pályán.";
             if(!near(target,1.8f))return "Menj közelebb a kókuszpálmához.";
         }else if(tool==81){
-            if(target<0||target>=objects.length||objectAt(target)<0||data.items[objectAt(target)].attributes[2]!=81)return "Válassz egy vadászható állatot.";
-            if(!withinReach(target))return "Menj közelebb az állathoz.";
+            if(!huntable(target))return "Válassz egy vadászható állatot.";
+            if(!combat.inSight(target))return "Menj közelebb az állathoz.";
         }else if(!nearWater(tool==83?4:5))return tool==83?"A hálót sekély víz (világos part) mellett használd.":"A botot mélyebb víz (türkiz tenger) mellett használd.";
         return "";
     }
     public String startHarvest(int tool,int target,long seed){
         String missing=harvestRequirement(tool,target);if(!missing.isEmpty())return missing;
-        int item=tool==81?objectAt(target):tool==HarvestGame.COCONUT?1:-1;
+        if(tool==HarvestGame.BOW)return "Az íjat a gomb nyomva tartásával feszítsd meg.";
         inventory[harvestConsumable(tool)]--; // Reserve once, also on cancellation/restart.
-        stop();harvest=new HarvestGame(tool,target,item,seed,tool==14?fishingSpotQuality():1);
-        if(tool==HarvestGame.BOW&&isRoamingSpecies(item)){
-            int nearby=nearest(true,target);
-            if(nearby>=0)harvest.includeNearby(nearby,objectAt(nearby));
+        stop();combat.letGo();
+        harvest=new HarvestGame(tool,target,seed,tool==14?fishingSpotQuality():1);
+        if(tool==HarvestGame.COCONUT)face(target%180+.5f-x,target/180+.5f-y);
+        else{
+            harvest.pool=Pool.find(this,tool==HarvestGame.NET?4:5);
+            face(harvest.pool.x()-x,harvest.pool.y()-y);
         }
         return "";
     }
@@ -1563,14 +1596,9 @@ public final class GameEngine {
         animalContact.clear();
         harvest=null;
         if(game.won){
-            int reward=game.earnedItem();
-            if(game.tool==81&&objectAt(game.hitTile())!=reward)
-                return "Az állat már nincs itt.";
+            int reward=game.reward;
             if(inventory[reward]>=MAX_ITEM_AMOUNT)
-                return "Siker! A tarisznyád tele van, a jutalom nem fért el: "
-                    +data.items[reward].name
-                    +(game.tool==81?". Az állat a helyén maradt.":"");
-            if(game.tool==81){currentObjects()[game.hitTile()]=0;selected=-1;}
+                return "Siker! A tarisznyád tele van, a jutalom nem fért el: "+data.items[reward].name;
             inventory[reward]++;
             boolean rodBroke=false;
             if(game.tool==HarvestGame.ROD){
@@ -1584,10 +1612,7 @@ public final class GameEngine {
             recordQuestEvent(QuestManager.EV_MINIGAME,game.tool);
             return "Siker! +1 "+data.items[reward].name+(rodBroke?" · A horgászbot eltört.":"");
         }
-        if(game.tool==81){
-            AnimalThreat threat=animalThreat(game.targetItem);
-            if(threat!=null)return "Nem sikerült a vadászat. "+takeAnimalHit(threat);
-        }
+        if(game.snapped)return "Elszakadt a zsinór. Engedj rajta, amikor a mutató pirosba ér.";
         if(game.rodTimeExpired())
             return "Lejárt a horgászat 45 másodperce. A giliszta elfogyott, hal nem került a tarisznyába.";
         return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
@@ -1605,12 +1630,9 @@ public final class GameEngine {
         String previousDeathNotice=animalDeathNotice;
         Map<Integer,Float> previousContact=new HashMap<>(animalContact);
         int previousSelection=selected;
-        int reward=game.won?game.earnedItem():-1;
+        int reward=game.won?game.reward:-1;
         int previousAmount=reward>=0?inventory[reward]:0;
         int previousRods=inventory[HarvestGame.ROD];
-        int target=game.won&&game.tool==HarvestGame.BOW?game.hitTile():-1;
-        byte[] objects=currentObjects();
-        byte previousObject=target>=0?objects[target]:0;
 
         String result=finishHarvest();
         try {
@@ -1624,7 +1646,6 @@ public final class GameEngine {
             selected=previousSelection;
             if(reward>=0)inventory[reward]=previousAmount;
             inventory[HarvestGame.ROD]=previousRods;
-            if(target>=0)objects[target]=previousObject;
             throw e;
         }
         return result;
@@ -1643,7 +1664,7 @@ public final class GameEngine {
         return true;
     }
 
-    public void cancelHarvest(){harvest=null;animalContact.clear();stop();say("A művelet megszakadt. Az elhasznált csali, kő vagy nyílcsomag nem jár vissza.");}
+    public void cancelHarvest(){harvest=null;animalContact.clear();stop();say("A művelet megszakadt. Az elhasznált csali vagy kő nem jár vissza.");}
     // ---- Story expansion (native, not original content) ----
     // Stable one-time chapter flags, saved in CSV8. The classic route and
     // its ending need none of these; they only record the optional cove
@@ -2539,7 +2560,7 @@ public final class GameEngine {
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
         wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;
-        animalContact.clear();animalDeathNotice="";
+        animalContact.clear();animalDeathNotice="";combat.reset();
         // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations. At most
         // one rescue per game day; in the cove or on the raft it is

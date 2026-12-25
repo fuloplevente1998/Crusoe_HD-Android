@@ -34,6 +34,14 @@ public final class TextsChecks {
             check(!Texts.t(item.name).equals(item.name)||item.name.equals(item.english),
                 "untranslated item name: "+item.name);
         check(!Texts.t(HungarianTexts.EVENT_TEXTS[0]).contains("Hol vagyok"),"event translated");
+        // What the minigames and the fights say, put together from pieces.
+        String[][] said={
+            {"Kókusz 2/5 · dobás 3/10","Coconut 2/5 · throw 3/10"},{"Hal 4/10 · dobás 1/5","Fish 4/10 · throw 1/5"},
+            {"Jaguár elmenekült.",data.items[43].english+" ran away."},{"támad!","attacks!"},{"közeledik","coming closer"},{"Nyíl","Arrows"},{"Ütés","Strike"},{"Várj","Wait"},
+            {"Sikeres vadászat! +1 Jaguár","Successful hunt! +1 "+data.items[43].english},
+            {"Tartsd nyomva a gombot, és engedd el, amikor a kör összeszűkült.","Hold the button, and let go when the ring has closed."},
+            {"Elszakadt a zsinór. Engedj rajta, amikor a mutató pirosba ér.","The line snapped. Ease off when the mark gets into the red."}};
+        for(String[] pair:said)check(Texts.t(pair[0]).equals(pair[1]),pair[0]+" -> "+Texts.t(pair[0]));
         Texts.english=false;
         System.out.println("TextsChecks OK "+checks);
     }
