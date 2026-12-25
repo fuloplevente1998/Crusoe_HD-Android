@@ -16,6 +16,7 @@ import { strands } from './strands.js';
 import { minigames } from './field.js';
 import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
+import { homestead } from './homestead.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
@@ -241,7 +242,7 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, prints, contact, lamp, places, deck = 0;
+let legs, prints, contact, lamp, places, home, deck = 0;
 const groundAt = (x, z) => T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 const aim = new T.Vector3(),
@@ -264,6 +265,7 @@ function update3D(dt) {
     legs.update(dt, moving, !player.afloat);
     lamp?.update(dt, world.hearth);
     if (play) act(dt);
+    home?.animate(dt);
     settleShadow(contact, hero, groundAt, player.afloat);
     prints.shine(time.value);
     aim.copy(hero.position);
@@ -496,11 +498,13 @@ function connectGame() {
             world = scenery(map, kit, time, light.tone, light);
             items = liveObjects(map, world, kit);
             places = discoveries(map, world, kit);
+            home = homestead(map, world, hero);
             scene.add(world.root);
         }
         fireClock.value = time.value;
         items.update(state, camera.aspect < 1);
         places.update(state);
+        home.update(state);
         dress(state.wear);
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         if ((state.field || state.fight) && !play) play = stage();

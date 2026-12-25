@@ -39,6 +39,7 @@ final class SoundScene {
     private int attempts,total,hits;
     private boolean flying,hooked,missed,dropping,finished,bite;
     private Combat combat;
+    private int squawks;
     private int shots,struckBeasts,lost,blows;
 
     SoundScene(Out out,Random random){this.out=out;this.random=random;}
@@ -59,7 +60,7 @@ final class SoundScene {
             // Loading a save or landing on another map is not a sound of its own.
             if(engine!=e)e.quests.heard.clear();
             engine=e;area=e.areaId();lastX=e.x;lastY=e.y;lastHealth=e.health;dead=e.isDead();
-            wasAfloat=e.afloat();look=0;speed=0;
+            wasAfloat=e.afloat();squawks=e.homestead.alarms;look=0;speed=0;
         }
         look-=dt;
         if(look<=0){look=.25f;around(e,yaw);}
@@ -209,6 +210,11 @@ final class SoundScene {
 
     private void animals(GameEngine e,float yaw,float dt){
         call-=dt;warn-=dt;
+        if(squawks!=e.homestead.alarms){
+            // His own parrot sits right beside him.
+            if(squawks<e.homestead.alarms){out.play("parrot",1,.2f,1.05f,0);call=Math.max(call,3);}
+            squawks=e.homestead.alarms;
+        }
         int chosen=-1;float weight=0,threat=9;int hunter=-1;
         boolean speak=call<=0;
         boolean night=daylight(e.hour)<.3f;

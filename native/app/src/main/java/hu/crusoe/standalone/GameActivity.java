@@ -825,6 +825,7 @@ public final class GameActivity extends Activity {
                     engine.say(result);message(result);
                 }
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
+                case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->HomesteadPanel.act(this,engine.storyAction());
                 case Discoveries.CAVE_ACTION,Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
                 case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
@@ -1165,6 +1166,7 @@ public final class GameActivity extends Activity {
         content.addView(readyLabel);
         progressBar(content,"ready-progress",readyCount,recipes.size());
         Button toggle=sheetButton(content,readyOnly?"Összes recept":"Csak az elkészíthetők",false);
+        if(workshop<0&&engine.inIsland())sheetButton(content,"Karám és veteményes",false).setOnClickListener(v->HomesteadPanel.plans(this));
         recipes.sort(Comparator.comparingInt(r->engine.missing(r).isEmpty()?0:1));
         ArrayList<LinearLayout> cards=new ArrayList<>();
         for(GameData.Recipe r:recipes){
@@ -1178,7 +1180,7 @@ public final class GameActivity extends Activity {
         currentCraft=panel(workshop<0?"Készítés":data.items[workshop].name,content,true);
         toggle.setOnClickListener(v->{currentCraft.dismiss();showCrafting(!readyOnly,workshop);});
     }
-    private LinearLayout requirement(LinearLayout content,int id,int need,int have,String kind){
+    LinearLayout requirement(LinearLayout content,int id,int need,int have,String kind){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),dp(2),dp(4),dp(2));
         row.addView(icon(id,36));LinearLayout description=new LinearLayout(this);description.setOrientation(LinearLayout.VERTICAL);description.setPadding(dp(7),0,0,0);
         TextView name=label(data.items[id].name,15,GamePanels.IVORY);
@@ -1310,6 +1312,7 @@ public final class GameActivity extends Activity {
             content.addView(label("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. "
                 +"A hajóról csak apálykor látni a jelet.",15,0xffb7d2a1));
         engine.quests.syncStory(engine.storyFlags());
+        HomesteadPanel.journal(this,content);
         TextView quests=label("Küldetések · "+engine.quests.completedCount()
             +"/"+QuestCatalog.DEFS.length,18,0xffefcf94);
         quests.setTag("quest-heading");

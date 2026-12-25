@@ -75,6 +75,7 @@ public final class GameEngine {
     final Exposure exposure=new Exposure(this);
     final FirstDay firstDay=new FirstDay(this);
     final Discoveries finds=new Discoveries(this);
+    final Homestead homestead=new Homestead(this);
     final Combat combat=new Combat(this);
     private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
@@ -187,7 +188,7 @@ public final class GameEngine {
             return IslandTrail.hasFootbridge(tx,ty)&&(world[i]==0||(world[i]&255)==RAFT_ITEM+1);
         }
         boolean rock=r>=50||r==0||r==10||r==11||r==12||r==18||r==20||r==22||r==23||r==24||r==30||r==31||r==32||r==38||r>=41&&r<=47;
-        if(!(rock||map==Area.ISLAND&&IslandTrail.isCleared(tx,ty))||mapTile(map,GameData.DECOR,tx,ty)!=0)return false;
+        if(map==Area.ISLAND&&homestead.blocks(i)||!(rock||map==Area.ISLAND&&IslandTrail.isCleared(tx,ty))||mapTile(map,GameData.DECOR,tx,ty)!=0)return false;
         // A roaming animal can cross a trail without making it impassable.
         return world[i]==0||map==Area.ISLAND&&world[i]!=data.layers[GameData.OBJECTS][i]&&isRoamingSpecies((world[i]&255)-1);
     }
@@ -378,6 +379,7 @@ public final class GameEngine {
                 data.layers[GameData.OBJECTS],objects,area!=Area.ISLAND?-1:x,area!=Area.ISLAND?-1:y);
             DawnEvents.restoreSailcloth(this);
             DawnEvents.arrive(this);
+            homestead.dawn(previousWeather);
         }
     }
 
@@ -511,7 +513,7 @@ public final class GameEngine {
         energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor():SurvivalRules.IDLE_ENERGY_PER_SECOND));
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}
-        exposure.update(dt);firstDay.update(dt);finds.update(dt);
+        exposure.update(dt);firstDay.update(dt);finds.update(dt);homestead.update(dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
         combat.update(dt);
@@ -604,7 +606,7 @@ public final class GameEngine {
     float windup(int tile){return Math.min(1,animalContact.getOrDefault(tile,0f)/ANIMAL_ATTACK_INTERVAL);}
     void calm(int tile){animalContact.remove(tile);}
     boolean huntable(int tile){return tile>=0&&area.contains(tile%180,tile/180)&&isRoamingSpecies(objectAt(tile));}
-    boolean boulder(int tx,int ty){return mapTile(GameData.ROCKS,tx,ty)>0&&!passable(tx,ty);}
+    boolean boulder(int tx,int ty){return mapTile(GameData.ROCKS,tx,ty)>0&&!passable(tx,ty)&&!(inIsland()&&homestead.blocks(ty*180+tx));}
     void face(float dx,float dy){
         if(dx==0&&dy==0)return;
         spriteFacing=Math.floorMod((int)Math.round(Math.atan2(dy,dx)*4/Math.PI),8);
@@ -653,7 +655,7 @@ public final class GameEngine {
         return true;
     }
 
-    private boolean isRoamingSpecies(int item){
+    boolean isRoamingSpecies(int item){
         return item>=0&&item!=SHARK_ITEM&&data.items[item].attributes[2]==81;
     }
 
@@ -1305,7 +1307,7 @@ public final class GameEngine {
             case COVE->DriftwoodCove.buildingSite(tx,ty);
             case REEF->QuietReef.buildingSite(tx,ty);
             case FOG->FogIsland.buildingSite(tx,ty);
-            case ISLAND->ty*180+tx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(tx,ty);
+            case ISLAND->ty*180+tx!=SAILCLOTH_SITE&&!IslandTrail.reservedForTrail(tx,ty)&&!homestead.covers(ty*180+tx);
         };
     }
 
@@ -1316,7 +1318,7 @@ public final class GameEngine {
      * which are water tiles. A tent pitched on the tidal flat stood in
      * the sea (tester report, 2026-12). Terrain 4 is never dry: on the
      * island it is the tidal flat, on Fog Island the spring. */
-    private boolean dryBuildingGround(int tx,int ty){
+    boolean dryBuildingGround(int tx,int ty){
         return dryBuildingGround(area,tx,ty);
     }
 
@@ -2077,7 +2079,7 @@ public final class GameEngine {
             if(near(FogIsland.HARBOR_TILE,1.8f))return 9;
             return 0;
         }
-        if(!inReef())return finds.action();
+        if(!inReef())return finds.action()>0||!inIsland()?finds.action():homestead.action();
         if(storyHas(STORY_ANSWER_SEEN)&&near(QuietReef.HARBOR_TILE,1.8f)
             &&(storyHas(STORY_STAY)||storyHas(STORY_HOME)))return 8;
         if(!storyHas(STORY_SIGNAL_LIT)&&near(QuietReef.SIGNAL_TILE,1.8f))return 1;
@@ -2105,6 +2107,7 @@ public final class GameEngine {
             case Discoveries.CAVE_ACTION->"Barlang";
             case Discoveries.STASH_ACTION->"Átkutatás";
             case Discoveries.DIG_ACTION->"Ásás";
+            case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->homestead.label();
             default->"";
         };
     }
