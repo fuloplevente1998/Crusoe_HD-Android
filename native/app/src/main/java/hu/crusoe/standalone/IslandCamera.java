@@ -45,6 +45,8 @@ final class IslandCamera {
     float tilt(){return smooth(elapsed/(float)DURATION_MS);}
     float yaw(){return facing()*smooth(Math.max(0,(tilt()-.08f)/.92f));}
     float heading(){return heading;}
+    /** At once, over a dark screen. */
+    void face(float way){heading=fieldHeading=way;chaseRate=0;cancelFollow();}
     private float facing(){return heading+(float)Math.IEEEremainder(fieldHeading-heading,2*Math.PI)*smooth(inField);}
     void cancelFollow(){followX=followY=turnRate=turnAccel=turnIntent=0;aligning=false;}
     void setAutoFollow(boolean enabled){

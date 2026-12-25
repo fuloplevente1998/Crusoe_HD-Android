@@ -60,6 +60,13 @@ final class FridayPanel {
         }
     }
     /** After the hut is up: the next page of the story, and the work of the day. */
+    /** He looks in for the evening. */
+    static void visit(GameActivity activity){
+        FridayPanel panel=new FridayPanel(activity);
+        LinearLayout content=panel.scene(FRIENDS,"Péntek körülnéz a kunyhódban, elismerően bólint, és leül. Kinyitsz egy kókuszt kettőtöknek.");
+        content.addView(activity.label(TALES[panel.game.day/2%TALES.length],16,GamePanels.IVORY));
+        panel.show("Péntek",content);
+    }
     private void together(){
         int step=friday.step();
         LinearLayout content=step==Friday.HOUSED

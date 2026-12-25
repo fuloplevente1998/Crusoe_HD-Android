@@ -667,6 +667,7 @@ public final class GameActivity extends Activity {
     }
     /** Closes the panels and lets the player pick a tile around Robinson. */
     private void choosePlace(int item,boolean build){
+        if(engine.homestead.room.inside()){message("Ezt odakint tudod lerakni.");return;}
         gameView.placement=Placement.begin(this,item,build);
         if(gameView.placement!=null)panels.dismissAll();
         else message(build?"Nincs szabad építési hely a közelben.":"A lerakáshoz keress szabad, száraz helyet.");
@@ -681,6 +682,7 @@ public final class GameActivity extends Activity {
             gameView.invalidate();
             return;
         }
+        if(action.tool()==GameView.ROOM){gameView.room.act(action.target());return;}
         if(action.tool()==GameView.CAMP_STORAGE){
             if(engine.canOpenCampStorage(action.target()))campStorage(action.target());
             return;
@@ -1456,6 +1458,7 @@ public final class GameActivity extends Activity {
         else if(gameView.screen==GameView.HARVEST)gameView.closeHarvest();
         else if(gameView.screen==GameView.MAP)gameView.closeMap();
         else if(gameView.screen==GameView.WORLD&&gameView.placement!=null)gameView.placement=null;
+        else if(gameView.screen==GameView.WORLD&&engine.homestead.room.held()>=0)engine.homestead.room.letGo();
         else if(gameView.screen==GameView.WORLD)pauseMenu();
         else super.onBackPressed();
     }

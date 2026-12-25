@@ -9,7 +9,7 @@ import java.util.*;
  */
 final class SeaLife {
     /** The fields of ExpansionState.sea; those of Canoe, Hut and Challenge follow, the last ones are kept free. */
-    static final int SEEN=0, NEST=1, NEST_DAY=2, TURTLE_DAY=3, BOTTLE=4, BOTTLE_DAY=5, LETTERS=6, DOLPHIN_DAY=7, FIELDS=24, FREE=20;
+    static final int SEEN=0, NEST=1, NEST_DAY=2, TURTLE_DAY=3, BOTTLE=4, BOTTLE_DAY=5, LETTERS=6, DOLPHIN_DAY=7, FIELDS=32, FREE=20;
     static final int DOLPHINS_SEEN=1, FIN_SEEN=2, TURTLE_SEEN=4, HATCHED=8;
     /** storyAction() of GameEngine. */
     static final int WATCH=39, READ=40;
@@ -47,10 +47,10 @@ final class SeaLife {
 
     static boolean valid(int[] f){
         for(int value:f)if(value<0)return false;
-        for(int i=FREE;i<FIELDS;i++)if(f[i]!=0)return false;
+        for(int i=FREE;i<FIELDS;i++)if((i<HutRoom.PLACES||i>=HutRoom.END)&&f[i]!=0)return false;
         if(f[SEEN]>15||f[LETTERS]>>LETTERS_TEXT.length!=0)return false;
         if(f[NEST]>180*180||f[BOTTLE]>180*180||f[NEST]==0&&f[NEST_DAY]>0)return false;
-        return Canoe.valid(f)&&Hut.valid(f)&&Challenge.valid(f);
+        return Canoe.valid(f)&&Hut.valid(f)&&HutRoom.valid(f)&&Challenge.valid(f);
     }
 
     // ---- where things are

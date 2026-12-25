@@ -57,7 +57,7 @@ public final class SeaChecks {
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
-        turtle();bottles();company();canoe();hut();challenge();saves();texts();
+        turtle();bottles();company();canoe();hut();room();challenge();saves();texts();
         System.out.println("SeaChecks OK "+checks);
     }
 
@@ -163,6 +163,58 @@ public final class SeaChecks {
         both(e,save->c.decide(Canoe.STAYS,save));check(c.stays()&&!c.leaves()&&c.aboard(),"stays");
         both(e,save->c.ride(false,save));check(c.stays()&&!c.aboard(),"both kept");
     }
+    private static void walk(GameEngine e,float dx,float dy,float seconds){
+        HutRoom r=e.homestead.room;
+        for(float t=0;t<seconds;t+=.02f){e.food=e.water=e.health=100;e.update(.02f,0,0);r.tick(.02f,dx,dy);if(!e.notice.isEmpty())told.add(e.notice);}
+    }
+    private static void room()throws Exception{
+        GameEngine e=game();
+        HutRoom r=e.homestead.room;
+        int at=(int)e.y*180+(int)e.x,place=-1;
+        for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&e.passable(t%180,t/180)&&e.objectAt(t)<0)place=t;
+        r.go();walk(e,0,0,1);check(!r.inside(),"no hut, no room");
+        e.objects[place]=(byte)(Exposure.HUT+1);hold(e,2,10,1);
+        float x=e.x,y=e.y;
+        r.go();check(!r.inside()&&r.busy(),"first it gets dark");
+        walk(e,0,0,1);check(r.inside()&&r.shade()==0,"inside");
+        byte[] saved=e.encodeSave();
+        // The free places never wall anything in, and every wall holds.
+        for(int i=0;i<Hut.COUNT;i++){give(e,Hut.COSTS[i]);e.homestead.hut.furnish(i,()->{});}
+        for(int i=0;i<Hut.COUNT;i++)check(r.fits(i,r.place(i)),"stands well: "+Hut.NAMES[i]);
+        Random random=new Random(7);
+        int moved=0,refused=0;
+        for(int go=0;go<400;go++){
+            double way=random.nextInt(8)*Math.PI/4;
+            // The door leads out, so he turns back before it.
+            for(int step=0;step<10&&!(r.y>4.3);step++)walk(e,(float)Math.cos(way),(float)Math.sin(way),.1f);
+            for(int step=0;step<20&&r.y>4.3;step++)walk(e,0,-1,.1f);
+            check(r.inside()&&e.x==x&&e.y==y,"he stays in the room "+r.x+" "+r.y);
+            check(r.x>=.2&&r.x<=6.8&&r.y>=.2&&r.y<=4.8,"within the walls");
+            int thing=r.beside();
+            if(thing<0)continue;
+            int was=r.place(thing);
+            r.lift(thing);if(random.nextBoolean())r.turn();
+            if(r.place(thing)==was)r.letGo();
+            else if(r.fits()){both(e,r::putDown);moved++;check(r.held()<0&&r.fits(thing,r.place(thing)),"put down");}
+            else{idle(e,r::putDown);refused++;r.letGo();}
+        }
+        check(moved>40&&refused>20,"moved "+moved+", refused "+refused);
+        StringBuilder json=new StringBuilder();r.write(json);
+        check(json.toString().startsWith(",\"room\":{\"tile\":"+place+",\"things\":[[0,"),"for the 3D view: "+json);
+        GameEngine back=new GameEngine(data);back.load(e.encodeSave());
+        check(!back.homestead.room.inside()&&back.x==x,"a saved game goes on outside");
+        for(int i=0;i<Hut.COUNT;i++)check(back.homestead.room.place(i)==r.place(i),"where it was");
+        back.load(saved);check(back.homestead.hut.count()==0,"the older save");
+        r.go();walk(e,0,0,1);check(!r.inside()&&e.x==x&&e.y==y,"out again");
+        r.go();walk(e,0,0,1);check(r.inside(),"in again");
+        walk(e,0,1,1);check(!r.inside(),"he walks out of the door");
+        r.go();walk(e,0,0,1);e.objects[place]=0;walk(e,0,0,2);check(!r.inside()||e.homestead.hut.tile()<0,"nothing keeps him in a hut that is gone");
+        // Friday looks in on every other evening.
+        GameEngine f=game();HutRoom q=f.homestead.room;
+        f.day=6;f.hour=18;check(q.guest()<0,"not before they are friends");
+        f.expansion.home[Friday.STEP]=Friday.HOUSED;check(q.guest()>=0,"a guest");
+        f.day=7;check(q.guest()<0,"not every day");f.day=6;f.hour=12;check(q.guest()<0,"in the evening");
+    }
     private static void hut()throws Exception{
         GameEngine e=game();
         Hut h=e.homestead.hut;
@@ -170,7 +222,7 @@ public final class SeaChecks {
         int at=(int)e.y*180+(int)e.x,place=-1;
         for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&e.passable(t%180,t/180)&&e.objectAt(t)<0)place=t;
         e.objects[place]=(byte)(Exposure.HUT+1);
-        hold(e,2,10,1);button(e,Hut.ENTER,"Otthon");
+        hold(e,2,10,1);button(e,Hut.ENTER,"Belépés");
         check(h.ease()==1&&!shows(e,"[13,"),"bare");
         for(int i=0;i<Hut.COUNT;i++){
             int thing=i;
@@ -217,9 +269,9 @@ public final class SeaChecks {
         ExpansionState s=new ExpansionState();
         s.home[Homestead.TRUST]=1;check(s.encode().length==56&&s.encode()[0]==4,"layout 4 as before");
         s.sea[Hut.THINGS]=5;int[] block=s.encode();
-        check(block.length==80&&block[0]==5,"layout 5");
+        check(block.length==88&&block[0]==5,"layout 5");
         ExpansionState t=new ExpansionState();t.decode(block);check(Arrays.equals(t.encode(),block),"there and back");
-        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,64},{Challenge.KIND,9},{Challenge.PROGRESS,1},{SeaLife.FREE,1},{SeaLife.BOTTLE,-1}};
+        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,64},{Challenge.KIND,9},{Challenge.PROGRESS,1},{SeaLife.FREE,1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{HutRoom.END,1},{SeaLife.BOTTLE,-1}};
         for(int[] b:bad){
             int[] f=block.clone();f[56+b[0]]=b[1];
             boolean refused=false;

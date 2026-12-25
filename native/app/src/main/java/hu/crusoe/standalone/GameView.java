@@ -17,7 +17,7 @@ public final class GameView extends View {
     static final int CAMP_STORAGE=-6;
     static final int COOK=-7;
     static final int STORY=-8;
-    static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11, STRIKE=-12;
+    static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11, STRIKE=-12, ROOM=-13;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_HEIGHT=64, ACTION_GAP=10;
     private static final float TILE=48;
@@ -44,6 +44,7 @@ public final class GameView extends View {
     final HomesteadArt homestead=new HomesteadArt();
     final FridayArt friday=new FridayArt();
     final SeaArt seaArt=new SeaArt();
+    final RoomView room=new RoomView(this);
     final FieldView field;
     final FightView fight;
     private final Paint[] terrainPaints=new Paint[16];
@@ -278,10 +279,14 @@ public final class GameView extends View {
                 float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
                 // Only this simulation step counts as travel. Loading, landing and
                 // changing maps between frames must not steer the camera.
-                float startX=activity.engine.x,startY=activity.engine.y;
-                activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
-                travelX=activity.engine.x-startX;
-                travelY=activity.engine.y-startY;
+                HutRoom hut=activity.engine.homestead.room;
+                boolean inside=hut.inside(),still=inside||hut.busy();
+                float startX=inside?hut.x:activity.engine.x,startY=inside?hut.y:activity.engine.y;
+                float wayX=joyX*cos+joyY*sin,wayY=joyY*cos-joyX*sin;
+                activity.engine.update(dt,still?0:wayX,still?0:wayY);
+                boolean stays=room.tick(dt,wayX,wayY)==inside;
+                travelX=stays?(inside?hut.x*HutRoom.CELL-startX*HutRoom.CELL:activity.engine.x-startX):0;
+                travelY=stays?(inside?hut.y*HutRoom.CELL-startY*HutRoom.CELL:activity.engine.y-startY):0;
                 if(island!=null&&activity.engine.combat.drawing)fight.look(island.camera,dt);
                 else if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,joyPointer>=0);
                 else if(island!=null)island.camera.follow(travelX,travelY,dt);
@@ -322,12 +327,21 @@ public final class GameView extends View {
         else island.draw(activity.engine,getHeight()/scale/TILE);
         boolean flat=island==null||island.overheadAlpha()==255;
         float sceneW=getWidth()/scale,sceneH=getHeight()/scale,closer=field.closer(island==null,dt);
+        if(room.inside()&&flat){
+            canvas.save();
+            canvas.translate(worldLeft(),worldTop());
+            room.draw(canvas,sceneW,sceneH,sceneryTime);
+            canvas.restore();
+            room.shade(canvas);
+            return;
+        }
         canvas.save();
         canvas.scale(closer,closer,worldLeft()+sceneW/2,worldTop()+sceneH*.49f);
-        drawBackdrop(canvas);
-        night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
+        if(!room.inside())drawBackdrop(canvas);
+        if(!room.inside())night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
             flat?worldY()+activity.engine.y*TILE-30:worldTop()+sceneH*.58f,flat?TILE*8.5f:(float)Math.hypot(sceneW,sceneH)*.5f,dt);
         canvas.restore();
+        room.shade(canvas);
     }
     /** Glides to a point of the map, for the minigames between him and his target. */
     void lookAt(float x,float y,float dt){
@@ -660,6 +674,7 @@ public final class GameView extends View {
     String targetName(WorldAction action){
         GameEngine e=activity.engine;
         int tile=action.target();
+        if(action.tool()==ROOM)return RoomView.name(tile);
         if(tile<0)return null;
         if(action.tool()==HarvestGame.BOW){
             String missing=e.harvestRequirement(action.tool(),tile);
@@ -681,7 +696,7 @@ public final class GameView extends View {
             case HarvestGame.BOW -> game.withinReach(a.target())||game.combat.armed()&&game.combat.inSight(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
-            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE -> true; // Already gated by the engine.
+            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM -> true; // Already gated by the engine.
             default -> game.harvestRequirement(a.tool(),a.target()).isEmpty();
         };
     }
@@ -696,6 +711,7 @@ public final class GameView extends View {
     }
 
     private void collectWorldActions(GameEngine engine){
+        if(room.inside()){room.actions(worldActions);return;}
         if(engine.afloat()){
             if(engine.atSeaPassage())worldActions.add(new WorldAction(SEA_PASSAGE,-1,"Átkelés"));
             if(engine.landingTile()>=0)worldActions.add(new WorldAction(RAFT,-1,"Kikötés"));
@@ -960,6 +976,7 @@ public final class GameView extends View {
             return;
         }
         if(engine.navigate(tx,ty)){
+            if(room.inside())engine.homestead.room.out();
             if(marker>=0)engine.selected=marker;
             closeMap();
         }else{
@@ -1083,7 +1100,7 @@ public final class GameView extends View {
             noticeSeconds=noticeSeconds>0?0:12;
             return;
         }
-        if(e.afloat())return;
+        if(e.afloat()||room.inside())return;
         if(island!=null&&island.loaded()){
             island.pick((getPaddingLeft()+x*scale)/getWidth(),(getPaddingTop()+y*scale)/getHeight(),this::navigateTo);
             return;

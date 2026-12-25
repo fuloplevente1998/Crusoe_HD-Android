@@ -38,8 +38,11 @@ final class Hut {
         if(action()!=ENTER)return home.tell("Menj a kunyhódhoz a berendezéshez.");
         if(thing<0||thing>=COUNT||has(thing))return home.tell("Ez már a helyén van.");
         if(!home.friday.has(COSTS[thing]))return home.tell("Hiányzik hozzá alapanyag.");
-        return home.doing(count()==COUNT-1?"Kész az otthonod! Minden a helyén van.":"Otthonosabb lett a kunyhó. Kipihentebb leszel, és lassabban fáradsz.",()->{
-            home.friday.pay(COSTS[thing]);game.expansion.sea[THINGS]|=1<<thing;
+        int place=home.room.freePlace(thing);
+        if(place<0)return home.tell("Nincs neki hely. Előbb rakj arrébb valamit.");
+        int[] state=game.expansion.sea;
+        return home.doing(count()==COUNT-1?"Kész az otthonod! Minden a helyén van.":"Otthonosabb lett a kunyhó, és lassabban fáradsz. Bármikor arrébb rakhatod.",()->{
+            home.friday.pay(COSTS[thing]);state[THINGS]|=1<<thing;state[HutRoom.PLACES+thing]=place+1;
         },save);
     }
 }

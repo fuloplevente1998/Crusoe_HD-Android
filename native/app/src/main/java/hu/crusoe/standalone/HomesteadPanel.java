@@ -150,6 +150,7 @@ final class HomesteadPanel {
         HomesteadPanel panel=new HomesteadPanel(activity);
         panel.button(content,Texts.t("Eredmények és társak")+" · "+panel.home.medals.count()+"/"+Achievements.COUNT,false).setOnClickListener(v->panel.page());
     }
+    static void medals(GameActivity activity){new HomesteadPanel(activity).page();}
     private void page(){
         LinearLayout content=activity.list();
         content.addView(activity.label(Texts.t("Eredmények")+" · "+home.medals.count()+"/"+Achievements.COUNT,18,GOLD));

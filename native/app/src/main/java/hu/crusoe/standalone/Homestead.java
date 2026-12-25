@@ -33,6 +33,7 @@ final class Homestead {
     final SeaLife sea;
     final Canoe canoe;
     final Hut hut;
+    final HutRoom room;
     final Challenge challenge;
     private float wait, still;
     private String news;
@@ -40,7 +41,7 @@ final class Homestead {
     /** How many times it has screeched, for the sounds. */
     int alarms;
     Homestead(GameEngine game){this.game=game;medals=new Achievements(game);friday=new Friday(game,this);
-        sea=new SeaLife(game,this);canoe=new Canoe(game,this);hut=new Hut(game,this);challenge=new Challenge(game);}
+        sea=new SeaLife(game,this);canoe=new Canoe(game,this);hut=new Hut(game,this);room=new HutRoom(game,this);challenge=new Challenge(game);}
 
     private static int at(int x,int y){return y*180+x;}
     int[] state(){return game.expansion.home;}
@@ -208,7 +209,7 @@ final class Homestead {
             case SeaLife.READ->"Palackposta";
             case Canoe.LOOK->"Törött evező";
             case Canoe.BOAT->"Kenu";
-            case Hut.ENTER->"Otthon";
+            case Hut.ENTER->"Belépés";
             default->friday.label(action);
         };
     }

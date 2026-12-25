@@ -517,7 +517,7 @@ public final class GameEngine {
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
         combat.update(dt);
-        if(!afloat&&(area==Area.ISLAND||area==Area.FOG)){
+        if(!afloat&&!homestead.room.inside()&&(area==Area.ISLAND||area==Area.FOG)){
             if(harvest==null)updateWildlife(dt);
             if(area==Area.ISLAND)visit();
             if(harvest==null)updateAnimalAttacks(dt);

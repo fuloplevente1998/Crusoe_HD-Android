@@ -40,9 +40,30 @@ Berendezés bitjei: 1 ágy, 2 asztal, 4 polc, 8 lámpás, 16 trófea, 32 szőnye
 - A Naplóban régóta létező két napi feladat változatlan. A kihívás ezektől külön él, reggel 5 után jelentkezik be.
 - Négy új érem: A tenger barátja, Üzenetek a tengerről, Két evező, Otthon, édes otthon.
 
+## A kunyhó belül
+
+A felhasználó kérte: belépéskor képváltás, bent nagyobb tér, szabadon elhelyezhető tárgyak, 3D-ben az ablakon át a valódi sziget látszik.
+
+`HutRoom.java`: 7×5 cella (x nyugat→kelet, y észak→dél), a (0,0) sarok északnyugaton. Ajtó a déli falon, a (3,4) cellánál. Beépített tárolóláda a (6,0) cellában, háttal északnak. Ablakok: `HutRoom.WINDOWS`: északon a 2. oszlop, keleten és nyugaton a 2. sor, délen az 1. és 5. oszlop. Crusoe a játék többi része számára az ajtó előtt áll, ezért a mentés mindig kint folytatódik.
+
+Forgás (a tárgy háta merre néz): 0 észak, 1 kelet, 2 dél, 3 nyugat.
+
+| # | Tárgy | Hely |
+| --- | --- | --- |
+| 0 | ágy | 2 cella: a megadott a fejrész, a másik előtte (0 forgásnál a déli szomszéd) |
+| 1 | asztal | 1 cella |
+| 2 | polc | 1 cella |
+| 3 | lámpás | a gerendáról lóg, alatta járni lehet |
+| 4 | trófeák | falon, a cella szélén, a forgás adja a falat |
+| 5 | szőnyeg | 2×2 cella, a megadott az északnyugati, rá lehet lépni |
+
+2D: `RoomArt.draw(Canvas c, HutRoom room, GameEngine game, float width, float height, float clock, Runnable hero)`. A `hero` akkor hívandó, amikor Crusoe a mélységi sorrendben következik, úgy eltolt és nagyított vászonnal, hogy a talpa a (0,0), és az egység a 2D-világ szokásos egysége (Crusoe 106 magas). A kezében tartott tárgy a `room.held()`, helye a `room.place(i)`, zöldes, ha `room.fits()`, különben pirosas.
+
+3D, minden képkockában, amíg bent van: `room: {tile, things: [[#, x, y, forgás], …], held: # vagy -1, fits, lit, guest: cella vagy -1, letters: 0–10, medals: 0–20}`. A cella 0,5 mező (1,28 egység), a szoba közepe a kunyhó mezőjének közepe. A képkocka `x`, `z` értéke ilyenkor Crusoe helye a szobában.
+
 ## Mentés
 
-A bővítési blokk **5-ös elrendezése**: a 4-es 56 mezője után 24 új (`ExpansionState.sea`). Csak akkor íródik, ha valamelyik nem nulla; a kihívás miatt ez a 2. naptól szinte mindig így van. Minden régi mentés olvasható. **Az 1.01 és a test159 az 5-ös elrendezést már nem olvassa.**
+A bővítési blokk **5-ös elrendezése**: a 4-es 56 mezője után 32 új (`ExpansionState.sea`). Csak akkor íródik, ha valamelyik nem nulla; a kihívás miatt ez a 2. naptól szinte mindig így van. Minden régi mentés olvasható. **Az 1.01 és a test159 az 5-ös elrendezést már nem olvassa.**
 
 | Hely | Mező |
 | --- | --- |
@@ -58,6 +79,8 @@ A bővítési blokk **5-ös elrendezése**: a 4-es 56 mezője után 24 új (`Exp
 | 69 | a berendezés bitjei |
 | 70–75 | kihívás: fajta, nap, állás, teljesítve, megtett út az induláskor, az utolsó teljesítés napja |
 | 76–79 | fenntartva, 0 |
+| 80–85 | a hat bútor helye: 1 + cella × 4 + forgás, 0: az eredeti helyén |
+| 86–87 | fenntartva, 0 |
 
 A delfinek, a cápa és a parton járó teknős helye nem mentett állapot.
 

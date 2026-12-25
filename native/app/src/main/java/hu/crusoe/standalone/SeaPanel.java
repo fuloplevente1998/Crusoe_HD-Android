@@ -28,7 +28,7 @@ final class SeaPanel {
                 "Félig a homok alatt egy evező hever, a nyelén faragott hal. Péntek leguggol, végighúzza rajta az ujját, és elmosolyodik: ő faragta.",
                 "Tovább a kenuhoz",panel.canoe::look,null);
             case Canoe.BOAT->panel.boat();
-            case Hut.ENTER->panel.hut();
+            case Hut.ENTER->panel.home.room.go();
             default->{}
         }
     }
@@ -99,6 +99,7 @@ final class SeaPanel {
 
     // ---- the hut
 
+    static void furnish(GameActivity activity){new SeaPanel(activity).hut();}
     private void hut(){
         Hut hut=home.hut;
         LinearLayout content=scene(SeaArt.ROOM,hut.things(),hut.count()==Hut.COUNT?"Ez már nem menedék, hanem otthon."
@@ -107,6 +108,7 @@ final class SeaPanel {
         StringBuilder done=new StringBuilder();
         for(int i=0;i<Hut.COUNT;i++)if(hut.has(i))done.append(done.length()>0?", ":"").append(Texts.t(Hut.NAMES[i]));
         if(done.length()>0)content.addView(activity.label(Texts.t("A helyén van")+": "+done+".",14,SKY));
+        if(done.length()>0)content.addView(activity.label("Bent rendezheted el: állj a tárgy mellé, és válaszd az Áthelyezést.",14,Color.LTGRAY));
         for(int i=0;i<Hut.COUNT;i++){
             int thing=i;
             if(hut.has(i))continue;

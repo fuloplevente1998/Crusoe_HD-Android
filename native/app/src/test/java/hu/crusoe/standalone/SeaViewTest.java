@@ -111,18 +111,47 @@ public class SeaViewTest {
         int at=(int)game.y*180+(int)game.x,place=-1;
         for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&game.passable(t%180,t/180)&&game.objectAt(t)<0)place=t;
         game.objects[place]=(byte)(Exposure.HUT+1);
-        later(1);act();page("otthon-ures");
+        later(1);
+        act();frames(40);
+        HutRoom room=game.homestead.room;
+        assertTrue(room.inside());
+        picture(view,"szoba-ures",720,1280);
+        press("Berendezés",true);page("otthon-ures");
         for(int i=0;i<Hut.COUNT;i++){
             give(Hut.COSTS[i]);
-            activity.panels.dismissAll();act();
+            activity.panels.dismissAll();
+            press("Berendezés",true);
             press("Elkészítem");
-            assertTrue(game.homestead.hut.count()>=i+1);
+            assertTrue(i+": "+game.notice,game.homestead.hut.count()>=i+1);
         }
         page("otthon-kesz");
         assertEquals(Hut.COUNT,game.homestead.hut.count());
         assertNull(button(activity.panels.top(),"Elkészítem"));
         activity.panels.dismissAll();
+        for(int[] size:new int[][]{{720,1280},{1280,720}}){
+            picture(view,"szoba-"+size[0],size[0],size[1]);
+        }
+        room.x=5.5f;room.y=1.5f;
+        press("Áthelyezés",true);
+        assertTrue(room.held()>=0);
+        picture(view,"szoba-kezben",720,1280);
+        press("Mégsem",true);
+        game.expansion.home[Friday.STEP]=Friday.HOUSED;
+        game.day=4;game.hour=18.5f;
+        picture(view,"szoba-este",720,1280);
+        assertTrue(room.guest()>=0);
+        room.x=room.guest()%7+.5f;room.y=room.guest()/7+.5f;
+        press("Beszélgetés",true);page("vendeg");activity.panels.dismissAll();
+        room.x=3.5f;room.y=4.4f;
+        press("Kilépés",true);frames(40);
+        assertFalse(room.inside());
         picture(view,"otthon-2d",720,1280);
+    }
+    private void frames(int count){for(int i=0;i<count;i++)view.room.tick(.03f,0,0);}
+    private void press(String label,boolean onScreen){
+        view.updateWorldActions();
+        for(GameView.WorldAction action:view.worldActions)if(action.label().equals(label)){activity.performWorldAction(action);return;}
+        fail("no "+label+" among "+view.worldActions);
     }
 
     @Test public void theChallengeIsInTheJournal()throws Exception{
@@ -142,7 +171,7 @@ public class SeaViewTest {
             for(int y=-5;deep&&y<=5;y++)for(int x=-5;x<=5;x++)deep&=game.waterTile(t%180+x,t/180+y);
             if(deep)sea=t;
         }
-        afloat.set(game,true);stand(sea);
+        later(1);afloat.set(game,true);stand(sea);
         game.expansion.sea[Canoe.PLAN]=Canoe.ABOARD;
         later(14);assertEquals(SeaLife.DOLPHINS,game.homestead.sea.company());
         picture(view,"delfinek-2d",720,1280);

@@ -135,7 +135,7 @@ final class TextsPart7 {
         map.put("Menj a kunyhódhoz a berendezéshez.","Go to your hut to furnish it.");
         map.put("Ez már a helyén van.","This is in its place already.");
         map.put("Kész az otthonod! Minden a helyén van.","Your home is complete! Everything is in its place.");
-        map.put("Otthonosabb lett a kunyhó. Kipihentebb leszel, és lassabban fáradsz.",
+        map.put("Otthonosabb lett a kunyhó, és lassabban fáradsz. Bármikor arrébb rakhatod.",
             "The hut feels more like home. You will be better rested and tire more slowly.");
         map.put("Ez már nem menedék, hanem otthon.","This is no longer a shelter but a home.");
         map.put("Négy fal és egy tető. Kis munkával otthon lehetne belőle.",
@@ -172,5 +172,17 @@ final class TextsPart7 {
         map.put("Gyűjtsd össze mind a tíz levelet.","Collect all ten letters.");
         map.put("Evezz ki Péntekkel a kenuján.","Paddle out with Friday in his canoe.");
         map.put("Rendezd be teljesen a kunyhódat.","Furnish your hut completely.");
+        map.put("Belépés","Enter");
+        map.put("Kilépés","Go out");
+        map.put("Forgatás","Turn");
+        map.put("Áthelyezés","Move");
+        map.put("Beszélgetés","Talk");
+        map.put("Nincs neki hely. Előbb rakj arrébb valamit.","There is no room for it. Move something first.");
+        map.put("Ide nem fér: ablak vagy ajtó van a falon.","It does not fit here: there is a window or a door in the wall.");
+        map.put("Ide nem fér. Az útnak szabadon kell maradnia.","It does not fit here. The way must stay free.");
+        map.put("A helyén van.","In its place.");
+        map.put("Ezt odakint tudod lerakni.","You can put this down outside.");
+        map.put("Péntek körülnéz a kunyhódban, elismerően bólint, és leül. Kinyitsz egy kókuszt kettőtöknek.","Friday looks round your hut, nods in approval, and sits down. You open a coconut for the two of you.");
+        map.put("Bent rendezheted el: állj a tárgy mellé, és válaszd az Áthelyezést.","Arrange it inside: stand by a piece and choose Move.");
     }
 }
