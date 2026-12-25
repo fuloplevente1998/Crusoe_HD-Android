@@ -18,7 +18,7 @@ final class QuestManager {
     record Heard(int event,int item) {}
     static final int HEARD_DONE=100;
     final java.util.ArrayDeque<Heard> heard=new java.util.ArrayDeque<>();
-    private void hear(int event,int item){
+    void hear(int event,int item){
         if(heard.size()<8)heard.add(new Heard(event,item));
     }
 

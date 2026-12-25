@@ -73,6 +73,7 @@ public final class GameEngine {
     private final byte[] fogObjects=FogIsland.initialObjects();
     final ExpansionState expansion=new ExpansionState();
     final Exposure exposure=new Exposure(this);
+    final FirstDay firstDay=new FirstDay(this);
     private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
     public final ArrayDeque<Integer> route=new ArrayDeque<>();
@@ -508,7 +509,7 @@ public final class GameEngine {
         energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor():SurvivalRules.IDLE_ENERGY_PER_SECOND));
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}
-        exposure.update(dt);
+        exposure.update(dt);firstDay.update(dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
         if(!afloat&&(area==Area.ISLAND||area==Area.FOG)){

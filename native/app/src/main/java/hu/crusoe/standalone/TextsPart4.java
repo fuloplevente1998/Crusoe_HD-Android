@@ -29,5 +29,37 @@ final class TextsPart4 {
             "Rain soaks you: a fire dries you quickly, a tent or hut keeps you dry. Wet, you tire sooner and are cold at night; wool and fur keep you warm.");
         map.put("Sötétben fény nélkül lassabban haladsz. Lámpás, fáklya vagy tábortűz világít, a tűz pedig távol tartja a jaguárt és az alligátort.",
             "In the dark you walk slower without a light. A lantern, torch or campfire helps, and a fire keeps jaguars and alligators away.");
+        map.put("Indulj el!","Set off!");
+        map.put("A bal oldali karral jársz, jobb oldalt húzva nézel körül.",
+            "Walk with the stick on the left, drag on the right to look around.");
+        map.put("A karral jársz, vagy koppints oda, ahová menni szeretnél.",
+            "Walk with the stick, or tap where you want to go.");
+        map.put("A parton hever. A nyíl mutatja az utat.","It lies on the beach. The arrow shows the way.");
+        map.put("Gyűjts sátorhoz","Gather for a tent");
+        map.put("Állítsd fel a sátrat","Pitch the tent");
+        map.put("A tarisznyában van. Válaszd ki, és keress neki szabad helyet.",
+            "It is in your backpack. Pick it and find a clear spot.");
+        map.put("Készíts sátrat","Make a tent");
+        map.put("Nyisd meg a Készítés ablakot jobb oldalt.","Open the Craft window on the right.");
+        map.put("Gyűjts tűzrakóhelyhez","Gather for a campfire");
+        map.put("Rakd le a tűzrakóhelyet","Place the campfire");
+        map.put("A tarisznyában van. Világít, melegít, és távol tartja a nagyvadakat.",
+            "It is in your backpack. It gives light and warmth and keeps big beasts away.");
+        map.put("Gyújts tüzet","Light a fire");
+        map.put("A sátornál készítheted el, még sötétedés előtt.","You can make it at the tent, before it gets dark.");
+        map.put("Egyél valamit","Eat something");
+        map.put("Nyisd meg a tarisznyát, és válaszd ki az ételt.","Open your backpack and pick the food.");
+        map.put("Szerezz ennivalót","Find some food");
+        map.put("Szedj gyümölcsöt, vagy dobálj kókuszt egy pálmánál.",
+            "Pick fruit, or throw stones at coconuts by a palm.");
+        map.put("Pihenj le","Take a rest");
+        map.put("Válaszd a sátornál a Pihenés gombot. Reggelre kipihened magad.",
+            "Choose Rest at the tent. By morning you will be fresh.");
+        map.put("Kész az első tábor! A következő célt a Naplóban találod.",
+            "Your first camp is ready! The Journal shows your next goal.");
+        map.put("Első napi útmutató","First day guide");
+        map.put("Kihagyod az útmutatót? A következő célt a Naplóban mindig megtalálod.",
+            "Skip the guide? The Journal always shows your next goal.");
+        map.put("Kihagyom","Skip");
     }
 }

@@ -15,7 +15,7 @@ final class ExpansionState {
         END_SELF_SUFFICIENT=8, END_FOG_VISITED=16, END_TREASURE=32, SAILING_RAFT=64;
     static final int EVENT_NONE=0, EVENT_CRATE=1, EVENT_FRUIT=2, EVENT_BIRDS=3,
         EVENT_FISH=4, EVENT_WRECK=5, EVENT_SHELL=6, EVENT_BOTTLE=7, EVENT_SHIP=8;
-    private static final int MAX_COUNT=10_000_000, LENGTH_3=32;
+    private static final int MAX_COUNT=10_000_000, LENGTH_3=40;
 
     int pickups, crafts, eats, rests, sails, minigames, expeditions;
     int distanceHundredths, areasVisited; // bitmask: island/cove/reef/fog
@@ -26,13 +26,15 @@ final class ExpansionState {
     int rodCatches, sleepArea=-1, sleepTile=-1;
     /** How wet he is, 0 to 100, and the game hours his torch still burns (Exposure). */
     float wet, torch;
+    /** The step of the guided first day, 0 without a guide (FirstDay). */
+    int guide;
 
     record Snapshot(int[] counters,long[] unique,int flags,int eventDay,int eventKind,int override,int trapDay,
-                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch) {}
+                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch,int guide) {}
     Snapshot snapshot(){
         return new Snapshot(new int[]{pickups,crafts,eats,rests,sails,minigames,
             expeditions,distanceHundredths,areasVisited},craftedUnique.clone(),
-            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch);
+            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch,guide);
     }
     void restore(Snapshot s){
         pickups=s.counters()[0];crafts=s.counters()[1];eats=s.counters()[2];
@@ -43,7 +45,7 @@ final class ExpansionState {
         endgameFlags=s.flags();lastEventDay=s.eventDay();
         lastEventKind=s.eventKind();weatherOverride=s.override();fishTrapDay=s.trapDay();
         rodCatches=s.rodCatches();sleepArea=s.sleepArea();sleepTile=s.sleepTile();
-        wet=s.wet();torch=s.torch();
+        wet=s.wet();torch=s.torch();guide=s.guide();
     }
     boolean isDefault(){
         Snapshot s=snapshot();
@@ -72,7 +74,7 @@ final class ExpansionState {
     boolean endgame(int flag){return (endgameFlags&flag)!=0;}
 
     /** Layout 3 is only written while one of its own fields says something. */
-    private boolean eventful(){return hundredths(wet)>0||hundredths(torch)>0;}
+    private boolean eventful(){return hundredths(wet)>0||hundredths(torch)>0||guide!=0;}
     private static int hundredths(float value){return Math.round(value*100);}
 
     int[] encode(){
@@ -86,7 +88,7 @@ final class ExpansionState {
         for(int i=0;i<3;i++){out[14+i*2]=(int)craftedUnique[i];out[15+i*2]=(int)(craftedUnique[i]>>>32);}
         out[20]=fishTrapDay;
         if(survivalState){out[21]=rodCatches;out[22]=sleepArea;out[23]=sleepTile;}
-        if(eventful){out[24]=hundredths(wet);out[25]=hundredths(torch);}
+        if(eventful){out[24]=hundredths(wet);out[25]=hundredths(torch);out[26]=guide;}
         return out;
     }
     void decode(int[] data){
@@ -101,8 +103,9 @@ final class ExpansionState {
         if(eventful){
             if(data[24]<0||data[24]>10_000||data[25]<0||data[25]>Exposure.TORCH_HOURS*100)
                 throw new IllegalArgumentException("expansion exposure");
+            if(data[26]<0||data[26]>FirstDay.STEPS)throw new IllegalArgumentException("expansion guide");
             // Kept free for later states: a newer save must not be read as an older one.
-            for(int i=26;i<LENGTH_3;i++)if(data[i]!=0)throw new IllegalArgumentException("expansion reserve");
+            for(int i=27;i<LENGTH_3;i++)if(data[i]!=0)throw new IllegalArgumentException("expansion reserve");
         }
         for(int i=1;i<=8;i++)if(data[i]<0||data[i]>MAX_COUNT)
             throw new IllegalArgumentException("expansion counter");
@@ -121,7 +124,7 @@ final class ExpansionState {
         if(data[20]<0)throw new IllegalArgumentException("expansion trap");
         fishTrapDay=data[20];
         rodCatches=legacy?0:data[21];sleepArea=legacy?-1:data[22];sleepTile=legacy?-1:data[23];
-        wet=eventful?data[24]/100f:0;torch=eventful?data[25]/100f:0;
+        wet=eventful?data[24]/100f:0;torch=eventful?data[25]/100f:0;guide=eventful?data[26]:0;
     }
     void reset(){restore(new ExpansionState().snapshot());}
     @Override public String toString(){return Arrays.toString(encode());}

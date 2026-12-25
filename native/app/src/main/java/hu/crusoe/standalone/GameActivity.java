@@ -220,7 +220,8 @@ public final class GameActivity extends Activity {
                 }
                 return;
             }
-        }else if(quickSaves()){
+        }else if(!settings.getBoolean("firstDayDone",false))next.firstDay.begin();
+        if(!resume&&quickSaves()){
             try{
                 SaveBackup.deleteContinuation(getFilesDir());
                 writeSleepSave(next);
@@ -1289,6 +1290,13 @@ public final class GameActivity extends Activity {
         }
     }
 
+    /** This device has been through the guided first day; a new adventure starts without it. */
+    void firstDayDone(){settings.edit().putBoolean("firstDayDone",true).apply();}
+    void leaveFirstDay(){
+        confirm("Első napi útmutató","Kihagyod az útmutatót? A következő célt a Naplóban mindig megtalálod.","Kihagyom",()->{
+            engine.firstDay.skip();firstDayDone();save();gameView.invalidate();
+        });
+    }
     public void journal(){
         LinearLayout content=list();
         JourneyJournal.Entry entry=JourneyJournal.current(engine);

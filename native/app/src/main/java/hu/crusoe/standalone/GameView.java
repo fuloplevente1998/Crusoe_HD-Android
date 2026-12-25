@@ -39,6 +39,7 @@ public final class GameView extends View {
     private final MapImages maps;
     private final PlayerArt playerArt;
     private final NightVeil night=new NightVeil();
+    final GuideCard guide=new GuideCard();
     private HarvestScenery harvestScenery;
     private HarvestGame shownHarvest;
     private String harvestResult;
@@ -196,7 +197,7 @@ public final class GameView extends View {
         return y>=0&&y<100&&x>=controlsLeft()+525;
     }
     boolean onHud(float x,float y){
-        return hud.tab(x,y)>=0||hud.mapHit(x,y)||onControls(x,y)||statusBounds.contains(x,y)||noticeBounds.contains(x,y);
+        return hud.tab(x,y)>=0||hud.mapHit(x,y)||onControls(x,y)||statusBounds.contains(x,y)||noticeBounds.contains(x,y)||guide.bounds.contains(x,y);
     }
     int joyPointer=-1;
     private int tapPointer=-1,resultPointer=-1;
@@ -553,6 +554,11 @@ public final class GameView extends View {
         noticeSeconds=Math.max(0,noticeSeconds-dt);
         statusBounds.set(0,0,16+width,bottom);
         noticeBounds.setEmpty();
+        float guideLeft=wide?28+width:16;
+        guide.draw(c,e,e.firstDay.shown(),activity.twoHanded(),guideLeft,wide?14:bottom+8,
+            wide?Math.min(430,controlsLeft()+513-guideLeft):width,island==null?0:island.yaw(),dt);
+        if(e.firstDay.finished){e.firstDay.finished=false;activity.firstDayDone();}
+        if(!wide&&!guide.bounds.isEmpty())bottom=guide.bounds.bottom;
         if(noticeSeconds>0&&e.notice!=null&&!e.notice.isEmpty()){
             float size=19,top=bottom+8,left=16;
             int lines=Math.min(wide?6:9,lineCount(e.notice,inner,size));
@@ -1327,6 +1333,12 @@ public final class GameView extends View {
         if(onControls(x,y)){
             if(local>620&&local<720)activity.pauseMenu();
             else if(local>=525&&local<=620)toggleIsland();
+            return;
+        }
+        if(guide.bounds.contains(x,y)){
+            FirstDay.Step step=e.firstDay.shown();
+            if(guide.onClose(x,y))activity.leaveFirstDay();
+            else if(step!=null&&step.target()>=0)openMap(step.target());
             return;
         }
         if(statusBounds.contains(x,y)||noticeBounds.contains(x,y)){
