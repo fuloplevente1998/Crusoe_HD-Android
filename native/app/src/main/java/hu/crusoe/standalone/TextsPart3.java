@@ -301,7 +301,5 @@ final class TextsPart3 {
         map.put("A horgászbot a következő sikeres fogás után eltörik.","The rod will break after the next successful catch.");
         map.put("Teszt: Csak alvás-mentés","Test: Sleep-only saving");
         map.put("Teszt: Gyorsmentés","Test: Quick saves");
-        map.put("Az utolsó alvás óta végzett műveletek elvesznek.","Progress since your last sleep will be lost.");
-        map.put("A zátonyra indulás előtt aludj és ments.","Sleep and save before leaving for the reef.");
     }
 }

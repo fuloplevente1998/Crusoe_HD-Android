@@ -240,6 +240,17 @@ public final class GameActivity extends Activity {
             return false;
         }
     }
+    final DaySave daySave=new DaySave(this);
+    /** At dawn and on leaving the game. The dead have a record of their own. */
+    boolean keep(){
+        if(quickSaves())return save();
+        if(gameView.screen==GameView.TITLE||engine.isDead())return true;
+        try{completeSleepSave(engine);return true;}
+        catch(IOException e){
+            engine.say("A mentés nem sikerült. Ellenőrizd a szabad tárhelyet.");
+            return false;
+        }
+    }
     public boolean checkGameOver(){
         return checkGameOver(false);
     }
@@ -338,7 +349,7 @@ public final class GameActivity extends Activity {
             "Új kaland",()->start(false));
     }
     public void returnToTitle(){
-        if(!save()){message(engine.notice);return;}
+        if(!keep()){message(engine.notice);return;}
         gameView.closeIsland();gameView.resetInput();gameView.screen=GameView.TITLE;gameView.invalidate();
     }
     public void message(String text){panels.showNotice(text);}
@@ -363,7 +374,7 @@ public final class GameActivity extends Activity {
     /** Opens the existing reef continuation, or starts it once. */
     void openContinuation(){
         if(continuationMode)return;
-        if(unsavedNewAdventure){message("A zátonyra indulás előtt aludj és ments.");return;}
+        if(unsavedNewAdventure&&!keep()){message(engine.notice);return;}
         GameEngine next=new GameEngine(data);
         try{
             SaveBackup.Snapshot continuation=SaveBackup.readContinuation(getFilesDir(),data);
@@ -1451,9 +1462,7 @@ public final class GameActivity extends Activity {
     boolean bonusAvailable(){return rewards.available();}
     void openBonus(){rewards.open(()->saveCurrent(engine));}
     void leaveToTitle(){
-        if(quickSaves())returnToTitle();
-        else confirm("Vissza a főmenübe","Az utolsó alvás óta végzett műveletek elvesznek.",
-            "Vissza a főmenübe",this::returnToTitle);
+        returnToTitle();
     }
     @Override public void onBackPressed(){
         GamePanels.Panel active=panels.top();
@@ -1469,7 +1478,8 @@ public final class GameActivity extends Activity {
     @Override protected void onPause(){super.onPause();foreground=false;paused=true;sound.pause();gameView.resetInput();
         if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null)night.clock.removeCallbacks(night.update);
-        else if(quickSaves()&&!gameView.saveFinishedHarvestOnPause())save();}
+        if(quickSaves()){if(night==null&&!gameView.saveFinishedHarvestOnPause())save();}
+        else{gameView.saveFinishedHarvestOnPause();if(gameView.screen!=GameView.TITLE&&!engine.isDead()&&keep())daySave.saved();}}
     @Override protected void onResume(){super.onResume();foreground=true;sound.resume();if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)FullScreen.enter(this);}
     @Override public void onTrimMemory(int level){

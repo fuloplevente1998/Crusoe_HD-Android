@@ -190,6 +190,15 @@ public class SeaViewTest {
         page("recept-tipp");
         activity.panels.dismissAll();
     }
+    @Test public void theWordSavedIsShownForAMoment()throws Exception{
+        activity.daySave.tick(0);
+        activity.daySave.saved();
+        picture(view,"mentve",720,1280);
+        activity.daySave.saved();
+        picture(view,"mentve-fekvo",1280,720);
+        activity.daySave.tick(3);
+        assertEquals(0,activity.daySave.shown(),0);
+    }
     @Test public void theMapMarksTheBouldersToBlast()throws Exception{
         int anchor=23*180+105,south=19*180+156,north=18*180+156;
         assertTrue(marked(anchor)&&marked(south)&&!marked(north));

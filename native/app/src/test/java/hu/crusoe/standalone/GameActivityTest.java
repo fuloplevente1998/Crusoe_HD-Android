@@ -3476,7 +3476,7 @@ public class GameActivityTest {
         assertEquals(1,granted[0]);
     }
 
-    @Test public void releaseSleepIsTheOnlyNormalSaveAndDeathRecoverySurvivesRestart()throws Exception {
+    @Test public void releaseSavesOnLeavingAtDawnAndBySleepAndDeathRecoverySurvivesRestart()throws Exception {
         GameActivity activity=create();
         android.content.pm.ApplicationInfo app=activity.getApplicationInfo();
         int flags=app.flags;
@@ -3490,26 +3490,39 @@ public class GameActivityTest {
             game.selected=tile;
             game.inventory[13]=3;
             assertTrue(activity.save());
-            activity.onPause();
             assertFalse(activity.hasSave());
+            // Not all the time, but at dawn, once.
+            game.hour=3.99f;activity.daySave.tick(.1f);
+            assertFalse(activity.hasSave());
+            game.hour=4.01f;activity.daySave.tick(.1f);
+            assertTrue(activity.hasSave());
+            assertTrue(activity.daySave.shown()>0);
+            byte[] dawn=Files.readAllBytes(activeSave(activity,SaveBackup.PRIMARY).toPath());
+            game.inventory[13]=2;game.hour=11;activity.daySave.tick(.1f);activity.save();
+            assertArrayEquals(dawn,Files.readAllBytes(activeSave(activity,SaveBackup.PRIMARY).toPath()));
+            // And when he leaves.
+            activity.onPause();
+            assertEquals(2,saved(activity).inventory[13]);
             activity.onResume();
+            game.inventory[13]=3;
             render(activity,720,1280);
             tap(activity,500,1112);
             pressDialogButton(activity.panels.top(),"Hosszú pihenés");
-            assertFalse(activity.hasSave());
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(179));
-            assertFalse(activity.hasSave());
+            assertEquals(2,saved(activity).inventory[13]);
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
             assertEquals(GameView.WORLD,activity.gameView.screen);
             assertSame(game,activity.engine);
             assertNull(activity.panels.top());
             assertFalse(activity.paused);
-            assertTrue(activity.hasSave());
+            assertEquals(3,saved(activity).inventory[13]);
             byte[] slept=Files.readAllBytes(activeSave(activity,SaveBackup.PRIMARY).toPath());
             activity.start(true);
             assertEquals(3,activity.engine.inventory[13]);
             activity.engine.health=0;
             assertTrue(activity.checkGameOver());
+            // Leaving the game does not undo a death.
+            activity.onPause();activity.onResume();
             activity.returnToTitle();
             activity.start(true);
             assertEquals(GameView.DEAD,activity.gameView.screen);
@@ -3523,6 +3536,12 @@ public class GameActivityTest {
         }finally{
             app.flags=flags;
         }
+    }
+
+    private static GameEngine saved(GameActivity activity)throws Exception{
+        GameEngine saved=new GameEngine(activity.data);
+        saved.load(activity.localBackup().primary());
+        return saved;
     }
 
     @Test public void releaseCampCanSaveImmediatelyWhenAnAdIsUnavailable()throws Exception {

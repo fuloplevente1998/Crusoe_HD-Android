@@ -282,6 +282,7 @@ public final class GameView extends View {
                 sceneryTime+=dt;
                 if(activity.quickSaves())saveSeconds+=dt;
                 if(saveSeconds>20){activity.save();saveSeconds=0;}
+                activity.daySave.tick(dt);
             }
             float mix=1-(float)Math.exp(-dt*9);cameraX+=(activity.engine.x*TILE-cameraX)*mix;cameraY+=(activity.engine.y*TILE-cameraY)*mix;
             if(activity.checkGameOver()){invalidate();}
@@ -290,6 +291,14 @@ public final class GameView extends View {
                 drawScene(canvas,dt);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
                 drawHUD(canvas,activity.paused?0:dt);
+                float kept=activity.daySave.shown();
+                if(kept>0){
+                    String word=Texts.t("Mentve");
+                    p.setTypeface(body);p.setTextSize(19);
+                    float half=p.measureText(word)/2,low=logicalHeight-34;
+                    box(canvas,logicalWidth/2f-half-16,low-24,logicalWidth/2f+half+16,low+10,16,(int)(kept*0xb4)<<24|0x102e2e);
+                    text(canvas,word,logicalWidth/2f-half,low,19,(int)(kept*255)<<24|GOLD&0xffffff);
+                }
                 if(perf.running&&!activity.paused){
                     if(perfLastFrame!=0)perf.record(now-perfLastFrame);
                     perfLastFrame=now;
