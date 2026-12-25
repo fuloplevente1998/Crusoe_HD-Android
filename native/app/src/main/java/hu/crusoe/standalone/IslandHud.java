@@ -12,6 +12,7 @@ final class IslandHud {
     private float right, middle, mapX, mapY;
     private Bitmap source, base;
     private final Bitmap menuIcons, actionIcons;
+    private final NightVeil torch=new NightVeil();
     private final ItemArt itemArt;
     private final Rect cell=new Rect();
     private final Paint image=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
@@ -304,6 +305,7 @@ final class IslandHud {
             default -> -1;
         };
         if(index>=0)icon(c,actionIcons,3,index,r-6);
+        else if(name.equals("Fáklya"))torch.torch(c,-2,8,r/34,0);
         else if(name.equals("Sátor bontása")){
             itemArt.draw(c,GameEngine.TENT_ITEM,0,r-10,2*r-16,2*r-16);
         }

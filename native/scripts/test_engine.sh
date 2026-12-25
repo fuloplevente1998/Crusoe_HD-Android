@@ -11,6 +11,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/TextsPart1.java \
   app/src/main/java/hu/crusoe/standalone/TextsPart2.java \
   app/src/main/java/hu/crusoe/standalone/TextsPart3.java \
+  app/src/main/java/hu/crusoe/standalone/TextsPart4.java \
   app/src/main/java/hu/crusoe/standalone/ItemArtMap.java \
   app/src/main/java/hu/crusoe/standalone/PerfMeter.java \
   app/src/main/java/hu/crusoe/standalone/GameEngine.java \
@@ -28,15 +29,18 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/FogIsland.java \
   app/src/main/java/hu/crusoe/standalone/WeatherSystem.java \
   app/src/main/java/hu/crusoe/standalone/ExpansionState.java \
+  app/src/main/java/hu/crusoe/standalone/Exposure.java \
+  app/src/main/java/hu/crusoe/standalone/DawnEvents.java \
   app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java \
   app/src/main/java/hu/crusoe/standalone/HarvestGame.java \
   app/src/main/java/hu/crusoe/standalone/SoundMix.java \
   app/src/main/java/hu/crusoe/standalone/SoundScene.java \
-  tests/SoundChecks.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java tests/QuestChecks.java tests/ExpansionChecks.java
+  tests/ExposureChecks.java tests/SoundChecks.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java tests/QuestChecks.java tests/ExpansionChecks.java
 bash scripts/test_respawn.sh
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.EngineChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests SurvivalChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.TextsChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.QuestChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.ExpansionChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.ExposureChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.SoundChecks app/src/main/assets/world.pack

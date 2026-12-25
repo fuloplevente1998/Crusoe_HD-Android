@@ -715,6 +715,12 @@ public final class GameActivity extends Activity {
             if(engine.canCookAt(action.target()))campCooking(action.target());
             return;
         }
+        if(action.tool()==GameView.TORCH){
+            try{engine.exposure.lightTorch(()->saveCurrent(engine));sound.play("fire_light",1,0,1,0);}
+            catch(IOException e){engine.say("A fáklyát nem sikerült menteni. Próbáld újra.");}
+            gameView.invalidate();
+            return;
+        }
         if(action.tool()==GameView.SEA_PASSAGE){
             boolean wasInCove=engine.inCove();
             try{
@@ -1378,6 +1384,8 @@ public final class GameActivity extends Activity {
         String weatherWarning=WeatherSystem.warning(engine.forecastWeather());
         if(!weatherWarning.isEmpty())
             content.addView(label(weatherWarning,14,0xfff0c3a0));
+        content.addView(label("Esőben átázol: tűznél gyorsan megszáradsz, sátorban, kunyhóban nem ázol. Vizesen hamarabb fáradsz, éjjel fázol is; a gyapjú és a szőrme melegít.",14,Color.LTGRAY));
+        content.addView(label("Sötétben fény nélkül lassabban haladsz. Lámpás, fáklya vagy tábortűz világít, a tűz pedig távol tartja a jaguárt és az alligátort.",14,Color.LTGRAY));
         content.addView(label("Statisztika",18,0xffefcf94));
         content.addView(label("Túlélt napok: "+engine.day
             +" · Felfedezett helyszínek: "+engine.expansion.placesVisited()+"/4"

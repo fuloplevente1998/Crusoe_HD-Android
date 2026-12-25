@@ -17,7 +17,7 @@ public final class GameView extends View {
     static final int CAMP_STORAGE=-6;
     static final int COOK=-7;
     static final int STORY=-8;
-    static final int PLACE=-9, CANCEL_PLACE=-10;
+    static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_HEIGHT=64, ACTION_GAP=10;
     private static final float TILE=48;
@@ -38,6 +38,7 @@ public final class GameView extends View {
     final TitleScreen home;
     private final MapImages maps;
     private final PlayerArt playerArt;
+    private final NightVeil night=new NightVeil();
     private HarvestScenery harvestScenery;
     private HarvestGame shownHarvest;
     private String harvestResult;
@@ -295,7 +296,10 @@ public final class GameView extends View {
                 if(island==null)standby.tick(activity.engine,now/1000000);
                 if(island!=null)island.draw(activity.engine,rows);
                 drawBackdrop(canvas);
-                if(activity.engine.hour<6||activity.engine.hour>19)canvas.drawColor(0x5513234a);
+                boolean flat=island==null||island.overheadAlpha()==255;
+                float sceneW=landscape()?getWidth()/scale:logicalWidth,sceneH=landscape()?getHeight()/scale:logicalHeight;
+                night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
+                    flat?worldY()+activity.engine.y*TILE-30:worldTop()+sceneH*.58f,flat?TILE*8.5f:(float)Math.hypot(sceneW,sceneH)*.5f,dt);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
                 drawHUD(canvas,activity.paused?0:dt);
                 if(perf.running&&!activity.paused){
@@ -459,7 +463,11 @@ public final class GameView extends View {
             float size=sizeFor(GameEngine.RAFT_ITEM);
             itemArt.draw(c,e.raftArt(),px,py+4+size*.2f,size,size);
         }
+        night.pool(c,e,px,py,TILE,sceneryTime);
+        boolean away=e.playerFacing()>=5&&e.playerFacing()<=7;
+        if(away)night.held(c,e,itemArt,px,py,sceneryTime);
         playerArt.walk(c,e,px,py+4);
+        if(!away)night.held(c,e,itemArt,px,py,sceneryTime);
     }
     private int faunaFor(int id){return switch(id){
         case 40->0;case 56->1;case 57->2;case 58->3;case 2->4;case 59->5;case 4->6;case 41->7;
@@ -519,7 +527,9 @@ public final class GameView extends View {
         hud.statusPanel(c,width,bottom);
         text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/zoneWidth),GOLD);
         text(c,time,split?32:clockX,split?69:45,20,WHITE);
-        text(c,e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.weatherName():e.weatherName(),32,barY-39,17,e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
+        String sky=Texts.t(e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.exposure.status():e.exposure.status());
+        p.setTextSize(17);
+        text(c,sky,32,barY-39,Math.min(17,17*inner/p.measureText(sky)),e.exposure.cold()?0xffffb09a:e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
         c.save();c.translate(controlsLeft(),0);
         hud.cameraControls(c);
         boolean overhead=island==null||island.camera.returning();
@@ -611,7 +621,7 @@ public final class GameView extends View {
             case HarvestGame.BOW -> game.withinReach(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
-            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,PLACE,CANCEL_PLACE -> true; // Already gated by the engine.
+            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,PLACE,CANCEL_PLACE -> true; // Already gated by the engine.
             default -> game.harvestRequirement(a.tool(),a.target()).isEmpty();
         };
     }
@@ -668,6 +678,7 @@ public final class GameView extends View {
         }
         int fire=selectedPalm?-1:CampActions.fire(engine,target);
         if(fire>=0)worldActions.add(new WorldAction(COOK,fire,"Főzés"));
+        if(engine.exposure.canLightTorch())worldActions.add(new WorldAction(TORCH,-1,"Fáklya"));
         if(engine.storyAction()>0)
             worldActions.add(new WorldAction(STORY,-1,engine.storyActionLabel()));
     }

@@ -40,7 +40,7 @@ public final class GameEngine {
     static final int PIRATE_SHIP = 19;
     static final int SAILCLOTH_ITEM = 12;
     static final int LARGE_SAIL_ITEM = 54;
-    private static final int SAILCLOTH_SITE = 159 * 180 + 20;
+    static final int SAILCLOTH_SITE = 159 * 180 + 20;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
     private static final int WILDLIFE_RANGE=2, WILDLIFE_VIEW=8;
     static final int SHARK_ITEM=55;
@@ -72,6 +72,7 @@ public final class GameEngine {
     private final byte[] reefObjects=QuietReef.initialObjects();
     private final byte[] fogObjects=FogIsland.initialObjects();
     final ExpansionState expansion=new ExpansionState();
+    final Exposure exposure=new Exposure(this);
     private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
     public final ArrayDeque<Integer> route=new ArrayDeque<>();
@@ -109,7 +110,7 @@ public final class GameEngine {
         return false;
     }
 
-    private enum Area {
+    enum Area {
         ISLAND(0,180,97,96),
         COVE(1,DriftwoodCove.SIZE,12,19),
         // The reef passage tile is its harbor arrival, not a raft buoy:
@@ -146,7 +147,7 @@ public final class GameEngine {
     boolean coveKeepsakeAvailable(){return DriftwoodCove.keepsakeAvailable(coveObjects);}
     int mapSize(){return area.size;}
     int passageTile(){return area.passageY*180+area.passageX;}
-    private byte[] currentObjects(){return switch(area){case ISLAND->objects;case COVE->coveObjects;case REEF->reefObjects;case FOG->fogObjects;};}
+    byte[] currentObjects(){return switch(area){case ISLAND->objects;case COVE->coveObjects;case REEF->reefObjects;case FOG->fogObjects;};}
     int mapTile(int layer,int tx,int ty){return mapTile(area,layer,tx,ty);}
     private int mapTile(Area map,int layer,int tx,int ty){
         return switch(map){case ISLAND->data.tile(layer,tx,ty);case COVE->DriftwoodCove.tile(layer,tx,ty);case REEF->QuietReef.tile(layer,tx,ty);case FOG->FogIsland.tile(layer,tx,ty);};
@@ -172,7 +173,7 @@ public final class GameEngine {
     public boolean passable(int tx,int ty){
         return passable(area,currentObjects(),tx,ty,hour);
     }
-    private boolean passable(Area map,byte[] world,int tx,int ty,float atHour){
+    boolean passable(Area map,byte[] world,int tx,int ty,float atHour){
         if(!map.contains(tx,ty))return false;
         int i=ty*180+tx,r=mapTile(map,GameData.ROCKS,tx,ty);
         if(waterTile(map,tx,ty)){
@@ -191,7 +192,7 @@ public final class GameEngine {
     private boolean waterTile(int tx,int ty){
         return waterTile(area,tx,ty);
     }
-    private boolean waterTile(Area map,int tx,int ty){
+    boolean waterTile(Area map,int tx,int ty){
         if(!map.contains(tx,ty))return false;
         return switch(mapTile(map,GameData.TERRAIN,tx,ty)){case 5,6,12,13,14->true;default->false;};
     }
@@ -372,82 +373,11 @@ public final class GameEngine {
         if(crossesFour){
             ResourceRespawn.restoreOriginalResources(
                 data.layers[GameData.OBJECTS],objects,area!=Area.ISLAND?-1:x,area!=Area.ISLAND?-1:y);
-            restoreIslandSailcloth();
-            dawnWorldEvent();
+            DawnEvents.restoreSailcloth(this);
+            DawnEvents.arrive(this);
         }
     }
 
-    /**
-     * One gentle dynamic-world event per dawn, deterministic by day and
-     * recorded so a reload cannot replay it. Events only add supplies or
-     * information; they never remove anything or block a route.
-     */
-    private void dawnWorldEvent(){
-        if(expansion.lastEventDay==day)return;
-        expansion.lastEventDay=day;
-        int kind=1+(int)Math.floorMod(day*1103515245L+12345,8);
-        expansion.lastEventKind=kind;
-        switch(kind){
-            case ExpansionState.EVENT_CRATE->{
-                if(spawnOnShore(50))say("Éjjel egy láda sodródott partra a közelben.");
-            }
-            case ExpansionState.EVENT_FRUIT->{
-                if(spawnOnShore(0))say("A parti fákon érett gyümölcs jelent meg.");
-            }
-            case ExpansionState.EVENT_BIRDS->say("Madárraj húzott át a sziget fölött; a part mentén tollak és csigaházak maradtak.");
-            case ExpansionState.EVENT_FISH->say("Ma különösen gazdag a haljárás a part menti vizekben.");
-            case ExpansionState.EVENT_WRECK->{
-                if(spawnOnShore(37))say("Új roncsdarab, deszkák sodródtak partra.");
-            }
-            case ExpansionState.EVENT_SHELL->{
-                if(spawnOnShore(67))say("Apálykor kagylók maradtak a homokban.");
-            }
-            case ExpansionState.EVENT_BOTTLE->say("Palackpostát vetett partra a víz: „A köd mögött világítótorony áll. A fénye hazavezet.”");
-            case ExpansionState.EVENT_SHIP->say(expansion.endgame(ExpansionState.END_LIGHTHOUSE)
-                ?"Távoli hajó fényei látszottak az éjjel; a világítótorony fénye felé tartott."
-                :"Távoli hajó fényei látszottak az éjjel, de jelzés nélkül továbbhaladt.");
-            default->{}
-        }
-    }
-    /** Place an item on a free passable tile near the player, if any. */
-    private boolean spawnOnShore(int item){
-        byte[] world=currentObjects();
-        for(int r=4;r<=8;r++)
-            for(int yy=Math.max(0,(int)y-r);yy<=Math.min(area.size-1,(int)y+r);yy++)
-                for(int xx=Math.max(0,(int)x-r);xx<=Math.min(area.size-1,(int)x+r);xx++){
-                    int tile=yy*180+xx;
-                    if(world[tile]==0&&!route.contains(tile)&&passable(xx,yy)&&mapTile(GameData.TERRAIN,xx,yy)==0){
-                        world[tile]=(byte)(item+1);return true;
-                    }
-                }
-        return false;
-    }
-
-    private void restoreIslandSailcloth(){
-        byte cloth=(byte)(SAILCLOTH_ITEM+1);
-        byte[] original=data.layers[GameData.OBJECTS];
-        if(original[SAILCLOTH_SITE]!=cloth)return;
-        // A spare copy may still be waiting on a neighboring tile from a previous dawn.
-        for(byte item:objects)if(item==cloth)return;
-        int playerTile=area!=Area.ISLAND?-1:(int)y*180+(int)x;
-        if(objects[SAILCLOTH_SITE]==0&&playerTile!=SAILCLOTH_SITE){
-            objects[SAILCLOTH_SITE]=cloth;
-            return;
-        }
-
-        // Old saves may have a building on the original beach tile.
-        int col=SAILCLOTH_SITE%180,row=SAILCLOTH_SITE/180;
-        for(int yy=row-1;yy<=row+1;yy++){
-            for(int xx=col-1;xx<=col+1;xx++){
-                int tile=yy*180+xx;
-                if(tile!=playerTile&&original[tile]==0&&objects[tile]==0&&!IslandTrail.reservedForTrail(xx,yy)
-                    &&!waterTile(Area.ISLAND,xx,yy)&&passable(Area.ISLAND,objects,xx,yy,hour)){
-                    objects[tile]=cloth;
-                    return;
-                }
-            }
-        }
-    }
     private void handleFloodedFord(){
         if(DriftwoodCove.ford((int)x,(int)y)){
             x=DriftwoodCove.fordBank((int)x)+.5f;
@@ -524,7 +454,7 @@ public final class GameEngine {
         }else{dx=dy=0;velX=velY=0;}
         float length=(float)Math.hypot(dx,dy);
         if(length>.01){
-            float speed=(energy>0?2.8f:1.4f)*dt;
+            float speed=(energy>0?2.8f:1.4f)*exposure.pace()*dt;
             float step=manual?speed*(Math.min(1,input)-.12f)/.88f:Math.min(length,speed);
             dx=dx/length*step;dy=dy/length*step;
             if(manual&&dt<.04f){
@@ -575,9 +505,10 @@ public final class GameEngine {
         int currentWeather=weather();
         food=Math.max(0,food-dt*SurvivalRules.FOOD_PER_SECOND);
         water=Math.max(0,water-dt*SurvivalRules.WATER_PER_SECOND*WeatherSystem.waterFactor(currentWeather));
-        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather):SurvivalRules.IDLE_ENERGY_PER_SECOND));
+        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor():SurvivalRules.IDLE_ENERGY_PER_SECOND));
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}
+        exposure.update(dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
         if(!afloat&&(area==Area.ISLAND||area==Area.FOG)){
@@ -617,7 +548,7 @@ public final class GameEngine {
                     if(nextX==playerX&&nextY==playerY)continue;
                     boolean suitable=swimming?openSeaForShark(nextX,nextY)
                         :passable(nextX,nextY)&&!waterTile(nextX,nextY);
-                    if(!suitable)continue;
+                    if(!suitable||predator&&exposure.guarded(nextX,nextY)&&!exposure.guarded(col,row))continue;
                     if(alert){
                         int distance=Math.abs(nextX-playerX)+Math.abs(nextY-playerY);
                         if(predator?distance>=dx+dy:distance<=dx+dy)continue;
@@ -645,7 +576,7 @@ public final class GameEngine {
             for(int col=Math.max(0,playerX-1);col<=Math.min(area.size-1,playerX+1)&&!isDead();col++){
                 int tile=row*180+col;
                 AnimalThreat threat=animalThreat(objectAt(tile));
-                if(threat==null){
+                if(threat==null||Exposure.fearsFire(threat.item)&&exposure.guarded(playerX,playerY)){
                     animalContact.remove(tile);
                     continue;
                 }
@@ -1070,7 +1001,7 @@ public final class GameEngine {
         int item=objectAt(tile);
         if(weather()==WeatherSystem.STORM
             &&item!=ExpansionCatalog.SHELTER&&item!=10)return 0.7f;
-        return 1f;
+        return exposure.restFactor(tile);
     }
     private float longRestHealth(int tile){
         return clamp(health+(restedHealth(tile)-health)*weatherRestFactor(tile));
@@ -1108,14 +1039,17 @@ public final class GameEngine {
         byte[] previousFogObjects=fogObjects.clone();
         float recovery=longRestHealth(tile);
         expansion.sleepArea=area.saveId;expansion.sleepTile=tile;
+        float previousWet=expansion.wet,previousTorch=expansion.torch;
+        boolean rained=Exposure.raining(weather());
         advanceTime(restHours(tile));energy=100;health=recovery;
+        exposure.slept(tile,rained||Exposure.raining(weather()));
         food=longRestFood();water=longRestWater();
         recordQuestEvent(QuestManager.EV_REST,-1);
         try {
             save.commit();
         }catch(IOException e){
             x=previousX;y=previousY;hour=previousHour;day=previousDay;
-            storyRestore(previousStory);
+            storyRestore(previousStory);expansion.wet=previousWet;expansion.torch=previousTorch;
             health=previousHealth;food=previousFood;water=previousWater;energy=previousEnergy;
             selected=previousSelected;walking=previousWalking;notice=previousNotice;
             noticeRevision=previousNoticeRevision;

@@ -56,6 +56,7 @@ final class IslandFrame {
                 .append(",\"moving\":").append(game.walking && !game.afloat())
                 .append(",\"afloat\":").append(game.afloat())
                 .append(",\"raftArt\":").append(game.raftArt())
+                .append(",\"lamp\":").append(game.exposure.lamp())
                 .append(",\"selected\":").append(game.selected)
                 .append(",\"yaw\":").append(yaw).append(",\"tilt\":").append(tilt)
                 .append(",\"lift\":").append(lift)
