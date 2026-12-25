@@ -196,5 +196,27 @@ final class TextsPart7 {
         map.put("Ággyal rövidebb a hosszú pihenés","With a bed the long rest is shorter");
         map.put("Ha lebontod a sátrat, a berendezése veled megy.","When you take the tent down, its furnishing goes with you.");
         map.put("Sátor","Tent");
+        map.put("A tábori tárolóban van.","It is in the camp storage.");
+        map.put("Te készítheted el, bárhol.","You can make it anywhere.");
+        map.put("Te készítheted el itt","You can make it here");
+        map.put("Horgászbottal foghatod a parton.","Catch it with a fishing rod on the shore.");
+        map.put("Hálóval foghatod a sekély víznél.","Catch it with a net by shallow water.");
+        map.put("Íjjal ejtheted el.","Hunt it with a bow.");
+        map.put("Kell hozzá","You need");
+        map.put("Legközelebb","Nearest");
+        map.put("Most nincs a szigeten, hajnalban újra terem.","None on the island now, it grows back at dawn.");
+        map.put("Puskaporral robbantsd fel. A térkép sziklajellel mutatja.","Blast it with gunpowder. The map shows it with a rock.");
+        map.put("Tutajjal közelítsd meg, és köss ki mellette.","Approach by raft and dock beside it.");
+        map.put("Óriásrönk zárja el, fűrésszel vágd át.","A giant log bars the way, saw it through.");
+        map.put("Tutajjal köss ki az északi parton. A mellette álló sziklát robbantsd fel.","Dock on the northern shore by raft. Blast the boulder beside it.");
+        map.put("Az út az északkeleti öbölből indul. Két sziklát kell felrobbantanod hozzá.","The way starts from the north-eastern bay. You have to blast two boulders.");
+        map.put("Barlangokban és a Ködszigeten találsz, ott fejsze kell hozzá.","Found in caves and on Fog Island, where it takes an axe.");
+        map.put("A Ködszigeten terem, bozótvágó kell hozzá.","Grows on Fog Island, it takes a machete.");
+        map.put("Az esővízgyűjtő ad, amikor esik.","The rain collector gives it when it rains.");
+        map.put("Szerszámok","Tools");
+        map.put("A hajóhoz","For the ship");
+        map.put("Alapanyagok","Materials");
+        map.put("Mit hol találok?","What is where?");
+        map.put("Nálad vagy a táborban","With you or at camp");
     }
 }

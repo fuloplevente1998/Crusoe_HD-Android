@@ -1175,6 +1175,11 @@ public final class GameActivity extends Activity {
         name.setPadding(0,0,0,0);description.addView(name);
         TextView quantity=label(kind+" · "+Math.max(0,have)+" / "+need,13,have>=need?0xffb7d2a1:0xffe5a18a);
         quantity.setPadding(0,0,0,0);description.addView(quantity);
+        String hint=have<need?Hints.of(engine,id):"";
+        if(!hint.isEmpty()){
+            TextView where=label(hint,13,0xffc9d6c4);
+            where.setPadding(0,0,0,0);where.setTag("hint:"+id);description.addView(where);
+        }
         row.addView(description,new LinearLayout.LayoutParams(0,-2,1));content.addView(row);
         return row;
     }
@@ -1196,16 +1201,13 @@ public final class GameActivity extends Activity {
         for(int[] pair:recipe.ingredients){
             int item=pair[0],have=engine.inventory[item];
             LinearLayout row=requirement(content,item,pair[1],have,"Nálad / szükséges");
-            if(item==GameEngine.SAILCLOTH_ITEM&&have<pair[1]){
-                if(engine.findObject(item)>=0)addRecipeMapButton(row,item,"ingredient-map:");
-                content.addView(label("A kezdőparton 04:00-kor új vitorlavásznat sodor partra a víz.",14,GamePanels.GOLD));
-            }
+            if(have<pair[1])addRecipeMapButton(row,item,"ingredient-map:");
         }
         if(recipe.tools.length>0)content.addView(label("Eszközök · megmaradnak",18,0xffefcf94));
         for(int[] pair:recipe.tools){
             int tool=pair[0],have=engine.toolAmount(tool)-consumed[tool];
             LinearLayout row=requirement(content,tool,pair[1],have,"Elérhető / szükséges");
-            if(have<pair[1]&&engine.findObject(tool)>=0)addRecipeMapButton(row,tool,"tool-map:");
+            if(have<pair[1])addRecipeMapButton(row,tool,"tool-map:");
         }
         if(recipe.context>=0){content.addView(label("Készítés helye",18,0xffefcf94));requirement(content,recipe.context,1,engine.contextAvailable(recipe.context)?1:0,"Elérhető / szükséges");}
         Button create=sheetButton(actions,"Elkészítés",true);create.setEnabled(ready);
@@ -1231,13 +1233,15 @@ public final class GameActivity extends Activity {
             showCrafting(readyOnly,workshop);
         });
     }
-    private void addRecipeMapButton(LinearLayout row,int item,String tagPrefix){
+    /** Only if there is one on the map: the nearest is shown. */
+    void addRecipeMapButton(LinearLayout row,int item,String tagPrefix){
+        if(engine.campAmount(item)>0||engine.findObject(item)<0)return;
         Button show=panels.button("Térképen",false);
         row.addView(show,new LinearLayout.LayoutParams(-2,-2));
         show.setContentDescription(Texts.t(data.items[item].name+" a térképen"));
         show.setTag(tagPrefix+item);
         show.setOnClickListener(v->{
-            int tile=engine.findObject(item);
+            int near=Hints.nearest(engine,item),tile=near>=0?near:engine.findObject(item);
             if(tile<0){message("A tárgy már nincs ezen a térképen.");return;}
             gameView.openMap(tile);
             panels.dismissAll();
@@ -1300,7 +1304,7 @@ public final class GameActivity extends Activity {
             content.addView(label("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. "
                 +"A hajóról csak apálykor látni a jelet.",15,0xffb7d2a1));
         engine.quests.syncStory(engine.storyFlags());
-        SeaPanel.journal(this,content);HomesteadPanel.journal(this,content);
+        HintPanel.journal(this,content);SeaPanel.journal(this,content);HomesteadPanel.journal(this,content);
         TextView quests=label("Küldetések · "+engine.quests.completedCount()
             +"/"+QuestCatalog.DEFS.length,18,0xffefcf94);
         quests.setTag("quest-heading");

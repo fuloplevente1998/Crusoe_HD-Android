@@ -32,6 +32,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/Exposure.java \
   app/src/main/java/hu/crusoe/standalone/FirstDay.java \
   app/src/main/java/hu/crusoe/standalone/Discoveries.java \
+  app/src/main/java/hu/crusoe/standalone/Hints.java \
   app/src/main/java/hu/crusoe/standalone/DawnEvents.java \
   app/src/main/java/hu/crusoe/standalone/Homestead.java app/src/main/java/hu/crusoe/standalone/Achievements.java app/src/main/java/hu/crusoe/standalone/Friday.java \
   app/src/main/java/hu/crusoe/standalone/SeaLife.java app/src/main/java/hu/crusoe/standalone/Canoe.java app/src/main/java/hu/crusoe/standalone/Hut.java app/src/main/java/hu/crusoe/standalone/HutRoom.java app/src/main/java/hu/crusoe/standalone/Challenge.java \

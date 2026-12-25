@@ -7,6 +7,26 @@ import java.util.*;
 /** The parrot, the goat pen, the garden and the medals: their rules, their save, and that old saves stay as they were. */
 public final class HomesteadChecks {
     private static int checks;
+    /** Everything a recipe asks for has a hint, in both languages, and the nearest is the nearest. */
+    private static void hints()throws Exception{
+        GameEngine e=new GameEngine(data);boolean before=Texts.english;
+        for(boolean english:new boolean[]{false,true}){
+            Texts.english=english;
+            for(GameData.Recipe r:data.recipes){
+                for(int[][] part:new int[][][]{r.ingredients,r.tools})for(int[] pair:part)
+                    check(Hints.of(e,pair[0]).length()>8,"no hint for "+data.items[pair[0]].name);
+                if(r.context>=0)check(Hints.of(e,r.context).length()>8,"no hint for the place "+data.items[r.context].name);
+            }
+            for(int[] page:Hints.PAGES)for(int item:page)check(Hints.of(e,item).length()>8,"no hint for "+data.items[item].name);
+        }
+        Texts.english=false;
+        int rock=(int)e.y*180+(int)e.x+2;byte was=e.objects[rock];e.objects[rock]=22;
+        check(Hints.nearest(e,21)==rock&&Hints.of(e,21).contains("Puskaporral"),"the nearest boulder");
+        e.objects[rock]=was;
+        for(int i=0;i<e.objects.length;i++)if(e.objects[i]==14)e.objects[i]=0;
+        check(Hints.nearest(e,13)<0&&Hints.of(e,13).contains("hajnalban"),"none left "+Hints.of(e,13));
+        Texts.english=before;
+    }
     private static void check(boolean ok,String what){checks++;if(!ok)throw new AssertionError(what);}
     private static GameData data;
     private static final Set<String> told=new LinkedHashSet<>();
@@ -56,7 +76,7 @@ public final class HomesteadChecks {
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
-        parrot();pen();garden();medals();saves();texts();
+        hints();parrot();pen();garden();medals();saves();texts();
         System.out.println("HomesteadChecks OK "+checks);
     }
 

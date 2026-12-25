@@ -176,6 +176,20 @@ public class SeaViewTest {
         press("Kilépés",true);frames(40);
         assertFalse(room.inside());
     }
+    @Test public void theJournalAndTheRecipesTellWhereThingsAre()throws Exception{
+        activity.journal();
+        press("Mit hol találok?");
+        assertNotNull(activity.panels.top().findViewWithTag("hint:92"));
+        page("mit-hol");
+        activity.panels.top().findViewWithTag("hint-map:21").performClick();
+        assertEquals(GameView.MAP,view.screen);
+        view.closeMap();
+        activity.crafting();
+        activity.panels.top().findViewWithTag("recipe:94").performClick();
+        assertNotNull(activity.panels.top().findViewWithTag("hint:13"));
+        page("recept-tipp");
+        activity.panels.dismissAll();
+    }
     @Test public void theMapMarksTheBouldersToBlast()throws Exception{
         int anchor=23*180+105,south=19*180+156,north=18*180+156;
         assertTrue(marked(anchor)&&marked(south)&&!marked(north));
