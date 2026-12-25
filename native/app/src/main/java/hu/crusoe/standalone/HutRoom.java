@@ -5,10 +5,12 @@ import java.util.Arrays;
 
 /**
  * The hut from the inside: a room of 7 by 5 cells, larger than the hut looks from the beach.
+ * The tent is one of 3 by 4, with the door in the middle of its south side too.
  * While he is in it he stands at its door for everything else in the game, so a saved game
  * always goes on outside. Only the places of the furniture are saved.
  */
 final class HutRoom {
+    static final int TENT_WIDE=3, TENT_DEEP=4;
     static final int WIDE=7, DEEP=5, DOOR=4*WIDE+3, CHEST=6;
     /** The furniture, in the order of Hut.NAMES. */
     static final int BED=0, TABLE=1, SHELF=2, LAMP=3, TROPHIES=4, RUG=5;
@@ -16,7 +18,7 @@ final class HutRoom {
     static final int PLACES=24, END=30;
     /** The share of a tile of the island a cell takes in the 3D view. */
     static final float CELL=.5f;
-    private static final int[] FIRST={0,(1*WIDE+4)*4,5*4,(2*WIDE+3)*4,3*4,(2*WIDE+2)*4};
+    private static final int[] FIRST={0,(1*WIDE+4)*4,5*4,(2*WIDE+3)*4,3*4,(2*WIDE+2)*4}, TENT_FIRST={0,0,2*4,(TENT_WIDE+1)*4,0,0};
     /** Walls with a window: cell * 4 + turn. The door is in the south wall. */
     static final int[] WINDOWS={2*4,(2*WIDE+6)*4+1,(4*WIDE+1)*4+2,(4*WIDE+5)*4+2,(2*WIDE)*4+3};
     private static final int[] GUEST={3*WIDE+5,3*WIDE+1,2*WIDE+5,3*WIDE+4,2*WIDE+1};
@@ -32,11 +34,29 @@ final class HutRoom {
     /** Counts every way in and out, for the camera. */
     int changes;
 
-    HutRoom(GameEngine game,Homestead home){this.game=game;this.home=home;}
+    /** The one he is in, or stood beside last. */
+    private Hut place;
+    private int wide=WIDE, deep=DEEP;
+    HutRoom(GameEngine game,Homestead home){this.game=game;this.home=home;place=home.hut;}
+
+    boolean tent(){return place.tent;}
+    Hut place(){return place;}
+    int wide(){return wide;}
+    int deep(){return deep;}
+    int door(){return (deep-1)*wide+wide/2;}
+    /** The furniture is that of this one from now on, unless he is inside another. */
+    void beside(Hut one){
+        if(inside||place==one)return;
+        place=one;wide=one.tent?TENT_WIDE:WIDE;deep=one.tent?TENT_DEEP:DEEP;held=-1;
+    }
+    static int field(boolean tent,int thing){return tent?Hut.TENT_THINGS+(thing==BED?1:thing==SHELF?2:3):PLACES+thing;}
 
     static boolean valid(int[] f){
         for(int i=PLACES;i<END;i++)if(f[i]>WIDE*DEEP*4)return false;
-        if(f[PLACES]>0&&foot(f[PLACES]-1)<0)return false;
+        for(int i=Hut.TENT_THINGS+1;i<PLACES;i++)if(f[i]>TENT_WIDE*TENT_DEEP*4)return false;
+        if(f[PLACES]>0&&foot(f[PLACES]-1,WIDE,DEEP)<0)return false;
+        int bag=f[Hut.TENT_THINGS+1];
+        if(bag>0&&foot(bag-1,TENT_WIDE,TENT_DEEP)<0)return false;
         return true;
     }
     boolean inside(){return inside;}
@@ -45,21 +65,27 @@ final class HutRoom {
     boolean busy(){return going;}
     /** What he carries to another place, or -1. */
     int held(){return held;}
-    boolean lit(){return home.hut.has(LAMP)&&held!=LAMP&&Exposure.darkness(game.hour)>0;}
+    boolean lit(){return place.has(LAMP)&&held!=LAMP&&Exposure.darkness(game.hour)>0;}
 
     /** Cell * 4 + turn of a piece. The one in his hands is where it would be put down. */
     int place(int thing){
         if(thing==held)return aim();
         return kept(thing);
     }
-    private int kept(int thing){int at=game.expansion.sea[PLACES+thing];return at==0?FIRST[thing]:at-1;}
+    private int kept(int thing){int at=game.expansion.sea[field(tent(),thing)];return at==0?first(thing):at-1;}
+
+    private int first(int thing){return tent()?TENT_FIRST[thing]:FIRST[thing];}
 
     // ---- in and out
 
-    void go(){if(!going){going=true;game.stop();}}
+    void go(){
+        if(going)return;
+        if(!inside)beside(home.hut.action()==Hut.ENTER||home.tent.action()!=Hut.ENTER?home.hut:home.tent);
+        going=true;game.stop();
+    }
     /** Every frame while the game runs, after GameEngine.update. */
     void tick(float dt,float joyX,float joyY){
-        if(inside&&(home.hut.tile()<0||game.isDead()||game.afloat()||!game.inIsland()))leave();
+        if(inside&&(place.tile()<0||game.isDead()||game.afloat()||!game.inIsland()))leave();
         if(going){
             shade=Math.min(1,shade+dt/FADE);
             if(shade==1){going=false;if(inside)leave();else enter();}
@@ -71,11 +97,11 @@ final class HutRoom {
     /** Without the pause at the door, when he sets out for a place on the map. */
     void out(){if(inside)leave();shade=1;}
     private void enter(){
-        if(home.hut.action()!=Hut.ENTER)return;
+        if(place.action()!=Hut.ENTER)return;
         inside=true;held=-1;changes++;
         boolean[] full=solid(-1);
-        x=3.5f;y=full[DOOR-WIDE]?4.4f:full[DOOR-2*WIDE]?3.4f:2.8f;
-        game.selected=home.hut.tile();
+        x=wide/2f;y=full[door()-wide]?deep-.6f:full[door()-2*wide]?deep-1.6f:deep-2.2f;
+        game.selected=place.tile();
         game.face(0,-1);
     }
     private void leave(){
@@ -93,16 +119,16 @@ final class HutRoom {
         if(way==0)return;
         game.walking=true;
         game.animation=(game.animation+way*CELL*8/1.3f)%8;
-        if(y>DEEP+.1f)go();
+        if(y>deep+.1f)go();
     }
     private boolean open(float toX,float toY){
-        boolean door=toX>3+BODY&&toX<4-BODY;
-        if(toX<BODY||toX>WIDE-BODY||toY<BODY||toY>DEEP-BODY&&!door)return false;
+        boolean door=toX>wide/2+BODY&&toX<wide/2+1-BODY;
+        if(toX<BODY||toX>wide-BODY||toY<BODY||toY>deep-BODY&&!door)return false;
         boolean[] full=solid(held);
         for(int cell=0;cell<full.length;cell++){
             if(!full[cell])continue;
-            float dx=toX-Math.max(cell%WIDE,Math.min(cell%WIDE+1,toX)),dy=toY-Math.max(cell/WIDE,Math.min(cell/WIDE+1,toY));
-            float wasX=x-Math.max(cell%WIDE,Math.min(cell%WIDE+1,x)),wasY=y-Math.max(cell/WIDE,Math.min(cell/WIDE+1,y));
+            float dx=toX-Math.max(cell%wide,Math.min(cell%wide+1,toX)),dy=toY-Math.max(cell/wide,Math.min(cell/wide+1,toY));
+            float wasX=x-Math.max(cell%wide,Math.min(cell%wide+1,x)),wasY=y-Math.max(cell/wide,Math.min(cell/wide+1,y));
             float near=dx*dx+dy*dy;
             // He can always step away from what was put down beside him.
             if(near<BODY*BODY&&near<=wasX*wasX+wasY*wasY)return false;
@@ -114,48 +140,48 @@ final class HutRoom {
 
     private static boolean stands(int thing){return thing<=SHELF;}
     /** The second cell of the bed, or -1 when it is no longer in the room. */
-    private static int foot(int at){
-        int cell=at/4,col=cell%WIDE,row=cell/WIDE;
+    private static int foot(int at,int wide,int deep){
+        int cell=at/4,col=cell%wide,row=cell/wide;
         switch(at&3){case 0->row++;case 1->col--;case 2->row--;default->col++;}
-        return col<0||row<0||col>=WIDE||row>=DEEP?-1:row*WIDE+col;
+        return col<0||row<0||col>=wide||row>=deep?-1:row*wide+col;
     }
     private boolean[] solid(int without){
-        boolean[] full=new boolean[WIDE*DEEP];
-        full[CHEST]=true;
-        for(int i=BED;i<=SHELF;i++)if(i!=without&&home.hut.has(i)){
+        boolean[] full=new boolean[wide*deep];
+        if(!tent())full[CHEST]=true;
+        for(int i=BED;i<=SHELF;i++)if(i!=without&&place.has(i)){
             full[kept(i)/4]=true;
-            if(i==BED&&foot(kept(i))>=0)full[foot(kept(i))]=true;
+            if(i==BED&&foot(kept(i),wide,deep)>=0)full[foot(kept(i),wide,deep)]=true;
         }
         return full;
     }
-    private static boolean onWall(int at){
-        int col=at/4%WIDE,row=at/4/WIDE;
+    private boolean onWall(int at){
+        int col=at/4%wide,row=at/4/wide;
         for(int window:WINDOWS)if(window==at)return false;
-        return switch(at&3){case 0->row==0;case 1->col==WIDE-1;case 2->row==DEEP-1&&at/4!=DOOR;default->col==0;};
+        return switch(at&3){case 0->row==0;case 1->col==wide-1;case 2->row==deep-1&&at/4!=door();default->col==0;};
     }
     boolean fits(int thing,int at){
         int cell=at/4;
-        if(at<0||cell>=WIDE*DEEP)return false;
+        if(at<0||cell>=wide*deep)return false;
         if(thing==LAMP)return true;
         if(thing==TROPHIES)return onWall(at);
-        if(thing==RUG)return cell%WIDE<WIDE-1&&cell/WIDE<DEEP-1;
+        if(thing==RUG)return cell%wide<wide-1&&cell/wide<deep-1;
         boolean[] full=solid(thing);
-        int foot=thing==BED?foot(at):cell;
-        if(foot<0||full[cell]||full[foot]||cell==DOOR||foot==DOOR)return false;
-        int here=Math.min(DEEP-1,(int)y)*WIDE+(int)x;
+        int foot=thing==BED?foot(at,wide,deep):cell;
+        if(foot<0||full[cell]||full[foot]||cell==door()||foot==door())return false;
+        int here=Math.min(deep-1,(int)y)*wide+(int)x;
         if(inside&&(cell==here||foot==here))return false;
         full[cell]=full[foot]=true;
         return connected(full);
     }
     /** Whether every free cell can still be walked to from the door. */
-    private static boolean connected(boolean[] full){
+    private boolean connected(boolean[] full){
         boolean[] seen=full.clone();
         int[] way=new int[seen.length];
         int from=0,to=0;
-        way[to++]=DOOR;seen[DOOR]=true;
+        way[to++]=door();seen[door()]=true;
         while(from<to){
             int cell=way[from++];
-            for(int next:new int[]{cell%WIDE>0?cell-1:-1,cell%WIDE<WIDE-1?cell+1:-1,cell-WIDE,cell+WIDE})
+            for(int next:new int[]{cell%wide>0?cell-1:-1,cell%wide<wide-1?cell+1:-1,cell-wide,cell+wide})
                 if(next>=0&&next<seen.length&&!seen[next]){seen[next]=true;way[to++]=next;}
         }
         for(boolean reached:seen)if(!reached)return false;
@@ -164,14 +190,14 @@ final class HutRoom {
     /** The place in front of him, for what he carries. */
     private int aim(){
         double way=game.playerFacing()*Math.PI/4;
-        int col=limit((int)Math.floor(x+1.05*Math.cos(way)),WIDE),row=limit((int)Math.floor(y+1.05*Math.sin(way)),DEEP);
+        int col=limit((int)Math.floor(x+1.05*Math.cos(way)),wide),row=limit((int)Math.floor(y+1.05*Math.sin(way)),deep);
         if(held==TROPHIES){
             boolean across=Math.abs(Math.cos(way))>.8;
-            if(across)return row*WIDE*4+(Math.cos(way)>0?(WIDE-1)*4+1:3);
-            return Math.sin(way)>0?((DEEP-1)*WIDE+col)*4+2:col*4;
+            if(across)return row*wide*4+(Math.cos(way)>0?(wide-1)*4+1:3);
+            return Math.sin(way)>0?((deep-1)*wide+col)*4+2:col*4;
         }
-        if(held==RUG){col=Math.min(col,WIDE-2);row=Math.min(row,DEEP-2);}
-        return (row*WIDE+col)*4+turn;
+        if(held==RUG){col=Math.min(col,wide-2);row=Math.min(row,deep-2);}
+        return (row*wide+col)*4+turn;
     }
     private static int limit(int at,int size){return Math.max(0,Math.min(size-1,at));}
     boolean fits(){return held>=0&&fits(held,aim());}
@@ -179,14 +205,14 @@ final class HutRoom {
     void turn(){turn=turn+1&3;}
     void letGo(){held=-1;}
     void lift(int thing){
-        if(!inside||!home.hut.has(thing))return;
+        if(!inside||!place.has(thing))return;
         held=-1;turn=kept(thing)&3;held=thing;
     }
     /** What stands or hangs beside him and can be moved, or -1. */
     int beside(){
         int best=-1;
         double closest=1.35;
-        for(int i=0;i<Hut.COUNT;i++)if(home.hut.has(i)){
+        for(int i=0;i<Hut.COUNT;i++)if(place.has(i)){
             double away=distance(i)+(i==RUG?.4:0);
             if(away<closest){closest=away;best=i;}
         }
@@ -195,26 +221,26 @@ final class HutRoom {
     private double distance(int thing){
         int at=kept(thing);
         double away=distance(at/4,0);
-        if(thing==BED)away=Math.min(away,distance(foot(at),0));
+        if(thing==BED)away=Math.min(away,distance(foot(at,wide,deep),0));
         return thing==RUG?distance(at/4,.5):away;
     }
-    private double distance(int cell,double more){return Math.hypot(cell%WIDE+.5+more-x,cell/WIDE+.5+more-y);}
-    boolean near(int thing){return home.hut.has(thing)&&held!=thing&&distance(thing)<1.35;}
-    boolean atChest(){return distance(CHEST,0)<1.35;}
-    boolean atDoor(){return distance(DOOR,0)<1.2;}
+    private double distance(int cell,double more){return Math.hypot(cell%wide+.5+more-x,cell/wide+.5+more-y);}
+    boolean near(int thing){return place.has(thing)&&held!=thing&&distance(thing)<1.35;}
+    boolean atChest(){return !tent()&&distance(CHEST,0)<1.35;}
+    boolean atDoor(){return distance(door(),0)<1.2;}
 
     String putDown(GameEngine.SaveCommit save)throws IOException {
         if(held<0)return "";
         int thing=held,at=aim();
         if(!fits(thing,at))return home.tell(thing==TROPHIES?"Ide nem fér: ablak vagy ajtó van a falon.":"Ide nem fér. Az útnak szabadon kell maradnia.");
-        String done=home.doing("A helyén van.",()->game.expansion.sea[PLACES+thing]=at+1,save);
+        String done=home.doing("A helyén van.",()->game.expansion.sea[field(tent(),thing)]=at+1,save);
         held=-1;
         return done;
     }
     /** For something just made: its first place, or the nearest free one. */
     int freePlace(int thing){
-        if(fits(thing,FIRST[thing]))return FIRST[thing];
-        for(int at=0;at<WIDE*DEEP*4;at++)if(fits(thing,at))return at;
+        if(fits(thing,first(thing)))return first(thing);
+        for(int at=0;at<wide*deep*4;at++)if(fits(thing,at))return at;
         return -1;
     }
 
@@ -222,7 +248,7 @@ final class HutRoom {
 
     /** In the evening Friday looks in on every other day. The cell he sits in, or -1. */
     int guest(){
-        if(!home.friday.helps()||game.day%2!=0||game.hour<17.5f||game.hour>=21)return -1;
+        if(tent()||!home.friday.helps()||game.day%2!=0||game.hour<17.5f||game.hour>=21)return -1;
         boolean[] full=solid(-1);
         for(int cell:GUEST)if(!full[cell])return cell;
         return -1;
@@ -232,17 +258,17 @@ final class HutRoom {
     // ---- for the 3D view
 
     /** Where he is on the island, in the renderer's tiles. */
-    float islandX(){return home.hut.tile()%180+(x-WIDE/2f)*CELL;}
-    float islandZ(){return home.hut.tile()/180+(y-DEEP/2f)*CELL;}
+    float islandX(){return place.tile()%180+(x-wide/2f)*CELL;}
+    float islandZ(){return place.tile()/180+(y-deep/2f)*CELL;}
     void write(StringBuilder json){
         if(!inside)return;
-        json.append(",\"room\":{\"tile\":").append(home.hut.tile()).append(",\"things\":[");
+        json.append(",\"room\":{\"tile\":").append(place.tile()).append(tent()?",\"tent\":1":"").append(",\"things\":[");
         boolean first=true;
-        for(int i=0;i<Hut.COUNT;i++)if(home.hut.has(i)){
+        for(int i=0;i<Hut.COUNT;i++)if(place.has(i)){
             if(!first)json.append(',');
             first=false;
             int at=place(i);
-            json.append(Arrays.toString(new int[]{i,at/4%WIDE,at/4/WIDE,at&3}).replace(" ",""));
+            json.append(Arrays.toString(new int[]{i,at/4%wide,at/4/wide,at&3}).replace(" ",""));
         }
         json.append("],\"held\":").append(held).append(",\"fits\":").append(fits()?1:0)
             .append(",\"lit\":").append(lit()?1:0).append(",\"guest\":").append(guest())

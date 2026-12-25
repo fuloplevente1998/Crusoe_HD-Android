@@ -57,7 +57,7 @@ public final class SeaChecks {
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
-        turtle();bottles();company();canoe();hut();room();challenge();saves();texts();
+        turtle();bottles();company();canoe();hut();room();tent();challenge();saves();texts();
         System.out.println("SeaChecks OK "+checks);
     }
 
@@ -215,6 +215,50 @@ public final class SeaChecks {
         f.expansion.home[Friday.STEP]=Friday.HOUSED;check(q.guest()>=0,"a guest");
         f.day=7;check(q.guest()<0,"not every day");f.day=6;f.hour=12;check(q.guest()<0,"in the evening");
     }
+    private static void tent()throws Exception{
+        GameEngine e=game();
+        HutRoom r=e.homestead.room;Hut h=e.homestead.tent;
+        int at=(int)e.y*180+(int)e.x;List<Integer> free=new ArrayList<>();
+        for(int t:new int[]{at+1,at-1,at+180,at-180})if(e.passable(t%180,t/180)&&e.objectAt(t)<0)free.add(t);
+        int place=free.get(0);
+        idle(e,save->h.furnish(0,save));
+        e.objects[place]=(byte)(GameEngine.TENT_ITEM+1);hold(e,2,10,1);button(e,Hut.ENTER,"Belépés");
+        check(e.restMinutes(place)==3,"on the bare ground");
+        r.go();walk(e,0,0,1);check(r.inside()&&r.tent()&&r.guest()<0&&!r.atChest(),"in the tent");
+        idle(e,save->h.furnish(HutRoom.TABLE,save));
+        for(int i=0;i<Hut.COUNT;i++)if(h.takes(i)){int thing=i;give(e,h.cost(i));both(e,save->h.furnish(thing,save));check(r.fits(i,r.place(i)),"stands well "+i);}
+        check(h.count()==h.most()&&e.homestead.hut.count()==0&&e.homestead.ease()==1,"the tent alone");
+        check(e.restMinutes(place)==2,"a sleeping bag");
+        Random random=new Random(3);
+        int moved=0;
+        for(int go=0;go<300;go++){
+            double way=random.nextInt(8)*Math.PI/4;
+            for(int step=0;step<6&&!(r.y>3.3);step++)walk(e,(float)Math.cos(way),(float)Math.sin(way),.1f);
+            for(int step=0;step<20&&r.y>3.3;step++)walk(e,0,-1,.1f);
+            check(r.inside()&&r.x>=.2&&r.x<=2.8&&r.y>=.2&&r.y<=3.8,"within the canvas "+r.x+" "+r.y);
+            int thing=r.beside();
+            if(thing<0)continue;
+            int was=r.place(thing);
+            r.lift(thing);if(random.nextBoolean())r.turn();
+            if(r.place(thing)==was)r.letGo();
+            else if(r.fits()){both(e,r::putDown);moved++;}
+            else{idle(e,r::putDown);r.letGo();}
+        }
+        check(moved>10,"moved "+moved);
+        StringBuilder json=new StringBuilder();r.write(json);check(json.toString().contains("\"tent\":1,\"things\":[[0,"),"for the 3D view "+json);
+        int bag=r.place(HutRoom.BED);
+        walk(e,0,-1,.1f);r.go();walk(e,0,0,1);check(!r.inside(),"out");
+        // Taken down and put up elsewhere, beside a hut of its own.
+        e.objects[place]=0;hold(e,2,10,1);check(h.action()==0,"packed");
+        e.objects[place]=(byte)(Exposure.HUT+1);hold(e,2,10,1);r.go();walk(e,0,0,1);
+        check(r.inside()&&!r.tent()&&r.wide()==HutRoom.WIDE,"the hut is a room of its own");
+        r.go();walk(e,0,0,1);e.objects[place]=(byte)(GameEngine.TENT_ITEM+1);hold(e,2,10,1);r.go();walk(e,0,0,1);
+        check(r.inside()&&r.tent()&&r.place(HutRoom.BED)==bag&&h.count()==3,"all came along");
+        // Of two tents the one beside him.
+        GameEngine two=game();
+        two.objects[60*180+90]=(byte)(GameEngine.TENT_ITEM+1);two.objects[place]=(byte)(GameEngine.TENT_ITEM+1);
+        hold(two,2,10,1);check(two.homestead.tent.tile()==place,"the near one");
+    }
     private static void hut()throws Exception{
         GameEngine e=game();
         Hut h=e.homestead.hut;
@@ -273,7 +317,7 @@ public final class SeaChecks {
         s.sea[Hut.THINGS]=5;int[] block=s.encode();
         check(block.length==88&&block[0]==5,"layout 5");
         ExpansionState t=new ExpansionState();t.decode(block);check(Arrays.equals(t.encode(),block),"there and back");
-        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,64},{Challenge.KIND,9},{Challenge.PROGRESS,1},{SeaLife.FREE,1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{HutRoom.END,1},{SeaLife.BOTTLE,-1}};
+        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,64},{Challenge.KIND,9},{Challenge.PROGRESS,1},{Hut.TENT_THINGS,2},{Hut.TENT_THINGS+1,49},{Hut.TENT_THINGS+1,(3*3)*4+1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{HutRoom.END,1},{SeaLife.BOTTLE,-1}};
         for(int[] b:bad){
             int[] f=block.clone();f[56+b[0]]=b[1];
             boolean refused=false;
@@ -282,7 +326,7 @@ public final class SeaChecks {
         }
     }
     private static void texts(){
-        for(String[] list:new String[][]{SeaLife.LETTERS_TEXT,Hut.NAMES,Achievements.NAMES,Achievements.HINTS})told.addAll(Arrays.asList(list));
+        for(String[] list:new String[][]{SeaLife.LETTERS_TEXT,Hut.NAMES,{"Hálózsák","Fonott láda"},Achievements.NAMES,Achievements.HINTS})told.addAll(Arrays.asList(list));
         boolean english=Texts.english;
         Texts.english=true;
         for(String text:told)if(text!=null&&!text.isEmpty())check(!Texts.t(text).matches(".*[őűáéíóöúüŐŰÁÉÍÓÖÚÜ].*"),"English: "+Texts.t(text));

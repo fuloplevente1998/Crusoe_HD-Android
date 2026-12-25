@@ -184,5 +184,17 @@ final class TextsPart7 {
         map.put("Ezt odakint tudod lerakni.","You can put this down outside.");
         map.put("Péntek körülnéz a kunyhódban, elismerően bólint, és leül. Kinyitsz egy kókuszt kettőtöknek.","Friday looks round your hut, nods in approval, and sits down. You open a coconut for the two of you.");
         map.put("Bent rendezheted el: állj a tárgy mellé, és válaszd az Áthelyezést.","Arrange it inside: stand by a piece and choose Move.");
+        map.put("Hálózsák","Sleeping bag");
+        map.put("Fonott láda","Wicker chest");
+        map.put("Menj a sátradhoz a berendezéshez.","Go to your tent to furnish it.");
+        map.put("Kész a hálózsák! Itt mostantól rövidebb a hosszú pihenés.","The sleeping bag is ready! The long rest is shorter here from now on.");
+        map.put("Otthonosabb lett a sátor. Bármikor arrébb rakhatod.","The tent feels more like home. You can move it at any time.");
+        map.put("Kicsi, de minden kéznél van.","Small, but everything is at hand.");
+        map.put("Vászonfal, földes padló. Pár dologgal kényelmesebb lenne az éjszaka.","Canvas walls, an earthen floor. A few things would make the night more comfortable.");
+        map.put("Hosszú pihenés itt","Long rest here");
+        map.put("perc","min");
+        map.put("Ággyal rövidebb a hosszú pihenés","With a bed the long rest is shorter");
+        map.put("Ha lebontod a sátrat, a berendezése veled megy.","When you take the tent down, its furnishing goes with you.");
+        map.put("Sátor","Tent");
     }
 }

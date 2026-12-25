@@ -19,7 +19,7 @@ import java.util.Arrays;
  */
 class SeaArt extends FridayArt {
     /** Scenes. */
-    static final int BOTTLE=0, TURTLE=1, PADDLE=2, WRECK=3, REPAIR=4, OUTING=5, ROOM=6;
+    static final int BOTTLE=0, TURTLE=1, PADDLE=2, WRECK=3, REPAIR=4, OUTING=5, ROOM=6, TENT=7;
     /** Places and icons. */
     static final int SHE=8,NEST=9,LETTER=10,BROKEN=11,CANOE=12,HOME=13,SUN=14;
     /** Bits of the furniture. */

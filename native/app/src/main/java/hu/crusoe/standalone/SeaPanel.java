@@ -101,29 +101,36 @@ final class SeaPanel {
 
     static void furnish(GameActivity activity){new SeaPanel(activity).hut();}
     private void hut(){
-        Hut hut=home.hut;
-        LinearLayout content=scene(SeaArt.ROOM,hut.things(),hut.count()==Hut.COUNT?"Ez már nem menedék, hanem otthon."
-            :hut.count()==0?"Négy fal és egy tető. Kis munkával otthon lehetne belőle.":"Egyre otthonosabb idebent.");
-        content.addView(activity.label(Texts.t("Berendezés")+" · "+hut.count()+"/"+Hut.COUNT+" · "+Texts.t("lassabban fáradsz")+": "+3*hut.count()+"%",17,GOLD));
+        Hut hut=home.room.place();
+        boolean all=hut.count()==hut.most();
+        LinearLayout content=hut.tent
+            ?scene(SeaArt.TENT,hut.things(),all?"Kicsi, de minden kéznél van.":"Vászonfal, földes padló. Pár dologgal kényelmesebb lenne az éjszaka.")
+            :scene(SeaArt.ROOM,hut.things(),all?"Ez már nem menedék, hanem otthon."
+                :hut.count()==0?"Négy fal és egy tető. Kis munkával otthon lehetne belőle.":"Egyre otthonosabb idebent.");
+        String rest=hut.has(HutRoom.BED)?Texts.t("Hosszú pihenés itt")+": 2 "+Texts.t("perc"):Texts.t("Ággyal rövidebb a hosszú pihenés");
+        content.addView(activity.label(Texts.t("Berendezés")+" · "+hut.count()+"/"+hut.most()
+            +(hut.tent?"":" · "+Texts.t("lassabban fáradsz")+": "+3*hut.count()+"%"),17,GOLD));
+        content.addView(activity.label(rest,14,SKY));
         StringBuilder done=new StringBuilder();
-        for(int i=0;i<Hut.COUNT;i++)if(hut.has(i))done.append(done.length()>0?", ":"").append(Texts.t(Hut.NAMES[i]));
+        for(int i=0;i<Hut.COUNT;i++)if(hut.has(i))done.append(done.length()>0?", ":"").append(Texts.t(hut.name(i)));
         if(done.length()>0)content.addView(activity.label(Texts.t("A helyén van")+": "+done+".",14,SKY));
         if(done.length()>0)content.addView(activity.label("Bent rendezheted el: állj a tárgy mellé, és válaszd az Áthelyezést.",14,Color.LTGRAY));
+        if(hut.tent)content.addView(activity.label("Ha lebontod a sátrat, a berendezése veled megy.",14,Color.LTGRAY));
         for(int i=0;i<Hut.COUNT;i++){
             int thing=i;
-            if(hut.has(i))continue;
-            content.addView(activity.label(Hut.NAMES[i],16,GOLD));
-            needs(content,Hut.COSTS[i]);
-            boolean able=home.friday.has(Hut.COSTS[i]);
+            if(!hut.takes(i)||hut.has(i))continue;
+            content.addView(activity.label(hut.name(i),16,GOLD));
+            needs(content,hut.cost(i));
+            boolean able=home.friday.has(hut.cost(i));
             Button make=button(content,"Elkészítem",able);
-            make.setContentDescription(Texts.t("Elkészítem")+": "+Texts.t(Hut.NAMES[i]));
+            make.setContentDescription(Texts.t("Elkészítem")+": "+Texts.t(hut.name(i)));
             make.setOnClickListener(v->{
                 if(!deed(save->hut.furnish(thing,save),"build"))return;
                 activity.message(game.notice);
                 hut();
             });
         }
-        show("Otthon",content);
+        show(hut.tent?"Sátor":"Otthon",content);
     }
 
     // ---- the journal

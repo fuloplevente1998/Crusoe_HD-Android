@@ -33,6 +33,8 @@ final class Homestead {
     final SeaLife sea;
     final Canoe canoe;
     final Hut hut;
+    /** The tent, where he can be at home too. */
+    final Hut tent;
     final HutRoom room;
     final Challenge challenge;
     private float wait, still;
@@ -41,7 +43,7 @@ final class Homestead {
     /** How many times it has screeched, for the sounds. */
     int alarms;
     Homestead(GameEngine game){this.game=game;medals=new Achievements(game);friday=new Friday(game,this);
-        sea=new SeaLife(game,this);canoe=new Canoe(game,this);hut=new Hut(game,this);room=new HutRoom(game,this);challenge=new Challenge(game);}
+        sea=new SeaLife(game,this);canoe=new Canoe(game,this);hut=new Hut(game,this,false);tent=new Hut(game,this,true);room=new HutRoom(game,this);challenge=new Challenge(game);}
 
     private static int at(int x,int y){return y*180+x;}
     int[] state(){return game.expansion.home;}
@@ -131,7 +133,7 @@ final class Homestead {
         if(wait>0||game.isDead())return;
         wait=.5f;
         int told=game.noticeRevision;
-        medals.look();friday.update();sea.update();hut.update();challenge.update();
+        medals.look();friday.update();sea.update();hut.update();tent.update();challenge.update();
         if(game.inIsland()){
             if(WeatherSystem.RAIN<=game.weather())for(int i=0;i<BEDS;i++)if(garden()>=0)state()[BED+i]|=WET;
             if((get(FLAGS)&PERCH_SEEN)==0&&game.near(PERCH_TILE,SIGHT)){
@@ -195,7 +197,7 @@ final class Homestead {
         if(pen()>=0&&goats()<MOST_GOATS&&game.inventory[ROPE]>0&&wildGoat()>=0)return CATCH;
         if(pen()>=0&&nearBlock(pen(),WIDE,DEEP,1.4f))return goats()>0&&!milked()?MILK:PEN;
         if(garden()>=0&&nearBlock(garden(),BEDS,1,1.2f))return GARDEN;
-        return !tame()&&game.near(PERCH_TILE,REACH)?FEED:hut.action();
+        return !tame()&&game.near(PERCH_TILE,REACH)?FEED:Math.max(hut.action(),tent.action());
     }
     String label(){
         int action=game.storyAction();

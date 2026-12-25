@@ -675,7 +675,7 @@ public final class GameView extends View {
     String targetName(WorldAction action){
         GameEngine e=activity.engine;
         int tile=action.target();
-        if(action.tool()==ROOM)return RoomView.name(tile);
+        if(action.tool()==ROOM)return room.name(tile);
         if(tile<0)return null;
         if(action.tool()==HarvestGame.BOW){
             String missing=e.harvestRequirement(action.tool(),tile);

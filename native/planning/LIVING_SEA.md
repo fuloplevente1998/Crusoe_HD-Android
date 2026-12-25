@@ -57,6 +57,8 @@ Forgás (a tárgy háta merre néz): 0 észak, 1 kelet, 2 dél, 3 nyugat.
 | 4 | trófeák | falon, a cella szélén, a forgás adja a falat |
 | 5 | szőnyeg | 2×2 cella, a megadott az északnyugati, rá lehet lépni |
 
+**A sátor belül:** 3×4 cella, ajtó a déli oldal közepén, a (1,3) cellánál; ablaka, beépített ládája, vendége nincs. Tárgyai a kunyhóéval azonos számon: 0 hálózsák (2 cella), 2 fonott láda (1 cella), 3 függő lámpás. A 3D `room` ilyenkor `tent: 1`-et is tartalmaz, a szoba közepe a sátor mezőjének közepe. 2D: `TentArt.draw(…)`, a `RoomArt`-tal azonos paraméterekkel; a festett kép a `SeaArt.TENT`. A berendezés a játékosé, lebontáskor vele megy. Hálózsákkal a hosszú pihenés 2 perc.
+
 2D: `RoomArt.draw(Canvas c, HutRoom room, GameEngine game, float width, float height, float clock, Runnable hero)`. A `hero` akkor hívandó, amikor Crusoe a mélységi sorrendben következik, úgy eltolt és nagyított vászonnal, hogy a talpa a (0,0), és az egység a 2D-világ szokásos egysége (Crusoe 106 magas). A kezében tartott tárgy a `room.held()`, helye a `room.place(i)`, zöldes, ha `room.fits()`, különben pirosas.
 
 3D, minden képkockában, amíg bent van: `room: {tile, things: [[#, x, y, forgás], …], held: # vagy -1, fits, lit, guest: cella vagy -1, letters: 0–10, medals: 0–20}`. A cella 0,5 mező (1,28 egység), a szoba közepe a kunyhó mezőjének közepe. A képkocka `x`, `z` értéke ilyenkor Crusoe helye a szobában.
@@ -78,7 +80,8 @@ A bővítési blokk **5-ös elrendezése**: a 4-es 56 mezője után 32 új (`Exp
 | 68 | 1: Péntek felül a tutajra, 2: marad, 4: hazatér |
 | 69 | a berendezés bitjei |
 | 70–75 | kihívás: fajta, nap, állás, teljesítve, megtett út az induláskor, az utolsó teljesítés napja |
-| 76–79 | fenntartva, 0 |
+| 76 | a sátor berendezésének bitjei (1, 4, 8) |
+| 77–79 | a hálózsák, a fonott láda és a lámpás helye a sátorban, a kunyhóéval azonos írásmóddal, 3 cella széles sorokkal |
 | 80–85 | a hat bútor helye: 1 + cella × 4 + forgás, 0: az eredeti helyén |
 | 86–87 | fenntartva, 0 |
 

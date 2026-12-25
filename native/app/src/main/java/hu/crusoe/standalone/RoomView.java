@@ -13,6 +13,7 @@ final class RoomView {
     private static final int DARK=0x07120f;
     private final GameView view;
     private final RoomArt art=new RoomArt();
+    private final TentArt tent=new TentArt();
     private HutRoom known;
     private int changes;
     private float outside;
@@ -31,10 +32,10 @@ final class RoomView {
             into.add(action(CANCEL,"Mégsem"));
             return;
         }
-        int hut=game.homestead.hut.tile();
+        int hut=room.place().tile();
         if(room.atDoor())into.add(action(OUT,"Kilépés"));
         if(room.atGuest())into.add(action(TALK,"Beszélgetés"));
-        if((room.near(HutRoom.BED)||!game.homestead.hut.has(HutRoom.BED))&&game.interactionTarget()==hut&&game.canRestAt(hut))
+        if((room.near(HutRoom.BED)||!room.place().has(HutRoom.BED))&&game.interactionTarget()==hut&&game.canRestAt(hut))
             into.add(new GameView.WorldAction(GameView.INTERACT,hut,"Pihenés"));
         if((room.atChest()||room.near(HutRoom.SHELF))&&game.canOpenCampStorage(hut))
             into.add(new GameView.WorldAction(GameView.CAMP_STORAGE,hut,"Tároló"));
@@ -47,7 +48,7 @@ final class RoomView {
     }
     private static GameView.WorldAction action(int what,String label){return new GameView.WorldAction(GameView.ROOM,what,label);}
     /** What the button is about, above it. */
-    static String name(int what){return what>=LIFT?Hut.NAMES[what-LIFT]:null;}
+    String name(int what){return what>=LIFT?room().place().name(what-LIFT):null;}
 
     void act(int what){
         GameActivity activity=view.activity;
@@ -90,7 +91,8 @@ final class RoomView {
     void draw(Canvas c,float width,float height,float clock){
         GameEngine game=view.activity.engine;
         canvas=c;time=clock;
-        art.draw(c,room(),game,width,height,clock,hero);
+        if(room().tent())tent.draw(c,room(),game,width,height,clock,hero);
+        else art.draw(c,room(),game,width,height,clock,hero);
     }
     private Canvas canvas;
     private float time;
