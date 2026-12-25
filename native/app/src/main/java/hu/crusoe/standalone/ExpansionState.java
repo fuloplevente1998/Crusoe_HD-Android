@@ -15,7 +15,7 @@ final class ExpansionState {
         END_SELF_SUFFICIENT=8, END_FOG_VISITED=16, END_TREASURE=32, SAILING_RAFT=64;
     static final int EVENT_NONE=0, EVENT_CRATE=1, EVENT_FRUIT=2, EVENT_BIRDS=3,
         EVENT_FISH=4, EVENT_WRECK=5, EVENT_SHELL=6, EVENT_BOTTLE=7, EVENT_SHIP=8;
-    private static final int MAX_COUNT=10_000_000, LENGTH_3=40;
+    private static final int MAX_COUNT=10_000_000, LENGTH_3=40, LENGTH_4=LENGTH_3+Homestead.FIELDS;
 
     int pickups, crafts, eats, rests, sails, minigames, expeditions;
     int distanceHundredths, areasVisited; // bitmask: island/cove/reef/fog
@@ -33,13 +33,15 @@ final class ExpansionState {
     /** Arrows left in the opened bundle (Combat). */
     int arrows;
     final int[] caveDays=new int[Discoveries.CAVES];
+    /** The parrot, the pen, the garden and the medals (Homestead names the fields). */
+    final int[] home=new int[Homestead.FIELDS];
 
     record Snapshot(int[] counters,long[] unique,int flags,int eventDay,int eventKind,int override,int trapDay,
-                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch,int guide,int[] finds,int arrows) {}
+                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch,int guide,int[] finds,int arrows,int[] home) {}
     Snapshot snapshot(){
         return new Snapshot(new int[]{pickups,crafts,eats,rests,sails,minigames,
             expeditions,distanceHundredths,areasVisited},craftedUnique.clone(),
-            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch,guide,finds(),arrows);
+            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch,guide,finds(),arrows,home.clone());
     }
     void restore(Snapshot s){
         pickups=s.counters()[0];crafts=s.counters()[1];eats=s.counters()[2];
@@ -52,12 +54,13 @@ final class ExpansionState {
         rodCatches=s.rodCatches();sleepArea=s.sleepArea();sleepTile=s.sleepTile();
         wet=s.wet();torch=s.torch();guide=s.guide();
         finds(s.finds(),0);arrows=s.arrows();
+        System.arraycopy(s.home(),0,home,0,home.length);
     }
     boolean isDefault(){
         Snapshot s=snapshot();
         for(int c:s.counters())if(c!=0)return false;
         for(long u:craftedUnique)if(u!=0)return false;
-        return endgameFlags==0&&lastEventDay==0&&weatherOverride<0&&fishTrapDay==0&&rodCatches==0&&sleepArea<0&&!eventful();
+        return endgameFlags==0&&lastEventDay==0&&weatherOverride<0&&fishTrapDay==0&&rodCatches==0&&sleepArea<0&&!eventful()&&!settled();
     }
     /** Slots 27 to 34 of layout 3. */
     private int[] finds(){return new int[]{caves,stashes,placesKnown,findFlags,caveDays[0],caveDays[1],caveDays[2],caveDays[3]};}
@@ -87,12 +90,14 @@ final class ExpansionState {
 
     /** Layout 3 is only written while one of its own fields says something. */
     private boolean eventful(){return hundredths(wet)>0||hundredths(torch)>0||guide!=0||arrows!=0||(caves|stashes|placesKnown|findFlags)!=0;}
+    /** Layout 4, likewise. */
+    private boolean settled(){for(int value:home)if(value!=0)return true;return false;}
     private static int hundredths(float value){return Math.round(value*100);}
 
     int[] encode(){
-        boolean eventful=eventful(),survivalState=eventful||rodCatches!=0||sleepArea>=0;
-        int[] out=new int[eventful?LENGTH_3:survivalState?24:21];
-        out[0]=eventful?3:survivalState?2:1;
+        boolean settled=settled(),eventful=settled||eventful(),survivalState=eventful||rodCatches!=0||sleepArea>=0;
+        int[] out=new int[settled?LENGTH_4:eventful?LENGTH_3:survivalState?24:21];
+        out[0]=settled?4:eventful?3:survivalState?2:1;
         out[1]=pickups;out[2]=crafts;out[3]=eats;out[4]=rests;out[5]=sails;
         out[6]=minigames;out[7]=expeditions;out[8]=distanceHundredths;
         out[9]=areasVisited;out[10]=endgameFlags;out[11]=lastEventDay;
@@ -101,11 +106,12 @@ final class ExpansionState {
         out[20]=fishTrapDay;
         if(survivalState){out[21]=rodCatches;out[22]=sleepArea;out[23]=sleepTile;}
         if(eventful){out[24]=hundredths(wet);out[25]=hundredths(torch);out[26]=guide;System.arraycopy(finds(),0,out,27,8);out[35]=arrows;}
+        if(settled)System.arraycopy(home,0,out,LENGTH_3,home.length);
         return out;
     }
     void decode(int[] data){
         boolean legacy=data.length==21&&data[0]==1;
-        boolean eventful=data.length==LENGTH_3&&data[0]==3;
+        boolean settled=data.length==LENGTH_4&&data[0]==4,eventful=data.length==LENGTH_3&&data[0]==3||settled;
         boolean extended=data.length==24&&data[0]==2||eventful;
         if(!legacy&&!extended)throw new IllegalArgumentException("expansion block");
         if(extended&&(data[21]<0||data[21]>=SurvivalRules.CATCHES_PER_ROD
@@ -123,6 +129,7 @@ final class ExpansionState {
             if(data[35]<0||data[35]>=Combat.SHOTS)throw new IllegalArgumentException("expansion arrows");
             for(int i=36;i<LENGTH_3;i++)if(data[i]!=0)throw new IllegalArgumentException("expansion reserve");
         }
+        if(settled&&!Homestead.valid(data,LENGTH_3))throw new IllegalArgumentException("expansion home");
         for(int i=1;i<=8;i++)if(data[i]<0||data[i]>MAX_COUNT)
             throw new IllegalArgumentException("expansion counter");
         if(data[9]<0||data[9]>15)throw new IllegalArgumentException("expansion areas");
@@ -142,6 +149,7 @@ final class ExpansionState {
         rodCatches=legacy?0:data[21];sleepArea=legacy?-1:data[22];sleepTile=legacy?-1:data[23];
         wet=eventful?data[24]/100f:0;torch=eventful?data[25]/100f:0;guide=eventful?data[26]:0;
         finds(eventful?data:new int[8],eventful?27:0);arrows=eventful?data[35]:0;
+        for(int i=0;i<home.length;i++)home[i]=settled?data[LENGTH_3+i]:0;
     }
     void reset(){restore(new ExpansionState().snapshot());}
     @Override public String toString(){return Arrays.toString(encode());}

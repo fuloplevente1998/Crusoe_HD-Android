@@ -727,6 +727,9 @@ export function scenery(map, kit, time, tone, sky) {
     const previousProjection = new T.Matrix4();
     let previous, hadCamera = false;
     const zone = shadowZone(), close = [], distant = [], tiny = [];
+    // Tiles where he has dug or fenced (homestead.js): nothing wild grows there.
+    let cleared = new Map();
+    const bare = tiles => { cleared = tiles; previous = undefined; };
     // With a camera, draw from near to far. `sun` limits the shadow casters.
     // `height` of the picture in pixels says when the simple models will do.
     function center(x, z, camera, sun, height = 0, haze = 0) {
@@ -768,6 +771,7 @@ export function scenery(map, kit, time, tone, sky) {
                 const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
                 // The shader has shrunk a plant to nothing here. Allow for the way to the next tile.
                 if (distance >= (crop || radius * item.reach + 1.5) ** 2) continue;
+                if (cleared.size && cleared.has(Math.round(item.z) * 180 + Math.round(item.x))) continue;
                 // Retain nearby shadow casters. Farther away only submit visible trees and
                 // rocks, allowing for wind and small camera movements between refreshes.
                 if (camera) {
@@ -840,5 +844,5 @@ export function scenery(map, kit, time, tone, sky) {
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
+    return { root, ground, center, bare, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
 }

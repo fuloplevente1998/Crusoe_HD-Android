@@ -292,6 +292,8 @@ final class TextsPart3 {
         map.put("Tarisznya megmentése reklámmal","Save backpack with an ad");
         map.put("A reklám most nem érhető el.","The ad is unavailable right now.");
         map.put("Jutalom bónusz","Reward bonus");
+        map.put("Főmenü","Main menu");
+        map.put("Mentés most","Save now");
         map.put("Egy jutalmazott reklám után még ugyanennyi tárgyat kapsz.","A rewarded ad gives you this amount again.");
         map.put("Reklám megtekintése","Watch an ad");
         map.put("Teszt: Halál","Test: Death");

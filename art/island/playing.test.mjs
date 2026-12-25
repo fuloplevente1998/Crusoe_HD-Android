@@ -135,3 +135,18 @@ test('the arms take a pose and give it back', () => {
     walk(); poser.update(.05, null);
     assert.ok(arm.quaternion.angleTo(rest) < 1e-6);
 });
+
+test('the crown he throws at and his feet are on the screen together', async () => {
+    const { PerspectiveCamera, Vector3 } = await import('three');
+    const { FOOT, TOP, fitBoth, followCamera } = await import('./follow.js');
+    const feet = new Vector3(30, .4, 50);
+    for (const aspect of [.46, 1.78, 2.17]) for (const away of [.3, 2, 5, 9]) for (const high of [4, 6.5, 9]) {
+        const camera = new PerspectiveCamera(40, aspect, .1, 300), yaw = .7;
+        followCamera(camera, feet, yaw, 1, 15, .06, .8, true);
+        const crown = new Vector3(feet.x - Math.sin(yaw) * away, feet.y + high, feet.z - Math.cos(yaw) * away);
+        fitBoth(camera, feet, crown, 1);
+        const top = crown.clone().project(camera).y, foot = feet.clone().project(camera).y;
+        assert.ok(Math.abs(foot - FOOT) < .01, `feet ${foot}`);
+        assert.ok(top <= TOP + .01 && top > foot, `crown ${top} at ${aspect} ${away} ${high}`);
+    }
+});

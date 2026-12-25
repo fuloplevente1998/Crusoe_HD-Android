@@ -10,7 +10,7 @@ const both = draw => { for (const e of [-1, 1]) draw(e); };
 const step = (x, a, b) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Iris, pupil and a spark of light, set into the skin.
-function eye(s, [x, y, z], r, iris, out = [.85, .10, .5], pupil = [.62, .62]) {
+export function eye(s, [x, y, z], r, iris, out = [.85, .10, .5], pupil = [.62, .62]) {
     const l = hypot(...out), d = out.map(v => v / l);
     both(e => {
         const put = (k, size, colour, kind = 'glass', dy = 0, dz = 0) => s.ball([e * (x + d[0] * r * k), y + d[1] * r * k + dy, z + d[2] * r * k + dz], size, colour, kind, { nu: 10, nv: 7 });
@@ -238,7 +238,7 @@ const bird = o => s => {
     eye(s, [.098 * size, top + .028, hz + .052], .026, iris, [.93, .12, .36], [.66, .66]);
 };
 // A bill of two halves: [z, height, half width, half depth] from base to tip.
-const beak = (s, y0, z0, upper, lower, colour, ridge = 1) => {
+export const beak = (s, y0, z0, upper, lower, colour, ridge = 1) => {
     for (const [row, sign] of [[upper, 1], [lower, -1]]) if (row) s.sheet((u, v) => {
         const q = v * (row.length - 1), i = min(row.length - 2, Math.floor(q)), f = q - i, [z, y, w, d] = row[i].map((a, k) => a + (row[i + 1][k] - a) * f), a = u * PI;
         return [w * cos(a), y0 + y + sign * d * sin(a) ** ridge, z0 + z];

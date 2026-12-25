@@ -111,18 +111,8 @@ public final class GameActivity extends Activity {
 
     int cameraSensitivity(){return cameraSettings().sensitivity();}
 
-    private LinearLayout settingsGroup(LinearLayout parent){
-        LinearLayout group=list();
-        group.setPadding(dp(12),dp(6),dp(12),dp(10));
-        group.setBackground(panels.shaded(0xff204b45,0xff113331,16,0xff537266));
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
-        params.bottomMargin=dp(10);
-        parent.addView(group,params);
-        return group;
-    }
-
     int settingsTab;
-    /** Opens the tab used last, so saving and Drive steps return to where they began. */
+    /** Opens the tab used last, so saving and Drive steps return to where they began. In a game this is the pause. */
     void settings(){new SettingsPanel(this,settings).show(settingsTab,saveSync,drive);}
     void settings(int tab){settingsTab=tab;settings();}
 
@@ -131,7 +121,6 @@ public final class GameActivity extends Activity {
         Texts.english=english;
         settings.edit().putString("language",english?"en":"hu").apply();
         panels.dismissAll();
-        if(open&&gameView.screen==GameView.WORLD)pauseMenu();
         if(open)settings();
         gameView.invalidate();
     }
@@ -155,17 +144,6 @@ public final class GameActivity extends Activity {
         return saveFile.getPath()+saveFile.lastModified()+":"+saveFile.length()+RecoveryJournal.exists(getFilesDir(),false);
     }
     SaveSummary saveSummary(){return SaveSummary.read(data,getFilesDir(),saveFile,!quickSaves());}
-
-    private void rowButton(LinearLayout row,String title,boolean enabled,Runnable action){
-        Button button=panels.button(title,false);
-        button.setPadding(dp(4),dp(6),dp(4),dp(6));
-        button.setEnabled(enabled);
-        button.setOnClickListener(v->action.run());
-        LinearLayout.LayoutParams position=new LinearLayout.LayoutParams(0,-1,1);
-        position.topMargin=dp(6);
-        if(row.getChildCount()>0)position.setMarginStart(dp(6));
-        row.addView(button,position);
-    }
 
     void settingButton(LinearLayout content,String title,Runnable action){
         sheetButton(content,title,false).setOnClickListener(v->action.run());
@@ -847,6 +825,7 @@ public final class GameActivity extends Activity {
                     engine.say(result);message(result);
                 }
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
+                case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->HomesteadPanel.act(this,engine.storyAction());
                 case Discoveries.CAVE_ACTION,Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
                 case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
@@ -1187,6 +1166,7 @@ public final class GameActivity extends Activity {
         content.addView(readyLabel);
         progressBar(content,"ready-progress",readyCount,recipes.size());
         Button toggle=sheetButton(content,readyOnly?"Összes recept":"Csak az elkészíthetők",false);
+        if(workshop<0&&engine.inIsland())sheetButton(content,"Karám és veteményes",false).setOnClickListener(v->HomesteadPanel.plans(this));
         recipes.sort(Comparator.comparingInt(r->engine.missing(r).isEmpty()?0:1));
         ArrayList<LinearLayout> cards=new ArrayList<>();
         for(GameData.Recipe r:recipes){
@@ -1200,7 +1180,7 @@ public final class GameActivity extends Activity {
         currentCraft=panel(workshop<0?"Készítés":data.items[workshop].name,content,true);
         toggle.setOnClickListener(v->{currentCraft.dismiss();showCrafting(!readyOnly,workshop);});
     }
-    private LinearLayout requirement(LinearLayout content,int id,int need,int have,String kind){
+    LinearLayout requirement(LinearLayout content,int id,int need,int have,String kind){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),dp(2),dp(4),dp(2));
         row.addView(icon(id,36));LinearLayout description=new LinearLayout(this);description.setOrientation(LinearLayout.VERTICAL);description.setPadding(dp(7),0,0,0);
         TextView name=label(data.items[id].name,15,GamePanels.IVORY);
@@ -1332,6 +1312,7 @@ public final class GameActivity extends Activity {
             content.addView(label("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. "
                 +"A hajóról csak apálykor látni a jelet.",15,0xffb7d2a1));
         engine.quests.syncStory(engine.storyFlags());
+        HomesteadPanel.journal(this,content);
         TextView quests=label("Küldetések · "+engine.quests.completedCount()
             +"/"+QuestCatalog.DEFS.length,18,0xffefcf94);
         quests.setTag("quest-heading");
@@ -1472,24 +1453,15 @@ public final class GameActivity extends Activity {
         content.addView(button,position);
         return button;
     }
-    public void pauseMenu(){
-        LinearLayout content=list();
-        Button resume=sheetButton(content,"Játék folytatása",true);
-        Runnable refresh=gameView.islandOpen()?cameraSettings().build(settingsGroup(content)):null;
-        LinearLayout shortcuts=new LinearLayout(this);
-        content.addView(shortcuts);
-        Button title=sheetButton(content,"Vissza a főmenübe",false);
-        GamePanels.Panel pause=panel("Pihenő",content,false);
-        pause.onReveal=refresh;
-        resume.setOnClickListener(v->pause.dismiss());
-        rowButton(shortcuts,"Beállítások",true,()->settings(SettingsPanel.GAME));
-        if(rewards.available())sheetButton(content,"Jutalom bónusz",false).setOnClickListener(v->{
-            pause.dismiss();rewards.open(()->saveCurrent(engine));
-        });
-        if(quickSaves())rowButton(shortcuts,"Mentés",true,()->{pause.dismiss();if(save())engine.say("A kalandot elmentettem.");});
-        title.setOnClickListener(v->{pause.dismiss();if(quickSaves())returnToTitle();
-            else confirm("Vissza a főmenübe","Az utolsó alvás óta végzett műveletek elvesznek.",
-                "Vissza a főmenübe",this::returnToTitle);});
+    /** The pause is the settings page itself, with the actions of a running game on it. */
+    public void pauseMenu(){settings();}
+    void saveNow(){if(save())engine.say("A kalandot elmentettem.");}
+    boolean bonusAvailable(){return rewards.available();}
+    void openBonus(){rewards.open(()->saveCurrent(engine));}
+    void leaveToTitle(){
+        if(quickSaves())returnToTitle();
+        else confirm("Vissza a főmenübe","Az utolsó alvás óta végzett műveletek elvesznek.",
+            "Vissza a főmenübe",this::returnToTitle);
     }
     @Override public void onBackPressed(){
         GamePanels.Panel active=panels.top();

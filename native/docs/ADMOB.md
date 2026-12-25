@@ -20,6 +20,8 @@ Helyi release buildnél a mintahirdetés kapcsolója `-PcrusoeSampleReleaseAds=t
 
 A kézzel indított `github` címke a teljes verziószámot használja, és a mintahirdetéses, szokásos aláírású kiadást teszi közzé a mainről.
 
+A saját, éles AdMob-azonosítókat a `native-v0.13-test131` kiadás `Crusoe.apk` fájlja tartalmazza (a test128 és a test130 is ugyanezeket). A test134 óta minden kiadásban a Google mintaazonosítói vannak. Az éleseket a nyilvános áruházi oldal és az AdMob-jóváhagyás után használd.
+
 ## Tulajdonosi teendők
 
 1. [AdMob](https://admob.google.com/) → Alkalmazások → Alkalmazás hozzáadása → Android. A csomag hu.crusoe.standalone.fresh. Ha még nincs nyilvános áruházi oldal, vedd fel nem közzétett alkalmazásként és később kapcsold a Play-adatlaphoz.

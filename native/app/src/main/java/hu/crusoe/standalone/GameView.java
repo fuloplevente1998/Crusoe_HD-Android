@@ -41,6 +41,7 @@ public final class GameView extends View {
     private final NightVeil night=new NightVeil();
     final GuideCard guide=new GuideCard();
     final DiscoveryArt finds=new DiscoveryArt();
+    final HomesteadArt homestead=new HomesteadArt();
     final FieldView field;
     final FightView fight;
     private final Paint[] terrainPaints=new Paint[16];
@@ -416,9 +417,10 @@ public final class GameView extends View {
                 }
                 int rock=e.mapTile(GameData.ROCKS,xx,yy);
                 int id=e.objectAt(i);
-                if(rock>0&&rock<50&&!e.passable(xx,yy)&&(!e.inIsland()||!IslandTrail.hasFootbridge(xx,yy))
+                if(rock>0&&rock<50&&e.boulder(xx,yy)&&(!e.inIsland()||!IslandTrail.hasFootbridge(xx,yy))
                     &&decoration==0&&id<0)sprite(c,objects,1,px,py,65,60);
                 finds.onTile(c,e.finds,i,px,py);
+                if(e.inIsland())homestead(c,e.homestead,i,px,py);
                 if(id>=0){
                     int origin=e.wildlifeStepOrigin(i);
                     if(origin!=i){
@@ -479,6 +481,13 @@ public final class GameView extends View {
         p.setColor(DECK_EDGE);p.setStrokeWidth(4);canvas.drawLine(x,y-12,x,y-42,p);
         p.setColor(BUOY);canvas.drawRect(x,y-42,x+15,y-33,p);
     }
+    /** The perch, the pen (from the middle of its south side) and the beds. */
+    private void homestead(Canvas c,Homestead home,int tile,float x,float y){
+        if(tile==Homestead.PERCH_TILE&&!home.tame())homestead.place(c,1,home.trust(),0,x,y,sceneryTime);
+        if(home.pen()>=0&&tile==home.pen()+181)homestead.place(c,2,home.goats(),home.milked()?1:0,x,y,sceneryTime);
+        int bed=tile-home.garden();
+        if(home.garden()>=0&&bed>=0&&bed<Homestead.BEDS)homestead.place(c,3,home.crop(bed),home.stage(bed)+(home.wet(bed)?4:0),x,y,sceneryTime);
+    }
     void drawPlayer(Canvas c,float ox,float oy){
         GameEngine e=activity.engine;
         float px=ox+e.x*TILE,py=oy+e.y*TILE;
@@ -491,6 +500,7 @@ public final class GameView extends View {
         if(away)night.held(c,e,itemArt,px,py,sceneryTime);
         playerArt.walk(c,e,px,py+4);
         if(!away)night.held(c,e,itemArt,px,py,sceneryTime);
+        if(e.homestead.tame()&&!e.isDead())homestead.parrot(c,px,py+4,sceneryTime,e.homestead.alarmed(),(float)e.homestead.alarm());
     }
     static float sizeFor(int id){
         if(id==76)return 94;

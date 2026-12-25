@@ -19,7 +19,7 @@ final class IslandFrame {
     private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
-    private String finds;
+    private String finds, home;
     // At most 128 sparse edits. Index is in the compact map, not the
     // 180-wide native grid. A reset always sends the complete snapshot.
     private final byte[] edits = new byte[128 * 3];
@@ -39,7 +39,8 @@ final class IslandFrame {
                 boolean bridge = game.inIsland() && IslandTrail.hasFootbridge(x, y)
                         || game.inReef() && game.reefShortcutOpen() && QuietReef.shortcutTile(x, y);
                 boolean rock = game.mapTile(GameData.ROCKS, x, y) > 0 && !game.passable(x, y)
-                        && plant == 0 && game.objectAt(y * 180 + x) < 0;
+                        && plant == 0 && game.objectAt(y * 180 + x) < 0
+                        && !(game.inIsland() && game.homestead.blocks(y * 180 + x));
                 cells[i++] = (byte) ground;
                 cells[i++] = (byte) plant;
                 cells[i++] = (byte) (bridge ? 2 : rock ? 1 : 0);
@@ -73,6 +74,7 @@ final class IslandFrame {
         json.append(']');
         if (placement != null) placement.write(json);
         SceneFrame.write(json, game, field, look);
+        game.homestead.parrot(json);
         // Animals glide between tiles; without this the 3D view could only
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();
@@ -101,7 +103,7 @@ final class IslandFrame {
             json.append(",\"terrain\":\"").append(terrain(game)).append('"');
             objects = new byte[size * size];
             Arrays.fill(objects, (byte) -1);
-            finds = null;
+            finds = home = null;
         }
         // Deliver the destination object in the same frame as the first step.
         if (reset || now >= nextScan || wildlifeTurn != game.wildlifeTurn()) {
@@ -109,6 +111,8 @@ final class IslandFrame {
             nextScan = now + OBJECT_INTERVAL_MS;
             String places = game.finds.places();
             if (!places.equals(finds)) json.append(",\"finds\":").append(finds = places);
+            String homestead = game.homestead.places();
+            if (!homestead.equals(home)) json.append(",\"home\":").append(home = homestead);
             int used = 0;
             for (int y = 0, i = 0; y < size; y++) {
                 for (int x = 0; x < size; x++, i++) {

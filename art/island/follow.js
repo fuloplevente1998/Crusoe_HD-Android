@@ -55,6 +55,33 @@ export function followCamera(camera, feet, yaw, tilt, viewRows, lift = 1, zoom =
     camera.updateMatrixWorld();
 }
 
+// Moves the camera back or closer until both his feet and a point above him are on the screen,
+// at the heights FOOT and TOP of it (-1 below, 1 above). `share` leads in and out.
+export const FOOT = -.80, TOP = .66;
+const behind = new Vector3(), upright = new Vector3(), back = new Vector3();
+export function fitBoth(camera, feet, high, share) {
+    if (share <= 0) return;
+    const m = camera.matrixWorld.elements, P = camera.projectionMatrix.elements;
+    upright.set(m[4], m[5], m[6]);
+    back.set(m[8], m[9], m[10]);
+    const seen = (point, away) => {
+        behind.copy(point).sub(camera.position).addScaledVector(back, -away);
+        return P[5] * behind.dot(upright) / Math.max(.5, -behind.dot(back));
+    };
+    // No nearer than this, so that he does not fill the screen himself.
+    let near = Math.min(0, 6.4 + behind.copy(feet).sub(camera.position).dot(back)), far = 40;
+    if (seen(high, near) - seen(feet, near) <= TOP - FOOT) far = near;
+    for (let i = 0; i < 18 && far > near; i++) {
+        const middle = (near + far) / 2;
+        if (seen(high, middle) - seen(feet, middle) > TOP - FOOT) near = middle; else far = middle;
+    }
+    const shift = seen(feet, far) - FOOT;
+    camera.position.addScaledVector(back, far * share);
+    P[9] = MathUtils.lerp(P[9], shift, share);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
+}
+
 // The lowest view from `lift` upward with no hill or boulder between the camera
 // and Robinson. `top` is the height of the scene at a point of the world.
 export function clearLift(feet, yaw, lift, portrait, top, zoom = 1) {

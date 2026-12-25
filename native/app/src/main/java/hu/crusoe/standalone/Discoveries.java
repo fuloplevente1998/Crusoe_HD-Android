@@ -133,11 +133,17 @@ final class Discoveries {
             boolean open=i<CAVES?caveDepth(i)<DEPTH:!stashDone(i-CAVES);
             if(open&&away(siteTile(i))<closest){closest=away(siteTile(i));target=siteTile(i);}
         }
-        if(target<0||!game.inIsland())return "";
+        return target<0||!game.inIsland()?"":way(target);
+    }
+    /** The way from him to a tile, in the chosen language. */
+    String way(int target){
+        return direction(target)
+            +(Texts.english?", about ":", kb. ")+Math.max(5,Math.round(away(target)/5)*5)+(Texts.english?" steps away":" lépésre");
+    }
+    String direction(int target){
         String[] ways={"keletre","délkeletre","délre","délnyugatra","nyugatra","északnyugatra","északra","északkeletre"};
         double angle=Math.atan2(target/180+.5-game.y,target%180+.5-game.x);
-        return Texts.t(ways[Math.floorMod(Math.round((float)(angle/(Math.PI/4))),8)])
-            +(Texts.english?", about ":", kb. ")+Math.max(5,Math.round(away(target)/5)*5)+(Texts.english?" steps away":" lépésre");
+        return Texts.t(ways[Math.floorMod(Math.round((float)(angle/(Math.PI/4))),8)]);
     }
     private double away(int tile){return Math.hypot(tile%180+.5-game.x,tile/180+.5-game.y);}
 

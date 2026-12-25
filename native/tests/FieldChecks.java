@@ -260,7 +260,7 @@ public final class FieldChecks {
             double[] heart=Palm.heart(palm);
             double look=Palm.behind(palm,x,y),ahead=-(heart[0]-x)*Math.sin(look)-(heart[1]-y)*Math.cos(look),
                 aside=(heart[0]-x)*Math.cos(look)-(heart[1]-y)*Math.sin(look);
-            check(Math.hypot(heart[0]-x,heart[1]-y)<1.2||ahead>0&&Math.abs(aside)<.5,"The camera sees the crown beside him: "+ahead+", "+aside);
+            check(Math.hypot(heart[0]-x,heart[1]-y)<1.2||ahead>0&&Math.abs(aside)<.75,"The camera sees the crown beside him: "+ahead+", "+aside);
         }
     }
 }

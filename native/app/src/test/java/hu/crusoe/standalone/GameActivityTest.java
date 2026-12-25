@@ -892,14 +892,29 @@ public class GameActivityTest {
         render(a,720,1500);
         tap(a,675,60);
         screenshot("home-pause",renderPanels(a,720,1500));
-        button(a.panels.top(),"Beállítások").performClick();
+        GamePanels.Panel pause=a.panels.top();
+        assertEquals("Pihenő",pause.title);
         assertTrue(a.paused);
+        // One page: the settings, and going on, saving and leaving below every tab.
+        assertNotNull(pause.findViewWithTag("settings-tabs"));
+        for(int[] size:new int[][]{{720,1500},{1500,720}}){
+            screenshot(size[0]>size[1]?"pause-wide":"pause-upright",renderPanels(a,size[0],size[1]));
+            View scroll=pause.findViewWithTag("panel-scroll");
+            for(String name:new String[]{"Játék folytatása","Mentés most","Főmenü"}){
+                android.widget.Button action=button(pause,name);
+                assertTrue(name,action.getWidth()>0&&action.getHeight()>0);
+                android.graphics.Rect at=new android.graphics.Rect(0,0,action.getWidth(),action.getHeight()),page=new android.graphics.Rect(0,0,scroll.getWidth(),scroll.getHeight());
+                ((android.view.ViewGroup)pause).offsetDescendantRectToMyCoords(action,at);
+                ((android.view.ViewGroup)pause).offsetDescendantRectToMyCoords(scroll,page);
+                assertFalse(name,android.graphics.Rect.intersects(at,page));
+                assertTrue(name,at.right<=size[0]&&at.bottom<=size[1]);
+            }
+        }
         button(a.panels.top(),"English").performClick();
-        assertTrue(containsText(a.panels.top(),"Settings"));
-        a.onBackPressed();
         assertTrue(containsText(a.panels.top(),"Resting"));
         assertTrue(a.paused);
-        a.onBackPressed();
+        button(a.panels.top(),"Continue game").performClick();
+        assertNull(a.panels.top());
         assertFalse(a.paused);
         assertSame(original,a.engine);
     }
@@ -930,14 +945,10 @@ public class GameActivityTest {
         GamePanels.Panel pause=resumed.panels.top();
         screenshot("compass-camera",renderPanels(resumed,720,1500));
         assertTrue(button(pause,"Kézi").isSelected());
-        button(pause,"Beállítások").performClick();
-        android.widget.SeekBar other=resumed.panels.top().findViewWithTag("camera-sensitivity");
+        android.widget.SeekBar other=pause.findViewWithTag("camera-sensitivity");
         other.setProgress(0);
-        button(resumed.panels.top(),"Követés").performClick();
-        resumed.onBackPressed();
-        assertSame(pause,resumed.panels.top());
+        button(pause,"Követés").performClick();
         assertEquals(50,resumed.cameraSensitivity());
-        assertEquals(0,((android.widget.SeekBar)pause.findViewWithTag("camera-sensitivity")).getProgress());
         assertTrue(button(pause,"Követés").isSelected());
         assertTrue(resumed.autoCamera());
         assertFalse(button(pause,"Kézi").isSelected());
