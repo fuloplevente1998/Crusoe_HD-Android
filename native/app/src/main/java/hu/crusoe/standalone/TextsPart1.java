@@ -36,7 +36,7 @@ final class TextsPart1 {
         map.put(" darab maradt."," pieces remain.");
         map.put(" hal került a hálóba; a cél 10. Próbáld újra."," fish caught in the net; the goal is 10. Try again.");
         map.put(" horgászhely"," fishing spot");
-        map.put(" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell."," coconuts knocked down; the goal is 5. Two hits per coconut.");
+        map.put("Most nem esett le kókusz. Egy kókuszhoz két találat kell.","No coconut came down this time. A coconut takes two hits.");
         map.put(" perc. "," min. ");
         map.put(" receptje"," recipe");
         map.put(" támadt (−"," attacked (−");

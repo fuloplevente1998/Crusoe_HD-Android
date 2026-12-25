@@ -8,7 +8,7 @@ A minijátéknak és a harcnak is a jobb alsó kerek gomb a vezérlője. Megéri
 
 | Játék | A gomb | Cél |
 | --- | --- | --- |
-| Kókusz | Húzd lefelé, mint egy csúzlit. A pontsor és az arany gyűrű mutatja, mit találna el. Elengedve repül a kő. | 5 kókusz legfeljebb 10 dobásból, kókuszonként két találattal |
+| Kókusz | Húzd lefelé, mint egy csúzlit. A pontsor és az arany gyűrű mutatja, mit találna el. Elengedve repül a kő. | Dobásonként egy kő fogy, legfeljebb 10 dobás; kókuszonként két találat, 5 kókusznál vége |
 | Horgászat | Várd meg, amíg az úszó elmerül, és nyomd meg. Tartva húzod a halat, elengedve lazul a zsinór. | Egy hal 45 másodperc alatt |
 | Hálózás | Tartva nyílik a háló, az ujjad a halak felé viszi, elengedve repül. | 10 hal legfeljebb 5 dobásból |
 | Íj (**Vadászat**) | Tartva feszül az íj, és a kör az állatra szűkül. Elengedve repül a nyíl. | Az elejtett állat a tarisznyába kerül |
@@ -17,7 +17,7 @@ A minijátéknak és a harcnak is a jobb alsó kerek gomb a vezérlője. Megéri
 ## Változatlan szabályok
 
 - **Költség.** Egy kő, egy giliszta vagy egy burgonya egy kör, indításkor fogy el. Megszakításkor nem jár vissza.
-- **Kókusz.** A 18-as kódú pálmákra 3,5 mezőről lehet dobni, 5–7 kókusszal. Az első találat 11 másodpercig érvényes, ezt a fogyó gyűrű mutatja. Egy kő két egymás melletti kókuszt is eltalálhat. A jutalom egy kókusz.
+- **Kókusz.** A 18-as kódú pálmákra 3,5 mezőről lehet dobni, 5–7 kókusszal. Az első találat 11 másodpercig érvényes, ezt a fogyó gyűrű mutatja. Egy kő két egymás melletti kókuszt is eltalálhat. Minden dobás egy követ visz el a hátizsákból, így legfeljebb annyi dobás van, amennyi kő. A jutalom annyi kókusz, amennyi leesett, félbehagyáskor is. Már egy kókusz is siker.
 - **Bot.** 14-es eszköz, 90-es giliszta, 5-ös terepkód 4 mezőn belül. A fogások: 40, 56, 57, 58, a horgászhely minősége szerint.
 - **Háló.** 83-as eszköz, 26-os burgonya, 4-es terepkód 4 mezőn belül. Jutalom: 59, 60 vagy 2.
 - **Íj.** 81-es eszköz, 45-ös nyílköteg, tíz lövés kötegenként. Az elejtett állat eltűnik a világból, és egy darab kerül a tarisznyába.

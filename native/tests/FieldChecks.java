@@ -43,7 +43,7 @@ public final class FieldChecks {
 
     public static void main(String[] args)throws Exception {
         try(InputStream in=new FileInputStream(args[0])){data=new GameData(in);}
-        coconuts();rod();net();pools();sessions();
+        coconuts();stones();rod();net();pools();sessions();
         System.out.println("Field checks passed: "+passed);
     }
 
@@ -109,6 +109,36 @@ public final class FieldChecks {
         check(game.finished&&!game.won&&game.attempts==10,"The game ends after ten misses");
         game.press();game.drag(0,1);game.release();
         check(game.attempts==10&&!game.flying,"Nothing can be thrown after the end");
+    }
+
+    /** Every throw is one of his own stones, and what comes down is his. */
+    private static void stones()throws Exception {
+        for(int stones:new int[]{1,4,10,25}){
+            GameEngine e=new GameEngine(data);int palm=e.nearestPalm();
+            e.inventory[3]=stones;
+            check(e.startHarvest(HarvestGame.COCONUT,palm,7).isEmpty()&&e.inventory[3]==stones,"Starting costs no stone");
+            HarvestGame game=e.harvest;
+            check(game.throwsLeft()==Math.min(10,stones),"As many throws as stones, ten at most");
+            knock(game,0);
+            check(e.inventory[3]==stones-1,"A throw costs a stone");
+            winCoconuts(game);
+            check(game.finished&&game.attempts<=Math.min(10,stones)&&e.inventory[3]==stones-game.attempts,"The stones run out with the throws");
+            check(game.won==(game.total>0)&&game.won==(stones>1),"One coconut is a success already");
+            int down=game.total;
+            e.finishHarvest();
+            check(e.inventory[1]==down,"As many coconuts as came down: "+down);
+        }
+        GameEngine e=new GameEngine(data);e.inventory[3]=9;
+        e.startHarvest(HarvestGame.COCONUT,e.nearestPalm(),7);
+        HarvestGame game=e.harvest;
+        game.leave();check(!game.finished,"Nothing down, nothing to take");
+        knock(game,0);knock(game,0);game.leave();
+        int down=game.total,left=e.inventory[3];
+        e.finishHarvest();
+        check(down>0&&e.inventory[1]==down&&left==7&&e.inventory[3]==7,"Leaving early keeps what came down");
+        e.inventory[1]=GameEngine.MAX_ITEM_AMOUNT-1;e.inventory[3]=10;
+        e.startHarvest(HarvestGame.COCONUT,e.nearestPalm(),7);winCoconuts(e.harvest);e.finishHarvest();
+        check(e.inventory[1]==GameEngine.MAX_ITEM_AMOUNT,"The bag never overflows");
     }
 
     private static void rod(){

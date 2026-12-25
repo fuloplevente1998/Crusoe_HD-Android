@@ -1569,10 +1569,10 @@ public final class GameEngine {
     public String startHarvest(int tool,int target,long seed){
         String missing=harvestRequirement(tool,target);if(!missing.isEmpty())return missing;
         if(tool==HarvestGame.BOW)return "Az íjat a gomb nyomva tartásával feszítsd meg.";
-        inventory[harvestConsumable(tool)]--; // Reserve once, also on cancellation/restart.
+        if(tool!=HarvestGame.COCONUT)inventory[harvestConsumable(tool)]--; // Reserve once, also on cancellation/restart.
         stop();combat.letGo();
         harvest=new HarvestGame(tool,target,seed,tool==14?fishingSpotQuality():1);
-        if(tool==HarvestGame.COCONUT)face(target%180+.5f-x,target/180+.5f-y);
+        if(tool==HarvestGame.COCONUT){harvest.bag=inventory;face(target%180+.5f-x,target/180+.5f-y);}
         else{
             harvest.pool=Pool.find(this,tool==HarvestGame.NET?4:5);
             face(harvest.pool.x()-x,harvest.pool.y()-y);
@@ -1581,7 +1581,7 @@ public final class GameEngine {
     }
     /** The caller can undo a reservation if it could not save the start. */
     void rollbackHarvestStart(){
-        inventory[harvestConsumable(harvest.tool)]++;
+        if(harvest.tool!=HarvestGame.COCONUT)inventory[harvestConsumable(harvest.tool)]++;
         harvest=null;
     }
     public String finishHarvest(){
@@ -1593,7 +1593,8 @@ public final class GameEngine {
             int reward=game.reward;
             if(inventory[reward]>=MAX_ITEM_AMOUNT)
                 return "Siker! A tarisznyád tele van, a jutalom nem fért el: "+data.items[reward].name;
-            inventory[reward]++;
+            int amount=Math.min(game.amount(),MAX_ITEM_AMOUNT-inventory[reward]);
+            inventory[reward]+=amount;
             boolean rodBroke=false;
             if(game.tool==HarvestGame.ROD){
                 recordDailyEvent(DAILY_FISHING);
@@ -1604,12 +1605,12 @@ public final class GameEngine {
             }
             if(game.tool==HarvestGame.COCONUT)recordDailyEvent(DAILY_COCONUT);
             recordQuestEvent(QuestManager.EV_MINIGAME,game.tool);
-            return "Siker! +1 "+data.items[reward].name+(rodBroke?" · A horgászbot eltört.":"");
+            return "Siker! +"+amount+" "+data.items[reward].name+(rodBroke?" · A horgászbot eltört.":"");
         }
         if(game.snapped)return "Elszakadt a zsinór. Engedj rajta, amikor a mutató pirosba ér.";
         if(game.rodTimeExpired())
             return "Lejárt a horgászat 45 másodperce. A giliszta elfogyott, hal nem került a tarisznyába.";
-        return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
+        return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most nem esett le kókusz. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
     }
     @FunctionalInterface
     interface SaveCommit {

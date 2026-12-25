@@ -478,11 +478,11 @@ public final class EngineChecks {
         GameEngine thrower=new GameEngine(data);
         int palm=thrower.nearestPalm();
         thrower.inventory[3]=1;
-        check(thrower.startHarvest(3,palm,7).isEmpty()&&thrower.inventory[3]==0,
-            "Step-4 coconut session reserves one stone");
+        check(thrower.startHarvest(3,palm,7).isEmpty()&&thrower.inventory[3]==1,
+            "Step-4 coconut session takes no stone before a throw");
         thrower.cancelHarvest();
-        check(thrower.harvest==null&&thrower.inventory[3]==0&&thrower.coconutPalm(palm),
-            "Cancelling coconut throws keeps the stone spent and the palm standing");
+        check(thrower.harvest==null&&thrower.inventory[3]==1&&thrower.coconutPalm(palm),
+            "Leaving without a throw keeps the stone and the palm standing");
     }
     private static void characterMovementChecks(){
         GameEngine game=new GameEngine(data);
@@ -524,13 +524,13 @@ public final class EngineChecks {
     static void coconutSessionChecks()throws Exception {
         GameEngine e=new GameEngine(data);int palm=e.nearestPalm();check(palm>=0&&e.coconutPalm(palm),"Original coconut-palm decoration is reachable from the starting beach");
         check(!e.startHarvest(3,palm,7).isEmpty()&&e.harvest==null,"Coconut game cannot start without a stone");
-        e.inventory[3]=2;check(!e.startHarvest(3,-1,7).isEmpty()&&e.inventory[3]==2,"Invalid palm does not consume a stone");
-        check(e.startHarvest(3,palm,7).isEmpty()&&e.inventory[3]==1,"Starting coconut game reserves one stone once");
-        check(!e.startHarvest(3,palm,7).isEmpty()&&e.inventory[3]==1,"Repeated start cannot consume a second stone");
+        e.inventory[3]=12;check(!e.startHarvest(3,-1,7).isEmpty()&&e.inventory[3]==12,"Invalid palm does not consume a stone");
+        check(e.startHarvest(3,palm,7).isEmpty()&&e.inventory[3]==12,"Starting coconut game takes no stone");
+        check(!e.startHarvest(3,palm,7).isEmpty()&&e.inventory[3]==12,"Repeated start cannot consume a stone");
         HarvestGame game=e.harvest;FieldChecks.winCoconuts(game);
         check(game.won&&game.total>=5&&game.attempts<=10,"Ten legal throws can dislodge five coconuts and win");
-        e.finishHarvest();check(e.inventory[1]==1&&e.inventory[3]==1&&e.coconutPalm(palm),"Coconut win grants the original single reward and preserves the palm");
-        e.finishHarvest();check(e.inventory[1]==1,"Coconut result cannot award twice");
+        e.finishHarvest();check(e.inventory[1]==game.total&&e.inventory[3]==12-game.attempts&&e.coconutPalm(palm),"Coconut win grants what came down and preserves the palm");
+        e.finishHarvest();check(e.inventory[1]==game.total,"Coconut result cannot award twice");
     }
     static void stoneRespawnChecks()throws Exception {
         GameEngine depleted=new GameEngine(data);
