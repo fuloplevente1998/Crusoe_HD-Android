@@ -176,6 +176,20 @@ public class SeaViewTest {
         press("Kilépés",true);frames(40);
         assertFalse(room.inside());
     }
+    @Test public void theMapMarksTheBouldersToBlast()throws Exception{
+        int anchor=23*180+105,south=19*180+156,north=18*180+156;
+        assertTrue(marked(anchor)&&marked(south)&&!marked(north));
+        view.openMap(-1);
+        picture(view,"terkep-sziklak",720,1280);
+        game.objects[south]=0;
+        assertTrue(marked(north));
+        game.objects[north]=0;game.objects[game.findObject(79)]=0;
+        assertFalse(marked(north)||marked(anchor));
+    }
+    private boolean marked(int tile){
+        for(int mark:MapImages.marks(game))if(mark==tile)return true;
+        return false;
+    }
     private void frames(int count){for(int i=0;i<count;i++)view.room.tick(.03f,0,0);}
     private void press(String label,boolean onScreen){
         view.updateWorldActions();

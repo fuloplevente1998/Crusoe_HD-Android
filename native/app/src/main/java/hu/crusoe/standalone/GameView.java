@@ -898,21 +898,29 @@ public final class GameView extends View {
             float fordY=mapPosition(DriftwoodCove.FORD_ROW,top,side,size);
             text(c,"Keleti gázló",fordX+13,fordY+13,MAP_LABEL_SIZE,WHITE);
         }
-        for(int id:maps.landmarks(e)){
-            int i=e.findObject(id);if(i<0||i==mapFocus)continue;
+        if(MapImages.onIsland(e))for(int i=0;i<180*180;i++)if(i!=MapImages.ANCHOR_BOULDER&&e.objectAt(i)==MapImages.BOULDER)
+            itemArt.draw(c,MapImages.BOULDER,mapPosition(i%180,left,side,size),mapPosition(i/180,top,side,size)+7,17,17);
+        for(int i:MapImages.marks(e)){
+            int id=i<0?-1:e.objectAt(i);if(id<0||i==mapFocus)continue;
+            boolean boulder=id==MapImages.BOULDER;
+            // The one beside the anchor makes way for the anchor's flag and name.
+            boolean aside=boulder&&i==MapImages.ANCHOR_BOULDER;
+            int up=aside?-5:9;
             float px=mapPosition(i%180,left,side,size),py=mapPosition(i/180,top,side,size);
-            if(relief){p.setColor(0x99152d23);c.drawCircle(px,py+1,9,p);}
-            itemArt.draw(c,17,px,py+8,30,30);
+            if(aside)px-=MapImages.ASIDE;
+            if(relief&&!boulder){p.setColor(0x99152d23);c.drawCircle(px,py+1,9,p);}
+            itemArt.draw(c,boulder?id:17,px,py+8,boulder?26:30,boulder?26:30);
             p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
             String name=Texts.t(activity.data.items[id].name);
             float labelX=mapLabelLeft(px,p.measureText(name),left+side);
+            if(aside)labelX=px-15-p.measureText(name);
             if(relief){
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
-                text(c,name,labelX,py-9,MAP_LABEL_SIZE,0xbe122b24);
+                text(c,name,labelX,py-up,MAP_LABEL_SIZE,0xbe122b24);
                 p.setStyle(Paint.Style.FILL);
             }
             p.setShadowLayer(3,0,1,INK);
-            text(c,name,labelX,py-9,MAP_LABEL_SIZE,WHITE);
+            text(c,name,labelX,py-up,MAP_LABEL_SIZE,WHITE);
             p.clearShadowLayer();
         }
         finds.marks(c,e,left,top,side);
@@ -990,8 +998,7 @@ public final class GameView extends View {
         if(mapFocus>=0&&Double.isFinite(mapMarkerDistance(mapFocus,x,y,left,side,size)))return mapFocus;
         int marker=-1;
         double closest=Double.POSITIVE_INFINITY;
-        for(int id:maps.landmarks(engine)){
-            int tile=engine.findObject(id);
+        for(int tile:MapImages.marks(engine)){
             if(tile<0)continue;
             double distance=mapMarkerDistance(tile,x,y,left,side,size);
             if(distance<closest){marker=tile;closest=distance;}
@@ -999,9 +1006,14 @@ public final class GameView extends View {
         return marker;
     }
 
+    private static double distance(float px,float py,float x,float y){
+        double distance=Math.hypot(x-px,y-py);
+        return distance<18?distance:Double.POSITIVE_INFINITY;
+    }
     private double mapMarkerDistance(int tile,float x,float y,float left,float side,int size){
         if(activity.engine.objectAt(tile)<0)return Double.POSITIVE_INFINITY;
         float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,mapTop(),side,size);
+        if(tile==MapImages.ANCHOR_BOULDER&&MapImages.onIsland(activity.engine))return distance(px-MapImages.ASIDE,py,x,y);
         p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
         float width=p.measureText(Texts.t(activity.data.items[activity.engine.objectAt(tile)].name));
         float labelX=mapLabelLeft(px,width,left+side);

@@ -751,7 +751,7 @@ public final class GameEngine {
         if(inCove())return "Innen nincs szabad gyalogút oda. Dagálykor a felső ösvény járható, "
             +"a gázló apálykor (06:00–12:00 és 18:00–00:00) nyílik meg.";
         int item=objectAt(target);
-        if(item==ANCHOR_ITEM||item==COMPASS_ITEM){
+        if(item==ANCHOR_ITEM||item==COMPASS_ITEM||item==21){
             if(inventory[GUNPOWDER_ITEM]==0&&campStorage[GUNPOWDER_ITEM]>0)
                 return "Innen nincs szabad gyalogút oda: a sziklatömbhöz Puskapor kell, "
                     +"és a puskaporod a tábori tárolóban van. Vedd ki, majd bontsd el a sziklatömböt.";
