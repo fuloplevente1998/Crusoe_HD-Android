@@ -14,7 +14,9 @@ A jelentés a felső réteg (`PerfMeter`) és a 3D nézet (`art/island/perf.js`)
 
 - A tárgyfajták első elkészítése séta közben 100–200 ms-os megállást okozott lassított processzoron. Most a kezdőlap, a 2D nézet és a nyitott panelek alatt készülnek el (`viewer.js` `whileIdle`).
 - A növények kiválogatása tömbönként halad, összehasonlító rendezés és ideiglenes tömbök nélkül (`world.js` `center`).
-- A látvány nem változott: `tools/shoot_android.cjs` képei a három fokozaton képpontra egyeznek a korábbi változattal.
+- Indulás: a modellek és a festett minták segédszálakon készülnek (`ahead.js`, `helper.js`), a shaderek egymás mellett fordulnak, a lap addig `wait` választ ad (`IslandRenderer.waits`). Harmadolt sebességű processzoron 13,1 mp helyett 7,4 mp. Ha a segédszál nem indul, minden a régi úton készül.
+- A levélerek élsimítása a segédszálon árnyalatnyit más (a képpontok legfeljebb 0,2%-án látható mértékű), minden más modell és minta bitre azonos.
+- A növényválogatás után a látvány nem változott: `tools/shoot_android.cjs` képei a három fokozaton képpontra egyeznek a korábbi változattal.
 
 ## Korábbi eljárás (.qatest)
 

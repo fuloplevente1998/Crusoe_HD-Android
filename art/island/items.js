@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { Sculpt } from './sculpt.js';
+import { prepared, shapeOf } from './ahead.js';
 import { food } from './items-food.js';
 import { sea } from './items-sea.js';
 import { tools } from './items-tools.js';
@@ -34,15 +35,18 @@ function settle(geometry, { from, scale, to }) {
     return geometry;
 }
 
+export function drawItem(name, rough = 0) {
+    const model = new Sculpt(name.length * 31 + name.charCodeAt(0), rough);
+    (items[name] ?? camp[name])(model);
+    return model.geometry();
+}
+
 // `rough` 1 and 2 are the same model from afar, with fewer triangles.
 export function itemShape(name, old, rough = 0) {
-    const draw = items[name] ?? camp[name];
-    if (!draw) return;
+    if (!items[name] && !camp[name]) return;
     const key = rough ? name + rough : name;
     if (!ready.has(key)) {
-        const model = new Sculpt(name.length * 31 + name.charCodeAt(0), rough);
-        draw(model);
-        const geometry = model.geometry();
+        const made = !rough && prepared('item-' + name), geometry = made ? shapeOf(made) : drawItem(name, rough);
         if (!camp[name]) {
             // The far model stands exactly where the near one does.
             const foot = rough ? itemShape(name, old).userData.foot : footing(geometry, old);

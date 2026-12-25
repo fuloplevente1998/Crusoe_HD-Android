@@ -41,7 +41,7 @@ const server = http.createServer((req, res) => {
     let [x, z] = way[0], step = 0;
     const draw = more => window.drawIsland({ ...base, x, z, face: 2.4, yaw: 2.4 - Math.PI, stride: step++ * .05 % 1, ...more });
     const next = () => new Promise(requestAnimationFrame);
-    draw(first);
+    while (draw(first) === 'wait') await new Promise(done => setTimeout(done, 40));
     // IDLE=ms is the time on the title screen before the walk.
     await new Promise(done => setTimeout(done, idle));
     for (let i = 0; i < 30; i++) { await next(); draw({ moving: false }); }

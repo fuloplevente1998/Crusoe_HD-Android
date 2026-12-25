@@ -348,7 +348,6 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         0x508781, 0x508781, 0x508781, 0x796256,
     ].map(rgb => new T.Color(rgb));
     const sand = soil[0], grass = soil[1], mud = soil[8], jungle = soil[9];
-    const tint = new T.Color();
     const index = (x, z) => clamp(z, 0, size - 1) * size + clamp(x, 0, size - 1);
     const level = cells.map(([t]) => (isWater(t) ? -1.32 : t === 4 ? 0.12 : t === 8 ? 0.26 : 0.5));
     // The native map stores boulders in two layers. Classify them once, before
@@ -364,6 +363,15 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
     const shelf = shelfDistance(size, level);
     // Hills and cliffs, on top of the shore profile that the water relies on.
     const hills = relief(map), crag = new T.Color(0x9c8f7c).lerp(soil[7], .25 + .5 * region.stone);
+    // The tiles that reach a sample, by its place inside its own tile.
+    const around = Array.from({ length: step * step }, (_, at) => {
+        const u = at % step, v = Math.floor(at / step), near = [];
+        for (let b = -1; b <= 2; b++) for (let a = -1; a <= 2; a++) {
+            const w = weights[(u - a * step) ** 2 + (v - b * step) ** 2];
+            if (!(w < 0.001)) near.push([a, b, w]);
+        }
+        return near;
+    });
     for (let j = 0; j < samples; j++)
         for (let i = 0; i < samples; i++) {
             const x = (i - 1) / step,
@@ -375,14 +383,10 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                 leafWeight = 0, stoneWeight = 0,
                 waterWeight = 0, flatWeight = 0,
                 weight = 0;
-            vertex.set(0);
-            for (let b = iz - 1; b <= iz + 2; b++)
-                for (let a = ix - 1; a <= ix + 2; a++) {
-                    const k = index(a, b),
+            let red = 0, green = 0, blue = 0;
+            for (const [da, db, w] of around[(j - 1 - iz * step) * step + i - 1 - ix * step]) {
+                    const k = index(ix + da, iz + db),
                         t = cells[k][0];
-                    const dx = i-1-a*step, dz = j-1-b*step;
-                    const w = weights[dx*dx + dz*dz];
-                    if (w < 0.001) continue;
                     const wet = isWater(t);
                     h += level[k] * w;
                     hill += hills[k] * w;
@@ -393,9 +397,13 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                     if (wet) waterWeight += w;
                     else if (stones[k]) stoneWeight += w;
                     else if (cells[k][1]) leafWeight += w;
-                    vertex.add(tint.copy(soils[k]).multiplyScalar(w));
+                    const own = soils[k];
+                    red += own.r * w;
+                    green += own.g * w;
+                    blue += own.b * w;
                     weight += w;
-                }
+            }
+            vertex.setRGB(red, green, blue);
             h /= weight;
             const grain =
                 Math.sin(x * 0.72 + z * 0.18) * Math.cos(0.64 * z) + 0.27 * Math.sin(x * 3.1 + z * 0.85);

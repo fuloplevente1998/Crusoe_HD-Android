@@ -59,10 +59,23 @@ final class IslandRenderer {
         WebView web=page;
         web.evaluateJavascript("window.drawIsland("+state+")",result->{
             if(page!=web)return;
+            if(waits(result)){
+                owner.postDelayed(()->{sending=false;if(page==web&&asleep)warm(game);},WAIT_MS);
+                return;
+            }
             sending=false;
             if("true".equals(result))rendered=true;
             else owner.post(()->{if(page==web)fail();});
         });
+        return true;
+    }
+
+    /** The page builds its models on helper threads (art/island/ahead.js) and is not ready to draw. */
+    private static final int WAIT_MS=100;
+    private boolean waits(String result){
+        if(!"\"wait\"".equals(result))return false;
+        // That state was not used. Send all of it again.
+        snapshot=new IslandFrame();
         return true;
     }
 
@@ -145,7 +158,7 @@ final class IslandRenderer {
             if (query > 0) url = url.substring(0, query);
             String mime = switch (url) {
                 case ORIGIN + "index.html" -> "text/html";
-                case ORIGIN + "renderer.js" -> "application/javascript";
+                case ORIGIN + "renderer.js", ORIGIN + "helper.js" -> "application/javascript";
                 case ORIGIN + "Crusoe.glb" -> "model/gltf-binary";
                 default -> null;
             };
@@ -224,6 +237,10 @@ final class IslandRenderer {
             web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
                 // A reload may have replaced the page since the call.
                 if (page != web) return;
+                if (waits(result)) {
+                    owner.postDelayed(() -> { if (page == web) { sending = false; owner.invalidate(); } }, WAIT_MS);
+                    return;
+                }
                 sending = false;
                 if (camera != filmed || asleep) return;
                 if (!"true".equals(result)) {

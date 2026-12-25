@@ -6,6 +6,7 @@ import { plantShape } from './plant-shapes.js';
 import { quality } from './quality.js';
 import { postPipeline } from './post.js';
 import { perf } from './perf.js';
+import { callHelpers, waiting } from './ahead.js';
 import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
@@ -377,6 +378,8 @@ function frame(now) {
 let kit;
 async function start() {
     renderer = new T.WebGLRenderer({ canvas, antialias: !quality.ultra, alpha: false });
+    // Asking after every shader for its errors makes the page wait for each in turn.
+    renderer.debug.checkShaderErrors = !ANDROID_GAME || location.search.includes('check');
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = quality.shadowEvery === 1;
@@ -393,8 +396,11 @@ async function start() {
         ? loader.loadAsync('./Crusoe.glb')
         : loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
     // Prepare shared detail during the model fetch, outside the terrain reset.
-    leafPicture();
-    plantShape('southPalm');
+    if (ANDROID_GAME) callHelpers('./helper.js' + location.search);
+    if (!waiting()) {
+        leafPicture();
+        plantShape('southPalm');
+    }
     const gltf = await loading;
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
@@ -470,6 +476,17 @@ let items, built = {};
 const warmUp = model => post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
 // The first thing of its kind can hold a phone up for a tenth of a second. Behind the title
 // screen, the 2D view or an open panel nobody sees that, so the rest is built there.
+// All shaders of the first picture, translated side by side where the phone can do that.
+let shaders;
+function translating() {
+    if (!shaders) {
+        shaders = 'busy';
+        const done = () => { shaders = 'done'; };
+        setTimeout(done, 8000);
+        (post ? post.prepare(scene, camera, scene) : renderer.compileAsync(scene, camera)).then(done, done);
+    }
+    return shaders === 'busy';
+}
 let idler;
 function whileIdle() {
     idler = undefined;
@@ -527,6 +544,9 @@ function connectGame() {
             home = homestead(map, world, hero);
             scene.add(world.root);
         }
+        // The ground stands, the helpers are still at the models. The game asks again soon with
+        // the whole state (IslandRenderer.java), rather than have everything made twice.
+        if (waiting()) return 'wait';
         fireClock.value = time.value;
         perf.lap('új terület');
         items.update(state, camera.aspect < 1);
@@ -540,6 +560,7 @@ function connectGame() {
         scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
         player.weather = state.weather ?? 0;
+        if (translating()) return 'wait';
         if (state.lamp) lamp ??= heldLight(hero, kit);
         lamp?.carry(state.lamp ?? 0);
         const now = performance.now();

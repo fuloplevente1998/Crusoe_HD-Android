@@ -296,8 +296,9 @@ export function postPipeline(renderer, light) {
     // Has the shaders of a new model translated before it is first seen.
     function prepare(model, camera, world) {
         renderer.setRenderTarget(scene);
-        renderer.compile(model, camera, world);
+        const done = renderer.compileAsync(model, camera, world);
         renderer.setRenderTarget(null);
+        return done;
     }
     return { render, prepare };
 }
