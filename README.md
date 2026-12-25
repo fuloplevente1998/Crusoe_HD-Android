@@ -25,7 +25,7 @@ Hajótörést szenvedtél egy lakatlan szigeten. Gyűjts, építs, vadássz, ké
 
 Az aláírt APK a [GitHub Releases](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases) oldalon érhető el. Töltsd le a legújabb kiadást, és telepítsd Androidon (a rendszer kérheti az ismeretlen forrásból való telepítés engedélyezését). A frissítések ugyanazzal az aláírással készülnek, így a meglévő telepítés és mentések megmaradnak.
 
-Jelenlegi állapot: **0.9.5**, aktív fejlesztés alatt. A játék végigjátszható; egyes részletek (telefonos teljesítmény, további grafika) még finomítás alatt állnak. Részletek: [kiadási jegyzetek](native/docs/releases/0.9.5.md) · [roadmap](native/planning/ROADMAP.md).
+Jelenlegi állapot: **0.17**, aktív fejlesztés alatt. A játék végigjátszható; egyes részletek (telefonos teljesítmény, további grafika) még finomítás alatt állnak. Részletek: [kiadási jegyzetek](native/docs/releases/0.17.md) · [roadmap](native/planning/ROADMAP.md).
 
 ## Fejlesztőknek
 
@@ -82,7 +82,7 @@ Shipwrecked on a deserted island, you gather, build, hunt and craft your way fro
 
 The signed APK is available from [GitHub Releases](https://github.com/fuloplevente1998/Crusoe_HD-Android/releases). Download the latest release and install it on Android (you may need to allow installs from unknown sources). Updates use the same signing key, so your installation and saves carry over.
 
-Current state: **0.9.5**, under active development. The game is playable end to end; some details (phone performance, further artwork) are still being refined. See the [release notes](native/docs/releases/0.9.5.md) and the [roadmap](native/planning/ROADMAP.md).
+Current state: **0.17**, under active development. The game is playable end to end; some details (phone performance, further artwork) are still being refined. See the [release notes](native/docs/releases/0.17.md) and the [roadmap](native/planning/ROADMAP.md).
 
 ## For developers
 
