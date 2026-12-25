@@ -38,6 +38,9 @@ public final class GameActivity extends Activity {
     boolean qaBuild(){
         return isQaPackage(qaPackageForTest!=null?qaPackageForTest:getPackageName());
     }
+    /** The speed measurement is there in every test app, the test shortcuts only in .qatest. */
+    boolean measures(){return PerfReport.offered(qaPackageForTest!=null?qaPackageForTest:getPackageName());}
+    final PerfReport perfReport=new PerfReport(this);
     boolean quickSaves(){return (getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0
         &&(!qaBuild()||settings==null||!settings.getBoolean("qaSleepOnly",false));}
     private File recoveryBase(){
@@ -459,30 +462,6 @@ public final class GameActivity extends Activity {
         journal();
     }
 
-    /** QA-only (.qatest): start/stop the frame-time meter and show the
-     *  result with one-tap copy, for the phone performance measurement. */
-    void togglePerfMeter(){
-        if(!qaBuild())return;
-        if(gameView.perf.running){
-            gameView.perf.stop();
-            String result=gameView.perf.summary();
-            LinearLayout content=list();
-            content.addView(label(result,17,Color.WHITE));
-            content.addView(label("Képernyőképezd le, vagy másold ki és küldd el. Mérj külön 2D és 3D nézetben, legalább 60 másodpercig mozgás közben.",15,0xffa6beb3));
-            settingButton(content,"Eredmény másolása",()->{
-                android.content.ClipboardManager clipboard=
-                    (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-                if(clipboard!=null)clipboard.setPrimaryClip(
-                    android.content.ClipData.newPlainText("Crusoe FPS",result));
-                engine.say("FPS-eredmény a vágólapra másolva.");
-            });
-            panel("FPS-mérés eredménye",content,false);
-        }else{
-            gameView.perf.start(gameView.islandOpen()?"3D":"2D");
-            engine.say("FPS-mérés fut. Mozogj legalább 60 másodpercig, majd állítsd le a Beállításokban.");
-        }
-        gameView.invalidate();
-    }
     int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
     TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(Texts.t(text));t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}

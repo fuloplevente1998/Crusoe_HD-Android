@@ -81,5 +81,15 @@ export function castFirst(mesh) {
     };
 }
 
-export const nearFirst = (a, b) => a.depth - b.depth;
-export const castersFirst = (a, b) => b.casts - a.casts || a.depth - b.depth;
+// Puts the casters first, and in each half the near ones before the far ones. A step of
+// depth is as fine as hidden surfaces need. Thousands of plants pass here while the
+// camera turns, so this counts instead of comparing, and allocates nothing.
+const STEPS = 512, WIDE = 3, counts = new Uint32Array(2 * STEPS + 1), spare = [];
+const slot = item => (item.casts ? 0 : STEPS) + Math.min(STEPS - 1, item.depth * WIDE | 0);
+export function nearOrder(list) {
+    const { length } = list;
+    counts.fill(0);
+    for (let i = 0; i < length; i++) counts[slot(spare[i] = list[i]) + 1]++;
+    for (let i = 1; i < counts.length; i++) counts[i] += counts[i - 1];
+    for (let i = 0; i < length; i++) list[counts[slot(spare[i])]++] = spare[i];
+}

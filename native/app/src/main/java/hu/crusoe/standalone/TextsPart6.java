@@ -141,5 +141,10 @@ final class TextsPart6 {
         map.put("Merre","Which way");
         map.put("Péntek is a fedélzeten van. Ketten indultok haza.",
             "Friday is aboard as well. The two of you set out for home.");
+        map.put("Mérés","Measurement");
+        map.put("Indítsd el, és játssz 90 másodpercig ott, ahol akadni szokott. Az eredmény magától megjelenik, másold ki és küldd el.",
+            "Start it and play for 90 seconds where it usually stutters. The result appears by itself: copy it and send it.");
+        map.put("FPS-mérés fut. Játssz úgy, ahogy akadni szokott, 90 másodperc múlva jön az eredmény.",
+            "Measuring FPS. Play the way it usually stutters, the result comes in 90 seconds.");
     }
 }

@@ -22,7 +22,7 @@ import { roughAt, unitPixels } from './detail.js';
 import { levelsAt, markLevel, swapLevels } from './levels.js';
 import { mistHides } from './mist.js';
 import { aboveGrass, findScale } from './pickups.js';
-import { castersFirst, castFirst, nearFirst, order, shadowZone, withShade } from './draw-order.js';
+import { castFirst, nearOrder, order, shadowZone, withShade } from './draw-order.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -171,6 +171,10 @@ export const isLandmark = id => landmarks.has(id);
 
 // A pebble fades out where a unit of it is this many pixels.
 const speckled = 4;
+// Numbers kept of every plant and stone (see center).
+const SPOT = 11;
+// Tiles along the side of a block of plants.
+const BLOCK = 12;
 
 // Plants that are harvested where they grow stand higher than the finds around
 // them (items-grown.js). They are seen from afar, but still ringed as finds.
@@ -654,18 +658,36 @@ export function scenery(map, kit, time, tone, sky) {
             material = isTree(name) ? crownMat : plantMat;
         }
         if (animals.has(name)) material = coat.get(breathing, name);
-        // Instances are generated row by row. Skip distant rows when the camera moves.
-        const rows = new Uint32Array(size + 1);
-        for (const item of list) rows[Math.round(item.z) + 1]++;
-        for (let row = 1; row <= size; row++) rows[row] += rows[row - 1];
+        // Neighbours lie together, so a block out of range or out of sight is skipped at once.
+        const blockOf = item => Math.floor(Math.round(item.z) / BLOCK) * 1000 + Math.floor(Math.round(item.x) / BLOCK);
+        list.sort((a, b) => blockOf(a) - blockOf(b));
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
         // Nothing here ever moves: where each one stands and how far it reaches is known.
-        for (const item of list) {
+        // Packed side by side, since a turning camera goes through all of them in every
+        // frame: tile, square of the range, foot, middle, radius and scale.
+        const spots = new Float64Array(list.length * SPOT), radius = rangeOf(name), sprouts = plantNames.includes(name);
+        list.forEach((item, i) => {
             bounds.copy(geometry.boundingSphere).applyMatrix4(item.matrix);
             item.centre = bounds.center.clone();
             item.radius = bounds.radius * (name === 'southPalm' ? 1.65 : 1);
-            item.scale = item.matrix.elements[5];
-            item.foot = new T.Vector3().setFromMatrixPosition(item.matrix);
+            const m = item.matrix.elements, { x, y, z } = item.centre;
+            // The shader has shrunk a plant to nothing there. Allow for the way to the next tile.
+            const range = sprouts ? radius * item.reach + 1.5 : radius;
+            spots.set([item.x, item.z, range ** 2, m[12], m[13], m[14], x, y, z, item.radius, m[5]], i * SPOT);
+        });
+        const blocks = [];
+        for (let from = 0, to; from < list.length; from = to) {
+            const box = new T.Box3(), point = new T.Vector3(), key = blockOf(list[from]);
+            let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity, range = 0;
+            for (to = from; to < list.length && blockOf(list[to]) === key; to++) {
+                const { x, z, centre, radius: wide } = list[to];
+                west = Math.min(west, x); east = Math.max(east, x);
+                north = Math.min(north, z); south = Math.max(south, z);
+                range = Math.max(range, spots[to * SPOT + 2]);
+                box.expandByPoint(point.copy(centre).addScalar(wide)).expandByPoint(point.copy(centre).addScalar(-wide));
+                box.expandByPoint(point.setFromMatrixPosition(list[to].matrix));
+            }
+            blocks.push({ from, to, west, east, north, south, range, ball: box.getBoundingSphere(new T.Sphere()) });
         }
         const simple = !animals.has(name) && name !== 'rock' && name !== 'wrack' && exported && !moves && itemShape(name, exported, 1);
         const reduced = simple || (name === 'rock' ? boulder(exported, 3) : silhouettes.has(name) && plantShape(name, true));
@@ -704,7 +726,7 @@ export function scenery(map, kit, time, tone, sky) {
             if (far) markLevel(reduced, first, least ? second : 0);
             if (least) markLevel(least, second, moves ? 0 : speckled);
         }
-        meshes.set(name, { mesh, far, speck, rows, simple: !!simple });
+        meshes.set(name, { mesh, far, speck, blocks, spots, simple: !!simple });
     }
     // Keep the island transforms resident. Upload just the active prefix, not
     // every allocated instance on the entire island, when the camera moves.
@@ -717,9 +739,10 @@ export function scenery(map, kit, time, tone, sky) {
         matrices.addUpdateRange(0, count * 16);
         matrices.needsUpdate = true;
     }
-    const frustum = new T.Frustum(), projection = new T.Matrix4();
-    const hidden = (centre, radius) => {
-        for (const plane of frustum.planes) if (plane.distanceToPoint(centre) < -radius) return true;
+    const frustum = new T.Frustum(), projection = new T.Matrix4(), sides = new Float64Array(24);
+    const hidden = (x, y, z, radius) => {
+        for (let i = 0; i < 24; i += 4)
+            if (sides[i] * x + sides[i + 1] * y + sides[i + 2] * z + sides[i + 3] < -radius) return true;
         return false;
     };
     const previousRotation = new T.Quaternion(), previousPosition = new T.Vector3();
@@ -743,6 +766,7 @@ export function scenery(map, kit, time, tone, sky) {
             previousPosition.copy(camera.position);
             previousRotation.copy(camera.quaternion);
             frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+            frustum.planes.forEach(({ normal, constant }, i) => sides.set([normal.x, normal.y, normal.z, constant], 4 * i));
         }
         previous = key;
         hadCamera = !!camera;
@@ -757,44 +781,52 @@ export function scenery(map, kit, time, tone, sky) {
         const end = Math.min(side, row + Math.round(half + bias));
         // Beyond this distance a cell of the fine ground is a few pixels wide,
         // or the haze has swallowed 85% of the picture.
+        const eye = camera?.position;
         updateTerrain(start, end, camera, frustum, Math.min(quality.fineGround, mistHides(haze) ?? Infinity));
         for (const [name, list] of instances) {
-            const { mesh, far, speck, rows, simple } = meshes.get(name);
-            const radius = rangeOf(name), sprouts = plantNames.includes(name), stony = name === 'rock';
+            const { mesh, far, speck, blocks, spots, simple } = meshes.get(name);
+            const stony = name === 'rock', { castShadow } = mesh;
             const limits = far && !simple && limitsOf(name);
-            const first = rows[Math.max(0, Math.round(z - radius))];
-            const last = rows[Math.min(size, Math.round(z + radius) + 1)];
             close.length = distant.length = tiny.length = 0;
-            const pixels = camera && height && unitPixels(camera, height), crop = sprouts ? 0 : radius;
-            for (let i = first; i < last; i++) {
+            const pixels = camera && height && unitPixels(camera, height);
+            for (const { from, to, west, east, north, south, range, ball } of blocks) {
+              const gapX = Math.max(0, west - x, x - east), gapZ = Math.max(0, north - z, z - south), gap = gapX * gapX + gapZ * gapZ;
+              if (gap >= range) continue;
+              if (camera && gap > casterTiles ** 2 && hidden(ball.center.x, ball.center.y, ball.center.z,
+                  ball.radius + 1.55 + .03 * (eye.distanceTo(ball.center) + ball.radius))) continue;
+              for (let i = from, at = from * SPOT; i < to; i++, at += SPOT) {
+                const dx = x - spots[at], dz = z - spots[at + 1], distance = dx * dx + dz * dz;
+                if (distance >= spots[at + 2]) continue;
                 const item = list[i];
-                const distance = (x - item.x) ** 2 + (z - item.z) ** 2;
-                // The shader has shrunk a plant to nothing here. Allow for the way to the next tile.
-                if (distance >= (crop || radius * item.reach + 1.5) ** 2) continue;
                 if (cleared.size && cleared.has(Math.round(item.z) * 180 + Math.round(item.x))) continue;
                 // Retain nearby shadow casters. Farther away only submit visible trees and
                 // rocks, allowing for wind and small camera movements between refreshes.
                 if (camera) {
-                    item.depth = item.foot.distanceTo(camera.position);
-                    item.casts = mesh.castShadow && zone.holds(item.centre, item.radius);
-                    if (!(item.casts && distance <= casterTiles ** 2) && hidden(item.centre, item.radius + 1.55 + .03 * item.depth)) continue;
+                    const u = spots[at + 3] - eye.x, v = spots[at + 4] - eye.y, w = spots[at + 5] - eye.z, wide = spots[at + 9];
+                    const depth = Math.sqrt(u * u + v * v + w * w);
+                    const casts = castShadow && zone.holds(item.centre, wide);
+                    if (!(casts && distance <= casterTiles ** 2)
+                        && hidden(spots[at + 6], spots[at + 7], spots[at + 8], wide + 1.55 + .03 * depth)) continue;
+                    item.depth = depth;
+                    item.casts = casts;
                 } else item.casts = true;
                 // A pebble and a cliff share a model, so the size on the screen decides.
                 // A plant that casts a shadow keeps the full one: the shade is drawn from it.
-                const seen = pixels ? pixels * item.scale / item.depth : Infinity;
+                const seen = pixels ? pixels * spots[at + 10] / item.depth : Infinity;
                 if (stony && seen * 1.04 < speckled) continue;
                 if (simple) (!item.casts && camera && roughAt(seen) ? distant : close).push(item);
                 else if (!limits || !pixels) close.push(item);
                 else {
-                    const [full, less, least] = levelsAt(seen, limits);
-                    if (full || item.casts && !stony) close.push(item);
-                    if (less) distant.push(item);
-                    if (least && speck) tiny.push(item);
+                    const shown = levelsAt(seen, limits);
+                    if (shown & 1 || item.casts && !stony) close.push(item);
+                    if (shown & 2) distant.push(item);
+                    if (shown & 4 && speck) tiny.push(item);
                 }
+              }
             }
             if (camera) {
-                close.sort(castersFirst);
-                distant.sort(nearFirst);
+                nearOrder(close);
+                nearOrder(distant);
             }
             let casters = 0;
             for (let i = 0; i < close.length; i++) {

@@ -123,7 +123,8 @@ selection.geometry.rotateX(-Math.PI / 2);
 // Every item of a kind shares its far shapes, on every island.
 const farShapes = new Map(), shapeKey = (id, level) => id * 4 + level;
 
-export function liveObjects(map, world, kit) {
+// `ready` hears of every model that was built before it was needed.
+export function liveObjects(map, world, kit, ready) {
     const visible = new Map();
     // Keep a small, area-local fringe for backtracking and camera reversals.
     // Key by tile so the reef bridge and its pick geometry never move elsewhere.
@@ -249,13 +250,14 @@ export function liveObjects(map, world, kit) {
         const radius = Math.round((portrait ? 70 : 64) * quality.objects);
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
-            waiting = null;
+            if (!state.objectDelta) waiting = null;
             const raw = atob(objects);
             if (state.objectDelta) {
                 // IslandFrame sends big-endian compact indices and id+1 (zero clears).
                 for (let i = 0; i < raw.length; i += 3) {
                     const index = raw.charCodeAt(i)*256 + raw.charCodeAt(i+1);
-                    map.cells[index][3] = raw.charCodeAt(i+2) - 1;
+                    const id = map.cells[index][3] = raw.charCodeAt(i+2) - 1;
+                    if (id >= 0 && id !== 95 && !built.has(id)) waiting?.push(id);
                 }
             } else {
                 for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
@@ -363,7 +365,10 @@ export function liveObjects(map, world, kit) {
         }
         while (waiting.length) {
             const id = waiting.pop();
-            if (!built.has(id)) return makeObject(id, kit, world);
+            if (built.has(id)) continue;
+            const model = makeObject(id, kit, world);
+            ready?.(model);
+            return model;
         }
     }
     // Swap in the rougher model where the difference is below a pixel. A new
@@ -391,6 +396,8 @@ export function liveObjects(map, world, kit) {
         else if (!buildAhead()) return;
         nextBuild = performance.now() + 50 + 4 * (performance.now() - now);
     }
+    // For the moments when nothing is drawn: builds the next kind, or says there is none left.
+    const prepareNext = () => !!buildAhead();
 
     const ray = new T.Raycaster();
     function pick(camera, x, y) {
@@ -404,5 +411,5 @@ export function liveObjects(map, world, kit) {
         const tz = item?.userData.tz ?? Math.round(hit.point.z / TILE);
         return map.cell(tx, tz) ? tz * 180 + tx : -1;
     }
-    return { update, detail, pick };
+    return { update, detail, prepareNext, pick };
 }

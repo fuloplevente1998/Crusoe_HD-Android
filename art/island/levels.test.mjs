@@ -20,7 +20,7 @@ test('two models of a plant share its pixels between them, and one always stands
         const [first, second] = limits;
         assert.ok(first > second * BAND * 1.1, 'never three models at once');
         for (let seen = 1; seen < 90; seen += .25) {
-            const shown = levelsAt(seen, limits), far = share(seen, first), horizon = share(seen, second);
+            const bits = levelsAt(seen, limits), shown = [1, 2, 4].map(bit => !!(bits & bit)), far = share(seen, first), horizon = share(seen, second);
             // A model that owns any pixel here has been submitted.
             assert.ok(far === 1 || shown[0], `full at ${seen}`);
             assert.ok(far === 0 || horizon === 1 || shown[1], `less at ${seen}`);
@@ -30,8 +30,8 @@ test('two models of a plant share its pixels between them, and one always stands
     }
     assert.ok(share(20, 20) > .999 && share(20 * BAND, 20) < .001);
     // Only the full model far from every limit: nothing is drawn twice up close.
-    assert.deepEqual(levelsAt(200, [27, 12]), [true, false, false]);
-    assert.deepEqual(levelsAt(4, [27, 12]), [false, false, true]);
+    assert.deepEqual(levelsAt(200, [27, 12]), 1);
+    assert.deepEqual(levelsAt(4, [27, 12]), 4);
 });
 
 test('the limits travel with the geometry and the shader dithers between them', () => {

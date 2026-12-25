@@ -241,6 +241,12 @@ final class IslandRenderer {
         return overheadAlpha;
     }
 
+    /** Only the speed measurement of the test apps asks (PerfReport). */
+    void ask(String script, android.webkit.ValueCallback<String> answer) {
+        if (page != null) page.evaluateJavascript(script, answer);
+        else answer.onReceiveValue("\"\"");
+    }
+
     void pick(float x, float y, IntConsumer select) {
         if (!rendered || page == null) return;
         GameEngine game = owner.activity.engine;

@@ -298,6 +298,7 @@ public final class GameView extends View {
                 if(perf.running&&!activity.paused){
                     if(perfLastFrame!=0)perf.record(now-perfLastFrame);
                     perfLastFrame=now;
+                    if(perf.seconds()>=PerfReport.SECONDS)post(activity.perfReport::finish);
                     box(canvas,12,150,330,196,10,0xcc102e2e);
                     text(canvas,String.format(java.util.Locale.ROOT,"FPS %.1f · p95 %.1f ms · %.0f mp",
                         perf.avgFps(),perf.p95FrameMs(),perf.seconds()),24,180,20,GOLD);

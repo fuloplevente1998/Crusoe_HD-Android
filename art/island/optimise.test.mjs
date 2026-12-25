@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as T from 'three';
 import { roughAt } from './detail.js';
-import { castFirst, castersFirst, lightTravel, shadowZone, withShade } from './draw-order.js';
+import { castFirst, nearOrder, lightTravel, shadowZone, withShade } from './draw-order.js';
 import { camp, items, itemShape } from './items.js';
 import { beastShape } from './beasts.js';
 import { animals, finds } from './world.js';
@@ -93,7 +93,8 @@ test('the shadow pass draws the casters with the simple stone and restores the r
     assert.deepEqual([mesh.count, geometry.drawRange.start, geometry.drawRange.count], [2, full.index.count, simple.index.count]);
     mesh.onAfterShadow();
     assert.deepEqual([mesh.count, geometry.drawRange.start, geometry.drawRange.count], [5, 0, full.index.count]);
-    const list = [{ casts: false, depth: 1 }, { casts: true, depth: 9 }, { casts: true, depth: 2 }].sort(castersFirst);
+    const list = [{ casts: false, depth: 1 }, { casts: true, depth: 9 }, { casts: true, depth: 2 }];
+    nearOrder(list);
     assert.deepEqual(list.map(v => v.depth), [2, 9, 1]);
 });
 

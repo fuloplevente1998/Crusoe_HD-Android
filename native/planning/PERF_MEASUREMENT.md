@@ -1,4 +1,22 @@
-# Telefonos teljesítménymérés (QA)
+# Telefonos teljesítménymérés
+
+A mérő a **Crusoe TESZT** (`.test`) és a `.qatest` csomagban érhető el, a rendes játékban nem jelenik meg.
+
+1. Szünet → **Teszt** fül → „Teszt: FPS-mérés indítása”.
+2. Játssz 90 másodpercig ott, ahol akadni szokott. Az eredmény magától megjelenik.
+3. „Eredmény másolása”, és elküldeni.
+
+A jelentés a felső réteg (`PerfMeter`) és a 3D nézet (`art/island/perf.js`) képkockáit külön adja meg. A 3D résznél látszik, hogy a program melyik része mennyi időt vitt, hány akadás volt 40 ms felett, mi okozta, és melyik mezőn történt. A „grafikus chip / rendszer” azt jelenti, hogy a várakozás nagy része nem a saját kódunkban telt.
+
+**Telefon nélkül:** `art/island/tools/walk.cjs` végigsétál a térképen, és ugyanezt a jelentést adja. A kirajzolást kihagyja, ezért csak a saját kód okozta akadásokat mutatja, FPS-ígéretnek nem használható. `SLOWDOWN=4` lassabb processzort utánoz.
+
+## Eddigi javítások (1.02)
+
+- A tárgyfajták első elkészítése séta közben 100–200 ms-os megállást okozott lassított processzoron. Most a kezdőlap, a 2D nézet és a nyitott panelek alatt készülnek el (`viewer.js` `whileIdle`).
+- A növények kiválogatása tömbönként halad, összehasonlító rendezés és ideiglenes tömbök nélkül (`world.js` `center`).
+- A látvány nem változott: `tools/shoot_android.cjs` képei a három fokozaton képpontra egyeznek a korábbi változattal.
+
+## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
 60 FPS csak ezzel a készülékes méréssel állítható; mérés nélkül nincs állítás.

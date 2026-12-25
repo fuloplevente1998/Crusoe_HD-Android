@@ -5,6 +5,7 @@ import { leafPicture } from './leaf-paint.js';
 import { plantShape } from './plant-shapes.js';
 import { quality } from './quality.js';
 import { postPipeline } from './post.js';
+import { perf } from './perf.js';
 import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
@@ -265,7 +266,9 @@ function update3D(dt) {
     legs.update(dt, moving, !player.afloat);
     lamp?.update(dt, world.hearth);
     if (play) act(dt);
+    perf.lap('Crusoe és minijáték');
     home?.animate(dt);
+    perf.lap('társak és tábor');
     settleShadow(contact, hero, groundAt, player.afloat);
     prints.shine(time.value);
     aim.copy(hero.position);
@@ -329,13 +332,19 @@ function update3D(dt) {
     sun.target.position.copy(hero.position);
     if (quality.ultra) centreShadow();
     sun.position.copy(sun.target.position).addScaledVector(light.direction.value, quality.shadowDistance);
+    perf.lap('kamera');
     world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height, scene.fog.density);
     // The low tier reuses the shadow map for every other frame.
     if (quality.shadowEvery > 1) renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery);
+    perf.lap('növények és talaj');
     items?.detail(camera, renderer.domElement.height);
+    perf.lap('tárgyak finomítása');
     air?.update(hero.position, time.value, dt, player.weather);
+    perf.drawing();
     if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);
     else renderer.render(scene, camera);
+    perf.drawn();
+    perf.lap('kirajzolás');
 }
 
 // The minigames and the fights (field.js, fight.js) with the arms they need.
@@ -458,6 +467,19 @@ async function start() {
 }
 // Everything that lies, stands or walks on the tiles (live.js).
 let items, built = {};
+const warmUp = model => post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
+// The first thing of its kind can hold a phone up for a tenth of a second. Behind the title
+// screen, the 2D view or an open panel nobody sees that, so the rest is built there.
+let idler;
+function whileIdle() {
+    idler = undefined;
+    const now = performance.now();
+    if (now - last < 250) idler = setTimeout(whileIdle, 300);
+    else {
+        while (performance.now() - now < 60) if (!items.prepareNext()) return;
+        idler = setTimeout(whileIdle, 40);
+    }
+}
 function connectGame() {
     const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
@@ -477,9 +499,13 @@ function connectGame() {
     canvas.addEventListener('webglcontextlost', () => {
         window.islandStatus = -1;
     });
+    // Only the test app asks for these (PerfReport.java).
+    window.startPerf = () => perf.start(renderer.getContext());
+    window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.name}`);
     window.pickIsland = (x, y) => items?.pick(camera, x, y) ?? -1;
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
+        perf.begin(state.x, state.z);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.
         if (state.terrain && state.terrain === built.terrain && state.area === built.area) {
@@ -496,15 +522,18 @@ function connectGame() {
             prints.clear();
             map = decodeMap(state.terrain, state.area);
             world = scenery(map, kit, time, light.tone, light);
-            items = liveObjects(map, world, kit);
+            items = liveObjects(map, world, kit, warmUp);
             places = discoveries(map, world, kit);
             home = homestead(map, world, hero);
             scene.add(world.root);
         }
         fireClock.value = time.value;
+        perf.lap('új terület');
         items.update(state, camera.aspect < 1);
+        perf.lap('tárgyak és állatok');
         places.update(state);
         home.update(state);
+        perf.lap('társak és tábor');
         dress(state.wear);
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         if ((state.field || state.fight) && !play) play = stage();
@@ -527,6 +556,8 @@ function connectGame() {
         player.raftArt = state.raftArt;
         time.value += dt;
         update3D(dt);
+        perf.end(renderer.info.render, resolution.scale);
+        idler ??= setTimeout(whileIdle, 300);
         return true;
     };
     window.islandStatus = 1;

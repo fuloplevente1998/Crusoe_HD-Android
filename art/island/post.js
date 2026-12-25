@@ -293,5 +293,11 @@ export function postPipeline(renderer, light) {
         mirror.matrix.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
         mirror.ready.value = 1;
     }
-    return { render };
+    // Has the shaders of a new model translated before it is first seen.
+    function prepare(model, camera, world) {
+        renderer.setRenderTarget(scene);
+        renderer.compile(model, camera, world);
+        renderer.setRenderTarget(null);
+    }
+    return { render, prepare };
 }

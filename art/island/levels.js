@@ -11,9 +11,11 @@ const SLACK = 1.04;
 // The share of the simpler model at this size: 0 well above the limit, 1 below it.
 export const share = (seen, limit) => T.MathUtils.clamp((limit * BAND - seen) / (limit * (BAND - 1)), 0, 1);
 
-// `limits` are the sizes where the second and the third model take over.
+// `limits` are the sizes where the second and the third model take over. Bits of the
+// answer: 1 the full model shows, 2 the second, 4 the third.
 export function levelsAt(seen, [first, second = 0]) {
-    return [seen * SLACK > first, seen < first * BAND * SLACK && seen * SLACK > second, second > 0 && seen < second * BAND * SLACK];
+    return (seen * SLACK > first ? 1 : 0) | (seen < first * BAND * SLACK && seen * SLACK > second ? 2 : 0)
+        | (second > 0 && seen < second * BAND * SLACK ? 4 : 0);
 }
 
 // `below` is the limit under which this model shows, `above` the one it gives way at.
