@@ -29,15 +29,16 @@ final class Homestead {
 
     private final GameEngine game;
     final Achievements medals;
+    final Friday friday;
     private float wait, still;
     private String news;
     private int danger=-1, stormTold=-1;
     /** How many times it has screeched, for the sounds. */
     int alarms;
-    Homestead(GameEngine game){this.game=game;medals=new Achievements(game);}
+    Homestead(GameEngine game){this.game=game;medals=new Achievements(game);friday=new Friday(game,this);}
 
     private static int at(int x,int y){return y*180+x;}
-    private int[] state(){return game.expansion.home;}
+    int[] state(){return game.expansion.home;}
     private int get(int field){return state()[field];}
 
     /** Whether a saved block could have been written by this class. */
@@ -51,8 +52,7 @@ final class Homestead {
             if(bed>=2*WET||crop>=CROPS.length||(bed>>3&3)>RIPE||crop==0&&(bed>>3&3)>0||f[GARDEN_TILE]==0&&bed>0)return false;
         }
         if(f[MEDALS]>>Achievements.COUNT!=0||f[FLAGS]>3)return false;
-        for(int i=FLAGS+1;i<FIELDS;i++)if(f[i]!=0)return false;
-        return true;
+        return Friday.valid(f);
     }
     private static boolean inside(int tile,int wide,int deep){
         return tile%180>0&&tile%180+wide<180&&tile/180>0&&tile/180+deep<180;
@@ -72,10 +72,10 @@ final class Homestead {
     private void bed(int bed,int crop,int stage,boolean wet){state()[BED+bed]=crop|stage<<3|(wet?WET:0);}
 
     /** The fence cannot be walked through; the beds can. */
-    boolean blocks(int tile){return get(PEN_TILE)>0&&within(tile,pen(),WIDE,DEEP);}
-    /** Ground that is taken for other buildings. */
+    boolean blocks(int tile){return get(PEN_TILE)>0&&within(tile,pen(),WIDE,DEEP)||friday.blocks(tile);}
+    /** Ground that is taken already. */
     boolean covers(int tile){
-        return tile==PERCH_TILE||blocks(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
+        return tile==PERCH_TILE||blocks(tile)||friday.covers(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
     }
     private static boolean within(int tile,int corner,int wide,int deep){
         int x=tile%180-corner%180,y=tile/180-corner/180;
@@ -93,10 +93,11 @@ final class Homestead {
             if(!tame())add(out,1,PERCH_TILE,trust(),0);
             if(pen()>=0)add(out,2,pen(),goats(),milked()?1:0);
             if(garden()>=0)for(int i=0;i<BEDS;i++)add(out,3,garden()+i,crop(i),stage(i)+(wet(i)?4:0));
+            friday.places(out);
         }
         return out.append(']').toString();
     }
-    private static void add(StringBuilder out,int kind,int tile,int a,int b){
+    static void add(StringBuilder out,int kind,int tile,int a,int b){
         out.append(out.length()>1?",[":"[").append(kind).append(',').append(tile).append(',').append(a).append(',').append(b).append(']');
     }
     void parrot(StringBuilder json){
@@ -115,7 +116,7 @@ final class Homestead {
         if(wait>0||game.isDead())return;
         wait=.5f;
         int told=game.noticeRevision;
-        medals.look();
+        medals.look();friday.update();
         if(game.inIsland()){
             if(WeatherSystem.RAIN<=game.weather())for(int i=0;i<BEDS;i++)if(garden()>=0)state()[BED+i]|=WET;
             if((get(FLAGS)&PERCH_SEEN)==0&&game.near(PERCH_TILE,SIGHT)){
@@ -124,6 +125,7 @@ final class Homestead {
             }
         }
         if(tame())watch();
+        if(news==null)news=friday.news();
         if(news==null)news=medals.news();
         // Never over a warning of this very moment.
         if(news!=null&&told==game.noticeRevision&&game.exposure.quiet()){game.say(news);news=null;}
@@ -154,10 +156,12 @@ final class Homestead {
     }
     /** Four in the morning: what had water has grown. */
     void dawn(int weather){
+        boolean watered=friday.watersTonight();
+        friday.dawn();
         if(garden()<0)return;
         boolean ripe=false;
         for(int i=0;i<BEDS;i++){
-            boolean grows=crop(i)>0&&stage(i)<RIPE&&(wet(i)||weather>=WeatherSystem.RAIN);
+            boolean grows=crop(i)>0&&stage(i)<RIPE&&(watered||wet(i)||weather>=WeatherSystem.RAIN);
             bed(i,crop(i),stage(i)+(grows?1:0),false);
             ripe|=grows&&stage(i)==RIPE;
         }
@@ -167,19 +171,22 @@ final class Homestead {
     // ---- the button where he stands
 
     int action(){
+        int story=friday.action();
+        if(story!=0)return story;
         if(pen()>=0&&goats()<MOST_GOATS&&game.inventory[ROPE]>0&&wildGoat()>=0)return CATCH;
         if(pen()>=0&&nearBlock(pen(),WIDE,DEEP,1.4f))return goats()>0&&!milked()?MILK:PEN;
         if(garden()>=0&&nearBlock(garden(),BEDS,1,1.2f))return GARDEN;
         return !tame()&&game.near(PERCH_TILE,REACH)?FEED:0;
     }
     String label(){
-        return switch(game.storyAction()){
+        int action=game.storyAction();
+        return switch(action){
             case FEED->"Papagáj etetése";
             case CATCH->"Kecske befogása";
             case MILK->"Fejés";
             case PEN->"Karám";
             case GARDEN->"Veteményes";
-            default->"";
+            default->friday.label(action);
         };
     }
     private int wildGoat(){
@@ -189,7 +196,7 @@ final class Homestead {
         return -1;
     }
     /** Everything or nothing: the bag, the island and the state come back when the save fails. */
-    private String doing(String told,Runnable change,GameEngine.SaveCommit save)throws IOException {
+    String doing(String told,Runnable change,GameEngine.SaveCommit save)throws IOException {
         int[] bag=game.inventory.clone();
         byte[] world=game.objects.clone();
         float food=game.food,water=game.water,energy=game.energy;
@@ -200,7 +207,7 @@ final class Homestead {
         game.say(told);
         return told;
     }
-    private String tell(String text){game.say(text);return text;}
+    String tell(String text){game.say(text);return text;}
 
     String feed(GameEngine.SaveCommit save)throws IOException {
         if(action()!=FEED)return tell("Itt nincs mit etetni.");
@@ -246,7 +253,7 @@ final class Homestead {
         return true;
     }
     /** Ground that nothing else needs: free now, and free on the map he came to. */
-    private boolean free(int x,int y){
+    boolean free(int x,int y){
         int tile=at(x,y);
         return x>0&&y>0&&x<179&&y<179&&game.passable(x,y)&&game.objectAt(tile)<0&&game.data.layers[GameData.OBJECTS][tile]==0
             &&game.dryBuildingGround(x,y)&&!IslandTrail.hasFootbridge(x,y)&&!IslandTrail.reservedForTrail(x,y)&&!covers(tile)&&game.finds.kindAt(tile)==Discoveries.NOTHING;

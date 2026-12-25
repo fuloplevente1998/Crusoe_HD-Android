@@ -1,6 +1,6 @@
 # Társak, veteményes, eredmények
 
-A PR #189 játékmeneti része. A felhasználó kérte: megszelídíthető papagáj, kecskekarám tejjel, veteményes és a Naplóban gyűjtött eredmények. Péntek a saját kis történetével későbbi lépés.
+A PR #189 játékmeneti része. A felhasználó kérte: megszelídíthető papagáj, kecskekarám tejjel, veteményes és a Naplóban gyűjtött eredmények. Péntek: [FRIDAY.md](FRIDAY.md).
 
 Régi recept, cél, tárgyszám vagy járható út nem változott. Új tárgy sincs: a tejet helyben issza meg, a vetőmag maga a termés.
 
@@ -39,6 +39,6 @@ A CSV10 bővítési blokk **4-es elrendezése**: a 3-as 40 mezője után 16 új.
 | 46–48 | ágyások: növény (3 bit, 0–4), fokozat (2 bit), vizes (32) |
 | 49 | az érmek bitjei |
 | 50 | 1: látta a papagájt, 2: aratott már |
-| 51–55 | fenntartva, nulla |
+| 51–55 | Péntek, lásd [FRIDAY.md](FRIDAY.md) |
 
 Ellenőrzés: `HomesteadChecks` (szabályok, sikertelen mentés, mentés-betöltés, útvonalak, angol szövegek), `HomesteadViewTest`, `homestead.test.mjs`.

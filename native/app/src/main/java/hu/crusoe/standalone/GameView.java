@@ -42,6 +42,7 @@ public final class GameView extends View {
     final GuideCard guide=new GuideCard();
     final DiscoveryArt finds=new DiscoveryArt();
     final HomesteadArt homestead=new HomesteadArt();
+    final FridayArt friday=new FridayArt();
     final FieldView field;
     final FightView fight;
     private final Paint[] terrainPaints=new Paint[16];
@@ -481,10 +482,18 @@ public final class GameView extends View {
         p.setColor(DECK_EDGE);p.setStrokeWidth(4);canvas.drawLine(x,y-12,x,y-42,p);
         p.setColor(BUOY);canvas.drawRect(x,y-42,x+15,y-33,p);
     }
-    /** The perch, the pen (from the middle of its south side) and the beds. */
+    /** The perch, Friday's things, the pen (from the middle of its south side) and the beds. */
     private void homestead(Canvas c,Homestead home,int tile,float x,float y){
         if(tile==Homestead.PERCH_TILE&&!home.tame())homestead.place(c,1,home.trust(),0,x,y,sceneryTime);
         if(home.pen()>=0&&tile==home.pen()+181)homestead.place(c,2,home.goats(),home.milked()?1:0,x,y,sceneryTime);
+        Friday story=home.friday;
+        if(story.step()>Friday.NONE){
+            boolean dark=activity.engine.exposure.dark();
+            if(tile==story.shore()&&story.step()<=Friday.TRAIL)friday.place(c,4,Friday.towards(tile,story.camp()),0,x,y,sceneryTime);
+            if(tile==story.shore()&&story.step()==Friday.BONFIRE)friday.place(c,7,dark?1:0,0,x,y,sceneryTime);
+            if(tile==story.camp())friday.place(c,5,story.campStage(),0,x,y,sceneryTime);
+            if(tile==story.tile())friday.place(c,6,story.friend()?1:0,story.hasNews()?1:0,x,y,sceneryTime);
+        }
         int bed=tile-home.garden();
         if(home.garden()>=0&&bed>=0&&bed<Homestead.BEDS)homestead.place(c,3,home.crop(bed),home.stage(bed)+(home.wet(bed)?4:0),x,y,sceneryTime);
     }

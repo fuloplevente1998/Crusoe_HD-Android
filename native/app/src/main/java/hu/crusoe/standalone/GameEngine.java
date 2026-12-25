@@ -2107,7 +2107,7 @@ public final class GameEngine {
             case Discoveries.CAVE_ACTION->"Barlang";
             case Discoveries.STASH_ACTION->"Átkutatás";
             case Discoveries.DIG_ACTION->"Ásás";
-            case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->homestead.label();
+            case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN,Friday.LOOK,Friday.HEARTH,Friday.TALK,Friday.LIGHT->homestead.label();
             default->"";
         };
     }
