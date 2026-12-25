@@ -474,11 +474,6 @@ public final class GameView extends View {
         playerArt.walk(c,e,px,py+4);
         if(!away)night.held(c,e,itemArt,px,py,sceneryTime);
     }
-    private int faunaFor(int id){return switch(id){
-        case 40->0;case 56->1;case 57->2;case 58->3;case 2->4;case 59->5;case 4->6;case 41->7;
-        case 42->8;case 43->9;case 44->10;case 46->11;case 47->12;case 48,49->13;
-        case 51,52,53,62,63->14;case 61->15;default->-1;
-    };}
     static float sizeFor(int id){
         if(id==76)return 94;
         if(id==0||id>=24&&id<=28)return 38; // Fruit and small crops.
@@ -494,10 +489,8 @@ public final class GameView extends View {
         if(id==ExpansionCatalog.TREASURE)return 86;
         if(id>=ExpansionCatalog.FIRST_ID)return 52;
         if(id==84||id==93)return 150;if(id==6)return 115;if(id==16)return 120;
-        // Items sharing one atlas cell stay tellable apart by size as well
-        // as by tint: a collectible stone is not the blocking rock, a log is
-        // not the giant log, a sailcloth is not the finished large sail, and
-        // the five birds and two snakes differ in body size.
+        // Related things also differ in size: loose stones and the blocking
+        // rock, log and giant log, the birds and the two snakes.
         if(id==3)return 40;if(id==21)return 96;if(id==11)return 78;
         if(id==12)return 56;if(id==54)return 94;
         if(id==48)return 56;if(id==49)return 78;

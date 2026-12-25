@@ -1,6 +1,6 @@
 # A projekt grafikai bemenetei
 
-A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ, a natív tarisznya és a készítés ugyanazokat a tárgyikonokat használja. A grafikák fejlesztés alatt állnak; néhány faj és építmény még közös rajzot kap.
+A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ, a natív tarisznya és a készítés ugyanazokat a tárgyikonokat használja. Minden tárgynak saját festett képe van.
 
 | Fájl | Szerep | Méret |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | [shore.png](../app/src/main/assets/art/shore.png) | 16 kagyló-, parti és gyümölcsikon | 1254 × 1254 |
 | [gear.png](../app/src/main/assets/art/gear.png) | 16 szerszám- és felszerelésikon | 1254 × 1254 |
 | [supplies.png](../app/src/main/assets/art/supplies.png) | 16 alapanyag- és eszközikon | 1254 × 1254 |
+| `camp.webp`, `expansion1.webp`, `expansion2.webp`, `worn1.webp`, `worn2.webp` | Tábori és bővítési tárgyak, ruhák, madarak, óriáskígyó, sima tutaj, vitorla, kövek, óriásrönk; előállítás: [art/items](../../art/items/README.md) | 1254 × 1254 |
 
 A fájlok SHA-256 ellenőrzőösszege: [artwork-manifest.json](artwork-manifest.json).
 
@@ -32,7 +33,7 @@ A #61 hídtervei a #69 véglegesítése előtt, balra a régi, jobbra a tervezet
 
 [Tárgyikonok](previews/item-icons.png) · [Kés és láda](previews/knife-crate.png). Az előnézetek helyi Android/Skia felületi tesztből származnak; a tarisznya és a recept képén teszthez előkészített készlet szerepel.
 
-A tárgyképek hozzárendelését az `ItemArtMap` tartalmazza (atlasz, cella, színezés), az `ItemArt` csak rajzol; a pálya, tarisznya, receptkártya és hozzávalólista ugyanazt a képet mutatja. A közös cellát használó rokon tárgyak (madarak, kígyók, kő/sziklatömb, farönk/óriásrönk, vitorlavászon/nagy vitorla) színszűrővel és eltérő világmérettel különülnek el, így nincs két azonos képazonosítójú tárgy. A gyümölcsök, gombák és kagylók mérete a karakterhez képest arányos.
+A tárgyképek hozzárendelését az `ItemArtMap` tartalmazza (atlasz, cella), az `ItemArt` csak rajzol; a pálya, a tarisznya, a receptkártya és a hozzávalólista ugyanazt a képet mutatja. Nincs két tárgy közös cellával, nincs színszűrő és nincs vonalas pótrajz. Ezt az `EngineChecks` ellenőrzi.
 
 ## Gyaloghidak
 
@@ -40,4 +41,4 @@ A FootbridgeArt az IslandTrail két átkelőjéhez külön képet rajzol a néze
 
 ## Használható tutaj
 
-A 94-es tárgyat a RaftArt rajzolja egyszer 360 × 360 képpontban. Az ItemArt ugyanazt a képet használja a receptben és a világban. A GameView mindkét vízi állapotban 123 egység szélességgel rajzol. A fedélzet közepe az alsó széltől a magasság ötödére van, ide kerül a karakter talpa. A 84-es roncs külön rajza megmarad.
+A sima tutaj (94) rönkökből, két keresztrúdból és kötésekből áll, hordóval és kötéltekerccsel, árboc és vitorla nélkül. A vitorlás tutaj (138) külön tárgy, külön képpel. A kettő a térképen, a receptben és a 3D nézetben is ránézésre megkülönböztethető. A fedélzet közepe az alsó széltől a magasság ötödére van, ide kerül a karakter talpa. A 84-es roncs külön rajza megmarad.

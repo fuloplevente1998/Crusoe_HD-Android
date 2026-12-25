@@ -244,7 +244,7 @@ function update3D(dt) {
     const fireDistanceSq = (x - world.hearth.x / TILE) ** 2 + (z - world.hearth.y / TILE) ** 2;
     updateFirelight(light.tone.value.r, fireDistanceSq);
     deck = T.MathUtils.damp(deck, map.cell(x, z)?.[4] ? 1 : 0, 16, dt);
-    const h = player.afloat ? (player.raftArt === 138 ? .31 : .46) : groundAt(x * TILE, z * TILE);
+    const h = player.afloat ? (player.raftArt === 138 ? .31 : .38) : groundAt(x * TILE, z * TILE);
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
     hero.rotation.y = ANDROID_GAME ? player.heading : face;

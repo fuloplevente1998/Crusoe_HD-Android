@@ -1815,13 +1815,13 @@ public final class EngineChecks {
     }
 
     private static void graphicsAndHungarianChecks(){
-        // Every usable item has its own picture identity: atlas cell plus
-        // tint, or a dedicated Canvas drawing; no two items share one.
+        // Every usable item has its own painted cell, no two items share one.
+        // Only the unused placeholder of the original catalogue has none.
         Map<String,Integer> keys=new HashMap<>();
         boolean allAssigned=true;
         for(int id=0;id<data.items.length;id++){
             String key=ItemArtMap.artKey(id);
-            if(key.equals("none"))allAssigned=false;
+            if(key.equals("none")!=(id==95))allAssigned=false;
             keys.merge(key,1,Integer::sum);
         }
         check(allAssigned,"All items have an assigned picture, no generic placeholder");
@@ -1840,7 +1840,7 @@ public final class EngineChecks {
         check(!ItemArtMap.artKey(51).equals(ItemArtMap.artKey(52))
             &&!ItemArtMap.artKey(48).equals(ItemArtMap.artKey(49))
             &&!ItemArtMap.artKey(62).equals(ItemArtMap.artKey(63)),
-            "Parrot, toucan, ibis and the two snakes differ by tint");
+            "Parrot, toucan, ibis and the two snakes have pictures of their own");
         // No English player-facing catalog or journal text remains: the
         // pinned pack's English is replaced at load, clothing included.
         String[] englishWords={" the "," this "," you "," your "," with "," from ","PRESS","TOUCH","STAND","CHOOSE"};

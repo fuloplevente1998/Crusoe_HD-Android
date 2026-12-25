@@ -1333,7 +1333,8 @@ public class GameActivityTest {
         assertTrue(icon.sameAs(world));
         assertEquals(0,world.getPixel(1,1));
         assertEquals(0,world.getPixel(118,118));
-        assertTrue(android.graphics.Color.alpha(world.getPixel(54,48))>240);
+        // No mast and no sail: the sailing raft is another item.
+        for(int x=6;x<120;x+=6)assertEquals(0,world.getPixel(x,40));
         for(int x:new int[]{52,60,68})assertTrue(android.graphics.Color.alpha(world.getPixel(x,96))>220);
     }
 

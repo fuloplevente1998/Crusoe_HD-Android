@@ -62,9 +62,9 @@ méret nézetet mutat tartalmi csoportonként.
 
 ### Frissítés 2026-12-14 (test79 után)
 - Új tárgyak (120–143) dedikált festett atlaszt kaptak (sheet 7/8,
-  expansion1/2.png.b64), Canvas-rajz helyett.
+  expansion1/2, ma `.webp`), Canvas-rajz helyett.
 - Ruházat/alapanyag (99–119 kiválasztott) + horgászbot/nyílvessző/cápa
-  kopott, saját kezű festett atlaszt kapott (sheet 9/10, worn1/2.png.b64,
+  kopott, saját kezű festett atlaszt kapott (sheet 9/10, worn1/2, ma `.webp`,
   Levi által jóváhagyott mockup alapján).
 - Telefonos FPS-mérés 3D-ben: átlag 92,6 FPS, p95 26,69 ms,
   legrosszabb 357,66 ms, 1% low 22 FPS (125 mp, 11572 képkocka) –
