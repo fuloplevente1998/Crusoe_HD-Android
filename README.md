@@ -4,14 +4,14 @@
 
 Hajótörést szenvedtél egy lakatlan szigeten. Gyűjts, építs, vadássz, készíts eszközöket, javítsd meg a tutajt, építs hajót – és találd meg a hazavezető utat. Ez a klasszikus mobilos túlélőjáték modern, saját motoros Android-változata, magyar felülettel.
 
-| 2D nézet – tábor a déli parton | 2,5D nézet | Horgász-minijáték |
+| 2D nézet – tábor a déli parton | 3D nézet | Horgász-minijáték |
 |---|---|---|
-| <img src="native/docs/readme/2d-camp.svg" width="260" alt="2D nézet: tábor sátorral és tűzzel, új HUD minitérképpel"> | <img src="native/docs/readme/25d-view.svg" width="260" alt="Forgatható 2,5D nézet automatikus kamerával"> | <img src="native/docs/readme/minigame-fishing.svg" width="260" alt="Horgász-minijáték lebegő álló panelen"> |
+| <img src="native/docs/readme/2d-camp.jpg" width="260" alt="2D nézet: tábor sátorral és tűzzel, új HUD minitérképpel"> | <img src="native/docs/readme/3d-view.jpg" width="260" alt="Forgatható 3D nézet: vitorlás tutaj délutáni fényben"> | <img src="native/docs/readme/minigame-fishing.svg" width="260" alt="Horgász-minijáték lebegő álló panelen"> |
 
 ## A játékról
 
 - **Natív Android-játék** saját Java/Canvas motorral, emulátor és Java ME futtató nélkül. Android 8.0 (API 26) vagy újabb szükséges.
-- **Két nézet, egy világ:** klasszikus 2D felülnézet és forgatható 2,5D nézet automatikus kamerával – ugyanaz a térkép, ugyanazok a tárgyak és állatok.
+- **Két nézet, egy világ:** klasszikus 2D felülnézet és forgatható 3D nézet automatikus kamerával – ugyanaz a térkép, ugyanazok a tárgyak és állatok.
 - **120 tárgy és 45 recept:** eszközök, ruházat, műhelyek, tábor, ételek és gyógyszerek készítése nyersanyagokból.
 - **Túlélés:** élet, élelem, víz és erő; evés, ivás, pihenés, sérülés és halálállapot, utolsó élő mentésből való visszatéréssel.
 - **Minijátékok:** horgászat, vadászat, kókuszdobálás és hálózás érintőkaros célzással, álló és fekvő módban is.
@@ -60,14 +60,14 @@ Ez a projekt a [GNU General Public License v3.0](LICENSE) (GPL-3.0) feltételei 
 
 Shipwrecked on a deserted island, you gather, build, hunt and craft your way from a broken raft to a seaworthy ship – and find your way home. A modern, native Android take on the classic mobile survival game, with a Hungarian interface.
 
-| 2D view – camp on the south shore | 2.5D view | Fishing minigame |
+| 2D view – camp on the south shore | 3D view | Fishing minigame |
 |---|---|---|
-| <img src="native/docs/readme/2d-camp.svg" width="260" alt="2D view: camp with tent and fire, current HUD with minimap"> | <img src="native/docs/readme/25d-view.svg" width="260" alt="Rotatable 2.5D view with automatic camera"> | <img src="native/docs/readme/minigame-fishing.svg" width="260" alt="Fishing minigame on the floating portrait panel"> |
+| <img src="native/docs/readme/2d-camp.jpg" width="260" alt="2D view: camp with tent and fire, current HUD with minimap"> | <img src="native/docs/readme/3d-view.jpg" width="260" alt="Rotatable 3D view: sailing raft in the afternoon light"> | <img src="native/docs/readme/minigame-fishing.svg" width="260" alt="Fishing minigame on the floating portrait panel"> |
 
 ## About the game
 
 - **Native Android game** with its own Java/Canvas engine – no emulator, no Java ME runtime. Requires Android 8.0 (API 26) or newer.
-- **Two views, one world:** classic 2D top-down and a rotatable 2.5D view with an automatic camera, sharing the same map, items and animals.
+- **Two views, one world:** classic 2D top-down and a rotatable 3D view with an automatic camera, sharing the same map, items and animals.
 - **120 items and 45 recipes:** tools, clothing, workshops, camp structures, food and medicine crafted from raw materials.
 - **Survival:** health, food, water and stamina; eating, drinking, resting, injuries and a death state with restore from the last living save.
 - **Minigames:** fishing, hunting, coconut throwing and netting with touch-stick aiming, in portrait and landscape.

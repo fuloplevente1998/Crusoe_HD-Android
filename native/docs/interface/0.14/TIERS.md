@@ -1,4 +1,4 @@
-# Grafikai fokozatok a 2,5D nézetben
+# Grafikai fokozatok a 3D nézetben
 
 Beállítások → **Látvány** → Alacsony, Közepes vagy Ultra. Az alapérték a Közepes. A növények, a sziklák, a tárgyak, az állatok és Crusoe mindhárom fokozaton ugyanolyan alakúak, a fokozatok a felbontásban, a látótávban, az árnyékban és az effektekben térnek el. A Közepes a 0.14-test143 vizét és látótávját tartja meg. A színek mindhárom fokozaton valamivel világosabbak és telítettebbek lettek. A választás a `graphicsQuality` készülékbeállításba kerül. A játékmentés, a játékszabályok és a 2D nézet nem változik.
 
@@ -17,8 +17,9 @@ Beállítások → **Látvány** → Alacsony, Közepes vagy Ultra. Az alapért�
 | Automatikus felbontáscsökkentés | 85%, 70% | 88%, 75% | 88%, 76%, 64% |
 | Árnyéktérkép | 512, minden második képkocka | 1024 | 2048, közel 1,8-szoros kiterjedés |
 | Festett levélkép oldala | 1024 képpont | 2048 | 2048 |
-| Teljes fa, azon túl ritkább rács ugyanazzal az alakkal | 5 mezőig | 7 | 9 |
-| Fák látótávja | 52 mező | 64 | 64 |
+| Teljes fa, ha egy világegység legalább ennyi képpont ([áttűnés](../0.16/LANDSCAPE.md#távoli-növények-és-sziklák)) | 30 | 27 | 23 |
+| Fák látótávja | 82 mező | 112 | 126 |
+| Fű látótávja | 20 mező | 38 | 50 |
 
 Csak az Ultrában:
 
@@ -163,7 +164,7 @@ QUALITY=ultra VIEW=915x412 SCALE=2 NODE_PATH=$(npm root -g) node tools/shoot_and
 
 - Mindhárom fokozat ugyanazon az útvonalon, álló és fekvő tájolásban: képkockaütem, melegedés, felbontási skála.
 - Az Ultra első indulása (árnyalók fordítása) és memóriaigénye, háttérbe küldés után is.
-- Átváltás játék közben, nyitott 2,5D nézetnél.
+- Átváltás játék közben, nyitott 3D nézetnél.
 - Az Ultra vihara a sűrű erdőben.
 - Sűrű lomb közvetlenül a kamera előtt: az egymást fedő, átlátszó szélű levelek itt terhelik legjobban a telefont.
 - A közeli és a távoli fa váltása séta közben.

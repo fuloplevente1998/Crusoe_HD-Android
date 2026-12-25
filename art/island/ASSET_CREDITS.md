@@ -1,4 +1,4 @@
-# A 2,5D szigetvilág modelljeinek forrásai
+# A 3D szigetvilág modelljeinek forrásai
 
 A Déli parton bevezetett modellek mindhárom területen használhatók. A `south` előtag a Blender-export eredeti modellneveit őrzi. A dzsungel liánjait a `world.js` saját geometriából építi. A területek talaj-, kő- és vízszíneihez nem került be új külső fájl.
 

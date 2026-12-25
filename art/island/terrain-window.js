@@ -37,7 +37,14 @@ export function terrainWindow(grid, stride) {
         const fine = (p, c) => c >= from[p+1] && c < to[p+1];
         for (let c=first; c<end; c+=2) {
             // An edge shared with the fine grid keeps its middle point, so no gap opens.
-            const split = [fine(pair,c-2), fine(pair+1,c), fine(pair,c+2), fine(pair-1,c)];
+            const west = fine(pair,c-2), south = fine(pair+1,c), east = fine(pair,c+2), north = fine(pair-1,c);
+            if (row+2 <= side && c+2 <= side && !west && !south && !east && !north) {
+                const a = row*stride+c, b = a+2*stride;
+                array[cursor++] = a; array[cursor++] = b; array[cursor++] = a+2;
+                array[cursor++] = b; array[cursor++] = b+2; array[cursor++] = a+2;
+                continue;
+            }
+            const split = [west, south, east, north];
             const ring = corners.filter((_, i) => i%2 === 0 || split[i>>1]).map(([a,b]) => at(row+a,c+b));
             if (ring.length === 4) {
                 array[cursor++] = ring[0]; array[cursor++] = ring[1]; array[cursor++] = ring[3];

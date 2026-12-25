@@ -66,27 +66,11 @@ function planks(s) {
     [[0, .042, -.26, 0], [.02, .042, 0, .012], [-.02, .042, .26, -.01], [.03, .126, -.13, .03], [-.03, .126, .14, -.035], [.04, .210, .02, .10]].forEach(([x, y, z, a], k) => board(x, y, z, a, k));
 }
 
-function vine(s) {
-    for (let k = 0; k < 4; k++) s.at([.02 * sin(k * 2), .065 + .065 * k, .02 * cos(k * 3)], [.10 * sin(k * 2), k * 1.7, .10 * cos(k)], 1, r => r.tube(
-        Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU; return [(.42 + .035 * sin(a * 3 + k)) * sin(a), .025 * sin(a * 4 + k), (.42 + .035 * sin(a * 3 + k)) * cos(a)]; }), .040, (t) => mix(0x3f7d35, 0x6da34a, .5 + .5 * sin(t * 30 + k)), 'leaf', { sides: 7, steps: 30, closed: true }));
-    s.tube(smooth([[.38, .20, .20], [.60, .16, .30], [.70, .05, .12], [.90, .05, .22], [.96, .10, .36]], 12), t => .036 * (1 - t * .7), 0x5a9440, 'leaf', { sides: 6, steps: 18 });
-    for (let i = 0; i < 15; i++) { const a = i * 2.4, r = .42 + .05 * sin(i * 3); s.leaf([r * sin(a), .16 + .012 * i, r * cos(a)], [sin(a + .5), .55, cos(a + .5)], .27 + .05 * sin(i * 7), .098, i % 3 ? GREEN : 0x79bb4b, { droop: .55, steps: 5, shape: t => sin(PI * min(1, t ** .62)) ** .8 }); }
-    for (const [x, z, a] of [[.72, .10, 0], [.88, .24, 1.8]]) s.leaf([x, .07, z], [cos(a), .5, sin(a)], .22, .085, 0x79bb4b, { droop: .5, shape: t => sin(PI * min(1, t ** .62)) ** .8 });
-}
-
-function dryGrass(s) {
-    for (let i = 0; i < 74; i++) {
-        const a = i * 2.39996, q = Math.sqrt(i / 74), x = q * cos(a), z = q * sin(a), h = .98 - .20 * q + .10 * s.random(), c = [0xe6c25a, 0xcda047, 0xf0d683, 0xb98a3a][i % 4];
-        const top = [x * .42, h, z * .42];
-        s.tube([[x * .20, 0, z * .20], [x * .10, .40, z * .10], [x * .24, .74 * h, z * .24], top], [.013, .008], c, 'straw', { sides: 3, steps: 5, cap: false });
-        if (i % 2) s.at(top, [z * .9, 0, -x * .9], 1, e => e.ball([0, .02, 0], [.022, .085, .022], tone(c, 1.08), 'straw', { nu: 5, nv: 5 }));
-    }
-    s.at([0, .36, 0], null, 1, r => r.coil(.118, .022, 3, 0xa87440));
-}
-
 function moss(s) {
     const lumps = [[0, .16, 0, .34], [-.36, .12, .10, .25], [.36, .12, .14, .25], [.10, .10, .38, .22], [-.10, .11, -.34, .23], [.34, .09, -.26, .18], [-.42, .08, -.20, .16]];
     lumps.forEach(([x, y, z, r], i) => s.ball([x, y * .7, z], [r, r * .74, r], (a, b, c) => mix(0x3f6e24, 0x9cc046, .42 + .5 * b + .20 * sin(a * 21 + i) * sin(c * 19)), 'fur', { nu: 18, nv: 10, bump: (a, b, c) => 1 + .045 * sin(a * 19 + i) * sin(c * 17) * sin(b * 15 + 1) }));
+    // Short fronds all over the cushion, as in the 2D picture.
+    lumps.forEach(([x, y, z, r], i) => { for (let k = 0; k < (i ? 16 : 30); k++) { const a = k * 2.39996 + i, h = 1 - .95 * (k + .5) / (i ? 16 : 30), w = Math.sqrt(1 - h * h); s.leaf([x + r * w * sin(a), y * .7 + r * .74 * h, z + r * w * cos(a)], [w * sin(a), h + .35, w * cos(a)], .17 + .06 * s.random(), .034, [0x8db83c, 0x5c8f2c, 0xa9c84e][k % 3], { droop: .45, steps: 3 }); } });
     for (let i = 0; i < 22; i++) { const a = i * 2.4, r = .46 * Math.sqrt(i / 22), x = r * sin(a), z = r * cos(a), y = .24 * (1 - r); s.tube([[x, y, z], [x * 1.08, y + .15 + .05 * sin(i), z * 1.08]], .007, 0xb7a040, 'straw', { sides: 3, steps: 1, cap: false }); s.ball([x * 1.08, y + .17 + .05 * sin(i), z * 1.08], [.017, .030, .017], 0xc8632e, 'skin', { nu: 5, nv: 4 }); }
 }
 
@@ -102,15 +86,6 @@ function cotton(s) {
     for (const [a, y] of [[.4, .20], [2.4, .30], [4.3, .24], [5.6, .52]]) s.leaf([0, y, 0], [sin(a), .4, cos(a)], .40, .15, GREEN, { droop: .5, steps: 5 });
 }
 
-function bamboo(s) {
-    for (const [x, z, h, a, r] of [[-.16, .05, 2.1, .5, .070], [.14, -.08, 1.75, 2.6, .062], [.04, .22, 1.35, 4.4, .052], [-.30, -.18, 1.05, 3.4, .044]]) {
-        const joints = Math.round(h * 4.2), lean = [.18 * sin(a) * h * .4, .18 * cos(a) * h * .4];
-        const at = t => [x + lean[0] * t * t, h * t, z + lean[1] * t * t];
-        s.tube([at(0), at(.35), at(.7), at(1)], t => r * (1 - .55 * t), t => { const q = t * joints % 1; return q < .10 ? 0xd6d78a : mix(0x5f9a36, 0x9cbf4e, q * .8 + .2 * sin(a)); }, 'skin', { sides: 10, steps: joints * 5, bump: t => 1 + .15 * max(0, 1 - 9 * min(t * joints % 1, 1 - t * joints % 1)) });
-        for (let k = 1; k < joints; k++) { const p = at(k / joints), q = k * 2.4 + a; if (k < joints * .35) continue; for (const d of [-.35, .3]) s.leaf(p, [sin(q + d), .35, cos(q + d)], .34 + .06 * sin(k * 3), .034, k % 3 ? 0x55a035 : 0x7ebc48, { droop: .55, steps: 4 }); }
-    }
-}
-
 // A felled trunk. craft.js does not touch it: world.js paints the bark.
 const trunk = ({ moss: green, stub, cut }) => s => s.at([0, .42, 0], [0, 0, PI / 2], 1, t => {
     const n = 34, half = .78, ridge = (a, y) => 1 + .045 * sin(a * 9 + 2.6 * sin(y * 4)) + .035 * sin(a * 4 + y * 3);
@@ -123,4 +98,4 @@ const trunk = ({ moss: green, stub, cut }) => s => s.at([0, .42, 0], [0, 0, PI /
     if (cut) for (let i = 0; i < 6; i++) t.leaf([.40, -.1 + .12 * i, .10 * sin(i * 3)], [.6, sin(i * 2), cos(i * 2)], .20, .06, GREEN, { droop: .3 });
 });
 
-export const wild = { pebbles, clay, resin, coir, charcoal, branch, stick, planks, vine, dryGrass, moss, cotton, bamboo, log: trunk({ moss: true, cut: true }), giantLog: trunk({ moss: true, stub: true }) };
+export const wild = { pebbles, clay, resin, coir, charcoal, branch, stick, planks, moss, cotton, log: trunk({ moss: true, cut: true }), giantLog: trunk({ moss: true, stub: true }) };

@@ -2,7 +2,7 @@ package hu.crusoe.standalone;
 
 /** Reversible camera travel, advanced only for frames the WebView can display. */
 final class IslandCamera {
-    static final int DURATION_MS=1500;
+    static final int DURATION_MS=1000;
     /** How long a manual orbit suppresses the automatic follow. */
     static final float MANUAL_HOLD_SECONDS=4f;
     // Deliberately calm follow: small steering changes should not swing
@@ -32,6 +32,8 @@ final class IslandCamera {
 
     void reverse(){returning=!returning;cancelFollow();}
     boolean returning(){return returning;}
+    /** Already behind him: no travel from the overhead view. */
+    void settle(){elapsed=DURATION_MS;returning=false;}
     boolean settled(){return elapsed==DURATION_MS&&!returning;}
     boolean finished(){return returning&&elapsed==0;}
     void advance(long millis){
@@ -140,6 +142,61 @@ final class IslandCamera {
         }
         heading=(float)Math.IEEEremainder(heading+turn,2*Math.PI);
     }
+    // ---- Two-handed controls (ThumbControls)
+
+    /** Height of the camera: 0 is low behind him, 1 the view of the classic controls. */
+    static final float DEFAULT_LIFT=.3f;
+    static final float TURN_RATE=.8f, ROUTE_RATE=1.6f, LOOK_HOLD_SECONDS=1.5f;
+    private static final float WOBBLE=.3f, TOWARD=.65f, SIDESTEP_SECONDS=.6f;
+    private float lift=1,chaseRate,aside;
+    private boolean swinging;
+    float lift(){return lift;}
+    void setLift(float value){lift=Math.max(0,Math.min(1,value));}
+
+    /** Distance from his head, as a share of the usual one. */
+    static final float NEAREST=.4f, FARTHEST=2f;
+    private float zoom=1;
+    float zoom(){return zoom;}
+    void setZoom(float value){if(Float.isFinite(value))zoom=Math.max(NEAREST,Math.min(FARTHEST,value));}
+
+    /** A drag of the finger: sideways it goes round him, down it climbs. */
+    void look(float dx,float dy){
+        if(!settled())return;
+        heading=(float)Math.IEEEremainder(heading-dx*.006f*sensitivity,2*Math.PI);
+        setLift(lift+dy*.0021f*sensitivity);
+        manualHold=LOOK_HOLD_SECONDS;
+        chaseRate=0;
+        cancelFollow();
+    }
+
+    /**
+     * Swings behind him while he walks, and leaves his course alone (see Course).
+     * A wobble of the stick or a short sidestep turns nothing, and neither does
+     * walking toward the camera with the stick pulled back.
+     */
+    void chase(float moveX,float moveY,float dt,boolean stick){
+        if(!settled()||!autoFollow||!Float.isFinite(dt)||dt<=0)return;
+        float step=Math.min(dt,.05f),length=(float)Math.hypot(moveX,moveY),wanted=0;
+        if(manualHold>0){
+            manualHold=Math.max(0,manualHold-Math.min(dt,.1f));
+            swinging=false;
+            aside=0;
+        }else if(length>=.0005f&&length<1){
+            double turn=Math.IEEEremainder(Math.atan2(-moveX,-moveY)-heading,2*Math.PI);
+            float away=(float)Math.abs(turn);
+            aside=away>WOBBLE&&away<Math.PI-TOWARD?aside+step:0;
+            if(!stick||aside>SIDESTEP_SECONDS)swinging=true;
+            if(away<.012f)swinging=false;
+            if(swinging)wanted=Math.copySign(Math.min(stick?TURN_RATE:ROUTE_RATE,away*1.7f)*sensitivity,(float)turn);
+        }else{
+            swinging=false;
+            aside=0;
+        }
+        chaseRate+=(wanted-chaseRate)*(1-(float)Math.exp(-step*(wanted==0?7:4)));
+        if(wanted==0&&Math.abs(chaseRate)<.002f)chaseRate=0;
+        heading=(float)Math.IEEEremainder(heading+chaseRate*step,2*Math.PI);
+    }
+
     int overheadAlpha(){
         return Math.round(255*(1-smooth(Math.min(1,elapsed/300f))));
     }

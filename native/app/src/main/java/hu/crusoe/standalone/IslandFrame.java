@@ -8,6 +8,11 @@ final class IslandFrame {
     private GameEngine source;
     /** The tiles offered for a building or camp gear, or null. */
     Placement placement;
+    /** Height of the camera, 1 is the view of the classic controls. */
+    float lift=1;
+    /** Share of the usual distance, and whether his head keeps its place on the screen. */
+    float zoom=1;
+    boolean head;
     private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
@@ -53,6 +58,8 @@ final class IslandFrame {
                 .append(",\"raftArt\":").append(game.raftArt())
                 .append(",\"selected\":").append(game.selected)
                 .append(",\"yaw\":").append(yaw).append(",\"tilt\":").append(tilt)
+                .append(",\"lift\":").append(lift)
+                .append(",\"zoom\":").append(zoom).append(",\"head\":").append(head)
                 .append(",\"viewRows\":").append(viewRows).append(",\"wear\":[");
         for (int slot = 0; slot < 4; slot++) {
             if (slot > 0) json.append(',');
@@ -60,7 +67,7 @@ final class IslandFrame {
         }
         json.append(']');
         if (placement != null) placement.write(json);
-        // Animals glide between tiles; without this the 2.5D view could only
+        // Animals glide between tiles; without this the 3D view could only
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();
         if(!glides.isEmpty()){

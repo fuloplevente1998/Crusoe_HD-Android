@@ -1,5 +1,5 @@
 // The player's graphics tier. All three share the same plants and rocks.
-// `medium` keeps the light, water and distances of 0.14-test143. The native
+// `medium` keeps the light and water of 0.14-test143. The native
 // settings panel passes the tier in the page address, so one page holds one.
 const medium = {
     name: 'medium',
@@ -9,13 +9,17 @@ const medium = {
     shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1,
     // Tiles around Robinson that keep every shadow caster, in or out of view.
     casterTiles: 9,
-    fairFog: .82,
-    // Farthest tile of each plant. Unlisted names fall back to 20.
-    ranges: { tuft: 12, flower: 23, groundcover: 10, fronds: 28, fern: 22, rock: 60,
-        tree: 64, southPalm: 64, strandGrass: 14, bamboo: 39, meadow: 16,
-        wrack: 12, bridge: 54, southChest: 36, log: 32, giantLog: 42 },
-    // Tiles drawn with the full model before the silhouette takes over.
-    detailTiles: { tree: 7, bamboo: 5, low: 6, rock: 7 },
+    fairFog: .5,
+    // Farthest tile of each plant. Unlisted names fall back to 20. The low ones
+    // thin out on the way there and grow in, so nothing appears at once (foliage.js).
+    ranges: { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
+        tree: 112, southPalm: 112, strandGrass: 46, bamboo: 86, meadow: 54,
+        wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54 },
+    // World units from the camera drawn with the fine ground.
+    fineGround: 105,
+    // Screen pixels to a world unit where the second and the third model of a
+    // plant or a boulder take over (levels.js).
+    detail: { tree: [27, 12], bamboo: [32, 12], low: [36, 11], rock: [54, 22] },
     // Side of the painted leaf sheet (leaf-paint.js) in pixels.
     leafSheet: 2048,
     // Item ranges, as a share of the full distance.
@@ -30,11 +34,12 @@ export const tiers = {
         pixelRatio: 1.25, pixels: 1000000, scales: [1, .85, .7],
         shadowMap: 512, shadowReach: 11, shadowEvery: 2,
         casterTiles: 6,
-        fairFog: 1.08,
-        ranges: { tuft: 7, flower: 15, groundcover: 6, fronds: 18, fern: 13, rock: 48,
-            tree: 52, southPalm: 52, strandGrass: 8, bamboo: 28, meadow: 9,
-            wrack: 8, bridge: 48, southChest: 30, log: 26, giantLog: 34 },
-        detailTiles: { tree: 5, bamboo: 3, low: 4, rock: 5 },
+        fairFog: .68,
+        ranges: { tuft: 20, flower: 36, groundcover: 15, fronds: 42, fern: 32, rock: 72,
+            tree: 82, southPalm: 82, strandGrass: 25, bamboo: 58, meadow: 30,
+            wrack: 22, bridge: 64, southChest: 30, log: 26, giantLog: 34 },
+        fineGround: 70,
+        detail: { tree: [30, 13], bamboo: [36, 13], low: [40, 12], rock: [58, 24] },
         leafSheet: 1024,
         objects: .8,
     },
@@ -45,11 +50,12 @@ export const tiers = {
         pixelRatio: 2, pixels: 2600000, scales: [1, .88, .76, .64],
         shadowMap: 2048, shadowReach: 25, shadowDistance: 40,
         casterTiles: 11,
-        fairFog: .74,
-        ranges: { ...medium.ranges, tuft: 18, flower: 32, groundcover: 13, fronds: 38, fern: 32,
-            strandGrass: 22, bamboo: 46, meadow: 25, wrack: 24,
-            turf: 14, monstera: 19, creeper: 20, strew: 13 },
-        detailTiles: { tree: 9, bamboo: 7, low: 8, rock: 8 },
+        fairFog: .44,
+        ranges: { ...medium.ranges, tuft: 50, flower: 74, groundcover: 36, fronds: 80, fern: 66, rock: 114,
+            tree: 126, southPalm: 126, strandGrass: 60, bamboo: 98, meadow: 68, wrack: 50,
+            turf: 36, monstera: 46, creeper: 44, strew: 28 },
+        fineGround: 140,
+        detail: { tree: [23, 10], bamboo: [28, 10], low: [32, 10], rock: [48, 20] },
         ultra: true,
     },
 };

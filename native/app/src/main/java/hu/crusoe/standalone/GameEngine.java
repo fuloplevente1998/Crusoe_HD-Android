@@ -663,7 +663,7 @@ public final class GameEngine {
         if(isDead())stop();
     }
 
-    private static AnimalThreat animalThreat(int item){
+    static AnimalThreat animalThreat(int item){
         for(AnimalThreat threat:ANIMAL_THREATS)if(threat.item==item)return threat;
         return null;
     }

@@ -13,11 +13,13 @@ import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
 import { daylight } from './daylight.js';
-import { followCamera, followFocus, travelHeading } from './follow.js';
+import { clearLift, followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMap, scenery, isPalm, decoration, randomAt } from './world.js';
 import { sky, TILE } from './landscape.js';
+import { gait } from './gait.js';
+import { footprints, settleShadow } from './footprints.js';
 import { overhead } from './overhead.js';
 import { decodeMap, liveObjects } from './live.js';
 
@@ -227,26 +229,42 @@ function centreShadow() {
 }
 
 const focus = new T.Vector3();
+// The camera height the player chose, and the one that looks over the hills.
+let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
+// His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
+let legs, prints, contact, deck = 0;
+const groundAt = (x, z) => T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
+const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 const aim = new T.Vector3(),
     offset = new T.Vector3();
 function update3D(dt) {
     const { x, z, face, moving } = player;
     const fireDistanceSq = (x - world.hearth.x / TILE) ** 2 + (z - world.hearth.y / TILE) ** 2;
     updateFirelight(light.tone.value.r, fireDistanceSq);
-    const h = player.afloat ? (player.raftArt === 138 ? .31 : .46) : map.cell(x, z)?.[4] ? 0.43 : world.height(x, z);
+    deck = T.MathUtils.damp(deck, map.cell(x, z)?.[4] ? 1 : 0, 16, dt);
+    const h = player.afloat ? (player.raftArt === 138 ? .31 : .46) : groundAt(x * TILE, z * TILE);
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
     hero.rotation.y = ANDROID_GAME ? player.heading : face;
     const weight = T.MathUtils.damp(walk.getEffectiveWeight(), Number(moving), 13, dt);
     walk.setEffectiveWeight(weight);
     idle.setEffectiveWeight(1 - weight);
+    // The arms and the back follow the legs, whatever the frame rate.
+    walk.time = legs.clip() * walk.getClip().duration;
     mixer.update(dt);
+    legs.update(dt, moving, !player.afloat);
+    settleShadow(contact, hero, groundAt, player.afloat);
+    prints.shine(time.value);
     aim.copy(hero.position);
     aim.y += first ? 1.96 : atWreck ? 2.26 : 1.18;
     offset.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     if (ANDROID_GAME) {
         followFocus(focus, hero.position, tilt, dt);
-        followCamera(camera, focus, yaw, tilt, viewRows);
+        // Rise over a hill or a boulder at once, come back down slowly.
+        const needed = clearLift(focus, yaw, lift, camera.aspect < 1, sceneTop, zoom);
+        raised = sudden ? needed : T.MathUtils.damp(raised, needed, needed > raised ? 5.5 : 1.6, dt);
+        sudden = false;
+        followCamera(camera, focus, yaw, tilt, viewRows, raised, zoom, head);
         // Preserve contrast as the camera moves farther behind the hero.
         const weatherFog = player.weather === 4 ? 2.6 : player.weather === 3 ? 1.7
             : player.weather === 2 ? 1.35 : 1;
@@ -327,7 +345,7 @@ async function start() {
     window.islandInfo = () => ({ ...renderer.info.render });
     scene = new T.Scene();
     scene.fog = new T.FogExp2(0xaedfd9, 0.026);
-    camera = new T.PerspectiveCamera(47, 1, 0.04, 320);
+    camera = new T.PerspectiveCamera(47, 1, 0.05, 440);
     size();
     const loader = new GLTFLoader();
     const loading = ANDROID_GAME
@@ -361,21 +379,25 @@ async function start() {
     shadow.addColorStop(1, '#371d0500');
     ctx.fillStyle = shadow;
     ctx.fillRect(0, 0, 64, 64);
-    const contact = new T.Mesh(
+    contact = new T.Mesh(
         new T.PlaneGeometry(1.34, 0.84),
         new T.MeshBasicMaterial({
             transparent: true,
             depthWrite: false,
             map: new T.CanvasTexture(shade),
+            polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -80,
         }),
     );
-    contact.rotation.x = -Math.PI * 0.5;
-    contact.position.y = 0.054;
     hero.add(contact);
+    legs = gait(hero, groundAt);
+    prints = footprints();
+    scene.add(prints.mesh);
+    legs.landed = (px, pz, heading, side) => prints.press(map, groundAt, px, pz, heading, side, time.value);
     mixer = new T.AnimationMixer(hero);
     const clip = (name) => mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play();
     idle = clip('Idle');
     walk = mixer.clipAction(groundedWalk(T.AnimationClip.findByName(gltf.animations, 'Walk'))).play().setEffectiveWeight(0);
+    walk.paused = true;
     sun = new T.DirectionalLight(0xffe8bd, 2.95);
     sun.castShadow = true;
     sun.shadow.mapSize.set(quality.shadowMap, quality.shadowMap);
@@ -403,7 +425,7 @@ async function start() {
     $('#error').hidden = true;
 }
 // Everything that lies, stands or walks on the tiles (live.js).
-let items;
+let items, built = {};
 function connectGame() {
     const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
@@ -420,12 +442,20 @@ function connectGame() {
     window.pickIsland = (x, y) => items?.pick(camera, x, y) ?? -1;
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
-        if (state.terrain) {
+        // The page is made ready before the 3D button is pressed, with the island as
+        // it is then. The same ground does not have to be built twice.
+        if (state.terrain && state.terrain === built.terrain && state.area === built.area) {
+            focus.set(Infinity, Infinity, Infinity);
+            sudden = true;
+        } else if (state.terrain) {
+            built = { area: state.area, terrain: state.terrain };
             if (world) {
                 scene.remove(world.root);
                 world.dispose();
             }
             focus.set(Infinity, Infinity, Infinity);
+            sudden = true;
+            prints.clear();
             map = decodeMap(state.terrain, state.area);
             world = scenery(map, kit, time, light.tone, light);
             items = liveObjects(map, world, kit);
@@ -434,7 +464,7 @@ function connectGame() {
         fireClock.value = time.value;
         items.update(state, camera.aspect < 1);
         dress(state.wear);
-        ({ yaw, tilt, viewRows } = state);
+        ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
         player.weather = state.weather ?? 0;
         const now = performance.now();
@@ -449,10 +479,6 @@ function connectGame() {
         player.moving = state.moving;
         player.afloat = state.afloat;
         player.raftArt = state.raftArt;
-        // Seek the GLB walk cycle directly so skipped WebView calls cannot
-        // change its cadence. The idle clip and crossfade still run on time.
-        walk.paused = state.stride !== undefined;
-        if (walk.paused) walk.time = state.stride * walk.getClip().duration;
         time.value += dt;
         update3D(dt);
         return true;

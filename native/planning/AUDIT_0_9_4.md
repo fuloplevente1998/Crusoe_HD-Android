@@ -17,7 +17,7 @@ tábla a kód és a tesztek alapján készült. 📱 = csak fizikai telefonon ig
 | #10 Minijátékok | Négy játék, álló lebegő panel (#106/#107), egyszeri jutalom | EngineChecks, GameActivityTest | Eredeti fizika pontos egyezése; horog/célzás 📱 | 616×1280, kétujjas, forgatás 📱 |
 | #11 Tutaj, befejezés | Tutaj, öböl, kalózhajó, klasszikus + zátonyfinálé | PlaythroughChecks teleport nélkül | Telefonos végigjátszás 📱 | Végigjátszás készüléken 📱 |
 | #12 Állatok | Mozgás, kontaktus, védelem, vadászat | EngineChecks | Cápa/üldözés nem bizonyított | Mozgó állat kijelölése 📱 |
-| #13 Grafika | 2D klasszikus, 2,5D domborzat, minitérkép | GameActivityTest, referenciaképek | Zátony szögletes; 60 FPS mérés 📱 (Codex) | FPS-mérés erdő/tábor/fordulás 📱 |
+| #13 Grafika | 2D klasszikus, 3D domborzat, minitérkép | GameActivityTest, referenciaképek | Zátony szögletes; 60 FPS mérés 📱 (Codex) | FPS-mérés erdő/tábor/fordulás 📱 |
 | #14 Magyarítás | 120 leírás, Napló, panelek magyarul | EngineChecks szövegpróbák | Hosszú nevek minden panelen nem bizonyított | Keskeny kijelző, hosszú nevek 📱 |
 | #15 Telefonos ellenőrzés | Motor- és Robolectric-próbák zöldek | test_engine.sh, 125 Android-teszt | Fizikai teljesítmény/érintés/fájlválasztó 📱 | Készülékpróba-menet (lásd HANDOFF) |
 | #16 Erőforrás-újratermelődés | 04:00 megújulás, kőmentés CSV7-tel, farmolás kizárva | 61 erőforráspróba, EngineChecks | Régi kőhiányos mentés telefonon 📱 | Régi mentés betöltése készüléken 📱 |

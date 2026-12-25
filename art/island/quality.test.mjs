@@ -10,24 +10,28 @@ test('the page address picks the tier, anything else is medium', () => {
     for (const search of [undefined, '', '?quality=', '?quality=extreme']) assert.equal(pickTier(search), tiers.medium);
 });
 
-test('medium keeps the light, buffers and distances of 0.14-test143', () => {
+test('medium keeps the light and buffers of 0.14-test143 and sees farther', () => {
     const { ranges, ...medium } = tiers.medium;
     assert.deepEqual(medium, {
         name: 'medium', pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
-        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .82,
-        detailTiles: { tree: 7, bamboo: 5, low: 6, rock: 7 },
+        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .5, fineGround: 105,
+        detail: { tree: [27, 12], bamboo: [32, 12], low: [36, 11], rock: [54, 22] },
         leafSheet: 2048, objects: 1, ultra: false,
     });
-    assert.deepEqual(ranges, { tuft: 12, flower: 23, groundcover: 10, fronds: 28, fern: 22, rock: 60,
-        tree: 64, southPalm: 64, strandGrass: 14, bamboo: 39, meadow: 16,
-        wrack: 12, bridge: 54, southChest: 36, log: 32, giantLog: 42 });
+    assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
+        tree: 112, southPalm: 112, strandGrass: 46, bamboo: 86, meadow: 54,
+        wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54 });
 });
 
 test('low draws nothing farther or finer than medium', () => {
     const { low, medium } = tiers;
     for (const name in medium.ranges) assert.ok(low.ranges[name] <= medium.ranges[name], name);
-    for (const name in medium.detailTiles) assert.ok(low.detailTiles[name] <= medium.detailTiles[name], name);
-    for (const key of ['pixelRatio', 'pixels', 'shadowMap', 'leafSheet', 'objects']) {
+    // A higher limit in pixels swaps a model sooner.
+    for (const name in medium.detail) for (const i of [0, 1]) {
+        assert.ok(low.detail[name][i] >= medium.detail[name][i], name);
+        assert.ok(tiers.ultra.detail[name][i] <= medium.detail[name][i], name);
+    }
+    for (const key of ['pixelRatio', 'pixels', 'shadowMap', 'leafSheet', 'objects', 'fineGround']) {
         assert.ok(low[key] <= medium[key], key);
     }
 });

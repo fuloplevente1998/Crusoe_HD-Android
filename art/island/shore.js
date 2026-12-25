@@ -1,0 +1,43 @@
+import * as T from 'three';
+import { TILE } from './landscape.js';
+
+// Where the land goes under the sea. The sand runs on below the surface
+// (seabed), tinted by the water above it, and the sea begins as clear as glass
+// at the waterline and covers the bed little by little (clearShore). So sand,
+// wet sand, shallows and lagoon turn into each other without an edge.
+
+// The sea is drawn after the ground and lets it show through by its alpha. The
+// alpha of the picture itself stays as it was: the page behind it must not shine in.
+export const seeThrough = {
+    blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+};
+
+// At the end of the sea shaders: `color` is the water, `foam` lies on top of it.
+export const clearShore = () => /* glsl */ `
+float cover = smoothstep(.0,.46,depth+.09*(noise(p*.9)-.5));
+// There is no floor to see beyond the edge of the map, nor in the far distance.
+vec2 middle = abs((p+${(TILE * .5).toFixed(2)})/width-.5);
+cover = max(cover,max(smoothstep(-7.,-1.,(max(middle.x,middle.y)-.5)*width),smoothstep(70.,120.,dist)));
+float laid = clamp(foam,0.,.9)*smoothstep(-.015,.05,depth);
+float shown = cover+laid-cover*laid;
+color = mix(color,white,laid/max(shown,.001));
+`;
+
+// In the ground shader, `coast` is the colour of the ground so far.
+export const seabed = /* glsl */ `
+float sunk = max(0.,-ground.y);
+if (sunk > 0.) {
+    vec3 floorSand = seaSand*(.60+.46*detail+.5*(coat.r-.52))*(1.+1.6*slope.r);
+    // Water takes the red out of the light first.
+    floorSand *= exp(-sunk*vec3(1.35,.30,.30));
+    // The lagoon colour of the open sea gathers with the depth.
+    floorSand += seaSand*vec3(.02,.42,.72)*(1.-exp(-sunk*.8))+vec3(.19,.23,.16)*rippleLight;
+    coast = mix(coast,floorSand,smoothstep(0.,.45,sunk));
+}
+`;
+
+// Light scatters in the water: the slopes of the floor cast no hard shade.
+export const seabedNormal = /* glsl */ `
+normal = normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,.85*(1.-smoothstep(-.3,.13,ground.y))));
+`;

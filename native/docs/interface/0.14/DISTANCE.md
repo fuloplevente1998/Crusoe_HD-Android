@@ -1,4 +1,4 @@
-# Távolabbi erdő és part a 2,5D nézetben
+# Távolabbi erdő és part a 3D nézetben
 
 A test142 grafikai változata (`3dd79c0`) felül, az új kép alul látható. Az álló képeknél balra található a régi változat. Azonos pálya, kamera, napszak és időjárás mellett az Androidhoz csomagolt WebGL-kód futott Chromium és SwiftShader alatt, a natív HUD nélkül.
 

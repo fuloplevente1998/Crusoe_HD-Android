@@ -1518,7 +1518,7 @@ public final class EngineChecks {
         // The glide is shared with both views and eases over most of the
         // step interval, so the animal never jumps a whole tile at once.
         check(game.wildlifeGlides().getOrDefault(moved,-1)==home,
-            "The 2.5D view receives the animal's glide origin");
+            "The 3D view receives the animal's glide origin");
         float remainingAtStep=game.wildlifeStepRemaining();
         game.update(.3f,0,0);
         check(game.wildlifeStepRemaining()<remainingAtStep

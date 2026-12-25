@@ -96,7 +96,7 @@ final class Placement {
         }
     }
 
-    /** For the 2.5D view: the item, the chosen tile, then every free tile. */
+    /** For the 3D view: the item, the chosen tile, then every free tile. */
     void write(StringBuilder json){
         json.append(",\"place\":[").append(item).append(',').append(tile());
         for(int site:sites)json.append(',').append(site);

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { animals, createMap, detailModels, finds, isLandmark, isWeathered, itemScale } from './world.js';
+import { animals, createMap, detailModels, finds, growing, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
 import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
@@ -10,6 +10,7 @@ import { beastShape } from './beasts.js';
 import { roughAt, unitPixels } from './detail.js';
 import { placing } from './placing.js';
 import { groundLights } from './pickups.js';
+import { layOn, slopeAt } from './relief.js';
 
 // Native indices use a 180-wide stride on every island. The wire format is compact.
 export function decodeMap(encoded, area = 'island') {
@@ -29,6 +30,17 @@ const flame = flames();
 // Even at full extension the gap between two bends should accept a tap
 // in the middle of the ring. This small target is never added to the scene.
 const coil = new T.SphereGeometry(.21, 8, 6).translate(0, .23, 0);
+
+// A growing plant is full of gaps: a tap anywhere among its leaves will do.
+const thickets = new Map();
+function thicket(geometry) {
+    if (!thickets.has(geometry)) {
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        const { min, max } = geometry.boundingBox, wide = Math.min(max.x - min.x, max.z - min.z) * .4;
+        thickets.set(geometry, new T.CylinderGeometry(wide, wide, max.y, 8).translate(0, max.y / 2, 0));
+    }
+    return thickets.get(geometry);
+}
 
 // Picking keeps the original geometry, even across gaps in the new tent and raft.
 function keepPickSurface(model, geometry, fixed = false) {
@@ -61,14 +73,16 @@ export function makeObject(id, kit, world) {
     if (!source?.geometry) throw Error('Hiányzó tárgymodell: ' + id);
     const timber = id === 11 || id === 93;
     const animal = animals.has(name);
-    const creature = world.prowling ?? world.stillMat, find = !isLandmark(id) && world.lying;
+    const creature = world.prowling ?? world.stillMat;
+    const find = growing.has(id) || isLandmark(id) ? world.standing : world.lying;
     const material = animal ? world.coat?.get(creature, name) ?? creature : timber ? world.bark
         : id === 21 ? world.stone : isWeathered(variant ?? name) ? find || world.weathered : world.stillMat;
     const made = !animal && itemShape(name, source.geometry);
     const model = new T.Mesh(animal ? wildlifeGeometry(name, beastShape(name) ?? source.geometry) : made || source.geometry, material);
     const worn = material && (material === world.weathered || material === find);
     if (worn) crafted(model.geometry, name);
-    if (variant || made) keepPickSurface(model, kit.getObjectByName(name).geometry);
+    if (growing.has(id)) keepPickSurface(model, thicket(made));
+    else if (variant || made) keepPickSurface(model, kit.getObjectByName(name).geometry);
     if (name === 'snake' || name === 'boa') keepPickSurface(model, coil);
     model.scale.setScalar(itemScale(id));
     // `shape` makes the far models of the same thing (see detail below).
@@ -104,7 +118,7 @@ const selection = new T.Mesh(
     new T.RingGeometry(0.87, 1, 32),
     new T.MeshBasicMaterial({ color: 0xffda73, side: T.DoubleSide }),
 );
-selection.rotation.x = -Math.PI / 2;
+selection.geometry.rotateX(-Math.PI / 2);
 
 // Every item of a kind shares its far shapes, on every island.
 const farShapes = new Map(), shapeKey = (id, level) => id * 4 + level;
@@ -132,11 +146,11 @@ export function liveObjects(map, world, kit) {
             keepPickSurface(model, kit.getObjectByName(finds[id]).geometry, true);
             model.rotation.y = Math.PI / 2;
             model.scale.set(2.42, .78, 1.65);
-        }
+        } else layOn(model, slopeAt(world.height, tx, tz, TILE));
         model.traverse((o) => {
             o.castShadow = o.receiveShadow = o.name !== 'Flames';
         });
-        Object.assign(model.userData, { tx, tz, id });
+        Object.assign(model.userData, { tx, tz, id, full: model.scale.clone(), share: 1 });
         if (animals.has(finds[id])) startAnimal(model, finds[id]);
         return model;
     }
@@ -191,6 +205,7 @@ export function liveObjects(map, world, kit) {
             walking.add(model);
             motion.frame = poseFrame;
             poseAnimal(model, seconds, 1-left);
+            layOn(model, slopeAt(world.height, gx, gz, TILE));
         }
         // A dropped end frame, a new turn or a paused view must settle at
         // the logical tile, never at the last interpolated point.
@@ -202,6 +217,7 @@ export function liveObjects(map, world, kit) {
             }
             motion.frame = poseFrame;
             poseAnimal(model, seconds);
+            layOn(model, slopeAt(world.height, tx, tz, TILE));
         }
     }
     function update(state, portrait) {
@@ -215,6 +231,7 @@ export function liveObjects(map, world, kit) {
             const sx = state.selected % 180,
                 sz = Math.floor(state.selected / 180);
             selection.position.set(sx * TILE, Math.max(0, world.height(sx, sz)) + 0.1, sz * TILE);
+            layOn(selection, slopeAt(world.height, sx, sz, TILE));
         }
         raft.visible = afloat;
         if (afloat) {
@@ -229,7 +246,7 @@ export function liveObjects(map, world, kit) {
         // so turns and taps are ready before the player reaches a new tile.
         const near = Math.round((portrait ? 34 : 29) * quality.objects);
         const small = Math.round((portrait ? 48 : 40) * quality.objects);
-        const radius = Math.round((portrait ? 59 : 50) * quality.objects);
+        const radius = Math.round((portrait ? 70 : 64) * quality.objects);
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
             waiting = null;
@@ -255,7 +272,7 @@ export function liveObjects(map, world, kit) {
         function withinRange(dx, dz, id) {
             const d2 = dx*dx + dz*dz;
             if (d2 <= near*near) return true;
-            if (d2 > radius*radius || (d2 > small*small && !isLandmark(id))) return false;
+            if (d2 > radius*radius || (d2 > small*small && !seenAfar(id))) return false;
             return dx*forwardX + dz*forwardZ > .35*Math.sqrt(d2);
         }
         if (glide && objects) moveAnimals(glide);
@@ -288,6 +305,13 @@ export function liveObjects(map, world, kit) {
                 visible.set(index, model);
             }
         }
+        // A thing at the edge of the range starts from nothing and grows with
+        // every step toward it, as the plants do, so none pops up at full size.
+        for (const model of visible.values()) {
+            const data = model.userData, limit = seenAfar(data.id) ? radius : small;
+            const share = Math.max(.05, 1 - T.MathUtils.smoothstep(Math.hypot(data.tx - x, data.tz - z), .8 * limit, limit));
+            if (share !== data.share) model.scale.copy(data.full).multiplyScalar(data.share = share);
+        }
         // Warm eight extra rows straight ahead. Never draw or pick this fringe.
         // Cap work on a turn so dense tiles cannot cause an allocation burst.
         let budget = 6;
@@ -298,7 +322,7 @@ export function liveObjects(map, world, kit) {
                 if (tx < 0 || tz < 0 || tx >= map.size || tz >= map.size) continue;
                 const index = tz*map.size + tx, id = map.cells[index][3];
                 if (id < 0 || id === 95 || animals.has(finds[id]) || fringe.has(index) || visible.has(index)) continue;
-                if (d > small + 8 && !isLandmark(id)) continue;
+                if (d > small + 8 && !seenAfar(id)) continue;
                 remember(index,prepare(index,tx,tz,id));
                 budget--;
             }

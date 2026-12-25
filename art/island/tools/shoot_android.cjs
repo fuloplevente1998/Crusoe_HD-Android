@@ -29,6 +29,7 @@ const turn = +(process.env.TURN || 0), stride = +(process.env.STRIDE || 0);
 // RAFT=138|<sail raft id> puts the player on board.
 const raft = +(process.env.RAFT || 0);
 
+// LIFT=0..1 is the height of the camera: 1 is the view of the classic controls. ZOOM is its distance, 1 is the usual one.
 // AREA=cove|reef|fog photographs another map; combine it with AT.
 const region = process.env.AREA || 'island';
 const size = { island: 180, cove: 24, reef: 32, fog: 40 }[region], cells = new Uint8Array(size * size * 3), objects = new Uint8Array(size * size), walk = new Uint8Array(size * size);
@@ -39,6 +40,11 @@ for (const line of fs.readFileSync(csv, 'utf8').trim().split(/\r?\n/).slice(1)) 
   cells.set([+ground, +plant, +bridge ? 2 : +rock ? 1 : 0], 3 * i);
   objects[i] = +object + 1;
   walk[i] = +w;
+}
+// PUT=x:z:item[;x:z:item] lays things on the map, e.g. a tent (9) and a fire (16).
+for (const entry of (process.env.PUT || '').split(';').filter(Boolean)) {
+  const [x, z, item] = entry.split(':').map(Number);
+  objects[z * size + x] = item + 1;
 }
 const b64 = a => Buffer.from(a).toString('base64');
 function near(x, z) {
@@ -70,9 +76,9 @@ const server = http.createServer((req, res) => {
   let first = true;
   for (const hour of hours) {
     for (const [name, sx, sz, yaw] of stops) {
-      const [x, z] = near(sx, sz);
+      const [x, z] = raft ? [sx, sz] : near(sx, sz);
       const state = { x, z, hour, weather, face: yaw - .35 + turn, stride, moving: false, afloat: !!raft, raftArt: raft, selected: -1,
-        yaw: yaw - Math.PI, tilt: 1, viewRows, wear: name === 'Tabor' ? [0, 0, 107, 103] : wear };
+        yaw: yaw - Math.PI, tilt: 1, viewRows, lift: +(process.env.LIFT || .3), zoom: +(process.env.ZOOM || 1), head: process.env.LIFT !== '1', wear: name === 'Tabor' ? [0, 0, 107, 103] : wear };
       if (first) Object.assign(state, { area: region, passage: -1, terrain: b64(cells), objects: b64(objects) });
       first = false;
       await page.evaluate(s => { window.tick(50); window.drawIsland(s); }, state);

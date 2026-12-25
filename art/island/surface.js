@@ -19,10 +19,6 @@ const gloss = (power, amount) => `
     reflectedLight.directDiffuse += directLight.color*pow(saturate(dot(normal,halfway)),${power.toFixed(1)})*${amount};`;
 
 export function finishLeaves(shader) {
-    // Soften the sightline with multisample coverage instead of hard dots.
-    shader.fragmentShader = shader.fragmentShader.replace('if (dither < cover) discard;', `
-                    diffuseColor.a = clamp(1.04-cover+.3*(dither-.5)*step(.004,cover),0.,1.);
-                    if (diffuseColor.a < .06) discard;`);
     patch(shader, {
         normals: `
             float veins = (1.-depthFade)*blade;
@@ -48,8 +44,8 @@ export function finishGround(shader, sky) {
         normals: `
             // Thin water over the flats, and puddles where rain can gather.
             // The vertex paint has no grit in it, so the sheet has no pinholes.
-            float film = wet*smoothstep(.03,.12,vColor.b-vColor.r);
-            film = smoothstep(.05,.45,film);
+            float film = wet*smoothstep(-.2,.14,vColor.b-vColor.r);
+            film = smoothstep(.02,.7,film);
             float level = smoothstep(.82,.98,1.-length(vec2(dFdx(ground.y),dFdy(ground.y)))/max(.001,footprint));
             float puddle = rain > 0. ? rain*smoothstep(.50,.66,noise(ground.xz*.42+11.))*(1.-film)*level : 0.;
             float mirrorMask = max(film,puddle);
@@ -64,17 +60,17 @@ export function finishGround(shader, sky) {
             filmNormal = normalize(vec3(-slope.x,1.,-slope.y));
             float net = caustic(ground.xz*1.1+.4*slope,seconds)*(1.-.85*phase.z)*phase.x;
             float bars = smoothstep(.3,.75,noise(ground.xz*.23+.2*detail));
-            vec3 clear = mix(vec3(.88,.69,.42),vec3(.20,.64,.57),.26+.56*bars)*(.72+.46*detail);
-            clear *= .94+.12*sin(dot(ground.xz,vec2(2.4,9.1))+detail*7.)*closeUp;
+            vec3 clear = mix(vec3(.88,.69,.42),vec3(.20,.64,.57)*mix(vec3(1.),vec3(.7,.95,1.08),seaward),min(1.,.26+.5*bars+.5*seaward))*(.72+.46*detail);
+            clear *= 1.+.3*(coat.r-.52)*closeUp;
             clear += vec3(.42,.46,.34)*net*near;
             diffuseColor.rgb = mix(diffuseColor.rgb,clear,.93*film);
             }
             diffuseColor.rgb *= 1.-rain*(1.-film)*vec3(.36,.33,.28);
             diffuseColor.rgb *= 1.-.35*puddle;
-            // Combed sand, blades, leaf litter and grit catch the low sun.
+            // Dents, clods, blades, leaf litter and grit catch the low sun.
             float dry = 1.-mirrorMask;
-            normal = embossed(normal, dry*closeUp*(sandMask*(.0085*duneRidge+.012*ridges)
-                +.055*detail+.034*grassMask*tuft+.012*(grit-.5)+.022*grassMask*fallen.r));
+            normal = embossed(normal, dry*closeUp*(bare*mix(.13*coat.r,.16*coat.g,earthy)
+                +.055*detail+.045*grassMask*tuft+.012*(grit-.5)+.022*grassMask*fallen.r));
             normal = normalize(mix(normal,(viewMatrix*vec4(filmNormal,0.)).xyz,.85*mirrorMask));`,
         end: `
             float damp2 = max(tideline,sheet)*(1.-film);

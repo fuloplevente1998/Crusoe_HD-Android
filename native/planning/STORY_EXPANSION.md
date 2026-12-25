@@ -9,7 +9,7 @@ Natív bővítés, nem eredeti Java ME tartalom. A grafika külön feladat
 - `QuietReef.java`: külön régió (területazonosító 2), külön 32×32-es
   pályaadat. Az eredeti 180×180-as pálya, járhatóság és `world.pack`
   változatlan. A járhatóság csak ebből az adatból következik; a 2D és a
-  2,5D nézet ugyanazt olvassa a motoron keresztül, második játékszabály
+  3D nézet ugyanazt olvassa a motoron keresztül, második játékszabály
   nincs.
 - Helyszínek (csempe = y*180+x): Kikötőpart érkezés (6,27) száraz
   homokon, pálma-félkörrel; Elhagyott tábor sátorral (9,18), kihűlt
@@ -34,7 +34,7 @@ Natív bővítés, nem eredeti Java ME tartalom. A grafika külön feladat
   változatlan, zátony-alapértékekkel.
 - Az új régió játékból még nem elérhető: a motor `enterReef()` belépési
   pontját ebben az ágban egyetlen képernyő sem hívja. A térképnézet és a
-  2,5D adatút már a zátonyt is megjeleníti a meglévő jelölőkkel
+  3D adatút már a zátonyt is megjeleníti a meglévő jelölőkkel
   (sátor, tűzrakóhely, hordó, farönk), ha a motor ott áll.
 - Próba: `EngineChecks.reefMapChecks` — oda-vissza út a három fő pont
   között, rövidítés előtte/utána és betöltés után, koordináták nem
@@ -100,4 +100,4 @@ Natív bővítés, nem eredeti Java ME tartalom. A grafika külön feladat
   főmenüből visszatérés a klasszikus álláshoz és a folytatáshoz;
   táborlap, feljutás, rönk átfordítása, jelzőtűz hiányzó anyaggal és
   sikerrel; mindkét fináléválasztás; napi feladat teljesítése,
-  jutalomátvétel és napváltás; 2D/2,5D váltás a zátonyon.
+  jutalomátvétel és napváltás; 2D/3D váltás a zátonyon.

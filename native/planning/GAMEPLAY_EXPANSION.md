@@ -92,7 +92,7 @@ Minden szakasz külön ágat és piszkozat PR-t kap, egymásra épülő alapágg
   indul, ködben fény kell. A visszaút a kikötőből mindig nyitva áll,
   viharban is; helyi élelem/víz/tutajanyag miatt nincs beragadás.
 - Útkeresés/ütközés/térkép/minimap/lerakott tárgyak/állatok (kecske,
-  papagáj, kígyó) a közös motorral, 2D és 2,5D nézetben is.
+  papagáj, kígyó) a közös motorral, 2D és 3D nézetben is.
   Napló-útmutatás a Ködszigeten (`JourneyJournal.inFog`).
 - QA: Beállítások → „Teszt: Ködsziget” csak `.qatest`.
 
@@ -122,7 +122,7 @@ Minden szakasz külön ágat és piszkozat PR-t kap, egymásra épülő alapágg
   távoli hajó (világítótorony után más szöveg). Tárgy csak homokra,
   útvonalon kívül kerül.
 - Grafikai adatkapcsolat: `IslandFrame` JSON `weather` + `forecast`
-  mező; a 2,5D fény/köd erre reagál (`daylight.js`, `viewer.js`).
+  mező; a 3D fény/köd erre reagál (`daylight.js`, `viewer.js`).
 
 ### 5. Hosszabb végjáték és statisztika
 - Eredeti befejezés marad. Új célok: világítótorony helyreállítása
@@ -148,13 +148,13 @@ Minden szakasz külön ágat és piszkozat PR-t kap, egymásra épülő alapágg
   TextsChecks 287 + QuestChecks 194 + ExpansionChecks 1063 zöld.
 - Node art-tesztek helyben nem futottak (`three` csomag hiányzik a
   munkakörnyezetben); Android UI-teszt és telefonpróba CI/telefon.
-- 60 FPS nem állítható mérés nélkül; új 2,5D geometria nem került be,
+- 60 FPS nem állítható mérés nélkül; új 3D geometria nem került be,
   a meglévő kit-modellkészlet újrahasznosított, így a rajzolási hívások
   és a memória nem nőnek az új tárgyaktól.
 
 ### Hátralévő
 - Telefonpróba: expedíció/visszaút, világítótorony, időjárás-hatások,
   táborépítmények, Napló-szakaszok mindkét tájolásban és nyelven,
-  Ködsziget 2D/2,5D, teljesítmény.
-- Dedikált 2,5D modellek az új tárgyakhoz (most meglévő kit-geometria
+  Ködsziget 2D/3D, teljesítmény.
+- Dedikált 3D modellek az új tárgyakhoz (most meglévő kit-geometria
   eltérő méretben), lásd `GRAPHICS_REQUESTS.md`.

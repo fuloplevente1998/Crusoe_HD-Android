@@ -9,7 +9,7 @@ package hu.crusoe.standalone;
  * coconut, bamboo, log), so no new artwork is needed and the original
  * 180x180 island data stays untouched. Walkability is this data alone:
  * it does not depend on the background image or the display size, and the
- * 2D and 2.5D views read the same tiles through {@link GameEngine}.
+ * 2D and 3D views read the same tiles through {@link GameEngine}.
  *
  * <p>Places (tile = y*180+x, the shared world numbering):
  * <ul>

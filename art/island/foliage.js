@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { TILE } from './landscape.js';
 
 // A small seamless pattern shared by the crowns and the fallen leaves. Red
 // stores the folded blade's shade, green its coverage. The remaining channels
@@ -117,7 +118,12 @@ function repeatingTexture(data, size, format) {
 
 // Four bytes per shared vertex. The colour and depth passes use exactly the
 // same weights, even though the depth shader has no vertex colours.
-export function prepareFoliage(geometry, name) {
+// Each low plant ends somewhere beyond two fifths of its range, a tree in the last
+// tenth, by its own place, and grows in from nothing there. The shader below
+// uses the same numbers.
+export const reachOf = (x, z, tree) => 1 - (tree ? .1 : .6) * ((x * .27639 + z * .82719) % 1);
+
+export function prepareFoliage(geometry, name, range = 255) {
     if (geometry.hasAttribute('foliage')) return;
     const { position, color } = geometry.attributes;
     const weights = new Uint8Array(position.count * 4);
@@ -157,13 +163,15 @@ export function prepareFoliage(geometry, name) {
     }
     // One byte per vertex keeps all silhouettes in a single instanced batch.
     const species = palm ? 2 : tree ? 1 : 0;
+    geometry.setAttribute('range', new T.BufferAttribute(new Uint8Array(position.count).fill(range), 1));
     geometry.setAttribute('species', new T.BufferAttribute(new Uint8Array(position.count).fill(species), 1));
     geometry.setAttribute('foliage', new T.BufferAttribute(weights, 4, true));
 }
 
-export function sway(shader, time) {
+export function sway(shader, time, focus) {
     shader.uniforms.seconds = time;
-    shader.vertexShader = 'uniform float seconds; attribute vec4 foliage; attribute float species;\n' +
+    shader.uniforms.focus = { value: focus };
+    shader.vertexShader = 'uniform float seconds; uniform vec3 focus; attribute vec4 foliage; attribute float species, range;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 rest = transformed;
         // Static habit, shared by colour, depth and all detail levels.
@@ -182,6 +190,9 @@ export function sway(shader, time) {
                 transformed.y += foliage.w*(seed-.45)*.34*length(rest.xz-vec2(1.48,.166));
             }
         }
+        // Grow in at the edge of the range (reachOf).
+        float limit = range*${TILE.toFixed(2)}*(1.-(species>.5 ? .1 : .6)*fract(dot(instanceMatrix[3].xz,vec2(.27639,.82719))));
+        transformed *= 1.-smoothstep(.84,1.,distance(instanceMatrix[3].xz,focus.xz)/limit);
         // Project a single world-space breeze onto each rotated plant's axes.
         vec2 breeze = vec2(.94,.34);
         vec2 axis = normalize(vec2(dot(instanceMatrix[0].xz,breeze),dot(instanceMatrix[2].xz,breeze)));

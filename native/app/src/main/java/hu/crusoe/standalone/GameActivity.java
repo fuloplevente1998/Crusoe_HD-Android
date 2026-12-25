@@ -78,6 +78,7 @@ public final class GameActivity extends Activity {
         drive=new DrivePanel(this);
         engine=new GameEngine(data);gameView=new GameView(this);
         panels=new GamePanels(this,gameView);setContentView(panels);
+        gameView.standby.prepare();
     }
     void useSaveDirectory(File directory){
         saveFile=new File(directory,SaveBackup.PRIMARY);
@@ -108,6 +109,8 @@ public final class GameActivity extends Activity {
     }
 
     boolean autoCamera(){return cameraSettings().autoCamera();}
+    /** Left thumb walks, right thumb looks; off brings back the classic controls. */
+    boolean twoHanded(){return cameraSettings().twoHanded();}
     GraphicsSettings graphics(){return new GraphicsSettings(this,settings);}
 
     int cameraSensitivity(){return cameraSettings().sensitivity();}
@@ -241,6 +244,7 @@ public final class GameActivity extends Activity {
             if(engine.voyageCompleted())showVoyageSummary();
             else if(!restoreNight())save();
         }
+        gameView.restoreView();
         gameView.invalidate();
     }
     public boolean save(){
@@ -335,7 +339,7 @@ public final class GameActivity extends Activity {
             }
         }catch(IOException e){message("Az utolsó élő mentés nem tölthető be. A jelenlegi mentésedet nem módosítottam.");return;}
         engine=next;engine.say("Az utolsó élő mentést visszatöltöttem.");gameView.screen=GameView.WORLD;
-        gameView.centerCamera();gameView.resetInput();paused=!foreground||panels.top()!=null;gameView.invalidate();
+        gameView.centerCamera();gameView.resetInput();gameView.restoreView();paused=!foreground||panels.top()!=null;gameView.invalidate();
         if(engine.voyageCompleted())showVoyageSummary();
     }
     public void confirmNewGame(){
@@ -475,7 +479,7 @@ public final class GameActivity extends Activity {
             String result=gameView.perf.summary();
             LinearLayout content=list();
             content.addView(label(result,17,Color.WHITE));
-            content.addView(label("Képernyőképezd le, vagy másold ki és küldd el. Mérj külön 2D és 2,5D nézetben, legalább 60 másodpercig mozgás közben.",15,0xffa6beb3));
+            content.addView(label("Képernyőképezd le, vagy másold ki és küldd el. Mérj külön 2D és 3D nézetben, legalább 60 másodpercig mozgás közben.",15,0xffa6beb3));
             settingButton(content,"Eredmény másolása",()->{
                 android.content.ClipboardManager clipboard=
                     (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
@@ -485,7 +489,7 @@ public final class GameActivity extends Activity {
             });
             panel("FPS-mérés eredménye",content,false);
         }else{
-            gameView.perf.start(gameView.islandOpen()?"2,5D":"2D");
+            gameView.perf.start(gameView.islandOpen()?"3D":"2D");
             engine.say("FPS-mérés fut. Mozogj legalább 60 másodpercig, majd állítsd le a Beállításokban.");
         }
         gameView.invalidate();
@@ -701,7 +705,7 @@ public final class GameActivity extends Activity {
     }
     void performWorldAction(GameView.WorldAction action){
         engine.stop();
-        gameView.resetInput();
+        gameView.releaseAction(action);
         if(action.tool()==GameView.PLACE||action.tool()==GameView.CANCEL_PLACE){
             Placement placement=gameView.placement;
             if(placement!=null&&(action.tool()==GameView.CANCEL_PLACE||placement.confirm(action.target())))gameView.placement=null;
@@ -1474,10 +1478,14 @@ public final class GameActivity extends Activity {
         if(night!=null)night.clock.removeCallbacks(night.update);
         else if(quickSaves()&&!gameView.saveFinishedHarvestOnPause())save();}
     @Override protected void onResume(){super.onResume();foreground=true;if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level>=TRIM_MEMORY_BACKGROUND||level==TRIM_MEMORY_RUNNING_CRITICAL)if(gameView!=null)gameView.standby.drop();
+    }
     @Override protected void onDestroy(){
         if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
-        if(gameView!=null)gameView.closeIsland();
+        if(gameView!=null){gameView.closeIsland();gameView.standby.drop();}
         if(saveSync!=null)saveSync.close();
         if(drive!=null)drive.close();
         if(feedbackTone!=null)feedbackTone.release();
