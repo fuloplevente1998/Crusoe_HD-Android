@@ -618,16 +618,18 @@ class SeaArt extends FridayArt {
             c.save();c.translate(3,-75);c.scale(.36f,.36f);bold=2;lamp(c,true);bold=1;c.restore();
         }
     }
-    /** A ship's lantern that hangs from 0,0: 44 wide and 74 high. */
+    /** His lantern of the map, hanging from 0,0: dark iron about a round glass, 44 wide and 74 high. */
     void lamp(Canvas c,boolean lit){
-        path.rewind();path.moveTo(-15,22);path.quadTo(-14,1,0,1);path.quadTo(14,1,15,22);stroke(c,path,tone(0xff2a2018),4);stroke(c,path,tone(0xffb08a4a),2);
-        shape(-8,15,-5,9,5,9,8,15,17,23,13,26,-13,26,-17,23);form(c,0xffa87f3e,3,1.2f);
-        path.rewind();path.moveTo(-12,26);path.cubicTo(-19,38,-17,50,-11,60);path.lineTo(11,60);path.cubicTo(17,50,19,38,12,26);path.close();Path pane=new Path(path);
-        if(lit){shader(new RadialGradient(0,46,26,new int[]{0xfffffbdc,0xffffd56a,0xffe88a28},new float[]{0,.4f,1},Shader.TileMode.CLAMP));c.drawPath(pane,p);p.setShader(null);fire(c,0,57,9,20,1.2f);}
-        else{p.setShader(null);p.setColor(tone(0xff8fb0ae));c.drawPath(pane,p);}
-        stroke(c,pane,tone(0xff2a2018),2.2f*bold);soft(.8f);line(c,-10,34,-11,48,0xbbffffff,2.2f);soft(0);
-        for(int side=-1;side<2;side+=2){curve(c,side*12,25,side*23,43,side*12,61,tone(0xff2a2018),4);curve(c,side*12,25,side*23,43,side*12,61,tone(0xffc79a50),2);}
-        path.rewind();path.addRoundRect(-15,59,15,67,3,3,Path.Direction.CW);edge=path;form(c,0xffa87f3e,2.4f,1.2f);path.rewind();path.addRoundRect(-19,66,19,74,3,3,Path.Direction.CW);edge=path;form(c,0xffc0934a,2.4f,1.2f);
+        int iron=0xff7c7468,dark=tone(0xff241c16);
+        path.rewind();path.moveTo(-15,30);path.cubicTo(-17,10,-10,1,0,1);path.cubicTo(10,1,17,10,15,30);stroke(c,path,dark,3);stroke(c,path,tone(0xffa39a8a),1.2f);
+        for(int side=-1;side<2;side+=2){path.rewind();path.moveTo(side*6,24);path.cubicTo(side*17,21,side*18,32,side*17,44);path.quadTo(side*17,60,side*14,66);stroke(c,path,dark,5);stroke(c,path,tone(iron),3);curve(c,side*16-1,30,side*17-1,44,side*15-1,58,tone(0xffb8ae9c),.9f);}
+        path.rewind();path.addRoundRect(-6,9,6,16,2,2,Path.Direction.CW);edge=path;form(c,iron,2,1.2f);
+        shape(-5,15,5,15,9,21,8,29,-8,29,-9,21);form(c,iron,2.6f,1.2f);line(c,-8,22,8,22,dark,1.4f);
+        path.rewind();path.moveTo(-8,29);path.cubicTo(-15,38,-14,48,-9,57);path.lineTo(9,57);path.cubicTo(14,48,15,38,8,29);path.close();Path pane=new Path(path);
+        if(lit){shader(new RadialGradient(0,45,22,new int[]{0xfffffbdc,0xffffd56a,0xffd8812a},new float[]{0,.42f,1},Shader.TileMode.CLAMP));c.drawPath(pane,p);p.setShader(null);fire(c,0,55,8,18,1.2f);}
+        else{p.setShader(null);p.setColor(tone(0xff8a948e));c.drawPath(pane,p);}
+        stroke(c,pane,dark,2*bold);curve(c,-11,34,0,46,11,52,dark,1.3f);curve(c,11,34,0,46,-11,52,dark,1.3f);soft(.8f);line(c,-8,36,-9,46,0xbbffffff,2);soft(0);
+        path.rewind();path.addRoundRect(-12,56,12,61,2,2,Path.Direction.CW);edge=path;form(c,iron,2,1.2f);path.rewind();path.moveTo(-14,61);path.lineTo(14,61);path.quadTo(19,66,18,74);path.lineTo(-18,74);path.quadTo(-19,66,-14,61);path.close();edge=path;form(c,0xff6e6659,3,1.2f);line(c,-12,67,12,67,tone(0xffb8ae9c),1);
     }
     /** The horns of the old buck on a board: about 90 wide, 0,0 is the middle. */
     void horns(Canvas c){

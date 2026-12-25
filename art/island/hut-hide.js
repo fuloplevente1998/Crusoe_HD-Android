@@ -1,9 +1,9 @@
 import { Vector3 } from 'three';
-import { HALF_X, HALF_Z, openings, outward, placeOf, RIDGE } from './hut-plan.js';
+import { outward } from './hut-plan.js';
 import { TILE } from './landscape.js';
 import { isTree } from './trees.js';
 
-// The room is larger than the hut looks from outside, so it stands where other things are.
+// A room is larger than the hut or the tent looks from outside, so it stands where other things are.
 // 1. The room and all that is in it take the first share of the depth buffer, the island the
 //    rest: whatever of the ground or of a crown reaches in stays behind the walls, and is
 //    only seen where an opening is.
@@ -39,7 +39,8 @@ export function nearBuffer(gl) {
 }
 
 // Four planes from the eye through the edges of every opening.
-function views() {
+function views({ openings, placeOf, beyond }) {
+    const shut = openings.map(() => false);
     const planes = new Float64Array(openings.length * 12), eye = new Vector3(), a = new Vector3(), b = new Vector3(), n = new Vector3();
     const corner = openings.flatMap(o => [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([u, h]) => {
         const [x, , z] = placeOf(o), across = outward(o.wall)[0] !== 0;
@@ -49,6 +50,8 @@ function views() {
     return {
         look(from, x, y, z) {
             eye.copy(from);
+            // From outside of a wall that is left out she does not look through its openings.
+            for (let i = 0; i < openings.length; i++) shut[i] = beyond(openings[i].wall, eye.x - x, eye.y - y, eye.z - z) > .02;
             for (let i = 0; i < openings.length; i++) for (let k = 0; k < 4; k++) {
                 a.copy(corner[i * 4 + k]).sub(eye); a.x += x; a.y += y; a.z += z;
                 b.copy(corner[i * 4 + (k + 1) % 4]).sub(eye); b.x += x; b.y += y; b.z += z;
@@ -61,6 +64,7 @@ function views() {
         unseen(x, y, z, r) {
             x -= eye.x; y -= eye.y; z -= eye.z;
             next: for (let i = 0; i < planes.length; i += 12) {
+                if (shut[i / 12]) continue;
                 for (let k = i; k < i + 12; k += 3) if (planes[k] * x + planes[k + 1] * y + planes[k + 2] * z < -r) continue next;
                 return false;
             }
@@ -71,11 +75,11 @@ function views() {
 
 // How far a plant reaches from its foot, for a scale of 1.
 const wide = { rock: 1.35, bamboo: 1.9, fern: 1, fronds: 1, monstera: 1, southChest: 1, giantLog: 1.6, log: 1.2 };
-export function hiding(world) {
+export function hiding(world, plan) {
     // The plants are chosen again only after some movement, single things in every frame.
-    const plants = views(), things = views(), hidden = new Map(), p = new Vector3(), centre = new Vector3(), crown = new Vector3();
+    const plants = views(plan), things = views(plan), hidden = new Map(), p = new Vector3(), centre = new Vector3(), crown = new Vector3();
     let x = 0, y = 0, z = 0;
-    const away = (px, pz) => Math.hypot(Math.max(0, Math.abs(px - x) - HALF_X - .3), Math.max(0, Math.abs(pz - z) - HALF_Z - .3));
+    const away = (px, pz) => Math.hypot(Math.max(0, Math.abs(px - x) - plan.reachX - .3), Math.max(0, Math.abs(pz - z) - plan.reachZ - .3));
     const room = {
         // From above, on the way to the map view, everything is seen.
         travel: .3, above: false,
@@ -101,7 +105,7 @@ export function hiding(world) {
             const r = geometry.boundingSphere.radius * size;
             // Many of one kind, spread out: only its middle is known.
             const gone = o.isInstancedMesh ? away(e[12], e[14]) === 0 && e[12] !== 0
-                : Math.hypot(away(centre.x, centre.z), Math.max(0, centre.y - y - RIDGE)) < r * .72 || !room.above && things.unseen(centre.x, centre.y, centre.z, r + .6);
+                : Math.hypot(away(centre.x, centre.z), Math.max(0, centre.y - y - plan.ridge)) < r * .72 || !room.above && things.unseen(centre.x, centre.y, centre.z, r + .6);
             if (gone) {
                 if (o.layers.mask) { hidden.set(o, o.layers.mask); o.layers.mask = 0; }
             } else if (hidden.has(o)) { o.layers.mask = hidden.get(o); hidden.delete(o); }

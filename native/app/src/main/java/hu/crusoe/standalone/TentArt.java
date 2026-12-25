@@ -7,8 +7,6 @@ import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.PorterDuffXfermode;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
 
 /**
  * The tent from the inside in 2D. See native/planning/LIVING_SEA.md.
@@ -20,10 +18,10 @@ class TentArt extends TentPieces {
     private static final int HERO=1;
     private static final int[] SORTED={HutRoom.BED,HERO,HutRoom.SHELF,HutRoom.LAMP};
 
-    private Piece shell,front,poles,fronds,patch;
+    private Piece shell,front,fronds,patch;
     private final Piece[] things=new Piece[(HutRoom.LAMP+1)*4];
     private Bitmap light,halo,sun,around;
-    private int step=-1,wide,high,lamps=-1;
+    private int step=-1,wide,high,lamps=-1,here=-1;
     private float[] base;
     private int[] dots;
     private float litX=-1e9f,litY;
@@ -33,7 +31,8 @@ class TentArt extends TentPieces {
     private final int[] order=new int[4];
     private final float[] depth=new float[4];
 
-    TentArt(){
+    TentArt(RoomWorld world){
+        super(world);
         over.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
         back.moveTo(FOOT+44,-8);back.lineTo(MID,-PEAK+26);back.lineTo(BROAD-FOOT-44,-8);back.close();
     }
@@ -50,7 +49,7 @@ class TentArt extends TentPieces {
         put(c,shell,0,0);
         cloth(c,game,clock);
         sort(c,room,held,fits,lit,clock,hero);
-        put(c,front,0,0);put(c,poles,0,0);
+        put(c,front,0,0);
         if(wet(game.weather()))rain(c,game.weather()==WeatherSystem.STORM,clock);
         c.restore();
         light(c,room,game,width,height,s,left,top,lit,lamp);
@@ -64,28 +63,17 @@ class TentArt extends TentPieces {
 
     private void prepare(GameEngine game,float width,float height,float s,float left,float top){
         if(shell==null){
-            shell=shell();front=front();poles=poles();fronds=fronds();patch=patch();
+            shell=shell();front=front();fronds=fronds();patch=patch();
             halo=blank(128,128);glow(new Canvas(halo),64,64,64,0xb4ffb44a);sun=blank(128,128);glow(new Canvas(sun),64,64,64,0xfffffbe6);
         }
         int now=(int)(game.hour*12)*8+game.weather(),w=(int)Math.ceil(width/s/SPOT)+1,h=(int)Math.ceil(height/s/SPOT)+1;
         boolean sized=w!=wide||h!=high||light==null;
         if(sized){
-            wide=w;high=h;light=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);base=new float[w*h*3];dots=new int[w*h];forest(width,height,s,left,top);
+            wide=w;high=h;light=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);base=new float[w*h*3];dots=new int[w*h];
         }
+        int tile=RoomArt.home(game,game.homestead.tent);
+        if(sized||tile!=here){here=tile;around=world.around(game,tile,width,height,s,left,top,FOOT-24,-60,BROAD-FOOT+24,LONG+40);}
         if(sized||now!=step){step=now;day(game.hour,game.weather(),left/s,top/s);lamps=-1;}
-    }
-    /** The edge of the forest around the clearing, out of focus. */
-    private void forest(float width,float height,float s,float left,float top){
-        around=blank(Math.round(width/5),Math.round(height/5));Canvas c=new Canvas(around);c.scale(.2f,.2f);c.translate(left,top);c.scale(s,s);plain();
-        float l=-left/s,t=-top/s,r=(width-left)/s,b=(height-top)/s;
-        shader(new RadialGradient(MID,130,620,new int[]{0xffd8b878,0xff8a9a58,0xff3c5e3c,0xff203c38},new float[]{.36f,.58f,.78f,1},Shader.TileMode.CLAMP));c.drawRect(l,t,r,b,p);p.setShader(null);
-        int n=0;
-        for(float y=t-20;y<b+120;y+=70)for(float x=l-40;x<r+80;x+=88){
-            n++;float px=x+noise(n)*60,py=y+noise(n+40)*50,out=(float)Math.hypot((px-MID)/1.12f,(py-120)/(py<120?1.05f:.95f))-345-noise(n+70)*40;if(out<0)continue;
-            int color=mix(mix(0xff3d6a3a,0xff5c8a40,noise(n+9)),0xff24443c,Math.min(1,out/420));
-            for(int i=0;i<7;i++)leaf(c,px,py,-165+i*25+(noise(n*7+i)-.5f)*22,64+noise(n*3+i)*50,24,mix(color,INK,noise(n+i*5)*.35f),.6f);
-        }
-        soft(26);p.setColor(0x4410241c);for(int i=0;i<3;i++)c.drawRect(l,t+i*50,r,t+90,p);soft(0);
     }
     private Piece piece(int thing,int turn){
         if(thing==HutRoom.LAMP&&turn>1)turn=0;int at=thing*4+turn;if(things[at]==null)things[at]=tentThing(thing,turn);return things[at];
@@ -115,7 +103,7 @@ class TentArt extends TentPieces {
                 // By the open door it is lighter.
                 float dx=(x-MID)/90,dy=(y-LONG)/110,door=.22f*(float)Math.exp(-dx*dx-dy*dy);mr+=door;mg+=door;mb+=door;
             }else{
-                float out=(float)Math.hypot((x-MID)/1.1f,y-130)-330,far=out<=0?1.12f:Math.max(.56f,1.12f-out/420);mr=far;mg=far*1.04f;mb=far*1.14f;
+                float out=(float)Math.hypot((x-MID)/1.1f,y-130)-330,far=1.14f*(out<=0?1:Math.max(.72f,1-out/1300));mr=far*(1+.40f*night);mg=far*(1.04f+.16f*night);mb=far*(1.14f-.16f*night);
             }
             base[k]=r*mr;base[k+1]=g*mg;base[k+2]=b*mb;
         }
@@ -129,7 +117,7 @@ class TentArt extends TentPieces {
         c.save();c.clipPath(back);
         if(clear>0){
             float x=MID-way*104,y=-64-88*(1-way*way);print.setAlpha(Math.round(215*clear));box.set(x-112,y-104,x+112,y+104);c.drawBitmap(sun,null,box,print);
-            print.setAlpha(Math.round(190*clear));c.save();c.skew(.012f*(float)Math.sin(clock*.8f)+.006f*(float)Math.sin(clock*2.1f),0);put(c,fronds,-way*34,0);c.restore();print.setAlpha(255);
+            print.setAlpha(Math.round(190*clear));c.save();c.skew(.012f*(float)Math.sin(clock*.8f)+.006f*(float)Math.sin(clock*2.1f),0);put(c,fronds,-way*24,0);c.restore();print.setAlpha(255);
         }
         if(wet(game.weather()))for(int i=0;i<(storm?38:28);i++){
             float t=clock*(.20f+i%5*.045f)*(storm?1.7f:1)+i*.317f;int drop=(int)Math.floor(t);t-=drop;
@@ -176,12 +164,15 @@ class TentArt extends TentPieces {
             int at=room.place(what),cell=at/4;float x=cell%HutRoom.TENT_WIDE*WIDE,y=cell/HutRoom.TENT_WIDE*DEEP;
             if(what==held)cells(c,what,at&3,x,y,fits,clock);
             if(what==HutRoom.LAMP)lantern(c,x+WIDE/2,y+DEEP/2,lit,clock);else put(c,piece(what,at&3),x,y);
-            if(what==held){print.setColorFilter(null);print.setAlpha(255);}
+            if(what==held){c.restore();print.setColorFilter(null);print.setAlpha(255);}
         }
     }
-    /** Where what he carries would stand; it is drawn faint, green or red, after this. */
+    /** Where what he carries would stand; it is drawn faint, green or red, after this, and then the canvas restored. */
     private void cells(Canvas c,int thing,int turn,float x,float y,boolean fits,float clock){
         float l=x,t=y,r=x+WIDE,b=y+DEEP;if(thing==HutRoom.BED){if(turn==0)b+=DEEP;else if(turn==2)t-=DEEP;else if(turn==1)l-=WIDE;else r+=WIDE;}
+        // Nothing of it reaches out of the tent.
+        l=Math.max(0,l);t=Math.max(0,t);r=Math.min(BROAD,r);b=Math.min(LONG,b);
+        c.save();c.clipRect(FOOT,-PEAK,BROAD-FOOT,LONG+4);
         box.set(l+3,t+3,r-3,b-3);p.setShader(null);p.setColor(fits?0x5a7cf08c:0x5aff6a50);c.drawRoundRect(box,10,9,p);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(fits?0xccb4ffba:0xccffa890);c.drawRoundRect(box,10,9,p);p.setStyle(Paint.Style.FILL);
         print.setColorFilter(fits?good:bad);print.setAlpha(Math.round(208+24*(float)Math.sin(clock*4)));
@@ -220,7 +211,7 @@ class TentArt extends TentPieces {
             p.setShader(null);p.setColor((int)(140*Math.sin(t*Math.PI)*clear)<<24|0xfff2c8);c.drawCircle(x,y,1.2f+i%3*.5f,p);
         }
         if(lit){
-            int at=room.place(HutRoom.LAMP)/4;float x=(at%HutRoom.TENT_WIDE+.5f)*WIDE,y=(at/HutRoom.TENT_WIDE+.5f)*DEEP-HANG+54;flame(c,x,y,92,clock);
+            int at=room.place(HutRoom.LAMP)/4;float x=(at%HutRoom.TENT_WIDE+.5f)*WIDE,y=(at/HutRoom.TENT_WIDE+.5f)*DEEP-HANG+55;flame(c,x,y,92,clock);
             for(int i=0;i<2;i++){float a=clock*(2.3f+i*.7f)+i*3,mx=x+(30+i*9)*(float)Math.cos(a),my=y-4+(17+i*7)*(float)Math.sin(a*1.31f),w=3.6f*(.35f+.65f*Math.abs((float)Math.sin(clock*17+i)));line(c,mx-w,my-2,mx,my,0xddf0dcb0,2.2f);line(c,mx,my,mx+w,my-2,0xddf0dcb0,2.2f);}
         }
         if(lamp!=Exposure.NO_LIGHT)flame(c,room.x*WIDE,room.y*DEEP-70,lamp==Exposure.TORCH?88:70,clock+1.7f);

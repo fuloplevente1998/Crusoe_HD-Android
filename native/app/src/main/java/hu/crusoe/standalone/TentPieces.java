@@ -1,10 +1,11 @@
 package hu.crusoe.standalone;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
-import android.graphics.PorterDuffXfermode;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import java.util.Random;
@@ -14,6 +15,8 @@ import java.util.Random;
  * and the three things that belong to it. The measures are those of RoomPieces: a cell is 100 wide and 82 deep.
  */
 class TentPieces extends RoomPieces {
+    TentPieces(RoomWorld world){super(world);}
+    @Override boolean wooden(){return false;}
     static final int CLOTH=0xffe8d9b6;
     /** The floor; where the cloth meets the ground on the left; the ridge pole and how high it is. */
     static final float BROAD=300,LONG=328,FOOT=-46,MID=150,PEAK=290;
@@ -47,9 +50,8 @@ class TentPieces extends RoomPieces {
 
     // ---- the tent
 
-    Piece shell(){return piece(-250,-350,800,830,c->{
+    Piece shell(){return smooth(-220,-350,740,724,c->{
         random=new Random(19);sun(-.4f,-.85f,.3f,0xfffff4d8,0xffffffff);
-        ground(c);
         for(int side=-1;side<2;side+=2){float x=at(side,-196);cord(c,MID,-PEAK-6,x,-32);peg(c,x,-22,side);}
         floor(c);gable(c);sheet(c,-1);sheet(c,1);
         // The crossed poles at the back, and the ridge pole that comes toward us, cut off.
@@ -58,19 +60,11 @@ class TentPieces extends RoomPieces {
         wood(c,MID,-PEAK-14,MID,-PEAK+62,18,0xffa5703a);box.set(MID-9.6f,-PEAK+53,MID+9.6f,-PEAK+72);p.setShader(null);p.setColor(INK);c.drawOval(box,p);box.inset(1.6f,1.6f);p.setColor(0xffe0b880);c.drawOval(box,p);box.inset(3.4f,3.4f);p.setColor(0xffb98a54);c.drawOval(box,p);
         for(int i=0;i<4;i++){float y=-PEAK-13+i*6;for(int k=0;k<2;k++){line(c,MID-15+i,y+(i%2==0?5:-3),MID+15-i,y+(i%2==0?-3:5),k==0?mix(ROPE,INK,.8f):i%2==0?ROPE:0xffba9250,k==0?7:4.8f);}}
         for(int side=-1;side<2;side+=2){float x=at(side,FOOT+6);for(int i=0;i<3;i++)lash(c,x-side*i*47,-10-i*70,9,false);}
-        for(int i=0;i<16;i++){int side=i%2==0?-1:1;grass(c,at(side,FOOT-12-noise(i)*16),20+i/2*44+noise(i+5)*18,17+i%3*5,i%3==0?0xff6f9c3c:0xff55883a);}
+        box.set(-220,-350,520,374);world.roughen(c,box,false);
         for(int i=0;i<8;i++){int side=i%2==0?-1:1;peg(c,at(side,FOOT-13),52+i/2*84,side);line(c,at(side,FOOT-10),40+i/2*84,at(side,FOOT+4),36+i/2*84,mix(ROPE,INK,.8f),4.6f);line(c,at(side,FOOT-10),40+i/2*84,at(side,FOOT+4),36+i/2*84,ROPE,2.8f);}
-        stone(c,-86,150,17,11,0xffa39a88);stone(c,-70,164,10,7,0xffb9ae98);stone(c,388,262,16,11,0xff9a9484);stone(c,382,70,11,8,0xffb0a690);
+        // At its foot grow the ferns of the map, with a few stones, as beside the tent outside.
+        for(int side=-1;side<2;side+=2)for(int i=0;i<3;i++){int n=i+(side<0?0:7);float size=38+noise(n)*30;world.sprite(c,i==(side<0?2:0)?RoomWorld.STONES:RoomWorld.FERN,at(side,FOOT-30-noise(n+3)*26),62+i*112+noise(n+9)*46,size,size*.9f,null);}
     });}
-    /** Sand of a clearing with the grass and the palm leaves about it. */
-    private void ground(Canvas c){
-        soft(34);p.setShader(null);p.setColor(0xffd8b878);box.set(-190,-120,490,420);c.drawRoundRect(box,170,170,p);p.setColor(0xffe6c98c);box.set(-120,40,420,430);c.drawOval(box,p);soft(0);
-        for(int i=0;i<60;i++){float a=noise(i)*6.28f,r=.72f+noise(i+9)*.28f,x=150+300*r*(float)Math.cos(a),y=160+235*r*(float)Math.sin(a),w=9+noise(i+3)*16;curve(c,x-w,y,x,y-3.4f,x+w,y+1,i%2==0?0x669a7440:0x88fff2cc,1.4f);}
-        for(int i=0;i<26;i++){float a=-3.5f+i*.17f,x=150+(330+noise(i)*30)*(float)Math.cos(a),y=110+(235+noise(i+7)*30)*(float)Math.sin(a);if(y<-120)y=-120+noise(i)*20;grass(c,x,y,24+i%4*7,i%3==0?0xff4c8238:0xff62993c);}
-        thicket(c,-60,360,-128,80,0xff2c5a30,0xff5f9440,12);
-        for(int i=0;i<34;i++){float x=-66+i*13;grass(c,x,-122+noise(i+20)*14+(x-MID)*(x-MID)*.0005f,20+noise(i)*16,i%3==0?0xff4c8238:i%3==1?0xff3f7438:0xff62993c);}
-        for(int i=0;i<5;i++)grass(c,-30+i*95+(i>1?40:0),404+i%2*12,18+i%3*4,0xff6f9c3c);
-    }
     private void floor(Canvas c){
         path.rewind();path.moveTo(FOOT,-4);path.lineTo(at(1,FOOT),-4);path.lineTo(at(1,FOOT),LONG+8);path.lineTo(FOOT,LONG+8);path.close();p.setShader(null);p.setColor(0xffb98f58);c.drawPath(path,p);c.save();c.clipPath(path);
         for(int i=0;i<46;i++){float x=FOOT+noise(i)*392,y=noise(i+60)*LONG,w=8+noise(i+31)*20;soft(3);curve(c,x-w,y,x,y-3,x+w,y+2,i%2==0?0x55704a24:0x66ecca90,3);soft(0);}
@@ -80,7 +74,7 @@ class TentPieces extends RoomPieces {
         p.setShader(null);c.restore();
         straw(c);
         // What the wind and his feet have brought over it.
-        soft(5);p.setColor(0xb0d8b478);box.set(108,LONG-28,196,LONG+14);c.drawOval(box,p);p.setColor(0x80d8b478);box.set(-6,250,34,312);c.drawOval(box,p);box.set(262,20,300,70);c.drawOval(box,p);soft(0);
+        soft(9);p.setColor(0xc8d0ab72);box.set(88,LONG-26,212,LONG+30);c.drawOval(box,p);soft(5);p.setColor(0x80d8b478);box.set(-6,250,34,312);c.drawOval(box,p);box.set(262,20,300,70);c.drawOval(box,p);soft(0);
         for(int i=0;i<34;i++){p.setColor(i%3==0?0xbbfff0c4:0x99a87c44);c.drawCircle(100+noise(i)*104,LONG-54*noise(i+50),.9f+noise(i+9),p);}
         // Leaves of the forest that lie in the corners.
         for(int i=0;i<6;i++)leaf(c,i<3?-16+i*9:290+(i-3)*8,i<3?28+i*17:290-(i-3)*19,noise(i)*360,24,9,i%2==0?0xff8f8a3e:0xffb08a40,.9f);
@@ -124,27 +118,25 @@ class TentPieces extends RoomPieces {
         for(int i=0;i<5;i++){float y=74+i*60,h=rim(y);tie(c,at(side,slope(h)),y-h,8,false);}
         for(int i=0;i<3;i++){float y=8+i*15,h=rim(y);tie(c,at(side,slope(h)),y-h,8,false);}
     }
-    /** What is left of its south end: the two flaps, drawn aside. */
-    Piece front(){return piece(-190,270,680,160,c->{
+    /** What is left of its south end: the two flaps, drawn aside and rolled down, before the front row. */
+    Piece front(){return smooth(-220,286,740,142,c->{
         sun(-.4f,-.85f,.3f,0xfffff4d8,0xffffffff);
         for(int side=-1;side<2;side+=2){
-            cord(c,at(side,FOOT+10),300,at(side,-150),386);peg(c,at(side,-152),398,side);
-            soft(6);p.setShader(null);p.setColor(0x77301c0c);c.drawRect(Math.min(at(side,FOOT),at(side,94)),336,Math.max(at(side,FOOT),at(side,94)),350,p);soft(0);
-            path.rewind();path.moveTo(at(side,FOOT-2),342);path.lineTo(at(side,-20),300);path.lineTo(at(side,80),298);path.cubicTo(at(side,104),304,at(side,82),318,at(side,96),332);path.quadTo(at(side,102),342,at(side,90),344);path.quadTo(at(side,20),338,at(side,FOOT-2),342);path.close();
-            Path all=new Path(path);edge=path;form(c,side<0?0xfff0e4c6:0xffe2d2aa,7,1.6f);c.save();c.clipPath(all);
-            for(int i=0;i<8;i++){float x=-28+i*16;fold(c,at(side,x+4),298,at(side,x-2),320,at(side,x-4+noise(i)*8),344,4+noise(i+2)*3);}stitches(c,at(side,34),298,at(side,32),344,7);c.restore();
-            Path roll=new Path();roll.moveTo(at(side,-22),300);roll.quadTo(at(side,30),294,at(side,88),299);roll(c,roll,12);tie(c,at(side,4),297,8,true);tie(c,at(side,70),297,8,true);
+            cord(c,at(side,FOOT-2),330,at(side,-172),398);peg(c,at(side,-174),408,side);
+            soft(6);p.setShader(null);p.setColor(0x77301c0c);c.drawRect(Math.min(at(side,FOOT),at(side,90)),360,Math.max(at(side,FOOT),at(side,90)),374,p);soft(0);
+            path.rewind();path.moveTo(at(side,FOOT-4),366);path.lineTo(at(side,FOOT+4),334);path.lineTo(at(side,78),333);path.cubicTo(at(side,98),338,at(side,80),348,at(side,92),358);path.quadTo(at(side,97),366,at(side,86),368);path.quadTo(at(side,18),363,at(side,FOOT-4),366);path.close();
+            Path all=new Path(path);edge=path;form(c,side<0?0xfff0e4c6:0xffe2d2aa,6,1.6f);c.save();c.clipPath(all);
+            for(int i=0;i<9;i++){float x=-40+i*16;fold(c,at(side,x+4),332,at(side,x-2),350,at(side,x-4+noise(i)*8),368,4+noise(i+2)*3);}stitches(c,at(side,34),332,at(side,32),368,7);c.restore();
+            Path roll=new Path();roll.moveTo(at(side,FOOT+4),335);roll.quadTo(at(side,20),331,at(side,84),334);roll(c,roll,11);tie(c,at(side,-8),333,7,true);tie(c,at(side,62),333,7,true);
             // The flap is held by a cord with a loose end.
-            for(int k=0;k<2;k++){curve(c,at(side,78),318,at(side,90),324,at(side,100),317,k==0?mix(ROPE,INK,.8f):ROPE,k==0?5.4f:3.4f);curve(c,at(side,98),318,at(side,106),328,at(side,101),340,k==0?mix(ROPE,INK,.8f):ROPE,k==0?4.4f:2.6f);}
-            wood(c,at(side,95),352,at(side,92),330,7,0xffb07840);
+            for(int k=0;k<2;k++){curve(c,at(side,76),348,at(side,86),353,at(side,95),347,k==0?mix(ROPE,INK,.8f):ROPE,k==0?5.4f:3.4f);curve(c,at(side,93),348,at(side,101),356,at(side,96),366,k==0?mix(ROPE,INK,.8f):ROPE,k==0?4.4f:2.6f);}
+            // The front pole is cut off low, so that nothing stands before what lies behind it.
+            wood(c,at(side,FOOT-16),376,at(side,FOOT+6),312,16,side<0?0xffb0743a:0xffa0682f);
+            box.set(at(side,FOOT+6)-8.6f,304,at(side,FOOT+6)+8.6f,319);p.setShader(null);p.setColor(INK);c.drawOval(box,p);box.inset(1.5f,1.5f);p.setColor(0xffe0b880);c.drawOval(box,p);box.inset(3,2.8f);p.setColor(0xffb98a54);c.drawOval(box,p);
+            lash(c,at(side,FOOT-3),338,11,false);
         }
-        random=new Random(5);for(int i=0;i<10;i++){float x=i<5?-44+i*30:200+(i-5)*34;grass(c,x,352+i%3*4,13+i%4*4,i%3==0?0xff6f9c3c:0xff55883a);}
-        stone(c,-62,362,14,9,0xffa39a88);stone(c,340,366,17,11,0xff9a9484);stone(c,322,374,9,6,0xffb9ae98);
-    });}
-    /** The front poles stand before it all, so higher up they fade away. */
-    Piece poles(){return piece(-80,130,460,250,c->{
-        for(int side=1;side>-2;side-=2){float x=at(side,FOOT-10);wood(c,x,352,x-side*132,352-195,16,side<0?0xffb0743a:0xffa0682f);lash(c,x-side*32,302,11,false);wood(c,x-side*2-12,356,x-side*2+12,334,9,0xff94602f);for(int i=0;i<3;i++)line(c,x-side*8-9,338+i*5,x-side*8+9,335+i*5,i%2==0?ROPE:0xffba9250,3.6f);}
-        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));shader(new LinearGradient(0,205,0,285,0x00000000,0xff000000,Shader.TileMode.CLAMP));c.drawRect(-80,130,380,380,p);p.setXfermode(null);p.setShader(null);
+        box.set(-220,286,520,428);world.roughen(c,box,false);
+        for(int i=0;i<6;i++){float x=i<3?-62+i*50:226+(i-3)*56,size=30+noise(i+60)*18;world.sprite(c,i%3==1?RoomWorld.STONES:RoomWorld.FERN,x,384+i%3*4,size,size*.9f,null);}
     });}
 
     // ---- his things
@@ -153,7 +145,7 @@ class TentPieces extends RoomPieces {
         return switch(thing){
             case HutRoom.BED->turn==0?piece(-16,-34,132,226,c->bag(c,50,82,0)):turn==2?piece(-16,-116,132,226,c->bag(c,50,0,2)):turn==1?piece(-116,-30,232,136,c->bag(c,0,41,1)):piece(-16,-30,232,136,c->bag(c,100,41,3));
             case HutRoom.SHELF->piece(-14,-54,128,156,c->basket(c,turn));
-            default->piece(-40,-6,80,110,c->{c.save();c.scale(1.2f,1.2f);lamp(c,turn==1);c.restore();});
+            default->smooth(-40,-6,80,110,c->lantern(c,-1,96,turn==1));
         };
     }
     /** His bed roll about its middle, seen from above; its head shows the way of the turn. */
@@ -212,19 +204,13 @@ class TentPieces extends RoomPieces {
 
     // ---- what the sun does to the cloth
 
-    /** The shadow of a palm behind the tent, for its back wall. */
-    Piece fronds(){return piece(-60,-310,420,330,c->{
-        soft(2.6f);int dark=0xb8503818;
-        for(int f=0;f<7;f++){
-            float a=-150+f*38,x0=232,y0=-158,reach=f%2==0?150:118,ex=x0+reach*(float)Math.cos(Math.toRadians(a)),ey=y0+reach*.72f*(float)Math.sin(Math.toRadians(a))+34;
-            float mx=(x0+ex)/2,my=Math.min(y0,ey)-22;curve(c,x0,y0,mx,my,ex,ey,dark,3);
-            for(int i=1;i<13;i++){float t=i/13f,u=1-t,x=u*u*x0+2*u*t*mx+t*t*ex,y=u*u*y0+2*u*t*my+t*t*ey,w=30*(1-t*.55f);for(int s=-1;s<2;s+=2)line(c,x,y,x+(ex-x0)*.10f+s*w*.35f,y+w*(s<0?.9f:.62f),dark,3.6f);}
-        }
-        curve(c,232,-158,222,-80,238,14,dark,11);
-        for(int i=0;i<9;i++)curve(c,-30+i*9,10,-34+i*10,-20,-46+i*15,-34-i%3*14,dark,3.4f);soft(0);
-    });}
+    /** The shadow of a palm of the island on its back wall, whole and a little out of focus. */
+    Piece fronds(){
+        Bitmap small=blank(80,80);world.sprite(new Canvas(small),RoomWorld.PALM,40,80,80,80,new PorterDuffColorFilter(0xff503818,PorterDuff.Mode.SRC_IN));
+        return new Piece(small,82,-150,136,154);
+    }
     /** The light that falls in through the door. */
-    Piece patch(){return piece(60,150,180,200,c->{
+    Piece patch(){return smooth(60,150,180,200,c->{
         soft(7);shader(new LinearGradient(0,190,0,340,0x10fff0c0,0xc8fff2c8,Shader.TileMode.CLAMP));path.rewind();path.moveTo(112,186);path.lineTo(188,186);path.lineTo(202,340);path.lineTo(98,340);path.close();c.drawPath(path,p);soft(0);p.setShader(null);
     });}
 }

@@ -51,10 +51,10 @@ export function embers(s, r, n = 12, y = .05) {
     s.lathe([[r * 1.12, 0], [r, y * .7], [r * .6, y], [0, y * 1.15]], (x, h, z) => mix(0x3a302c, 0x8a7d74, .5 + .5 * sin(x * 21) * sin(z * 17)), 'stone', { sides: 20, bump: a => 1 + .08 * sin(a * 4 + 1) });
     row(n, i => { const a = i * 2.4, q = r * .82 * Math.sqrt((i + .5) / n); s.ball([q * sin(a), y * 1.1, q * cos(a)], [.055, .034, .046], i % 3 ? 0xff6a1c : 0xffc23c, i % 3 ? 'skin' : 'glass', { nu: 7, nv: 5, bump: (x, u, z) => 1 + .12 * sin(x * 5 + i) }); });
 }
-export function lantern(s, at, scale = 1) {
+export function lantern(s, at, scale = 1, glass = (x, y) => mix(0xffb53a, 0xfff0b0, 1 - abs(y) * 9)) {
     s.at(at, null, scale, l => {
         l.lathe([[0, -.16], [.092, -.16], [.098, -.13], [.075, -.10]], IRON, 'iron', { sides: 14 });
-        l.lathe([[.068, -.105], [.088, -.03], [.088, .05], [.064, .11]], (x, y) => mix(0xffb53a, 0xfff0b0, 1 - abs(y) * 9), 'glass', { sides: 14 });
+        l.lathe([[.068, -.105], [.088, -.03], [.088, .05], [.064, .11]], glass, 'glass', { sides: 14 });
         l.lathe([[.098, .105], [.090, .13], [.045, .17], [.03, .20], [0, .205]], IRON, 'iron', { sides: 14 });
         row(4, i => { const a = i / 4 * TAU + .4; l.tube([[.084 * sin(a), -.12, .084 * cos(a)], [.098 * sin(a), 0, .098 * cos(a)], [.084 * sin(a), .12, .084 * cos(a)]], .009, IRON, 'iron', { sides: 4, steps: 4 }); });
         l.tube(smooth([[-.075, .11, 0], [-.07, .23, 0], [0, .29, 0], [.07, .23, 0], [.075, .11, 0]], 9), .008, IRON, 'iron', { sides: 4, steps: 10 });

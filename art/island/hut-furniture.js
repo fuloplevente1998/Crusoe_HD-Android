@@ -2,18 +2,22 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bed as bedOf } from './camp-homes.js';
 import { chest as chestOf } from './camp-work.js';
-import { board, both, BRASS, cord, cushion, DARK, IRON, lantern, lash, LINEN, log, OAK, PALE, RED, ROPE, row, TEAL, WOOD } from './carpentry.js';
+import { board, both, BRASS, cord, cushion, DARK, IRON, lash, LINEN, log, OAK, PALE, RED, ROPE, row, TEAL, WOOD } from './carpentry.js';
 import { crafted } from './craft.js';
 import { mask } from './hut-decor.js';
-import { CELL, CHEST, middle, turned } from './hut-plan.js';
+import { CELL, hut, turned } from './hut-plan.js';
 import { Sculpt, mix, smooth, tone } from './sculpt.js';
+import { hanging, sleepingBag, wickerChest } from './tent-gear.js';
 
-// What stands, hangs and lies in the hut. Every piece is drawn with its back toward -z and
+// What stands, hangs and lies in the hut and in the tent. Every piece is drawn with its back toward -z and
 // the middle of its cell at the origin; the numbers are those of HutRoom.java.
 export const BED = 0, TABLE = 1, SHELF = 2, LAMP = 3, TROPHIES = 4, RUG = 5, STOOL = 6, BOX = 7;
+// The same numbers mean other things in the tent.
+export const BAG = 8, WICKER = 9, HIGH = 10, LOW = 11;
+export const pieceOf = (plan, thing, col) => !plan.tent ? thing : thing === BED ? BAG : thing === SHELF ? WICKER : col === 1 ? HIGH : LOW;
 const TAU = Math.PI * 2, { sin, cos, PI, abs, min, max } = Math, BACK = -CELL / 2;
-// Where the flame of the hanging lantern is, over the floor.
-export const FLAME = 2.52;
+// Where the flame of the hanging lantern is, over the floor: lower below the slopes of the tent.
+export const FLAME = 2.52, flameOf = (plan, col) => plan.tent && col !== 1 ? 2.26 : FLAME;
 
 const bed = s => s.at([0, 0, CELL / 2], null, [1.05, 1, 1.22], bedOf(1.11));
 const box = s => s.at([0, 0, -.19], null, 1, chestOf({ w: 1.04, d: .66, h: .50, colour: 0x9a5c36, metal: BRASS, kind: 'brass', arch: .24 }));
@@ -71,9 +75,7 @@ function letter(s, i) {
     });
 }
 function lamp(s) {
-    lantern(s, [0, FLAME, 0], 1.16);
-    cord(s, [[0, FLAME + .30, 0], [0, 3.30, 0]], .012);
-    s.at([0, 3.24, 0], [PI / 2, 0, 0], 1, c => c.at([0, -.03, 0], null, 1, q => q.coil(.072, .012, 3, ROPE)));
+    hanging(s, FLAME, 3.30);
     s.tube(smooth([[0, FLAME + .36, 0], [.035, FLAME + .33, 0], [.01, FLAME + .30, 0], [-.03, FLAME + .33, 0]], 7), .010, IRON, 'iron', { sides: 5, steps: 7 });
 }
 function trophies(s) {
@@ -111,7 +113,7 @@ function rug(s) {
     });
 }
 
-const draw = [bed, table, shelf, lamp, trophies, rug, stool, box], shapes = new Map();
+const draw = [bed, table, shelf, lamp, trophies, rug, stool, box, sleepingBag, wickerChest, s => hanging(s, FLAME, 3.88), s => hanging(s, 2.26, 2.74)], shapes = new Map();
 const parts = { letter, medal };
 function shape(key, seed, make, rough = 0) {
     if (!shapes.has(key)) { const s = new Sculpt(seed, rough); make(s); shapes.set(key, crafted(s.geometry(), 'hut ' + key)); }
@@ -127,18 +129,20 @@ export function pieceShape(thing, { letters = 0, medals = 0 } = {}) {
 }
 // Where it stands in the room, as a matrix.
 const at = new T.Vector3(), turn = new T.Quaternion(), one = new T.Vector3(1, 1, 1), Y = new T.Vector3(0, 1, 0);
-export function placed(out, thing, col, row, way) {
-    const [x, z] = middle(col, row), more = thing === RUG ? CELL / 2 : 0;
-    return out.compose(at.set(x + more, 0, z + more), turn.setFromAxisAngle(Y, thing === LAMP ? 0 : turned(way)), one);
+export function placed(out, thing, col, row, way, plan = hut) {
+    const [x, z] = plan.middle(col, row), more = thing === RUG ? CELL / 2 : 0;
+    return out.compose(at.set(x + more, 0, z + more), turn.setFromAxisAngle(Y, thing === LAMP || thing >= HIGH ? 0 : turned(way)), one);
 }
 // How much of the floor it darkens: the half sizes of its foot and how far it lies toward the front.
-const feet = { [BED]: [.52, 1.08, CELL / 2], [TABLE]: [.48, .32, 0], [SHELF]: [.52, .17, -.34], [STOOL]: [.17, .17, 0], [BOX]: [.50, .30, -.19] };
+const feet = { [BED]: [.52, 1.08, CELL / 2], [TABLE]: [.48, .32, 0], [SHELF]: [.52, .17, -.34], [STOOL]: [.17, .17, 0], [BOX]: [.50, .30, -.19], [BAG]: [.40, 1.06, CELL / 2 - .02], [WICKER]: [.42, .25, -.16] };
 
 // All of it in one piece, in the frame of the room, and the shade below it in another.
-export function furnish(things, counts) {
+export function furnish(these, counts, plan = hut) {
+    const things = these.map(([thing, ...at]) => [thing > RUG ? thing : pieceOf(plan, thing, at[0]), ...at]);
+    if (plan.chest) things.unshift([BOX, ...plan.chest]);
     const matrix = new T.Matrix4(), spots = [], corners = [], p = new T.Vector3();
-    const all = [[BOX, ...CHEST], ...things].map(([thing, col, row, way]) => {
-        placed(matrix, thing, col, row, way);
+    const all = things.map(([thing, col, row, way]) => {
+        placed(matrix, thing, col, row, way, plan);
         const foot = feet[thing];
         if (foot) for (const [u, v] of [[-1, 1], [1, 1], [-1, -1], [1, 1], [1, -1], [-1, -1]]) {
             const x = u * (foot[0] + .30), z = v * (foot[1] + .30);
@@ -149,8 +153,8 @@ export function furnish(things, counts) {
     });
     // The sun gets a rougher one behind it.
     const full = all.reduce((n, g) => n + g.index.count, 0);
-    for (const [thing, col, row, way] of [[BOX, ...CHEST], ...things]) if (thing !== RUG) all.push(shape(`rough ${thing}`, 60 + thing, draw[thing], 2).clone().applyMatrix4(placed(matrix, thing, col, row, way)));
-    const geometry = mergeGeometries(all), shade = new T.BufferGeometry();
+    for (const [thing, col, row, way] of things) if (thing !== RUG) all.push(shape(`rough ${thing}`, 60 + thing, draw[thing], 2).clone().applyMatrix4(placed(matrix, thing, col, row, way, plan)));
+    const geometry = all.length ? mergeGeometries(all) : new T.BufferGeometry().setIndex([]), shade = new T.BufferGeometry();
     geometry.userData.shade = geometry.index.count - full;
     geometry.setDrawRange(0, full);
     for (const g of all) g.dispose();

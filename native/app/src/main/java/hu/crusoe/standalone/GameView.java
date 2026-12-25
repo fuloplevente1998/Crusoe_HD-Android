@@ -34,7 +34,9 @@ public final class GameView extends View {
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF(),edge=new RectF();
-    private final Bitmap terrain,objects;
+    private final Bitmap objects;
+    /** The ground and the plants of the map, for the rooms as well. */
+    final RoomWorld world;
     final TitleScreen home;
     private final MapImages maps;
     final PlayerArt playerArt;
@@ -47,7 +49,7 @@ public final class GameView extends View {
     final RoomView room=new RoomView(this);
     final FieldView field;
     final FightView fight;
-    private final Paint[] terrainPaints=new Paint[16];
+    private final Paint[] terrainPaints;
     private final FootbridgeArt bridges=new FootbridgeArt(TILE);
     private float logicalWidth=720,logicalHeight=1280,scale=1,contentLeft;
     float joyX,joyY;
@@ -210,27 +212,14 @@ public final class GameView extends View {
 
     public GameView(GameActivity activity){
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
-        terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
+        Bitmap terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
         thumbs=new ThumbControls(this,hud);
         field=new FieldView(this,hud);fight=new FightView(this,hud);
         maps=new MapImages(activity.data);
-        Bitmap mask=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
-        Paint maskPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        maskPaint.setShader(new RadialGradient(24,24,34,new int[]{0xbaffffff,0x00ffffff},new float[]{.2f,1},Shader.TileMode.CLAMP));
-        new Canvas(mask).drawRect(0,0,48,48,maskPaint);
-        for(int i=0;i<16;i++){
-            int l=(i%4)*terrain.getWidth()/4,t=(i/4)*terrain.getHeight()/4;
-            int r=((i%4)+1)*terrain.getWidth()/4,b=((i/4)+1)*terrain.getHeight()/4;
-            Bitmap tile=Bitmap.createBitmap(terrain,l,t,r-l,b-t);
-            BitmapShader detail=new BitmapShader(tile,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT);
-            Matrix matrix=new Matrix();matrix.setScale(.6f,.6f);detail.setLocalMatrix(matrix);
-            BitmapShader fade=new BitmapShader(mask,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT);
-            Paint tp=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);tp.setAlpha(125);
-            tp.setShader(new ComposeShader(detail,fade,PorterDuff.Mode.DST_IN));terrainPaints[i]=tp;
-        }
+        world=new RoomWorld(terrain,objects,itemArt);terrainPaints=world.ground;
         terrain.recycle(); // Cropped shader textures own their pixels; release the unused atlas.
         if(android.os.Build.VERSION.SDK_INT<28)setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         setOnApplyWindowInsetsListener((v,insets)->{Rect safe=FullScreen.safe(insets);setPadding(safe.left,safe.top,safe.right,safe.bottom);return insets;});
@@ -425,13 +414,9 @@ public final class GameView extends View {
             for(int xx=Math.max(0,left-3);xx<=Math.min(mapSize-1,right+3);xx++){
                 int i=yy*180+xx;float px=ox+(xx+.5f)*TILE,py=oy+(yy+1)*TILE;
                 int decoration=e.mapTile(GameData.DECOR,xx,yy);
-                if(decoration>0){boolean palm=decoration==5||decoration==13||decoration==18||decoration==21||decoration==22||decoration==49;
-                    int cell=decoration==68||decoration==69?9:
-                        decoration==50||decoration==51||decoration==52?12:
-                        decoration==55||decoration==58||decoration==65?1:
-                        decoration==56||decoration==57||decoration==62||decoration==63?2:
-                        palm?0:decoration==35?8:4;
-                    float size=palm?148:decoration==35?110:decoration==68||decoration==69?108:76;
+                if(decoration>0){boolean palm=RoomWorld.palm(decoration);
+                    int cell=RoomWorld.cell(decoration);
+                    float size=RoomWorld.size(decoration);
                     float height=size*(palm?1.2f:1),heroX=ox+e.x*TILE,heroY=oy+e.y*TILE+4;
                     boolean coversPlayer=size>=100&&py>heroY&&py-height<heroY-24&&Math.abs(px-heroX)<size*.44f;
                     // Nor may it hide the animal of a fight.

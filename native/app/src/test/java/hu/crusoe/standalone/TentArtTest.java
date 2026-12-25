@@ -19,7 +19,7 @@ import org.robolectric.annotation.*;
 public class TentArtTest {
     private static final int N=HutRoom.TENT_WIDE, WIDE=720, HIGH=1560;
     private static final int[] THINGS={HutRoom.BED,HutRoom.SHELF,HutRoom.LAMP};
-    private final TentArt art=new TentArt();
+    private TentArt art;
     private GameEngine game;
     private HutRoom room;
     private PlayerArt player;
@@ -27,6 +27,7 @@ public class TentArtTest {
 
     @Before public void begin()throws Exception {
         try(InputStream in=new FileInputStream("src/main/assets/world.pack")){game=new GameEngine(new GameData(in));}
+        art=new TentArt(RoomArtTest.world());
         player=new PlayerArt(atlas("robinson.png"),atlas("robinson-clothing.png"));
         room=game.homestead.room;room.beside(game.homestead.tent);assertTrue(room.tent());
         Field inside=HutRoom.class.getDeclaredField("inside");inside.setAccessible(true);inside.setBoolean(room,true);

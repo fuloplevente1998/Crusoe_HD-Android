@@ -12,8 +12,8 @@ final class RoomView {
     private static final int MOST=4;
     private static final int DARK=0x07120f;
     private final GameView view;
-    private final RoomArt art=new RoomArt();
-    private final TentArt tent=new TentArt();
+    private RoomArt art;
+    private TentArt tent;
     private HutRoom known;
     private int changes;
     private float outside;
@@ -91,8 +91,13 @@ final class RoomView {
     void draw(Canvas c,float width,float height,float clock){
         GameEngine game=view.activity.engine;
         canvas=c;time=clock;
-        if(room().tent())tent.draw(c,room(),game,width,height,clock,hero);
-        else art.draw(c,room(),game,width,height,clock,hero);
+        if(room().tent()){
+            if(tent==null)tent=new TentArt(view.world);
+            tent.draw(c,room(),game,width,height,clock,hero);
+        }else{
+            if(art==null)art=new RoomArt(view.world);
+            art.draw(c,room(),game,width,height,clock,hero);
+        }
     }
     private Canvas canvas;
     private float time;

@@ -4,12 +4,13 @@ import * as T from 'three';
 import { outlook, roomBehind, roomCamera } from './hut-camera.js';
 import { BED, furnish, LAMP, pieceShape, placed, RUG, SHELF, TABLE, TROPHIES } from './hut-furniture.js';
 import { nearShare } from './hut-hide.js';
-import { CELL, HALF_X, HALF_Z, middle, openings } from './hut-plan.js';
+import { CELL, hut as plan } from './hut-plan.js';
 import { floorAt, hutRoom } from './hut-room.js';
 import { shellShape } from './hut-shell.js';
+import { inPicture } from './room-view.test-helper.mjs';
 
 // The hut from the inside: where HutRoom.java has its cells, light, and gone without a trace.
-const TILE = 2.56, tile = 60 * 180 + 40, rolling = (x, z) => .6 + .4 * Math.sin(x * .9) + .3 * Math.cos(z * 1.1);
+const { middle, openings } = plan, TILE = 2.56, tile = 60 * 180 + 40, rolling = (x, z) => .6 + .4 * Math.sin(x * .9) + .3 * Math.cos(z * 1.1);
 const room = more => ({ tile, things: [[0, 0, 0, 0], [1, 4, 1, 0], [2, 5, 0, 0], [3, 3, 2, 0], [4, 3, 0, 0], [5, 2, 2, 0]], held: -1, fits: 0, lit: 0, guest: -1, letters: 3, medals: 5, ...more });
 const meshes = root => { const found = []; root.traverse(o => { if (o.isMesh && o.visible) found.push(o); }); return found; };
 const drawn = g => Math.min(g.drawRange.count, (g.index ?? g.attributes.position).count) / 3;
@@ -35,11 +36,11 @@ function hut() {
 }
 
 test('the room and every piece are finite and light', () => {
-    const shell = shellShape();
-    for (const { array } of Object.values(shell.attributes)) assert.ok(array.every(Number.isFinite));
-    assert.ok(drawn(shell) < 36000, `${drawn(shell)}`);
-    assert.ok(shell.userData.shade / 3 < 400, 'a plain box for the sun');
-    assert.ok(shell.userData.open < shell.userData.full);
+    const { core, walls } = shellShape();
+    for (const shell of [core, walls]) for (const { array } of Object.values(shell.attributes)) assert.ok(array.every(Number.isFinite));
+    assert.ok(drawn(core) + drawn(walls) < 36500, `${drawn(core) + drawn(walls)}`);
+    assert.ok(core.userData.shade / 3 < 400, 'a plain box for the sun');
+    assert.ok(core.userData.open < core.userData.full);
     for (const thing of [BED, TABLE, SHELF, LAMP, TROPHIES, RUG]) {
         const g = pieceShape(thing, { letters: 10, medals: 20 });
         for (const { array } of Object.values(g.attributes)) assert.ok(array.every(Number.isFinite));
@@ -85,7 +86,7 @@ test('going in: few draw calls, no lights, and what stands there is out of the w
     const changes = run({ x: 40, z: 60.5, room: room() }, .2);
     assert.deepEqual([changes[0], changes[1]], [true, false], 'a cut, once');
     const own = meshes(inside.root);
-    assert.ok(own.length <= 4, `${own.length} draw calls`);
+    assert.ok(own.length <= 5, `${own.length} draw calls`);
     scene.traverse(o => assert.ok(!o.isLight));
     assert.equal(things.hut.layers.mask, 0);
     assert.equal(things.corner.layers.mask, 0);
@@ -143,26 +144,27 @@ test('Friday sits on his stool', () => {
     assert.ok(!friday.parent.visible);
 });
 
-test('the camera never leaves the room, and looks out where he does', () => {
+test('only the room is in the picture, and the camera looks out where he does', () => {
     const { run, inside, camera, hero } = hut(), local = new T.Vector3();
     for (const aspect of [.45, 2.1]) for (const held of [-1, 1]) for (let yaw = -3; yaw < 3.2; yaw += .6) for (const lift of [0, 1.7]) for (const [x, y] of [[.3, .3], [6.7, 1.5], [3.5, 4.7], [3.5, 2.5], [.3, 4.7], [5, 3.6]]) {
         camera.aspect = aspect;
         const state = { x: 40 + (x - 3.5) * .5, z: 60 + (y - 2.5) * .5, yaw, lift, room: room({ held }) };
         run(state, .2); run({ ...state, moving: true }, .1);
         local.copy(camera.position).sub(inside.root.position);
-        assert.ok(Math.abs(local.x) < HALF_X - .2 && Math.abs(local.z) < HALF_Z - .2 && local.y > 1 && local.y < 2.9, `${[x, y, yaw, lift]}: ${local.toArray()}`);
+        assert.ok(local.y > 1 && local.y < 2.9);
+        assert.ok(inPicture(plan, camera, inside.root), `${[aspect, held, x, y, yaw, lift]}: ${local.toArray()}`);
         assert.ok(camera.projectionMatrix.elements.every(Number.isFinite));
     }
     // Before the north window, standing still: out of it, and he is not in the way.
     run({ x: 40 - .5, z: 60 - 1.05, yaw: 0, room: room() }, 3);
     local.copy(camera.position).sub(inside.root.position);
-    assert.ok(local.z < -HALF_Z + .3 && !hero.visible);
+    assert.ok(local.z < -plan.halfZ + .3 && !hero.visible);
     run({ x: 40 - .5, z: 60 - .6, yaw: 0, moving: true, room: room() }, 3);
     assert.ok(hero.visible, 'and back when he walks on');
 });
 
 test('she stops at a shelf and knows the windows', () => {
-    assert.ok(roomBehind(0, 0, 0, 1, 9, []) < HALF_Z);
+    assert.equal(roomBehind(0, 0, 0, 1, 9, []), 9);
     assert.ok(roomBehind(0, 0, 0, 1, 9, [[0, 1.5, .5, .2]]) < 1.2);
     assert.equal(outlook(middle(2, 0)[0], -2.6, 0, -1), openings[1]);
     assert.equal(outlook(middle(2, 0)[0], -2.6, 0, 1), undefined);
@@ -181,4 +183,13 @@ test('the hanging lantern does not fill the picture', () => {
         const ahead = (lx - eye.x) * -Math.sin(yaw) + (lz - eye.z) * -Math.cos(yaw);
         assert.ok(ahead < 0 || ahead > 1.4, `${ahead} before her`);
     }
+});
+
+test('in portrait he takes less than half of the height of the picture where he comes in', () => {
+    const { run, hero, camera } = hut(), p = new T.Vector3();
+    camera.aspect = .45;
+    run({ x: 40, z: 60 + .3 * .5, yaw: 0, moving: true, room: room() }, 1);
+    const at = y => p.copy(hero.position).setY(hero.position.y + y).project(camera).clone();
+    assert.ok(at(2.2).y - at(0).y < .92, `${(at(2.2).y - at(0).y) / 2}`);
+    assert.ok(Math.abs(at(1).x) < .4);
 });

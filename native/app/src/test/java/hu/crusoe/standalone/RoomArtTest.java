@@ -18,7 +18,7 @@ import org.robolectric.annotation.*;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class RoomArtTest {
     private static final int N=HutRoom.WIDE, WIDE=720, HIGH=1560;
-    private final RoomArt art=new RoomArt();
+    private RoomArt art;
     private GameEngine game;
     private HutRoom room;
     private PlayerArt player;
@@ -26,10 +26,16 @@ public class RoomArtTest {
 
     @Before public void begin()throws Exception {
         try(InputStream in=new FileInputStream("src/main/assets/world.pack")){game=new GameEngine(new GameData(in));}
+        art=new RoomArt(world());
         player=new PlayerArt(atlas("robinson.png"),atlas("robinson-clothing.png"));
         room=game.homestead.room;
         Field inside=HutRoom.class.getDeclaredField("inside");inside.setAccessible(true);inside.setBoolean(room,true);
         game.day=3;game.hour=11;game.expansion.weatherOverride=WeatherSystem.SUNNY;furnish(Hut.ALL);
+    }
+    /** The ground, the plants and the things of the map, as GameView has them. */
+    static RoomWorld world()throws IOException {
+        android.content.Context context=org.robolectric.RuntimeEnvironment.getApplication();Bitmap objects=ItemArt.loadB64(context,"objects");
+        return new RoomWorld(atlas("terrain.png"),objects,new ItemArt(context,objects));
     }
     private static Bitmap atlas(String name)throws IOException {try(InputStream in=new FileInputStream("src/main/assets/art/"+name)){return BitmapFactory.decodeStream(in);}}
     private void furnish(int things){game.expansion.sea[Hut.THINGS]=things;}

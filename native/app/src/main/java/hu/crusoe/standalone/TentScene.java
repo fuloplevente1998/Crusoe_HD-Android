@@ -10,6 +10,8 @@ import java.util.Random;
 /** The tent from the inside, looking out over the beach: the picture above its furnishing. */
 final class TentScene extends TentPieces {
     private static final float X=500,TOP=54,BACK=306;
+    /** A picture of its own: it needs nothing of the map. */
+    TentScene(){super(null);}
 
     /** Here the scene is the bits of what is in it. */
     @Override void picture(Canvas c,int bits){
@@ -58,7 +60,7 @@ final class TentScene extends TentPieces {
         if(side>0){glow(c,800,128,240,0xccfffbe2);glow(c,800,128,90,0xddffffff);}
         else shader(new LinearGradient(X,60,left,360,0x005a3c18,0x4a5a3c18,Shader.TileMode.CLAMP));
         if(side<0){c.drawPath(all,p);p.setShader(null);}
-        else fronds(c,884,150);
+        else fronds(c,838,150);
         for(int i=0;i<26;i++){
             if(i>7&&noise(i*3+side+11)<.55f)continue;
             float t=(i+noise(i+side*7)*.6f)/12,rx=X,ry=TOP-t*t*150,gx=236+(out-236)*t*t,gy=BACK+194*t*t,w=(4+Math.min(1.2f,t)*9)*(.6f+noise(i+side*5)*1.1f);

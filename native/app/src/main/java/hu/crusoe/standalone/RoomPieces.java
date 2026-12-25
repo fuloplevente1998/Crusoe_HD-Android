@@ -2,9 +2,13 @@ package hu.crusoe.standalone;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.LightingColorFilter;
 import android.graphics.LinearGradient;
+import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import java.util.Random;
 
@@ -20,13 +24,22 @@ class RoomPieces extends SeaScenes {
     /** Where the glass of a window would be: in the north wall. */
     static final float VIEW_L=215,VIEW_T=-150,VIEW_W=70,VIEW_H=74;
 
+    /** The ground, plants and things of the island. The picture of a window does without. */
+    final RoomWorld world;
+    RoomPieces(RoomWorld world){this.world=world;}
+
     /** A picture and where it goes. */
     static final class Piece {
         final Bitmap picture;final float left,top,wide,high;
         Piece(Bitmap picture,float left,float top,float wide,float high){this.picture=picture;this.left=left;this.top=top;this.wide=wide;this.high=high;}
     }
     interface Painter {void on(Canvas c);}
+    /** With the roughness of the painted things of the map. */
     Piece piece(float left,float top,float wide,float high,Painter painter){
+        return smooth(left,top,wide,high,c->{painter.on(c);box.set(left,top,left+wide,top+high);world.roughen(c,box,wooden());});
+    }
+    boolean wooden(){return true;}
+    Piece smooth(float left,float top,float wide,float high,Painter painter){
         Bitmap picture=blank(Math.round(wide*FINE),Math.round(high*FINE));Canvas c=new Canvas(picture);c.scale(FINE,FINE);c.translate(-left,-top);
         plain();sun(-.5f,-.85f,.4f,0xffffecc4,0xffffffff);painter.on(c);return new Piece(picture,left,top,wide,high);
     }
@@ -45,26 +58,27 @@ class RoomPieces extends SeaScenes {
 
     // ---- the hut without its roof
 
-    Piece shell(){return piece(-200,-310,1100,850,c->{
+    Piece shell(){return piece(-150,-262,1000,694,c->{
         random=new Random(31);
-        ground(c);
-        // Palm leaves are left along the tops of the walls, where the roof was.
-        for(int row=0;row<2;row++)for(int i=0;i<47;i++){float x=-66+i*17.8f;leaf(c,x,-180+row*8,-90+(x-350)*.05f+(noise(i+row*50)-.5f)*44,52-row*10+noise(i*3+row)*16,17,mix(row==0?0xff8a7a3a:0xffb89a4c,0xffd8bc70,noise(i*7+row)*.6f),1);}
-        for(int side=-1;side<2;side+=2)for(int i=0;i<24;i++){float t=i/23f,z=high(t*NEAR),x=side<0?-LEAN*z/WALL:FAR+LEAN*z/WALL;leaf(c,x,t*NEAR-z,(side<0?180:0)+side*(-26+t*40)+(noise(i+side*9)-.5f)*46,34+noise(i*5)*14,14,mix(0xffa08a42,0xffd8bc70,noise(i*3+side)*.6f),1);}
+        // The thatch is left along the tops of the walls, where the roof was.
+        for(int side=-1;side<2;side+=2)for(int row=0;row<3;row++)for(int i=0;i<30;i++){float t=(i+row*.33f)/29f,z=high(t*NEAR),x=(side<0?-LEAN*z/WALL:FAR+LEAN*z/WALL)-side*row*5;
+            thatch(c,x,t*NEAR-z+4,(side<0?180:0)+side*(-34+t*52)+(noise(i+side*9+row*40)-.5f)*40,50-row*9+noise(i*5+row)*16,row,i+side*50);}
+        path.rewind();path.moveTo(-68,-178);path.lineTo(-58,-196);path.lineTo(758,-196);path.lineTo(768,-178);path.close();p.setShader(null);p.setColor(0xff4a2e16);c.drawPath(path,p);
+        for(int row=0;row<4;row++)for(int i=0;i<52;i++){float x=-68+i*16.4f+row*5;thatch(c,x,-178+row*4,-90+(x-350)*.085f+(noise(i+row*50)-.5f)*50,64-row*11+noise(i*3+row)*16,row,i+row*70);}
         floor(c);back(c);side(c,-1);side(c,1);
         for(int side=-1;side<2;side+=2){float x=side<0?0:FAR;wood(c,x,3,x+side*LEAN,-WALL-8,16,0xffa5713e);for(int i=0;i<3;i++)lash(c,x+side*(8+i*20),-34-i*66,10,false);}
         wood(c,-66,-WALL-2,766,-WALL+1,17,0xffb67c44);for(int i=0;i<6;i++)lash(c,38+i*126,-WALL,10,true);
     });}
     /** How high the side walls are left at that depth. */
     private static float high(float y){return WALL-y*76/NEAR;}
-    private void ground(Canvas c){
-        soft(30);p.setShader(null);p.setColor(0xff4a5a34);box.set(-90,-210,790,470);c.drawRoundRect(box,90,90,p);
-        soft(22);p.setColor(0xffcfae70);path.rewind();path.moveTo(270,400);path.lineTo(430,400);path.cubicTo(470,440,560,470,540,506);path.lineTo(160,506);path.cubicTo(140,470,230,440,270,400);path.close();c.drawPath(path,p);soft(0);
-        for(int i=0;i<22;i++){float x=190+noise(i)*320,y=462+noise(i+40)*36,w=8+noise(i+9)*14;curve(c,x-w,y,x,y-3,x+w,y+1,i%2==0?0x66865a28:0x88fff0c0,1.4f);}
-        thicket(c,-116,820,-150,96,0xff2c5a30,0xff5f9440,13);
-        for(int side=-1;side<2;side+=2){float x=side<0?-104:768;thicket(c,x-10,x+44,210,74,0xff2f6b34,0xff69a53c,11);thicket(c,side<0?-118:640,side<0?60:818,486,74,0xff2c5a30,0xff5f9440,12);}
-        for(int i=0;i<9;i++)grass(c,i<5?80+i*26:560+i*22-110,492+i%3*4,20+i%4*4,0xff5b9a3c);
-        stone(c,236,484,15,10,0xffa39a88);stone(c,472,480,18,12,0xff8d877c);stone(c,498,492,10,7,0xffb9ae98);
+    /** One leaf of the roof, split at its end as those outside. */
+    private void thatch(Canvas c,float x,float y,float angle,float length,int row,int seed){
+        int color=mix(mix(0xff8a5f2e,0xffc4934a,row/3f),0xfff0c880,noise(seed*7+row)*.62f);
+        for(int k=-1;k<2;k++){
+            float l=length*(k==0?1:.84f);int tint=k==0?color:mix(color,INK,.16f);
+            c.save();c.translate(x,y);c.rotate(angle+k*(9+noise(seed+k)*6));path.rewind();path.moveTo(0,-2);path.quadTo(l*.45f,-7.4f,l,0);path.quadTo(l*.45f,7.4f,0,2);path.close();
+            stroke(c,path,mix(tint,INK,.8f),2);p.setColor(tint);c.drawPath(path,p);line(c,l*.12f,2.4f,l*.72f,2,mix(tint,INK,.34f),2);line(c,l*.1f,-1.6f,l*.84f,-.4f,mix(tint,0xfffff0c0,.42f),1.1f);c.restore();
+        }
     }
     private void floor(Canvas c){
         p.setShader(null);p.setColor(0xff28180d);c.drawRect(-6,-6,FAR+6,NEAR+10,p);
@@ -88,6 +102,7 @@ class RoomPieces extends SeaScenes {
         wood(c,302,NEAR+6,398,NEAR+5,13,0xffb99a68);
     }
     private void back(Canvas c){
+        path.rewind();path.moveTo(0,0);path.lineTo(-LEAN,-WALL);path.lineTo(FAR+LEAN,-WALL);path.lineTo(FAR,0);path.close();p.setShader(null);p.setColor(0xff3a2010);c.drawPath(path,p);
         for(int i=7;i>=0;i--){float y=-12-i*24;wood(c,-LEAN*(-y)/WALL-(i%2==0?14:6),y+(noise(i)-.5f)*3,FAR+LEAN*(-y)/WALL+(i%2==0?6:14),y+(noise(i+9)-.5f)*3,25,mix(0xffa5713e,i%3==0?0xff865430:0xffbf8c52,noise(i+4)*.8f));
             for(int k=0;k<9;k++){float x=20+noise(i*9+k)*620,w=30+noise(i+k*7)*60;curve(c,x,y+(noise(k+i)-.5f)*12,x+w*.5f,y+(noise(k*3+i)-.5f)*14,x+w,y+(noise(k+i)-.5f)*12,tone(k%3==0?0x55ffdca0:0x553a1e0c),1.2f);}
             if(noise(i+70)<.7f){float x=330+noise(i+2)*320;box.set(x-7,y-5,x+7,y+4);p.setShader(null);p.setColor(0x99502c12);c.drawOval(box,p);box.inset(3.4f,2.4f);p.setColor(0xcc3a1e0c);c.drawOval(box,p);}}
@@ -119,7 +134,7 @@ class RoomPieces extends SeaScenes {
     }
     private void wall(int side){float[] q=hole(side);path.rewind();path.moveTo(q[0],q[1]);for(int i=1;i<4;i++)path.lineTo(q[i*2],q[i*2+1]);path.close();}
     /** What is left of the south wall, before everything in the room. */
-    Piece front(){return piece(-130,340,960,170,c->{
+    Piece front(){return smooth(-130,340,960,170,c->{
         for(int half=0;half<2;half++){
             float l=half==0?-72:398,r=half==0?302:772,wl=half==0?106:506,wr=wl+88;
             soft(6);p.setShader(null);p.setColor(0x88140a06);c.drawRect(l+4,446,r-2,462,p);soft(0);
@@ -131,8 +146,9 @@ class RoomPieces extends SeaScenes {
             wood(c,half==0?-70:770,452,half==0?-70:770,370,17,0xffa5713e);lash(c,half==0?-70:770,398,11,false);
         }
         for(int i=0;i<2;i++){float x=i==0?300:400;wood(c,x,456,x,356,18,0xffb67c44);lash(c,x,386,11,false);lash(c,x,430,11,false);}
-        // Leaves lie against it from outside.
-        random=new Random(5);for(int i=0;i<9;i++)grass(c,i<5?-50+i*62:430+(i-5)*74,466+i%3*2,17+i%4*4,0xff5b9a3c);
+        box.set(-130,340,830,510);world.roughen(c,box,true);
+        // Ferns and stones lie against it, as outside.
+        for(int i=0;i<8;i++){float x=i<4?-58+i*84+noise(i)*30:446+(i-4)*92+noise(i)*30;world.sprite(c,i%4==2?RoomWorld.STONES:RoomWorld.FERN,x,482+i%3*3,44+noise(i+8)*16,40+noise(i+8)*14,null);}
     });}
     private void end(Canvas c,float l,float r,float y,int color,int half){
         wood(c,l,y,r,y+(noise((int)l+(int)y)-.5f)*3,19,color);for(int k=0;k<3;k++){float x=l+18+noise((int)y+k*3+half)*(r-l-70);curve(c,x,y-3+k*3,x+16,y-5+k*4,x+34,y-3+k*3,0x553a1e0c,1.2f);}
@@ -147,22 +163,27 @@ class RoomPieces extends SeaScenes {
                 :piece(turn==3?-14:-114,-90,228,192,c->{if(turn==1)mirror(c);bedAcross(c);});
             case HutRoom.TABLE->piece(-14,-80,128,176,c->{if(turn==1)mirror(c);table(c,turn);});
             case HutRoom.SHELF->piece(-14,-160,128,256,c->{if(turn==1)mirror(c);if(turn==0)shelfFront(c,letters);else if(turn==2)shelfBack(c,letters);else shelfSide(c,letters);});
-            case HutRoom.LAMP->piece(-40,-10,80,190,c->{for(int i=0;i<3;i++)line(c,-6+i*6,4,0,16,INK,2.6f);rope(c,4,0,0,.6f,40,0,86);c.save();c.translate(0,84);c.scale(1.2f,1.2f);lamp(c,turn==1);c.restore();});
+            case HutRoom.LAMP->smooth(-40,-10,80,200,c->{for(int i=0;i<3;i++)line(c,-6+i*6,4,0,16,INK,2.6f);rope(c,4,0,0,.6f,40,0,86);lantern(c,82,108,turn==1);});
             case HutRoom.TROPHIES->piece(-30,-210,160,270,c->trophies(c,turn,medals));
             default->piece(-14,-14,228,196,c->mat(c,turn));
         };
     }
     /** The other way round, about the middle of the cell. */
     private void mirror(Canvas c){c.translate(100,0);c.scale(-1,1);lightX=-lightX;}
-    Piece chest(){return piece(-10,-66,120,160,c->{
-        shadow(c,2,28,100,74);
-        path.rewind();path.moveTo(8,-10);path.cubicTo(8,-46,92,-46,92,-10);path.lineTo(92,14);path.lineTo(8,14);path.close();edge=path;form(c,0xffa56c34,8,1.5f);
-        c.save();c.clipPath(path);for(int i=0;i<4;i++)curve(c,6,-26+i*11,50,-32+i*11,94,-26+i*11,0x88482410,1.8f);c.restore();
-        for(int i=0;i<3;i++)plank(c,8,13+i*17,92,29.6f+i*17,mix(0xffb67c40,0xff8f5a2c,noise(i+3)*.7f),i*7+3);
-        for(int i=0;i<2;i++){float x=22+i*56;for(int coat=0;coat<2;coat++)curve(c,x,64,x-1,14,x+(i==0?3:-3),-36,tone(coat==0?mix(ROPE,INK,.8f):ROPE),coat==0?9:6);for(int k=0;k<11;k++)line(c,x-3,60-k*9,x+3,56-k*9,0xff94682c,1.7f);}
-        rope(c,4,2,34,-6,44,2,54);rope(c,4,98,34,106,44,98,54);
-        shape(42,8,58,8,57,22,50,27,43,22);form(c,0xfff0e2c0,3,1.4f);line(c,46,14,54,14,0xff8a5a30,2.4f);
-    });}
+    /** The large chest of the map. */
+    Piece chest(){return smooth(-18,-56,156,152,c->{shadow(c,0,30,104,78);world.items.draw(c,ExpansionCatalog.BIG_CHEST,58,DEEP+9,136,136);});}
+    /** His lantern, as he carries it: its handle is at 0,y. Without fire its glass is grey. */
+    void lantern(Canvas c,float y,float size,boolean lit){
+        float x=.165f*size;c.save();c.clipRect(-.2f*size,y-.06f*size,.2f*size,y+size*.95f);
+        world.items.draw(c,ExpansionCatalog.LANTERN,x,y+size*.96f,size,size);
+        path.rewind();path.moveTo(-.13f*size,y+.3f*size);path.cubicTo(-.15f*size,y+.1f*size,-.07f*size,y+.03f*size,0,y+.03f*size);path.cubicTo(.07f*size,y+.03f*size,.15f*size,y+.1f*size,.13f*size,y+.3f*size);stroke(c,path,0xff2a221c,3);stroke(c,path,0xff9a9184,1.2f);
+        if(!lit){
+            path.rewind();path.moveTo(-.075f*size,y+.41f*size);path.quadTo(-.15f*size,y+.58f*size,-.085f*size,y+.71f*size);path.lineTo(.085f*size,y+.71f*size);path.quadTo(.15f*size,y+.58f*size,.075f*size,y+.41f*size);path.close();c.clipPath(path);
+            Paint cold=new Paint();ColorMatrix grey=new ColorMatrix();grey.setSaturation(.12f);grey.postConcat(new ColorMatrix(new float[]{.62f,0,0,0,18,0,.70f,0,0,22,0,0,.74f,0,28,0,0,0,1,0}));cold.setColorFilter(new ColorMatrixColorFilter(grey));
+            c.saveLayer(null,cold);world.items.draw(c,ExpansionCatalog.LANTERN,x,y+size*.96f,size,size);c.restore();
+        }
+        c.restore();
+    }
     private void post(Canvas c,float x,float y,float high,float wide){wood(c,x,y,x+(noise((int)(x+y))-.5f)*2,y-high,wide,0xffb67c44);}
 
     /** Along the depth: the head at the back, or toward us. */
@@ -248,16 +269,21 @@ class RoomPieces extends SeaScenes {
         for(int i=0;i<5;i++){float x=6+i*18;path.rewind();path.moveTo(x,-66+noise(i)*3);path.lineTo(x+17,-66+noise(i+1)*3);path.lineTo(x+17,72);path.lineTo(x,72);path.close();edge=path;form(c,mix(0xff9a6636,0xffb98650,noise(i+6)*.9f),2.6f,1.2f);curve(c,x+6,-50,x+9,0,x+5,60,0x553a1e0c,1.2f);}
         wood(c,4,-44,96,-45,10,0xffb67c44);wood(c,4,46,96,45,10,0xffb67c44);wood(c,8,40,92,-38,8,0xffa5713e);for(int i=0;i<4;i++)lash(c,8+i%2*84,i<2?-44:46,8,false);
     }
-    /** Its back to the left wall: the goods look out to the right. */
+    /** Its back to the left wall: one sees its end and its top, and past the edge what stands in it. */
     private void shelfSide(Canvas c,int letters){
-        shadow(c,0,10,52,82);
-        path.rewind();path.moveTo(4,-116);path.lineTo(40,-116);path.lineTo(40,-54);path.lineTo(4,-54);path.close();edge=path;form(c,0xffc48a4c,3,1.4f);
-        thing(c,22,-88,.5f,0);thing(c,24,-62,.46f,1);
-        for(int row=0;row<3;row++){float y=-22+row*40;if(row==2)y=64;
-            if(row==0)thing(c,43,y,.42f,2);else if(row==1)for(int i=0;i<Math.min(3,letters);i++){c.save();c.translate(44,y-6-i*11);c.scale(.62f,.62f);scroll(c,0,0);c.restore();}else book(c,39,y,26,1);
-            path.rewind();path.addRect(36,y,54,y+6,Path.Direction.CW);edge=path;form(c,0xffc8955a,1.6f,1.2f);}
+        shadow(c,0,10,62,82);
+        // The open side runs back from us: 0 is the near end, 1 the far one.
+        path.rewind();path.moveTo(38,74);path.lineTo(38,-54);path.lineTo(54,-114);path.lineTo(54,14);path.close();p.setShader(null);p.setColor(0xff3a2010);c.drawPath(path,p);stroke(c,path,INK,2.4f);
+        for(int row=0;row<3;row++){
+            float y=row==0?-14:row==1?28:68;
+            for(int i=2;i>=0;i--){float t=.14f+i*.36f,x=44+16*t,h=y-60*t;if(row==0)thing(c,x+3,h,.52f,(i+2)%4);else if(row==1){if(i*2<letters){c.save();c.translate(x+4,h-7);c.scale(.72f,.72f);scroll(c,0,0);c.restore();}}else book(c,x-3,h,25-i*2,i);}
+            line(c,40,y,55,y-59,INK,6);line(c,40,y,55,y-59,0xffc8955a,3.8f);
+        }
+        path.rewind();path.moveTo(3,-54);path.lineTo(41,-54);path.lineTo(57,-116);path.lineTo(15,-116);path.close();edge=path;form(c,0xffc48a4c,3,1.4f);
+        thing(c,36,-88,.6f,0);thing(c,24,-60,.6f,1);
         for(int i=0;i<2;i++){float x=4+i*18;path.rewind();path.addRect(x,-54,x+18,72,Path.Direction.CW);edge=path;form(c,i==0?0xff9a6636:0xffaa7440,2.6f,1.3f);curve(c,x+7,-40,x+11,10,x+6,62,0x553a1e0c,1.2f);}
-        post(c,4,76,136,9);post(c,40,76,136,9);lash(c,4,-34,7,false);lash(c,40,-34,7,false);lash(c,4,46,7,false);lash(c,40,46,7,false);
+        wood(c,5,-40,39,-41,8,0xffb67c44);wood(c,5,54,39,53,8,0xffb67c44);
+        post(c,4,76,136,9);post(c,40,76,136,9);lash(c,4,-40,7,false);lash(c,40,-40,7,false);lash(c,4,53,7,false);lash(c,40,53,7,false);
     }
     private void trophies(Canvas c,int turn,int medals){
         if(turn==0){
@@ -268,13 +294,22 @@ class RoomPieces extends SeaScenes {
             // On the low wall before us we see it from behind, over the logs.
             c.save();c.translate(50,46);c.scale(.8f,.8f);horns(c);for(int i=0;i<3;i++)line(c,-14+i*4,-8+i*7,14-i*4,-9+i*7,0x99482410,2);c.restore();medals(c,50,58,medals,10);
         }else{
-            // On a side wall they are seen from the side, and lean with it.
+            // On a side wall they are seen from the side: the skull looks into the room.
             int side=turn==1?1:-1;c.save();c.translate(turn==1?WIDE:0,DEEP/2);c.skew(-side*LEAN/WALL,0);
-            soft(5);p.setShader(null);p.setColor(0x66140a06);box.set(-17,-148,17,-26);c.drawOval(box,p);soft(0);
-            c.save();c.translate(0,-78);c.scale(.27f,.62f);bold=2;jaw(c,true);c.restore();
-            c.save();c.translate(-side*3,-124);c.scale(.40f,.92f);bold=1.9f;horns(c);bold=1;c.restore();
-            medals(c,side*7,-46,medals,3);c.restore();
+            soft(5);p.setShader(null);p.setColor(0x66140a06);box.set(-20,-122,18,-22);c.drawOval(box,p);soft(0);
+            c.save();c.translate(-side*3,-52);c.scale(.46f,.60f);bold=1.6f;jaw(c,false);bold=1;c.restore();
+            c.save();c.scale(-side,1);buck(c);c.restore();
+            medals(c,-side*8,-18,medals,3);c.restore();
         }
+    }
+    /** The skull of the old buck from the side, looking to the right from its board on the wall at 0. */
+    private void buck(Canvas c){
+        tube(8,-104,9,16,-124,8,2,-130,6.4f,-6,-116,4,-1,-108,1.6f);form(c,0xffa08a68,2.4f,1.3f);
+        path.rewind();path.moveTo(-5,-112);path.lineTo(6,-114);path.lineTo(6,-78);path.lineTo(-5,-74);path.close();edge=path;form(c,0xff8a5630,3,1.4f);
+        shape(4,-108,16,-110,24,-100,38,-88,40,-81,33,-78,20,-82,6,-88);form(c,0xfff0e4c8,3,1.4f);
+        p.setShader(null);p.setColor(0xff4a3020);c.drawCircle(19,-98,2.7f,p);line(c,34,-84,37,-82,0xff6a4a30,1.8f);line(c,22,-85,33,-81,0x886a4a30,1.3f);
+        tube(12,-106,10,24,-130,9,10,-140,7,-2,-126,4.4f,4,-114,1.6f);Path horn=new Path(path);form(c,0xffcbb591,3,1.4f);
+        c.save();c.clipPath(horn);for(int i=0;i<8;i++){double a=Math.toRadians(20-i*32);float x=11+13*(float)Math.cos(a),y=-124+14*(float)Math.sin(a);line(c,11,-124,x+(x-11)*.4f,y+(y+124)*.4f,0x88604428,1.5f);}c.restore();
     }
     /** The medals he has earned, on a cord. */
     private void medals(Canvas c,float x,float y,int count,int across){
@@ -305,19 +340,19 @@ class RoomPieces extends SeaScenes {
 
     // ---- what the window shows
 
-    /** hour and weather make the sky; the picture is brightened for the light that is laid over the room. */
-    void view(Bitmap into,float hour,int weather){
+    /** The hour and the weather make the sky; the picture is brightened for the light that is laid over the room. */
+    void view(Bitmap into,float at,int weather){
         Canvas c=new Canvas(into);into.eraseColor(0);c.scale(into.getWidth()/VIEW_W,into.getHeight()/VIEW_H);plain();
-        boolean grey=weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM||weather==WeatherSystem.FOG;float night=Exposure.darkness(hour),gold=gold(hour)*(grey?.2f:1);
+        boolean grey=weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM||weather==WeatherSystem.FOG;float night=Exposure.darkness(at),gold=gold(at)*(grey?.2f:1);
         int high=mix(mix(grey?0xff7c8e9a:0xff56b0e2,0xff6a62a8,gold),0xff33508e,night),low=mix(mix(grey?0xffb4c0c4:0xffd6f0ee,0xffffc070,gold),0xff6a86c0,night);
         shader(new LinearGradient(0,0,0,48,high,low,Shader.TileMode.CLAMP));c.drawRect(0,0,VIEW_W,50,p);p.setShader(null);
         if(night>.4f&&!grey){for(int i=0;i<16;i++){p.setColor(0xffffffff);c.drawCircle(noise(i)*VIEW_W,noise(i+20)*34,.5f+noise(i+5)*.6f,p);}glow(c,20,14,16,0xaae0ecff);p.setColor(0xfffbf8e8);c.drawCircle(20,14,5.4f,p);}
-        else if(!grey){float x=8+54*Math.max(0,Math.min(1,(hour-6)/12.5f)),y=36-26*(float)Math.sin(Math.max(0,Math.min(1,(hour-5.5f)/13.5f))*Math.PI);glow(c,x,y,22,0xccfff0b8);p.setColor(0xfffffbe0);c.drawCircle(x,y,5,p);soft(2);p.setColor(mix(0xddffffff,0xddffb890,gold));box.set(38,15,62,20);c.drawOval(box,p);box.set(44,11,58,18);c.drawOval(box,p);soft(0);}
+        else if(!grey){float x=8+54*Math.max(0,Math.min(1,(at-6)/12.5f)),y=36-26*(float)Math.sin(Math.max(0,Math.min(1,(at-5.5f)/13.5f))*Math.PI);glow(c,x,y,22,0xccfff0b8);p.setColor(0xfffffbe0);c.drawCircle(x,y,5,p);soft(2);p.setColor(mix(0xddffffff,0xddffb890,gold));box.set(38,15,62,20);c.drawOval(box,p);box.set(44,11,58,18);c.drawOval(box,p);soft(0);}
         else{soft(3);for(int i=0;i<5;i++){p.setColor(mix(0xaa5a6a76,0xaa1c2a4a,night));box.set(-10+i*17,4+i%2*7,16+i*17,15+i%2*8);c.drawOval(box,p);}soft(0);}
         shader(new LinearGradient(0,47,0,66,mix(mix(grey?0xff70909a:0xff36a6cc,0xffd88a78,gold),0xff3a5a96,night),mix(mix(grey?0xff8aa8a8:0xff86dcd4,0xffb0809a,gold),0xff4a6aa8,night),Shader.TileMode.CLAMP));c.drawRect(0,47,VIEW_W,66,p);p.setShader(null);
         for(int i=0;i<10;i++){float y=49+i*1.6f,x=noise(i)*VIEW_W;line(c,x-3-i*.4f,y,x+3+i*.4f,y,0x88ffffff,.7f);}
         path.rewind();path.moveTo(0,64);path.quadTo(36,60,VIEW_W,65);path.lineTo(VIEW_W,VIEW_H);path.lineTo(0,VIEW_H);path.close();p.setColor(mix(mix(grey?0xffc8b88e:0xfff2d898,0xffe8a878,gold),0xff6a7eb0,night));c.drawPath(path,p);
-        day=mix(mix(grey?0xffb8c4c0:0xffffffff,0xffe0a090,gold),0xff6a80b0,night);palm(c,56,70,50,-9,.3f);palm(c,64,74,36,8,.26f);day=0xffffffff;
+        ColorFilter hour=new LightingColorFilter(mix(mix(grey?0xffb8c4c0:0xffffffff,0xffe0a090,gold),0xff6a80b0,night),0);world.sprite(c,RoomWorld.PALM,52,73,46,56,hour);world.sprite(c,RoomWorld.FERN,12,75,20,17,hour);
         // A stick in the middle keeps the goats out.
         line(c,VIEW_W/2,0,VIEW_W/2,VIEW_H,INK,5.6f);line(c,VIEW_W/2,0,VIEW_W/2,VIEW_H,0xffb07840,3.8f);line(c,VIEW_W/2-.8f,0,VIEW_W/2-.8f,VIEW_H,0x88ffdca0,1);
         shader(new LinearGradient(0,0,0,9,0x77140a06,0x00140a06,Shader.TileMode.CLAMP));c.drawRect(0,0,VIEW_W,9,p);p.setShader(null);

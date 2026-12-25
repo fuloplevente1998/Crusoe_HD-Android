@@ -7,8 +7,6 @@ import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.PorterDuffXfermode;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
 
 /**
  * The hut from the inside in 2D. See native/planning/LIVING_SEA.md.
@@ -26,7 +24,7 @@ class RoomArt extends RoomPieces {
     private final Piece[] things=new Piece[HutRoom.TROPHIES*4+8],guests=new Piece[4];
     private int letters=-1,medals=-1;
     private Bitmap view,patches,beams,light,halo,around;
-    private int step=-1,stage,wide,high;
+    private int step=-1,stage,wide,high,here=-1;
     private float[] base;
     private int[] dots;
     private float litX=-1e9f,litY;
@@ -39,7 +37,8 @@ class RoomArt extends RoomPieces {
     private int guest=-1,looked=-1;
     private boolean shining;
 
-    RoomArt(){
+    RoomArt(RoomWorld world){
+        super(world);
         over.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
         for(int side=-1;side<2;side+=2){float[] q=hole(side);Path to=side<0?west:east;to.moveTo(q[0],q[1]-3);to.lineTo(q[2],q[3]+4);to.lineTo(q[4],q[5]-3);to.lineTo(q[6],q[7]-4);to.close();
             band(shores,side,50,86);band(sands,side,50,64);}
@@ -92,9 +91,10 @@ class RoomArt extends RoomPieces {
         if(won!=medals){medals=won;for(int i=0;i<4;i++)things[HutRoom.TROPHIES*4+i]=null;}
         int now=(int)(game.hour*12)*8+game.weather(),w=(int)Math.ceil(width/s/SPOT)+1,h=(int)Math.ceil(height/s/SPOT)+1;
         boolean sized=w!=wide||h!=high||light==null;
+        int tile=home(game,game.homestead.hut);
+        if(sized||tile!=here){here=tile;around=world.around(game,tile,width,height,s,left,top,-72,-WALL,FAR+72,NEAR+62);}
         if(sized){
             wide=w;high=h;light=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);base=new float[w*h*3];dots=new int[w*h];
-forest(width,height,s,left,top);
         }
         // As the day goes on, a frame repaints only one of the three.
         boolean all=sized||now!=step&&now!=step+8;
@@ -104,18 +104,8 @@ forest(width,height,s,left,top);
         if(all||stage==1){day(game.hour,game.weather(),left/s,top/s);lamps=-1;}
         stage=all?0:Math.max(0,stage-1);
     }
-    /** The forest around the hut, dark and out of focus. */
-    private void forest(float width,float height,float s,float left,float top){
-        around=blank(Math.round(width/5),Math.round(height/5));Canvas c=new Canvas(around);c.scale(.2f,.2f);c.translate(left,top);c.scale(s,s);plain();
-        shader(new RadialGradient(FAR/2,130,FAR*1.15f,new int[]{0xff4a6238,0xff304c3a,0xff203c38},new float[]{.4f,.7f,1},Shader.TileMode.CLAMP));c.drawRect(-left/s,-top/s,(width-left)/s,(height-top)/s,p);p.setShader(null);
-        int n=0;
-        for(float y=-top/s-20;y<(height-top)/s+120;y+=74)for(float x=-left/s-40;x<(width-left)/s+80;x+=92){
-            n++;float px=x+noise(n)*60,py=y+noise(n+40)*50,out=Math.max(Math.max(-60-px,px-FAR-60),Math.max(-220-py,py-NEAR-60));if(out<20)continue;
-            int color=mix(mix(0xff35583a,0xff4a7440,noise(n+9)),0xff24443c,Math.min(1,out/520));
-            for(int i=0;i<7;i++)leaf(c,px,py,-165+i*25+(noise(n*7+i)-.5f)*22,70+noise(n*3+i)*50,24,mix(color,INK,noise(n+i*5)*.35f),.6f);
-        }
-        soft(26);p.setColor(0x4410241c);for(int i=0;i<3;i++)c.drawRect(-left/s,-top/s+i*50,(width-left)/s,-top/s+90,p);soft(0);
-    }
+    /** Its tile, or his own while the map does not know of it. */
+    static int home(GameEngine game,Hut hut){return hut.tile()>=0?hut.tile():(int)game.y*180+(int)game.x;}
     private Piece piece(int thing,int turn){
         int cell=thing*4+turn;
         if(things[cell]==null)things[cell]=thing(thing,turn,letters,medals);
@@ -165,10 +155,10 @@ forest(width,height,s,left,top);
         for(int j=0,k=0;j<high;j++)for(int i=0;i<wide;i++,k+=3){
             float x=(i+.5f)*SPOT-left,y=(j+.5f)*SPOT-top,add=0;
             for(int l=0;l<falls.length;l+=4){float dx=(x-falls[l])/150,dy=(y-falls[l+1])/115,away=dx*dx+dy*dy;if(away<7)add+=falls[l+2]*(float)Math.exp(-away);}
-            // Outside the walls it is the open sky, and further off the forest is dark.
-            float out=Math.max(Math.max(-30-x,x-FAR-30),Math.max(-200-y,y-NEAR-26)),far=out<=0?1:Math.max(.62f,1.04f-out/520),in=out<=0?1:.4f;
+            // Outside the walls it is the open sky; further off it is a little darker, for the eye to stay in the room.
+            float out=Math.max(Math.max(-60-x,x-FAR-60),Math.max(-196-y,y-NEAR-44)),far=out<=0?1:1.16f*Math.max(.72f,1-out/1300),in=out<=0?1:.4f,pale=out<=0?0:night;
             add*=power*in;
-            base[k]=(r+add*sr)*far;base[k+1]=(g+add*sg)*far;base[k+2]=(b+add*sb)*far;
+            base[k]=(r+add*sr)*far*(1+.36f*pale);base[k+1]=(g+add*sg)*far*(1+.14f*pale);base[k+2]=(b+add*sb)*far*(1-.10f*pale);
         }
     }
     private static float blend(float a,float b,float t){return a+(b-a)*t;}
@@ -182,11 +172,8 @@ forest(width,height,s,left,top);
         p.setShader(null);p.setColor(mix(mix(grey(weather)?0xffa8b6bc:0xffb8e6f0,0xffffb878,gold),0xff5a78b8,night));c.drawPath(west,p);c.drawPath(east,p);
         p.setColor(mix(mix(grey(weather)?0xff7c9aa2:0xff48b4cc,0xffc88a80,gold),0xff3a5a96,night));c.drawPath(shores,p);
         p.setColor(mix(mix(grey(weather)?0xffc0b28c:0xffeed49a,0xffe0a070,gold),0xff6274a4,night));c.drawPath(sands,p);
-        int palm=mix(mix(grey(weather)?0xff4a7050:0xff4c9440,0xff6a5a38,gold),0xff263c5c,night);
         for(int side=-1;side<2;side+=2){
-            float x=side<0?-20:FAR+20;c.save();c.clipPath(side<0?west:east);line(c,x+side*2,190,x+side*6,112,palm,3.4f);
-            for(int i=0;i<7;i++){double a=i*.9;line(c,x+side*6,110,x+side*6+17*(float)Math.cos(a),114+20*(float)Math.sin(a),palm,3.2f);}
-            c.restore();
+            c.save();c.clipPath(side<0?west:east);world.sprite(c,RoomWorld.PALM,side<0?-27:FAR+27,196,62,96,null);c.restore();
         }
         if(!wet(weather))return;
         int color=weather==WeatherSystem.STORM?0xccdcecf4:0x99dcecf4;
@@ -207,12 +194,15 @@ forest(width,height,s,left,top);
             // The cells it takes.
             float l=x,t=y,r=x+WIDE,b=y+DEEP;
             if(thing==HutRoom.RUG){r+=WIDE;b+=DEEP;}else if(thing==HutRoom.BED){if(turn==0)b+=DEEP;else if(turn==2)t-=DEEP;else if(turn==1)l-=WIDE;else r+=WIDE;}
+            // Nothing of it reaches out of the room.
+            l=Math.max(0,l);t=Math.max(0,t);r=Math.min(FAR,r);b=Math.min(NEAR,b);
             box.set(l+3,t+3,r-3,b-3);p.setShader(null);p.setColor(fits?0x5a7cf08c:0x5aff6a50);c.drawRoundRect(box,10,9,p);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(fits?0xccb4ffba:0xccffa890);c.drawRoundRect(box,10,9,p);p.setStyle(Paint.Style.FILL);
         }
         print.setColorFilter(fits?good:bad);print.setAlpha(Math.round(208+24*(float)Math.sin(clock*4)));
+        c.save();if(thing!=HutRoom.TROPHIES)c.clipRect(-14,-WALL,FAR+14,NEAR+4);
         if(thing==HutRoom.LAMP)lantern(c,x,y,clock);else put(c,piece(thing,turn),x,y);
-        print.setColorFilter(null);print.setAlpha(255);
+        c.restore();print.setColorFilter(null);print.setAlpha(255);
     }
     /** It hangs over the middle of its cell and sways a little. */
     private void lantern(Canvas c,float x,float y,float clock){
@@ -276,7 +266,7 @@ forest(width,height,s,left,top);
             float t=clock*.03f+i*.071f;t-=(float)Math.floor(t);float x=80+(i*97)%560+18*(float)Math.sin(clock*.3f+i),y=330-t*300+(i*61)%90;
             p.setShader(null);p.setColor((int)(150*Math.sin(t*Math.PI)*(1-night))<<24|0xfff2c8);c.drawCircle(x,y,1.3f+i%3*.5f,p);
         }
-        if(lit){int at=room.place(HutRoom.LAMP)/4;flame(c,(at%HutRoom.WIDE+.5f)*WIDE,(at/HutRoom.WIDE+.5f)*DEEP-108,96,clock);}
+        if(lit){int at=room.place(HutRoom.LAMP)/4;flame(c,(at%HutRoom.WIDE+.5f)*WIDE,(at/HutRoom.WIDE+.5f)*DEEP-119,96,clock);}
         if(lamp!=Exposure.NO_LIGHT)flame(c,room.x*WIDE,room.y*DEEP-70,lamp==Exposure.TORCH?88:70,clock+1.7f);
     }
     private void flame(Canvas c,float x,float y,float r,float clock){
