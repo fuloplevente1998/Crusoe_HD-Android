@@ -69,4 +69,17 @@ final class Hut {
             home.friday.pay(cost(thing));state[field()]|=1<<thing;state[HutRoom.field(tent,thing)]=place+1;
         },save);
     }
+
+    /** A bed made in the ordinary way is put down in here: it becomes the bed of the hut. */
+    String bring(int item,GameEngine.SaveCommit save)throws IOException {
+        if(tent||item!=GameEngine.SINGLE_BED_ITEM&&item!=GameEngine.DOUBLE_BED_ITEM)return home.tell("Ezt a szabadban rakhatod le. Előbb lépj ki.");
+        if(has(HutRoom.BED))return home.tell("Itt már van ágy. Ezt a szabadban rakhatod le.");
+        if(game.inventory[item]<1)return home.tell("Nincs nálad ágy.");
+        int place=home.room.freePlace(HutRoom.BED);
+        if(place<0)return home.tell("Nincs neki hely. Előbb rakj arrébb valamit.");
+        int[] state=game.expansion.sea;
+        return home.doing("A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.",()->{
+            game.inventory[item]--;state[THINGS]|=1<<HutRoom.BED;state[HutRoom.field(false,HutRoom.BED)]=place+1;
+        },save);
+    }
 }

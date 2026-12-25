@@ -678,7 +678,16 @@ public final class GameActivity extends Activity {
     }
     /** Closes the panels and lets the player pick a tile around Robinson. */
     private void choosePlace(int item,boolean build){
-        if(engine.homestead.room.inside()){message("Ezt odakint tudod lerakni.");return;}
+        HutRoom room=engine.homestead.room;
+        if(room.inside()){
+            if(build){message("Ezt a szabadban építheted meg. Előbb lépj ki.");return;}
+            int before=engine.inventory[item];
+            try{room.place().bring(item,()->saveCurrent(engine));}
+            catch(IOException e){engine.say("A műveletet nem sikerült menteni. Próbáld újra.");}
+            if(engine.inventory[item]<before){panels.dismissAll();sound.play("put_down",1,0,1,0);}else message(engine.notice);
+            gameView.invalidate();
+            return;
+        }
         gameView.placement=Placement.begin(this,item,build);
         if(gameView.placement!=null)panels.dismissAll();
         else message(build?"Nincs szabad építési hely a közelben.":"A lerakáshoz keress szabad, száraz helyet.");

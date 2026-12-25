@@ -181,7 +181,6 @@ final class TextsPart7 {
         map.put("Ide nem fér: ablak vagy ajtó van a falon.","It does not fit here: there is a window or a door in the wall.");
         map.put("Ide nem fér. Az útnak szabadon kell maradnia.","It does not fit here. The way must stay free.");
         map.put("A helyén van.","In its place.");
-        map.put("Ezt odakint tudod lerakni.","You can put this down outside.");
         map.put("Péntek körülnéz a kunyhódban, elismerően bólint, és leül. Kinyitsz egy kókuszt kettőtöknek.","Friday looks round your hut, nods in approval, and sits down. You open a coconut for the two of you.");
         map.put("Bent rendezheted el: állj a tárgy mellé, és válaszd az Áthelyezést.","Arrange it inside: stand by a piece and choose Move.");
         map.put("Hálózsák","Sleeping bag");
@@ -218,5 +217,10 @@ final class TextsPart7 {
         map.put("Alapanyagok","Materials");
         map.put("Mit hol találok?","What is where?");
         map.put("Nálad vagy a táborban","With you or at camp");
+        map.put("Ezt a szabadban rakhatod le. Előbb lépj ki.","You can put this down in the open. Step outside first.");
+        map.put("Itt már van ágy. Ezt a szabadban rakhatod le.","There is a bed here already. You can put this one down in the open.");
+        map.put("Nincs nálad ágy.","You have no bed with you.");
+        map.put("A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.","Your bed is in its place! The long rest is shorter here from now on.");
+        map.put("Ezt a szabadban építheted meg. Előbb lépj ki.","You can build this in the open. Step outside first.");
     }
 }

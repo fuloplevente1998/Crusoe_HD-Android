@@ -57,7 +57,7 @@ public final class SeaChecks {
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
-        turtle();bottles();company();canoe();hut();room();tent();challenge();saves();texts();
+        turtle();bottles();company();canoe();hut();bed();room();tent();challenge();saves();texts();
         System.out.println("SeaChecks OK "+checks);
     }
 
@@ -258,6 +258,21 @@ public final class SeaChecks {
         GameEngine two=game();
         two.objects[60*180+90]=(byte)(GameEngine.TENT_ITEM+1);two.objects[place]=(byte)(GameEngine.TENT_ITEM+1);
         hold(two,2,10,1);check(two.homestead.tent.tile()==place,"the near one");
+    }
+    /** The bed of the ordinary recipe goes into the hut as well. */
+    private static void bed()throws Exception{
+        GameEngine e=game();HutRoom r=e.homestead.room;Hut h=e.homestead.hut;
+        int at=(int)e.y*180+(int)e.x,place=-1;
+        for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&e.passable(t%180,t/180)&&e.objectAt(t)<0)place=t;
+        e.objects[place]=(byte)(Exposure.HUT+1);hold(e,2,10,1);
+        r.go();walk(e,0,0,1);check(r.inside()&&e.restMinutes(place)==3,"in a hut without a bed");
+        int bed=GameEngine.DOUBLE_BED_ITEM;
+        idle(e,save->h.bring(bed,save));
+        e.inventory[bed]=2;e.inventory[16]=1;
+        idle(e,save->h.bring(16,save));
+        both(e,save->h.bring(bed,save));
+        check(e.inventory[bed]==1&&h.has(HutRoom.BED)&&h.count()==1&&r.fits(HutRoom.BED,r.place(HutRoom.BED))&&e.restMinutes(place)==2,"the bed stands");
+        idle(e,save->h.bring(bed,save));
     }
     private static void hut()throws Exception{
         GameEngine e=game();
