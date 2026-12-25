@@ -67,7 +67,14 @@ final class TextsPart2 {
         map.put("Teszt","Test");
         map.put("Vissza","Back");
         map.put("Hang és rezgés","Sound and vibration");
-        map.put("Zörejek és jelzések","Effects and signals");
+        map.put("Hangerők: zene, környezet, hatások ›","Volumes: music, surroundings, effects ›");
+        map.put("Hangerő","Volume");
+        map.put("Zene","Music");
+        map.put("Környezet","Surroundings");
+        map.put("Hatások","Effects");
+        map.put("Ki","Off");
+        map.put("Környezet: tenger, erdő, időjárás. Hatások: lépések, állatok, műveletek. Ha már szól zene a telefonon, a játék nem indít másikat.",
+            "Surroundings: sea, forest, weather. Effects: footsteps, animals, actions. If music is already playing on the phone, the game does not start its own.");
         map.put("Rövid rezgés érintéskor","A short buzz on touch");
         map.put("Nyelv · Language","Language · Nyelv");
         map.put("A 3D nézet részletessége. A 2D nézetet nem érinti.","How detailed the 3D view is. The 2D view stays the same.");

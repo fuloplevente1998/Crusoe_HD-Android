@@ -1,6 +1,6 @@
 # Irányítás és mentésszinkron
 
-A kezdőlap **Folytatás** gombja fölött látszik a mentett kaland napja, helye és Crusoe állapota. A nyelv a jobb felső **HU · EN** kapcsolóval váltható. A **Beállítások → Játék** fülön egymástól függetlenül kapcsolható az érintések hangja és rezgése. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
+A kezdőlap **Folytatás** gombja fölött látszik a mentett kaland napja, helye és Crusoe állapota. A nyelv a jobb felső **HU · EN** kapcsolóval váltható. A **Beállítások → Játék** fülön egymástól függetlenül kapcsolható a játék hangja és az érintések rezgése. A Hang kapcsoló alatti **Hangerők** sor külön állítja a zenét, a környezetet és a hatásokat. A **Tarisznya**, a **Készítés** és a **Napló** tömör, görgethető panelen nyílik meg. A játéktér alján a közeli célponthoz és a helyszínhez illő kis gombok jelennek meg, például **Felvétel**, **Horgászat** vagy **Pihenés**.
 
 Mozgó állatnál koppints az állat képére. A közelségét a játék a látható helyzete alapján méri. Ha egy felvehető tárgy mellett állat is van, a **Felvétel** és a **Vadászat** egyszerre is megjelenhet. A címkén látod, melyik gomb mihez tartozik. Ha hiányzik a felszerelés, a **Vadászat** fölött megjelenik, mire van szükséged. Ilyenkor a koppintás csak üzenetet mutat, a készleted változatlan marad.
 
@@ -25,6 +25,13 @@ A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a 
 A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelzők alatt látható. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
 
 A szünetgombbal elérhető **Pihenő → Beállítások** menüben játék közben is állíthatsz a hangon, a rezgésen, a nyelven, a kamerán és a mentési lehetőségeken. Bezáráskor a Pihenőbe térsz vissza.
+
+### Amit hallani érdemes
+
+- A támadó állatok közeledéskor megszólalnak, abból az irányból, ahol állnak.
+- A lépés hangja elárulja a talajt, a tenger zúgása a part közelségét.
+- Az első mennydörgés a vihar kezdetét jelzi. Kevés élet, víz, élelem vagy energia, illetve az érkező dagály külön figyelmeztető hangot ad.
+- A zene néha megszólal, aztán egy-két percre a sziget hangjai maradnak. Ha a telefonon már szól zene, a játék nem indít másikat.
 
 A **Beállítások → Játék → 3D kamera** alatt választhatsz módot. A 3D nézetben a **Pihenő** menüben is válthatsz. Az aranyszínű gomb jelzi az aktív módot. A játék megjegyzi a választást.
 

@@ -88,6 +88,7 @@ final class Placement {
                 activity.message("A lerakáshoz keress szabad, száraz helyet.");
                 return false;
             }
+            activity.sound.play(item==GameEngine.TENT_ITEM?"build":"put_down",1,0,1,0);
             game.say(item==GameEngine.TENT_ITEM?"Felállítottad a sátrat.":"Leraktad: "+name+".");
             return true;
         }catch(IOException e){

@@ -82,7 +82,13 @@ final class SettingsPanel {
 
     private void game(Columns page){
         LinearLayout sound=page.card("Hang és rezgés",0);
-        toggle(sound,MenuIcons.SOUND,"Hang","Zörejek és jelzések","sound");
+        TextView volumes=toggle(sound,MenuIcons.SOUND,"Hang","Hangerők: zene, környezet, hatások ›","sound");
+        volumes.setTag("volumes");
+        volumes.setTextColor(GamePanels.GOLD);
+        volumes.setMinHeight(dp(40));
+        volumes.setGravity(Gravity.TOP);
+        volumes.setBackground(new RippleDrawable(ColorStateList.valueOf(0x447f6e4a),null,a.panels.surface(Color.WHITE,10,Color.TRANSPARENT)));
+        volumes.setOnClickListener(v->{a.feedback();new SoundSettings(a,prefs,this).show();});
         toggle(sound,MenuIcons.BUZZ,"Rezgés","Rövid rezgés érintéskor","vibration");
         LinearLayout language=page.card("Nyelv · Language",0);
         Button hungarian=segment("Magyar"),english=segment("English");
@@ -201,7 +207,7 @@ final class SettingsPanel {
         card.addView(row,at);
     }
 
-    private void toggle(LinearLayout card,int icon,String name,String hint,String key){
+    private TextView toggle(LinearLayout card,int icon,String name,String hint,String key){
         LinearLayout row=new LinearLayout(a);
         ImageView mark=new ImageView(a);
         mark.setImageDrawable(new MenuIcons.Icon(icon,dp(24),GamePanels.GOLD,GamePanels.GOLD,1.8f));
@@ -223,6 +229,7 @@ final class SettingsPanel {
         control.setChecked(prefs.getBoolean(key,true));
         control.setOnCheckedChangeListener((button,on)->{
             prefs.edit().putBoolean(key,on).apply();
+            a.sound.applyVolumes();
             a.feedback();
         });
         words.addView(control,new LinearLayout.LayoutParams(-1,-2));
@@ -232,6 +239,7 @@ final class SettingsPanel {
         words.addView(below,under);
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         card.addView(row);
+        return below;
     }
 
     private Drawable knob(){

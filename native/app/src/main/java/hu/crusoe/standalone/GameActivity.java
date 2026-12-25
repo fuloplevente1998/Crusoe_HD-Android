@@ -61,7 +61,7 @@ public final class GameActivity extends Activity {
     private SharedPreferences settings;
     private SaveSync saveSync;
     private DrivePanel drive;
-    private android.media.ToneGenerator feedbackTone;
+    SoundBoard sound;
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -76,6 +76,7 @@ public final class GameActivity extends Activity {
         Texts.registerItems(data);
         saveSync=new SaveSync(this,settings);
         drive=new DrivePanel(this);
+        sound=new SoundBoard(this,settings);
         engine=new GameEngine(data);gameView=new GameView(this);
         panels=new GamePanels(this,gameView);setContentView(panels);
         gameView.standby.prepare();
@@ -93,13 +94,7 @@ public final class GameActivity extends Activity {
         if(settings.getBoolean("vibration",true)){
             gameView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         }
-        if(!settings.getBoolean("sound",true))return;
-        try{
-            if(feedbackTone==null)feedbackTone=new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC,22);
-            feedbackTone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP,42);
-        }catch(RuntimeException ignored){
-            // Some Android devices cannot allocate an audio output here.
-        }
+        sound.tap();
     }
 
     private CameraSettings cameraSettings;
@@ -752,10 +747,14 @@ public final class GameActivity extends Activity {
             try{
                 if(engine.canPackCampItem(action.target())){
                     String name=data.items[engine.objectAt(action.target())].name;
-                    if(engine.packCampItem(action.target(),()->saveCurrent(engine)))
+                    if(engine.packCampItem(action.target(),()->saveCurrent(engine))){
+                        sound.play("pick_wood",1,0,.9f,0);
                         engine.say("Felvetted: "+name+". A tarisznyából lerakhatod máshol.");
-                }else if(engine.packTent(action.target(),()->saveCurrent(engine)))
+                    }
+                }else if(engine.packTent(action.target(),()->saveCurrent(engine))){
+                    sound.play("pick_leaves",1,0,.9f,0);
                     engine.say("A sátor a tarisznyában van.");
+                }
             }catch(IOException e){engine.say("A felvételt nem sikerült menteni. Próbáld újra.");}
             gameView.invalidate();
             return;
@@ -1473,11 +1472,11 @@ public final class GameActivity extends Activity {
         else if(gameView.screen==GameView.WORLD)pauseMenu();
         else super.onBackPressed();
     }
-    @Override protected void onPause(){super.onPause();foreground=false;paused=true;gameView.resetInput();
+    @Override protected void onPause(){super.onPause();foreground=false;paused=true;sound.pause();gameView.resetInput();
         if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null)night.clock.removeCallbacks(night.update);
         else if(quickSaves()&&!gameView.saveFinishedHarvestOnPause())save();}
-    @Override protected void onResume(){super.onResume();foreground=true;if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
+    @Override protected void onResume(){super.onResume();foreground=true;sound.resume();if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
         if(level>=TRIM_MEMORY_BACKGROUND||level==TRIM_MEMORY_RUNNING_CRITICAL)if(gameView!=null)gameView.standby.drop();
@@ -1488,7 +1487,7 @@ public final class GameActivity extends Activity {
         if(gameView!=null){gameView.closeIsland();gameView.standby.drop();}
         if(saveSync!=null)saveSync.close();
         if(drive!=null)drive.close();
-        if(feedbackTone!=null)feedbackTone.release();
+        if(sound!=null)sound.close();
         super.onDestroy();
     }
 }
