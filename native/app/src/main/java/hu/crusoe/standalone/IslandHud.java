@@ -5,11 +5,11 @@ import android.graphics.*;
 /** Logical scene coordinates shared by drawing, hit-testing and camera gesture exclusion. */
 final class IslandHud {
     private static final int GOLD=0xffffd182, INK=0xff102f30;
-    private static final float R=39, STEP=94, MAP=76;
+    private static final float R=39, MAP=76;
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
     private final RectF area=new RectF();
-    private float right, middle, mapX, mapY;
+    private float right, middle, step, tabs, mapX, mapY;
     private Bitmap source, base;
     private final Bitmap menuIcons, actionIcons;
     private final NightVeil torch=new NightVeil();
@@ -34,14 +34,17 @@ final class IslandHud {
     /** With `thumbs` the big action button takes the corner below the three tabs. */
     void layout(float width,float height,boolean thumbs){
         boolean wide=width>height;
-        right=width-65;
-        middle=wide?height/2-(thumbs?22:0):height-(thumbs?492:168);
-        mapX=wide?103:width-105;
-        mapY=wide?282:190;
+        // Lying down the map takes the corner and the three buttons hang below it, a little smaller.
+        tabs=wide?.88f:1;
+        step=wide?84:94;
+        right=width-(wide?63:65);
+        middle=wide?306:height-(thumbs?492:168);
+        mapX=width-(wide?98:105);
+        mapY=wide?92:190;
     }
     private static boolean inside(float x,float y,float radius){return x*x+y*y<=radius*radius;}
     int tab(float x,float y){
-        for(int i=0;i<3;i++)if(inside(x-right,y-middle-(i-1)*STEP,R+5))return i;
+        for(int i=0;i<3;i++)if(inside(x-right,y-middle-(i-1)*step,R*tabs+5))return i;
         return -1;
     }
     boolean mapHit(float x,float y){
@@ -170,7 +173,7 @@ final class IslandHud {
 
     void menu(Canvas c){
         for(int i=0;i<3;i++){
-            c.save();c.translate(right,middle+(i-1)*STEP);
+            c.save();c.translate(right,middle+(i-1)*step);c.scale(tabs,tabs);
             c.drawCircle(0,4,R+4,fill(0x73061215));
             c.drawCircle(0,0,R+3,fill(0xff402514));
             c.drawCircle(0,0,R+1,brass);

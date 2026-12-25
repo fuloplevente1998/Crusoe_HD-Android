@@ -188,14 +188,16 @@ public final class GameView extends View {
     private int shownNoticeRevision;
     private float noticeSeconds,sceneryTime;
     private boolean landscape(){return logicalWidth>logicalHeight;}
-    private float controlsLeft(){return landscape()?logicalWidth-706:0;}
+    /** Lying down the buttons of the view and the pause stand left of the map. */
+    private float controlsLeft(){return landscape()?logicalWidth-882:0;}
     private float stickY(){return logicalHeight-(landscape()?116:161);}
-    private float worldLeft(){return landscape()?-getPaddingLeft()/scale:0;}
-    private float worldTop(){return landscape()?-getPaddingTop()/scale:0;}
-    private float worldX(){return worldLeft()+(landscape()?getWidth()/scale:logicalWidth)/2-cameraX;}
-    private float worldY(){return worldTop()+(landscape()?getHeight()/scale:logicalHeight)*.49f-cameraY;}
+    // The world fills the whole screen, also behind the camera hole.
+    private float worldLeft(){return -getPaddingLeft()/scale-contentLeft;}
+    private float worldTop(){return -getPaddingTop()/scale;}
+    private float worldX(){return worldLeft()+getWidth()/scale/2-cameraX;}
+    private float worldY(){return worldTop()+getHeight()/scale*.49f-cameraY;}
     private boolean onControls(float x,float y){
-        return y>=0&&y<100&&x>=controlsLeft()+525;
+        return y>=0&&y<100&&x>=controlsLeft()+525&&x<controlsLeft()+720;
     }
     boolean onHud(float x,float y){
         return hud.tab(x,y)>=0||hud.mapHit(x,y)||onControls(x,y)||statusBounds.contains(x,y)||noticeBounds.contains(x,y)||guide.bounds.contains(x,y);
@@ -233,7 +235,7 @@ public final class GameView extends View {
         }
         terrain.recycle(); // Cropped shader textures own their pixels; release the unused atlas.
         if(android.os.Build.VERSION.SDK_INT<28)setLayerType(View.LAYER_TYPE_SOFTWARE,null);
-        setOnApplyWindowInsetsListener((v,insets)->{setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
+        setOnApplyWindowInsetsListener((v,insets)->{Rect safe=FullScreen.safe(insets);setPadding(safe.left,safe.top,safe.right,safe.bottom);return insets;});
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
@@ -269,7 +271,7 @@ public final class GameView extends View {
         // The scene and its night tint extend behind the display cutout.
         // Only interactive controls are confined to the safe rectangle.
         edge.set(getPaddingLeft()/scale+contentLeft,getPaddingTop()/scale,getPaddingRight()/scale+contentLeft,getPaddingBottom()/scale);
-        if(!wideHarvest&&screen!=MAP&&screen!=TITLE&&(screen!=WORLD||!landscape()))canvas.clipRect(0,0,logicalWidth,logicalHeight);
+        if(!wideHarvest&&screen!=MAP&&screen!=TITLE&&screen!=WORLD)canvas.clipRect(0,0,logicalWidth,logicalHeight);
         if(screen==TITLE)home.draw(canvas,logicalWidth,logicalHeight,edge);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)drawHarvest(canvas);else {
             long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
             if(!activity.paused){
@@ -294,12 +296,12 @@ public final class GameView extends View {
             if(activity.checkGameOver()){invalidate();}
             else{
                 // Keep the playable native view until the first local WebGL frame.
-                float rows=(landscape()?getHeight()/scale:logicalHeight)/TILE;
+                float rows=getHeight()/scale/TILE;
                 if(island==null)standby.tick(activity.engine,now/1000000);
                 if(island!=null)island.draw(activity.engine,rows);
                 drawBackdrop(canvas);
                 boolean flat=island==null||island.overheadAlpha()==255;
-                float sceneW=landscape()?getWidth()/scale:logicalWidth,sceneH=landscape()?getHeight()/scale:logicalHeight;
+                float sceneW=getWidth()/scale,sceneH=getHeight()/scale;
                 night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
                     flat?worldY()+activity.engine.y*TILE-30:worldTop()+sceneH*.58f,flat?TILE*8.5f:(float)Math.hypot(sceneW,sceneH)*.5f,dt);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
@@ -348,8 +350,8 @@ public final class GameView extends View {
         GameEngine e=activity.engine;
         float ox=worldX(),oy=worldY();
         float x0=worldLeft()-ox,y0=worldTop()-oy;
-        float x1=x0+(landscape()?getWidth()/scale:logicalWidth);
-        float y1=y0+(landscape()||screen==MAP?getHeight()/scale:logicalHeight);
+        float x1=x0+getWidth()/scale;
+        float y1=y0+getHeight()/scale;
         int mapSize=e.mapSize();
         // The main island has deep sea on its entire rim. Keep both the base
         // colour and the repeating water texture in the same world coordinates.
@@ -556,16 +558,15 @@ public final class GameView extends View {
         noticeSeconds=Math.max(0,noticeSeconds-dt);
         statusBounds.set(0,0,16+width,bottom);
         noticeBounds.setEmpty();
-        float guideLeft=wide?28+width:16;
-        guide.draw(c,e,e.firstDay.shown(),activity.twoHanded(),guideLeft,wide?14:bottom+8,
-            wide?Math.min(430,controlsLeft()+513-guideLeft):width,island==null?0:island.yaw(),dt);
+        float room=controlsLeft()+513-width-28;
+        boolean beside=wide&&room>=300;
+        guide.draw(c,e,e.firstDay.shown(),activity.twoHanded(),beside?28+width:16,beside?14:bottom+8,
+            beside?Math.min(430,room):width,island==null?0:island.yaw(),dt);
         if(e.firstDay.finished){e.firstDay.finished=false;activity.firstDayDone();}
-        if(!wide&&!guide.bounds.isEmpty())bottom=guide.bounds.bottom;
+        if(!beside&&!guide.bounds.isEmpty())bottom=guide.bounds.bottom;
         if(noticeSeconds>0&&e.notice!=null&&!e.notice.isEmpty()){
             float size=19,top=bottom+8,left=16;
             int lines=Math.min(wide?6:9,lineCount(e.notice,inner,size));
-            // Long notices flow beside the map, never over it or the camera buttons.
-            if(wide&&top+12+lines*25>196)left=196;
             noticeBounds.set(left,top,left+width,top+12+lines*(size+6));
             box(c,left,top,left+width,noticeBounds.bottom,13,0xc9102e2e);
             wrapped(c,e.notice,left+16,top+23,inner,size,WHITE,lines);

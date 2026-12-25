@@ -22,7 +22,7 @@ public class TitleSettingsTest {
     private static final int[][] SCREENS={{412,915},{915,412},{360,640},{640,360},{800,1280},{1280,800},{690,740},{360,780}};
 
     private GameActivity create(String language){
-        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language",language).commit();
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language",language).putBoolean("view3d",false).commit();
         return Robolectric.buildActivity(GameActivity.class).setup().get();
     }
     @After public void normalPackage(){GameActivity.qaPackageForTest=null;}

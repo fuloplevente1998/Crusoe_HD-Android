@@ -18,11 +18,11 @@ A **Beállítások → Játék → Irányítás** alatt választhatsz. A **Kétk
 
 ## Tájolás és nézetváltás
 
-Álló és fekvő helyzetben is játszhatsz. A **3D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. A játék abban a nézetben nyílik meg legközelebb, amelyikben abbahagytad. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
+Álló és fekvő helyzetben is játszhatsz, mindkettőben teljes képernyőn. A telefon értesítési sávja és gombjai rejtve vannak: a képernyő széléről behúzva néhány másodpercre előjönnek. A **3D** gombbal a kamera felülről a karakter mögé dől, a **2D** gombbal visszaemelkedik. A váltást menet közben is visszafordíthatod. Új játékosnál a kaland **3D-ben** indul, később abban a nézetben nyílik meg, amelyikben abbahagytad. A kevés memóriájú telefon 2D-ben kezd, ott a gombbal válthatsz. A helyed, a felszerelésed, a térképed és a naplód közös. A minijátékok mindkét nézetben ugyanúgy működnek.
 Bal felül látod a helyet, az időt és az állapotjelzőket. Az üzenetek néhány másodperc után eltűnnek. Az állapotpanelre koppintva újra megjelenítheted vagy elrejtheted a legutóbbi üzenetet. A túlélési figyelmeztetések addig maradnak láthatók, amíg szükséged van rájuk. Középen a kép felső részét is használhatod irányításra.
-A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a kalapács a **Készítést**, a könyv a **Naplót** nyitja meg. Álló módban a nagy műveletgomb fölött, fekvőben a jobb oldal közepén vannak. Az érintőkar bal alul marad.
+A jobb szélén három kerek gombot találsz. A hátizsák a **Tarisznyát**, a kalapács a **Készítést**, a könyv a **Naplót** nyitja meg. Álló módban a nagy műveletgomb fölött, fekvőben a minitérkép alatt vannak. Az érintőkar bal alul marad.
 
-A **minitérkép** álló módban jobb felül, fekvőben balra, az állapotjelzők alatt látható. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
+A **minitérkép** mindkét tájolásban jobb felül látható. Fekvő módban a nézetváltó és a szünetgomb balra mellette áll, így a képernyő bal alsó része végig a mozgásé. A nyíl Robinson irányát, a kör a célt mutatja. A távoli cél irányát a peremnél keresd. Koppints a minitérképre a teljes térképhez. A Vissza gombbal ugyanabba a nézetbe térsz vissza, és az útvonalad is megmarad.
 
 A szünetgombbal elérhető **Pihenő → Beállítások** menüben játék közben is állíthatsz a hangon, a rezgésen, a nyelven, a kamerán és a mentési lehetőségeken. Bezáráskor a Pihenőbe térsz vissza.
 

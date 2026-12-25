@@ -79,6 +79,7 @@ public final class GameActivity extends Activity {
         sound=new SoundBoard(this,settings);
         engine=new GameEngine(data);gameView=new GameView(this);
         panels=new GamePanels(this,gameView);setContentView(panels);
+        FullScreen.enter(this);
         gameView.standby.prepare();
     }
     void useSaveDirectory(File directory){
@@ -1495,6 +1496,7 @@ public final class GameActivity extends Activity {
         if(night!=null)night.clock.removeCallbacks(night.update);
         else if(quickSaves()&&!gameView.saveFinishedHarvestOnPause())save();}
     @Override protected void onResume(){super.onResume();foreground=true;sound.resume();if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)FullScreen.enter(this);}
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
         if(level>=TRIM_MEMORY_BACKGROUND||level==TRIM_MEMORY_RUNNING_CRITICAL)if(gameView!=null)gameView.standby.drop();

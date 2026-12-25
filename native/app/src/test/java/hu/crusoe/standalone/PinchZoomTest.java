@@ -22,7 +22,7 @@ public class PinchZoomTest {
 
     private void start(boolean twoHanded){
         SharedPreferences prefs=RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0);
-        prefs.edit().putString("language","hu").putBoolean("twoHandedControls",twoHanded).commit();
+        prefs.edit().putString("language","hu").putBoolean("view3d",false).putBoolean("firstDayDone",true).putBoolean("twoHandedControls",twoHanded).commit();
         activity=Robolectric.buildActivity(GameActivity.class).setup().get();
         activity.start(false);
         view=activity.gameView;

@@ -1,5 +1,7 @@
 package hu.crusoe.standalone;
 
+import android.app.ActivityManager;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.View;
 import android.widget.Button;
@@ -36,7 +38,11 @@ final class CameraSettings {
     float zoom(){return prefs.getFloat("cameraZoom",1);}
     void keepZoom(float zoom){prefs.edit().putFloat("cameraZoom",zoom).apply();}
     /** Melyik nézetben hagyta abba a játékot: a következő indulás abban nyílik meg. */
-    boolean view3d(){return prefs.getBoolean("view3d",false);}
+    boolean view3d(){return prefs.getBoolean("view3d",!shortOfMemory());}
+    /** Az első indulás is 3D, kivéve a kevés memóriájú telefonon: ott a gomb nyitja meg. */
+    private boolean shortOfMemory(){
+        return activity.getSystemService(Context.ACTIVITY_SERVICE) instanceof ActivityManager memory&&memory.isLowRamDevice();
+    }
     void keepView3d(boolean open){if(open!=view3d())prefs.edit().putBoolean("view3d",open).apply();}
 
     int sensitivity(){

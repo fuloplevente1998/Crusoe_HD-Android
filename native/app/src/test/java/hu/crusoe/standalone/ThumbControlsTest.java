@@ -22,7 +22,7 @@ public class ThumbControlsTest {
 
     private GameActivity start(){
         SharedPreferences prefs=RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0);
-        prefs.edit().putString("language","hu").remove("twoHandedControls").commit();
+        prefs.edit().putString("language","hu").putBoolean("view3d",false).putBoolean("firstDayDone",true).remove("twoHandedControls").commit();
         GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
         activity.start(false);
         assertTrue(activity.twoHanded());

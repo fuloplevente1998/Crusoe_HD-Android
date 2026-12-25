@@ -27,10 +27,10 @@ public class GameActivityTest {
     }
     // The game defaults to English; these tests assert Hungarian labels, so
     // pin the saved language to Hungarian before onCreate reads it. The card of the
-    // guided first day has its own test (FirstDayCardTest).
+    // guided first day has its own test (FirstDayCardTest), the start in 3D has ViewMemoryTest.
     private GameActivity create(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu")
-            .putBoolean("firstDayDone",true).commit();
+            .putBoolean("firstDayDone",true).putBoolean("view3d",false).commit();
         return Robolectric.buildActivity(GameActivity.class).setup().get();
     }
     @Test public void defaultsToEnglishWithLanguageToggle(){
@@ -270,7 +270,7 @@ public class GameActivityTest {
             screenshot(name,render(activity,w,h));
             Bitmap overlay=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
             activity.paused=false;
-            tap(activity,w-140,60);
+            tap(activity,w-(w<h?140:310),60);
             assertTrue(view.islandOpen());
             view.drawHUD(new Canvas(overlay),0);
             view.closeIsland();
@@ -305,9 +305,9 @@ public class GameActivityTest {
         assertEquals(target,(int)game.route.peekLast());
         game.say("A mentést betöltöttem.");
         render(activity,800,360);
-        assertFalse(view.onHud(615,190));
-        assertTrue(view.onHud(103,282));
-        tap(activity,52,141);
+        assertFalse("the left side is free for the stick",view.onHud(103,282));
+        assertTrue("the map stands in the top right corner",view.onHud(1502,92));
+        tap(activity,751,46);
         assertEquals(GameView.MAP,view.screen);
         view.closeMap();
         view.closeIsland();
@@ -457,7 +457,7 @@ public class GameActivityTest {
         GameEngine game=activity.engine;
         game.inventory[3]=11;
         render(activity,1280,720);
-        tap(activity,1146,60);
+        tap(activity,970,60);
         assertTrue(view.islandOpen());
         render(activity,720,1280);
         assertTrue(view.islandOpen());
@@ -466,7 +466,7 @@ public class GameActivityTest {
         assertSame(game,activity.engine);
         assertEquals(11,game.inventory[3]);
         render(activity,1600,720);
-        tap(activity,103,282);
+        tap(activity,1502,92);
         assertEquals(GameView.MAP,view.screen);
         render(activity,1600,720);
         tap(activity,1142,626); // Centre of Vissza in the landscape side panel.
@@ -487,26 +487,26 @@ public class GameActivityTest {
         assertNotEquals(0xff102e2e,scene.getPixel(630,536));
         assertEquals(255,Color.alpha(scene.getPixel(8,270)));
         for(int i=0;i<3;i++){
-            tap(activity,1231,201+i*71);
+            tap(activity,1232,168+Math.round(i*63.6f));
             assertNotNull(activity.panels.top());
             assertTrue(activity.panels.top().title.startsWith(new String[]{"Tarisznya","Készítés","Napló"}[i]));
             activity.onBackPressed();
             render(activity,1280,545);
         }
-        tap(activity,123,213);
+        tap(activity,1206,69);
         assertEquals(GameView.MAP,view.screen);
         view.closeMap();
         render(activity,1280,545);
-        tap(activity,1240,45);
+        tap(activity,1120,35);
         assertEquals("Pihenő",activity.panels.top().title);
         activity.onBackPressed();
-        tap(activity,1179,45);
+        tap(activity,1045,35);
         assertTrue(view.islandOpen());
         render(activity,1280,545);
-        tap(activity,1231,201);
+        tap(activity,1232,168);
         assertEquals("Tarisznya",activity.panels.top().title);
         activity.onBackPressed();
-        tap(activity,1179,45);
+        tap(activity,1045,35);
         assertFalse(view.islandOpen());
     }
 

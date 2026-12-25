@@ -20,7 +20,7 @@ public class PlacementTest {
     private static final int SPIT=GameEngine.ROASTING_SPIT_ITEM, TENT=GameEngine.TENT_ITEM, FIRE=GameEngine.CAMPFIRE_ITEM;
 
     private GameActivity start(){
-        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu")
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").putBoolean("view3d",false).putBoolean("firstDayDone",true)
             .putBoolean("twoHandedControls",false).commit();
         GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
         activity.start(false);

@@ -413,6 +413,8 @@ final class VoyageChecks {
             float dx=tile%WIDTH+.5f-game.x,dy=tile/WIDTH+.5f-game.y;
             float distance=(float)Math.hypot(dx,dy);
             if(distance<.015f)return;
+            // An animal may step in his way after the route was made: let it move on.
+            for(int wait=0;wait<200&&!game.afloat()&&!game.isDead()&&!game.passable(tile%WIDTH,tile/WIDTH);wait++)game.update(.05f,0,0);
             float speed=game.energy>0?2.8f:1.4f;
             float previousHealth=game.health;
             game.update(Math.min(.1f,distance/speed),dx/distance,dy/distance);

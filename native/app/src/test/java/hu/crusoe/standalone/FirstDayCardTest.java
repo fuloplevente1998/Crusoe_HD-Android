@@ -20,7 +20,7 @@ public class FirstDayCardTest {
     private GameView view;
 
     @Before public void begin(){
-        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").commit();
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().putString("language","hu").putBoolean("view3d",false).commit();
         activity=Robolectric.buildActivity(GameActivity.class).setup().get();
         view=activity.gameView;
     }

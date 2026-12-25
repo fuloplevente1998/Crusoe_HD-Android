@@ -20,6 +20,12 @@ A [jóváhagyott látványterv](crusoe-panels-mockup.png) balról jobbra a Beál
 - **Játék:** hang, rezgés, nyelv, irányítás, 3D kamera. A Hang sorából nyílik a **Hangerő** panel (zene, környezet, hatások). **Látvány:** a három grafikai fokozat ugyanarról a partszakaszról készült képpel. **Mentés:** a mentett kaland, a Google Drive és a mentésfájl.
 - Fekvő nézetben a kezdőlap gombjai balra kerülnek, a Beállítások fülei a kártyák mellé.
 
+## Teljes képernyő
+
+- A játék állóban és fekvőben is teljes képernyős (`FullScreen.java`). Az állapotsáv és a navigációs sáv rejtve van, a szélről behúzva néhány másodpercre látszik.
+- A világ, a kezdőlap és az ablakok háttere a kamerakivágás mögé is ér. A gombok, az állapotpanel és az ablakok kártyái elkerülik a kivágást, fekvő módban a kijelző lekerekített sarkát is.
+- Új felület a biztonságos margót a `FullScreen.safe` hívásból vegye.
+
 ## Helyválasztás lerakáskor
 
 ![Balra a 2D, jobbra a 3D nézet: sárga a szabad, fehér a kiválasztott mező](placement.jpg)
@@ -46,3 +52,4 @@ A térkép, a minijátékok és a főmenü saját játékfelületek. A panel mé
 - A nagy gomb sugara 56, a kisebbeké 38 egység. A nevük alattuk, sötétzöld lapkán áll. A nagy gomb fölött a tárgy neve vagy a hiányzó felszerelés olvasható.
 - A **Sátor bontása** soha nem kerül a nagy gombra.
 - Álló módban a Tarisznya, a Készítés és a Napló a nagy gomb fölé kerül.
+- Fekvő módban a minitérkép a jobb felső sarokban áll, alatta a három gomb, balra mellette a nézetváltó és a szünet. Az állapotpanel balra fent marad, alatta a teljes bal oldal a mozgásé.

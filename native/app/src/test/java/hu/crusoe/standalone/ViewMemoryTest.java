@@ -20,7 +20,7 @@ import org.robolectric.shadows.ShadowWebView;
 public class ViewMemoryTest {
     @Before public void hungarian(){
         SharedPreferences prefs=RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0);
-        prefs.edit().putString("language","hu").commit();
+        prefs.edit().putString("language","hu").putBoolean("view3d",false).commit();
     }
     private static GameActivity create(){return Robolectric.buildActivity(GameActivity.class).setup().get();}
     private static Bitmap draw(GameActivity activity){
@@ -70,6 +70,23 @@ public class ViewMemoryTest {
         GameActivity third=create();
         third.start(true);
         assertFalse(third.gameView.islandOpen());
+    }
+
+    @Test public void theFirstAdventureStartsInThreeD(){
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().remove("view3d").commit();
+        GameActivity activity=create();
+        assertTrue(activity.cameraSettings().view3d());
+        activity.start(false);
+        assertTrue(activity.gameView.islandOpen());
+        assertTrue(activity.gameView.island.camera.settled());
+        // Who goes over to 2D stays there.
+        show(activity);
+        activity.gameView.toggleIsland();
+        assertFalse(activity.cameraSettings().view3d());
+        // A phone with little memory is not asked to do it unbidden.
+        RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().remove("view3d").commit();
+        Shadows.shadowOf((android.app.ActivityManager)RuntimeEnvironment.getApplication().getSystemService("activity")).setIsLowRamDevice(true);
+        assertFalse(create().cameraSettings().view3d());
     }
 
     @Test public void aViewThatCannotOpenIsNotTriedAtEveryStart(){

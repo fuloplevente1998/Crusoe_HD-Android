@@ -68,6 +68,7 @@ public class IslandStandbyTest {
 
     @Test public void aPageThatFailsInTheBackgroundStaysQuietAndTheButtonStillTries(){
         GameActivity activity=Robolectric.buildActivity(GameActivity.class).setup().get();
+        activity.cameraSettings().keepView3d(false);
         activity.start(false);
         String notice=activity.engine.notice;
         pass(IslandStandby.LOAD_DELAY_MS+50);
