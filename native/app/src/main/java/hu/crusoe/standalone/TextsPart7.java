@@ -129,7 +129,7 @@ final class TextsPart7 {
         map.put("Ágy levelekből","Bed of leaves");
         map.put("Asztal","Table");
         map.put("Polc","Shelf");
-        map.put("Lámpás az ajtónál","Lantern by the door");
+        map.put("Lámpás","Lantern");
         map.put("Trófeák a falon","Trophies on the wall");
         map.put("Gyékényszőnyeg","Woven rug");
         map.put("Menj a kunyhódhoz a berendezéshez.","Go to your hut to furnish it.");

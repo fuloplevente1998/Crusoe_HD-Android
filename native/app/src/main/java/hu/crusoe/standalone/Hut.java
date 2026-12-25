@@ -8,7 +8,7 @@ final class Hut {
     static final int THINGS=13;
     /** storyAction() of GameEngine. */
     static final int ENTER=43;
-    static final String[] NAMES={"Ágy levelekből","Asztal","Polc","Lámpás az ajtónál","Trófeák a falon","Gyékényszőnyeg"};
+    static final String[] NAMES={"Ágy levelekből","Asztal","Polc","Lámpás","Trófeák a falon","Gyékényszőnyeg"};
     static final int[][] COSTS={{8,4,7,6},{37,2,36,2},{37,2,13,2},{38,1,Homestead.ROPE,1,121,1},{36,2,8,2,Homestead.ROPE,1},{7,6,6,3}};
     static final int COUNT=6, ALL=(1<<COUNT)-1;
     /** Each thing takes so much off the weariness of walking. */

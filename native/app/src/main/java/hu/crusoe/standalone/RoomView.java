@@ -89,7 +89,18 @@ final class RoomView {
     }
     void draw(Canvas c,float width,float height,float clock){
         GameEngine game=view.activity.engine;
-        art.draw(c,room(),game,width,height,clock,()->view.playerArt.walk(c,game,0,0));
+        canvas=c;time=clock;
+        art.draw(c,room(),game,width,height,clock,hero);
+    }
+    private Canvas canvas;
+    private float time;
+    private final Runnable hero=this::hero;
+    private void hero(){
+        GameEngine game=view.activity.engine;
+        boolean away=game.playerFacing()>=5&&game.playerFacing()<=7;
+        if(away)view.night.held(canvas,game,view.itemArt,0,0,time);
+        view.playerArt.walk(canvas,game,0,0);
+        if(!away)view.night.held(canvas,game,view.itemArt,0,0,time);
     }
     void shade(Canvas c){
         float dark=room().shade();
