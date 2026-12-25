@@ -6,10 +6,34 @@ const SLOW = 40, GAP = 500, WORST = 6;
 const rank = (sorted, share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0;
 const mean = list => list.length ? list.reduce((sum, value) => sum + value, 0) / list.length : 0;
 
+// Second best: how long after our last command the chip has finished the picture.
+function fence(gl) {
+    const times = [];
+    let busy = false;
+    return {
+        times, late: true, begin() {},
+        end() {
+            if (busy) return;
+            busy = true;
+            const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), from = performance.now();
+            gl.flush();
+            const look = () => {
+                const waited = performance.now() - from;
+                if (gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED && waited < 400) { setTimeout(look, 1); return; }
+                times.push(waited);
+                gl.deleteSync(sync);
+                busy = false;
+            };
+            setTimeout(look, 1);
+        },
+    };
+}
+
 // Time on the graphics chip, where the browser lets a page ask for it.
 function chipClock(gl) {
     const timer = gl?.getExtension?.('EXT_disjoint_timer_query_webgl2'), pending = [], times = [];
     let open;
+    if (!timer && gl?.fenceSync) return fence(gl);
     return {
         times,
         begin() {
@@ -99,7 +123,7 @@ export function recorder(clock = () => performance.now()) {
                 `3D: ${(1000 / mean(gaps)).toFixed(1)} FPS, ${gaps.length} képkocka`,
                 `Képkocka ms: közép ${rank(sorted, .5).toFixed(1)}, p95 ${rank(sorted, .95).toFixed(1)}, p99 ${rank(sorted, .99).toFixed(1)}, leghosszabb ${sorted.at(-1).toFixed(0)}`,
                 `Saját munka ms: közép ${rank(work, .5).toFixed(1)}, p95 ${rank(work, .95).toFixed(1)}`,
-                chip.times.length ? `Grafikus chip ms: átlag ${mean(chip.times).toFixed(1)}, p95 ${rank([...chip.times].sort((a, b) => a - b), .95).toFixed(1)}` : 'Grafikus chip ideje: ezen a telefonon nem kérdezhető le',
+                chip.times.length ? `${chip.late ? 'Kész kép a kirajzolás után' : 'Grafikus chip'} ms: átlag ${mean(chip.times).toFixed(1)}, p95 ${rank([...chip.times].sort((a, b) => a - b), .95).toFixed(1)}` : 'Grafikus chip ideje: ezen a telefonon nem kérdezhető le',
                 `Felbontás: ${size}, lépték átlag ${mean(scales).toFixed(2)}, legkisebb ${Math.min(...scales).toFixed(2)}`,
                 `Rajzolási hívás: átlag ${mean(calls).toFixed(0)}, legtöbb ${Math.max(...calls)}; háromszög: átlag ${(mean(triangles) / 1000).toFixed(0)}e, legtöbb ${(Math.max(...triangles) / 1000).toFixed(0)}e`,
                 'Részek ms (átlag / p99 / leghosszabb):',

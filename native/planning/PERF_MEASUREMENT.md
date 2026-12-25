@@ -18,6 +18,13 @@ A jelentés a felső réteg (`PerfMeter`) és a 3D nézet (`art/island/perf.js`)
 - A levélerek élsimítása a segédszálon árnyalatnyit más (a képpontok legfeljebb 0,2%-án látható mértékű), minden más modell és minta bitre azonos.
 - A növényválogatás után a látvány nem változott: `tools/shoot_android.cjs` képei a három fokozaton képpontra egyeznek a korábbi változattal.
 
+## Mérés telefonon: test158, Samsung SM-A576B, Ultra, 120 Hz
+
+3D 35 FPS (közép 27,9 ms, p95 48,2), saját munka 9,8 ms, a 40 ms feletti képkockák 99,8%-a grafikus chip vagy rendszer. A felbontás már a legkisebb léptéken állt. A felső réteg 92-szer rajzolódott másodpercenként.
+
+- test159: a felső réteg a 3D képkockához igazodik (`IslandRenderer.pacing`), a jelentés bontja a várakozást (`PerfReport.waits`), és a **Grafikus próba** (`trials.js`) részenként megméri a látvány árát. A következő gyorsítást ennek eredménye dönti el.
+- Az eredmény ablaka csak a saját **Bezárás** gombjával zárható, és a **Teszt: Utolsó mérés eredménye** gombbal újra megnyitható (`crusoe-perf` beállítás, nem a játékmentés része).
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.

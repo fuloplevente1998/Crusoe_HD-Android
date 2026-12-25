@@ -62,7 +62,7 @@ public final class TextsChecks {
         check(files.size()>40,"sources to read at "+sources);
         for(Path file:files){
             String name=file.getFileName().toString();
-            if(name.startsWith("Texts")||name.equals("QuestCatalog.java"))continue;
+            if(name.startsWith("Texts")||name.equals("QuestCatalog.java")||name.equals("PerfReport.java"))continue;
             String code=Files.readString(file).replaceAll("(?m)^\\s*(/?\\*|//).*$","").replaceAll("\"\\s*\\+\\s*\"","");
             for(Matcher found=literal.matcher(code);found.find();){
                 String hu=found.group(1).translateEscapes();

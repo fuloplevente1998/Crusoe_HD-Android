@@ -300,5 +300,10 @@ export function postPipeline(renderer, light) {
         renderer.setRenderTarget(null);
         return done;
     }
-    return { render, prepare };
+    // For trials.js.
+    function smooth(samples) {
+        scene.samples = samples;
+        scene.dispose();
+    }
+    return { render, prepare, smooth };
 }

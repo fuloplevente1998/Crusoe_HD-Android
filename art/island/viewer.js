@@ -6,6 +6,7 @@ import { plantShape } from './plant-shapes.js';
 import { quality } from './quality.js';
 import { postPipeline } from './post.js';
 import { perf } from './perf.js';
+import { trials } from './trials.js';
 import { callHelpers, waiting } from './ahead.js';
 import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
@@ -471,6 +472,32 @@ async function start() {
     frame(performance.now());
     $('#error').hidden = true;
 }
+let tried;
+function variants() {
+    const without = pick => () => {
+        const gone = [];
+        world.root.traverse(mesh => { if (mesh.isMesh && pick(mesh)) gone.push([mesh, mesh.layers.mask]); });
+        for (const [mesh] of gone) mesh.layers.mask = 0;
+        return () => { for (const [mesh, mask] of gone) mesh.layers.mask = mask; };
+    };
+    const sized = factor => () => {
+        renderer.setPixelRatio(baseRatio * factor);
+        return () => renderer.setPixelRatio(baseRatio * resolution.scale);
+    };
+    const whole = () => {}, list = [['teljes kép', whole]];
+    list.push(['árnyék frissítése nélkül', () => {
+        const { autoUpdate } = renderer.shadowMap;
+        renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
+        return () => { renderer.shadowMap.autoUpdate = autoUpdate; renderer.shadowMap.needsUpdate = true; };
+    }]);
+    if (post) list.push(['élsimítás nélkül', () => { post.smooth(0); return () => post.smooth(4); }],
+        ['fényhatások és élsimítás nélkül', () => { const kept = post; post = null; return () => { post = kept; }; }]);
+    list.push(['növények és sziklák nélkül', without(mesh => mesh.isInstancedMesh)],
+        ['talaj és víz nélkül', without(mesh => mesh === world.ground || mesh.name === 'sea' || mesh.renderOrder === 4)],
+        ['tárgyak nélkül', without(mesh => !mesh.isInstancedMesh && mesh !== world.ground && mesh.renderOrder !== 4)],
+        ['fele felbontás', sized(.5)], ['teljes felbontás', sized(1)], ['teljes kép újra', whole]);
+    return list;
+}
 // Everything that lies, stands or walks on the tiles (live.js).
 let items, built = {};
 const warmUp = model => post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
@@ -519,6 +546,8 @@ function connectGame() {
     // Only the test app asks for these (PerfReport.java).
     window.startPerf = () => perf.start(renderer.getContext());
     window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.name}`);
+    window.startTrials = () => { tried = trials(variants()); };
+    window.trialReport = () => tried?.report() ?? '';
     window.pickIsland = (x, y) => items?.pick(camera, x, y) ?? -1;
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
@@ -565,7 +594,8 @@ function connectGame() {
         lamp?.carry(state.lamp ?? 0);
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
-        if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);
+        if (tried && !tried.done) tried.frame();
+        else if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         player.heading = travelHeading(player, state, dt);

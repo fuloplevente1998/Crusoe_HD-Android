@@ -306,8 +306,14 @@ public final class GameView extends View {
             }
         }
         canvas.restore();
-        if((screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused)postInvalidateOnAnimation();
+        if((screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused){
+            // Redrawing the HUD faster than the island under it only keeps the graphics chip busy.
+            removeCallbacks(redraw);
+            if(island!=null&&island.pacing())postDelayed(redraw,120);
+            else postInvalidateOnAnimation();
+        }
     }
+    private final Runnable redraw=this::invalidate;
     /** The island in either view, with the night over it. */
     void drawScene(Canvas canvas,float dt){
         // Keep the playable native view until the first local WebGL frame.

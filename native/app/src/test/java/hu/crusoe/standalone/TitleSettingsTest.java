@@ -239,6 +239,18 @@ public class TitleSettingsTest {
         assertTrue(texts.stream().anyMatch(t->t.getText().toString().contains("62.5 FPS")));
         assertNotNull(button(a.panels.top(),"Eredmény másolása"));
         shot("settings-measured",render(a,412,915));
+        // Only its own button closes it, and it can be opened again.
+        a.panels.top().performClick();
+        a.panels.top().cancel();
+        assertEquals("FPS-mérés eredménye",a.panels.top().title);
+        button(a.panels.top(),"Bezárás").performClick();
+        assertNull(a.panels.top());
+        a.settings(SettingsPanel.TESTS);
+        button(a.panels.top(),"Teszt: Utolsó mérés eredménye").performClick();
+        texts.clear();
+        render(a,412,915);
+        shownTexts(a.panels.top(),texts);
+        assertTrue(texts.stream().anyMatch(t->t.getText().toString().contains("62.5 FPS")));
         assertEquals("a\nb",PerfReport.plain("\"a\\nb\""));
         assertEquals("",PerfReport.plain("null").replace("null",""));
     }

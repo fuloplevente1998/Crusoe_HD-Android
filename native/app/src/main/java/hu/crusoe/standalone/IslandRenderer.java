@@ -72,6 +72,9 @@ final class IslandRenderer {
 
     /** The page builds its models on helper threads (art/island/ahead.js) and is not ready to draw. */
     private static final int WAIT_MS=100;
+    /** While the page draws, the HUD over it rests: the next frame starts when this one is done. */
+    boolean pacing(){return rendered&&sending&&overheadAlpha==0;}
+
     private boolean waits(String result){
         if(!"\"wait\"".equals(result))return false;
         // That state was not used. Send all of it again.
@@ -234,9 +237,13 @@ final class IslandRenderer {
             String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
             WebView web = page;
             IslandCamera filmed = camera;
+            long asked = System.nanoTime();
+            owner.activity.perfReport.asked(asked);
             web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
                 // A reload may have replaced the page since the call.
                 if (page != web) return;
+                owner.activity.perfReport.answered(asked);
+                owner.postInvalidateOnAnimation();
                 if (waits(result)) {
                     owner.postDelayed(() -> { if (page == web) { sending = false; owner.invalidate(); } }, WAIT_MS);
                     return;
