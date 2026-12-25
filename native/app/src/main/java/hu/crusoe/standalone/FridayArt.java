@@ -36,7 +36,7 @@ class FridayArt {
     float lightX=-.6f,lightY=-.8f,strong=.42f;
     int light=0xffffecc0,day=0xffffffff;
 
-    private final Bitmap[] men=new Bitmap[10],hearths=new Bitmap[5],piles=new Bitmap[3],tongues=new Bitmap[3];
+    private final Bitmap[] tongues=new Bitmap[3];
     private Bitmap prints;
     private final Shader warmth=new RadialGradient(0,0,1,new int[]{0x99ffb04a,0x4dff8a2a,0x00ff7418},new float[]{0,.45f,1},Shader.TileMode.CLAMP),
         shadow=new RadialGradient(0,0,1,new int[]{0x801a140c,0x661a140c,0x001a140c},new float[]{0,.5f,1},Shader.TileMode.CLAMP);
@@ -55,40 +55,38 @@ class FridayArt {
         c.save();c.translate(x,y-24);c.scale(1,.8f);c.rotate(way*45);put(c,prints,-42,-12,84,24);c.restore();
     }
     private void camp(Canvas c,int stage,float x,float y,float clock){
-        if(stage==3){if(hearths[4]==null)hearths[4]=half(paintHut());put(c,hearths[4],x-42,y-150,84,108);}
-        if(stage>1){if(hearths[3]==null)hearths[3]=half(paintMat());put(c,hearths[3],x-68,y-14,56,28);}
-        for(int i=0;i<2;i++)if(hearths[i]==null)hearths[i]=half(paintHearth(i==1));
+        if(stage==3){Painted.shade(c,x+4,y-52,50,12);Painted.stand(c,"friday-hut",x,y-44,104);}
+        if(stage>1)Painted.stand(c,"mat",x-46,y+12,50);
         if(stage>1)shine(c,x,y-18,44,clock);
-        put(c,hearths[0],x-28,y-36,56,42);
-        if(stage>1)fire(c,x,y-9,26,44,clock);
-        put(c,hearths[1],x-28,y-36,56,42);
-        if(stage==1){if(hearths[2]==null)hearths[2]=half(paintGift());put(c,hearths[2],x-22,y-12,44,24);}
+        Painted.shade(c,x,y-7,31,11);
+        if(stage>1)burning(c,"hearth-fire",x,y+5,56,clock);else Painted.stand(c,"hearth",x,y+5,56);
+        if(stage>1)sparks(c,x,y-32,9,36,5,clock);
+        if(stage==1)Painted.stand(c,"gift",x+2,y+16,36);
     }
     private void pyre(Canvas c,boolean burning,float x,float y,float clock){
-        int cell=burning?0:2;
-        if(piles[cell]==null)piles[cell]=half(paintPile(burning,false));
-        if(!burning){put(c,piles[2],x-40,y-68,80,80);return;}
-        if(piles[1]==null)piles[1]=half(paintPile(true,true));
+        Painted.shade(c,x,y-4,42,12);
+        if(!burning){Painted.stand(c,"pyre-ash",x,y+8,80);return;}
         shine(c,x,y-44,104,clock);
-        put(c,piles[0],x-40,y-68,80,80);
-        fire(c,x,y-14,54,112,clock);
-        put(c,piles[1],x-40,y-68,80,80);
-        fire(c,x+2,y-6,30,34,clock+2.3f);
+        burning(c,"pyre-fire",x,y+8,88,clock);
         sparks(c,x,y-60,24,84,9,clock);
     }
-    /** He looks toward his fire, breathes, blinks, and now and then lifts his hand; only a friend waves it. */
+    /** The flames of the picture leap a little; the stones and logs below stay nearly still. */
+    private static void burning(Canvas c,String name,float x,float foot,float wide,float clock){
+        c.save();c.translate(x,foot);
+        c.skew(.012f*(float)Math.sin(clock*4.3f),0);c.scale(1,1+.022f*(float)Math.sin(clock*9)+.014f*(float)Math.sin(clock*14.3f));
+        Painted.stand(c,name,0,0,wide);c.restore();
+    }
+    /** He breathes, and now and then lifts his hand; only a friend waves it. */
     private void friday(Canvas c,boolean friend,boolean waves,float x,float y,float clock){
         float turn=clock%6.4f;
-        int pose=(clock+.9f)%3.9f<.13f?1:0;
-        if(waves&&turn<2.3f)pose=turn<.12f||turn>2.18f?2:3+(friend?WAVE[(int)(turn*7)&3]:0);
-        int cell=friend?pose+4:pose;
-        if(men[cell]==null)men[cell]=half(paintFriday(friend,!friend&&pose==3?4:pose));
-        c.save();c.translate(x,y-4);c.scale(20,6.4f);p.setColor(0xff000000);p.setShader(shadow);c.drawCircle(0,0,1,p);p.setShader(null);c.restore();
-        c.save();c.translate(x,y-2);
-        c.scale(1,1+.007f*(float)Math.sin(clock*1.9f));c.skew(.012f*(float)Math.sin(clock*.8f),0);
-        put(c,men[cell],-36,-104,72,108);c.restore();
+        boolean greets=waves&&turn>.12f&&turn<2.3f;
+        Painted.shade(c,x,y-4,20,6.4f);
+        c.save();c.translate(x,y-1);
+        c.scale(1,1+.007f*(float)Math.sin(clock*1.9f));c.skew(.012f*(float)Math.sin(clock*.8f)+(greets&&friend?.03f*(float)Math.sin(turn*9):0),0);
+        // The lifted hand is wide of him: his feet stay where they were.
+        if(greets)Painted.stand(c,"friday-wave",-3.8f,0,45.4f);else Painted.stand(c,"friday",0,0,39.8f);
+        c.restore();
     }
-    private static final int[] WAVE={0,1,2,1};
     private void put(Canvas c,Bitmap picture,float left,float top,float wide,float high){
         box.set(left,top,left+wide,top+high);p.setShader(null);p.setColor(0xff000000);c.drawBitmap(picture,null,box,p);
     }
@@ -138,19 +136,6 @@ class FridayArt {
     private Canvas on(Bitmap picture,float left,float top){
         Canvas c=new Canvas(picture);c.scale(4,4);c.translate(-left,-top);lightX=-.6f;lightY=-.8f;strong=.42f;light=0xffffecc0;day=0xffffffff;return c;
     }
-    private static final float[] FRIEND={4,-127,1, 0,-122, 18,-115,27,-92,24,-69, -19,-115,-28,-92,-25,-68, 0,-79, 9,-42,11,-10, -7,-41,-9,-9, 6,-8};
-    private static final float[] STRANGER={0,-127,-3, -1,-122, 17,-115,25,-91,22,-68, -19,-115,-29,-96,-10,-102, -1,-79, 7,-42,10,-10, -8,-41,-11,-9, 6,-14};
-    private Bitmap paintFriday(boolean friend,int pose){
-        Bitmap picture=blank(288,432);Canvas c=on(picture,-36,-104);
-        float[] j=(friend?FRIEND:STRANGER).clone();int hands=LOOSE;
-        if(pose>1){
-            // The arm on the way up, then the open hand from side to side.
-            j[NEAR_ARM+2]=pose==2?-35:-37;j[NEAR_ARM+3]=pose==2?-101:-108;
-            j[NEAR_ARM+4]=pose==2?-43:-47+(pose-3)*7;j[NEAR_ARM+5]=pose==2?-122:-133-(pose==4?1:0);j[NEAR_BEND]=(pose-4)*9;hands=OPEN*16;
-        }
-        man(c,FRIDAY,j,(friend?SMILE:WARY)+(pose==1?BLINK:0),hands,false,0,0,.532f,true);
-        return picture;
-    }
     private Bitmap paintPrints(){
         Bitmap picture=blank(336,96);Canvas c=on(picture,-42,-12);
         for(int i=0;i<6;i++){
@@ -171,9 +156,6 @@ class FridayArt {
         line(c,x-w*.4f,y-h*.5f,x+w*.1f,y-h*.65f,tone(0x66fffbe8),h*.16f);
     }
     /** The ring of stones with the ash; near holds the stones before the fire. */
-    private Bitmap paintHearth(boolean near){
-        Bitmap picture=blank(224,168);hearth(on(picture,-28,-36),near);return picture;
-    }
     void hearth(Canvas c,boolean near){
         if(!near){
             p.setColor(0x44201810);soft(1.6f);box.set(-24,-24,25,0);c.drawOval(box,p);soft(0);
@@ -196,9 +178,6 @@ class FridayArt {
         edge=path;form(c,color,wide*.2f,line);curve(c,length*.05f,0,length*.4f,-wide*.04f,length*.86f,0,lit(tone(color),.5f),Math.max(.4f,wide*.06f));c.restore();
     }
     /** What Robinson left: bananas, a mango and half a coconut on a leaf. */
-    private Bitmap paintGift(){
-        Bitmap picture=blank(176,96);Canvas c=on(picture,-22,-12);gift(c,1);return picture;
-    }
     void gift(Canvas c,float line){
         p.setColor(0x44201810);soft(1.2f);box.set(-18,-1,19,7);c.drawOval(box,p);soft(0);
         leaf(c,-20,3,-4,40,15,0xff4f9a34,line*.8f);
@@ -206,11 +185,6 @@ class FridayArt {
         shape(4,-5.4f,9.5f,-6.4f,13,-2.6f,11.4f,2,6.4f,3,3,-.6f);form(c,0xffe8842e,2,line*.8f);glow(c,6.6f,-3.4f,3,0x99ffd860);
         for(int i=0;i<3;i++){path.rewind();path.moveTo(-14+i*1.4f,-5+i*2.6f);path.quadTo(-8,2+i*2.2f,1+i*.6f,-1.6f+i*2);path.quadTo(-6,-1.6f+i*2.3f,-11.6f+i*1.3f,-6+i*2.6f);path.close();edge=path;form(c,0xfff2c437,1.1f,line*.8f);}
         p.setColor(0xff3a2212);c.drawCircle(14.4f,3.4f,4.2f,p);p.setColor(0xff8a5a30);c.drawCircle(14.4f,3.4f,3.6f,p);p.setColor(0xfffffaf0);c.drawCircle(14.4f,3.2f,2.8f,p);p.setColor(0xffe6dfd0);c.drawCircle(14.7f,3.6f,1.7f,p);
-    }
-    private Bitmap paintMat(){
-        Bitmap picture=blank(224,112);Canvas c=on(picture,-68,-14);
-        p.setColor(0x44201810);soft(1.4f);path.rewind();path.moveTo(-56,-7);path.lineTo(-17,-7);path.lineTo(-20,10);path.lineTo(-64,10);path.close();c.drawPath(path,p);soft(0);
-        mat(c,-56,-19,-8,-63,-22,7.4f,.7f);return picture;
     }
     /** A woven mat on the ground, from its far edge to the near one. */
     void mat(Canvas c,float l0,float r0,float y0,float l1,float r1,float y1,float line){
@@ -221,91 +195,18 @@ class FridayArt {
         c.restore();
         for(int i=0;i<=16;i++){float t=i/16f;line(c,l1+(r1-l1)*t,y1,l1+(r1-l1)*t-line*.6f,y1+line*3,tone(0xffc79a52),line*.9f);}
     }
-    private Bitmap paintHut(){
-        Bitmap picture=blank(336,432);Canvas c=on(picture,-42,-150);c.translate(0,-51);
-        p.setColor(0x4d1d1a10);soft(2);box.set(-34,-7,37,5);c.drawOval(box,p);soft(0);hut(c);return picture;
-    }
-    /** Friday's own hut: bamboo, a steep roof of leaves, and no wall toward the fire. 0,0 is the middle of its threshold. */
-    private void hut(Canvas c){
-        // Inside: the back wall of split bamboo, the dark, and his bed.
-        path.rewind();path.moveTo(-24,0);path.lineTo(-24,-44);path.lineTo(24,-44);path.lineTo(24,0);path.close();edge=path;form(c,0xff6a4a26,0,0);
-        for(int i=0;i<13;i++)line(c,-24+i*4,-44,-24+i*4,-6,tone(i%2==0?0xff86602f:0xff4a3218),1.3f);
-        shader(new LinearGradient(0,-46,0,2,tone(0xf01a100a),tone(0x661a100a),Shader.TileMode.CLAMP));c.drawPath(path,p);p.setShader(null);
-        mat(c,-17,17,-7.6f,-21,21,-.6f,.6f);
-        shape(-14,-10.6f,-8,-12,-4,-9.4f,-8,-6.8f,-14,-7);form(c,0xffb8482c,1.4f,.6f);
-        for(int side=-1;side<2;side+=2){
-            // The narrow side walls and the corner posts.
-            for(int i=0;i<3;i++)cane(c,side*(25-i*3.1f),.6f-i*.2f,side*(25-i*3.1f),-46,2.9f,i==1?0xffb99a4c:0xffcdb062,.7f);
-            for(int i=0;i<3;i++)line(c,side*17.6f,-10-i*13,side*27,-10.4f-i*13,tone(0xff6e4a20),1.3f);
-            cane(c,side*28,1.6f,side*27,-48,4.4f,0xffd8bd6e,1);
-        }
-        cane(c,-32,-46,32,-46.6f,3.6f,0xffc8a858,1);
-        // The roof: rows of leaves from the eaves up.
-        for(int row=0;row<5;row++){
-            float t=row/5f,y=-41-t*45,half=37*(1-t*.86f);int n=Math.max(3,Math.round(12*(1-t*.72f)));
-            path.rewind();path.moveTo(-half,y-1);path.lineTo(half,y-1);path.lineTo(half*.72f-1,y-14);path.lineTo(-half*.72f+1,y-14);path.close();edge=path;form(c,0xff4a6428,0,0);
-            for(int k=0;k<2;k++)for(int i=0;i<n;i++){
-                float at=(i+(k==0?.5f:0))/(n-1f)*2-1;if(at>1.02f)continue;
-                leaf(c,at*half*.74f,y-15,90-at*22,16.5f+(i*5+row*3)%4*.8f,half*2/n*1.35f,mix((i+row)%3==0?0xffa9a24a:(i+k)%2==0?0xff6f9a3a:0xff58842e,0xffcdb35c,t*.25f+(k==0?.1f:0)),.6f);
-            }
-        }
-        cane(c,-5,-80,4,-95,2.6f,0xffd8bd6e,.8f);cane(c,5,-80,-4,-95,2.6f,0xffc8a858,.8f);
-        for(int i=-2;i<3;i++)leaf(c,i*.8f,-88,90-i*30,11,4.6f,i%2==0?0xffa9a24a:0xff6f9a3a,.6f);
-        // Shells on strings, for the wind.
-        for(int i=0;i<4;i++){float x=-12+i*8,low=-34+i%2*3;line(c,x,-44,x,low,tone(0xffd8b46c),.6f);p.setColor(tone(0xff4a2d1a));c.drawCircle(x,low,1.9f,p);p.setColor(tone(0xfffff2e0));c.drawCircle(x,low,1.4f,p);}
-    }
     /** A cane of bamboo with its knots. */
     void cane(Canvas c,float x0,float y0,float x1,float y1,float w,int color,float line){
         tube(x0,y0,w,(x0+x1)/2,(y0+y1)/2,w,x1,y1,w*.94f);edge=path;form(c,color,w*.32f,line*.8f);
         float l=(float)Math.hypot(x1-x0,y1-y0),nx=(y1-y0)/l*w*.5f,ny=-(x1-x0)/l*w*.5f;int n=Math.max(1,Math.round(l/(w*4)));
         for(int i=1;i<=n;i++){float t=(i-.4f)/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;line(c,x-nx,y-ny,x+nx,y+ny,mix(tone(color),INK,.5f),w*.16f);}
     }
-    /** The driftwood of the great fire: standing in flames, or what is left of it by day. */
-    private Bitmap paintPile(boolean burning,boolean near){
-        Bitmap picture=blank(320,320);Canvas c=on(picture,-40,-68);
-        if(burning)pile(c,near);
-        else{
-            p.setColor(0x55201810);soft(2.4f);box.set(-36,-14,36,5);c.drawOval(box,p);soft(0);
-            p.setColor(0xff3a322c);shape(-31,-4,-20,-11,0,-14,20,-11,31,-4,18,2,-16,2.4f);form(c,0xff4a423c,4,0);glow(c,-6,-6,18,0xffb5ada2);glow(c,14,-4,10,0xffcfc8bc);
-            wood(c,-30,-1,-2,-19,6.4f,0xff3a2c25);wood(c,29,0,2,-22,7,0xff30241f);wood(c,-14,1,8,-26,6,0xff443229);wood(c,15,2,-9,-16,6.2f,0xff2b201b);wood(c,-25,2,18,-3,5.6f,0xff3a2c25);
-            for(int i=0;i<26;i++){p.setColor(i%3==0?0xffe4ddd2:i%3==1?0xff8a8178:0xff15100d);c.drawCircle(-27+i*37%55,-12+i*17%14,.5f+i%4*.3f,p);}
-            for(int i=0;i<5;i++)stone(c,-32+i*16,3+i%2,4,3,i%2==0?0xffa39a88:0xff8d877c);
-        }
-        return picture;
-    }
-    void pile(Canvas c,boolean near){
-        if(!near){
-            p.setColor(0x55201810);soft(2.4f);box.set(-36,-12,36,6);c.drawOval(box,p);soft(0);
-            c.save();c.scale(1,.34f);glow(c,0,-14,30,0xffff8a2a);c.restore();
-            wood(c,-18,-4,7,-62,5,0xff4a3022);wood(c,19,-4,-6,-60,5.4f,0xff553826);wood(c,0,-3,1,-64,5,0xff3d291d);
-        }else{
-            wood(c,-30,1,-1,-41,5.4f,0xff6a4630);wood(c,31,0,2,-37,5.6f,0xff5a3a28);wood(c,-19,3,8,-55,5.2f,0xff7a5338);wood(c,21,3,-8,-52,5.4f,0xff6a4630);
-            wood(c,-5,3,-13,-37,4.6f,0xff553826);wood(c,9,4,14,-31,4.6f,0xff7a5338);wood(c,-32,-3,2,3,4.8f,0xff5a3a28);wood(c,-6,4,33,-2,5,0xff6a4630);
-            // Embers along the edges of the wood.
-            soft(.8f);for(int i=0;i<16;i++){float x=-22+i*29%45,y=-3-i*17%36*(1-Math.abs(x)/40);line(c,x,y,x+2.4f,y-3.4f,i%2==0?0xffffa030:0xffff5a1c,1.5f);}soft(0);
-        }
-    }
 
     // ---- the pictures of the story
 
-    /** The last two that were shown, the newest first. */
-    private final Bitmap[] shown=new Bitmap[2];
-    private final int[] shownIs={-1,-1};
+    private static final String[] SCENES={"tracks","hearth","meeting","building","supper","bonfire","friends"};
     /** One of the story pictures of FridayPanel, filling width by height. */
-    void scene(Canvas c,int scene,float width,float height){
-        int wide=Math.round(width),high=Math.round(height);
-        if(wide<8||high<8||scene<0||scene>=FridayScenes.COUNT)return;
-        // Larger than this they gain nothing.
-        float less=Math.min(1,1200f/wide);
-        int w=Math.round(wide*less),h=Math.round(high*less);
-        if(!shows(0,scene,w,h)){
-            boolean second=shows(1,scene,w,h);
-            Bitmap picture=second?shown[1]:new FridayScenes().paint(scene,w,h);
-            shown[1]=shown[0];shownIs[1]=shownIs[0];shown[0]=picture;shownIs[0]=scene;
-        }
-        put(c,shown[0],0,0,width,height);
-    }
-    private boolean shows(int place,int scene,int w,int h){return shownIs[place]==scene&&shown[place]!=null&&shown[place].getWidth()==w&&shown[place].getHeight()==h;}
+    void scene(Canvas c,int scene,float width,float height){if(scene>=0&&scene<SCENES.length)Painted.scene(c,SCENES[scene],width,height);}
 
     // ---- people: 0,0 is the ground under them, a head is 40 high, and they look to the right
 
@@ -335,11 +236,6 @@ class FridayArt {
         shoulder=o==FAR_ARM?1:-1;joined=true;
         tube(sx,sy,w,sx+(ex-sx)*.45f,sy+(ey-sy)*.45f,w*.96f,ex,ey,w*.72f,ex+(wx-ex)*.34f,ey+(wy-ey)*.34f,w*.76f,wx,wy,w*.5f);
         form(c,SKIN[who],w*.34f,1);
-    }
-    /** The hand of a pose once more, over what it holds. */
-    void grip(Canvas c,int who,float[] j,int o,int hand,float x,float y,float size,boolean left){
-        c.save();c.translate(x,y);c.scale(left?-size:size,size);
-        hand(c,who,j[o+4],j[o+5],(float)Math.toDegrees(Math.atan2(j[o+5]-j[o+3],j[o+4]-j[o+2]))+j[o==FAR_ARM?FAR_BEND:NEAR_BEND],hand);c.restore();
     }
     private void leg(Canvas c,int who,float[] j,int o,float side,float w,boolean sits){
         float hx=j[HIP]+side*(sits?.4f:1),hy=j[HIP+1],kx=j[o],ky=j[o+1],ax=j[o+2],ay=j[o+3];

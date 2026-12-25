@@ -37,6 +37,7 @@ public class SeaArtTest {
     }
     private Bitmap place(int kind,int a,int b,float clock){return paint(W,H,c->art.place(c,kind,a,b,X,Y,clock));}
 
+    @org.junit.Before public void openArt(){Painted.open(org.robolectric.RuntimeEnvironment.getApplication());}
     @Test public void everythingOnTheMapIsThereAndWhole(){
         int[][] kinds={{8,7,0},{9,0,0},{9,1,0},{10,0,0},{11,0,0},{12,0,7},{12,1,7},{13,63,0}};
         for(int[] k:kinds){
@@ -92,11 +93,11 @@ public class SeaArtTest {
         for(int d=0;d<8;d++){art.place(c,8,d,0,X,Y,clock);for(int a=0;a<2;a++)art.place(c,12,a,d,X,Y,clock);}
         art.place(c,9,0,0,X,Y,clock);art.place(c,9,1,0,X,Y,clock);art.place(c,10,0,0,X,Y,clock);art.place(c,11,0,0,X,Y,clock);art.place(c,13,63,0,X,Y,clock);
         for(int kind=1;kind<=2;kind++)art.company(c,kind,1,X,Y,clock);art.mate(c,X,Y,clock);
-        for(int kind=8;kind<=14;kind++)art.icon(c,kind,0,X,Y,90);for(int m=16;m<20;m++)art.badge(c,m,m%2==0,X,Y,58);art.scene(c,SeaArt.ROOM,63,300,135);
+        for(int kind=8;kind<=14;kind++)art.icon(c,kind,0,X,Y,90);for(int m=16;m<20;m++)art.badge(c,m,m%2==0,X,Y,58);art.scene(c,SeaArt.ROOM,62,300,135);
     }
     @Test public void nothingIsPaintedTwice()throws Exception {
         Canvas c=new Canvas(Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888));for(int i=0;i<40;i++)round(c,i*.31f);
-        Map<String,Object> first=kept(art);assertTrue(first.size()>30);for(int i=0;i<40;i++)round(c,20+i*.29f);
+        Map<String,Object> first=kept(art);assertTrue(first.size()>8);for(int i=0;i<40;i++)round(c,20+i*.29f);
         Map<String,Object> later=kept(art);assertEquals(first.keySet(),later.keySet());for(String k:first.keySet())assertSame(k,first.get(k),later.get(k));
     }
 

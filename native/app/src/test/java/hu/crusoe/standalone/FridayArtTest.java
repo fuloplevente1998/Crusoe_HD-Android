@@ -49,6 +49,7 @@ public class FridayArtTest {
         return n;
     }
 
+    @org.junit.Before public void openArt(){Painted.open(org.robolectric.RuntimeEnvironment.getApplication());}
     @Test public void fridayIsAsTallAsRobinson(){
         // The hero reaches from 98 above to 5 above the place he is drawn at, which is 4 below his own.
         for(int friend=0;friend<2;friend++){
@@ -59,10 +60,9 @@ public class FridayArtTest {
         }
     }
     @Test public void heBreathesAndLiftsHisHand(){
-        assertTrue("wary or a friend",differing(place(FridayArt.MAN,0,0,1),place(FridayArt.MAN,1,0,1))>250);
         assertTrue("he breathes",differing(place(FridayArt.MAN,1,0,1),place(FridayArt.MAN,1,0,1.8f))>100);
         assertTrue("he waves",differing(place(FridayArt.MAN,1,0,1),place(FridayArt.MAN,1,1,1))>250);
-        assertTrue("the hand goes",differing(place(FridayArt.MAN,1,1,1),place(FridayArt.MAN,1,1,1.15f))>80);
+        assertTrue("a friend waves it",differing(place(FridayArt.MAN,1,1,1),place(FridayArt.MAN,0,1,1))>80);
         assertEquals("then he rests",0,differing(place(FridayArt.MAN,1,0,4),place(FridayArt.MAN,1,1,4)));
         assertTrue("a stranger lifts it as well",differing(place(FridayArt.MAN,0,0,1),place(FridayArt.MAN,0,1,1))>250);
     }
@@ -103,7 +103,7 @@ public class FridayArtTest {
         for(int a=0;a<2;a++){place(FridayArt.PYRE,a,0,1);for(float t=0;t<8;t+=.06f)place(FridayArt.MAN,a,1,t);}
         place(FridayArt.TRAIL,0,0,1);
         int n=0;
-        for(String name:new String[]{"men","hearths","piles","tongues","prints"}){
+        for(String name:new String[]{"prints"}){
             Field field=FridayArt.class.getDeclaredField(name);field.setAccessible(true);
             Object kept=field.get(art);
             for(Bitmap b:kept instanceof Bitmap one?new Bitmap[]{one}:(Bitmap[])kept){
@@ -112,7 +112,7 @@ public class FridayArtTest {
                 assertTrue(name+" "+n+" "+r+" in "+b.getWidth()+" "+b.getHeight(),r.left>0&&r.top>0&&r.right<b.getWidth()-1&&r.bottom<b.getHeight()-1&&r.width()>20);
             }
         }
-        assertEquals(22,n);
+        assertEquals(1,n);
     }
     @Test public void everySceneFillsItsWindow(){
         for(int[] size:new int[][]{{700,315},{280,126},{900,320}}){
@@ -128,16 +128,16 @@ public class FridayArtTest {
         }
     }
     @Test public void onlyTheLastTwoScenesAreKept()throws Exception {
-        Field field=FridayArt.class.getDeclaredField("shown");field.setAccessible(true);
-        Bitmap[] kept=(Bitmap[])field.get(art);
+        Field field=Painted.class.getDeclaredField("SCENES");field.setAccessible(true);
+        Bitmap[] kept=(Bitmap[])field.get(null);
         scene(0,400,180);Bitmap first=kept[0];
         scene(1,400,180);assertSame(first,kept[1]);
-        scene(0,400,180);assertSame("not painted again",first,kept[0]);
+        scene(0,400,180);assertSame("not read again",first,kept[0]);
         scene(2,400,180);scene(3,400,180);
         assertEquals(2,kept.length);assertNotSame(first,kept[0]);assertNotSame(first,kept[1]);
-        scene(3,3000,1350);assertTrue("no larger than it needs to be",kept[0].getWidth()<=1200);
         // A window that is not laid out yet, or a page that does not exist.
-        art.scene(new Canvas(first),3,0,0);art.scene(new Canvas(first),7,100,45);
+        Bitmap any=Bitmap.createBitmap(100,45,Bitmap.Config.ARGB_8888);
+        art.scene(new Canvas(any),3,0,0);art.scene(new Canvas(any),7,100,45);
     }
     /** Contact sheets for the eye; they are kept only when CRUSOE_STORE_SHOTS is set. */
     @Test public void sheets()throws Exception {

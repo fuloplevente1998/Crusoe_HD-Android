@@ -2,14 +2,11 @@ package hu.crusoe.standalone;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
 import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
-import android.graphics.RectF;
 import android.graphics.Shader;
 import java.util.Arrays;
 
@@ -24,12 +21,10 @@ class SeaArt extends FridayArt {
     static final int SHE=8,NEST=9,LETTER=10,BROKEN=11,CANOE=12,HOME=13,SUN=14;
     /** Bits of the furniture. */
     static final int BED=1,TABLE=2,SHELF=4,LANTERN=8,TROPHY=16,RUG=32;
-    static final int ROPE=0xffd8b46c,SAND=0xfff3d78c,MEDAL=208;
+    static final int ROPE=0xffd8b46c,SAND=0xfff3d78c;
 
-    private final Bitmap[] turtles=new Bitmap[24],hatchlings=new Bitmap[16],nests=new Bitmap[2],canoes=new Bitmap[16],
-        sea=new Bitmap[7],mates=new Bitmap[2],icons=new Bitmap[13],medals=new Bitmap[8],shown=new Bitmap[2];
-    private Bitmap bottle,paddle,sparkle,home,halo;
-    private int homeIs=-1;
+    private final Bitmap[] sea=new Bitmap[7],shown=new Bitmap[2];
+    private Bitmap sparkle,halo,sun;
     private final int[] shownIs={-1,-1};
 
     // ---- on the map, drawn every frame: nothing is made here once the pictures are there
@@ -40,65 +35,61 @@ class SeaArt extends FridayArt {
             case SHE->turtle(c,a&7,x,y,clock);
             case NEST->nest(c,a==1,b&7,x,y,clock);
             case LETTER->{
-                if(bottle==null){bottle=blank(256,208);Canvas on=on(bottle,-32,-44);floatingBottle(on);bottle=half(bottle);}
-                put(c,bottle,x-32,y-46,64,52,255);
+                Painted.stand(c,"bottle",x,y+1,52);
                 // The glass flashes now and then.
                 float t=clock%3.1f;if(t<.7f)glint(c,x+6,y-31,15*(float)Math.sin(t/.7f*Math.PI),t*50);
             }
-            case BROKEN->{
-                if(paddle==null){paddle=blank(320,192);Canvas on=on(paddle,-40,-40);paddlePieces(on);paddle=half(paddle);}
-                put(c,paddle,x-40,y-42,80,48,255);
-            }
-            case CANOE->{
-                int way=b&7,cell=way+(a==1?8:0);
-                if(canoes[cell]==null){canoes[cell]=blank(560,560);Canvas on=on(canoes[cell],-70,-70);beached(on,way*45,a!=1);canoes[cell]=half(canoes[cell]);}
-                put(c,canoes[cell],x-70,y-24-70,140,140,255);
-            }
+            case BROKEN->{Painted.shade(c,x,y-12,34,12);Painted.stand(c,"paddle",x,y+2,64);}
+            case CANOE->canoe(c,a==1?CANOES:WRECKS,b&7,x,y);
             case HOME->home(c,a&63,x,y,clock);
             default->{}
         }
     }
+    /** The four ways there are pictures of; the others are these turned round. */
+    private static final int[] VIEW={0,1,2,1,0,3,2,3};
+    private static final String[] TURTLES={"turtle-e","turtle-se","turtle-s","turtle-ne"},WRECKS={"wreck-e","wreck-se","wreck-s","wreck-ne"},CANOES={"canoe-e","canoe-se","canoe-s","canoe-ne"};
+    private static boolean west(int way){return way>2&&way<6;}
+    private static void canoe(Canvas c,String[] views,int way,float x,float y){
+        boolean along=way==2||way==6;
+        Painted.shade(c,x+3,y-14,along?30:62,along?44:24);
+        c.save();c.translate(x,y-24);if(west(way))c.scale(-1,1);
+        Painted.lie(c,views[VIEW[way]],0,0,.46f,255);c.restore();
+    }
     private void turtle(Canvas c,int way,float x,float y,float clock){
         // Three strokes of the flippers, then she rests.
-        float turn=clock%7,beat=turn%1.4f;int pose=turn>4.2f||beat>=1.05f||beat>=.35f&&beat<.7f?1:beat<.35f?0:2;
-        int cell=way*3+pose;
-        if(turtles[cell]==null){
-            turtles[cell]=blank(352,352);Canvas on=on(turtles[cell],-44,-44);
-            shade(on,0,2,24,13);on.scale(.98f,.98f);turtle(on,way*45,.68f,pose-1,false);turtles[cell]=half(turtles[cell]);
-        }
-        put(c,turtles[cell],x-44,y-22-44,88,88,255);
+        float turn=clock%7,stroke=turn>4.2f?0:(float)Math.sin(turn/1.4f*Math.PI*2);
+        Painted.shade(c,x+2,y-18,33,20);
+        c.save();c.translate(x+ACROSS[way]*stroke*1.6f,y-22+DOWN[way]*stroke*1.2f);
+        if(way==6)c.scale(1,-1);else if(west(way))c.scale(-1,1);
+        c.rotate(stroke*3.2f);Painted.lie(c,TURTLES[VIEW[way]],0,0,.29f,255);c.restore();
     }
     private void nest(Canvas c,boolean open,int way,float x,float y,float clock){
-        int cell=open?1:0;
-        if(nests[cell]==null){nests[cell]=blank(288,192);Canvas on=on(nests[cell],-36,-40);mound(on,open);nests[cell]=half(nests[cell]);}
-        put(c,nests[cell],x-36,y-42,72,48,255);
+        Painted.stand(c,open?"nest-open":"nest",x,y+2,66);
         if(!open)return;
         float dx=ACROSS[way],dy=DOWN[way];
         for(int i=0;i<7;i++){
             float t=clock*.055f+i/7f+(i%3)*.03f;t-=(float)Math.floor(t);
-            int cellOf=way*2+((int)(clock*5+i*1.7f)&1);
-            if(hatchlings[cellOf]==null){hatchlings[cellOf]=blank(112,112);Canvas on=on(hatchlings[cellOf],-14,-14);on.scale(.27f,.27f);turtle(on,way*45,.68f,(cellOf&1)*2-1,true);hatchlings[cellOf]=half(hatchlings[cellOf]);}
             float far=3+t*62,side=(i*5%7-3)*(2+t*6)+(float)Math.sin(t*9+i)*2;
             float px=x+dx*far-dy*side,py=y-18+(dy*far+dx*side)*.8f;
-            put(c,hatchlings[cellOf],px-14,py-14,28,28,(int)(255*Math.min(1,Math.min(t*9,(1-t)*6))));
+            c.save();c.translate(px,py);c.rotate(way*45+9*(float)Math.sin(clock*13+i*1.7f));
+            Painted.lie(c,"hatchling",0,0,.088f,(int)(255*Math.min(1,Math.min(t*9,(1-t)*6))));c.restore();
         }
     }
     private static final float R=.7071f;
     private static final float[] ACROSS={1,R,0,-R,-1,-R,0,R},DOWN={0,R,1,R,0,-R,-1,-R};
+    /** What of the furniture shows outside the hut. */
     private void home(Canvas c,int bits,float x,float y,float clock){
-        if(bits==0)return;
-        if(home==null)home=blank(400,280);
-        if(homeIs!=bits){
-            home.eraseColor(0);
-            Bitmap large=blank(800,560);outside(on(large,-108,-130),bits);
-            Canvas small=new Canvas(home);p.setShader(null);p.setColor(0xff000000);box.set(0,0,400,280);small.drawBitmap(large,null,box,p);large.recycle();homeIs=bits;
-        }
+        if((bits&BED)!=0){Painted.shade(c,x-68,y-2,20,5);Painted.stand(c,"line",x-68,y,44);}
+        if((bits&RUG)!=0)Painted.box(c,"rug",x-40,y-14,34,13);
+        if((bits&TROPHY)!=0)Painted.stand(c,"trophy",x-22,y-66,25);
+        if((bits&SHELF)!=0){Painted.shade(c,x+42,y-2,12,4);Painted.stand(c,"jugs",x+42,y,21);}
+        if((bits&TABLE)!=0){Painted.shade(c,x+73,y,19,5);Painted.stand(c,"fruit-table",x+73,y+2,36);}
         if((bits&LANTERN)!=0){
             if(halo==null){halo=blank(128,128);glow(new Canvas(halo),64,64,64,0xb0ffb84a);}
             float r=27+1.6f*(float)Math.sin(clock*7)+1.1f*(float)Math.sin(clock*11.3f);
             put(c,halo,x+3-r,y-58-r,r*2,r*2,255);
+            Painted.stand(c,"lantern",x+3,y-46,14);
         }
-        put(c,home,x-108,y-130,200,140,255);
     }
 
     /** 1 dolphins, 2 a fin, around the raft at x, y; shown from 0 to 1. */
@@ -111,7 +102,7 @@ class SeaArt extends FridayArt {
     /** Where each dolphin swims to and fro: the middle, the half way, the depth, the height of its leap and its size. */
     private static final float[][] LANES={{-112,44,-34,46,62},{108,50,4,56,74},{-88,56,70,50,80}};
     private void dolphin(Canvas c,float[] lane,int i,float shown,float x,float y,float clock){
-        for(int k=0;k<4;k++)if(sea[k]==null)sea[k]=paintWater(k);
+        for(int k=1;k<4;k++)if(sea[k]==null)sea[k]=paintWater(k);
         // A leap to one side, some time under the water, and the leap back.
         float turn=(clock+i*1.55f)/4.6f;int round=(int)Math.floor(turn);turn-=round;
         float way=(round&1)==0?1:-1,line=y+lane[2],size=lane[4],from=x+lane[0]-way*lane[1],to=x+lane[0]+way*lane[1];
@@ -119,7 +110,7 @@ class SeaArt extends FridayArt {
         if(turn<.34f){
             float t=turn/.34f,px=from+(to-from)*t,high=lane[3]*4*t*(1-t)-6,slope=(float)Math.toDegrees(Math.atan2(-lane[3]*4*(1-2*t),lane[1]*2));
             c.save();c.clipRect(px-size,line-lane[3]-size,px+size,line);
-            c.translate(px,line-high);c.scale(way,1);c.rotate(slope*.9f);put(c,sea[0],-size*.6f,-size*.35f,size*1.2f,size*.8f,solid);c.restore();
+            c.translate(px,line-high);c.scale(way,1);c.rotate(slope*.9f+12);Painted.lie(c,"dolphin",0,0,size*1.12f/274,solid);c.restore();
         }else if(turn>.42f){
             // A dark back under the water comes round to where it leaps next.
             float t=(turn-.42f)/.58f,px=to+way*18*(float)Math.sin(t*Math.PI),fade=(float)Math.sin(t*Math.PI);
@@ -133,26 +124,22 @@ class SeaArt extends FridayArt {
         }
     }
     private void fin(Canvas c,float shown,float x,float y,float clock){
-        for(int k=4;k<7;k++)if(sea[k]==null)sea[k]=paintWater(k);
+        for(int k=5;k<7;k++)if(sea[k]==null)sea[k]=paintWater(k);
         float a=clock*.42f,cos=(float)Math.cos(a),sin=(float)Math.sin(a),px=x+118*cos,py=y-4+74*sin,vx=-118*sin,vy=74*cos;
         float along=(float)Math.toDegrees(Math.atan2(vy,vx)),up=2*(float)Math.sin(clock*1.3f)-(1-shown)*22;int solid=(int)(255*shown);
         c.save();c.translate(px,py);c.rotate(along);put(c,sea[5],-58,-15,86,30,(int)(150*shown));put(c,sea[6],-78,-22,88,44,(int)(215*shown));c.restore();
         // Seen from the side it is broad, from behind narrow.
         float broad=Math.max(.42f,Math.abs(vx)/(float)Math.hypot(vx,vy*1.2f));
-        c.save();c.clipRect(px-40,py-50,px+40,py+3);c.translate(px,py-up);c.scale(vx<0?-broad:broad,1);put(c,sea[4],-17,-32,38,38,solid);c.restore();
+        c.save();c.clipRect(px-40,py-50,px+40,py+3);c.translate(px,py-up);c.scale(vx<0?-broad:broad,1);Painted.stand(c,"fin",0,4,33,solid);c.restore();
         // The smaller tip of the tail follows.
         float tx=px-vx*.30f,ty=py-vy*.30f;
-        c.save();c.clipRect(tx-20,ty-20,tx+20,ty+2);c.translate(tx,ty-up*.6f);c.scale(vx<0?-broad:broad,1);c.skew(.12f*(float)Math.sin(clock*4),0);put(c,sea[4],-7,-12,14,15,solid);c.restore();
+        c.save();c.clipRect(tx-20,ty-20,tx+20,ty+2);c.translate(tx,ty-up*.6f);c.scale(vx<0?-broad:broad,1);c.skew(.12f*(float)Math.sin(clock*4),0);Painted.stand(c,"fin",0,2,12,solid);c.restore();
     }
     /** Friday on the raft; x, y is where Robinson stands. */
     void mate(Canvas c,float x,float y,float clock){
-        int cell=(clock+.4f)%4.3f<.14f?1:0;
-        if(mates[cell]==null){
-            mates[cell]=blank(256,336);Canvas on=on(mates[cell],-30,-76);
-            shade(on,3,-1,16,5);man(on,FRIDAY,SQUATTING,SMILE+(cell==1?BLINK:0),LOOSE+LOOSE*16,true,0,0,.532f,false);mates[cell]=half(mates[cell]);
-        }
-        c.save();c.translate(x-36,y+5);c.scale(1,1+.008f*(float)Math.sin(clock*1.9f+1));
-        put(c,mates[cell],-30,-76,64,84,255);c.restore();
+        Painted.shade(c,x-34,y+4,20,6);
+        c.save();c.translate(x-34,y+7);c.scale(1,1+.008f*(float)Math.sin(clock*1.9f+1));
+        Painted.stand(c,"friday-sit",0,0,46);c.restore();
     }
     /** On the ground, with his knees up. */
     static final float[] SQUATTING={12,-73,-3, 6,-65, 21,-60,34,-38,37,-27, -11,-61,-15,-34,14,-27, 0,-13, 29,-37,37,-10, 21,-33,26,-8, 0,14};
@@ -160,26 +147,28 @@ class SeaArt extends FridayArt {
     /** For the journal and the windows: size is the height, x the middle, y the lower edge. */
     void icon(Canvas c,int kind,int a,float x,float y,float size){
         if(kind<SHE||kind>SUN)return;
-        int cell=kind-SHE+(a==1&&kind==NEST?7:a==1&&kind==CANOE?8:0);
-        if(icons[cell]==null){icons[cell]=blank(240,240);Canvas on=new Canvas(icons[cell]);on.translate(120,120);plain();paintIcon(on,kind,a==1);}
-        put(c,icons[cell],x-size/2,y-size,size,size,255);
+        if(kind==SUN){
+            if(sun==null){sun=blank(240,240);Canvas on=new Canvas(sun);on.translate(120,120);plain();emblem(on);}
+            put(c,sun,x-size/2,y-size,size,size,255);
+        }else if(kind==HOME)Painted.medal(c,19,true,x,y-size/2,size);
+        else Painted.fit(c,kind==SHE?"turtle-se":kind==NEST?a==1?"nest-open":"nest":kind==LETTER?"bottle":kind==BROKEN?"paddle":a==1?"canoe-se":"wreck-se",x,y,size);
     }
     /** Medals 16 to 19: friend of the sea, all letters, the canoe at sea, the furnished hut; x and y are the centre. */
     void badge(Canvas c,int medal,boolean earned,float x,float y,float size){
-        if(medal<16||medal>19)return;
-        int cell=(medal-16)*2+(earned?1:0);
-        if(medals[cell]==null)medals[cell]=paintMedal(medal,earned);
-        put(c,medals[cell],x-size/2,y-size/2,size,size,255);
+        if(medal>=16&&medal<=19)Painted.medal(c,medal,earned,x,y,size);
     }
+    private static final String[] SCENES={"bottle","turtle","paddle","wreck","repair","outing","hut"};
     /** The picture of a window. a: for ROOM and TENT the bits of the furniture. */
     void scene(Canvas c,int scene,int a,float width,float height){
         int wide=Math.round(width),high=Math.round(height);
         if(wide<8||high<8||scene<BOTTLE||scene>TENT)return;
+        // The hut with everything in it is a painting too; what is still missing shows in the drawn one.
+        if(scene<ROOM||scene==ROOM&&(a&63)==63){Painted.scene(c,SCENES[scene],width,height);return;}
         // Larger than this they gain nothing.
         float less=Math.min(1,1200f/wide);
-        int w=Math.round(wide*less),h=Math.round(high*less),is=scene*64+(scene>=ROOM?a&63:0);
+        int w=Math.round(wide*less),h=Math.round(high*less),is=scene*64+(a&63);
         if(!shows(0,is,w,h)){
-            Bitmap picture=shows(1,is,w,h)?shown[1]:scene==ROOM?new HutScene().paint(a&63,w,h):scene==TENT?new TentScene().paint(a&63,w,h):new SeaScenes().paint(scene,w,h);
+            Bitmap picture=shows(1,is,w,h)?shown[1]:scene==ROOM?new HutScene().paint(a&63,w,h):new TentScene().paint(a&63,w,h);
             shown[1]=shown[0];shownIs[1]=shownIs[0];shown[0]=picture;shownIs[0]=is;
         }
         put(c,shown[0],0,0,width,height,255);
@@ -410,36 +399,12 @@ class SeaArt extends FridayArt {
         form(c,wrecked?0xff94826a:0xffb06c33,1.5f,.8f);
         for(int i=0;i<2;i++){float z=17+i*3.4f;line(c,across(u+end*3,-2.2f),down(u+end*3,-2.2f,z),across(u+end*3,2.2f),down(u+end*3,2.2f,z),tone(i==0?0xffa8301c:0xffedd5a0),1.4f);}
     }
-    /** On the sand of the map. */
-    private void beached(Canvas c,float angle,boolean broken){
-        turn(angle,.54f);
-        p.setShader(null);p.setColor(0x5c1d1410);soft(3);path.rewind();
-        for(int i=0;i<=24;i++){double a=Math.PI*2*i/24;float u=(broken?47:54)*(float)Math.cos(a)-(broken?5:0),v=12*(float)Math.sin(a),x=across(u,v)+3,y=down(u,v,0)+3;if(i==0)path.moveTo(x,y);else path.lineTo(x,y);}
-        path.close();c.drawPath(path,p);soft(0);
-        c.save();c.translate(0,2);if(broken)c.rotate(cos*3);
-        canoe(c,angle,.54f,broken,false);
-        if(!broken){
-            // His paddle lies ready.
-            c.save();float x=across(-26,1),y=down(-26,1,9.6f),a=across(30,-2),b=down(30,-2,10.6f);c.translate(x,y);c.rotate((float)Math.toDegrees(Math.atan2(b-y,a-x)));float s=(float)Math.hypot(a-x,b-y)/100;c.scale(s,.5f);oar(c,0);c.restore();
-        }
-        canoe(c,angle,.54f,broken,true);c.restore();
-        if(broken){
-            // Sand has drifted against it, and what came off lies around.
-            float side=cos>=-.01f?1:-1;for(int i=0;i<4;i++){float u=-36+i*19;drift(c,across(u,10*side),down(u,10*side,0)+2.4f,12+i%2*3,3.6f);}
-            for(int i=0;i<3;i++){float u=42+i*5,v=-9+i*8;c.save();c.translate(across(u,v),down(u,v,0)+2);c.rotate(20+i*50);wood(c,-7,0,7,0,3,0xffa08e74);c.restore();}
-            weed(c,across(-37,8*side),down(-37,8*side,15),.8f);
-        }
-    }
     /** A little heap of sand that covers the foot of a thing. */
     void drift(Canvas c,float x,float y,float wide,float high){
         c.save();c.translate(x,y);
         path.rewind();path.moveTo(-wide,high*.3f);path.cubicTo(-wide*.6f,-high*.3f,-wide*.35f,-high,0,-high);path.cubicTo(wide*.4f,-high,wide*.6f,-high*.2f,wide,high*.3f);path.cubicTo(wide*.5f,high*.75f,-wide*.5f,high*.75f,-wide,high*.3f);path.close();
         soft(high*.12f);shader(new LinearGradient(-wide*.5f,-high,wide*.5f,high*.7f,new int[]{lit(tone(0xfffbe6a8),strong*.4f),tone(SAND),tone(0xffd2a65c)},new float[]{0,.45f,1},Shader.TileMode.CLAMP));c.drawPath(path,p);p.setShader(null);soft(0);
         curve(c,-wide*.4f,-high*.2f,0,-high*.5f,wide*.45f,-high*.05f,tone(0x66a87838),high*.08f);curve(c,-wide*.5f,high*.2f,0,-high*.05f,wide*.5f,high*.26f,tone(0x55a87838),high*.07f);c.restore();
-    }
-    /** Weed the sea has hung there. */
-    void weed(Canvas c,float x,float y,float size){
-        for(int i=0;i<5;i++){float dx=(i-2)*2.2f*size,l=(6+noise(i+3)*5)*size;curve(c,x+dx*.4f,y,x+dx-1.4f*size,y+l*.5f,x+dx+(i%2==0?1.6f:-1)*size,y+l,mix(tone(0xff4f7a3a),INK,.6f),2.2f*size);curve(c,x+dx*.4f,y,x+dx-1.4f*size,y+l*.5f,x+dx+(i%2==0?1.6f:-1)*size,y+l,tone(i%2==0?0xff5f8f42:0xff7f9f48),1.3f*size);}
     }
 
     // ---- smaller things
@@ -469,13 +434,6 @@ class SeaArt extends FridayArt {
         p.setPathEffect(new DashPathEffect(new float[]{wide*.3f,wide*.62f},0));p.setStrokeCap(Paint.Cap.BUTT);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(wide*.8f);p.setColor(tone(0xff94682c));c.drawPath(way,p);p.setPathEffect(null);p.setStyle(Paint.Style.FILL);
     }
-    private void paddlePieces(Canvas c){
-        for(int i=0;i<2;i++){c.save();c.translate(i==0?-15:14,i==0?-13:-15);c.rotate(i==0?22:-26);shade(c,0,0,i==0?16:19,2.6f);c.restore();}
-        c.save();c.translate(-32,-22);c.rotate(22);c.scale(.7f,.8f);oar(c,1);c.restore();
-        c.save();c.translate(-29,4);c.rotate(-26);c.scale(.68f,.8f);oar(c,2);c.restore();
-        drift(c,-29,-18,7,3.4f);drift(c,25,-17,9,4);drift(c,2,-8,7,2.4f);
-        rope(c,2.3f,-4,-10,-15,-1,-4,4,6,1,3,-7,-8,-6,-10,1,-20,3,-26,0);
-    }
     /** Upright, its foot at 0,0 and the cork at -100. */
     void glass(Canvas c,float line,boolean letter){
         Path body=new Path();body.moveTo(-15,0);body.cubicTo(-18,-1,-19,-4,-19,-8);body.lineTo(-19,-52);body.cubicTo(-19,-66,-7,-68,-7,-80);body.lineTo(-7,-90);body.lineTo(7,-90);body.lineTo(7,-80);body.cubicTo(7,-68,19,-66,19,-52);body.lineTo(19,-8);body.cubicTo(19,-4,18,-1,15,0);body.cubicTo(8,2.4f,-8,2.4f,-15,0);body.close();
@@ -495,28 +453,6 @@ class SeaArt extends FridayArt {
         stroke(c,body,mix(tone(0xff2c6a60),INK,.66f),line*bold*1.7f);
         path.rewind();path.addRoundRect(-8.6f,-92,8.6f,-86,2.6f,2.6f,Path.Direction.CW);edge=path;form(c,0xff6fc0aa,1.6f,line);line(c,-5.6f,-90,1,-90,0xaaffffff,1);
     }
-    private void floatingBottle(Canvas c){
-        shade(c,1,-6,25,6);c.save();c.translate(-15,-5);c.rotate(52);c.scale(.5f,.5f);glass(c,1.7f,true);c.restore();
-        drift(c,-14,-4,15,9);drift(c,2,0,14,4);
-    }
-    private void mound(Canvas c,boolean open){
-        // The sand she has thrown about.
-        soft(2);p.setColor(0x66b98a44);box.set(-32,-31,32,0);c.drawOval(box,p);soft(0);
-        for(int i=0;i<18;i++){float a=i*20+7*(i%3),r=27+i%3*3;float x=round(0,r,a,true),y=-15+round(0,r*.46f,a,false);curve(c,x,y,x*1.03f,y+1.4f,x*1.1f+2,y+1,i%2==0?0x99a87838:0xaafff3cc,1.1f);}
-        if(!open){
-            // A low round heap, patted flat by her flippers.
-            shade(c,4,-11,22,8);path.rewind();path.moveTo(-23,-9);path.cubicTo(-21,-19,-11,-25,0,-25);path.cubicTo(12,-25,21,-18,23,-9);path.cubicTo(16,-2,-16,-2,-23,-9);path.close();
-            soft(.7f);shader(new RadialGradient(-8,-20,32,new int[]{0xfffff0b8,SAND,0xffc99a52},new float[]{0,.45f,1},Shader.TileMode.CLAMP));c.drawPath(path,p);p.setShader(null);soft(0);
-            for(int i=0;i<9;i++){float x=-16+i*4,y=-10-(1-x*x/330)*9*(i%3)/2f;curve(c,x-3,y,x,y-1.6f,x+3.4f,y+.4f,i%2==0?0x88a87434:0xaafff6d4,1);}
-            for(int side=-1;side<2;side+=2)for(int i=0;i<3;i++)curve(c,side*(19+i*3.4f),-20+i*2,side*(25+i*2.6f),-12+i,side*(19+i*3),-3-i*.6f,0x77a87434,1.1f);
-        }else{
-            drift(c,0,-9,29,17);
-            box.set(-17,-23,17,-8);p.setColor(0xffb98c4a);c.drawOval(box,p);box.set(-14.6f,-21,14.6f,-8.6f);shader(new RadialGradient(0,-11,16,0xff8a5e2c,0xff4a2f16,Shader.TileMode.CLAMP));c.drawOval(box,p);p.setShader(null);
-            for(int i=0;i<8;i++)shell(c,-11+i*23%23,-18+i*5%8,2.9f,i*67);
-            for(int i=0;i<4;i++)shell(c,new float[]{-22,21,25,-15}[i],new float[]{-9,-7,-14,-3}[i],2.5f,i*90+20);
-            drift(c,-12,-6,8,3);drift(c,10,-6,9,3.4f);
-        }
-    }
     /** Half of an empty egg. */
     void shell(Canvas c,float x,float y,float r,float angle){
         c.save();c.translate(x,y);c.rotate(angle);path.rewind();path.moveTo(-r,0);path.cubicTo(-r,r*1.5f,r,r*1.5f,r,0);path.lineTo(r*.5f,-r*.4f);path.lineTo(r*.15f,r*.1f);path.lineTo(-r*.4f,-r*.4f);path.close();edge=path;form(c,0xfffaf4e6,r*.3f,r*.2f);c.restore();
@@ -526,19 +462,14 @@ class SeaArt extends FridayArt {
 
     /** 0 a dolphin in its leap, 1 its dark shape, 2 a ring, 3 the spray, 4 a fin, 5 the shark's shadow, 6 its wake. */
     private Bitmap paintWater(int kind){
-        Bitmap picture=kind<2?blank(288,192):kind==2?blank(192,54):kind==3?blank(160,128):kind==4?blank(128,128):blank(256,kind==5?90:128);Canvas c=new Canvas(picture);plain();
+        Bitmap picture=kind<2?blank(288,192):kind==2?blank(192,54):kind==3?blank(160,128):blank(256,kind==5?90:128);Canvas c=new Canvas(picture);plain();
         if(kind<2){
             c.translate(144,84);c.scale(2.05f,2.05f);
             if(kind==0)dolphin(c);else{soft(2.6f);p.setShader(null);p.setColor(0xff062c48);shape(54,0,40,-7,18,-11,-10,-8,-40,-2,-58,-14,-54,0,-58,14,-40,2,-10,8,18,11,40,7);c.drawPath(path,p);shape(18,-9,2,-25,-4,-24,6,-8,6,8,-4,24,2,25,18,9);c.drawPath(path,p);soft(0);}
         }else if(kind==2){
             for(int i=0;i<2;i++){p.setStyle(Paint.Style.STROKE);p.setShader(null);p.setStrokeWidth(5-i*2);p.setColor(i==0?0x66ffffff:0x77ffffff);box.set(8+i*22,6+i*7,184-i*22,48-i*7);c.drawOval(box,p);p.setStyle(Paint.Style.FILL);}
         }else if(kind==3){c.translate(80,122);c.scale(1.5f,1.5f);spray(c,3);}
-        else if(kind==4){
-            c.scale(128/38f,128/38f);c.translate(17,32);
-            path.rewind();path.moveTo(15,4);path.cubicTo(10,-10,3,-22,-13,-25);path.cubicTo(-7,-16,-9,-5,-12,4);path.close();edge=path;form(c,0xff62727e,4,1);
-            c.save();c.clipPath(path);curve(c,10,-5,3,-18,-8,-22,0x77e8f4ff,1.8f);soft(.8f);curve(c,-7,-18,-5,-8,-8,2,0x77202c38,3);soft(0);c.restore();
-            soft(.8f);for(int i=0;i<7;i++){p.setColor(0xe6f4fdff);box.set(-17+i*4.4f,.6f-i%2,-11+i*4.6f,4.6f-i%2);c.drawOval(box,p);}soft(0);
-        }else if(kind==5){
+        else if(kind==5){
             soft(9);p.setColor(0xb0082c44);shape(240,45,205,26,140,20,70,34,20,18,34,45,20,72,70,56,140,70,205,64);c.drawPath(path,p);
             shape(180,30,150,8,140,30,140,60,150,82,180,60);c.drawPath(path,p);soft(0);
         }else{
@@ -652,47 +583,9 @@ class SeaArt extends FridayArt {
         for(int i=0;i<3;i++){path.rewind();path.moveTo(-28+i*5,-36+i*4);path.quadTo(-10+i*2,-20+i*3,16+i*3,-32+i*4);path.quadTo(-6+i*2,-34+i*5,-22+i*5,-40+i*4);path.close();edge=path;form(c,0xfff2c437,2,1.2f);}
         shape(-37,-19,-28,-5,-12,0,12,0,28,-5,37,-19,0,-14);form(c,0xff9a6434,4,1.4f);curve(c,-34,-15,0,-8,34,-15,lit(tone(0xff9a6434),.5f),1.6f);curve(c,-27,-7,0,-2,27,-7,tone(0x66401c08),1.6f);
     }
-    /** Robinson's hut from the front, a warm light in its door: 116 wide and 104 high, its foot at 0. */
-    private void cabin(Canvas c){
-        path.rewind();path.moveTo(-40,0);path.lineTo(-40,-48);path.lineTo(0,-82);path.lineTo(40,-48);path.lineTo(40,0);path.close();edge=path;form(c,0xff9a5d2c,3,1.4f);
-        c.save();c.clipPath(path);for(int i=0;i<9;i++){float y=-4-i*9.4f;line(c,-44,y,44,y,0x885a2e10,2);line(c,-44,y-2.4f,44,y-2.4f,0x44ffd9a0,1.2f);}c.restore();
-        path.rewind();path.moveTo(-14,0);path.lineTo(-14,-44);path.lineTo(14,-44);path.lineTo(14,0);path.close();shader(new RadialGradient(2,-24,40,new int[]{0xffffd87a,0xffd87a2a,0xff4a2410},new float[]{0,.45f,1},Shader.TileMode.CLAMP));c.drawPath(path,p);p.setShader(null);stroke(c,path,INK,1.6f);
-        for(int side=-1;side<2;side+=2){wood(c,side*17,1,side*17,-47,6.4f,0xffb97a40);wood(c,side*39,2,side*39,-50,7.4f,0xffa9682f);}
-        wood(c,-22,-48,22,-48.6f,6.4f,0xffcf9450);
-        for(int row=0;row<5;row++)for(int side=-1;side<2;side+=2)for(int i=0;i<2;i++){
-            float t=row/5f+i*.09f,x=side*(50-t*50),y=-38-t*50;leaf(c,x-side*4,y-12,side<0?118-i*16:62+i*16,25,9,mix((row+i)%2==0?0xffd8ab58:0xffb98a3e,0xfff0d08a,noise(row*3+i)*.4f),.9f);
-        }
-        for(int i=-2;i<3;i++)leaf(c,i*2,-98,90-i*24,22,8,i%2==0?0xffe0b868:0xffc4974a,.9f);
-        wood(c,-9,-86,7,-103,4.6f,0xff9a6434);wood(c,9,-86,-7,-103,4.6f,0xffb97a40);
-    }
 
     // ---- icons, 240 by 240 round 0,0, and medals
 
-    private void paintIcon(Canvas c,int kind,boolean second){
-        switch(kind){
-            case SHE->{c.translate(-6,8);shade(c,4,24,86,36);c.scale(3.15f,3.15f);dots=3.15f;turtle(c,28,.72f,0,false);}
-            case NEST->{
-                c.translate(0,98);c.scale(3.15f,3.15f);
-                if(!second){
-                    mound(c,false);c.translate(0,-16);
-                    for(int i=0;i<5;i++){float x=new float[]{-9,9,0,-5,6}[i],y=new float[]{-7,-7,-13,0,0}[i];shape(x-6,y,x-4.4f,y-5.4f,x,y-7,x+4.4f,y-5.4f,x+6,y,x+4.4f,y+4.6f,x,y+6,x-4.4f,y+4.6f);form(c,0xfffaf2e0,2,.8f);}
-                    drift(c,-11,8,14,6);drift(c,11,9,15,6);
-                }else{
-                    mound(c,true);dots=2;
-                    c.save();c.translate(-1,-23);c.scale(.62f,.62f);turtle(c,55,.72f,1,true);c.restore();c.save();c.translate(19,-7);c.scale(.5f,.5f);turtle(c,30,.72f,-1,true);c.restore();c.save();c.translate(-19,-9);c.scale(.5f,.5f);turtle(c,120,.72f,1,true);c.restore();
-                }
-            }
-            case LETTER->{c.translate(6,84);shade(c,4,4,92,18);c.save();c.translate(-34,0);c.rotate(30);c.scale(1.9f,1.9f);glass(c,1.25f,true);c.restore();drift(c,-32,4,66,30);drift(c,44,12,54,15);glint(c,78,-92,17,0);glint(c,56,-70,9,20);}
-            case BROKEN->{
-                c.save();c.translate(-98,-52);c.rotate(30);c.scale(2.3f,2.6f);oar(c,1);c.restore();c.save();c.translate(-104,102);c.rotate(-44);c.scale(2.4f,2.6f);oar(c,2);c.restore();
-                rope(c,8,-30,66,10,104,66,98,106,70,86,36,48,44,34,72,58,104,96,108);
-            }
-            case CANOE->{c.translate(0,24);shade(c,0,12,92,20);c.save();c.scale(1.72f,1.72f);dots=1.72f;canoe(c,-26,.34f,!second,false);canoe(c,-26,.34f,!second,true);c.restore();if(!second){c.scale(2,2);weed(c,-6,4,1.4f);}}
-            case HOME->{c.translate(0,96);shade(c,0,0,84,14);c.scale(1.78f,1.78f);cabin(c);c.translate(31,-50);c.scale(.52f,.52f);glow(c,0,44,56,0x99ffc050);bold=1.5f;lamp(c,true);}
-            default->emblem(c);
-        }
-        bold=1;dots=0;
-    }
     /** The task of the day: the morning sun behind a red pennant. */
     private void emblem(Canvas c){
         for(int i=0;i<16;i++){c.save();c.translate(0,4);c.rotate(i*22.5f);float far=i%2==0?-112:-94;shape(-13,-62,-8,-80,0,far,8,-80,13,-62,0,-54);form(c,i%2==0?0xffffc83a:0xfff08a2a,4,2.4f);c.restore();}
@@ -704,37 +597,5 @@ class SeaArt extends FridayArt {
         path.rewind();for(int i=0;i<10;i++){float r=i%2==0?15:6.6f,a=-96+i*36,x=round(-1,r,a,true),y=round(-30,r,a,false);if(i==0)path.moveTo(x,y);else path.lineTo(x,y);}path.close();edge=path;form(c,0xffffe9a0,3,1.6f);
         path.rewind();path.addCircle(-30,-70,8,Path.Direction.CW);edge=path;form(c,0xffe8b84c,4,2);
         rope(c,5,-37,-52,-30,-48,-23,-52);rope(c,5,-37,-4,-30,0,-23,-4);
-    }
-    private Bitmap paintMedal(int medal,boolean earned){
-        Bitmap picture=blank(MEDAL,MEDAL);medal(new Canvas(picture),medal);
-        if(earned)return picture;
-        // Not yet: the same thing, grey and faint.
-        Bitmap faint=blank(MEDAL,MEDAL);ColorMatrix grey=new ColorMatrix();grey.setSaturation(.06f);
-        Paint pale=new Paint(Paint.FILTER_BITMAP_FLAG);pale.setColorFilter(new ColorMatrixColorFilter(grey));pale.setAlpha(120);
-        new Canvas(faint).drawBitmap(picture,0,0,pale);picture.recycle();return faint;
-    }
-    /** The bronze and the wood are those of HomesteadArt. */
-    private void medal(Canvas c,int medal){
-        int ink=0xff2b1c11;plain();
-        c.translate(MEDAL/2f,MEDAL/2f);p.setShader(null);p.setColor(0x55140c06);c.drawCircle(1,5,97,p);p.setColor(ink);c.drawCircle(0,0,98,p);
-        shader(new LinearGradient(-60,-90,60,90,new int[]{0xfffff0b4,0xffd79a3c,0xff8a531d,0xffe2ad56},new float[]{0,.38f,.78f,1},Shader.TileMode.CLAMP));c.drawCircle(0,0,95,p);p.setShader(null);
-        for(int i=0;i<36;i++){c.save();c.rotate(i*10);line(c,0,-93,0,-85,0x996a3c12,3);line(c,2,-93,2,-85,0x77fff0c0,1.6f);c.restore();}
-        p.setColor(ink);c.drawCircle(0,0,82,p);
-        shader(new RadialGradient(-22,-30,120,new int[]{0xffc58a4e,0xff93592b,0xff54301a},new float[]{0,.55f,1},Shader.TileMode.CLAMP));c.drawCircle(0,0,79,p);p.setShader(null);
-        path.rewind();path.addCircle(0,0,79,Path.Direction.CW);c.save();c.clipPath(path);
-        for(int i=0;i<9;i++){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(i%2==0?2.4f:1.4f);p.setColor(0x443a1d0c);box.set(-30-i*15,-150-i*11,54+i*16,-10+i*17);c.drawOval(box,p);}
-        p.setStrokeWidth(9);p.setColor(0x55200f06);c.drawCircle(0,3,78,p);p.setStyle(Paint.Style.FILL);
-        bold=2.2f;
-        switch(medal){
-            case 16->{waves(c,28,0);c.save();c.translate(4,-10);c.scale(1.02f,1.02f);c.rotate(-8);dolphin(c);c.restore();waves(c,36,1);}
-            case 17->{c.save();c.translate(-30,43);c.rotate(33);c.scale(1.08f,1.08f);glass(c,1.4f,true);c.restore();waves(c,34,1);}
-            case 18->{waves(c,14,0);c.save();c.translate(0,20);c.scale(1.06f,1.06f);bold=1.8f;dots=1.06f;canoe(c,-14,.3f,false,false);canoe(c,-14,.3f,false,true);c.restore();waves(c,36,1);}
-            default->{shade(c,0,45,56,8);c.translate(0,46);glow(c,0,-40,66,0x66ffb84a);c.scale(1.0f,1.0f);bold=1.8f;cabin(c);c.translate(27,-42);c.scale(.44f,.44f);bold=2.6f;lamp(c,true);}
-        }
-        c.restore();bold=1;dots=0;
-    }
-    /** Two or three rows of waves, as under the rafts of the other medals. */
-    private void waves(Canvas c,float y,int more){
-        for(int i=0;i<2+more;i++){Path wave=new Path();wave.moveTo(-70,y+i*12);for(int k=0;k<6;k++)wave.quadTo(-58+k*24+i*6,y-10+i*12,-46+k*24+i*6,y+i*12);stroke(c,wave,0xff2b1c11,8.6f);stroke(c,wave,i==0?0xff9fe0ea:i==1?0xff4fa6bd:0xff2c7a94,5.6f);}
     }
 }

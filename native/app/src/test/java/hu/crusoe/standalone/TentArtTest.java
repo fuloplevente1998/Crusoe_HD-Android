@@ -56,6 +56,7 @@ public class TentArtTest {
         return (float)sum/n;
     }
 
+    @org.junit.Before public void openArt(){Painted.open(org.robolectric.RuntimeEnvironment.getApplication());}
     @Test public void everyPieceIsSeenInEveryTurn(){
         for(int thing:THINGS){
             furnish(0);Bitmap empty=draw(WIDE,HIGH,0);furnish(1<<thing);Bitmap last=null;
