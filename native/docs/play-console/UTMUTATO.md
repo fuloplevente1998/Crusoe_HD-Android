@@ -41,11 +41,11 @@ Az adatbiztonsági és a tartalmi kérdőívet a tulajdonos nézze át beküldé
 
 ## 3. A feltöltendő csomag
 
-A Play Console-ba **csak a `play` címkével készült `Crusoe-Native-Play.aab`** tölthető fel.
+A Play Console-ba **csak a `play` címkével készült `Crusoe-Native-Play.aab`** tölthető fel. Az átadott zipben ez a `csomag/` mappában van, ellenőrizve.
 
-1. GitHub → Actions → **Native Android update APK** → Run workflow, `build_label`: `play`, a hirdetéses mezők üresen.
-2. A kész futás Artifacts részéből a ZIP-ben van a `Crusoe-Native-Play.aab`. 14 napig tölthető le.
-3. A GitHub Releases `Crusoe.apk` fájlja és a `github` címkével készült `.aab` Google-mintahirdetést tartalmaz, az áruházba nem való.
+A GitHub Releases `Crusoe.apk` fájlja és a `github` címkével készült `.aab` Google-mintahirdetést tartalmaz, az áruházba nem való.
+
+Újabb csomag később így készül: GitHub → Actions → **Native Android update APK** → Run workflow, `build_label`: `play`, a hirdetéses mezők üresen. A kész futás Artifacts részéből 14 napig tölthető le.
 
 Új, személyes fejlesztői fióknál a nyilvános kiadáshoz előbb zárt teszt kell: legalább 12 tesztelő, 14 napig folyamatosan ([Google-leírás](https://support.google.com/googleplay/android-developer/answer/14151465)). A zárt teszt oldala: `https://play.google.com/apps/testing/hu.crusoe.standalone.fresh`.
 
