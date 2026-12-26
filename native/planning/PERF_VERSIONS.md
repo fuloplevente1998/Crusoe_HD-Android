@@ -107,6 +107,7 @@ Az összes nyers jelentésből, körönként:
 | Legalább 45°/s | 8/212 (3,8%) | 4/221 (1,8%) |
 | Android képkocka, átlag | 31,5–35,5 ms | 24,5–29,5 ms |
 
+- A felhasználó szerint a telefon korábban töltőn volt, ez magyarázhatja a melegedést. Hogy melyik mérés készült töltőn, nem tudjuk. A következők töltő nélkül, 0–1/6-nál induljanak.
 - A 18 kiírt leghosszabb akadásból 16 a 44,91 és az 51,108 közötti szakaszon volt. Ott az út is kanyarodik, ezért az enyhe fordulás aránya lehet a hely hatása is.
 - Gépen számolva (300×650, kész távoli alakokkal) ezen a szakaszon 385–409 ezer háromszög rajzolódik, a sima 57,117–78,136 szakaszon 277–299 ezer. A többlet zöme növény.
 - A lépték végig a legalsó fok közelében volt, tehát a sűrű részen a chip kisebb képpel sem végez időben. Hogy a növény, a talaj, az árnyék vagy a fényhatás viszi-e el az időt, azt egy **Grafikus próba a 48,101 mezőn** mutatja meg. Ez a következő lépés.
