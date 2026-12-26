@@ -19,7 +19,8 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test174 | `9c93b05` | Tiszta alap: a 3D rajzolása és ütemezése a test167 szerint. Maradt: állatméret, haj, simább domborítás (tovább javítva), bejárás | `git diff 1371de7 9c93b05` | minimális akadások, főleg az élesebb kanyaroknál |
 | test175 | `169da6a` | A test174-re visszakerült a test168 és a test169 gyorsítása (`6291792`, `90e850f`). A szemcse elleni simítás megmaradt. | `post.js`, `rounds.js`, `air.js`, `water.js`, `surface.js`, `world.js` | Kézben nagyjából ugyanolyan, a kanyarokban akad. |
 | test176 | `b9ec3d6` | Az akadások aránya a kamera fordulása és a listafrissítés szerint, az adott képen és az utolsó három képen. | `perf.js`, `turn-report.js`, `viewer.js`, `world.js` | Nagyjából ugyanaz, kanyarban még akad. |
-| test177 | [címke](https://github.com/fuloplevente1998/Crusoe_HD-Android/commits/native-v1.02-test177) | Ultrán a talajdomborítás két simított minta helyett egyet használ, a színezés változatlan. | `surface.js` | Telefonos próba előtt |
+| test177 | `49b9263` | Ultrán a talajdomborítás két simított minta helyett egyet használ, a színezés változatlan. | `surface.js` | Telefonos próba előtt |
+| test178 | `e1b58da` | Egyenletes képütem: 120 Hz-en minden második frissítésre készül kép, egy frissítésnyi késést a következő behoz. Érintésre nem rajzol külön, ha a 3D úgyis új képet ad. A test172-ből (`a63dcef`), 60 Hz, `refill.js` és a test171–173 felbontás-szabályozása nélkül. | `FramePace.java`, `IslandRenderer.java`, `GameView.java` | Telefonos próba előtt |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 
@@ -80,3 +81,15 @@ Más mérések: test165 esőben, 90 mp kézi játék: 41,9 FPS, 385 akadás, 0,6
 3. **A szám és az érzet nem ugyanaz.** A felhasználó a test173-at (1–5 akadás) érezte rosszabbnak, a test174-et (135–190) minimálisan akadónak. A 40 ms feletti képkockák száma egyedül nem elég a döntéshez.
 4. **A felbontás a régi szabályozással is lent marad** (test174: 0,64–0,67). A test173 állandó 0,64-ét tehát nem magyarázza egyedül az új `resolution.js`.
 5. Az akadások szinte mind „grafikus chip / rendszer” jelzésűek, a saját munka közepe 4–5 ms.
+
+### Miért az ütem következik (test178)
+
+Az összes nyers jelentésből, körönként:
+
+| Buildek | Ütem | Legalább 40 ms-os képek | Android képkocka, átlag |
+| --- | --- | --- | --- |
+| test174, 175, 176 | nincs | 3,5–8,4% | 31,5–37,6 ms |
+| test170 | nincs | 1,9–3,3% | nem mérte |
+| test172, 120 Hz-es körök | van | 0,4–0,5% | 20,3 és 22,7 ms |
+
+Ütem nélkül a képek a chip előtt sorban állnak, ezért rendszertelenül és később érnek ki. A test172 más helyről indult (36,142), és egy futás, ezért ez erős jel, de nem bizonyíték. Az ütem miatt az FPS legfeljebb 60 lehet: a test178-nál az akadások aránya, az „Android képkocka” és a játékos érzete számít.

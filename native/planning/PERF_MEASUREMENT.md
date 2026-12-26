@@ -195,7 +195,7 @@ A kezdőhelyek különböztek, ezért a buildek számai csak nagyságrendre haso
 2. Onnan egy buildben egy változás, mindig ugyanarról a helyről (68,102), ugyanabban a tájolásban mérve:
    - **test175:** a test168–169 gyorsítása vissza, a kép azonos: `git cherry-pick -n 6291792 90e850f`, egyenként. A kód ütközés nélkül visszatehető, csak a `HANDOFF.md` és ez a fájl ütközik, azokból a mostani marad. Együtt a mostani kóddal még nincs tesztelve.
    - **test176:** fordulás. A jelentés előbb írja ki, fordult-e a kamera az akadáskor, mert ezt most semmi sem mutatja. Ha igazolódik, ritkábban vagy több képre osztva épüljön a talaj és a növények listája.
-   - **Későbbi külön próba (eredetileg test177):** egyenletes ütem (`FramePace` a test172-ből, `a63dcef`), 60 Hz nélkül. Számban sokat segített, de a felhasználó érzete dönt.
+   - **test178, kész:** egyenletes ütem (`FramePace` a test172-ből, `a63dcef`), 60 Hz nélkül. Számban sokat segített, de a felhasználó érzete dönt.
 3. Gépen az FPS és a chip ideje nem mérhető, csak a saját kód és a kép azonossága. A felhasználó érzete is mérés: fordulás, kameraforgatás.
 
 ### test174: tiszta alap
