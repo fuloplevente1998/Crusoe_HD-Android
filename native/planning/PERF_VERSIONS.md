@@ -20,7 +20,7 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test175 | `169da6a` | A test174-re visszakerült a test168 és a test169 gyorsítása (`6291792`, `90e850f`). A szemcse elleni simítás megmaradt. | `post.js`, `rounds.js`, `air.js`, `water.js`, `surface.js`, `world.js` | Kézben nagyjából ugyanolyan, a kanyarokban akad. |
 | test176 | `b9ec3d6` | Az akadások aránya a kamera fordulása és a listafrissítés szerint, az adott képen és az utolsó három képen. | `perf.js`, `turn-report.js`, `viewer.js`, `world.js` | Nagyjából ugyanaz, kanyarban még akad. |
 | test177 | `49b9263` | Ultrán a talajdomborítás két simított minta helyett egyet használ, a színezés változatlan. | `surface.js` | Telefonos próba előtt |
-| test178 | `e1b58da` | Egyenletes képütem: 120 Hz-en minden második frissítésre készül kép, egy frissítésnyi késést a következő behoz. Érintésre nem rajzol külön, ha a 3D úgyis új képet ad. A test172-ből (`a63dcef`), 60 Hz, `refill.js` és a test171–173 felbontás-szabályozása nélkül. | `FramePace.java`, `IslandRenderer.java`, `GameView.java` | Telefonos próba előtt |
+| test178 | `e1b58da` | Egyenletes képütem: 120 Hz-en minden második frissítésre készül kép, egy frissítésnyi késést a következő behoz. Érintésre nem rajzol külön, ha a 3D úgyis új képet ad. A test172-ből (`a63dcef`), 60 Hz, `refill.js` és a test171–173 felbontás-szabályozása nélkül. | `FramePace.java`, `IslandRenderer.java`, `GameView.java` | Még nem írta meg |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 
@@ -38,6 +38,7 @@ FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
 | test174 | 68,102 | 54,6 / 135 / 0,67 | 50,9 / 190 / 0,64 | 50,8 / 162 / 0,65 | 17–19 ms |
 | [test175](perf/test175-ultra-bejaras.txt) | 68,102 | 56,8 / 105 / 0,73 | 56,1 / 98 / 0,70 | 54,7 / 121 / 0,69 | 17,2–18,3 ms |
 | [test176](perf/test176-ultra-bejaras.txt) | 71,138 | 59,4 / 93 / 0,65 | 53,3 / 141 / 0,66 | 55,1 / 152 / 0,64 | 15,5–17,8 ms |
+| [test178](perf/test178-ultra-bejaras.txt), melegedés 3/6 | 43,90 | 55,1 / 60 / 0,66 | 51,9 / 102 / 0,64 | 51,9 / 73 / 0,64 | 12,5–14,5 ms |
 
 ### test176 · Fordulás és listafrissítés
 
@@ -93,3 +94,20 @@ Az összes nyers jelentésből, körönként:
 | test172, 120 Hz-es körök | van | 0,4–0,5% | 20,3 és 22,7 ms |
 
 Ütem nélkül a képek a chip előtt sorban állnak, ezért rendszertelenül és később érnek ki. A test172 más helyről indult (36,142), és egy futás, ezért ez erős jel, de nem bizonyíték. Az ütem miatt az FPS legfeljebb 60 lehet: a test178-nál az akadások aránya, az „Android képkocka” és a játékos érzete számít.
+
+### test178 · Egyenletes ütem
+
+65 mező oda és vissza, 120 Hz, **3/6 melegedés** (az Android skáláján erős visszafogás, a korábbi bejárások 2/6-nál készültek). Az út a test176-éval részben közös, a kezdőhely más.
+
+| | test176 | test178 |
+| --- | ---: | ---: |
+| Legalább 40 ms-os képek | 386/7581 (5,1%) | 235/7412 (3,2%) |
+| 5°/s alatt | 119/2986 (4,0%) | 46/4428 (1,0%) |
+| 5-től 45°/s alatt | 258/4380 (5,9%) | 185/2760 (6,7%) |
+| Legalább 45°/s | 8/212 (3,8%) | 4/221 (1,8%) |
+| Android képkocka, átlag | 31,5–35,5 ms | 24,5–29,5 ms |
+
+- A 18 kiírt leghosszabb akadásból 16 a 44,91 és az 51,108 közötti szakaszon volt. Ott az út is kanyarodik, ezért az enyhe fordulás aránya lehet a hely hatása is.
+- Gépen számolva (300×650, kész távoli alakokkal) ezen a szakaszon 385–409 ezer háromszög rajzolódik, a sima 57,117–78,136 szakaszon 277–299 ezer. A többlet zöme növény.
+- A lépték végig a legalsó fok közelében volt, tehát a sűrű részen a chip kisebb képpel sem végez időben. Hogy a növény, a talaj, az árnyék vagy a fényhatás viszi-e el az időt, azt egy **Grafikus próba a 48,101 mezőn** mutatja meg. Ez a következő lépés.
+- Mellékes: a tárgyak távoli, egyszerűbb alakja csak álló kameránál vagy a 3D előtti várakozáskor készül el (`live.js` `detail`, `buildAhead`). Gépen, elkészülésük előtt 51,108-nál 583 ezer háromszög volt 386 ezer helyett. Telefonon nincs igazolva, hogy ez előfordul.
