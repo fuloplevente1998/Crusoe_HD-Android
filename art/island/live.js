@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { animals, createMap, detailModels, finds, growing, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
+import { animals, campIds, createMap, detailModels, finds, growing, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
 import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
@@ -9,6 +9,8 @@ import { itemShape } from './items.js';
 import { beastShape } from './beasts.js';
 import { roughAt, unitPixels } from './detail.js';
 import { castSimple } from './draw-order.js';
+import { falls } from './falling.js';
+import { restPose } from './rest-pose.js';
 import { placing } from './placing.js';
 import { groundLights } from './pickups.js';
 import { layOn, slopeAt } from './relief.js';
@@ -138,7 +140,10 @@ export function liveObjects(map, world, kit, ready) {
     function prepare(index,tx,tz,id) {
         const model = makeObject(id, kit, world);
         model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
-        model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
+        // What lies loose points anywhere, and is a little sunk into the sand or the shallow water.
+        const lies = !!restPose[finds[id]];
+        if (lies) model.position.y -= world.height(tx, tz) < .025 ? .16 : .035;
+        model.rotation.y = id === 18 || id === 19 ? 0.18 : lies ? (index * 2.399) % (2 * Math.PI) : Math.sin(index) * 0.64;
         // Keep one cut face readable when the follow camera looks north.
         if (id === 11 || id === 93) {
             const turn = model.rotation.y;
@@ -182,10 +187,11 @@ export function liveObjects(map, world, kit, ready) {
     const sites = placing(world, map, id => makeObject(id, kit, world));
     const lights = groundLights(world), lit = id => !isLandmark(id) && !animals.has(finds[id]);
     let lastCenter, lastRadius, lastSector, waiting;
-    const walking = new Set();
+    const walking = new Set(), fall = falls(), dropped = new Set();
     let poseFrame = 0;
     // The lights on the ground breathe slowly and follow whatever moves.
     function glow({ x, z, hour }) {
+        fall.step();
         lights.update(visible.values(), x, z, lit);
         lights.shine(performance.now() * .001 % 6283.2, hour < 6 || hour > 19 ? 1 : 0);
     }
@@ -260,6 +266,9 @@ export function liveObjects(map, world, kit, ready) {
                     const index = raw.charCodeAt(i)*256 + raw.charCodeAt(i+1);
                     const id = map.cells[index][3] = raw.charCodeAt(i+2) - 1;
                     if (id >= 0 && id !== 95 && !built.has(id)) waiting?.push(id);
+                    // It appeared beside him: he put it down.
+                    if (id >= 0 && !animals.has(finds[id]) && !growing.has(id) && !isLandmark(id) && !campIds.has(id)
+                        && Math.hypot(index % map.size - x, Math.floor(index / map.size) - z) < 2.5) dropped.add(index);
                 }
             } else {
                 for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
@@ -307,8 +316,10 @@ export function liveObjects(map, world, kit, ready) {
                 const model = prepare(index,tx,tz,id);
                 world.root.add(model);
                 visible.set(index, model);
+                if (dropped.has(index)) fall.drop(model);
             }
         }
+        dropped.clear();
         // A thing at the edge of the range starts from nothing and grows with
         // every step toward it, as the plants do, so none pops up at full size.
         for (const model of visible.values()) {

@@ -59,6 +59,7 @@ A telefonon nagyobb a kép, ezért ott több a háromszög. A dombok mögötti n
 | Akadás 40 ms felett | 343 | 385 | 50 alatt |
 
 Képkocka: közép 20,2 ms, p95 45,6 ms. Saját munka: közép 7,8 ms. 385 akadásból 376 a grafikus chip vagy rendszer.
+Mindkét mérés esőben készült, a korábbiak szárazban. Az eső (cseppek, vízgyűrűk, tükröződés) Ultrán külön terhelés, ezért csak azonos időjárású mérések vethetők össze.
 A háromszögek 44%-os csökkenése csak 11% FPS-t hozott, tehát nem ezek a fő korlát. A következő lépést a **Grafikus próba** eredménye döntse el.
 
 **Grafikus próba, test165, állva:** teljes kép 18,5 és 16,5 ms, teljes felbontáson 27,7 ms, árnyékfrissítés nélkül 15,9 ms. Minden más 16,3–17,1 ms. A 64%-os kép így már 60 FPS körül jár, a különbségek a mérési hibán belül vannak.

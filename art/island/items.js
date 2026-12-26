@@ -1,3 +1,4 @@
+import { restPose } from './rest-pose.js';
 import * as T from 'three';
 import { Sculpt } from './sculpt.js';
 import { prepared, shapeOf } from './ahead.js';
@@ -35,6 +36,20 @@ function settle(geometry, { from, scale, to }) {
     return geometry;
 }
 
+// Nothing balances on its edge: loose things lie as they would come to rest, where they stood.
+const turn = new T.Quaternion();
+export function lieDown(geometry, name) {
+    if (!restPose[name]) return geometry;
+    const { min: { y } } = geometry.boundingBox, { x, z } = geometry.boundingBox.getCenter(new T.Vector3());
+    geometry.applyQuaternion(turn.fromArray(restPose[name]).normalize());
+    geometry.computeBoundingBox();
+    const middle = geometry.boundingBox.getCenter(new T.Vector3());
+    geometry.translate(x - middle.x, y - geometry.boundingBox.min.y, z - middle.z);
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    return geometry;
+}
+
 export function drawItem(name, rough = 0) {
     const model = new Sculpt(name.length * 31 + name.charCodeAt(0), rough);
     (items[name] ?? camp[name])(model);
@@ -51,6 +66,7 @@ export function itemShape(name, old, rough = 0) {
             // The far model stands exactly where the near one does.
             const foot = rough ? itemShape(name, old).userData.foot : footing(geometry, old);
             settle(geometry, foot).userData.foot = foot;
+            lieDown(geometry, name);
         }
         ready.set(key, geometry);
     }
