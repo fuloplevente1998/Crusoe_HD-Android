@@ -52,9 +52,12 @@ test('moving the picture on the screen counts as a turn, another lens picks ever
     assert.equal(turns.next(0, 0, camera, sun).length, 0);
     matrix[9] += cameraTurn * matrix[5];
     assert.equal(turns.next(0, 0, camera, sun).length, 5);
-    camera.fov = 40;
-    camera.updateProjectionMatrix();
-    assert.equal(turns.next(0, 0, camera, sun).length, 5);
+    for (const [fov, picked] of [[50.05, 0], [40, 5]]) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+        matrix[9] = 1e-7 + cameraTurn * new PerspectiveCamera().projectionMatrix.elements[5];
+        assert.equal(turns.next(0, 0, camera, sun).length, picked, `${fov} degrees`);
+    }
 });
 
 test('the work is shared out evenly', () => {
