@@ -45,7 +45,7 @@ final class TextsPart3 {
         map.put("SIKERES FOGÁS","SUCCESSFUL CATCH");
         map.put("SIKERES KÓKUSZSZÜRET","SUCCESSFUL COCONUT HARVEST");
         map.put("Segítség!!! Egy cápa!!!","Help!!! A shark!!!");
-        map.put("Siker! +1 ","Success! +1 ");
+        map.put("Siker! +","Success! +");
         map.put("Siker! A tarisznyád tele van, a jutalom nem fért el: ","Success! Your backpack is full, the reward did not fit: ");
         map.put("Sikeres expedíció","Successful expedition");
         map.put("Sok minden készítéséhez jó lesz.","It will be good for making many things.");
@@ -301,7 +301,5 @@ final class TextsPart3 {
         map.put("A horgászbot a következő sikeres fogás után eltörik.","The rod will break after the next successful catch.");
         map.put("Teszt: Csak alvás-mentés","Test: Sleep-only saving");
         map.put("Teszt: Gyorsmentés","Test: Quick saves");
-        map.put("Az utolsó alvás óta végzett műveletek elvesznek.","Progress since your last sleep will be lost.");
-        map.put("A zátonyra indulás előtt aludj és ments.","Sleep and save before leaving for the reef.");
     }
 }

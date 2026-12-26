@@ -44,7 +44,8 @@ export function atmosphere(light) {
                 p += side*position.x*(.010+.0011*range)+along*position.y*(.7+.5*seed.w);
                 edge = 1.-abs(position.y)*2.;
                 fade = amount*smoothstep(1.5,5.,range)*step(seed.w,.45+.55*amount)*step(0.,p.y);
-                gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
+                // Drops that do not fall now are folded away instead of drawn clear.
+                gl_Position = fade > 0. ? projectionMatrix*viewMatrix*vec4(p,1.) : vec4(2.,2.,2.,1.);
             }`,
         fragmentShader: `
             varying float edge, fade; uniform vec3 tone;

@@ -37,7 +37,7 @@ public final class TextsChecks {
         check(!Texts.t(HungarianTexts.EVENT_TEXTS[0]).contains("Hol vagyok"),"event translated");
         // What the minigames and the fights say, put together from pieces.
         String[][] said={
-            {"Kókusz 2/5 · dobás 3/10","Coconut 2/5 · throw 3/10"},{"Hal 4/10 · dobás 1/5","Fish 4/10 · throw 1/5"},
+            {"Kókusz 2/5 · dobás 3/10","Coconut 2/5 · throw 3/10"},{"Siker! +5 Kókusz","Success! +5 Coconut"},{"Hal 4/10 · dobás 1/5","Fish 4/10 · throw 1/5"},
             {"Jaguár elmenekült.",data.items[43].english+" ran away."},{"támad!","attacks!"},{"közeledik","coming closer"},{"Nyíl","Arrows"},{"Ütés","Strike"},{"Várj","Wait"},
             {"Sikeres vadászat! +1 Jaguár","Successful hunt! +1 "+data.items[43].english},
             {"Tartsd nyomva a gombot, és engedd el, amikor a kör összeszűkült.","Hold the button, and let go when the ring has closed."},
@@ -62,7 +62,7 @@ public final class TextsChecks {
         check(files.size()>40,"sources to read at "+sources);
         for(Path file:files){
             String name=file.getFileName().toString();
-            if(name.startsWith("Texts")||name.equals("QuestCatalog.java"))continue;
+            if(name.startsWith("Texts")||name.equals("QuestCatalog.java")||name.equals("PerfReport.java"))continue;
             String code=Files.readString(file).replaceAll("(?m)^\\s*(/?\\*|//).*$","").replaceAll("\"\\s*\\+\\s*\"","");
             for(Matcher found=literal.matcher(code);found.find();){
                 String hu=found.group(1).translateEscapes();

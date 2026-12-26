@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Two savings that leave every pixel as it was. Near things are drawn before
@@ -15,12 +15,12 @@ export const lightTravel = 1, lightTurn = .02;
 export function shadowZone() {
     let reach = 0, open = true;
     const zone = {
-        // True when the view moved far enough to select the casters again.
-        moved(sun) {
-            if (!sun) return !open;
-            if (open || target.distanceToSquared(sun.target.position) > lightTravel ** 2) return true;
+        // The share of its margin the view has used up: from 1 on the casters are selected again.
+        used(sun) {
+            if (!sun) return open ? 0 : Infinity;
+            if (open) return Infinity;
             zone.step.subVectors(sun.position, sun.target.position).normalize();
-            return zone.step.angleTo(light) > lightTurn;
+            return Math.max(target.distanceTo(sun.target.position) / lightTravel, zone.step.angleTo(light) / lightTurn);
         },
         step: new Vector3(),
         aim(sun) {
@@ -54,8 +54,14 @@ export function shadowZone() {
 // than the detail that is left out.
 const paired = new WeakMap();
 export function withShade(full, simple) {
+    if (!full.index || !simple.index) return full;
     if (!paired.has(full)) {
-        const both = mergeGeometries([full, simple]);
+        // The two parts need the same attributes. What only one has does not matter to a shadow.
+        const other = new BufferGeometry().setIndex(simple.index);
+        for (const [name, { array, itemSize, normalized }] of Object.entries(full.attributes))
+            other.setAttribute(name, simple.attributes[name] ?? new BufferAttribute(new array.constructor(simple.attributes.position.count * itemSize), itemSize, normalized));
+        Object.assign(other, { morphAttributes: simple.morphAttributes, morphTargetsRelative: simple.morphTargetsRelative });
+        const both = mergeGeometries([full, other]);
         if (!both) return full;
         both.setDrawRange(0, full.index.count);
         both.userData.shade = simple.index.count;
@@ -63,6 +69,19 @@ export function withShade(full, simple) {
         paired.set(full, both);
     }
     return paired.get(full);
+}
+
+// The same for one thing that stands alone.
+export function castSimple(mesh, full, simple) {
+    const both = withShade(full, simple), range = shadow => {
+        const { geometry } = mesh, { shade } = geometry.userData;
+        if (!shade) return;
+        const own = geometry.index.count - shade;
+        geometry.setDrawRange(shadow ? own : 0, shadow ? shade : own);
+    };
+    mesh.onBeforeShadow = () => range(true);
+    mesh.onAfterShadow = () => range(false);
+    return both;
 }
 
 // The casters lead the instance list, so the shadow pass draws a shorter one.
@@ -81,5 +100,16 @@ export function castFirst(mesh) {
     };
 }
 
-export const nearFirst = (a, b) => a.depth - b.depth;
-export const castersFirst = (a, b) => b.casts - a.casts || a.depth - b.depth;
+// Puts the casters first, and in each half the near ones before the far ones. A step of
+// depth is as fine as hidden surfaces need. Thousands of plants pass here while the
+// camera turns, so this counts instead of comparing, and allocates nothing.
+const STEPS = 512, WIDE = 3, counts = new Uint32Array(2 * STEPS + 1), spare = [];
+const slot = (item, by) => (item.casts === by ? 0 : STEPS) + Math.min(STEPS - 1, item.depth * WIDE | 0);
+// `by` tells the lists apart: a plant that shows in two models casts one shadow.
+export function nearOrder(list, by = true) {
+    const { length } = list;
+    counts.fill(0);
+    for (let i = 0; i < length; i++) counts[slot(spare[i] = list[i], by) + 1]++;
+    for (let i = 1; i < counts.length; i++) counts[i] += counts[i - 1];
+    for (let i = 0; i < length; i++) list[counts[slot(spare[i], by)]++] = spare[i];
+}

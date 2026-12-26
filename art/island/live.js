@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { animals, createMap, detailModels, finds, growing, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
+import { animals, campIds, createMap, detailModels, finds, growing, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
 import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
@@ -8,6 +8,9 @@ import { crafted } from './craft.js';
 import { itemShape } from './items.js';
 import { beastShape } from './beasts.js';
 import { roughAt, unitPixels } from './detail.js';
+import { castSimple } from './draw-order.js';
+import { falls } from './falling.js';
+import { restPose } from './rest-pose.js';
 import { placing } from './placing.js';
 import { groundLights } from './pickups.js';
 import { layOn, slopeAt } from './relief.js';
@@ -63,7 +66,7 @@ function keepPickSurface(model, geometry, fixed = false) {
 }
 
 // Kinds of things whose model has been built. The shapes are shared from then on.
-const built = new Set();
+const built = new Set(), shapers = new Map();
 
 export function makeObject(id, kit, world) {
     built.add(id);
@@ -94,6 +97,7 @@ export function makeObject(id, kit, world) {
             const far = animal ? wildlifeGeometry(name, beastShape(name, level)) : itemShape(name, source.geometry, level);
             return worn ? crafted(far, name) : far;
         };
+        shapers.set(id, model.userData.shape);
     }
     if (id === 16) model.add(flame.clone());
     return model;
@@ -115,15 +119,16 @@ for (const [bottom, top, y, height, color] of [
     buoy.add(band);
 }
 const selection = new T.Mesh(
-    new T.RingGeometry(0.87, 1, 32),
-    new T.MeshBasicMaterial({ color: 0xffda73, side: T.DoubleSide }),
+    new T.RingGeometry(0.93, 1, 40),
+    new T.MeshBasicMaterial({ color: 0xf6dfae, side: T.DoubleSide, transparent: true, opacity: .8, depthWrite: false }),
 );
 selection.geometry.rotateX(-Math.PI / 2);
 
 // Every item of a kind shares its far shapes, on every island.
 const farShapes = new Map(), shapeKey = (id, level) => id * 4 + level;
 
-export function liveObjects(map, world, kit) {
+// `ready` hears of every model that was built before it was needed.
+export function liveObjects(map, world, kit, ready) {
     const visible = new Map();
     // Keep a small, area-local fringe for backtracking and camera reversals.
     // Key by tile so the reef bridge and its pick geometry never move elsewhere.
@@ -135,7 +140,10 @@ export function liveObjects(map, world, kit) {
     function prepare(index,tx,tz,id) {
         const model = makeObject(id, kit, world);
         model.position.set(tx * TILE, Math.max(0.025, world.height(tx, tz)), tz * TILE);
-        model.rotation.y = id === 18 || id === 19 ? 0.18 : Math.sin(index) * 0.64;
+        // What lies loose points anywhere, and is a little sunk into the sand or the shallow water.
+        const lies = !!restPose[finds[id]];
+        if (lies) model.position.y -= world.height(tx, tz) < .025 ? .16 : .035;
+        model.rotation.y = id === 18 || id === 19 ? 0.18 : lies ? (index * 2.399) % (2 * Math.PI) : Math.sin(index) * 0.64;
         // Keep one cut face readable when the follow camera looks north.
         if (id === 11 || id === 93) {
             const turn = model.rotation.y;
@@ -179,10 +187,11 @@ export function liveObjects(map, world, kit) {
     const sites = placing(world, map, id => makeObject(id, kit, world));
     const lights = groundLights(world), lit = id => !isLandmark(id) && !animals.has(finds[id]);
     let lastCenter, lastRadius, lastSector, waiting;
-    const walking = new Set();
+    const walking = new Set(), fall = falls(), dropped = new Set();
     let poseFrame = 0;
     // The lights on the ground breathe slowly and follow whatever moves.
     function glow({ x, z, hour }) {
+        fall.step();
         lights.update(visible.values(), x, z, lit);
         lights.shine(performance.now() * .001 % 6283.2, hour < 6 || hour > 19 ? 1 : 0);
     }
@@ -249,13 +258,17 @@ export function liveObjects(map, world, kit) {
         const radius = Math.round((portrait ? 70 : 64) * quality.objects);
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
         if (objects) {
-            waiting = null;
+            if (!state.objectDelta) waiting = null;
             const raw = atob(objects);
             if (state.objectDelta) {
                 // IslandFrame sends big-endian compact indices and id+1 (zero clears).
                 for (let i = 0; i < raw.length; i += 3) {
                     const index = raw.charCodeAt(i)*256 + raw.charCodeAt(i+1);
-                    map.cells[index][3] = raw.charCodeAt(i+2) - 1;
+                    const id = map.cells[index][3] = raw.charCodeAt(i+2) - 1;
+                    if (id >= 0 && id !== 95 && !built.has(id)) waiting?.push(id);
+                    // It appeared beside him: he put it down.
+                    if (id >= 0 && !animals.has(finds[id]) && !growing.has(id) && !isLandmark(id) && !campIds.has(id)
+                        && Math.hypot(index % map.size - x, Math.floor(index / map.size) - z) < 2.5) dropped.add(index);
                 }
             } else {
                 for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
@@ -303,8 +316,10 @@ export function liveObjects(map, world, kit) {
                 const model = prepare(index,tx,tz,id);
                 world.root.add(model);
                 visible.set(index, model);
+                if (dropped.has(index)) fall.drop(model);
             }
         }
+        dropped.clear();
         // A thing at the edge of the range starts from nothing and grows with
         // every step toward it, as the plants do, so none pops up at full size.
         for (const model of visible.values()) {
@@ -363,34 +378,53 @@ export function liveObjects(map, world, kit) {
         }
         while (waiting.length) {
             const id = waiting.pop();
-            if (!built.has(id)) return makeObject(id, kit, world);
+            if (built.has(id)) continue;
+            const model = makeObject(id, kit, world);
+            ready?.(model);
+            return model;
+        }
+        // Then their rougher models, so that a walk does not have to wait for them.
+        for (const level of [1, 2]) for (const [id, shape] of shapers) if (!farShapes.has(shapeKey(id, level))) {
+            farShapes.set(shapeKey(id, level), shape(level));
+            return true;
         }
     }
     // Swap in the rougher model where the difference is below a pixel. A new
     // shape takes a few milliseconds to build, so that waits for a moment when
     // the camera rests. Until then the finer model stays.
-    const seenFrom = new T.Matrix4();
+    const seenFrom = new T.Matrix4(), looking = new T.Matrix4(), view = new T.Frustum(), ball = new T.Sphere();
     let nextBuild = 0;
     function detail(camera, height) {
         const pixels = unitPixels(camera, height), now = performance.now();
         const rests = seenFrom.equals(camera.matrixWorld);
         seenFrom.copy(camera.matrixWorld);
         let missing;
+        view.setFromProjectionMatrix(looking.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         for (const model of visible.values()) {
             const data = model.userData;
             if (!data.shape) continue;
             data.rough = roughAt(pixels * model.scale.y / camera.position.distanceTo(model.position), data.rough);
+            // Out of the picture only its shadow can show, and the rougher model casts the same.
+            ball.center.copy(model.position);
+            ball.radius = (data.near.boundingSphere ?? (data.near.computeBoundingSphere(), data.near.boundingSphere)).radius * model.scale.y * 2 + 1;
+            if (!data.rough && !view.intersectsSphere(ball)) data.rough = 1;
             let level = data.rough;
             while (level && !farShapes.has(shapeKey(data.id, level))) level--;
-            if (level < data.rough) missing ??= data;
+            const wanted = data.rough || Number(!data.shaded);
+            if (level < wanted && !farShapes.has(shapeKey(data.id, wanted))) missing ??= { data, wanted };
+            // Near ones cast the shadow of the rougher model too, once it is there.
+            const simple = !level && !data.shaded && farShapes.get(shapeKey(data.id, 1));
+            if (simple) { data.shaded = true; data.near = castSimple(model, data.near, simple); }
             const shape = level ? farShapes.get(shapeKey(data.id, level)) : data.near;
             if (model.geometry !== shape) model.geometry = shape;
         }
         if (!rests || now < nextBuild) return;
-        if (missing) farShapes.set(shapeKey(missing.id, missing.rough), missing.shape(missing.rough));
+        if (missing) farShapes.set(shapeKey(missing.data.id, missing.wanted), missing.data.shape(missing.wanted));
         else if (!buildAhead()) return;
         nextBuild = performance.now() + 50 + 4 * (performance.now() - now);
     }
+    // For the moments when nothing is drawn: builds the next kind, or says there is none left.
+    const prepareNext = () => !!buildAhead();
 
     const ray = new T.Raycaster();
     function pick(camera, x, y) {
@@ -404,5 +438,5 @@ export function liveObjects(map, world, kit) {
         const tz = item?.userData.tz ?? Math.round(hit.point.z / TILE);
         return map.cell(tx, tz) ? tz * 180 + tx : -1;
     }
-    return { update, detail, pick };
+    return { update, detail, prepareNext, pick };
 }

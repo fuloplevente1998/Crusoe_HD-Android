@@ -55,5 +55,6 @@ final class Texts {
         TextsPart3.register(MAP);
         TextsPart4.register(MAP);
         TextsPart5.register(MAP);
+        TextsPart6.register(MAP);TextsPart7.register(MAP);
     }
 }

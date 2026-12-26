@@ -27,7 +27,7 @@ function reach(p, x, y, z) {
 // Distance to a single part, on the side of the body where it is given.
 export const distanceTo = part => { const p = prepare(part); return (x, y, z) => reach(p, x, y, z); };
 
-function field(parts) {
+export function field(parts) {
     const list = parts.map(p => ({ ...prepare(p), cut: p.cut }));
     return (x, y, z) => {
         x = Math.abs(x);

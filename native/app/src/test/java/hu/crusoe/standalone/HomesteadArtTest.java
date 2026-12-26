@@ -49,6 +49,7 @@ public class HomesteadArtTest {
         return sum;
     }
 
+    @org.junit.Before public void openArt(){Painted.open(org.robolectric.RuntimeEnvironment.getApplication());}
     @Test public void everyPlaceKeepsToItsTiles(){
         // The pen: three tiles by two, with room for the posts.
         Rect pen=painted(place(HomesteadArt.PEN,3,0,2));

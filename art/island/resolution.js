@@ -4,6 +4,8 @@ export function resolutionControl(steps = [1, .88, .75]) {
     let count = 0, elapsed = 0, fast = 0, level = 0;
     return {
         get scale() { return steps[level]; },
+        // A phone that falls behind also gets the simpler models a little nearer.
+        get detail() { return 1 - .1 * level; },
         sample(ms) {
             if (ms <= 0 || ms > 150) {
                 count = elapsed = fast = 0;

@@ -17,7 +17,7 @@ public final class GameView extends View {
     static final int CAMP_STORAGE=-6;
     static final int COOK=-7;
     static final int STORY=-8;
-    static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11, STRIKE=-12;
+    static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11, STRIKE=-12, ROOM=-13;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_HEIGHT=64, ACTION_GAP=10;
     private static final float TILE=48;
@@ -34,17 +34,22 @@ public final class GameView extends View {
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF(),edge=new RectF();
-    private final Bitmap terrain,objects;
+    private final Bitmap objects;
+    /** The ground and the plants of the map, for the rooms as well. */
+    final RoomWorld world;
     final TitleScreen home;
     private final MapImages maps;
     final PlayerArt playerArt;
-    private final NightVeil night=new NightVeil();
+    final NightVeil night=new NightVeil();
     final GuideCard guide=new GuideCard();
     final DiscoveryArt finds=new DiscoveryArt();
     final HomesteadArt homestead=new HomesteadArt();
+    final FridayArt friday=new FridayArt();
+    final SeaArt seaArt=new SeaArt();
+    final RoomView room=new RoomView(this);
     final FieldView field;
     final FightView fight;
-    private final Paint[] terrainPaints=new Paint[16];
+    private final Paint[] terrainPaints;
     private final FootbridgeArt bridges=new FootbridgeArt(TILE);
     private float logicalWidth=720,logicalHeight=1280,scale=1,contentLeft;
     float joyX,joyY;
@@ -207,27 +212,15 @@ public final class GameView extends View {
 
     public GameView(GameActivity activity){
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
-        terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
+        Painted.open(activity);
+        Bitmap terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
         thumbs=new ThumbControls(this,hud);
         field=new FieldView(this,hud);fight=new FightView(this,hud);
         maps=new MapImages(activity.data);
-        Bitmap mask=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
-        Paint maskPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        maskPaint.setShader(new RadialGradient(24,24,34,new int[]{0xbaffffff,0x00ffffff},new float[]{.2f,1},Shader.TileMode.CLAMP));
-        new Canvas(mask).drawRect(0,0,48,48,maskPaint);
-        for(int i=0;i<16;i++){
-            int l=(i%4)*terrain.getWidth()/4,t=(i/4)*terrain.getHeight()/4;
-            int r=((i%4)+1)*terrain.getWidth()/4,b=((i/4)+1)*terrain.getHeight()/4;
-            Bitmap tile=Bitmap.createBitmap(terrain,l,t,r-l,b-t);
-            BitmapShader detail=new BitmapShader(tile,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT);
-            Matrix matrix=new Matrix();matrix.setScale(.6f,.6f);detail.setLocalMatrix(matrix);
-            BitmapShader fade=new BitmapShader(mask,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT);
-            Paint tp=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);tp.setAlpha(125);
-            tp.setShader(new ComposeShader(detail,fade,PorterDuff.Mode.DST_IN));terrainPaints[i]=tp;
-        }
+        world=new RoomWorld(terrain,objects,itemArt);terrainPaints=world.ground;
         terrain.recycle(); // Cropped shader textures own their pixels; release the unused atlas.
         if(android.os.Build.VERSION.SDK_INT<28)setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         setOnApplyWindowInsetsListener((v,insets)->{Rect safe=FullScreen.safe(insets);setPadding(safe.left,safe.top,safe.right,safe.bottom);return insets;});
@@ -276,16 +269,21 @@ public final class GameView extends View {
                 float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
                 // Only this simulation step counts as travel. Loading, landing and
                 // changing maps between frames must not steer the camera.
-                float startX=activity.engine.x,startY=activity.engine.y;
-                activity.engine.update(dt,joyX*cos+joyY*sin,joyY*cos-joyX*sin);
-                travelX=activity.engine.x-startX;
-                travelY=activity.engine.y-startY;
+                HutRoom hut=activity.engine.homestead.room;
+                boolean inside=hut.inside(),still=inside||hut.busy();
+                float startX=inside?hut.x:activity.engine.x,startY=inside?hut.y:activity.engine.y;
+                float wayX=joyX*cos+joyY*sin,wayY=joyY*cos-joyX*sin;
+                activity.engine.update(dt,still?0:wayX,still?0:wayY);
+                boolean stays=room.tick(dt,wayX,wayY)==inside;
+                travelX=stays?(inside?hut.x*HutRoom.CELL-startX*HutRoom.CELL:activity.engine.x-startX):0;
+                travelY=stays?(inside?hut.y*HutRoom.CELL-startY*HutRoom.CELL:activity.engine.y-startY):0;
                 if(island!=null&&activity.engine.combat.drawing)fight.look(island.camera,dt);
                 else if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,joyPointer>=0);
                 else if(island!=null)island.camera.follow(travelX,travelY,dt);
                 sceneryTime+=dt;
                 if(activity.quickSaves())saveSeconds+=dt;
                 if(saveSeconds>20){activity.save();saveSeconds=0;}
+                activity.daySave.tick(dt);
             }
             float mix=1-(float)Math.exp(-dt*9);cameraX+=(activity.engine.x*TILE-cameraX)*mix;cameraY+=(activity.engine.y*TILE-cameraY)*mix;
             if(activity.checkGameOver()){invalidate();}
@@ -294,9 +292,18 @@ public final class GameView extends View {
                 drawScene(canvas,dt);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
                 drawHUD(canvas,activity.paused?0:dt);
+                float kept=activity.daySave.shown();
+                if(kept>0){
+                    String word=Texts.t("Mentve");
+                    p.setTypeface(body);p.setTextSize(19);
+                    float half=p.measureText(word)/2,low=logicalHeight-34;
+                    box(canvas,logicalWidth/2f-half-16,low-24,logicalWidth/2f+half+16,low+10,16,(int)(kept*0xb4)<<24|0x102e2e);
+                    text(canvas,word,logicalWidth/2f-half,low,19,(int)(kept*255)<<24|GOLD&0xffffff);
+                }
                 if(perf.running&&!activity.paused){
                     if(perfLastFrame!=0)perf.record(now-perfLastFrame);
                     perfLastFrame=now;
+                    if(perf.seconds()>=PerfReport.SECONDS)post(activity.perfReport::finish);
                     box(canvas,12,150,330,196,10,0xcc102e2e);
                     text(canvas,String.format(java.util.Locale.ROOT,"FPS %.1f · p95 %.1f ms · %.0f mp",
                         perf.avgFps(),perf.p95FrameMs(),perf.seconds()),24,180,20,GOLD);
@@ -304,8 +311,14 @@ public final class GameView extends View {
             }
         }
         canvas.restore();
-        if((screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused)postInvalidateOnAnimation();
+        if((screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused){
+            // Redrawing the HUD faster than the island under it only keeps the graphics chip busy.
+            removeCallbacks(redraw);
+            if(island!=null&&island.pacing())postDelayed(redraw,120);
+            else postInvalidateOnAnimation();
+        }
     }
+    private final Runnable redraw=this::invalidate;
     /** The island in either view, with the night over it. */
     void drawScene(Canvas canvas,float dt){
         // Keep the playable native view until the first local WebGL frame.
@@ -313,12 +326,21 @@ public final class GameView extends View {
         else island.draw(activity.engine,getHeight()/scale/TILE);
         boolean flat=island==null||island.overheadAlpha()==255;
         float sceneW=getWidth()/scale,sceneH=getHeight()/scale,closer=field.closer(island==null,dt);
+        if(room.inside()&&flat){
+            canvas.save();
+            canvas.translate(worldLeft(),worldTop());
+            room.draw(canvas,sceneW,sceneH,sceneryTime);
+            canvas.restore();
+            room.shade(canvas);
+            return;
+        }
         canvas.save();
         canvas.scale(closer,closer,worldLeft()+sceneW/2,worldTop()+sceneH*.49f);
-        drawBackdrop(canvas);
-        night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
+        if(!room.inside())drawBackdrop(canvas);
+        if(!room.inside())night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
             flat?worldY()+activity.engine.y*TILE-30:worldTop()+sceneH*.58f,flat?TILE*8.5f:(float)Math.hypot(sceneW,sceneH)*.5f,dt);
         canvas.restore();
+        room.shade(canvas);
     }
     /** Glides to a point of the map, for the minigames between him and his target. */
     void lookAt(float x,float y,float dt){
@@ -402,13 +424,9 @@ public final class GameView extends View {
             for(int xx=Math.max(0,left-3);xx<=Math.min(mapSize-1,right+3);xx++){
                 int i=yy*180+xx;float px=ox+(xx+.5f)*TILE,py=oy+(yy+1)*TILE;
                 int decoration=e.mapTile(GameData.DECOR,xx,yy);
-                if(decoration>0){boolean palm=decoration==5||decoration==13||decoration==18||decoration==21||decoration==22||decoration==49;
-                    int cell=decoration==68||decoration==69?9:
-                        decoration==50||decoration==51||decoration==52?12:
-                        decoration==55||decoration==58||decoration==65?1:
-                        decoration==56||decoration==57||decoration==62||decoration==63?2:
-                        palm?0:decoration==35?8:4;
-                    float size=palm?148:decoration==35?110:decoration==68||decoration==69?108:76;
+                if(decoration>0){boolean palm=RoomWorld.palm(decoration);
+                    int cell=RoomWorld.cell(decoration);
+                    float size=RoomWorld.size(decoration);
                     float height=size*(palm?1.2f:1),heroX=ox+e.x*TILE,heroY=oy+e.y*TILE+4;
                     boolean coversPlayer=size>=100&&py>heroY&&py-height<heroY-24&&Math.abs(px-heroX)<size*.44f;
                     // Nor may it hide the animal of a fight.
@@ -445,6 +463,7 @@ public final class GameView extends View {
                     }else if(id==GameEngine.CAMPFIRE_ITEM){
                         drawCampfire(c,px,py,size);
                     }else itemArt.draw(c,id,px,py,size,size);
+                    if(e.inIsland()&&i==e.homestead.hut.tile()&&e.homestead.hut.things()>0)seaArt.place(c,13,e.homestead.hut.things(),0,px,py,sceneryTime);
                     if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=Texts.t(activity.data.items[id].name);p.setTypeface(body);p.setTextSize(17);float half=p.measureText(name)/2+14;
                         float labelBottom=py-(id==84?size*.73f:size);
                         box(c,px-half,labelBottom-31,px+half,labelBottom-1,10,0xdd102e2e);centered(c,name,px,labelBottom-10,17,GOLD);}
@@ -481,19 +500,38 @@ public final class GameView extends View {
         p.setColor(DECK_EDGE);p.setStrokeWidth(4);canvas.drawLine(x,y-12,x,y-42,p);
         p.setColor(BUOY);canvas.drawRect(x,y-42,x+15,y-33,p);
     }
-    /** The perch, the pen (from the middle of its south side) and the beds. */
+    /** The perch, Friday's things, the pen (from the middle of its south side) and the beds. */
     private void homestead(Canvas c,Homestead home,int tile,float x,float y){
         if(tile==Homestead.PERCH_TILE&&!home.tame())homestead.place(c,1,home.trust(),0,x,y,sceneryTime);
         if(home.pen()>=0&&tile==home.pen()+181)homestead.place(c,2,home.goats(),home.milked()?1:0,x,y,sceneryTime);
+        Friday story=home.friday;
+        if(story.step()>Friday.NONE){
+            boolean dark=activity.engine.exposure.dark();
+            if(tile==story.shore()&&story.step()<=Friday.TRAIL)friday.place(c,4,Friday.towards(tile,story.camp()),0,x,y,sceneryTime);
+            if(tile==story.shore()&&story.step()==Friday.BONFIRE)friday.place(c,7,dark?1:0,0,x,y,sceneryTime);
+            if(tile==story.camp())friday.place(c,5,story.campStage(),0,x,y,sceneryTime);
+            if(tile==story.tile())friday.place(c,6,story.friend()?1:0,story.hasNews()?1:0,x,y,sceneryTime);
+        }
+        SeaLife sea=home.sea;
+        if(tile==sea.turtle())seaArt.place(c,8,sea.toWater(tile)+4&7,0,x,y,sceneryTime);
+        if(tile==sea.nest())seaArt.place(c,9,sea.hatching()?1:0,sea.toWater(tile),x,y,sceneryTime);
+        if(tile==sea.bottle())seaArt.place(c,10,0,0,x,y,sceneryTime);
+        if(home.canoe.lies()&&tile==home.canoe.oar())seaArt.place(c,11,0,0,x,y,sceneryTime);
+        if(home.canoe.stands()&&tile==home.canoe.hull())seaArt.place(c,12,home.canoe.step()>=Canoe.MENDED?1:0,sea.toWater(tile),x,y,sceneryTime);
         int bed=tile-home.garden();
         if(home.garden()>=0&&bed>=0&&bed<Homestead.BEDS)homestead.place(c,3,home.crop(bed),home.stage(bed)+(home.wet(bed)?4:0),x,y,sceneryTime);
     }
+    private int around;
     void drawPlayer(Canvas c,float ox,float oy){
         GameEngine e=activity.engine;
         float px=ox+e.x*TILE,py=oy+e.y*TILE;
         if(e.afloat()){
             float size=sizeFor(GameEngine.RAFT_ITEM);
             itemArt.draw(c,e.raftArt(),px,py+4+size*.2f,size,size);
+            SeaLife sea=e.homestead.sea;
+            if(sea.company()!=0)around=sea.company();
+            if(sea.shown>0)seaArt.company(c,around,sea.shown,px,py,sceneryTime);
+            if(e.homestead.canoe.rides())seaArt.mate(c,px,py+4,sceneryTime);
         }
         night.pool(c,e,px,py,TILE,sceneryTime);
         boolean away=e.playerFacing()>=5&&e.playerFacing()<=7;
@@ -632,6 +670,7 @@ public final class GameView extends View {
     String targetName(WorldAction action){
         GameEngine e=activity.engine;
         int tile=action.target();
+        if(action.tool()==ROOM)return room.name(tile);
         if(tile<0)return null;
         if(action.tool()==HarvestGame.BOW){
             String missing=e.harvestRequirement(action.tool(),tile);
@@ -653,7 +692,7 @@ public final class GameView extends View {
             case HarvestGame.BOW -> game.withinReach(a.target())||game.combat.armed()&&game.combat.inSight(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
-            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE -> true; // Already gated by the engine.
+            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM -> true; // Already gated by the engine.
             default -> game.harvestRequirement(a.tool(),a.target()).isEmpty();
         };
     }
@@ -668,6 +707,7 @@ public final class GameView extends View {
     }
 
     private void collectWorldActions(GameEngine engine){
+        if(room.inside()){room.actions(worldActions);return;}
         if(engine.afloat()){
             if(engine.atSeaPassage())worldActions.add(new WorldAction(SEA_PASSAGE,-1,"Átkelés"));
             if(engine.landingTile()>=0)worldActions.add(new WorldAction(RAFT,-1,"Kikötés"));
@@ -853,21 +893,29 @@ public final class GameView extends View {
             float fordY=mapPosition(DriftwoodCove.FORD_ROW,top,side,size);
             text(c,"Keleti gázló",fordX+13,fordY+13,MAP_LABEL_SIZE,WHITE);
         }
-        for(int id:maps.landmarks(e)){
-            int i=e.findObject(id);if(i<0||i==mapFocus)continue;
+        if(MapImages.onIsland(e))for(int i=0;i<180*180;i++)if(i!=MapImages.ANCHOR_BOULDER&&e.objectAt(i)==MapImages.BOULDER)
+            itemArt.draw(c,MapImages.BOULDER,mapPosition(i%180,left,side,size),mapPosition(i/180,top,side,size)+7,17,17);
+        for(int i:MapImages.marks(e)){
+            int id=i<0?-1:e.objectAt(i);if(id<0||i==mapFocus)continue;
+            boolean boulder=id==MapImages.BOULDER;
+            // The one beside the anchor makes way for the anchor's flag and name.
+            boolean aside=boulder&&i==MapImages.ANCHOR_BOULDER;
+            int up=aside?-5:9;
             float px=mapPosition(i%180,left,side,size),py=mapPosition(i/180,top,side,size);
-            if(relief){p.setColor(0x99152d23);c.drawCircle(px,py+1,9,p);}
-            itemArt.draw(c,17,px,py+8,30,30);
+            if(aside)px-=MapImages.ASIDE;
+            if(relief&&!boulder){p.setColor(0x99152d23);c.drawCircle(px,py+1,9,p);}
+            itemArt.draw(c,boulder?id:17,px,py+8,boulder?26:30,boulder?26:30);
             p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
             String name=Texts.t(activity.data.items[id].name);
             float labelX=mapLabelLeft(px,p.measureText(name),left+side);
+            if(aside)labelX=px-15-p.measureText(name);
             if(relief){
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
-                text(c,name,labelX,py-9,MAP_LABEL_SIZE,0xbe122b24);
+                text(c,name,labelX,py-up,MAP_LABEL_SIZE,0xbe122b24);
                 p.setStyle(Paint.Style.FILL);
             }
             p.setShadowLayer(3,0,1,INK);
-            text(c,name,labelX,py-9,MAP_LABEL_SIZE,WHITE);
+            text(c,name,labelX,py-up,MAP_LABEL_SIZE,WHITE);
             p.clearShadowLayer();
         }
         finds.marks(c,e,left,top,side);
@@ -932,6 +980,7 @@ public final class GameView extends View {
             return;
         }
         if(engine.navigate(tx,ty)){
+            if(room.inside())engine.homestead.room.out();
             if(marker>=0)engine.selected=marker;
             closeMap();
         }else{
@@ -944,8 +993,7 @@ public final class GameView extends View {
         if(mapFocus>=0&&Double.isFinite(mapMarkerDistance(mapFocus,x,y,left,side,size)))return mapFocus;
         int marker=-1;
         double closest=Double.POSITIVE_INFINITY;
-        for(int id:maps.landmarks(engine)){
-            int tile=engine.findObject(id);
+        for(int tile:MapImages.marks(engine)){
             if(tile<0)continue;
             double distance=mapMarkerDistance(tile,x,y,left,side,size);
             if(distance<closest){marker=tile;closest=distance;}
@@ -953,9 +1001,14 @@ public final class GameView extends View {
         return marker;
     }
 
+    private static double distance(float px,float py,float x,float y){
+        double distance=Math.hypot(x-px,y-py);
+        return distance<18?distance:Double.POSITIVE_INFINITY;
+    }
     private double mapMarkerDistance(int tile,float x,float y,float left,float side,int size){
         if(activity.engine.objectAt(tile)<0)return Double.POSITIVE_INFINITY;
         float px=mapPosition(tile%180,left,side,size),py=mapPosition(tile/180,mapTop(),side,size);
+        if(tile==MapImages.ANCHOR_BOULDER&&MapImages.onIsland(activity.engine))return distance(px-MapImages.ASIDE,py,x,y);
         p.setTextSize(MAP_LABEL_SIZE);p.setTypeface(body);
         float width=p.measureText(Texts.t(activity.data.items[activity.engine.objectAt(tile)].name));
         float labelX=mapLabelLeft(px,width,left+side);
@@ -1055,7 +1108,7 @@ public final class GameView extends View {
             noticeSeconds=noticeSeconds>0?0:12;
             return;
         }
-        if(e.afloat())return;
+        if(e.afloat()||room.inside())return;
         if(island!=null&&island.loaded()){
             island.pick((getPaddingLeft()+x*scale)/getWidth(),(getPaddingTop()+y*scale)/getHeight(),this::navigateTo);
             return;

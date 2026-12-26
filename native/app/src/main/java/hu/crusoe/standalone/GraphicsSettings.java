@@ -38,7 +38,10 @@ final class GraphicsSettings {
         return MEDIUM;
     }
 
-    void setLevel(String level){prefs.edit().putString("graphicsQuality",level).apply();}
+    /** What the 3D page is asked for: his choice, unless ultra did not start since the game was opened. */
+    String running(){return activity.easedGraphics&&ULTRA.equals(level())?MEDIUM:level();}
+
+    void setLevel(String level){activity.easedGraphics=false;prefs.edit().putString("graphicsQuality",level).commit();}
 
     /** One card for each tier, with a picture of the same shore in that tier. */
     void build(SettingsPanel settings,SettingsPanel.Columns page){
@@ -49,7 +52,7 @@ final class GraphicsSettings {
             cards[i]=card(settings,i);
             cards[i].setSelected(level.equals(level()));
             cards[i].setOnClickListener(v->{
-                if(v.isSelected())return;
+                if(v.isSelected()&&!activity.easedGraphics)return;
                 setLevel(level);
                 for(View card:cards)card.setSelected(card==v);
                 activity.feedback();

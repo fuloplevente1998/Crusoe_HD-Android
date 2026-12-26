@@ -4,7 +4,10 @@ import { trimCastaway } from './attire.js';
 import { leafPicture } from './leaf-paint.js';
 import { plantShape } from './plant-shapes.js';
 import { quality } from './quality.js';
-import { postPipeline } from './post.js';
+import { SAMPLES, postPipeline } from './post.js';
+import { perf } from './perf.js';
+import { trials } from './trials.js';
+import { callHelpers, waiting } from './ahead.js';
 import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
@@ -17,9 +20,11 @@ import { minigames } from './field.js';
 import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
 import { homestead } from './homestead.js';
+import { hutRoom } from './hut-room.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
+import { presence } from './presence.js';
 import { daylight } from './daylight.js';
 import { clearLift, fitBoth, followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
@@ -242,8 +247,8 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, prints, contact, lamp, places, home, deck = 0;
-const groundAt = (x, z) => T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
+let legs, living, prints, contact, lamp, places, home, hut, deck = 0;
+const groundAt = (x, z) => hut?.inside ? hut.floor : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 const aim = new T.Vector3(),
     offset = new T.Vector3();
@@ -261,11 +266,17 @@ function update3D(dt) {
     idle.setEffectiveWeight(1 - weight);
     // The arms and the back follow the legs, whatever the frame rate.
     walk.time = legs.clip() * walk.getClip().duration;
+    living.rest();
     mixer.update(dt);
+    living.stand(dt, moving, !player.afloat);
     legs.update(dt, moving, !player.afloat);
+    living.live(dt, !!play || first);
     lamp?.update(dt, world.hearth);
     if (play) act(dt);
+    if (hut?.inside) hut.animate(dt, lamp);
+    perf.lap('Crusoe és minijáték');
     home?.animate(dt);
+    perf.lap('társak és tábor');
     settleShadow(contact, hero, groundAt, player.afloat);
     prints.shine(time.value);
     aim.copy(hero.position);
@@ -277,7 +288,8 @@ function update3D(dt) {
         const needed = clearLift(focus, yaw, lift, camera.aspect < 1, sceneTop, zoom);
         raised = sudden ? needed : T.MathUtils.damp(raised, needed, needed > raised ? 5.5 : 1.6, dt);
         sudden = false;
-        followCamera(camera, focus, yaw, tilt, viewRows, raised, zoom, head);
+        if (hut?.inside) hut.camera(camera, focus, { yaw, tilt, viewRows, lift, zoom, head }, player.moving, dt);
+        else followCamera(camera, focus, yaw, tilt, viewRows, raised, zoom, head);
         // Throwing at coconuts: the whole crown has to be on the screen, and he below it.
         const palm = scenePart.field?.tool === 3 && play?.game.top();
         drawnBack = Math.abs(drawnBack - Number(!!palm)) < .004 ? Number(!!palm) : T.MathUtils.damp(drawnBack, Number(!!palm), 5, dt);
@@ -329,13 +341,19 @@ function update3D(dt) {
     sun.target.position.copy(hero.position);
     if (quality.ultra) centreShadow();
     sun.position.copy(sun.target.position).addScaledVector(light.direction.value, quality.shadowDistance);
-    world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height, scene.fog.density);
+    perf.lap('kamera');
+    world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height * resolution.detail, scene.fog.density);
     // The low tier reuses the shadow map for every other frame.
     if (quality.shadowEvery > 1) renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery);
-    items?.detail(camera, renderer.domElement.height);
+    perf.lap('növények és talaj');
+    items?.detail(camera, renderer.domElement.height * resolution.detail);
+    perf.lap('tárgyak finomítása');
     air?.update(hero.position, time.value, dt, player.weather);
+    perf.drawing();
     if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);
     else renderer.render(scene, camera);
+    perf.drawn();
+    perf.lap('kirajzolás');
 }
 
 // The minigames and the fights (field.js, fight.js) with the arms they need.
@@ -368,6 +386,8 @@ function frame(now) {
 let kit;
 async function start() {
     renderer = new T.WebGLRenderer({ canvas, antialias: !quality.ultra, alpha: false });
+    // Asking after every shader for its errors makes the page wait for each in turn.
+    renderer.debug.checkShaderErrors = !ANDROID_GAME || location.search.includes('check');
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = quality.shadowEvery === 1;
@@ -384,8 +404,11 @@ async function start() {
         ? loader.loadAsync('./Crusoe.glb')
         : loader.parseAsync(Uint8Array.from(atob(ASSETS.models), (c) => c.charCodeAt(0)).buffer, '');
     // Prepare shared detail during the model fetch, outside the terrain reset.
-    leafPicture();
-    plantShape('southPalm');
+    if (ANDROID_GAME) callHelpers('./helper.js' + location.search);
+    if (!waiting()) {
+        leafPicture();
+        plantShape('southPalm');
+    }
     const gltf = await loading;
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
@@ -422,9 +445,10 @@ async function start() {
     );
     hero.add(contact);
     legs = gait(hero, groundAt);
+    living = presence(hero, legs);
     prints = footprints();
     scene.add(prints.mesh);
-    legs.landed = (px, pz, heading, side) => prints.press(map, groundAt, px, pz, heading, side, time.value);
+    legs.landed = (px, pz, heading, side) => hut?.inside || prints.press(map, groundAt, px, pz, heading, side, time.value);
     mixer = new T.AnimationMixer(hero);
     const clip = (name) => mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play();
     idle = clip('Idle');
@@ -456,8 +480,62 @@ async function start() {
     frame(performance.now());
     $('#error').hidden = true;
 }
+let tried;
+function variants() {
+    const without = pick => () => {
+        const gone = [];
+        world.root.traverse(mesh => { if (mesh.isMesh && pick(mesh)) gone.push([mesh, mesh.layers.mask]); });
+        for (const [mesh] of gone) mesh.layers.mask = 0;
+        return () => { for (const [mesh, mask] of gone) mesh.layers.mask = mask; };
+    };
+    // All at full resolution: below it the phone keeps up with its screen and hides the savings.
+    const sized = factor => () => {
+        renderer.setPixelRatio(baseRatio * factor);
+        return () => renderer.setPixelRatio(baseRatio);
+    };
+    const whole = () => {}, list = [['teljes kép', sized(1)], ['teljes kép, álló kamera', whole, true]];
+    list.push(['árnyék frissítése nélkül', () => {
+        const { autoUpdate } = renderer.shadowMap;
+        renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
+        return () => { renderer.shadowMap.autoUpdate = autoUpdate; renderer.shadowMap.needsUpdate = true; };
+    }]);
+    if (post) list.push(['élsimítás nélkül', () => { post.smooth(0); return () => post.smooth(SAMPLES); }],
+        ['sarkok árnyéka és napsugarak nélkül', () => { post.shades(false); return () => post.shades(true); }],
+        ['fényhatások és élsimítás nélkül', () => { const kept = post; post = null; return () => { post = kept; }; }]);
+    list.push(['teljes kép újra', whole], ['növények és sziklák nélkül', without(mesh => mesh.isInstancedMesh)],
+        ['talaj és víz nélkül', without(mesh => mesh === world.ground || mesh.name === 'sea' || mesh.renderOrder === 4)],
+        ['tárgyak nélkül', without(mesh => !mesh.isInstancedMesh && mesh !== world.ground && mesh.renderOrder !== 4)],
+        ['80% felbontás', sized(.8)], ['50% felbontás', sized(.5)],
+        // The last way back returns to the resolution of the game.
+        ['teljes kép a végén', () => () => renderer.setPixelRatio(baseRatio * resolution.scale)]);
+    return list;
+}
 // Everything that lies, stands or walks on the tiles (live.js).
 let items, built = {};
+const warmUp = model => post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
+// The first thing of its kind can hold a phone up for a tenth of a second. Behind the title
+// screen, the 2D view or an open panel nobody sees that, so the rest is built there.
+// All shaders of the first picture, translated side by side where the phone can do that.
+let shaders;
+function translating() {
+    if (!shaders) {
+        shaders = 'busy';
+        const done = () => { shaders = 'done'; };
+        setTimeout(done, 8000);
+        (post ? post.prepare(scene, camera, scene) : renderer.compileAsync(scene, camera)).then(done, done);
+    }
+    return shaders === 'busy';
+}
+let idler;
+function whileIdle() {
+    idler = undefined;
+    const now = performance.now();
+    if (now - last < 250) idler = setTimeout(whileIdle, 300);
+    else {
+        while (performance.now() - now < 60) if (!items.prepareNext()) return;
+        idler = setTimeout(whileIdle, 40);
+    }
+}
 function connectGame() {
     const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
@@ -477,9 +555,15 @@ function connectGame() {
     canvas.addEventListener('webglcontextlost', () => {
         window.islandStatus = -1;
     });
-    window.pickIsland = (x, y) => items?.pick(camera, x, y) ?? -1;
+    // Only the test app asks for these (PerfReport.java).
+    window.startPerf = () => perf.start(renderer.getContext());
+    window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.name}`);
+    window.startTrials = () => { tried = trials(variants()); };
+    window.trialReport = () => tried?.report() ?? '';
+    window.pickIsland = (x, y) => hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
+        perf.begin(state.x, state.z);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.
         if (state.terrain && state.terrain === built.terrain && state.area === built.area) {
@@ -488,6 +572,7 @@ function connectGame() {
         } else if (state.terrain) {
             built = { area: state.area, terrain: state.terrain };
             if (world) {
+                hut?.leave();
                 scene.remove(world.root);
                 world.dispose();
             }
@@ -496,26 +581,42 @@ function connectGame() {
             prints.clear();
             map = decodeMap(state.terrain, state.area);
             world = scenery(map, kit, time, light.tone, light);
-            items = liveObjects(map, world, kit);
+            items = liveObjects(map, world, kit, warmUp);
             places = discoveries(map, world, kit);
             home = homestead(map, world, hero);
             scene.add(world.root);
         }
+        // The ground stands, the helpers are still at the models. The game asks again soon with
+        // the whole state (IslandRenderer.java), rather than have everything made twice.
+        if (waiting()) return 'wait';
         fireClock.value = time.value;
+        perf.lap('új terület');
+        // In or out of his hut the picture changes at once: no gliding from one to the other.
+        if (state.room) hut ??= hutRoom(scene, hero, renderer.getContext());
+        if (hut?.update(state, world)) {
+            focus.set(Infinity, Infinity, Infinity);
+            sudden = true;
+            player.course = undefined;
+        }
         items.update(state, camera.aspect < 1);
+        perf.lap('tárgyak és állatok');
         places.update(state);
         home.update(state);
+        perf.lap('társak és tábor');
         dress(state.wear);
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
+        if (tried && !tried.done) yaw += tried.turn;
         if ((state.field || state.fight) && !play) play = stage();
         scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
         player.weather = state.weather ?? 0;
+        if (translating()) return 'wait';
         if (state.lamp) lamp ??= heldLight(hero, kit);
         lamp?.carry(state.lamp ?? 0);
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
-        if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);
+        if (tried && !tried.done) tried.frame();
+        else if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         player.heading = travelHeading(player, state, dt);
@@ -527,6 +628,8 @@ function connectGame() {
         player.raftArt = state.raftArt;
         time.value += dt;
         update3D(dt);
+        perf.end(renderer.info.render, resolution.scale);
+        idler ??= setTimeout(whileIdle, 300);
         return true;
     };
     window.islandStatus = 1;

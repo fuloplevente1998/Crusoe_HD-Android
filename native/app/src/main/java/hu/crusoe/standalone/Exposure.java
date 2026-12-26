@@ -45,9 +45,10 @@ final class Exposure {
         for(int y=Math.max(0,py-5);y<=Math.min(size-1,py+5);y++)
             for(int x=Math.max(0,px-5);x<=Math.min(size-1,px+5);x++){
                 int item=game.objectAt(y*180+x);
-                if(item<0)continue;
+                boolean friend=game.inIsland()&&game.homestead.friday.fire(y*180+x);
+                if(item<0&&!friend)continue;
                 float away=(float)Math.hypot(x+.5f-game.x,y+.5f-game.y);
-                if(item==GameEngine.CAMPFIRE_ITEM)fire=Math.min(fire,away);
+                if(friend||item==GameEngine.CAMPFIRE_ITEM)fire=Math.min(fire,away);
                 else if(away<=1.9f&&roof(item))covered=true;
             }
     }
@@ -148,7 +149,7 @@ final class Exposure {
         int size=game.mapSize();
         for(int row=Math.max(0,y-GUARDED);row<=Math.min(size-1,y+GUARDED);row++)
             for(int col=Math.max(0,x-GUARDED);col<=Math.min(size-1,x+GUARDED);col++)
-                if(game.objectAt(row*180+col)==GameEngine.CAMPFIRE_ITEM)return true;
+                if(game.objectAt(row*180+col)==GameEngine.CAMPFIRE_ITEM||game.inIsland()&&game.homestead.friday.fire(row*180+col))return true;
         return false;
     }
     static boolean fearsFire(int item){return item==42||item==43;}

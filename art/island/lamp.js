@@ -72,6 +72,8 @@ export function heldLight(hero, kit) {
     const hand = new T.Vector3();
     return {
         held,
+        // How bright it is now, for the walls of the hut.
+        get power() { return power; },
         // The lantern is only modelled for someone who owns one.
         carry(next) {
             if (next === LANTERN && !ready) {

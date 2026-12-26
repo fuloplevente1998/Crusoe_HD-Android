@@ -1,15 +1,17 @@
 package hu.crusoe.standalone;
 
-/** Sixteen medals for things he has done. What he has earned stays earned (ExpansionState.home). */
+/** Twenty medals for things he has done. What he has earned stays earned (ExpansionState.home). */
 final class Achievements {
-    static final int COUNT=16;
+    static final int COUNT=20;
     /** In the order of the pictures in HomesteadArt.badge. */
     static final String[] NAMES={"Fedél a fej fölött","Tűzgyújtó","Első fogás","Az első tutaj","Kitárt vitorlák","Barlangok mélyén",
-        "A kapitány kincse","Fény a ködben","Tíz nap","Harminc nap","Nagy vándor","Ezermester","Tollas barát","Pásztor","Kertész","Négy sziget"};
+        "A kapitány kincse","Fény a ködben","Tíz nap","Harminc nap","Nagy vándor","Ezermester","Tollas barát","Pásztor","Kertész","Négy sziget",
+        "A tenger barátja","Üzenetek a tengerről","Két evező","Otthon, édes otthon"};
     static final String[] HINTS={"Állíts fel sátrat, kunyhót vagy menedéket.","Rakj tábortüzet.","Fogj egy halat.","Készíts tutajt.","Készíts vitorlás tutajt.",
         "Járd végig mind a négy barlangot.","Ásd ki a kapitány ládáját.","Javítsd meg a világítótornyot.","Élj túl tíz napot.","Élj túl harminc napot.",
         "Tegyél meg ötezer mezőt gyalog.","Készíts huszonöt különféle tárgyat.","Szelídítsd meg a papagájt.","Terelj vadkecskét a karámba.",
-        "Takaríts be saját termést.","Járj mind a négy szigeten."};
+        "Takaríts be saját termést.","Járj mind a négy szigeten.",
+        "Láss delfineket, és nézd végig, ahogy egy teknős fészket rak.","Gyűjtsd össze mind a tíz levelet.","Evezz ki Péntekkel a kenuján.","Rendezd be teljesen a kunyhódat."};
     private static final int[] FISH={40,56,57,58,ExpansionCatalog.DRIED_FISH,ExpansionCatalog.SMOKED_FISH};
     private final GameEngine game;
     private String news;
@@ -60,6 +62,10 @@ final class Achievements {
             case 13->game.homestead.goats()>0;
             case 14->(state.home[Homestead.FLAGS]&Homestead.HARVESTED)!=0;
             case 15->state.placesVisited()==4;
+            case 16->(state.sea[SeaLife.SEEN]&5)==5;
+            case 17->game.homestead.sea.letters()==SeaLife.LETTERS_TEXT.length;
+            case 18->game.homestead.canoe.step()==Canoe.SAILED;
+            case 19->game.homestead.hut.count()==Hut.COUNT;
             default->false;
         };
     }

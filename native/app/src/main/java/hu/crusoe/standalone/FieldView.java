@@ -284,7 +284,7 @@ final class FieldView {
 
     /** What is going on, in a few words. */
     String plate(HarvestGame game){
-        if(game.tool==HarvestGame.COCONUT)return "Kókusz "+game.total+"/"+HarvestGame.NUTS+" · dobás "+game.attempts+"/"+HarvestGame.THROWS;
+        if(game.tool==HarvestGame.COCONUT)return "Kókusz "+game.total+"/"+HarvestGame.NUTS+" · dobás "+game.attempts+"/"+(game.attempts+game.throwsLeft());
         if(game.tool==HarvestGame.NET)return "Hal "+game.total+"/"+HarvestGame.FISH+" · dobás "+game.attempts+"/"+HarvestGame.CASTS;
         if(game.phase==HarvestGame.BITE)return "Kapás! Nyomd meg a gombot";
         if(game.phase==HarvestGame.REEL)return game.tension>=HarvestGame.RED?"Engedj a zsinóron!":"Húzd be a halat";
@@ -484,6 +484,7 @@ final class FieldView {
     void close(){
         HarvestGame active=engine().harvest;
         if(active!=null){
+            active.leave();
             if(active.finished){
                 if(!settle(active)||view.screen==GameView.DEAD)return;
             }else{

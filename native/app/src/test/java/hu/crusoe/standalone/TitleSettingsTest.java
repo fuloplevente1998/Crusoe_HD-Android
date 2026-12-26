@@ -213,6 +213,48 @@ public class TitleSettingsTest {
         assertFalse(button(a.panels.top(),"Teszt: Ködsziget").isShown());
     }
 
+    @Test public void theTestAppMeasuresSpeedAndHasNoShortcuts()throws Exception {
+        assertFalse(PerfReport.offered("hu.crusoe.standalone.fresh"));
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.test";
+        GameActivity a=saved("hu");
+        a.start(false);
+        a.settings(SettingsPanel.TESTS);
+        shot("settings-measure",render(a,412,915));
+        assertNull(button(a.panels.top(),"Teszt: Ködsziget"));
+        button(a.panels.top(),"Teszt: FPS-mérés indítása").performClick();
+        assertTrue(a.gameView.perf.running);
+        for(int i=0;i<6000;i++)a.gameView.perf.record(16_000_000L);
+        a.perfReport.finish();
+        if(a.gameView.islandOpen()){
+            android.webkit.WebView page=null;
+            for(int i=0;i<a.panels.getChildCount();i++)if(a.panels.getChildAt(i) instanceof android.webkit.WebView web)page=web;
+            var shadow=org.robolectric.Shadows.shadowOf(page);
+            assertEquals("window.stopPerf()",shadow.getLastEvaluatedJavascript());
+            shadow.getLastEvaluatedJavascriptCallback().onReceiveValue("\"3D: 58.0 FPS\\nR\u00e9szek\"");
+        }
+        assertFalse(a.gameView.perf.running);
+        List<TextView> texts=new ArrayList<>();
+        render(a,412,915);
+        shownTexts(a.panels.top(),texts);
+        assertTrue(texts.stream().anyMatch(t->t.getText().toString().contains("62.5 FPS")));
+        assertNotNull(button(a.panels.top(),"Eredmény másolása"));
+        shot("settings-measured",render(a,412,915));
+        // Only its own button closes it, and it can be opened again.
+        a.panels.top().performClick();
+        a.panels.top().cancel();
+        assertEquals("FPS-mérés eredménye",a.panels.top().title);
+        button(a.panels.top(),"Bezárás").performClick();
+        assertNull(a.panels.top());
+        a.settings(SettingsPanel.TESTS);
+        button(a.panels.top(),"Teszt: Utolsó mérés eredménye").performClick();
+        texts.clear();
+        render(a,412,915);
+        shownTexts(a.panels.top(),texts);
+        assertTrue(texts.stream().anyMatch(t->t.getText().toString().contains("62.5 FPS")));
+        assertEquals("a\nb",PerfReport.plain("\"a\\nb\""));
+        assertEquals("",PerfReport.plain("null").replace("null",""));
+    }
+
     @Test public void settingsWordsFitTheirPlaces(){
         for(String language:new String[]{"hu","en"}){
             GameActivity a=saved(language);

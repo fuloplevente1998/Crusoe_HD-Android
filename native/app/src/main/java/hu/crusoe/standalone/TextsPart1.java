@@ -36,7 +36,7 @@ final class TextsPart1 {
         map.put(" darab maradt."," pieces remain.");
         map.put(" hal került a hálóba; a cél 10. Próbáld újra."," fish caught in the net; the goal is 10. Try again.");
         map.put(" horgászhely"," fishing spot");
-        map.put(" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell."," coconuts knocked down; the goal is 5. Two hits per coconut.");
+        map.put("Most nem esett le kókusz. Egy kókuszhoz két találat kell.","No coconut came down this time. A coconut takes two hits.");
         map.put(" perc. "," min. ");
         map.put(" receptje"," recipe");
         map.put(" támadt (−"," attacked (−");
@@ -102,7 +102,7 @@ final class TextsPart1 {
         map.put("A hazatérés már rögzítve van.","Going home is already recorded.");
         map.put("A helyi mentés sérült, és a mentésfájl üres. Nem módosítottam semmit.","The local save is damaged and the save file is empty. I changed nothing.");
         map.put("A hordóban egy lap: „Ha ezt olvasod, gyújtsd meg a tüzet a szirten. ","In the barrel, a page: “If you read this, light the fire on the cliff. ");
-        map.put("A horgonyhoz és az iránytűhöz puskapor kell. Az északnyugati óriásrönköt fűrésszel bontsd el a térképért. A szextáns a keleti parton van.","The anchor and compass need gunpowder. Saw through the north-western giant log for the map. The sextant is on the eastern shore.");
+        map.put("A horgonyhoz és az iránytűhöz puskapor kell: az odavezető sziklatömböket a térkép jelöli az északi parton és az északkeleti öbölnél. Köss ki mellettük tutajjal. Az északnyugati óriásrönköt fűrésszel bontsd el a térképért. A szextáns a keleti parton van.","The anchor and compass need gunpowder: the map marks the boulders on the way, on the northern shore and by the north-eastern bay. Dock beside them with the raft. Saw through the north-western giant log for the map. The sextant is on the eastern shore.");
         map.put("A hullámok partra sodortak. Keresd meg a roncsból szétszóródott felszerelést.","The waves washed you ashore. Find the equipment scattered from the wreck.");
         map.put("A hálót sekély víz (világos part) mellett használd.","Use the net beside shallow water (light shore).");
         map.put("A jelenlegi mentés nem tölthető be, de egy korábbi érvényes mentés megvan. Visszaállítod? Ez lecseréli a jelenlegi mentést.","The current save cannot be loaded, but an earlier valid save exists. Restore it? This replaces the current save.");
@@ -208,7 +208,7 @@ final class TextsPart1 {
         map.put("Közepes","Medium");
         map.put("Ultra","Ultra");
         map.put("Folyamatosabb játék régebbi telefonon, kevesebb részlettel.","Smoother play on older phones, with less detail.");
-        map.put("Az ultra grafika itt nem indult el. Közepesre váltottam.","Ultra graphics could not start here. Switched to medium.");
+        map.put("Az ultra grafika most nem indult el, addig közepesen fut. A beállításod megmarad.","Ultra graphics did not start this time, so medium runs for now. Your setting is kept.");
         map.put("Kézi","Manual");
         map.put("Irányítás","Controls");
         map.put("Kétkezes","Two-handed");

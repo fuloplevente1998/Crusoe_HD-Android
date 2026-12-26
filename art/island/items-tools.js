@@ -208,9 +208,9 @@ function powder(s) {
     s.at([.42, 0, .34], null, 1, p => p.lathe([[.22, 0], [.13, .06], [.04, .115], [0, .12]], 0x26242a, 'stone', { sides: 18, bump: (a) => 1 + .10 * sin(a * 3) }));
 }
 
-function lantern(s) {
+export function lantern(s, glass = (x, y) => mix(0xffd36a, 0xfff3c4, 1 - abs(y - .36) * 4)) {
     s.lathe([[0, 0], [.30, 0], [.32, .04], [.28, .10], [.22, .13], [.22, .16]], 0x4a555f, 'iron', { sides: 20 });
-    s.lathe([[.20, .15], [.245, .30], [.25, .45], [.21, .60], [.17, .64]], (x, y) => mix(0xffd36a, 0xfff3c4, 1 - abs(y - .36) * 4), 'glass', { sides: 22 });
+    s.lathe([[.20, .15], [.245, .30], [.25, .45], [.21, .60], [.17, .64]], glass, 'glass', { sides: 22 });
     ring(6, a => s.tube([.16, .32, .48, .63].map((y, i) => [[.235, .275, .272, .195][i] * sin(a), y, [.235, .275, .272, .195][i] * cos(a)]), .015, DARKIRON, 'iron', { sides: 5, steps: 8 }));
     for (const y of [.24, .50]) s.at([0, y, 0], null, 1, h => h.lathe([[.255, -.012], [.285, 0], [.255, .012]], DARKIRON, 'iron', { sides: 24 }));
     s.lathe([[.29, .62], [.30, .65], [.22, .74], [.12, .80], [.11, .86], [.15, .89], [.10, .94], [0, .96]], (x, y) => y > .85 ? BRASS : 0x5c6975, 'iron', { sides: 22 });

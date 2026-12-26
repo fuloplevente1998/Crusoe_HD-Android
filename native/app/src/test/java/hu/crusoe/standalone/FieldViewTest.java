@@ -131,7 +131,7 @@ public class FieldViewTest {
         assertTrue(palm>=0);
         activity.performWorldAction(new GameView.WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
         assertEquals(GameView.HARVEST,view.screen);
-        assertEquals(1,game.inventory[3]);
+        assertEquals(2,game.inventory[3]);
         render(720,1500);
         HarvestGame throwing=game.harvest;
         // A tap without a pull, a cancelled touch and a lost window throw nothing.

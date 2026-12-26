@@ -1,4 +1,103 @@
-# Telefonos teljesítménymérés (QA)
+# Telefonos teljesítménymérés
+
+A mérő a **Crusoe TESZT** (`.test`) és a `.qatest` csomagban érhető el, a rendes játékban nem jelenik meg.
+
+1. Szünet → **Teszt** fül → „Teszt: FPS-mérés indítása”.
+2. Játssz 90 másodpercig ott, ahol akadni szokott. Az eredmény magától megjelenik.
+3. „Eredmény másolása”, és elküldeni.
+
+A jelentés a felső réteg (`PerfMeter`) és a 3D nézet (`art/island/perf.js`) képkockáit külön adja meg. A 3D résznél látszik, hogy a program melyik része mennyi időt vitt, hány akadás volt 40 ms felett, mi okozta, és melyik mezőn történt. A „grafikus chip / rendszer” azt jelenti, hogy a várakozás nagy része nem a saját kódunkban telt.
+
+**Telefon nélkül:** `art/island/tools/walk.cjs` végigsétál a térképen, és ugyanezt a jelentést adja. A kirajzolást kihagyja, ezért csak a saját kód okozta akadásokat mutatja, FPS-ígéretnek nem használható. `SLOWDOWN=4` lassabb processzort utánoz.
+
+## Eddigi javítások (1.02)
+
+- A tárgyfajták első elkészítése séta közben 100–200 ms-os megállást okozott lassított processzoron. Most a kezdőlap, a 2D nézet és a nyitott panelek alatt készülnek el (`viewer.js` `whileIdle`).
+- A növények kiválogatása tömbönként halad, összehasonlító rendezés és ideiglenes tömbök nélkül (`world.js` `center`).
+- Indulás: a modellek és a festett minták segédszálakon készülnek (`ahead.js`, `helper.js`), a shaderek egymás mellett fordulnak, a lap addig `wait` választ ad (`IslandRenderer.waits`). Harmadolt sebességű processzoron 13,1 mp helyett 7,4 mp. Ha a segédszál nem indul, minden a régi úton készül.
+- A levélerek élsimítása a segédszálon árnyalatnyit más (a képpontok legfeljebb 0,2%-án látható mértékű), minden más modell és minta bitre azonos.
+- A növényválogatás után a látvány nem változott: `tools/shoot_android.cjs` képei a három fokozaton képpontra egyeznek a korábbi változattal.
+
+## Mérés telefonon: test158, Samsung SM-A576B, Ultra, 120 Hz
+
+3D 35 FPS (közép 27,9 ms, p95 48,2), saját munka 9,8 ms, a 40 ms feletti képkockák 99,8%-a grafikus chip vagy rendszer. A felbontás már a legkisebb léptéken állt. A felső réteg 92-szer rajzolódott másodpercenként.
+
+- test159: a felső réteg a 3D képkockához igazodik (`IslandRenderer.pacing`), a jelentés bontja a várakozást (`PerfReport.waits`), és a **Grafikus próba** (`trials.js`) részenként megméri a látvány árát. A következő gyorsítást ennek eredménye dönti el.
+- Az eredmény ablaka csak a saját **Bezárás** gombjával zárható, és a **Teszt: Utolsó mérés eredménye** gombbal újra megnyitható (`crusoe-perf` beállítás, nem a játékmentés része).
+
+## Mérés telefonon: Ultra, a test165 előtt
+
+3D 37,7 FPS, átlag 894 ezer, legfeljebb 1,429 millió háromszög, felbontás 64%, 343 akadás 40 ms felett (98,5% grafikus chip vagy rendszer).
+Cél: 60 FPS, 450–600 ezer háromszög, 80–100% felbontás, 50 alatti akadás.
+
+**test165, mindhárom fokozat:**
+
+- A növények és sziklák hamarabb váltanak a távolabbi alakjukra (`quality.js` `detail`). A látótáv nem változott.
+- A növények árnyékát az egyszerűbb alakjuk veti, és az árnyék miatt nem rajzolódik ki a teljes alak (`draw-order.js` `withShade`, `world.js`). A közeli tárgyaknál ugyanígy (`castSimple`, `live.js`).
+- A képen kívüli, csak árnyékot vető tárgyak az egyszerűbb alakjukat használják.
+- Ha a felbontás lejjebb lép, a formák is hamarabb egyszerűsödnek (`resolution.js` `detail`).
+- Ultra: 2× élsimítás 4× helyett (`post.js` `SAMPLES`); a Grafikus próba a 4× változatot is megméri.
+
+Háromszög a tíz mérőhely átlagában, 360×780-as képen, árnyékkal együtt (számítógépen számolva, nem FPS):
+
+| Fokozat | Előtte | Utána |
+| --- | --- | --- |
+| Ultra | 624 ezer | 400 ezer |
+| Közepes | 386 ezer | 273 ezer |
+| Alacsony | 194 ezer | 150 ezer |
+
+A telefonon nagyobb a kép, ezért ott több a háromszög. A dombok mögötti növények kihagyása nem készült el. Az FPS-hez új telefonos mérés kell, ugyanott, ahol az előző készült.
+
+## Mérés telefonon: test165, Samsung SM-A576B, Ultra, 120 Hz
+
+| | Előtte | test165 | Cél |
+| --- | --- | --- | --- |
+| 3D FPS | 37,7 | 41,9 | 60 |
+| Háromszög, átlag | 894 ezer | 504 ezer | 450–600 ezer |
+| Háromszög, legtöbb | 1,429 millió | 789 ezer | |
+| Felbontás | 64% | 64% | 80–100% |
+| Akadás 40 ms felett | 343 | 385 | 50 alatt |
+
+Képkocka: közép 20,2 ms, p95 45,6 ms. Saját munka: közép 7,8 ms. 385 akadásból 376 a grafikus chip vagy rendszer.
+Mindkét mérés esőben készült, a korábbiak szárazban. Az eső (cseppek, vízgyűrűk, tükröződés) Ultrán külön terhelés, ezért csak azonos időjárású mérések vethetők össze.
+A háromszögek 44%-os csökkenése csak 11% FPS-t hozott, tehát nem ezek a fő korlát. A következő lépést a **Grafikus próba** eredménye döntse el.
+
+**Grafikus próba, test165, állva:** teljes kép 18,5 és 16,5 ms, teljes felbontáson 27,7 ms, árnyékfrissítés nélkül 15,9 ms. Minden más 16,3–17,1 ms. A 64%-os kép így már 60 FPS körül jár, a különbségek a mérési hibán belül vannak.
+
+## test166
+
+- **Hiba:** a fej magasságát követő kamera (`follow.js`) képkockánként kerekítési hibányit mozgatta a vetítést. A `world.js` `center` ezt új nézetnek vette, és minden képkockában újraválogatta és újraküldte az összes növényt.
+- **Javítás:** `rounds.js` a vetítés eltolását fordulásnak számolja, a növényeket öt csoportra osztja, és egy képkockában lehetőleg csak egyet válogat. Egyik csoport sem használható a saját tartalékán túl (`rounds.test.mjs`), az alakváltás tartaléka a távolsághoz igazodik (`levels.js` `slackAt`).
+- Számítógépen, sétával (`walk.cjs`, Ultra): növények és talaj 1,5 → 0,4 ms, saját munka 3,4 → 2,1 ms. A kép a teljes válogatáséval megegyezik.
+- A Grafikus próba teljes felbontáson mér, a kamera közben körbefordul, a teljes kép háromszor szerepel. A jelentés első sora a telefon melegedését is mutatja (`melegedés 0/6`).
+
+## Grafikus próba, test167: Ultra, teljes felbontás, melegedés 0/6
+
+Teljes kép 29,6 / 26,0 / 26,0 ms, álló kamerával 24,9. Nélküle: árnyékfrissítés 24,3; élsimítás 23,0; sarkok árnyéka és napsugarak 20,2; minden fényhatás és élsimítás 14,9; növények és sziklák 22,5; talaj és víz 20,6; tárgyak 25,9. 80%-os felbontáson 19,2, 50%-on 11,8 ms.
+A fényhatások és az élsimítás együtt kb. 11 ms, ebből a sarkok árnyéka és a napsugarak kb. 6 ms.
+
+**test168:** a sarkok árnyéka a fele méretű távolságképet olvassa a teljes mélység helyett, a napsugarak negyed méretben számolódnak, a simítás soronként, majd oszloponként fut: 50 olvasás helyett 23 (`post.js`). Eltérés a régi képtől nappal, este, éjjel, viharban és a kunyhóban átlagosan 1/255 alatt, eltolódás nélkül. Következő jelölt: a talaj és a víz (5–6 ms).
+
+## test168 telefonon: Ultra, éjjel, melegedés 0/6
+
+| Mérés | Száraz idő | Eső |
+| --- | --- | --- |
+| Hossz | 16,0 mp | 24,3 mp |
+| 3D FPS | 50,4 | 42,6 |
+| Képkocka közép / p95 | 17,1 / 35,3 ms | 17,5 / 43,4 ms |
+| Akadás (40 ms felett) | 16 | 120 |
+| Saját munka közép | 7,1 ms | 7,8 ms |
+| Háromszög átlag | 471e | 471e |
+| Lépték átlag | 0,65 | 0,64 |
+
+A két mérés rövid és nem ugyanazon az útvonalon készült. Az akadások mind a grafikus chip / rendszer oldalán voltak.
+
+Grafikus próba, teljes felbontás, más helyszínen, mint a test167 próbája: teljes kép 31,6 / 28,2 / 27,3 ms, álló kamerával 27,7. Nélküle: árnyékfrissítés 24,9; élsimítás 23,2; sarkok árnyéka és napsugarak 24,1; minden fényhatás és élsimítás 21,4; növények és sziklák 17,1; talaj és víz 26,0; tárgyak 26,5. 80%-on 20,7, 50%-on 14,0 ms.
+A sarkok árnyéka és a napsugarak ára így kb. 3,5 ms a korábbi 6 helyett. Itt a növények a legdrágábbak (kb. 10 ms): ez a következő jelölt.
+
+**test169:** a dombokon emelkedő kamera látószöge hajszálnyit változik, és ettől minden képkockában újraválogatódtak a növények (`rounds.js`, `world.js`): gépen, mozgó magasságú kamerával 1,9 → 0,5 ms. Esőben a tócsák nem számolják a tengerfenék fényhálóját, a nyílt víz a parti habot, és a nem látszó cseppek nem rajzolódnak (`surface.js`, `water.js`, `air.js`). Eltérés négy helyszínen átlagosan legfeljebb 0,006/255.
+
+## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
 60 FPS csak ezzel a készülékes méréssel állítható; mérés nélkül nincs állítás.

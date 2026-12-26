@@ -1,3 +1,4 @@
+import { prepared, shapeOf } from './ahead.js';
 import { Sculpt, mix, smooth, tone } from './sculpt.js';
 import { ball, limb, skin } from './organic.js';
 import { coil, RING } from './wildlife.js';
@@ -313,15 +314,20 @@ const beasts = {
     goat, jaguar, peccary: boar, porcupine, gator, iguana, turtle, crab, parrot, toucan, gull, pelican, ibis, shark,
     snake: snake(.058, 0x63b936, 0x2c5a24, 0xe9efa2), boa: snake(.088, 0xb9793f, 0x54301c, 0xeed9a6),
 };
+export const beastNames = Object.keys(beasts);
 const ready = new Map();
+export function drawBeast(name, rough = 0) {
+    const model = new Sculpt(name.length + name.charCodeAt(1), rough);
+    beasts[name](model);
+    return model.geometry();
+}
 // `rough` 1 and 2 are the same animal from afar, with fewer triangles.
 export function beastShape(name, rough = 0) {
     if (!beasts[name]) return;
     const key = rough ? name + rough : name;
     if (!ready.has(key)) {
-        const model = new Sculpt(name.length + name.charCodeAt(1), rough);
-        beasts[name](model);
-        ready.set(key, model.geometry());
+        const made = !rough && prepared('beast-' + name);
+        ready.set(key, made ? shapeOf(made) : drawBeast(name, rough));
     }
     return ready.get(key);
 }

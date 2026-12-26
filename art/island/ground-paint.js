@@ -1,3 +1,4 @@
+import { prepared } from './ahead.js';
 import * as T from 'three';
 import { quality } from './quality.js';
 
@@ -83,7 +84,7 @@ export function paintGround(size) {
 let picture;
 export function groundPicture() {
     const size = quality.leafSheet / 4;
-    picture ??= paintGround(size);
+    picture ??= prepared('ground') ?? paintGround(size);
     const texture = new T.DataTexture(picture, size, size);
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
     texture.magFilter = T.LinearFilter;

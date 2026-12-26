@@ -37,7 +37,7 @@ final class SettingsPanel {
         page=new Page();
         FrameLayout holder=new FrameLayout(a);
         page.scroll.addView(holder);
-        Columns[] columns=new Columns[a.qaBuild()?4:3];
+        Columns[] columns=new Columns[a.measures()?4:3];
         for(int i=0;i<columns.length;i++){
             columns[i]=new Columns();
             holder.addView(columns[i],new FrameLayout.LayoutParams(-1,-2));
@@ -48,7 +48,7 @@ final class SettingsPanel {
         game(columns[GAME]);
         a.graphics().build(this,columns[LOOK]);
         saves(columns[SAVES],sync,drive);
-        if(a.qaBuild())tests(columns[TESTS]);
+        if(a.measures())tests(columns[TESTS]);
         select(Math.min(tab,columns.length-1));
     }
 
@@ -139,6 +139,12 @@ final class SettingsPanel {
     }
 
     private void tests(Columns page){
+        if(!a.qaBuild()){
+            LinearLayout speed=page.card("Mérés",0);
+            speed.addView(text("Indítsd el, és játssz 90 másodpercig ott, ahol akadni szokott. Az eredmény magától megjelenik, másold ki és küldd el.",15,SOFT));
+            measure(speed);
+            return;
+        }
         LinearLayout list=page.card("Teszt",0);
         test(list,"Teszt: Csendes-zátony",a::openQaReefTest);
         test(list,"Teszt: Világító ösvény",a::openQaGlowingPathTest);
@@ -146,7 +152,7 @@ final class SettingsPanel {
         test(list,"Teszt: Időjárás és végjáték",a::openQaWeatherTest);
         test(list,"Teszt: Küldetések",a::openQaQuestTest);
         LinearLayout tools=page.card("Mérés és mentés",1);
-        test(tools,a.gameView.perf.running?"Teszt: FPS-mérés leállítása":"Teszt: FPS-mérés indítása",a::togglePerfMeter);
+        measure(tools);
         test(tools,a.quickSaves()?"Teszt: Csak alvás-mentés":"Teszt: Gyorsmentés",()->{
             prefs.edit().putBoolean("qaSleepOnly",a.quickSaves()).apply();
             a.settings();
@@ -154,6 +160,13 @@ final class SettingsPanel {
         if(a.gameView.screen!=GameView.WORLD)return;
         a.settingButton(tools,"Teszt: Halál",()->{a.engine.health=0;a.checkGameOver();});
         a.settingButton(tools,"Teszt: Horgászbotkopás",a::wearOutRod);
+    }
+
+    private void measure(LinearLayout list){
+        test(list,a.gameView.perf.running?"Teszt: FPS-mérés leállítása":"Teszt: FPS-mérés indítása",a.perfReport::toggle);
+        test(list,"Teszt: Grafikus próba (90 mp)",a.perfReport::tryParts);
+        test(list,a.perfReport.skyButton(),a.perfReport::nextSky);
+        if(a.perfReport.hasLast())test(list,"Teszt: Utolsó mérés eredménye",a.perfReport::showLast);
     }
 
     private void test(LinearLayout list,String name,Runnable run){

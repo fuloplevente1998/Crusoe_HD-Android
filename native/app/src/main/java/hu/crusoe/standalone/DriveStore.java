@@ -17,6 +17,14 @@ final class DriveStore {
     interface Transport {
         byte[] send(String method,String url,String type,byte[] body) throws IOException;
     }
+    /** An answer of Google's servers other than "done". */
+    static final class Refused extends IOException {
+        final int status;
+        final String detail;
+        Refused(int status,String detail){super("Drive HTTP "+status);this.status=status;this.detail=detail;}
+    }
+    /** The backup belongs to somebody else's account. */
+    static final class WrongAccount extends IOException {}
     private final Transport transport;
     DriveStore(Transport transport){this.transport=transport;}
     record Copy(String id,String name,String modified){}
@@ -41,7 +49,7 @@ final class DriveStore {
                 c.setFixedLengthStreamingMode(body.length);
                 try(OutputStream out=c.getOutputStream()){out.write(body);}
             }
-            if(c.getResponseCode()/100!=2)throw new IOException("Drive HTTP "+c.getResponseCode());
+            if(c.getResponseCode()/100!=2)throw new Refused(c.getResponseCode(),detail(c));
             try(InputStream in=c.getInputStream()){
                 ByteArrayOutputStream bytes=new ByteArrayOutputStream();
                 byte[] buf=new byte[8192];
@@ -52,6 +60,15 @@ final class DriveStore {
                 return bytes.toByteArray();
             }
         }finally{c.disconnect();}
+    }
+
+    private static String detail(HttpURLConnection c){
+        try(InputStream in=c.getErrorStream()){
+            byte[] text=new byte[4000];
+            int n=0;
+            if(in!=null)for(int k;n<text.length&&(k=in.read(text,n,text.length-n))>0;)n+=k;
+            return new String(text,0,n,StandardCharsets.UTF_8);
+        }catch(IOException e){return "";}
     }
 
     private JSONObject json(String url)throws Exception{
@@ -66,7 +83,7 @@ final class DriveStore {
     static Profile verify(JSONObject user,String expected)throws Exception{
         String sub=user.getString("sub"),email=user.getString("email");
         if(sub.isEmpty()||email.isEmpty()||!user.optBoolean("email_verified")
-                ||(!expected.isEmpty()&&!expected.equals(sub)))throw new IOException("Wrong account");
+                ||(!expected.isEmpty()&&!expected.equals(sub)))throw new WrongAccount();
         return new Profile(sub,email);
     }
 

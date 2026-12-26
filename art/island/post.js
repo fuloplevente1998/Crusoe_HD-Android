@@ -2,11 +2,12 @@ import * as T from 'three';
 import { noise } from './landscape.js';
 import { grade } from './grade.js';
 import { mirror } from './glint.js';
+import { nearShare } from './hut-hide.js';
 
 // The ultra pipeline. The island is drawn once into a multisampled HDR target.
 // Everything after that works at half size or less, except the last pass:
 //   small   colour and view depth, also next frame's reflections (glint.js)
-//   veil    contact shade (red) and sun shafts through the leaves (green)
+//   veil    contact shade (red) and sun shafts through the leaves (green, marched at a quarter)
 //   bloom   four shrinking levels, added back on the way up
 //   screen  shade, clouds, shafts, glow and the shared colour grade
 const vertexShader = /* glsl */ `
@@ -15,8 +16,11 @@ void main() { uv0 = uv; gl_Position = vec4(position.xy,0.,1.); }`;
 
 const unproject = /* glsl */ `
 uniform mat4 unprojection, cameraWorld;
+uniform float close;
 // View position at a point of the picture, from the depth buffer value there.
 vec3 viewAt(vec2 uv, float d) {
+    // Inside the hut its walls and what is in it take the first share of the depths (hut-hide.js).
+    d = d < close ? d/close : (d-close)/(1.-close);
     vec4 p = unprojection*vec4(vec3(uv,d)*2.-1.,1.);
     return p.xyz/p.w;
 }
@@ -27,6 +31,14 @@ function pass(fragmentShader, uniforms) {
     return new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false });
 }
 
+// Two samples a pixel: four cost the phone more than they show at its pixel density,
+// and what they cost is worth more as resolution.
+export const SAMPLES = 2;
+
+// three.js puts the shared grade into the pass that reaches the screen as well,
+// so every function of this copy needs a name of its own.
+export const ownGrade = grade.replaceAll('CustomToneMapping', 'graded').replaceAll('calmGreen', 'gradedGreen');
+
 // Null when the WebView cannot render to a float target.
 export function postPipeline(renderer, light) {
     const wide = renderer.extensions.has('EXT_color_buffer_float');
@@ -34,17 +46,18 @@ export function postPipeline(renderer, light) {
     // Eleven bits per channel hold the scene at half the memory of RGBA16F.
     const scene = new T.WebGLRenderTarget(4, 4, {
         format: wide ? T.RGBFormat : T.RGBAFormat, type: wide ? T.UnsignedInt101111Type : T.HalfFloatType,
-        samples: 4, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType),
+        samples: SAMPLES, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType),
     });
     const target = (type = T.HalfFloatType) => new T.WebGLRenderTarget(4, 4, { type, depthBuffer: false });
-    const small = target(), veilRaw = target(T.UnsignedByteType), veil = target(T.UnsignedByteType);
+    const small = target(), veilRaw = target(T.UnsignedByteType), veilHalf = target(T.UnsignedByteType), veil = target(T.UnsignedByteType);
+    const shafts = target(T.UnsignedByteType), grid = { value: new T.Vector2() }, lens = { value: new T.Vector4() };
     const levels = [target(), target(), target(), target()];
     const pixel = { value: new T.Vector2() }, unprojection = { value: new T.Matrix4() };
     const cameraWorld = { value: new T.Matrix4() }, shadowMap = { value: null }, shadowMatrix = { value: new T.Matrix4() };
     const time = { value: 0 }, focus = { value: new T.Vector3() }, haze = { value: 0 };
     const beam = { value: new T.Vector3() };
     const depth = { value: scene.depthTexture }, picture = { value: scene.texture };
-    const shared = { pixel, unprojection, cameraWorld, depth, sunDir: light.direction, phase: light.phase, tone: light.tone };
+    const shared = { close: nearShare, pixel, unprojection, cameraWorld, depth, sunDir: light.direction, phase: light.phase, tone: light.tone };
 
     const shrink = pass(`
         varying vec2 uv0;
@@ -61,41 +74,56 @@ export function postPipeline(renderer, light) {
             gl_FragColor = vec4(c*.25,-viewAt(uv0,d).z);
         }`, { ...shared, picture });
 
-    const veilPass = pass(`
-        #include <packing>
+    // Both read the distance that `small` keeps, not the depth buffer: a quarter of the texels,
+    // and most neighbours are already at hand when the chip asks for them.
+    const nearness = `
         varying vec2 uv0;
-        uniform sampler2D depth, shadowMap;
-        uniform mat4 shadowMatrix;
-        uniform vec2 pixel;
-        uniform vec3 sunDir, focus;
-        uniform float haze, seconds;
-        ${unproject}
-        ${noise}
+        uniform sampler2D small;
+        uniform vec2 grid;
+        uniform vec4 lens;
+        vec3 viewOf(vec2 uv) {
+            float z = texelFetch(small,ivec2(clamp(uv,vec2(0.),vec2(.9999))*grid),0).a;
+            return vec3((uv*2.-1.+lens.zw)*lens.xy*z,-z);
+        }`;
+    const seen = { small: { value: small.texture }, grid, lens };
+
+    const shadePass = pass(`
+        ${nearness}
         void main() {
-            float d = texture2D(depth,uv0).r;
-            vec3 p = viewAt(uv0,d);
-            float jitter = ${ditherAt};
+            vec3 p = viewOf(uv0);
             float shade = 0.;
             if (p.z > -70.) {
                 // The nearer neighbour on each axis keeps edges out of the normal.
-                vec2 e = 2.*pixel;
-                vec3 r = viewAt(uv0+vec2(e.x,0.),texture2D(depth,uv0+vec2(e.x,0.)).r)-p;
-                vec3 l = p-viewAt(uv0-vec2(e.x,0.),texture2D(depth,uv0-vec2(e.x,0.)).r);
-                vec3 t = viewAt(uv0+vec2(0.,e.y),texture2D(depth,uv0+vec2(0.,e.y)).r)-p;
-                vec3 b = p-viewAt(uv0-vec2(0.,e.y),texture2D(depth,uv0-vec2(0.,e.y)).r);
+                vec2 e = 1./grid;
+                vec3 r = viewOf(uv0+vec2(e.x,0.))-p, l = p-viewOf(uv0-vec2(e.x,0.));
+                vec3 t = viewOf(uv0+vec2(0.,e.y))-p, b = p-viewOf(uv0-vec2(0.,e.y));
                 vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
                 // A spiral of samples about one unit wide on the ground.
-                vec2 reach = 1.15*vec2(1./unprojection[0][0],1./unprojection[1][1])*.5/-p.z;
-                float turn = jitter*6.2832;
+                vec2 reach = 1.15*.5/lens.xy/-p.z;
+                float turn = ${ditherAt}*6.2832;
                 for (int i = 0; i < 10; i++) {
                     float k = (float(i)+.5)/10., a = turn+float(i)*2.4;
-                    vec2 q = uv0+vec2(cos(a),sin(a))*k*reach;
-                    vec3 v = viewAt(q,texture2D(depth,q).r)-p;
+                    vec3 v = viewOf(uv0+vec2(cos(a),sin(a))*k*reach)-p;
                     float len = dot(v,v);
                     shade += max(0.,dot(n,v)/sqrt(len+1e-4)-.12)*max(0.,1.-len*.42);
                 }
                 shade = clamp(shade*.24,0.,1.)*smoothstep(70.,45.,-p.z);
             }
+            gl_FragColor = vec4(shade,0.,0.,1.);
+        }`, seen);
+
+    // Beams have no sharp edges of their own: a quarter of the size is enough for them.
+    const shaftPass = pass(`
+        #include <packing>
+        ${nearness}
+        uniform sampler2D shadowMap;
+        uniform mat4 shadowMatrix, cameraWorld;
+        uniform vec3 sunDir;
+        uniform float haze, seconds;
+        ${noise}
+        void main() {
+            vec3 p = viewOf(uv0);
+            float jitter = ${ditherAt};
             // March from the lens to the surface, counting the sunlit air.
             float shaft = 0.;
             vec3 eye = cameraWorld[3].xyz, world = (cameraWorld*vec4(p,1.)).xyz;
@@ -105,7 +133,7 @@ export function postPipeline(renderer, light) {
             // Only the slab of moist air above the ground scatters light.
             float enter = max(0.,(eye.y-9.)/max(.05,-ray.y));
             float span = far-enter;
-            if (haze > .01 && span > 0.) {
+            if (span > 0.) {
                 for (int i = 0; i < 14; i++) {
                     vec3 q = eye+ray*(enter+span*(float(i)+jitter)/14.);
                     vec4 s = shadowMatrix*vec4(q,1.);
@@ -121,25 +149,29 @@ export function postPipeline(renderer, light) {
                 float toSun = dot(ray,sunDir);
                 shaft *= .55+1.5*pow(max(0.,.5+.5*toSun),4.);
             }
-            gl_FragColor = vec4(shade,clamp(shaft,0.,1.),0.,1.);
-        }`, { ...shared, shadowMap, shadowMatrix, focus, haze, seconds: time });
+            gl_FragColor = vec4(clamp(shaft,0.,1.),0.,0.,1.);
+        }`, { ...seen, cameraWorld, sunDir: light.direction, shadowMap, shadowMatrix, haze, seconds: time });
 
-    // The dither repeats every few pixels: a depth-aware box hides it.
-    const softenPass = pass(`
+    // The dither repeats every few pixels: a depth-aware box hides it, first along the
+    // rows, then along the columns. The beams come in with the first of the two.
+    const soften = (veil, more, beams) => pass(`
         varying vec2 uv0;
-        uniform sampler2D veil, small;
-        uniform vec2 pixel;
+        uniform sampler2D veil, small, shafts;
+        uniform vec2 grid;
         void main() {
-            float z = texture2D(small,uv0).a, total = 0.;
+            float z = texture2D(small,uv0).a, total = 0., wide = 0., shaft = 0.;
             vec2 sum = vec2(0.);
-            for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
-                vec2 q = uv0+vec2(x,y)*2.*pixel;
+            for (int i = -2; i <= 2; i++) {
+                vec2 q = uv0+vec2(${beams ? 'i,0' : '0,i'})/grid;
                 float w = 1./(.02+abs(texture2D(small,q).a-z)/(1.+.05*z));
                 sum += texture2D(veil,q).rg*w;
                 total += w;
+                ${beams ? 'if (i != -1 && i != 1) { shaft += texture2D(shafts,q).r*w; wide += w; }' : ''}
             }
-            gl_FragColor = vec4(sum/total,0.,1.);
-        }`, { pixel, veil: { value: veilRaw.texture }, small: { value: small.texture } });
+            sum /= total;
+            gl_FragColor = vec4(${beams ? 'sum.r,shaft/wide' : 'sum'},0.,1.);
+        }`, { grid, veil: { value: veil.texture }, small: { value: small.texture }, ...more });
+    const alongRows = soften(veilRaw, { shafts: { value: shafts.texture } }, true), alongColumns = soften(veilHalf, {}, false);
 
     const glowIn = { value: null }, glowStep = { value: new T.Vector2() }, first = { value: 0 };
     const glowDown = pass(`
@@ -183,7 +215,7 @@ export function postPipeline(renderer, light) {
         #define toneMappingExposure 1.
         ${unproject}
         ${noise}
-        ${grade.replace('CustomToneMapping', 'graded')}
+        ${ownGrade}
         void main() {
             vec3 c = texture2D(picture,uv0).rgb;
             // Bring back the crispness that multisampled foliage loses.
@@ -214,6 +246,7 @@ export function postPipeline(renderer, light) {
             // A touch more depth than the shared grade, and darker corners.
             float luma = dot(c,vec3(.2126,.7152,.0722));
             c = max(mix(vec3(luma),c,1.13),0.);
+            c = mix(c,gradedGreen(c),.4);
             c = mix(c,c*c*(3.-2.*c),.16);
             vec2 q = uv0-.5;
             c *= 1.-.42*smoothstep(.18,.62,dot(q,q)*1.25);
@@ -241,10 +274,19 @@ export function postPipeline(renderer, light) {
         height = size.y;
         scene.setSize(width, height);
         const half = n => [Math.max(1, Math.ceil(width / n)), Math.max(1, Math.ceil(height / n))];
-        for (const t of [small, veilRaw, veil]) t.setSize(...half(2));
+        for (const t of [small, veilRaw, veilHalf, veil]) t.setSize(...half(2));
+        shafts.setSize(...half(4));
+        grid.value.set(small.width, small.height);
         levels.forEach((t, i) => t.setSize(...half(4 << i)));
         pixel.value.set(1 / width, 1 / height);
         mirror.ready.value = 0;
+    }
+
+    let veiled = true, beams = true;
+    function empty(target) {
+        renderer.setRenderTarget(target);
+        renderer.clear();
+        renderer.setRenderTarget(null);
     }
 
     const warm = new T.Vector3();
@@ -270,8 +312,18 @@ export function postPipeline(renderer, light) {
         beam.value.copy(warm);
 
         draw(shrink, small);
-        draw(veilPass, veilRaw);
-        draw(softenPass, veil);
+        if (veiled) {
+            const { elements } = camera.projectionMatrix;
+            lens.value.set(1 / elements[0], 1 / elements[5], elements[8], elements[9]);
+            draw(shadePass, veilRaw);
+            // Nothing to march through at night or under thick cloud.
+            const sunny = haze.value > .01;
+            if (sunny) draw(shaftPass, shafts);
+            else if (beams) empty(shafts);
+            beams = sunny;
+            draw(alongRows, veilHalf);
+            draw(alongColumns, veil);
+        }
         let source = small;
         levels.forEach((level, i) => {
             glowIn.value = source.texture;
@@ -293,5 +345,21 @@ export function postPipeline(renderer, light) {
         mirror.matrix.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
         mirror.ready.value = 1;
     }
-    return { render };
+    // Has the shaders of a new model translated before it is first seen.
+    function prepare(model, camera, world) {
+        renderer.setRenderTarget(scene);
+        const done = renderer.compileAsync(model, camera, world);
+        renderer.setRenderTarget(null);
+        return done;
+    }
+    // For trials.js.
+    function smooth(samples) {
+        scene.samples = samples;
+        scene.dispose();
+    }
+    function shades(on) {
+        veiled = on;
+        empty(veil);
+    }
+    return { render, prepare, smooth, shades };
 }

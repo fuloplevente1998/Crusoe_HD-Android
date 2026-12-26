@@ -3,7 +3,7 @@ import { TILE } from './landscape.js';
 import { slopeAt } from './relief.js';
 
 // Small things on the ground, made easy to find without making them giants: a
-// soft light on the ground tells them from flowers and grass. It is gold where
+// soft light on the ground tells them from flowers and grass. It is pale gold where
 // Robinson can pick something up, red around an animal that attacks him. Only
 // the very smallest and the coiled snakes grow a little. Nothing small may pass
 // a third of Robinson's height.
@@ -38,15 +38,18 @@ const light = () => aboveGrass(new T.ShaderMaterial({
         uniform float seconds, night;
         void main(){
             float r=length(at), pulse=.5+.5*sin(seconds*2.2+look.x);
-            // A solid yellow line with a dark edge: a see-through one turns green on grass.
+            // Danger is a solid line with a dark edge. A find has only a thin, pale
+            // line and a breath of light, so that the ground stays a ground.
             float w=fwidth(r)+.02;
             float ring=smoothstep(.70-w,.70+w,r)*(1.-smoothstep(.88-w,.88+w,r));
             float edge=smoothstep(.62-w,.62+w,r)*(1.-smoothstep(.96-w,.96+w,r));
             float pool=1.-smoothstep(.1,.72,r);
-            vec3 colour=mix(vec3(1.,.60,.03),vec3(1.,.07,.03),look.y);
-            float a=max(ring*(.86+.14*pulse),max(edge*.42,pool*(.24+.10*pulse)));
-            vec3 lit=mix(colour,vec3(1.,.9,.6),.4*pool*(1.-look.y));
-            gl_FragColor=vec4(mix(mix(lit,vec3(.05,.03,.01),edge),colour,ring),a*mix(1.,.88,night)*look.z);
+            float line=smoothstep(.75-w,.77+w,r)*(1.-smoothstep(.81-w,.84+w,r));
+            float find=1.-look.y;
+            vec3 colour=mix(vec3(1.,.74,.34),vec3(1.,.07,.03),look.y);
+            float a=mix(max(ring*(.86+.14*pulse),max(edge*.42,pool*(.24+.10*pulse))),
+                max(line*(.62+.14*pulse),pool*(.16+.06*pulse)),find);
+            gl_FragColor=vec4(mix(mix(colour,vec3(.05,.03,.01),edge),colour,max(ring,find)),a*mix(1.,.88,night)*look.z);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
         }`,
@@ -98,7 +101,8 @@ export function groundLights(world) {
             for (const model of things) {
                 const { tx, tz, id } = model.userData, danger = threats.has(id);
                 if (count === most || !(danger || lit(id))) continue;
-                const far = Math.hypot(tx - x, tz - z), strength = 1 - T.MathUtils.smoothstep(far, reach * .6, reach);
+                const far = Math.hypot(tx - x, tz - z), strength = (1 - T.MathUtils.smoothstep(far, reach * .6, reach))
+                    * (danger ? 1 : 1 - .5 * T.MathUtils.smoothstep(far, 3, 9));
                 if (strength <= 0) continue;
                 const { wide, x: dx, z: dz } = model.userData.ring ?? fit(model, danger), { x: px, y, z: pz } = model.position;
                 // The ring lies on the slope, not level inside the hill.

@@ -993,11 +993,23 @@ public class GameActivityTest {
         assertSame(game,b.engine);
         b.onBackPressed();
         render(b,720,1500);
-        // A page that dies before its first frame falls back to the usual tier.
+        // In the background the page is held back by Android: waiting there is no failure.
+        b.onPause();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(3*IslandRenderer.PATIENCE_MS));
+        assertSame(second,page(b.panels));
+        b.onResume();
+        // A page that dies before its first frame gives way to the usual tier, but his choice stays.
         assertTrue(Shadows.shadowOf(second).getWebViewClient().onRenderProcessGone(second,null));
-        assertEquals("medium",b.graphics().level());
+        assertEquals("ultra",b.graphics().level());
         assertTrue(b.gameView.islandOpen());
         assertTrue(Shadows.shadowOf(page(b.panels)).getLastLoadedUrl().endsWith("index.html?quality=medium"));
+        // He may ask for it again at once, and the next start of the game does so by itself.
+        b.settings(SettingsPanel.LOOK);
+        assertTrue(b.panels.top().findViewWithTag("graphics:ultra").isSelected());
+        b.panels.top().findViewWithTag("graphics:ultra").performClick();
+        assertTrue(Shadows.shadowOf(page(b.panels)).getLastLoadedUrl().endsWith("index.html?quality=ultra"));
+        GameActivity c=create();
+        assertEquals("ultra",c.graphics().running());
     }
 
     @Test public void unknownGraphicsTierMeansMedium(){
@@ -1078,6 +1090,56 @@ public class GameActivityTest {
         assertNull(jobs.getPendingJob(4071));
         assertFalse(DriveBackupJob.prefs(a).contains("email"));
         assertTrue(before.sameSaves(a.localBackup()));
+    }
+
+    /** Google answers with a fake Drive; the windows are the real ones. */
+    private void settle(GameActivity a,String wanted)throws Exception {
+        for(int i=0;i<400&&(a.panels.top()==null||!containsText(a.panels.top(),wanted));i++){
+            Thread.sleep(10);
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        assertTrue(wanted,a.panels.top()!=null&&containsText(a.panels.top(),wanted));
+    }
+    @Test public void cloudDriveTellsWhatBecameOfTheSave()throws Exception {
+        GameActivity a=create();a.start(false);a.returnToTitle();
+        java.util.List<String> sent=new java.util.ArrayList<>();
+        int[] refuse={0};
+        DriveStore store=new DriveStore((method,url,type,body)->{
+            if(refuse[0]>0)throw new DriveStore.Refused(refuse[0],"");
+            if(url.contains("userinfo"))return "{\"sub\":\"one\",\"email\":\"test@example.org\",\"email_verified\":true}".getBytes();
+            if(method.equals("GET"))return "{\"files\":[]}".getBytes();
+            sent.add(method);
+            return "{}".getBytes();
+        });
+        // The window of Google closes without a word: he is told, and nothing is linked.
+        a.onActivityResult(DrivePanel.CONSENT,android.app.Activity.RESULT_CANCELED,null);
+        settle(a,"A bejelentkezés félbeszakadt");
+        pressDialogButton(a.panels.top(),"Rendben");
+        assertNotNull(button(a.panels.top(),"Bejelentkezés és automatikus mentés"));
+        assertFalse(DriveBackupJob.prefs(a).contains("session"));
+        a.panels.top().cancel();
+        // As after a restart by Android: no window of the old activity is left.
+        DriveBackupJob.prefs(a).edit().putString("step",DrivePanel.UPLOAD).commit();
+        a.drive().signedIn(store);
+        settle(a,"Ide kerüljenek a játékmentéseid?");
+        pressDialogButton(a.panels.top(),"Engedélyezés");
+        settle(a,"A játékod a Google Drive-on van.");
+        assertEquals(Arrays.asList("POST"),sent);
+        assertTrue(DriveBackupJob.prefs(a).contains("last"));
+        pressDialogButton(a.panels.top(),"Rendben");
+        assertTrue(containsText(a.panels.top(),"Utolsó feltöltés"));
+        a.panels.top().cancel();
+        refuse[0]=403;
+        a.drive().signedIn(store);
+        settle(a,"Hibakód: 403");
+        assertTrue(DriveBackupJob.prefs(a).getBoolean("failed",false));
+        Texts.english=true;
+        try{for(Exception e:new Exception[]{null,new java.net.UnknownHostException(),new DriveStore.WrongAccount(),new IOException(),
+                new DriveStore.Refused(403,"accessNotConfigured"),new DriveStore.Refused(500,""),
+                new com.google.android.gms.common.api.ApiException(new com.google.android.gms.common.api.Status(10)),
+                new com.google.android.gms.common.api.ApiException(new com.google.android.gms.common.api.Status(16))})
+            for(String line:DrivePanel.reason(e).split("\n"))assertNotEquals(line,Texts.t(line));
+        }finally{Texts.english=false;}
     }
 
     @Test public void cloudDriveRoundTripUsesPrivateFolderAndRejectsBrokenDownload()throws Exception {
@@ -3414,7 +3476,7 @@ public class GameActivityTest {
         assertEquals(1,granted[0]);
     }
 
-    @Test public void releaseSleepIsTheOnlyNormalSaveAndDeathRecoverySurvivesRestart()throws Exception {
+    @Test public void releaseSavesOnLeavingAtDawnAndBySleepAndDeathRecoverySurvivesRestart()throws Exception {
         GameActivity activity=create();
         android.content.pm.ApplicationInfo app=activity.getApplicationInfo();
         int flags=app.flags;
@@ -3428,26 +3490,39 @@ public class GameActivityTest {
             game.selected=tile;
             game.inventory[13]=3;
             assertTrue(activity.save());
-            activity.onPause();
             assertFalse(activity.hasSave());
+            // Not all the time, but at dawn, once.
+            game.hour=3.99f;activity.daySave.tick(.1f);
+            assertFalse(activity.hasSave());
+            game.hour=4.01f;activity.daySave.tick(.1f);
+            assertTrue(activity.hasSave());
+            assertTrue(activity.daySave.shown()>0);
+            byte[] dawn=Files.readAllBytes(activeSave(activity,SaveBackup.PRIMARY).toPath());
+            game.inventory[13]=2;game.hour=11;activity.daySave.tick(.1f);activity.save();
+            assertArrayEquals(dawn,Files.readAllBytes(activeSave(activity,SaveBackup.PRIMARY).toPath()));
+            // And when he leaves.
+            activity.onPause();
+            assertEquals(2,saved(activity).inventory[13]);
             activity.onResume();
+            game.inventory[13]=3;
             render(activity,720,1280);
             tap(activity,500,1112);
             pressDialogButton(activity.panels.top(),"Hosszú pihenés");
-            assertFalse(activity.hasSave());
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(179));
-            assertFalse(activity.hasSave());
+            assertEquals(2,saved(activity).inventory[13]);
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
             assertEquals(GameView.WORLD,activity.gameView.screen);
             assertSame(game,activity.engine);
             assertNull(activity.panels.top());
             assertFalse(activity.paused);
-            assertTrue(activity.hasSave());
+            assertEquals(3,saved(activity).inventory[13]);
             byte[] slept=Files.readAllBytes(activeSave(activity,SaveBackup.PRIMARY).toPath());
             activity.start(true);
             assertEquals(3,activity.engine.inventory[13]);
             activity.engine.health=0;
             assertTrue(activity.checkGameOver());
+            // Leaving the game does not undo a death.
+            activity.onPause();activity.onResume();
             activity.returnToTitle();
             activity.start(true);
             assertEquals(GameView.DEAD,activity.gameView.screen);
@@ -3461,6 +3536,12 @@ public class GameActivityTest {
         }finally{
             app.flags=flags;
         }
+    }
+
+    private static GameEngine saved(GameActivity activity)throws Exception{
+        GameEngine saved=new GameEngine(activity.data);
+        saved.load(activity.localBackup().primary());
+        return saved;
     }
 
     @Test public void releaseCampCanSaveImmediatelyWhenAnAdIsUnavailable()throws Exception {

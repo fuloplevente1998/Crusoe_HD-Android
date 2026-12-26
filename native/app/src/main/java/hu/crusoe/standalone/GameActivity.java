@@ -22,6 +22,7 @@ public final class GameActivity extends Activity {
     GamePanels panels;
     private GamePanels.Panel shortRestPanel;
     private boolean foreground=true;
+    boolean foreground(){return foreground;}
     private File saveFile;
     private File checkpointFile;
     // The reef continuation lives in its own save pair, so starting it
@@ -37,6 +38,9 @@ public final class GameActivity extends Activity {
     boolean qaBuild(){
         return isQaPackage(qaPackageForTest!=null?qaPackageForTest:getPackageName());
     }
+    /** The speed measurement is there in every test app, the test shortcuts only in .qatest. */
+    boolean measures(){return PerfReport.offered(qaPackageForTest!=null?qaPackageForTest:getPackageName());}
+    final PerfReport perfReport=new PerfReport(this);
     boolean quickSaves(){return (getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0
         &&(!qaBuild()||settings==null||!settings.getBoolean("qaSleepOnly",false));}
     private File recoveryBase(){
@@ -61,6 +65,7 @@ public final class GameActivity extends Activity {
     private SharedPreferences settings;
     private SaveSync saveSync;
     private DrivePanel drive;
+    DrivePanel drive(){return drive;}
     SoundBoard sound;
 
     @Override public void onCreate(Bundle state){
@@ -107,6 +112,8 @@ public final class GameActivity extends Activity {
     boolean autoCamera(){return cameraSettings().autoCamera();}
     /** Left thumb walks, right thumb looks; off brings back the classic controls. */
     boolean twoHanded(){return cameraSettings().twoHanded();}
+    /** Ultra did not start this time. His choice stays, and the next start tries it again. */
+    boolean easedGraphics;
     GraphicsSettings graphics(){return new GraphicsSettings(this,settings);}
 
     int cameraSensitivity(){return cameraSettings().sensitivity();}
@@ -233,6 +240,17 @@ public final class GameActivity extends Activity {
             return false;
         }
     }
+    final DaySave daySave=new DaySave(this);
+    /** At dawn and on leaving the game. The dead have a record of their own. */
+    boolean keep(){
+        if(quickSaves())return save();
+        if(gameView.screen==GameView.TITLE||engine.isDead())return true;
+        try{completeSleepSave(engine);return true;}
+        catch(IOException e){
+            engine.say("A mentés nem sikerült. Ellenőrizd a szabad tárhelyet.");
+            return false;
+        }
+    }
     public boolean checkGameOver(){
         return checkGameOver(false);
     }
@@ -331,7 +349,7 @@ public final class GameActivity extends Activity {
             "Új kaland",()->start(false));
     }
     public void returnToTitle(){
-        if(!save()){message(engine.notice);return;}
+        if(!keep()){message(engine.notice);return;}
         gameView.closeIsland();gameView.resetInput();gameView.screen=GameView.TITLE;gameView.invalidate();
     }
     public void message(String text){panels.showNotice(text);}
@@ -342,6 +360,7 @@ public final class GameActivity extends Activity {
         LinearLayout content=list();
         content.addView(label("A hajó elkészült. Robinson elhagyhatja a szigetet.",17,GamePanels.IVORY));
         content.addView(label("Túlélt napok: "+engine.day,16,GamePanels.GOLD));
+        if(engine.homestead.friday.helps())content.addView(label(engine.homestead.canoe.stays()?"Péntek a partról integet. A sziget az otthona, és mindig visszavár.":"Péntek is a fedélzeten van. Ketten indultok haza.",16,GamePanels.IVORY));
         content.addView(label("A folytatás külön mentésből indul; a klasszikus befejezett állás megmarad.",15,Color.LTGRAY));
         Button finish=sheetButton(content,"Befejezés",true);
         Button adventure=sheetButton(content,"Új kaland: A Csendes-zátony",false);
@@ -355,7 +374,7 @@ public final class GameActivity extends Activity {
     /** Opens the existing reef continuation, or starts it once. */
     void openContinuation(){
         if(continuationMode)return;
-        if(unsavedNewAdventure){message("A zátonyra indulás előtt aludj és ments.");return;}
+        if(unsavedNewAdventure&&!keep()){message(engine.notice);return;}
         GameEngine next=new GameEngine(data);
         try{
             SaveBackup.Snapshot continuation=SaveBackup.readContinuation(getFilesDir(),data);
@@ -454,30 +473,6 @@ public final class GameActivity extends Activity {
         journal();
     }
 
-    /** QA-only (.qatest): start/stop the frame-time meter and show the
-     *  result with one-tap copy, for the phone performance measurement. */
-    void togglePerfMeter(){
-        if(!qaBuild())return;
-        if(gameView.perf.running){
-            gameView.perf.stop();
-            String result=gameView.perf.summary();
-            LinearLayout content=list();
-            content.addView(label(result,17,Color.WHITE));
-            content.addView(label("Képernyőképezd le, vagy másold ki és küldd el. Mérj külön 2D és 3D nézetben, legalább 60 másodpercig mozgás közben.",15,0xffa6beb3));
-            settingButton(content,"Eredmény másolása",()->{
-                android.content.ClipboardManager clipboard=
-                    (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-                if(clipboard!=null)clipboard.setPrimaryClip(
-                    android.content.ClipData.newPlainText("Crusoe FPS",result));
-                engine.say("FPS-eredmény a vágólapra másolva.");
-            });
-            panel("FPS-mérés eredménye",content,false);
-        }else{
-            gameView.perf.start(gameView.islandOpen()?"3D":"2D");
-            engine.say("FPS-mérés fut. Mozogj legalább 60 másodpercig, majd állítsd le a Beállításokban.");
-        }
-        gameView.invalidate();
-    }
     int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
     TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(Texts.t(text));t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
@@ -683,6 +678,16 @@ public final class GameActivity extends Activity {
     }
     /** Closes the panels and lets the player pick a tile around Robinson. */
     private void choosePlace(int item,boolean build){
+        HutRoom room=engine.homestead.room;
+        if(room.inside()){
+            if(build){message("Ezt a szabadban építheted meg. Előbb lépj ki.");return;}
+            int before=engine.inventory[item];
+            try{room.place().bring(item,()->saveCurrent(engine));}
+            catch(IOException e){engine.say("A műveletet nem sikerült menteni. Próbáld újra.");}
+            if(engine.inventory[item]<before){panels.dismissAll();sound.play("put_down",1,0,1,0);}else message(engine.notice);
+            gameView.invalidate();
+            return;
+        }
         gameView.placement=Placement.begin(this,item,build);
         if(gameView.placement!=null)panels.dismissAll();
         else message(build?"Nincs szabad építési hely a közelben.":"A lerakáshoz keress szabad, száraz helyet.");
@@ -697,6 +702,7 @@ public final class GameActivity extends Activity {
             gameView.invalidate();
             return;
         }
+        if(action.tool()==GameView.ROOM){gameView.room.act(action.target());return;}
         if(action.tool()==GameView.CAMP_STORAGE){
             if(engine.canOpenCampStorage(action.target()))campStorage(action.target());
             return;
@@ -826,6 +832,8 @@ public final class GameActivity extends Activity {
                 }
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
                 case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->HomesteadPanel.act(this,engine.storyAction());
+                case Friday.LOOK,Friday.HEARTH,Friday.TALK,Friday.LIGHT->FridayPanel.open(this,engine.storyAction());
+                case SeaLife.WATCH,SeaLife.READ,Canoe.LOOK,Canoe.BOAT,Hut.ENTER->SeaPanel.open(this,engine.storyAction());
                 case Discoveries.CAVE_ACTION,Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
                 case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
@@ -1187,6 +1195,11 @@ public final class GameActivity extends Activity {
         name.setPadding(0,0,0,0);description.addView(name);
         TextView quantity=label(kind+" · "+Math.max(0,have)+" / "+need,13,have>=need?0xffb7d2a1:0xffe5a18a);
         quantity.setPadding(0,0,0,0);description.addView(quantity);
+        String hint=have<need?Hints.of(engine,id):"";
+        if(!hint.isEmpty()){
+            TextView where=label(hint,13,0xffc9d6c4);
+            where.setPadding(0,0,0,0);where.setTag("hint:"+id);description.addView(where);
+        }
         row.addView(description,new LinearLayout.LayoutParams(0,-2,1));content.addView(row);
         return row;
     }
@@ -1208,16 +1221,13 @@ public final class GameActivity extends Activity {
         for(int[] pair:recipe.ingredients){
             int item=pair[0],have=engine.inventory[item];
             LinearLayout row=requirement(content,item,pair[1],have,"Nálad / szükséges");
-            if(item==GameEngine.SAILCLOTH_ITEM&&have<pair[1]){
-                if(engine.findObject(item)>=0)addRecipeMapButton(row,item,"ingredient-map:");
-                content.addView(label("A kezdőparton 04:00-kor új vitorlavásznat sodor partra a víz.",14,GamePanels.GOLD));
-            }
+            if(have<pair[1])addRecipeMapButton(row,item,"ingredient-map:");
         }
         if(recipe.tools.length>0)content.addView(label("Eszközök · megmaradnak",18,0xffefcf94));
         for(int[] pair:recipe.tools){
             int tool=pair[0],have=engine.toolAmount(tool)-consumed[tool];
             LinearLayout row=requirement(content,tool,pair[1],have,"Elérhető / szükséges");
-            if(have<pair[1]&&engine.findObject(tool)>=0)addRecipeMapButton(row,tool,"tool-map:");
+            if(have<pair[1])addRecipeMapButton(row,tool,"tool-map:");
         }
         if(recipe.context>=0){content.addView(label("Készítés helye",18,0xffefcf94));requirement(content,recipe.context,1,engine.contextAvailable(recipe.context)?1:0,"Elérhető / szükséges");}
         Button create=sheetButton(actions,"Elkészítés",true);create.setEnabled(ready);
@@ -1243,13 +1253,15 @@ public final class GameActivity extends Activity {
             showCrafting(readyOnly,workshop);
         });
     }
-    private void addRecipeMapButton(LinearLayout row,int item,String tagPrefix){
+    /** Only if there is one on the map: the nearest is shown. */
+    void addRecipeMapButton(LinearLayout row,int item,String tagPrefix){
+        if(engine.campAmount(item)>0||engine.findObject(item)<0)return;
         Button show=panels.button("Térképen",false);
         row.addView(show,new LinearLayout.LayoutParams(-2,-2));
         show.setContentDescription(Texts.t(data.items[item].name+" a térképen"));
         show.setTag(tagPrefix+item);
         show.setOnClickListener(v->{
-            int tile=engine.findObject(item);
+            int near=Hints.nearest(engine,item),tile=near>=0?near:engine.findObject(item);
             if(tile<0){message("A tárgy már nincs ezen a térképen.");return;}
             gameView.openMap(tile);
             panels.dismissAll();
@@ -1312,7 +1324,7 @@ public final class GameActivity extends Activity {
             content.addView(label("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. "
                 +"A hajóról csak apálykor látni a jelet.",15,0xffb7d2a1));
         engine.quests.syncStory(engine.storyFlags());
-        HomesteadPanel.journal(this,content);
+        HintPanel.journal(this,content);SeaPanel.journal(this,content);HomesteadPanel.journal(this,content);
         TextView quests=label("Küldetések · "+engine.quests.completedCount()
             +"/"+QuestCatalog.DEFS.length,18,0xffefcf94);
         quests.setTag("quest-heading");
@@ -1459,9 +1471,7 @@ public final class GameActivity extends Activity {
     boolean bonusAvailable(){return rewards.available();}
     void openBonus(){rewards.open(()->saveCurrent(engine));}
     void leaveToTitle(){
-        if(quickSaves())returnToTitle();
-        else confirm("Vissza a főmenübe","Az utolsó alvás óta végzett műveletek elvesznek.",
-            "Vissza a főmenübe",this::returnToTitle);
+        returnToTitle();
     }
     @Override public void onBackPressed(){
         GamePanels.Panel active=panels.top();
@@ -1470,13 +1480,15 @@ public final class GameActivity extends Activity {
         else if(gameView.screen==GameView.HARVEST)gameView.closeHarvest();
         else if(gameView.screen==GameView.MAP)gameView.closeMap();
         else if(gameView.screen==GameView.WORLD&&gameView.placement!=null)gameView.placement=null;
+        else if(gameView.screen==GameView.WORLD&&engine.homestead.room.held()>=0)engine.homestead.room.letGo();
         else if(gameView.screen==GameView.WORLD)pauseMenu();
         else super.onBackPressed();
     }
     @Override protected void onPause(){super.onPause();foreground=false;paused=true;sound.pause();gameView.resetInput();
         if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null)night.clock.removeCallbacks(night.update);
-        else if(quickSaves()&&!gameView.saveFinishedHarvestOnPause())save();}
+        if(quickSaves()){if(night==null&&!gameView.saveFinishedHarvestOnPause())save();}
+        else{gameView.saveFinishedHarvestOnPause();if(gameView.screen!=GameView.TITLE&&!engine.isDead()&&keep())daySave.saved();}}
     @Override protected void onResume(){super.onResume();foreground=true;sound.resume();if(night!=null)night.tick();paused=panels!=null&&panels.top()!=null;if(gameView!=null){gameView.lastFrame=0;gameView.invalidate();}}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)FullScreen.enter(this);}
     @Override public void onTrimMemory(int level){

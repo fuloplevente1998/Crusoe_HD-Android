@@ -329,6 +329,37 @@ export function trimCastaway(hero) {
     return addTrims(hero);
 }
 
+// The skin of the face, by its place in the bind pose (robinson.js): pores,
+// freckles, the lines beside and below the eyes, stubble under the cheekbones.
+const facePaint = `
+            float across=abs(part.x), front=smoothstep(.02,.12,part.z);
+            float pores=noise(part.xy*210.+part.z*90.), mottle=noise(part.xy*31.+part.z*17.);
+            diffuseColor.rgb*=.955+.09*mottle+closeUp*.10*(pores-.5);
+            rise=.05*pores*closeUp;
+            // The sun has been at the nose and the cheeks for years.
+            float sunned=exp(-pow((part.y-1.905)/.042,2.)-pow(across/.19,4.))*front;
+            float freckle=smoothstep(.70,.80,noise(part.xy*88.+7.))*sunned;
+            diffuseColor.rgb*=1.-vec3(.20,.34,.42)*freckle*closeUp;
+            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,.86,.76),.45*sunned);
+            // Crow's feet run out from the corner of the eye.
+            vec2 corner=vec2(across-.146,part.y-1.950);
+            float ray=atan(corner.y,corner.x), out1=length(corner);
+            float feet=pow(.5+.5*cos(ray*11.),10.)*smoothstep(.006,.016,out1)*(1.-smoothstep(.030,.052,out1))*step(0.,corner.x);
+            // A soft bag below the eye and the fold from the wing of the nose.
+            vec2 eye=vec2((across-.093)/1.12,part.y-1.950);
+            float below=smoothstep(.012,-.022,eye.y);
+            float bag=exp(-pow((length(eye)-.074)/.0045,2.))*below*front;
+            float fold=exp(-pow((across-.052-.62*(1.888-part.y))/.0055,2.))*smoothstep(1.900,1.880,part.y)*smoothstep(1.825,1.850,part.y)*front;
+            // Two lines of a frown between the brows, one on the bridge.
+            float frown=exp(-pow((across-.017)/.0042,2.))*smoothstep(1.992,2.008,part.y)*(1.-smoothstep(2.030,2.050,part.y))*front;
+            float crease=clamp(.75*feet+.62*bag+.70*fold+.60*frown,0.,1.)*smoothstep(.12,.0,reach);
+            diffuseColor.rgb*=1.-vec3(.30,.42,.46)*crease;
+            rise-=.22*crease;
+            // Stubble climbs from the beard to the cheekbone.
+            float beard=smoothstep(1.875,1.815,part.y+.10*(across-.13))*smoothstep(.075,.12,across);
+            float stubble=beard*(.35+.65*smoothstep(.42,.72,noise(part.xy*vec2(260.,170.))));
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.055,.030),.48*stubble);`;
+
 // Shared character shader: per-vertex gloss and metal from the finish attribute.
 // Clothes also carry the weave, hide or fur of craft.js; skin stays as painted.
 export function finishShader(shader) {
@@ -340,7 +371,10 @@ export function finishShader(shader) {
         .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 bare = diffuseColor.rgb;
         ${craftPaint}
-        if (made==0) { diffuseColor.rgb = bare; rise = 0.; shine = vec2(0.,20.); }
+        if (made==21) {
+            diffuseColor.rgb = bare; rise = 0.; shine = vec2(.03,18.); edge = .05;
+            ${facePaint}
+        } else if (made==0) { diffuseColor.rgb = bare; rise = 0.; shine = vec2(0.,20.); }
         else if (made==12) rise *= .45;`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (raised ? '\nnormal = embossed(normal,.0075*rise);' : ''))
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
