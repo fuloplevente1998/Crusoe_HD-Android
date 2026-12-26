@@ -112,6 +112,18 @@ Csak a kép sétál (`walk-trial.js`): a játék addig áll, a mentett állapot,
 
 A 211 akadásból 204 a grafikus chip / rendszer oldalán volt. A bejárás alatt a játék számításai állnak, ezért a valódi játék ennél valamivel lassabb lehet. A cél (80–100% felbontás, 90 mp alatt 50-nél kevesebb akadás) még nincs meg.
 
+### Közepes, test170, melegedés 2/6, innen: 64,103 (63 mező)
+
+| Kör | FPS | közép / p95 / p99 ms | Akadás (kb. 45 mp) | Háromszög átlag | Lépték átlag |
+| --- | --- | --- | --- | --- | --- |
+| Napsütés | 65,8 | 13,0 / 33,8 / 46,3 | 69 | 243e | 0,81 |
+| Eső | 61,9 | 14,4 / 35,0 / 44,6 | 87 | 256e | 0,89 |
+| Éjszaka | 63,2 | 15,4 / 31,9 / 40,7 | 35 | 250e | 0,87 |
+
+Majdnem fele annyi háromszöggel is közel annyi az akadás, mint Ultrán: valószínűleg az ütem a baj, nem a részletesség. A „Crusoe és minijáték” 15 akadása (30–47 ms) abban a szakaszban volt, ahol a felbontás vált.
+
+**test171:** `FramePace.java`: 120 Hz-en minden második képernyőfrissítésre készül kép (60 és 90 Hz-en mindegyikre), a Grafikus próba alatt nincs korlát. `resolution.js`: ha a finomabb felbontás 20 mp-en belül nem bírta, a következő próba egyre később jön (6 → 12 → 24 mp). A mérő külön sorban írja a „felbontás váltása” idejét: ez igazolja vagy cáfolja a megakadások okát.
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.

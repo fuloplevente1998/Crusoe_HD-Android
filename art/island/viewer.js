@@ -625,7 +625,11 @@ function connectGame() {
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
         if (tried?.frame && !tried.done) tried.frame();
-        else if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);
+        else if (resolution.sample(now-last)) {
+            perf.lap('Crusoe és minijáték');
+            renderer.setPixelRatio(baseRatio * resolution.scale);
+            perf.lap('felbontás váltása');
+        }
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         player.heading = travelHeading(player, state, dt);
