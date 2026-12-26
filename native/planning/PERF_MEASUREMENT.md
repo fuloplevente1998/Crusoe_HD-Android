@@ -71,6 +71,13 @@ A háromszögek 44%-os csökkenése csak 11% FPS-t hozott, tehát nem ezek a fő
 - Számítógépen, sétával (`walk.cjs`, Ultra): növények és talaj 1,5 → 0,4 ms, saját munka 3,4 → 2,1 ms. A kép a teljes válogatáséval megegyezik.
 - A Grafikus próba teljes felbontáson mér, a kamera közben körbefordul, a teljes kép háromszor szerepel. A jelentés első sora a telefon melegedését is mutatja (`melegedés 0/6`).
 
+## Grafikus próba, test167: Ultra, teljes felbontás, melegedés 0/6
+
+Teljes kép 29,6 / 26,0 / 26,0 ms, álló kamerával 24,9. Nélküle: árnyékfrissítés 24,3; élsimítás 23,0; sarkok árnyéka és napsugarak 20,2; minden fényhatás és élsimítás 14,9; növények és sziklák 22,5; talaj és víz 20,6; tárgyak 25,9. 80%-os felbontáson 19,2, 50%-on 11,8 ms.
+A fényhatások és az élsimítás együtt kb. 11 ms, ebből a sarkok árnyéka és a napsugarak kb. 6 ms.
+
+**test168:** a sarkok árnyéka a fele méretű távolságképet olvassa a teljes mélység helyett, a napsugarak negyed méretben számolódnak, a simítás soronként, majd oszloponként fut: 50 olvasás helyett 23 (`post.js`). Eltérés a régi képtől nappal, este, éjjel, viharban és a kunyhóban átlagosan 1/255 alatt, eltolódás nélkül. Következő jelölt: a talaj és a víz (5–6 ms).
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
