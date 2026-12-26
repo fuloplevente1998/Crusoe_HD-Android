@@ -22,7 +22,7 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test177 | `49b9263` | Ultrán a talajdomborítás két simított minta helyett egyet használ, a színezés változatlan. | `surface.js` | Telefonos próba előtt |
 | test178 | `e1b58da` | Egyenletes képütem: 120 Hz-en minden második frissítésre készül kép, egy frissítésnyi késést a következő behoz. Érintésre nem rajzol külön, ha a 3D úgyis új képet ad. A test172-ből (`a63dcef`), 60 Hz, `refill.js` és a test171–173 felbontás-szabályozása nélkül. | `FramePace.java`, `IslandRenderer.java`, `GameView.java` | Még nem írta meg |
 | test179 | `ceb5c80` | A bejárás mindig 36,142-ből indul; négy kör, a talaj mostani és test172-es árnyalással; felbontás-türelem vissza (`a63dcef`). | `TestWalk.java`, `walk-trial.js`, `surface.js`, `resolution.js` | Telefonos próba előtt |
-| test180 | ez a commit | Magas grafikai fokozat a Közepes és az Ultra között. Az Ultra képe nem változott. | `quality.js`, `post.js`, `world.js`, `viewer.js`, `GraphicsSettings.java` | Telefonos próba előtt |
+| test180 | `cf4d4c6` | Magas grafikai fokozat a Közepes és az Ultra között. Az Ultra képe nem változott. | `quality.js`, `post.js`, `world.js`, `viewer.js`, `GraphicsSettings.java` | Telefonos próba előtt |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 
@@ -41,6 +41,8 @@ FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
 | [test175](perf/test175-ultra-bejaras.txt) | 68,102 | 56,8 / 105 / 0,73 | 56,1 / 98 / 0,70 | 54,7 / 121 / 0,69 | 17,2–18,3 ms |
 | [test176](perf/test176-ultra-bejaras.txt) | 71,138 | 59,4 / 93 / 0,65 | 53,3 / 141 / 0,66 | 55,1 / 152 / 0,64 | 15,5–17,8 ms |
 | [test178](perf/test178-ultra-bejaras.txt), melegedés 3/6 | 43,90 | 55,1 / 60 / 0,66 | 51,9 / 102 / 0,64 | 51,9 / 73 / 0,64 | 12,5–14,5 ms |
+| [test179](perf/test179-ultra-bejaras-allo.txt), mostani talaj | 36,142 | 58,0 / 15 / 0,79 | 59,0 / 9 / 0,71 | – | 10,4–12,3 ms |
+| test179, test172-es talaj | 36,142 | 58,6 / 13 / 0,77 | 58,2 / 24 / 0,79 | – | 10,4–12,8 ms |
 
 ### test176 · Fordulás és listafrissítés
 

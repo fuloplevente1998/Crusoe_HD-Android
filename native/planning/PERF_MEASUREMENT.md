@@ -242,6 +242,13 @@ A felhasználó szerint a talajba került plusz munka óta rosszabb, a cél az a
 
 **Mit mond majd a mérés:** ha a két talaj körei egyformák, nem a talaj az ok. Ha a 36,142-es körök akadásszáma a test172-höz közel van, akkor a test173 óta mért romlás a helyből és a melegedésből jött; ha sokkal több, a kódban vagy a telefon állapotában kell tovább keresni. A telefon hűvös legyen, töltő nélkül, álló módban.
 
+**Eredmény állóban** ([jelentés](perf/test179-ultra-bejaras-allo.txt), 2/6 melegedés):
+
+- Nem a talaj az ok: a mostani talajjal 15 és 9, a test172-essel 13 és 24 akadás, a chip ideje is egyforma (10,4–12,8 ms). A kapcsoló kivehető, a szemcse elleni javítás marad.
+- Ugyanazon a helyen a test179 nagyjából annyi, mint a test172 (12 és 10 akadás, 58 FPS). A test174–178 rosszabb számai nagyrészt a sűrűbb helyekből (68,102, 71,138, 43,90) jöttek, a test178-nál a 3/6 melegedés is közrejátszhatott. A képütem a test174–176-ból hiányzott.
+- Az első kör végén a kép fekvő volt (1064×491), és ott volt a 150 ms-os akadás. Valószínűleg a telefon elfordítása, ezt a kört óvatosan kell olvasni.
+- A képek 0,4–1,0%-a akad, a test178 sűrű útján 3,2%. A következő mérést ezért sűrű helyről érdemes indítani.
+
 ### Külső elemzés (2026-12-26) összevetése a mostani kóddal
 
 A felhasználó küldte, az 1.01-es mainről (`dc51a27`) készült, kódolvasással és a #190 méréseiből.
