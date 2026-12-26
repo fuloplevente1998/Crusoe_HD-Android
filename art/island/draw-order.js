@@ -66,6 +66,8 @@ export function withShade(full, simple) {
         both.setDrawRange(0, full.index.count);
         both.userData.shade = simple.index.count;
         both.boundingSphere = full.boundingSphere;
+        // Merging drops this, and then an animal swells and shrinks as it breathes.
+        both.morphTargetsRelative = full.morphTargetsRelative;
         paired.set(full, both);
     }
     return paired.get(full);
