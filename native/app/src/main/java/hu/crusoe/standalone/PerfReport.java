@@ -92,6 +92,8 @@ final class PerfReport {
     /** The picture walks by itself, the game stands still: neither hunger nor time goes on. */
     private boolean walking;
     boolean walking(){return walking;}
+    /** The graphics trial wants every picture as soon as it can be had. */
+    boolean unpaced(){return trying&&!walking;}
     String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (2,5 perc)";}
     void walk(){
         GameView view=a.gameView;
