@@ -1,4 +1,5 @@
-import { DynamicDrawUsage } from 'three';
+import { BufferAttribute } from 'three';
+import { refills, send } from './refill.js';
 
 // Keep the original diagonal, winding and row order for rendering and ray hits.
 export function gridRow(indices, cursor, stride, first, end) {
@@ -18,7 +19,8 @@ export function gridRow(indices, cursor, stride, first, end) {
 export const cameraTravel = 1, cameraTurn = .024;
 
 export function terrainWindow(grid, stride) {
-    const index = grid.index.setUsage(DynamicDrawUsage);
+    // The whole grid's index is only the sheet the visible part is written on.
+    const sheet = grid.index.array, next = refills(length => new BufferAttribute(new sheet.constructor(length), 1));
     const side = stride-1;
     const pos = grid.attributes.position;
     const origin = pos.getX(0), step = pos.getX(1)-origin;
@@ -33,7 +35,7 @@ export function terrainWindow(grid, stride) {
     const at = (row, column) => Math.min(row,side)*stride + Math.min(column,side);
     const corners = [[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,1]];
     function coarse(cursor, pair, first, end) {
-        const array = index.array, row = 2*pair;
+        const array = sheet, row = 2*pair;
         const fine = (p, c) => c >= from[p+1] && c < to[p+1];
         for (let c=first; c<end; c+=2) {
             // An edge shared with the fine grid keeps its middle point, so no gap opens.
@@ -98,8 +100,7 @@ export function terrainWindow(grid, stride) {
         if (!changed) return;
         previousStart = start;
         previousEnd = end;
-        // Reuse the index storage used for full-grid normals, one draw and no
-        // new per-row arrays. Three's raycaster honours the same draw range.
+        // One draw and no new per-row arrays. Three's raycaster honours the same draw range.
         let cursor = 0;
         if (thin) for (let pair=start>>1; 2*pair<end; pair++) {
             const row = 2*pair, next = Math.min(row+1,side-1);
@@ -109,17 +110,17 @@ export function terrainWindow(grid, stride) {
             const hi = 2*Math.ceil(Math.max(empty(row) ? 0 : upper[row], empty(next) ? 0 : upper[next])/2);
             const a = Math.min(hi,Math.max(lo,from[pair+1])), b = Math.max(a,Math.min(hi,to[pair+1]));
             cursor = coarse(cursor,pair,lo,a);
-            for (let r=row; r<=next; r++) cursor = gridRow(index.array,cursor,stride,r*stride+a,r*stride+Math.min(b,side));
+            for (let r=row; r<=next; r++) cursor = gridRow(sheet,cursor,stride,r*stride+a,r*stride+Math.min(b,side));
             cursor = coarse(cursor,pair,b,hi);
         } else for (let row=start; row<end; row++) {
             const offset = row*stride;
-            cursor = gridRow(index.array,cursor,stride,offset+lower[row],offset+upper[row]);
+            cursor = gridRow(sheet,cursor,stride,offset+lower[row],offset+upper[row]);
         }
         grid.setDrawRange(0,cursor);
-        index.clearUpdateRanges();
-        if (cursor) {
-            index.addUpdateRange(0,cursor);
-            index.needsUpdate = true;
-        }
+        if (!cursor) return;
+        const index = next(cursor);
+        index.array.set(sheet.subarray(0,cursor));
+        send(index,cursor);
+        grid.setIndex(index);
     };
 }

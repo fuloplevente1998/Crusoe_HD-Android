@@ -279,14 +279,25 @@ public class TitleSettingsTest {
         GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.test";
         GameActivity a=create("hu");
         a.start(false);
-        a.perfReport.leg("|60");
-        assertEquals("",a.perfReport.screens);
-        a.perfReport.leg("Nap, 60 Hz|60");
-        a.perfReport.leg("Nap, 60 Hz|60");
-        assertEquals("",a.perfReport.screens);
-        a.perfReport.leg("|0");
-        assertTrue(a.perfReport.screens,a.perfReport.screens.contains("Nap, 60 Hz · kijelző"));
         a.perfReport.leg("");
+        a.perfReport.leg("Eső");
+        a.perfReport.leg("Eső");
+        assertEquals("",a.perfReport.screens);
+        a.perfReport.leg("");
+        assertTrue(a.perfReport.screens,a.perfReport.screens.contains("Eső · kijelző"));
+    }
+
+    @Test public void theThirdDimensionAsksForSixtyRefreshes(){
+        GameActivity a=create("hu");
+        android.view.Display.Mode now=a.getWindowManager().getDefaultDisplay().getMode();
+        android.view.Display.Mode[] one={now};
+        int hertz=Math.round(now.getRefreshRate());
+        assertEquals(now.getModeId(),ScreenRate.mode(one,now,hertz));
+        // A screen without it keeps its own.
+        assertEquals(0,ScreenRate.mode(one,now,hertz+30));
+        ScreenRate rate=new ScreenRate(a);
+        rate.sixty(true);
+        rate.sixty(false);
         assertEquals(0,a.getWindow().getAttributes().preferredDisplayModeId);
     }
 

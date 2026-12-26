@@ -1,8 +1,8 @@
 // Test app only: walks the way the game has found from where he stands (TestWalk.java) and
-// back in the sun and in the rain, each at two refresh rates of the screen, and measures
-// every round (perf.js). The order there and back evens out how the phone warms up. Only the picture walks. The game itself stands still meanwhile.
-// Name, hour, weather, refresh rate (0: what the phone chooses).
-export const LEGS = [['Nap, 120 Hz', 12, 0, 0], ['Nap, 60 Hz', 12, 0, 60], ['Eső, 60 Hz', 12, 2, 60], ['Eső, 120 Hz', 12, 2, 0]];
+// back, once in the sun, once in the rain and once at night, and measures each round
+// (perf.js). Only the picture walks. The game itself stands still meanwhile.
+// Name, hour, weather.
+export const LEGS = [['Napsütés', 12, 0], ['Eső', 12, 2], ['Éjszaka', 23.5, 0]];
 const SPEED = 2.8, SETTLE = 5, LEAST = 40;
 
 export function walkTrial(path, { start, stop }, clock = () => performance.now()) {
@@ -22,8 +22,8 @@ export function walkTrial(path, { start, stop }, clock = () => performance.now()
     const reports = [];
     return {
         get done() { return leg >= LEGS.length; },
-        // For PerfReport.java: the round, once it is being measured, and the refresh rate it wants.
-        get leg() { const [name, , , hertz] = LEGS[leg] ?? ['', 0, 0, 0]; return `${time >= 0 ? name : ''}|${hertz}`; },
+        // For PerfReport.java: the round, once it is being measured.
+        get leg() { return time >= 0 && LEGS[leg]?.[0] || ''; },
         // Once a frame: the state of the game with his place, the hour and the weather changed.
         // Counted in frames, so that an open panel holds the walk up instead of skipping some of it.
         lead(state) {

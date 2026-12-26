@@ -4,7 +4,7 @@
 const medium = {
     name: 'medium',
     // Drawing buffer: device pixel ratio cap, pixel budget, adaptive steps.
-    pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
+    pixelRatio: 1.75, pixels: 2300000, scales: [1, .94, .88, .81, .75],
     // Sun shadow: map size, half extent in world units, frames between updates.
     shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1,
     // Tiles around Robinson that keep every shadow caster, in or out of view.
@@ -31,7 +31,7 @@ export const tiers = {
     low: {
         ...medium,
         name: 'low',
-        pixelRatio: 1.25, pixels: 1000000, scales: [1, .85, .7],
+        pixelRatio: 1.25, pixels: 1000000, scales: [1, .92, .85, .77, .7],
         shadowMap: 512, shadowReach: 11, shadowEvery: 2,
         casterTiles: 6,
         fairFog: .68,
@@ -47,7 +47,7 @@ export const tiers = {
     ultra: {
         ...medium,
         name: 'ultra',
-        pixelRatio: 2, pixels: 2600000, scales: [1, .88, .76, .64],
+        pixelRatio: 2, pixels: 2600000, scales: [1, .94, .88, .82, .76, .7, .64],
         shadowMap: 2048, shadowReach: 25, shadowDistance: 40,
         casterTiles: 11,
         fairFog: .44,

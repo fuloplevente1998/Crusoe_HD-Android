@@ -1,4 +1,5 @@
 import { reflection, reflectUniforms, relief } from './glint.js';
+import { quality } from './quality.js';
 
 // Ultra finishes for the materials of world.js and landscape.js. Each patch
 // runs after the painted shader, reuses its masks and adds what the shared
@@ -21,7 +22,10 @@ const gloss = (power, amount) => `
 export function finishLeaves(shader) {
     patch(shader, {
         normals: `
-            float veins = (1.-depthFade)*blade;
+            // Only a leaf painted larger than its pixels shows its veins. On grass the same
+            // relief would be a dark or a bright square on every blade.
+            vec2 grainOf = fwidth(vCard.xy)*${quality.leafSheet.toFixed(1)};
+            float veins = (1.-depthFade)*blade*mix(1.,1.-smoothstep(.3,.8,max(grainOf.x,grainOf.y)),step(.5,vCard.z));
             normal = embossed(normal, .022*veins*paint.r + .03*(1.-blade)*(1.-depthFade)*paint.r);`,
         lights: `
             // Sun through the blade: warm lime, strongest against the light.
@@ -71,10 +75,13 @@ export function finishGround(shader, sky) {
             }
             diffuseColor.rgb *= 1.-rain*(1.-film)*vec3(.36,.33,.28);
             diffuseColor.rgb *= 1.-.35*puddle;
-            // Dents, clods, blades, leaf litter and grit catch the low sun.
+            // Dents, clods, blades and leaf litter catch the low sun. The chip bends the light
+            // for four pixels at a time: a grain as small as that would turn into dark squares,
+            // so the relief comes from the picture without its finest grain.
             float dry = 1.-mirrorMask;
-            normal = embossed(normal, dry*closeUp*(bare*mix(.13*coat.r,.16*coat.g,earthy)
-                +.055*detail+.045*grassMask*tuft+.012*(grit-.5)+.022*grassMask*fallen.r));
+            vec3 formed = mix(texture2D(soilPicture,nearAt,2.).rgb,wideCoat,vec3(.45,.4,.25));
+            normal = embossed(normal, dry*closeUp*(bare*mix(.13*formed.r,.16*formed.g,earthy)
+                +.055*detail+.045*grassMask*min(1.,1.3*formed.b)+.022*grassMask*fallen.r));
             normal = normalize(mix(normal,(viewMatrix*vec4(filmNormal,0.)).xyz,.85*mirrorMask));`,
         end: `
             float damp2 = max(tideline,sheet)*(1.-film);

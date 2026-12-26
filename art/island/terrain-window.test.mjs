@@ -49,7 +49,7 @@ test('terrain window keeps all intersecting cells through turns, tilts and cache
         }
     }
     update(0,stride-1);
-    assert.deepEqual(grid.index.array,original);
+    assert.deepEqual(grid.index.array.slice(0,grid.drawRange.count),original);
 });
 
 test('32-bit terrain preserves taps and skips unchanged index uploads', () => {

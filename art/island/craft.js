@@ -109,7 +109,8 @@ export const craftPaint = `
         edge=.34;
     } else if (made==4) {
         float weave=sin(part.x*230.)*sin(part.y*230.+part.z*230.);
-        rise=.35*weave*thread+.5*broad;
+        // As relief the threads need some eight pixels each, or they turn into a chequered cloth.
+        rise=.35*weave*(1.-smoothstep(.003,.007,reach))+.5*broad;
         diffuseColor.rgb*=.88+.20*broad+.10*weave*thread+.07*(fleck-.5)*closeUp;
         edge=.10;
     } else if (made==5) {

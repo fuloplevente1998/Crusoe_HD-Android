@@ -14,13 +14,13 @@ test('the same way is walked there and back in every weather', () => {
         if (walk.done) { assert.equal(state, game, 'the game has its picture back'); break; }
         assert.equal(state.wear, game.wear);
         if (last && running) assert.ok(Math.hypot(state.x - last.x, state.z - last.z) < (i === 901 ? .3 : .1), 'no jumps');
-        assert.equal(walk.leg, `${running ? LEGS[legs.length - 1][0] : ''}|${LEGS[legs.length - (running ? 1 : 0)][3]}`);
+        assert.equal(walk.leg, running ? LEGS[legs.length - 1][0] : '');
         if (running) frames.push(state);
         last = state;
         if (i === 900) now += 60000; // an open panel
     }
     assert.ok(walk.done && running === 0);
-    assert.equal(walk.leg, '|0');
+    assert.equal(walk.leg, '');
     assert.equal(legs.length, LEGS.length);
     assert.deepEqual(game, { x: 10.3, z: 30.2, hour: 7, weather: 4, wear: [1] });
     for (const [i, leg] of legs.entries()) {
@@ -30,5 +30,5 @@ test('the same way is walked there and back in every weather', () => {
         assert.ok(Math.max(...leg.map(s => s.z)) > 49, 'to the far end');
         assert.ok(Math.hypot(leg.at(-1).x - 10, leg.at(-1).z - 30) < 1, 'and home again');
     }
-    assert.match(walk.report(), /^Bejárás: 39 mező oda és vissza, innen: 10,30\n  Nap, 120 Hz: 50\.0 FPS, p95 30\.5 ms, akadás 3, lépték 0\.70\n  Nap, 60 Hz/);
+    assert.match(walk.report(), /^Bejárás: 39 mező oda és vissza, innen: 10,30\n  Napsütés: 50\.0 FPS, p95 30\.5 ms, akadás 3, lépték 0\.70\n  Eső/);
 });

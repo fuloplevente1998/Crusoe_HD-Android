@@ -251,6 +251,8 @@ public final class GameView extends View {
         logicalWidth=wideScene?width/scale:720;
         if(screen==WORLD||screen==HARVEST){hud.layout(logicalWidth,logicalHeight,activity.twoHanded());thumbs.layout(logicalWidth,logicalHeight);}
         contentLeft=(width/scale-logicalWidth)/2;
+        if(rate==null)rate=new ScreenRate(activity);
+        rate.sixty(island!=null&&island.overheadAlpha()<255);
         if(contentLeft>0&&(island==null||island.overheadAlpha()==255))canvas.drawColor(INK);
         canvas.save();
         canvas.translate(getPaddingLeft()+contentLeft*scale,getPaddingTop());
@@ -319,6 +321,7 @@ public final class GameView extends View {
         }
     }
     private final Runnable redraw=this::invalidate;
+    private ScreenRate rate;
     /** The island in either view, with the night over it. */
     void drawScene(Canvas canvas,float dt){
         // Keep the playable native view until the first local WebGL frame.

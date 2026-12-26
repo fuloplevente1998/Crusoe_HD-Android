@@ -99,7 +99,7 @@ A sarkok árnyéka és a napsugarak ára így kb. 3,5 ms a korábbi 6 helyett. I
 
 ## Bejárás magától (test170-től)
 
-Szünet → Teszt → „Teszt: Bejárás magától (3,5 perc)”, 3D nézetben, a szabadban. Crusoe a mostani helyéről legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza. A test170–171 három köre napsütés, eső és éjszaka volt, a test172-től napon és esőben 120 és 60 Hz. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
+Szünet → Teszt → „Teszt: Bejárás magától (2,5 perc)”, 3D nézetben, a szabadban. Crusoe a mostani helyéről legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza. A test170–171 három köre napsütés, eső és éjszaka volt, a test172-é napon és esőben 120 és 60 Hz, a test173-tól újra az első három. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
 Csak a kép sétál (`walk-trial.js`): a játék addig áll, a mentett állapot, az idő és az időjárás nem változik. Megnyitott ablak alatt a mérés vár, a gomb közben leállítja. Az eredmény elején körönként egy sor áll (FPS, p95, akadás, lépték), alatta a részletek.
 
 ### Első bejárás: test170, SM-A576B, Ultra, melegedés 2/6, innen: 65,104 (63 mező)
@@ -142,6 +142,25 @@ Az ok: ami egy frissítést késett, azt a szigorú ütem nem engedte behozni, a
 - 120 Hz-en a kezelőfelület és a 3D-kép külön frissítésre is eshet, ekkor egy 3D-képhez kétszer áll össze az ablak.
 
 **test172:** érintésre nem rajzol külön, ha a 3D úgyis új képet ad (`GameView.touched`). A bejárás négy köre: nap 120 Hz, nap 60 Hz, eső 60 Hz, eső 120 Hz (a sorrend kiegyenlíti a melegedést). Az eredmény végén körönként ott van, hányszor állt össze a kijelző, mennyi ideig dolgozott rajta a chip, és mennyit várt a játék a 3D-re. Ez alapján dől el, hogy 3D-ben 60 Hz legyen-e az alap.
+
+### test172 a telefonon (Ultra, 36,142-ből, 59 mező oda és vissza)
+
+| Kör | FPS | p95 | p99 | Akadás | Lépték | Összerakva |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nap, 120 Hz | 58,4 | 23,4 ms | 34,8 ms | 12 | 0,75 | 85/mp |
+| Nap, 60 Hz | 59,3 | 18,1 ms | 20,8 ms | 5 | 0,78 | 59/mp |
+| Eső, 60 Hz | 59,1 | 18,3 ms | 25,6 ms | 10 | 0,77 | 59/mp |
+| Eső, 120 Hz | 57,9 | 24,7 ms | 36,5 ms | 10 | 0,77 | 85/mp |
+
+Más hely, mint a test170–171 (65,104 és 73,115), ezért azokkal nem vethető össze. A 60 Hz mindkét időben egyenletesebb, ezért a 3D-ben az lett az alap (`ScreenRate`).
+
+Mind a négy kör a 15,127 körül akadt. Gépen követve: ott fordul a kamera, és közben szinte minden második képnél új talajlista készül (0,34 MB egy 7 MB-os tárolóba), a növények helyei pedig 1–2 MB-os tárolókba íródnak, miközben a chip az előző képhez még olvassa őket.
+
+**test173:**
+- `refill.js`: a talaj és a növények listája három, szükséges méretű tárolót vált, tehát sosem abba ír, amelyet a chip még olvas. A kép változatlan.
+- **Szemcsés talaj és fű** (a felhasználó képei): a domborítás (`embossed`, `dFdx`) 2×2 képpontonként számol, a képpontnyi szemcséből sötét kockák lettek. A 1.01-ben is megvolt, alacsony léptéknél tűnt fel. A talaj domborulata a rajz lágyabb szintjéből készül, a levélerezet csak nagyban festett levélen látszik, a ruha szövése csak közelről (`surface.js`, `craft.js`).
+- A felbontás fele akkora fokokban vált (Ultra: 1 / 0,94 / 0,88 / 0,82 / 0,76 / 0,7 / 0,64), és egy-egy megakadás miatt már nem megy lejjebb (`resolution.js`).
+- A bejárás újra három kör: napsütés, eső, éjszaka.
 
 ## Korábbi eljárás (.qatest)
 
