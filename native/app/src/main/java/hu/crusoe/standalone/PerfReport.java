@@ -61,6 +61,23 @@ final class PerfReport {
             +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2));
     }
 
+    /** Test app only: the same way can be measured in the sun and in the rain. The choice is
+     *  the saved weatherOverride of ExpansionState; -1 follows the schedule again. */
+    private int nextWeather(){
+        int now=a.engine.expansion.weatherOverride;
+        return now==WeatherSystem.SUNNY?WeatherSystem.RAIN:now<0?WeatherSystem.SUNNY:-1;
+    }
+    String skyButton(){
+        int next=nextWeather();
+        return next<0?"Teszt: Időjárás magától változzon":next==WeatherSystem.SUNNY?"Teszt: Legyen napsütés":"Teszt: Legyen eső";
+    }
+    void nextSky(){
+        if(!a.measures())return;
+        a.engine.expansion.weatherOverride=nextWeather();
+        a.engine.say(a.engine.expansion.weatherOverride<0?"Az időjárás újra magától változik.":"Így marad az idő, amíg vissza nem állítod.");
+        a.gameView.invalidate();
+    }
+
     private boolean trying;
     /** The page leaves out one thing after the other and measures each. */
     void tryParts(){
