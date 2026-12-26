@@ -242,6 +242,15 @@ A felhasználó szerint a talajba került plusz munka óta rosszabb, a cél az a
 
 **Mit mond majd a mérés:** ha a két talaj körei egyformák, nem a talaj az ok. Ha a 36,142-es körök akadásszáma a test172-höz közel van, akkor a test173 óta mért romlás a helyből és a melegedésből jött; ha sokkal több, a kódban vagy a telefon állapotában kell tovább keresni. A telefon hűvös legyen, töltő nélkül, álló módban.
 
+### Külső elemzés (2026-12-26) összevetése a mostani kóddal
+
+A felhasználó küldte, az 1.01-es mainről (`dc51a27`) készült, kódolvasással és a #190 méréseiből.
+
+- **Egyezik:** a 40 ms feletti képek zöme a grafikus chipnél vagy a rendszernél keletkezik, nem a saját kódban. A `FramePace` maradjon, a `ScreenRate` és a `refill.js` ne jöjjön vissza.
+- **Az ágon már kész:** képütem, olcsóbb sarokárnyék és napsugár, növényválogatás csoportokban, 2× élsimítás (`post.js`, `SAMPLES`), háttérben készülő modellek.
+- **Nem áll:** a sziklafestés három mintája nem fut a sík talajon, a `cliffs.js` már a mainen is csak `steep > 0.` esetén olvassa. A tárgyak ablaka (átlag 0,3–0,4, legfeljebb 3 ms) és a tanya (0,1 ms) a test178 mérése szerint nem okoz 40 ms-os akadást.
+- **Új jelölt, a test179 mérése után:** az árnyéktérkép Ultrán minden képnél újrarajzolódik (`shadowEvery: 1`). A Grafikus próbákban nélküle a kép 1,6 (test165), 1,7–5,3 (test167) és 3,3–6,7 ms-mal (test168) rövidebb, a teljes kép két mérésétől függően. Álló jelenetben kihagyni nem elég, mert az akadás mozgás közben jön. Minden második képnél frissíteni az Alacsony fokozat már tud (`viewer.js`). Kockázat: a mozgó árnyékok egy képpel késnek, ezt gépen és telefonon is meg kell nézni.
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
