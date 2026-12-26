@@ -18,7 +18,8 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test173 | `8aab7e9` | 60 Hz-es kijelző 3D-ben; váltott tárolók; finomabb felbontásfokok; szemcse ellen simább domborítás | `ScreenRate.java`, `refill.js`, `resolution.js`, `surface.js` | az akadás jobban észrevehető, főleg enyhe fordulásnál; kevesebb szemcse; az utolsó 4–5 build romlott |
 | test174 | `9c93b05` | Tiszta alap: a 3D rajzolása és ütemezése a test167 szerint. Maradt: állatméret, haj, simább domborítás (tovább javítva), bejárás | `git diff 1371de7 9c93b05` | minimális akadások, főleg az élesebb kanyaroknál |
 | test175 | `169da6a` | A test174-re visszakerült a test168 és a test169 gyorsítása (`6291792`, `90e850f`). A szemcse elleni simítás megmaradt. | `post.js`, `rounds.js`, `air.js`, `water.js`, `surface.js`, `world.js` | Kézben nagyjából ugyanolyan, a kanyarokban akad. |
-| test176 | [címke](https://github.com/fuloplevente1998/Crusoe_HD-Android/commits/native-v1.02-test176) | Csak diagnosztika. Az akadások aránya a kamera fordulása és a listafrissítés szerint, az adott képen és az utolsó három képen. | `perf.js`, `turn-report.js`, `viewer.js`, `world.js` | Telefonos próba előtt |
+| test176 | `b9ec3d6` | Az akadások aránya a kamera fordulása és a listafrissítés szerint, az adott képen és az utolsó három képen. | `perf.js`, `turn-report.js`, `viewer.js`, `world.js` | Nagyjából ugyanaz, kanyarban még akad. |
+| test177 | [címke](https://github.com/fuloplevente1998/Crusoe_HD-Android/commits/native-v1.02-test177) | Ultrán a talajdomborítás két simított minta helyett egyet használ, a színezés változatlan. | `surface.js` | Telefonos próba előtt |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 
@@ -35,6 +36,31 @@ FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
 | test173, 60 Hz | 28,134 | 58,7 / 4 / 0,64 | 58,3 / 5 / 0,64 | 58,8 / 1 / 0,64 | 9 ms |
 | test174 | 68,102 | 54,6 / 135 / 0,67 | 50,9 / 190 / 0,64 | 50,8 / 162 / 0,65 | 17–19 ms |
 | [test175](perf/test175-ultra-bejaras.txt) | 68,102 | 56,8 / 105 / 0,73 | 56,1 / 98 / 0,70 | 54,7 / 121 / 0,69 | 17,2–18,3 ms |
+| [test176](perf/test176-ultra-bejaras.txt) | 71,138 | 59,4 / 93 / 0,65 | 53,3 / 141 / 0,66 | 55,1 / 152 / 0,64 | 15,5–17,8 ms |
+
+### test176 · Fordulás és listafrissítés
+
+63 mező oda és vissza, 120 Hz, 2/6 melegedés. A test175 máshonnan indult (68,102), ezért ebből nem lehet a mérőkód hatását megállapítani. A három kör p95 képkockaköze 35,2 / 41,3 / 41,7 ms. Összesen 386/7581 (5,09%) volt legalább 40 ms, ebből 375 a grafikus chip / rendszer kategóriába esett.
+
+| Kamerafordulás | Akadás / kép | Arány |
+| --- | ---: | ---: |
+| 5°/s alatt | 119/2986 | 3,99% |
+| 5-től 45°/s alatt | 258/4380 | 5,89% |
+| Legalább 45°/s | 8/212 | 3,77% |
+| Ismeretlen | 1/3 | – |
+
+Mindhárom körben az enyhe fordulásnál volt a legnagyobb arány az ismert sebességek között. Kevés a gyors fordulás, a kézi játékban tapasztalt akadást ez a próba nem zárja ki.
+
+| Listafrissítés az adott és a két előző képen | Akadás / kép | Arány |
+| --- | ---: | ---: |
+| Egyik sem | 42/349 | 12,03% |
+| Csak talaj | 42/472 | 8,90% |
+| Csak növényzet | 123/2863 | 4,30% |
+| Mindkettő | 178/3891 | 4,57% |
+| Hiányos előzmény | 1/6 | – |
+
+Legalább egy frissítés mellett 343/7226 (4,75%) az akadások aránya. A 97 ms-os leghosszabb akadásnál a kamera állt, három képen át egyik lista sem frissült. Ebből nem következik, hogy a frissítés segít vagy árt. A test177-ben a listák ütemezése változatlan. Összehasonlításhoz ismét 71,138-ból induljon a bejárás.
+
 
 ### test175 a test174-hez képest
 

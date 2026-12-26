@@ -54,3 +54,16 @@ test('ultra planting stays off water, bridges and the centre of open tiles', asy
     assert.deepEqual([...seen].sort(), ['creeper', 'monstera', 'strew', 'turf']);
     for (const name of seen) assert.ok(tiers.ultra.ranges[name] > 0, name);
 });
+
+test('Ultra keeps the two painted scales and filters the single height sample before taking derivatives', async () => {
+    const { finishGround } = await import('./surface.js');
+    const { readGround } = await import('./ground-paint.js');
+    const shader = { uniforms: {}, fragmentShader: readGround() + '\n#include <normal_fragment_maps>' };
+    finishGround(shader);
+    const code = shader.fragmentShader;
+    assert.match(code, /texture2D\(soilPicture,nearAt\)/);
+    assert.match(code, /texture2D\(soilPicture,wideAt\)/);
+    assert.equal(code.match(/textureLod\(soilPicture,/g)?.length, 1);
+    assert.match(code, /float fine = max\(2\.,log2\(footprint\*\.21\*512\.0\)\+1\.5\)/);
+    assert.match(code, /if \(closeUp > 0\.\) \{[^}]*textureLod\(soilPicture,nearAt,fine\)[^}]*\}\s*normal = embossed/);
+});

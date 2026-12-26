@@ -79,9 +79,14 @@ export function finishGround(shader, sky) {
             // for four pixels at a time: a grain as small as that would turn into dark squares,
             // so the relief comes from the picture without its finest grain.
             float dry = 1.-mirrorMask;
-            // Neither size of it finer than some four texels, nor than three pixels.
-            vec2 fine = max(vec2(2.),log2(footprint*vec2(.21,.083)*${(quality.leafSheet / 4).toFixed(1)})+1.5);
-            vec3 formed = mix(textureLod(soilPicture,nearAt,fine.x).rgb,textureLod(soilPicture,wideAt,fine.y).rgb,vec3(.45,.4,.25));
+            // Keep both scales for colour. For relief, replace the wide layer with its
+            // neutral height and retain the original weight of each near channel.
+            // Sample only where relief contributes. Derivatives below stay unconditional.
+            vec3 formed = vec3(.5);
+            if (closeUp > 0.) {
+                float fine = max(2.,log2(footprint*.21*${(quality.leafSheet / 4).toFixed(1)})+1.5);
+                formed = mix(textureLod(soilPicture,nearAt,fine).rgb,vec3(.5),vec3(.45,.4,.25));
+            }
             normal = embossed(normal, dry*closeUp*(bare*mix(.13*formed.r,.16*formed.g,earthy)
                 +.055*detail+.045*grassMask*min(1.,1.3*formed.b)+.022*grassMask*fallen.r));
             normal = normalize(mix(normal,(viewMatrix*vec4(filmNormal,0.)).xyz,.85*mirrorMask));`,

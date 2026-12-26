@@ -195,7 +195,7 @@ A kezdőhelyek különböztek, ezért a buildek számai csak nagyságrendre haso
 2. Onnan egy buildben egy változás, mindig ugyanarról a helyről (68,102), ugyanabban a tájolásban mérve:
    - **test175:** a test168–169 gyorsítása vissza, a kép azonos: `git cherry-pick -n 6291792 90e850f`, egyenként. A kód ütközés nélkül visszatehető, csak a `HANDOFF.md` és ez a fájl ütközik, azokból a mostani marad. Együtt a mostani kóddal még nincs tesztelve.
    - **test176:** fordulás. A jelentés előbb írja ki, fordult-e a kamera az akadáskor, mert ezt most semmi sem mutatja. Ha igazolódik, ritkábban vagy több képre osztva épüljön a talaj és a növények listája.
-   - **test177:** egyenletes ütem (`FramePace` a test172-ből, `a63dcef`), 60 Hz nélkül. Számban sokat segített, de a felhasználó érzete dönt.
+   - **Későbbi külön próba (eredetileg test177):** egyenletes ütem (`FramePace` a test172-ből, `a63dcef`), 60 Hz nélkül. Számban sokat segített, de a felhasználó érzete dönt.
 3. Gépen az FPS és a chip ideje nem mérhető, csak a saját kód és a kép azonossága. A felhasználó érzete is mérés: fordulás, kameraforgatás.
 
 ### test174: tiszta alap
@@ -223,9 +223,13 @@ A [test175 telefonos eredményei](PERF_VERSIONS.md#test175-a-test174-hez-képest
 - A test175-ben 32,6–36,8 ms telt el átlagosan a kirajzolás és az elkészült kép észlelése között. A háromképes összesítés a késleltetett együttjárás vizsgálatára szolgál. Az aktuális kép „nincs” oszlopa önmagában nem zárja ki, hogy korábbi feltöltés is közrejátszott.
 - A hat leghosszabb akadás mellett is szerepelnek ezek az adatok. A csoportok arányait és mintaszámait együtt értékeld. Az együttjárás önmagában nem bizonyít okot. A listák ütemezését csak a telefonos eredmény és a játékos visszajelzése alapján módosítsd.
 
-### Külön mérendő · Talajdomborítás
+### test177 · Talajdomborítás egy simított mintával
 
-A test176 telefonos jelentése és a játékos véleménye után, külön buildben vizsgálandó a `surface.js` `formed` két `textureLod` mintájának kiváltása egyetlen simított mintával. A test170 és a test175 körei között 3–5 FPS a különbség. Az útvonal, a mérőkód, a talaj- és fűsimítás, a szövet és az állatméret javítása is eltér, így a két olvasás hatása még nincs igazolva. Azonos kamerával, 0,64-es léptéken, esti és napos vörösbarna földön ellenőrizd a sötét képpontokat a test175-höz képest. A szemcse nem térhet vissza. A látótáv, a listák és a képütem maradjanak azonosak ebben a kísérletben.
+A [test176](PERF_VERSIONS.md#test176--fordulás-és-listafrissítés) alapján a listafrissítés szerepe bizonytalan. A felhasználó kérésére külön vizsgáljuk a talaj árnyalását. A test170 és a test175 körei között 3–5 FPS a különbség. Az útvonal, a mérőkód, a talaj- és fűsimítás, a szövet és az állatméret javítása is eltér, így a két olvasás hatása még nincs igazolva.
+
+- A `surface.js` Ultra domborítása csak a közeli, továbbra is szűrt mintát olvassa. A nagy léptékű minta helyén semleges magasság áll, a közeli csatornák súlya változatlan. Ahol a domborítás már teljesen elhalványul, ez az olvasás is elmarad. A színt mindkét réteg adja. A látótáv, a listák, a felbontásszabályozás és a képütem változatlan.
+- Helyi összehasonlítás Chromium / SwiftShader alatt, rögzített 0,64-es léptékkel (491×1064). A hat jelenetben a teljes képek átlagos abszolút eltérése színcsatornánként 0,049–0,167 volt 255-ből. A 61,99 helyen a vörösbarna talaj 105×38 képpontján (bal felső sarok 200,430) az 5×5 környezet átlagánál több mint 8 fényességi egységgel sötétebb képpontok száma délben 1-ről 0-ra változott, 16 órakor 0 maradt, 17,6 órakor 4 maradt. Ez külön kontroll, a test174 egykori mutatójával nem vethető össze.
+- Telefonon a test176 útja (71,138, Ultra, álló mód, 120 Hz), majd kézi próba következik. Ellenőrizd a szemcsét napsütésben és alkonyatkor, az éles kanyarokat és a kép folyamatosságát. A FramePace külön későbbi kísérlet.
 
 ## Korábbi eljárás (.qatest)
 
