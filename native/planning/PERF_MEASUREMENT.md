@@ -277,6 +277,21 @@ A felhasználó szerint a talajba került plusz munka óta rosszabb, a cél az a
 - Ha az összerakás nem csökken, a feltételezett ok téves.
 - Ha a Ritkább árnyék körök akadnak kevesebbet, az Ultra is megkaphatja, ha a játékost nem zavarja.
 
+**Eredmény Magason** ([jelentés](perf/test181-magas-bejaras.txt), hőterhelés 0,89-ről 0,97-re):
+
+| Kör | Összerakás/mp | Képköz 12 ms alatt | 12–21 ms | 21–29 ms | 29 ms felett | Akadás | Lépték |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mostani 1 | 86 | 48% | 6% | 41% | 5,5% | 15 | 0,75 |
+| Egyszerre 1 | 61 | 4% | 90% | 5% | 1,3% | 6 | 0,92 |
+| Egyszerre 2 | 61 | 4% | 90% | 5% | 1,8% | 23 | 0,87 |
+| Mostani 2 | 87 | 49% | 3% | 45% | 3,0% | 13 | 0,80 |
+
+- **A feltételezett ok igazolódott.** A mostani ütemnél a képek közel fele 8, közel fele 25 ms-ra követi az előzőt, az 58–59 FPS ezt elfedte. Egyszerre a képek 90%-a egyenletes. Ez magyarázhatja, miért érezni akadást jó FPS mellett.
+- A 40 ms feletti akadás nem lett kevesebb: 28 a két mostani, 29 a két egyszerre körben. A kijelzőn mért, 29 ms feletti képközökből viszont kevesebb van.
+- A chip terhelése nem csökkent érdemben: másodpercenként 636 és 705 ms-nyi teljes képernyő a mostani, 665 és 586 az egyszerre körökben. A Kész kép ideje 19-ről 23–25 ms-ra nőtt, az irányítás késését ezért kézzel is meg kell nézni.
+- Az akadás továbbra is a sűrű részen, a 44,91 és az 51,109 között jön, 5–45°/s fordulásnál. 57-ből 6 a felbontás váltásából ered.
+- A feltétel szerint az egyenletes ütem lehet az alap, ha az Ultra mérése és a játékos érzete nem mond ellent.
+
 **Villogás Crusoén (test180, Magas):** a kimaradó árnyékos képeken Crusoe már elmozdult onnan, ahol az árnyéktérképen állt, ezért a saját árnyéka minden második képen rácsúszott. Gépen előállítva és javítva: `shadow-trail.js` a kimaradó képen az árnyék készültekor érvényes csonthelyzetből keresi ki az árnyékát. A Közepesen is ugyanígy működik. Ami marad: a földre vetett árnyéka továbbra is egy képpel később követi. Az Ultrán az árnyék minden képnél frissül, ott ez nem fordul elő.
 
 A test179 kettős talajárnyalása (`oldLook`) kikerült, a talaj a mostani.

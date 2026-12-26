@@ -48,6 +48,8 @@ FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
 | test179 fekvőben, test172-es talaj | 36,142 | 57,0 / 30 / 0,64 | 53,8 / 66 / 0,64 | – | 12,2–14,1 ms |
 | [test180](perf/test180-magas-bejaras-allo.txt) **Magas**, mostani talaj | 36,142 | 59,9 / 0 / 0,72 | 58,1 / 11 / 0,86 | – | 5,3–11,1 ms |
 | test180 Magas, test172-es talaj | 36,142 | 59,3 / 3 / 0,88 | 57,5 / 20 / 0,91 | – | 8,2–12,0 ms |
+| [test181](perf/test181-magas-bejaras.txt) Magas, mostani ütem, két kör | 43,90 | 58,4 / 15 / 0,75 és 58,8 / 13 / 0,80 | – | – | 7,4–8,1 ms |
+| test181 Magas, egyenletes ütem, két kör | 43,90 | 59,0 / 6 / 0,92 és 58,7 / 23 / 0,87 | – | – | 9,6–10,9 ms |
 
 ### test176 · Fordulás és listafrissítés
 
