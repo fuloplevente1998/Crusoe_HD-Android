@@ -1,5 +1,4 @@
 import { cameraTravel, terrainWindow } from './terrain-window.js';
-import { refills, send } from './refill.js';
 import { rounds, share } from './rounds.js';
 import * as T from 'three';
 import { firePower } from './fire.js';
@@ -700,7 +699,7 @@ export function scenery(map, kit, time, tone, sky) {
         // leaves with the same outlines on fewer folds, finer than a texel of the map.
         const casts = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
         const mesh = new T.InstancedMesh(name === 'rock' ? withShade(geometry, boulder(exported, 3))
-            : casts && moves && reduced ? withShade(geometry, reduced) : geometry, material, 0);
+            : casts && moves && reduced ? withShade(geometry, reduced) : geometry, material, list.length);
         mesh.castShadow = casts;
         if (moves && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
@@ -710,7 +709,7 @@ export function scenery(map, kit, time, tone, sky) {
         castFirst(mesh);
         root.add(mesh);
         const rougher = (geometry, suffix) => {
-            const other = new T.InstancedMesh(geometry, material, 0);
+            const other = new T.InstancedMesh(geometry, material, list.length);
             other.frustumCulled = false;
             other.name = name + suffix;
             other.renderOrder = order.far;
@@ -739,23 +738,16 @@ export function scenery(map, kit, time, tone, sky) {
         meshes.set(name, { mesh, far, speck, blocks, spots, simple: !!simple });
     }
     const plants = new Set([...meshes.values()].flatMap(({ mesh, far, speck }) => [mesh, far, speck]));
-    const places = length => new T.InstancedBufferAttribute(new Float32Array(16 * length), 16);
-    for (const mesh of plants) if (mesh) mesh.userData.next = refills(places);
-    // Shows these plants: only they go to the graphics chip, not every one on the island.
-    function lay(mesh, list, by) {
-        const count = list.length;
-        let casters = 0;
+    // Keep the island transforms resident. Upload just the active prefix, not
+    // every allocated instance on the entire island, when the camera moves.
+    function submit(mesh, count) {
         mesh.count = count;
         mesh.visible = count > 0;
-        if (count) {
-            mesh.instanceMatrix = mesh.userData.next(count);
-            for (let i = 0; i < count; i++) {
-                mesh.setMatrixAt(i, list[i].matrix);
-                if (list[i].casts === by) casters++;
-            }
-            send(mesh.instanceMatrix, count * 16);
-        }
-        mesh.userData.casters = casters;
+        if (!count) return;
+        const matrices = mesh.instanceMatrix;
+        matrices.clearUpdateRanges();
+        matrices.addUpdateRange(0, count * 16);
+        matrices.needsUpdate = true;
     }
     const frustum = new T.Frustum(), projection = new T.Matrix4(), sides = new Float64Array(24);
     const hidden = (x, y, z, radius) => {
@@ -773,6 +765,14 @@ export function scenery(map, kit, time, tone, sky) {
     // While he is in his hut (hut-hide.js): which plants stand in its way, and what no opening shows.
     let room = null;
     const indoors = next => { room = next; turns.reset(); };
+    function fill(mesh, list, by) {
+        let casters = 0;
+        for (let i = 0; i < list.length; i++) {
+            mesh.setMatrixAt(i, list[i].matrix);
+            if (list[i].casts === by) casters++;
+        }
+        mesh.userData.casters = casters;
+    }
     function layGround(z, camera, haze) {
         // Bias the terrain strip toward the horizon, retaining ground behind
         // the camera for shadows and the transition to the overhead view.
@@ -789,13 +789,9 @@ export function scenery(map, kit, time, tone, sky) {
     // With a camera, draw from near to far. `sun` limits the shadow casters.
     // `height` of the picture in pixels says when the simple models will do.
     function center(x, z, camera, sun, height = 0, haze = 0) {
-        // Every list has to agree with the shader on the size at which a model turns. A lens
-        // that opens by a hundredth in passing does not count (follow.js).
         const pixelsNow = camera && height ? unitPixels(camera, height) : 1e6;
-        if (Math.abs(pixelsNow / unit.value - 1) > .01) {
-            unit.value = pixelsNow;
-            turns.reset();
-        }
+        // Every list has to agree with the shader on the size at which a model turns.
+        if (pixelsNow !== unit.value) turns.reset();
         const due = turns.next(x, z, camera, sun, room?.travel);
         if (!due.length) return;
         if (camera) {
@@ -803,6 +799,7 @@ export function scenery(map, kit, time, tone, sky) {
             frustum.planes.forEach(({ normal, constant }, i) => sides.set([normal.x, normal.y, normal.z, constant], 4 * i));
         }
         if (camera) room?.look(camera.position);
+        unit.value = pixelsNow;
         const eye = camera?.position;
         for (const { names, zone } of due) for (const name of names) {
             if (name === GROUND) {
@@ -814,7 +811,7 @@ export function scenery(map, kit, time, tone, sky) {
             const stony = name === 'rock', { castShadow } = mesh;
             const limits = far && !simple && limitsOf(name);
             close.length = distant.length = tiny.length = 0;
-            const pixels = camera && height && unit.value;
+            const pixels = camera && height && unitPixels(camera, height);
             for (const { from, to, west, east, north, south, range, ball } of blocks) {
               const gapX = Math.max(0, west - x, x - east), gapZ = Math.max(0, north - z, z - south), gap = gapX * gapX + gapZ * gapZ;
               if (gap >= range || room?.unseen(ball.center.x, ball.center.y, ball.center.z, ball.radius + 4)) continue;
@@ -858,11 +855,14 @@ export function scenery(map, kit, time, tone, sky) {
                 nearOrder(distant, 2);
                 if (tiny.some(item => item.casts === 3)) nearOrder(tiny, 3);
             }
-            lay(mesh, close, true);
+            fill(mesh, close, true);
+            submit(mesh, close.length);
             if (!far) continue;
-            lay(far, distant, 2);
+            fill(far, distant, 2);
+            submit(far, distant.length);
             if (!speck) continue;
-            lay(speck, tiny, 3);
+            fill(speck, tiny, 3);
+            submit(speck, tiny.length);
         }
     }
     function dispose() {

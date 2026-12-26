@@ -28,8 +28,6 @@ final class IslandRenderer {
     private long previousFrame;
     private int overheadAlpha=255;
     private float shownYaw;
-    private final FramePace pace=new FramePace();
-    private int frames;
     // The native overhead view stands in while a page loads, and it faces north.
     float yaw(){return rendered?shownYaw:0;}
     boolean loaded(){return rendered;}
@@ -76,9 +74,6 @@ final class IslandRenderer {
     private static final int WAIT_MS=100;
     /** While the page draws, the HUD over it rests: the next frame starts when this one is done. */
     boolean pacing(){return rendered&&sending&&overheadAlpha==0;}
-
-    /** Every answer of the page asks for the next picture by itself. */
-    boolean drives(){return page!=null&&rendered&&!asleep&&!lost&&overheadAlpha==0;}
 
     private boolean waits(String result){
         if(!"\"wait\"".equals(result))return false;
@@ -222,10 +217,7 @@ final class IslandRenderer {
             owner.reloadIsland();
             return overheadAlpha;
         }
-        if (frames++ % 60 == 0) pace.screen(owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate());
-        // Until it is rendered nothing has to be even, and the graphics trial wants every picture.
-        boolean free = !rendered || owner.activity.perfReport.unpaced();
-        if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime()))) {
+        if (ready && !sending && !owner.activity.paused) {
             // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
             if (!rendered) {
@@ -246,15 +238,12 @@ final class IslandRenderer {
             WebView web = page;
             IslandCamera filmed = camera;
             long asked = System.nanoTime();
-            pace.sent(asked);
             owner.activity.perfReport.asked(asked);
             web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
                 // A reload may have replaced the page since the call.
                 if (page != web) return;
                 owner.activity.perfReport.answered(asked);
-                long rest = free ? 0 : pace.rest(System.nanoTime());
-                if (rest > 0) owner.postDelayed(owner::postInvalidateOnAnimation, rest);
-                else owner.postInvalidateOnAnimation();
+                owner.postInvalidateOnAnimation();
                 if (waits(result)) {
                     owner.postDelayed(() -> { if (page == web) { sending = false; owner.invalidate(); } }, WAIT_MS);
                     return;

@@ -184,7 +184,7 @@ final class ThumbControls {
                 }
             }
         }
-        view.touched();
+        view.invalidate();
         return true;
     }
 

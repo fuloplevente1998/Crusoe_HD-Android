@@ -447,7 +447,7 @@ final class FieldView {
                 }
             }
         }
-        view.touched();
+        view.invalidate();
         return true;
     }
     private void pull(HarvestGame game){

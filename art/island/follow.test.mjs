@@ -611,9 +611,9 @@ test('sustained slow frames lower resolution, pauses and short spikes do not', a
     assert.equal(control.scale,1);
     feed(180,25);
     assert.equal(control.scale,.75);
-    feed(120,16.7);
+    feed(300,16.7);
     assert.equal(control.scale,.75);
-    feed(600,16.7);
+    feed(420,16.7);
     assert.equal(control.scale,1);
 });
 

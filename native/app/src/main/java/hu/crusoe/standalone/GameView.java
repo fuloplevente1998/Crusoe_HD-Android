@@ -251,8 +251,6 @@ public final class GameView extends View {
         logicalWidth=wideScene?width/scale:720;
         if(screen==WORLD||screen==HARVEST){hud.layout(logicalWidth,logicalHeight,activity.twoHanded());thumbs.layout(logicalWidth,logicalHeight);}
         contentLeft=(width/scale-logicalWidth)/2;
-        if(rate==null)rate=new ScreenRate(activity);
-        rate.sixty(island!=null&&island.overheadAlpha()<255);
         if(contentLeft>0&&(island==null||island.overheadAlpha()==255))canvas.drawColor(INK);
         canvas.save();
         canvas.translate(getPaddingLeft()+contentLeft*scale,getPaddingTop());
@@ -321,7 +319,6 @@ public final class GameView extends View {
         }
     }
     private final Runnable redraw=this::invalidate;
-    private ScreenRate rate;
     /** The island in either view, with the night over it. */
     void drawScene(Canvas canvas,float dt){
         // Keep the playable native view until the first local WebGL frame.
@@ -1081,13 +1078,7 @@ public final class GameView extends View {
                 }
             }
         }
-        touched();return true;
-    }
-    /** While the 3D view sets the pace its next picture shows the touch as well. A finger on the
-     *  stick reports up to 120 times a second, and each report would put the whole screen together again. */
-    void touched(){
-        boolean drawnAnyway=(screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused&&island!=null&&island.drives();
-        if(!drawnAnyway)invalidate();
+        invalidate();return true;
     }
     private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
     void tap(float x,float y){

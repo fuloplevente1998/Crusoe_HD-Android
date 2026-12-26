@@ -189,9 +189,16 @@ A kezdőhelyek különböztek, ezért a buildek számai csak nagyságrendre haso
 **Nyitott ok:** fordulásnál a talaj listája szinte minden második képnél újraépül (`terrain-window.js`, 0,3 MB), és vele a növényeké. A „növények és talaj” átlaga 0,8–1,2 ms, a p99 4–6 ms. Ritkítani vagy több képre osztani kellene, nem csak máshová írni.
 
 **Javaslat a folytatáshoz**
-1. Tiszta alap: a 3D rajzolása és ütemezése a test167 (`1371de7`) szerint. Megmarad: az állatok mérete (`761c0eb`), a haj Alacsonyon (`2bcf51c`, `viewer.js`), a szemcse javítása (`surface.js`, `craft.js`) és a mérőeszközök.
+1. **Kész, ez a test174.** Tiszta alap: a 3D rajzolása és ütemezése a test167 (`1371de7`) szerint. Megmarad: az állatok mérete (`761c0eb`), a haj Alacsonyon (`2bcf51c`, `viewer.js`), a szemcse javítása (`surface.js`, `craft.js`) és a mérőeszközök.
 2. Onnan egy buildben egy változás, mindig ugyanarról a helyről, ugyanabban a tájolásban mérve.
 3. Gépen az FPS és a chip ideje nem mérhető, csak a saját kód és a kép azonossága. A felhasználó érzete is mérés: fordulás, kameraforgatás.
+
+### test174: tiszta alap
+
+- Visszaállt a test167 szerint: `air.js`, `post.js`, `quality.js`, `resolution.js`, `rounds.js`, `terrain-window.js`, `water.js`, `world.js`, `IslandRenderer`, `FieldView`, `ThumbControls`. Kikerült: `FramePace`, `ScreenRate`, `refill.js`. A test168–173 kódja a `8aab7e9` commitban megvan, onnan egyenként visszavehető.
+- Szemcse: a domborítás nagyobb léptékű talajrajza is simítva jön (`surface.js`, `formed`), sem négy képelemnél, sem három képpontnál finomabb rész nem marad benne. Esti fényben, vörösbarna földön, 64%-os képpel, gépen: a környezeténél jóval sötétebb képpontok aránya 57-ről 5 ezrelékre csökkent, az átlagos fényerő eltérése 1% alatt.
+- Várható: a test168-ban megszüntetett eső- és sarokárnyék-költség is visszajött, és 120 Hz-en nincs ütemkorlát. A test167-ről nincs telefonos bejárás. A legközelebbi mérések: test168 éjjel 50 FPS szárazon, 43 esőben, 0,64–0,65 lépték; test170 59–61 FPS, 51–88 akadás, 0,71–0,73 lépték. Esőben tehát lassabb lehet, mint a test173.
+- Nyitott: telefonos bejárás, és a felhasználó érzete fordulásnál.
 
 ## Korábbi eljárás (.qatest)
 

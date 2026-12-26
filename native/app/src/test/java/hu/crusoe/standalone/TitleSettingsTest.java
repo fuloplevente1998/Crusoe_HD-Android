@@ -287,20 +287,6 @@ public class TitleSettingsTest {
         assertTrue(a.perfReport.screens,a.perfReport.screens.contains("Eső · kijelző"));
     }
 
-    @Test public void theThirdDimensionAsksForSixtyRefreshes(){
-        GameActivity a=create("hu");
-        android.view.Display.Mode now=a.getWindowManager().getDefaultDisplay().getMode();
-        android.view.Display.Mode[] one={now};
-        int hertz=Math.round(now.getRefreshRate());
-        assertEquals(now.getModeId(),ScreenRate.mode(one,now,hertz));
-        // A screen without it keeps its own.
-        assertEquals(0,ScreenRate.mode(one,now,hertz+30));
-        ScreenRate rate=new ScreenRate(a);
-        rate.sixty(true);
-        rate.sixty(false);
-        assertEquals(0,a.getWindow().getAttributes().preferredDisplayModeId);
-    }
-
     @Test public void settingsWordsFitTheirPlaces(){
         for(String language:new String[]{"hu","en"}){
             GameActivity a=saved(language);
