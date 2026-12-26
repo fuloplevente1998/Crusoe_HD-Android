@@ -17,7 +17,7 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test172 | `a63dcef` | Az ütem egy frissítésnyi késést behoz; érintésre nem rajzol külön; bejárás 120 és 60 Hz-en | `FramePace.java`, `GameView.java`, `IslandRenderer.java` | „túl szemcsés” |
 | test173 | `8aab7e9` | 60 Hz-es kijelző 3D-ben; váltott tárolók; finomabb felbontásfokok; szemcse ellen simább domborítás | `ScreenRate.java`, `refill.js`, `resolution.js`, `surface.js` | az akadás jobban észrevehető, főleg enyhe fordulásnál; kevesebb szemcse; az utolsó 4–5 build romlott |
 | test174 | `9c93b05` | Tiszta alap: a 3D rajzolása és ütemezése a test167 szerint. Maradt: állatméret, haj, simább domborítás (tovább javítva), bejárás | `git diff 1371de7 9c93b05` | minimális akadások, főleg az élesebb kanyaroknál |
-| test175 | [kiadási címke](https://github.com/fuloplevente1998/Crusoe_HD-Android/commits/native-v1.02-test175) | A test174 alapjára együtt visszakerült a test168 és a test169 gyorsítása (`6291792`, `90e850f`). A szemcse elleni simítás megmaradt. | `post.js`, `rounds.js`, `air.js`, `water.js`, `surface.js`, `world.js` | Telefonos próba előtt |
+| test175 | `169da6a` | A test174-re visszakerült a test168 és a test169 gyorsítása (`6291792`, `90e850f`). A szemcse elleni simítás megmaradt. | `post.js`, `rounds.js`, `air.js`, `water.js`, `surface.js`, `world.js` | Kézi játék visszajelzése még nyitott |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 
@@ -33,8 +33,16 @@ FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
 | test172, 60 Hz | 36,142 | 59,3 / 5 / 0,78 | 59,1 / 10 / 0,77 | – | 11–12 ms |
 | test173, 60 Hz | 28,134 | 58,7 / 4 / 0,64 | 58,3 / 5 / 0,64 | 58,8 / 1 / 0,64 | 9 ms |
 | test174 | 68,102 | 54,6 / 135 / 0,67 | 50,9 / 190 / 0,64 | 50,8 / 162 / 0,65 | 17–19 ms |
+| [test175](perf/test175-ultra-bejaras.txt) | 68,102 | 56,8 / 105 / 0,73 | 56,1 / 98 / 0,70 | 54,7 / 121 / 0,69 | 17,2–18,3 ms |
 
-A test175-öt a test174-hez mérjük. Ugyanazon a készüléken, álló módban, 120 Hz-en, Ultrán 68,102-ből induljon a bejárás. A három kör mellett rögzítsük, milyen a kép, és kézzel játszva mennyire akad éles forduláskor.
+### test175 a test174-hez képest
+
+Mindkettő 68,102-ből indult 120 Hz-en, 2/6 melegedés mellett. A test174 útja 62, a test175-é 64 mező volt. Buildenként egy bejárás áll rendelkezésre.
+
+- Az FPS napsütésben 2,2-vel, esőben 5,2-vel, éjjel 3,9-del nőtt. A p95 képkockaköz rendre 41,3-ról 36,7, 43,1-ről 37,0 és 42,0-ról 39,2 ms-ra csökkent. A 60 FPS egyik körben sem teljesült.
+- A 40 ms feletti képkockák aránya 487/6917-ről (7,04%) 324/7622-re (4,25%) esett. A felbontás átlagos léptéke 6, 6 és 4 százalékponttal nőtt. A minimum mindhárom körben 0,64.
+- A „Kész kép a kirajzolás után” átlagos ideje mindhárom körben nőtt, esőben 30,7-ről 36,8 ms-ra. A kézi játék folyamatosságát külön kell értékelni.
+- Éjjel a hat legnagyobb tüske az 58–63, 97–99 körzetbe esett. A mérő 324 akadásból 321-et a grafikus chip / rendszer kategóriába sorolt. A kamerafordulásról nincs adat. A test176 első lépése a fordulás és az akadások együttes mérése.
 
 Más mérések: test165 esőben, 90 mp kézi játék: 41,9 FPS, 385 akadás, 0,64. test168 éjjel: szárazon 50,4 FPS, 16 akadás 16 mp alatt, 0,65; esőben 42,6 FPS, 120 akadás 24 mp alatt, 0,64. Közepes, test170: 62–66 FPS, 35–87 akadás, 0,81–0,89.
 
