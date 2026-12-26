@@ -797,7 +797,9 @@ export function scenery(map, kit, time, tone, sky) {
             turns.reset();
         }
         const due = turns.next(x, z, camera, sun, room?.travel);
-        if (!due.length) return;
+        if (!due.length) return 0;
+        // A separate group holds only the ground. Report the other groups picked this frame.
+        let plantGroups = due.length;
         if (camera) {
             frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
             frustum.planes.forEach(({ normal, constant }, i) => sides.set([normal.x, normal.y, normal.z, constant], 4 * i));
@@ -806,6 +808,7 @@ export function scenery(map, kit, time, tone, sky) {
         const eye = camera?.position;
         for (const { names, zone } of due) for (const name of names) {
             if (name === GROUND) {
+                plantGroups--;
                 layGround(z, camera, haze);
                 continue;
             }
@@ -867,6 +870,7 @@ export function scenery(map, kit, time, tone, sky) {
             fill(speck, tiny, 3);
             submit(speck, tiny.length);
         }
+        return plantGroups;
     }
     function dispose() {
         // Plant shapes are shared between islands: release only their buffers.

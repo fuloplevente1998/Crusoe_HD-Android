@@ -212,6 +212,15 @@ A kezdőhelyek különböztek, ezért a buildek számai csak nagyságrendre haso
 
 A felhasználó szerint minimális akadások voltak, főleg az élesebb kanyaroknál. A szemcséről nem írt. A számok rosszabbak a test170-nél (majdnem ugyanaz az út) és a test173-nál (más út).
 
+### test175 és test176 · Akadások fordulás közben
+
+A [test175 telefonos eredményei](PERF_VERSIONS.md#test175-a-test174-hez-képest) javultak, de a játékos a kanyarokban ugyanúgy érzi az akadást. A test176 csak a bejárás és a kézi FPS-mérés jelentését bővíti. Azonos körülmények között próbáld, lehetőleg 68,102-ből. Kézi mérésnél legyen egyenes haladás és több éles forduló is.
+
+- A kirajzolt kamera vízszintes irányát az előző képpel hasonlítjuk össze, a két kezdőidő közti időre vetítve. Az így kapott sebességhez a most kirajzolt képtől a következőig tartó időközt rendeljük. A hosszú várakozás így nem lassítja le számítás közben az azt megelőző fordulatot.
+- A határok diagnosztikai célúak. 5°/s alatt alig fordul, 5-től 45°/s alatt enyhén, 45°/s-tól gyorsan. Az első kép és az 500 ms-nál hosszabb szünet utáni első irányváltozás ismeretlen. Az eddigi mérő legalább 40 ms-nál számol akadást.
+- Az első tört az akadások száma az adott sebességtartomány összes mért képéhez képest. Utána négy külön tört szerepel aszerint, hogy egyik lista sem frissült, csak a talaj, csak a növényzet vagy mindkettő. A gondolatjel üres csoport. A talajnál a tényleges indexpuffer-újraírás számít, a növényeknél az újraválogatott csoportok száma (0–4, sziklákkal együtt).
+- A hat leghosszabb akadás mellett is szerepelnek ezek az adatok. A csoportok arányait és mintaszámait együtt értékeld. Az együttjárás önmagában nem bizonyít okot. A listák ütemezését csak a telefonos eredmény és a játékos visszajelzése alapján módosítsd.
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.

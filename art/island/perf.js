@@ -1,3 +1,5 @@
+import { turnReport, turnDetail } from './turn-report.js';
+
 // Frame recorder of the test app: how often the island is drawn, what the time goes to,
 // and where the stutters were. The native side starts it and shows the report
 // (PerfReport.java). Off, a lap costs one comparison.
@@ -58,6 +60,7 @@ function chipClock(gl) {
 
 export function recorder(clock = () => performance.now()) {
     let on = false, start, mark, previous, laps, parts, gaps, works, slow, calls, triangles, scales, chip;
+    let turns, view;
     const at = { x: 0, z: 0 };
 
     // The gap up to this frame was filled by the work of the one before.
@@ -66,17 +69,19 @@ export function recorder(clock = () => performance.now()) {
         const gap = now - previous.start;
         if (gap <= 0 || gap > GAP) return;
         gaps.push(gap);
+        if (previous.view) turns.count(previous.view, gap >= SLOW);
         if (gap < SLOW) return;
         const [name, time] = Object.entries(previous.laps).sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
         // Little of it in our own code: the graphics chip, or the phone was busy elsewhere.
-        slow.push({ gap, cause: previous.work > gap * .5 ? name : 'grafikus chip / rendszer', time, x: previous.x, z: previous.z });
+        slow.push({ gap, cause: previous.work > gap * .5 ? name : 'grafikus chip / rendszer', time, x: previous.x, z: previous.z, view: previous.view });
     }
 
     return {
         get on() { return on; },
         start(gl) {
             on = true;
-            previous = null;
+            previous = laps = view = null;
+            turns = turnReport();
             parts = {}; gaps = []; works = []; slow = []; calls = []; triangles = []; scales = [];
             chip = chipClock(gl);
         },
@@ -85,7 +90,11 @@ export function recorder(clock = () => performance.now()) {
             start = mark = clock();
             at.x = x; at.z = z;
             settle(start);
+            previous = view = null;
             laps = {};
+        },
+        view(matrix, ground, plants) {
+            if (on && laps) view = turns.sample(matrix, ground, plants, start, GAP);
         },
         lap(name) {
             if (!on || !laps) return;
@@ -101,7 +110,7 @@ export function recorder(clock = () => performance.now()) {
             works.push(work);
             for (const name in laps) (parts[name] ??= []).push(laps[name]);
             calls.push(info.calls); triangles.push(info.triangles); scales.push(scale);
-            previous = { start, work, laps, x: at.x, z: at.z };
+            previous = { start, work, laps, view, x: at.x, z: at.z };
             laps = null;
         },
         stop(size = '') {
@@ -130,7 +139,8 @@ export function recorder(clock = () => performance.now()) {
                 ...Object.entries(parts).sort((a, b) => mean(b[1]) - mean(a[1])).map(([name, list]) => line(name, list)),
                 `Akadás (${SLOW} ms felett): ${slow.length}`,
                 ...Object.entries(causes).sort((a, b) => b[1][1] - a[1][1]).map(([cause, [count, ms]]) => `  ${cause}: ${count} db, ${ms.toFixed(0)} ms`),
-                ...slow.sort((a, b) => b.gap - a.gap).slice(0, WORST).map(({ gap, cause, x, z }) => `  ${gap.toFixed(0)} ms itt: ${x.toFixed(0)},${z.toFixed(0)} (${cause})`),
+                ...turns.lines(),
+                ...slow.sort((a, b) => b.gap - a.gap).slice(0, WORST).map(({ gap, cause, x, z, view }) => `  ${gap.toFixed(0)} ms itt: ${x.toFixed(0)},${z.toFixed(0)} (${cause})${turnDetail(view)}`),
             ].join('\n');
         },
     };

@@ -343,7 +343,9 @@ function update3D(dt) {
     if (quality.ultra) centreShadow();
     sun.position.copy(sun.target.position).addScaledVector(light.direction.value, quality.shadowDistance);
     perf.lap('kamera');
-    world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height * resolution.detail, scene.fog.density);
+    // A ground check can reuse the index buffer. Count only actual rewrites.
+    const indexBefore = perf.on && world.ground.geometry.index.version;
+    const plantGroups = world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height * resolution.detail, scene.fog.density);
     // The low tier reuses the shadow map for every other frame.
     if (quality.shadowEvery > 1) {
         renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery);
@@ -360,6 +362,7 @@ function update3D(dt) {
     else renderer.render(scene, camera);
     perf.drawn();
     perf.lap('kirajzolás');
+    if (perf.on) perf.view(camera.matrixWorld.elements, world.ground.geometry.index.version !== indexBefore, plantGroups);
 }
 
 // The minigames and the fights (field.js, fight.js) with the arms they need.
