@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { walkTrial, LEGS } from './walk-trial.js';
+import { walkTrial, LEGS as ALL } from './walk-trial.js';
+
+const LEGS = ALL.ultra;
 
 test('the same way is walked there and back in every weather', () => {
     let now = 0, running = 0, frames;
@@ -27,9 +29,17 @@ test('the same way is walked there and back in every weather', () => {
         assert.ok(leg.length * .016 > 25 && leg.length * .016 < 60, `${leg.length} frames`);
         assert.equal(leg[0].hour, LEGS[i][1]);
         assert.equal(leg[0].weather, LEGS[i][2]);
-        assert.equal(leg[0].shadowEvery, LEGS[i][3]);
+        assert.equal(leg[0].without, LEGS[i][3]);
         assert.ok(Math.max(...leg.map(s => s.z)) > 49, 'to the far end');
         assert.ok(Math.hypot(leg.at(-1).x - 10, leg.at(-1).z - 30) < 1, 'and home again');
     }
-    assert.match(walk.report(), /^Bejárás: 39 mező oda és vissza, innen: 10,30\n  Mostani 1: 50\.0 FPS, p95 30\.5 ms, akadás 3, lépték 0\.70\n  Ritkább árnyék 1/);
+    assert.match(walk.report(), /^Bejárás: 39 mező oda és vissza, innen: 10,30\n  Teljes kép 1: 50\.0 FPS, p95 30\.5 ms, akadás 3, lépték 0\.70\n  Sarokárnyék nélkül 1/);
+});
+
+test('every round comes twice, mirrored, so that the heat of the phone evens out', () => {
+    for (const legs of Object.values(ALL)) {
+        const kinds = legs.map(([name]) => name.slice(0, -2));
+        assert.deepEqual(kinds, [...kinds].reverse());
+        assert.equal(new Set(legs.map(([name]) => name)).size, legs.length);
+    }
 });

@@ -247,7 +247,6 @@ final class IslandRenderer {
             IslandCamera filmed = camera;
             long asked = System.nanoTime();
             pace.sent(asked);
-            web.together(owner.activity.perfReport.together());
             web.sent(!free && pace.skips() && drives());
             owner.activity.perfReport.asked(asked);
             web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {

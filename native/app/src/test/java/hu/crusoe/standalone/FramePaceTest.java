@@ -66,9 +66,8 @@ public final class FramePaceTest {
     }
 
     /** Pictures that take `work` refreshes: the refreshes with a drawing, and between pictures. */
-    private static int[] screen(boolean together,double... work){
+    private static int[] screen(boolean paced,double... work){
         IslandPage.Beat beat=new IslandPage.Beat();
-        beat.together=together;
         java.util.List<Double> under=new java.util.ArrayList<>();
         int drawings=0,uneven=0,last=-1,pictures=0;
         boolean waiting=false;
@@ -87,7 +86,7 @@ public final class FramePaceTest {
             }
             if(hud){
                 double from=under.isEmpty()?tick:Math.max(tick,under.get(under.size()-1));
-                beat.sent(true,tick);
+                beat.sent(paced,tick);
                 under.add(from+work[tick/2%work.length]);
             }
             if(hud||picture)drawings++;
@@ -103,7 +102,6 @@ public final class FramePaceTest {
     }
     @Test public void aLatePictureIsNotHeldUp(){
         IslandPage.Beat beat=new IslandPage.Beat();
-        beat.together=true;
         beat.sent(true,0);
         assertFalse(beat.pass());
         assertTrue(beat.open());

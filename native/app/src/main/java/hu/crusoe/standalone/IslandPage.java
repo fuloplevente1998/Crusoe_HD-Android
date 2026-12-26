@@ -7,13 +7,12 @@ import android.webkit.WebView;
 
 /** The page of the 3D view. On a 120 Hz screen the HUD is drawn when a picture is asked for, and
  *  the picture is often done one refresh later: Android then puts the whole screen together twice,
- *  and the pictures follow each other 8 or 25 ms apart instead of 17. With `together` a picture
- *  that is early waits for the next beat (FramePace) and comes with the HUD (Beat). */
+ *  and the pictures follow each other 8 or 25 ms apart instead of 17. So a picture that is
+ *  early waits for the next beat (FramePace) and comes with the HUD (Beat). */
 @SuppressLint("ViewConstructor")
 final class IslandPage extends WebView {
     /** Which picture waits. Pure, for FramePaceTest. */
     static final class Beat {
-        boolean together;
         private boolean closed,held;
         private int due,behind;
         private long drawnAt=-1;
@@ -31,7 +30,7 @@ final class IslandPage extends WebView {
             // Two pictures may reach the screen as one, and then the count would stay behind.
             if(due==0)behind=0;
             else if(++behind>30)due=behind=0;
-            closed=together&&paced&&(due==0||drawnAt==refresh);
+            closed=paced&&(due==0||drawnAt==refresh);
             due=Math.min(2,due+1);
         }
         /** The next refresh is the beat. True when a picture has been waiting for it. */
@@ -48,7 +47,6 @@ final class IslandPage extends WebView {
 
     IslandPage(Context context){super(context);}
 
-    void together(boolean on){beat.together=on;}
     /** Called while the HUD is drawn; the page under it has been drawn before. */
     void sent(boolean paced){beat.sent(paced,getDrawingTime());}
     void open(){if(beat.open())super.postInvalidateOnAnimation();}

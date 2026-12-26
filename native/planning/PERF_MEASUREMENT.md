@@ -271,7 +271,7 @@ A felhasználó szerint a talajba került plusz munka óta rosszabb, a cél az a
 
 **Próba:** `IslandPage.java`, `Beat`: a korán kész kép megvárja a következő ütemet, és a kijelzőkkel együtt kerül ki. Késő képet nem tart vissza. Csak a bejárás „Egyszerre” köreiben és a „Teszt: Egyenletes 3D-ütem” gombbal él, máskor a rajzolás útja a régi. Számított próbában (`FramePaceTest`) felváltva 0,9 és 1,9 frissítésnyi munkánál a 400 frissítésre jutó legalább 290 rajzolásból legfeljebb 202 lesz.
 
-**Bejárás:** hat kör, mind napsütésben: Mostani, Ritkább árnyék, Egyszerre, Egyszerre, Ritkább árnyék, Mostani. A tükrözött sorrend a melegedést egyenlően osztja el, ezért a párok összegét hasonlítsuk. Magason és Közepesen a Ritkább árnyék kör kimarad, mert ott az az alap. Új sorok: „3D-kép a kijelzőn” (a képek valódi távolsága a képernyőn) és körönként a hőterhelés (1,00-nál a telefon erősen lassít).
+**Bejárás:** hat kör, mind napsütésben: Mostani, Ritkább árnyék, Egyszerre, Egyszerre, Ritkább árnyék, Mostani. A tükrözött sorrend a melegedést egyenlően osztja el, ezért a párok összegét hasonlítsuk. Magason és Alacsonyon a Ritkább árnyék kör kimarad, mert ott az az alap. Új sorok: „3D-kép a kijelzőn” (a képek valódi távolsága a képernyőn) és körönként a hőterhelés (1,00-nál a telefon erősen lassít).
 
 - Ha az Egyszerre körökben az összerakás 60 közelébe megy, a 12–21 ms arány nő, és az akadás nem több: ez legyen az alap.
 - Ha az összerakás nem csökken, a feltételezett ok téves.
@@ -292,9 +292,28 @@ A felhasználó szerint a talajba került plusz munka óta rosszabb, a cél az a
 - Az akadás továbbra is a sűrű részen, a 44,91 és az 51,109 között jön, 5–45°/s fordulásnál. 57-ből 6 a felbontás váltásából ered.
 - A játékos bekapcsolva simábbnak érzi. A feltétel szerint az egyenletes ütem lehet az alap, ha az Ultra mérése nem mond ellent.
 
-**Villogás Crusoén (test180, Magas):** a kimaradó árnyékos képeken Crusoe már elmozdult onnan, ahol az árnyéktérképen állt, ezért a saját árnyéka minden második képen rácsúszott. Gépen előállítva és javítva: `shadow-trail.js` a kimaradó képen az árnyék készültekor érvényes csonthelyzetből keresi ki az árnyékát. A Közepesen is ugyanígy működik. Ami marad: a földre vetett árnyéka továbbra is egy képpel később követi. Az Ultrán az árnyék minden képnél frissül, ott ez nem fordul elő.
+**Eredmény Ultrán** ([jelentés](perf/test181-ultra-bejaras.txt), a hőterhelés végig 0,98–0,99, tehát a körök összevethetők):
+
+| Két kör együtt | Akadás | Összerakás/mp | Képköz 12–21 ms | 29 ms felett |
+| --- | ---: | ---: | ---: | ---: |
+| Mostani | 99 | 80 | 8–16% | 11,6–12,6% |
+| Ritkább árnyék | 62 | 80–81 | 14–15% | 11,1–11,5% |
+| Egyszerre | 76 | 69–72 | 40–52% | 3,9–4,6% |
+
+- Mindkettő segít, ezért a test182-ben mindkettő alap. A játékos is javulást érzett, de apró akadások maradtak.
+- A lépték végig a legalsó fok. A kiírt leghosszabb akadások 36-ból 35 esetben a 43,90 és az 51,107 között vannak, mind a grafikus chipnél.
+
+**Villogás Crusoén (test180, Magas):** a kimaradó árnyékos képeken Crusoe már elmozdult onnan, ahol az árnyéktérképen állt, ezért a saját árnyéka minden második képen rácsúszott. Gépen előállítva és javítva: `shadow-trail.js` a kimaradó képen az árnyék készültekor érvényes csonthelyzetből keresi ki az árnyékát. Az Alacsonyon is ugyanígy működik, mert ott is minden második képnél frissül (a Közepes minden képnél frissít, ott nem fordult elő). Ami marad: a földre vetett árnyéka továbbra is egy képpel később követi. Az Ultrán az árnyék minden képnél frissül, ott ez nem fordul elő.
 
 A test179 kettős talajárnyalása (`oldLook`) kikerült, a talaj a mostani.
+
+### test182 · a fák alakváltása és a sűrű rész terhelése
+
+**A játékos jelzése:** ahogy egy fához közeledik, az átrajzolódik, megváltozik az alakja. **Ok:** a test165 gyorsítása (`b3fd62e`) a fák harmadik, ritkított alakját (két-három levélből egy, egyenes törzs) az Ultrán 10 helyett 22 képpont/egységnél vette elő, és a lassuló telefonon a `resolution.js` `detail` ezt még közelebb hozta. A legalsó léptéken így 38 mező helyett kb. 12 mezőre látszott. Ez romlás volt az 1.01-hez képest.
+
+**Javítás:** a harmadik alak határa újra 12–15 (`quality.js`), a `detail` szorzó kikerült, így a lépték váltása kevésbé mozgatja a határokat. A második alak (ugyanazok a levelek, kevesebb törés) a mérésbeli helye közelében maradt. Gépen, az út nyolc helyén, a legalsó Ultra-léptéken az átlag 467 ezerről 515 ezer háromszögre nő (az 1.01 határaival 620 ezer lenne), a három próbakép eltérése az 1.01-es alakoktól 1,2–4,1%-ról 0,4–1,6%-ra csökken. A végleges határok ennél egy árnyalattal finomabbak. `quality.test.mjs` őrzi, hogy a határ ne kússzon vissza.
+
+**Bejárás:** Ultrán Teljes kép, Sarokárnyék nélkül, Plusz aljnövényzet nélkül, majd tükrözve. A többi fokozaton Nap, Eső, Eső, Nap. Ebből derül ki, mi viszi a chip idejét a sűrű részen, és drágább-e az eső. A körök csak mérnek, a játék képe teljes marad.
 
 ### Külső elemzés (2026-12-26) összevetése a mostani kóddal
 

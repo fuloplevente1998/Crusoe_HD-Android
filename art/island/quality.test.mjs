@@ -16,7 +16,7 @@ test('medium keeps the light and buffers of 0.14-test143 and sees farther', () =
     assert.deepEqual(medium, {
         name: 'medium', pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
         shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .5, fineGround: 105,
-        detail: { tree: [60, 25], bamboo: [68, 25], low: [78, 26], rock: [98, 44] },
+        detail: { tree: [68, 13], bamboo: [76, 13], low: [92, 16], rock: [112, 34] },
         leafSheet: 2048, objects: 1, ultra: false, lush: false, shades: false,
     });
     assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
@@ -40,7 +40,7 @@ test('low draws nothing farther or finer than medium', () => {
 test('high has the ultra picture with the plants of medium, and ultra keeps everything', () => {
     const { high, medium, ultra } = tiers;
     assert.ok(high.ultra && !high.lush && !high.shades);
-    assert.ok(ultra.ultra && ultra.lush && ultra.shades && ultra.shadowEvery === 1);
+    assert.ok(ultra.ultra && ultra.lush && ultra.shades && ultra.shadowEvery === 2);
     assert.deepEqual(high.ranges, medium.ranges);
     assert.ok(high.pixels <= ultra.pixels && high.shadowMap <= ultra.shadowMap);
 });
@@ -75,4 +75,10 @@ test('Ultra keeps the two painted scales and filters the single height sample be
     assert.equal(code.match(/textureLod\(soilPicture,/g)?.length, 1);
     assert.match(code, /float fine = max\(2\.,log2\(footprint\*\.21\*512\.0\)\+1\.5\)/);
     assert.match(code, /if \(closeUp > 0\.\) \{[^}]*textureLod\(soilPicture,nearAt,fine\)[^}]*\}\s*normal = embossed/);
+});
+
+test('a tree keeps its leaves until it is small on the screen', () => {
+    // The third model has one leaf in two or three. From 22 on one saw palms and trunks change
+    // their shape a dozen tiles away (test165 to test181).
+    for (const { name, detail } of Object.values(tiers)) for (const kind of ['tree', 'bamboo']) assert.ok(detail[kind][1] <= 15, `${name} ${kind}`);
 });

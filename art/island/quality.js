@@ -18,8 +18,9 @@ const medium = {
     // World units from the camera drawn with the fine ground.
     fineGround: 105,
     // Screen pixels to a world unit where the second and the third model of a
-    // plant or a boulder take over (levels.js).
-    detail: { tree: [60, 25], bamboo: [68, 25], low: [78, 26], rock: [98, 44] },
+    // plant or a boulder take over (levels.js). The second has the same leaves, but the third
+    // only one in two or three: from nearer than this one sees a tree change its shape.
+    detail: { tree: [68, 13], bamboo: [76, 13], low: [92, 16], rock: [112, 34] },
     // Side of the painted leaf sheet (leaf-paint.js) in pixels.
     leafSheet: 2048,
     // Item ranges, as a share of the full distance.
@@ -42,7 +43,7 @@ export const tiers = {
             tree: 82, southPalm: 82, strandGrass: 25, bamboo: 58, meadow: 30,
             wrack: 22, bridge: 64, southChest: 30, log: 26, giantLog: 34 },
         fineGround: 70,
-        detail: { tree: [66, 28], bamboo: [74, 28], low: [86, 30], rock: [106, 48] },
+        detail: { tree: [72, 15], bamboo: [80, 15], low: [98, 18], rock: [118, 38] },
         leafSheet: 1024,
         objects: .8,
     },
@@ -54,14 +55,14 @@ export const tiers = {
         ...medium,
         name: 'ultra',
         pixelRatio: 2, pixels: 2600000, scales: [1, .88, .76, .64],
-        shadowMap: 2048, shadowReach: 25, shadowDistance: 40,
+        shadowMap: 2048, shadowReach: 25, shadowDistance: 40, shadowEvery: 2,
         casterTiles: 11,
         fairFog: .44,
         ranges: { ...medium.ranges, tuft: 50, flower: 74, groundcover: 36, fronds: 80, fern: 66, rock: 114,
             tree: 126, southPalm: 126, strandGrass: 60, bamboo: 98, meadow: 68, wrack: 50,
             turf: 36, monstera: 46, creeper: 44, strew: 28 },
         fineGround: 140,
-        detail: { tree: [55, 22], bamboo: [62, 22], low: [72, 24], rock: [90, 40] },
+        detail: { tree: [66, 12], bamboo: [74, 12], low: [90, 15], rock: [110, 32] },
         ultra: true, lush: true, shades: true,
     },
 };

@@ -346,9 +346,9 @@ function update3D(dt) {
     perf.lap('kamera');
     // A ground check can reuse the index buffer. Count only actual rewrites.
     const indexBefore = perf.on && world.ground.geometry.index.version;
-    const plantGroups = world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height * resolution.detail, scene.fog.density);
-    // The low and the high tier reuse the shadow map for every other frame.
-    const every = scenePart?.shadowEvery ?? quality.shadowEvery;
+    const plantGroups = world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height, scene.fog.density);
+    // All but the medium tier reuse the shadow map for every other frame.
+    const every = quality.shadowEvery;
     renderer.shadowMap.autoUpdate = every === 1 && !shadowHeld;
     if (every > 1) {
         renderer.shadowMap.needsUpdate = !(shadowFrame++ % every) && !shadowHeld;
@@ -359,7 +359,7 @@ function update3D(dt) {
     const { autoUpdate, needsUpdate } = renderer.shadowMap, freshShadows = autoUpdate || needsUpdate;
     trail.before(freshShadows, hat.parent);
     perf.lap('növények és talaj');
-    items?.detail(camera, renderer.domElement.height * resolution.detail);
+    items?.detail(camera, renderer.domElement.height);
     perf.lap('tárgyak finomítása');
     air?.update(hero.position, time.value, dt, player.weather);
     perf.drawing();
@@ -498,6 +498,23 @@ async function start() {
     $('#error').hidden = true;
 }
 let tried;
+// For the rounds of walk-trial.js: the picture without one of its parts.
+const EXTRA = /^(turf|strew|monstera|creeper)/;
+let missing, putBack;
+function leaveOut(part) {
+    if (part === missing) return;
+    putBack?.();
+    putBack = undefined;
+    missing = part;
+    if (part === 'shades') {
+        post.shades(false);
+        putBack = () => post.shades(true);
+    } else if (part === 'lush') {
+        const plants = [...world.plants].filter(mesh => mesh && EXTRA.test(mesh.name)), masks = plants.map(mesh => mesh.layers.mask);
+        for (const mesh of plants) mesh.layers.mask = 0;
+        putBack = () => plants.forEach((mesh, i) => { mesh.layers.mask = masks[i]; });
+    }
+}
 function variants() {
     const without = pick => () => {
         const gone = [];
@@ -579,8 +596,7 @@ function connectGame() {
     window.startTrials = () => { tried = trials(variants()); };
     window.trialReport = () => tried?.report() ?? '';
     window.startWalk = path => {
-        // Where the shadows rest anyway there is nothing to compare.
-        const legs = LEGS.filter(([,,, every]) => !every || every > quality.shadowEvery);
+        const legs = LEGS[quality.shades && quality.lush ? 'ultra' : 'other'];
         tried = walkTrial(path, { start: window.startPerf, stop: window.stopPerf }, legs);
     };
     window.trialLeg = () => tried?.leg ?? '';
@@ -589,6 +605,7 @@ function connectGame() {
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
         if (tried?.lead && !tried.done) state = tried.lead(state);
+        leaveOut(state.without);
         perf.begin(state.x, state.z);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.

@@ -71,17 +71,6 @@ final class PerfReport {
             shown.avgFps(),shown.share(0,12.5),shown.share(12.5,21),shown.share(21,29),shown.share(29,40),shown.share(40,1000));
     }
 
-    /** Test app only, until it is measured: early pictures wait for the HUD (IslandPage). */
-    private boolean joined;
-    boolean together(){return walking?round.startsWith("Egyszerre"):joined;}
-    String beatButton(){return joined?"Teszt: Egyenletes 3D-ütem kikapcsolása":"Teszt: Egyenletes 3D-ütem bekapcsolása";}
-    void nextBeat(){
-        if(!a.measures())return;
-        joined=!joined;
-        a.engine.say(joined?"Egyenletes 3D-ütem: be.":"Egyenletes 3D-ütem: ki.");
-        a.gameView.invalidate();
-    }
-
     /** Test app only: the same way can be measured in the sun and in the rain. The choice is
      *  the saved weatherOverride of ExpansionState; -1 follows the schedule again. */
     private int nextWeather(){
@@ -127,7 +116,7 @@ final class PerfReport {
         if(way==null){a.engine.say("Innen nincs hová sétálni. Állj nyíltabb helyre.");return;}
         view.resetInput();
         begin(true,TestWalk.script(way));
-        a.engine.say("Bejárás, kb. 5 perc, hat kör a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.");
+        a.engine.say("Bejárás, kb. 5 perc, a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.");
         awaitSoon(420,a.engine);
     }
     /** What Android did with the pictures in each round. */

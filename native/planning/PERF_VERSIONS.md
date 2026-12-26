@@ -23,7 +23,8 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test178 | `e1b58da` | Egyenletes képütem: 120 Hz-en minden második frissítésre készül kép, egy frissítésnyi késést a következő behoz. Érintésre nem rajzol külön, ha a 3D úgyis új képet ad. A test172-ből (`a63dcef`), 60 Hz, `refill.js` és a test171–173 felbontás-szabályozása nélkül. | `FramePace.java`, `IslandRenderer.java`, `GameView.java` | Még nem írta meg |
 | test179 | `ceb5c80` | A bejárás mindig 36,142-ből indul; négy kör, a talaj mostani és test172-es árnyalással; felbontás-türelem vissza (`a63dcef`). | `TestWalk.java`, `walk-trial.js`, `surface.js`, `resolution.js` | Telefonos próba előtt |
 | test180 | `cf4d4c6` | Magas grafikai fokozat a Közepes és az Ultra között. Az Ultra képe nem változott. | `quality.js`, `post.js`, `world.js`, `viewer.js`, `GraphicsSettings.java` | Magason napsütésben 0 és 3, esőben 11 és 20 akadás |
-| test181 | `shadow-trail.js` első commitja | Crusoe villogásának javítása (Magas, Közepes); próbakörök: egyenletes 3D-ütem, ritkább árnyék; bejárás 43,90-ből; a talajkapcsoló kikerült. | `shadow-trail.js`, `IslandPage.java`, `PerfReport.java`, `walk-trial.js` | Telefonon még nincs mérve |
+| test181 | `shadow-trail.js` első commitja | Crusoe villogásának javítása (Magas, Alacsony); próbakörök: egyenletes 3D-ütem, ritkább árnyék; bejárás 43,90-ből; a talajkapcsoló kikerült. | `shadow-trail.js`, `IslandPage.java`, `PerfReport.java`, `walk-trial.js` | Telefonon még nincs mérve |
+| test182 | az ág feje | Egyenletes ütem mindig; Ultrán az árnyék minden 2. képnél; a fák, sziklák ritkított alakja újra messze, mint az 1.01-ben; bejárás: Ultrán sarokárnyék és plusz aljnövényzet nélkül, máshol nap és eső. | `IslandPage.java`, `quality.js`, `resolution.js`, `walk-trial.js` | Telefonon még nincs mérve |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 
@@ -50,6 +51,9 @@ FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
 | test180 Magas, test172-es talaj | 36,142 | 59,3 / 3 / 0,88 | 57,5 / 20 / 0,91 | – | 8,2–12,0 ms |
 | [test181](perf/test181-magas-bejaras.txt) Magas, mostani ütem, két kör | 43,90 | 58,4 / 15 / 0,75 és 58,8 / 13 / 0,80 | – | – | 7,4–8,1 ms |
 | test181 Magas, egyenletes ütem, két kör | 43,90 | 59,0 / 6 / 0,92 és 58,7 / 23 / 0,87 | – | – | 9,6–10,9 ms |
+| [test181](perf/test181-ultra-bejaras.txt) Ultra, mostani, két kör | 43,90 | 55,3 / 53 / 0,68 és 55,2 / 46 / 0,64 | – | – | 13,9–14,2 ms |
+| test181 Ultra, ritkább árnyék, két kör | 43,90 | 55,6 / 29 / 0,64 és 56,2 / 33 / 0,64 | – | – | 13,1–13,6 ms |
+| test181 Ultra, egyenletes ütem, két kör | 43,90 | 56,2 / 39 / 0,64 és 56,0 / 37 / 0,64 | – | – | 14,1–15,1 ms |
 
 ### test176 · Fordulás és listafrissítés
 

@@ -35,6 +35,7 @@ Az Ultra vize, fényei, anyagai és időjárása (`quality.js`, `ultra: true`), 
 - nincs sarokárnyék és fénysugár (`shades`), és nincs az Ultra plusz aljnövényzete (`lush`);
 - a növények látótávja, részletessége, a rajzpuffer és az árnyéktérkép a Közepesé;
 - az árnyéktérkép minden második képnél frissül. Crusoe a kimaradó képen is a helyén találja a saját árnyékát (`shadow-trail.js`, test181), a földre vetett árnyéka egy képpel később követi.
+- az Ultra árnyéka a test182 óta szintén minden második képnél frissül.
 
 A híd képén, gépen, árnyékkal együtt 745 ezer háromszög az Ultra 934 ezre helyett. Telefonon (test180, állóban) napsütésben 0 és 3 akadás 42 mp alatt, az Ultrán ugyanott 15 és 13, esőben nincs lényeges különbség ([mérés](../../../planning/PERF_MEASUREMENT.md#test180--magas-grafika-állóban)). Ha az első kép előtt leáll, a játék ugyanúgy Közepesre vált, mint az Ultránál. A választó négy képe ugyanabból a jelenetből készült (`STOPS=Hid`, 915×412, 12 óra).
 
