@@ -102,6 +102,16 @@ A sarkok árnyéka és a napsugarak ára így kb. 3,5 ms a korábbi 6 helyett. I
 Szünet → Teszt → „Teszt: Bejárás magától (2,5 perc)”, 3D nézetben, a szabadban. Crusoe a mostani helyéről legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza: napsütésben, esőben és éjjel. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
 Csak a kép sétál (`walk-trial.js`): a játék addig áll, a mentett állapot, az idő és az időjárás nem változik. Megnyitott ablak alatt a mérés vár, a gomb közben leállítja. Az eredmény elején körönként egy sor áll (FPS, p95, akadás, lépték), alatta a részletek.
 
+### Első bejárás: test170, SM-A576B, Ultra, melegedés 2/6, innen: 65,104 (63 mező)
+
+| Kör | FPS | közép / p95 / p99 ms | Akadás (kb. 45 mp) | Saját munka közép | Háromszög átlag | Lépték átlag |
+| --- | --- | --- | --- | --- | --- | --- |
+| Napsütés | 60,9 | 15,8 / 33,8 / 43,2 | 72 | 3,8 ms | 437e | 0,73 |
+| Eső | 59,1 | 15,9 / 35,0 / 50,0 | 88 | 3,9 ms | 430e | 0,71 |
+| Éjszaka | 59,5 | 16,1 / 33,6 / 43,0 | 51 | 4,0 ms | 426e | 0,73 |
+
+A 211 akadásból 204 a grafikus chip / rendszer oldalán volt. A bejárás alatt a játék számításai állnak, ezért a valódi játék ennél valamivel lassabb lehet. A cél (80–100% felbontás, 90 mp alatt 50-nél kevesebb akadás) még nincs meg.
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
