@@ -18,7 +18,7 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test173 | `8aab7e9` | 60 Hz-es kijelző 3D-ben; váltott tárolók; finomabb felbontásfokok; szemcse ellen simább domborítás | `ScreenRate.java`, `refill.js`, `resolution.js`, `surface.js` | az akadás jobban észrevehető, főleg enyhe fordulásnál; kevesebb szemcse; az utolsó 4–5 build romlott |
 | test174 | `9c93b05` | Tiszta alap: a 3D rajzolása és ütemezése a test167 szerint. Maradt: állatméret, haj, simább domborítás (tovább javítva), bejárás | `git diff 1371de7 9c93b05` | minimális akadások, főleg az élesebb kanyaroknál |
 | test175 | `169da6a` | A test174-re visszakerült a test168 és a test169 gyorsítása (`6291792`, `90e850f`). A szemcse elleni simítás megmaradt. | `post.js`, `rounds.js`, `air.js`, `water.js`, `surface.js`, `world.js` | Kézben nagyjából ugyanolyan, a kanyarokban akad. |
-| test176 | [címke](https://github.com/fuloplevente1998/Crusoe_HD-Android/commits/native-v1.02-test176) | Csak diagnosztika. A mért képkockaközök a kamera fordulása és a talaj, illetve a növények frissítése szerint is megjelennek. | `perf.js`, `turn-report.js`, `viewer.js`, `world.js` | Telefonos próba előtt |
+| test176 | [címke](https://github.com/fuloplevente1998/Crusoe_HD-Android/commits/native-v1.02-test176) | Csak diagnosztika. Az akadások aránya a kamera fordulása és a listafrissítés szerint, az adott képen és az utolsó három képen. | `perf.js`, `turn-report.js`, `viewer.js`, `world.js` | Telefonos próba előtt |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 

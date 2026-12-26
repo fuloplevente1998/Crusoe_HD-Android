@@ -219,7 +219,13 @@ A [test175 telefonos eredményei](PERF_VERSIONS.md#test175-a-test174-hez-képest
 - A kirajzolt kamera vízszintes irányát az előző képpel hasonlítjuk össze, a két kezdőidő közti időre vetítve. Az így kapott sebességhez a most kirajzolt képtől a következőig tartó időközt rendeljük. A hosszú várakozás így nem lassítja le számítás közben az azt megelőző fordulatot.
 - A határok diagnosztikai célúak. 5°/s alatt alig fordul, 5-től 45°/s alatt enyhén, 45°/s-tól gyorsan. Az első kép és az 500 ms-nál hosszabb szünet utáni első irányváltozás ismeretlen. Az eddigi mérő legalább 40 ms-nál számol akadást.
 - Az első tört az akadások száma az adott sebességtartomány összes mért képéhez képest. Utána négy külön tört szerepel aszerint, hogy egyik lista sem frissült, csak a talaj, csak a növényzet vagy mindkettő. A gondolatjel üres csoport. A talajnál a tényleges indexpuffer-újraírás számít, a növényeknél az újraválogatott csoportok száma (0–4, sziklákkal együtt).
+- A „most” az adott képre vonatkozik. Az „utolsó 3 kép” ugyanazt a négy kategóriát mutatja az adott és a két előző kép együttese alapján. Ha a talaj és a növényzet külön képen frissült ezen belül, az eredmény „mindkettő”. Az első két kép, illetve a szünet utáni két kép „hiányos”. Ezek a képek egyik teljes háromképes kategóriába sem számítanak bele. A két sor ugyanazokat az időközöket csoportosítja, ezért ne add össze őket.
+- A test175-ben 32,6–36,8 ms telt el átlagosan a kirajzolás és az elkészült kép észlelése között. A háromképes összesítés a késleltetett együttjárás vizsgálatára szolgál. Az aktuális kép „nincs” oszlopa önmagában nem zárja ki, hogy korábbi feltöltés is közrejátszott.
 - A hat leghosszabb akadás mellett is szerepelnek ezek az adatok. A csoportok arányait és mintaszámait együtt értékeld. Az együttjárás önmagában nem bizonyít okot. A listák ütemezését csak a telefonos eredmény és a játékos visszajelzése alapján módosítsd.
+
+### Külön mérendő · Talajdomborítás
+
+A test176 telefonos jelentése és a játékos véleménye után, külön buildben vizsgálandó a `surface.js` `formed` két `textureLod` mintájának kiváltása egyetlen simított mintával. A test170 és a test175 körei között 3–5 FPS a különbség. Az útvonal, a mérőkód, a talaj- és fűsimítás, a szövet és az állatméret javítása is eltér, így a két olvasás hatása még nincs igazolva. Azonos kamerával, 0,64-es léptéken, esti és napos vörösbarna földön ellenőrizd a sötét képpontokat a test175-höz képest. A szemcse nem térhet vissza. A látótáv, a listák és a képütem maradjanak azonosak ebben a kísérletben.
 
 ## Korábbi eljárás (.qatest)
 
