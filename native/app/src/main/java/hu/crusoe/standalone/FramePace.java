@@ -5,7 +5,7 @@ package hu.crusoe.standalone;
  *  On 120 Hz every second refresh gets one, on 60 and 90 Hz every one. Times in nanoseconds. */
 final class FramePace {
     private int every=1;
-    private long refresh=16_666_667,sent=Long.MIN_VALUE;
+    private long refresh=16_666_667,due=Long.MIN_VALUE;
 
     void screen(float hertz){
         if(!(hertz>20))return;
@@ -15,13 +15,22 @@ final class FramePace {
     static int every(float hertz){return Math.max(1,(int)(hertz/60+.05f));}
 
     /** Half a refresh early is on time: a drawing never starts exactly on the refresh. */
-    boolean due(long now){return every==1||sent==Long.MIN_VALUE||now<sent||now-sent>=(2L*every-1)*refresh/2;}
-    void sent(long now){sent=now;}
+    boolean due(long now){
+        // A clock that has jumped back must not stop the picture.
+        return every==1||due==Long.MIN_VALUE||now>=due-refresh/2||due-now>4*every*refresh;
+    }
+
+    /** What came a refresh late lets the next one come sooner, or every small delay would cost
+     *  speed, and in the end resolution. No more than that is made up for: no queue builds. */
+    void sent(long now){
+        long late=due==Long.MIN_VALUE||now<due?0:(now-due+refresh/2)/refresh;
+        due=now+(every-Math.min(every-1,late))*refresh;
+    }
 
     /** Milliseconds to wait before asking for the next refresh, so that the one asked for is due. */
     long rest(long now){
-        if(every==1||sent==Long.MIN_VALUE)return 0;
-        long spare=sent+(every-1)*refresh-now;
+        if(every==1||due==Long.MIN_VALUE)return 0;
+        long spare=due-refresh-now;
         return spare<=0?0:Math.min(50,spare/1_000_000+1);
     }
 }

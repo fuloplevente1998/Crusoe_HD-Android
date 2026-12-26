@@ -567,6 +567,7 @@ function connectGame() {
     window.startTrials = () => { tried = trials(variants()); };
     window.trialReport = () => tried?.report() ?? '';
     window.startWalk = path => { tried = walkTrial(path, { start: window.startPerf, stop: window.stopPerf }); };
+    window.trialLeg = () => tried?.leg ?? '';
     window.endWalk = () => { if (tried?.lead) { window.stopPerf(); tried = undefined; } };
     window.pickIsland = (x, y) => tried?.lead && !tried.done ? -1 : hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
     window.drawIsland = (state) => {

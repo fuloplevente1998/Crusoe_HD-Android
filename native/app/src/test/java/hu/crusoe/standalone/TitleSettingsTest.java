@@ -275,6 +275,21 @@ public class TitleSettingsTest {
         System.out.println("WALK "+TestWalk.script(way));
     }
 
+    @Test public void everyRoundOfTheWalkIsMeasuredByItself(){
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.test";
+        GameActivity a=create("hu");
+        a.start(false);
+        a.perfReport.leg("|60");
+        assertEquals("",a.perfReport.screens);
+        a.perfReport.leg("Nap, 60 Hz|60");
+        a.perfReport.leg("Nap, 60 Hz|60");
+        assertEquals("",a.perfReport.screens);
+        a.perfReport.leg("|0");
+        assertTrue(a.perfReport.screens,a.perfReport.screens.contains("Nap, 60 Hz · kijelző"));
+        a.perfReport.leg("");
+        assertEquals(0,a.getWindow().getAttributes().preferredDisplayModeId);
+    }
+
     @Test public void settingsWordsFitTheirPlaces(){
         for(String language:new String[]{"hu","en"}){
             GameActivity a=saved(language);

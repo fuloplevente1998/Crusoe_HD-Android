@@ -93,7 +93,7 @@ final class PerfReport {
     private boolean walking;
     boolean walking(){return walking;}
     boolean unpaced(){return trying&&!walking;}
-    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (2,5 perc)";}
+    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (3,5 perc)";}
     void walk(){
         GameView view=a.gameView;
         if(walking){end();a.engine.say("Bejárás leállítva.");return;}
@@ -105,10 +105,43 @@ final class PerfReport {
         if(way==null){a.engine.say("Innen nincs hová sétálni. Állj nyíltabb helyre.");return;}
         view.resetInput();
         begin(true,TestWalk.script(way));
-        a.engine.say("Bejárás, kb. 2 és fél perc: napsütés, eső, éjszaka. Tedd le a telefont, magától sétál, a játék addig áll.");
+        a.engine.say("Bejárás, kb. 3 és fél perc: négy kör napon és esőben, 120 és 60 Hz-en. Tedd le a telefont, magától sétál, a játék addig áll.");
         awaitSoon(300,a.engine);
     }
+    /** What Android did with the pictures in each round. */
+    String screens="";
+    private String round="";
+    private long roundFrom;
+    /** The round that is being measured and the refresh rate it wants: "60 Hz, eső|60". Empty after the last. */
+    void leg(String now){
+        int cut=now.indexOf('|');
+        String name=cut<0?"":now.substring(0,cut);
+        if(!name.equals(round)){
+            if(!round.isEmpty()){
+                double seconds=(System.nanoTime()-roundFrom)/1e9;
+                watch(false);
+                screens+=String.format(java.util.Locale.ROOT,"\n\n%s · kijelző %d Hz, összerakva %.0f/mp",round,Math.round(refreshRate()),system.get(0).frames()/seconds)+waits();
+            }
+            round=name;
+            if(!name.isEmpty()){roundFrom=System.nanoTime();watch(true);}
+        }
+        String hertz=now.substring(cut+1);
+        screen(hertz.isEmpty()?0:Integer.parseInt(hertz));
+    }
+    private float refreshRate(){return a.getWindowManager().getDefaultDisplay().getRefreshRate();}
+    /** Asks for a refresh rate at the size the screen has now; 0 leaves it to the phone. */
+    private void screen(int hertz){
+        android.view.Display display=a.getWindowManager().getDefaultDisplay();
+        int id=0;
+        if(hertz>0)for(android.view.Display.Mode mode:display.getSupportedModes())
+            if(Math.abs(mode.getRefreshRate()-hertz)<1&&mode.getPhysicalWidth()==display.getMode().getPhysicalWidth())id=mode.getModeId();
+        android.view.WindowManager.LayoutParams how=a.getWindow().getAttributes();
+        if(how.preferredDisplayModeId==id)return;
+        how.preferredDisplayModeId=id;
+        a.getWindow().setAttributes(how);
+    }
     private void begin(boolean walk,String script){
+        screens="";
         trying=true;walking=walk;
         // Nobody touches the phone meanwhile.
         a.gameView.setKeepScreenOn(true);
@@ -116,6 +149,7 @@ final class PerfReport {
     }
     private void end(){
         GameView view=a.gameView;
+        if(walking)leg("");
         if(walking&&view.islandOpen())view.island.ask("window.endWalk()",value->{});
         trying=walking=false;
         view.setKeepScreenOn(false);
@@ -126,11 +160,13 @@ final class PerfReport {
         if(left==0||a.isFinishing()||!view.islandOpen()||game!=a.engine||view.screen!=GameView.WORLD&&!a.paused){end();return;}
         // An open panel holds the picture up, and with it the measurement.
         if(a.paused){awaitSoon(left,game);return;}
+        if(walking)view.island.ask("window.trialLeg()",value->{if(walking)leg(plain(value));});
         view.island.ask("window.trialReport()",value->{
             String report=plain(value);
             if(report.isEmpty()){awaitSoon(left-1,game);return;}
             end();
-            show(phone()+"\n"+report);
+            show(phone()+"\n"+report+screens);
+            screens="";
         });
     }
 

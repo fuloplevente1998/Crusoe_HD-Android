@@ -1078,7 +1078,13 @@ public final class GameView extends View {
                 }
             }
         }
-        invalidate();return true;
+        touched();return true;
+    }
+    /** While the 3D view sets the pace its next picture shows the touch as well. A finger on the
+     *  stick reports up to 120 times a second, and each report would put the whole screen together again. */
+    void touched(){
+        boolean drawnAnyway=(screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused&&island!=null&&island.drives();
+        if(!drawnAnyway)invalidate();
     }
     private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
     void tap(float x,float y){

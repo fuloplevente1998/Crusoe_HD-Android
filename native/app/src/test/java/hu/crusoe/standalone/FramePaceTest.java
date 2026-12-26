@@ -14,7 +14,9 @@ public final class FramePaceTest {
     }
 
     /** Draws at every refresh that was asked for, `work` ms after which the page answers. */
-    private static int[] gaps(float hertz,double work){
+    private static int[] gaps(float hertz,double work){return gaps(hertz,work,work,1);}
+    /** Every `often`th answer takes `slow` ms. */
+    private static int[] gaps(float hertz,double work,double slow,int often){
         FramePace pace=new FramePace();
         pace.screen(hertz);
         double step=1e9/hertz;
@@ -27,7 +29,7 @@ public final class FramePaceTest {
             pace.sent(now);
             if(last>=0)gaps[n++]=tick-last;
             last=tick;
-            long done=now+(long)(work*1e6);
+            long done=now+(long)((n%often==often-1?slow:work)*1e6);
             long ask=done+pace.rest(done)*1_000_000;
             while((tick+1)*step<=ask)tick++;
         }
@@ -37,8 +39,19 @@ public final class FramePaceTest {
         for(double work:new double[]{2,5,8,11})for(int gap:gaps(120,work))assertEquals("work "+work,2,gap);
         for(int gap:gaps(60,8))assertEquals(1,gap);
         for(int gap:gaps(90,5))assertEquals(1,gap);
-        // What takes longer comes with the next refresh, not a whole beat later.
-        for(int gap:gaps(120,20))assertTrue(gap==3);
+    }
+
+    @Test public void aSmallDelayIsMadeUpForAndABigOneIsNot(){
+        // The screen's own beat is never exactly the one it names.
+        for(float hertz:new float[]{119.6f,120,120.4f}){
+            int sum=0,longest=0;
+            for(int gap:gaps(hertz,5,19,8)){sum+=gap;longest=Math.max(longest,gap);}
+            assertEquals(3,longest);
+            assertEquals("the average stays",2*40,sum,1);
+        }
+        int short1=0,two=0;
+        for(int gap:gaps(120,5,95,20)){if(gap==1)short1++;if(gap==2)two++;}
+        assertTrue("one quick picture after each stop, not a row of them",short1<=2&&two>=34);
     }
 
     @Test public void aClockThatStandsOrJumpsNeverStopsThePicture(){

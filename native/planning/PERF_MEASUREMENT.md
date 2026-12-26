@@ -99,7 +99,7 @@ A sarkok árnyéka és a napsugarak ára így kb. 3,5 ms a korábbi 6 helyett. I
 
 ## Bejárás magától (test170-től)
 
-Szünet → Teszt → „Teszt: Bejárás magától (2,5 perc)”, 3D nézetben, a szabadban. Crusoe a mostani helyéről legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza: napsütésben, esőben és éjjel. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
+Szünet → Teszt → „Teszt: Bejárás magától (3,5 perc)”, 3D nézetben, a szabadban. Crusoe a mostani helyéről legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza. A test170–171 három köre napsütés, eső és éjszaka volt, a test172-től napon és esőben 120 és 60 Hz. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
 Csak a kép sétál (`walk-trial.js`): a játék addig áll, a mentett állapot, az idő és az időjárás nem változik. Megnyitott ablak alatt a mérés vár, a gomb közben leállítja. Az eredmény elején körönként egy sor áll (FPS, p95, akadás, lépték), alatta a részletek.
 
 ### Első bejárás: test170, SM-A576B, Ultra, melegedés 2/6, innen: 65,104 (63 mező)
@@ -123,6 +123,25 @@ A 211 akadásból 204 a grafikus chip / rendszer oldalán volt. A bejárás alat
 Majdnem fele annyi háromszöggel is közel annyi az akadás, mint Ultrán: valószínűleg az ütem a baj, nem a részletesség. A „Crusoe és minijáték” 15 akadása (30–47 ms) abban a szakaszban volt, ahol a felbontás vált.
 
 **test171:** `FramePace.java`: 120 Hz-en minden második képernyőfrissítésre készül kép (60 és 90 Hz-en mindegyikre), a Grafikus próba alatt nincs korlát. `resolution.js`: ha a finomabb felbontás 20 mp-en belül nem bírta, a következő próba egyre később jön (6 → 12 → 24 mp). A mérő külön sorban írja a „felbontás váltása” idejét: ez igazolja vagy cáfolja a megakadások okát.
+
+### Ultra, test171, melegedés 2/6, innen: 73,115 (64 mező)
+
+| Kör | FPS | közép / p95 / p99 ms | Akadás (kb. 45 mp) | Kész kép átlag | Lépték átlag |
+| --- | --- | --- | --- | --- | --- |
+| Napsütés | 54,8 | 16,8 / 27,4 / 43,0 | 41 | 23,5 ms | 0,66 |
+| Eső | 54,5 | 16,8 / 26,9 / 46,5 | 47 | 24,4 ms | 0,64 |
+| Éjszaka | 55,0 | 16,8 / 27,4 / 43,2 | 38 | 23,4 ms | 0,64 |
+
+A test170-hez képest 211 helyett 126 akadás, a kész kép 37 helyett 24 ms alatt ér ki, de 60 helyett 55 FPS és 0,72 helyett 0,65-ös lépték. A kezdőhely nem ugyanaz. A „Crusoe és minijáték” megakadásai eltűntek (legfeljebb 1 ms), a felbontás váltása 10-11 ms.
+Az ok: ami egy frissítést késett, azt a szigorú ütem nem engedte behozni, az átlag 18 ms fölé nőtt, és a felbontás alul maradt. **test172:** egy frissítésnyi késést a következő kép behoz, többet nem (`FramePace.java`).
+
+### Mélyebb vizsgálat a test171 után
+
+- **A 3D-kép nincs túlterhelve.** A bejárt út 12 pontján egy képpontot 1,2–1,8-szer színez a chip (gépen számolva, eldobott képpontok nélkül), kiugró tárgy nincs. Az akadós helyeken (67,105 – 50,90) kb. kétszer annyi a növény, mint máshol.
+- **A kijelző többször rajzolódik újra, mint ahány 3D-kép készül:** a test168 mérésében 105, illetve 50 másodpercenként. Az ujj minden mozdulata (`ThumbControls`, `GameView`) újrarajzoltatta a teljes ablakot; a magától sétáló mérésben ez nem látszik.
+- 120 Hz-en a kezelőfelület és a 3D-kép külön frissítésre is eshet, ekkor egy 3D-képhez kétszer áll össze az ablak.
+
+**test172:** érintésre nem rajzol külön, ha a 3D úgyis új képet ad (`GameView.touched`). A bejárás négy köre: nap 120 Hz, nap 60 Hz, eső 60 Hz, eső 120 Hz (a sorrend kiegyenlíti a melegedést). Az eredmény végén körönként ott van, hányszor állt össze a kijelző, mennyi ideig dolgozott rajta a chip, és mennyit várt a játék a 3D-re. Ez alapján dől el, hogy 3D-ben 60 Hz legyen-e az alap.
 
 ## Korábbi eljárás (.qatest)
 

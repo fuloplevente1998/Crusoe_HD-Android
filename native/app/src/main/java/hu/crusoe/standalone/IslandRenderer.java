@@ -77,6 +77,9 @@ final class IslandRenderer {
     /** While the page draws, the HUD over it rests: the next frame starts when this one is done. */
     boolean pacing(){return rendered&&sending&&overheadAlpha==0;}
 
+    /** Every answer of the page asks for the next picture by itself. */
+    boolean drives(){return page!=null&&rendered&&!asleep&&!lost&&overheadAlpha==0;}
+
     private boolean waits(String result){
         if(!"\"wait\"".equals(result))return false;
         // That state was not used. Send all of it again.
