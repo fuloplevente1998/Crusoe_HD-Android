@@ -9,8 +9,8 @@ final class TestWalk {
     /** Twenty seconds there at his usual pace, and as long back. */
     static final int STEPS=50;
     static final int LEAST=8;
-    /** Where the walk of test172 started: column 36, row 142. */
-    static final int FROM=142*180+36;
+    /** Where the walk of test178 started, before the densest growth: column 43, row 90. */
+    static final int FROM=90*180+43;
     private static final int[][] SIDES={{0,-1},{1,0},{0,1},{-1,0},{1,-1},{1,1},{-1,1},{-1,-1}};
 
     /** Tiles of the island from the start to the far end, or null when there is nowhere to go. */

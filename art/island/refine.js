@@ -291,7 +291,7 @@ export function refineCastaway(hero) {
 // the low-poly hull and printed every facet back onto the skin. Cast from a
 // slightly inset body instead; the ground shadow keeps its size to within a
 // shadow texel. A soft sky rim separates the castaway from busy backgrounds.
-export function dressCastaway(hero, tone) {
+export function dressCastaway(hero, tone, trail) {
     const inset = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
     inset.onBeforeCompile = shader => {
         shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
@@ -307,6 +307,10 @@ export function dressCastaway(hero, tone) {
             skin.onBeforeCompile = shader => {
                 finishShader(shader);
                 shader.uniforms.dayTone = tone;
+                if (trail) {
+                    Object.assign(shader.uniforms, trail.uniforms);
+                    shader.vertexShader = trail.vertex(shader.vertexShader);
+                }
                 shader.fragmentShader = 'uniform vec3 dayTone;\n' + shader.fragmentShader.replace(
                     '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
                     float facing = saturate(dot(normal, normalize(vViewPosition)));

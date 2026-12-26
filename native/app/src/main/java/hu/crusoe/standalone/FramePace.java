@@ -14,6 +14,9 @@ final class FramePace {
     }
     static int every(float hertz){return Math.max(1,(int)(hertz/60+.05f));}
 
+    /** Whether some refreshes of the screen are left without a picture. */
+    boolean skips(){return every>1;}
+
     /** Half a refresh early is on time: a drawing never starts exactly on the refresh. */
     boolean due(long now){
         // A clock that has jumped back must not stop the picture.

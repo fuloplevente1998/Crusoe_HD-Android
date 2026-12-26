@@ -64,4 +64,63 @@ public final class FramePaceTest {
         assertEquals(0,pace.rest(3_000_000_000L));
         assertTrue(pace.rest(0)<=50);
     }
+
+    /** Pictures that take `work` refreshes: the refreshes with a drawing, and between pictures. */
+    private static int[] screen(boolean together,double... work){
+        IslandPage.Beat beat=new IslandPage.Beat();
+        beat.together=together;
+        java.util.List<Double> under=new java.util.ArrayList<>();
+        int drawings=0,uneven=0,last=-1,pictures=0;
+        boolean waiting=false;
+        for(int tick=0;tick<400;tick++){
+            boolean hud=tick%2==0,picture=false;
+            // One refresh before the beat the page is let through again.
+            if(hud&&beat.open())picture=true;
+            if(!under.isEmpty()&&under.get(0)<=tick){
+                under.remove(0);
+                if(beat.pass())picture=true;
+            }
+            if(picture){
+                beat.drawn(tick);
+                if(last>=0&&tick-last!=2)uneven++;
+                last=tick;pictures++;
+            }
+            if(hud){
+                double from=under.isEmpty()?tick:Math.max(tick,under.get(under.size()-1));
+                beat.sent(true,tick);
+                under.add(from+work[tick/2%work.length]);
+            }
+            if(hud||picture)drawings++;
+        }
+        return new int[]{drawings,uneven,pictures};
+    }
+    @Test public void anEarlyPictureWaitsForTheHud(){
+        // One picture in two is done a refresh early.
+        int[] loose=screen(false,.9,1.9),even=screen(true,.9,1.9);
+        assertTrue(loose[0]+" drawings",loose[0]>=290&&loose[1]>150);
+        assertTrue(even[0]+" drawings, uneven "+even[1],even[0]<=202&&even[1]<=1);
+        assertTrue(even[2]>=loose[2]-1);
+    }
+    @Test public void aLatePictureIsNotHeldUp(){
+        IslandPage.Beat beat=new IslandPage.Beat();
+        beat.together=true;
+        beat.sent(true,0);
+        assertFalse(beat.pass());
+        assertTrue(beat.open());
+        assertFalse(beat.open());
+        // Not on the screen when the next is asked for.
+        beat.sent(true,2);
+        assertTrue(beat.pass());
+        beat.drawn(3);
+        // The next one is still to come, and the last did not come with the HUD.
+        beat.sent(true,4);
+        assertTrue(beat.pass());
+        beat.drawn(6);
+        beat.sent(true,6);
+        assertFalse(beat.pass());
+        beat.open();
+        // Off, or a screen that shows every picture: nothing waits.
+        beat.sent(false,8);
+        assertTrue(beat.pass());
+    }
 }

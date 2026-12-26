@@ -54,6 +54,13 @@ final class PerfMeter {
         return sorted[Math.max(0, index)] / 1e6;
     }
 
+    /** Percentage of the frames from `low` up to `high` milliseconds. */
+    double share(double low, double high) {
+        int in = 0;
+        for (int i = 0; i < count; i++) if (frames[i] >= low * 1e6 && frames[i] < high * 1e6) in++;
+        return count == 0 ? 0 : 100.0 * in / count;
+    }
+
     /** FPS of the slowest 1% of frames: the visible stutter floor. */
     double lowFps() {
         if (count == 0) return 0;

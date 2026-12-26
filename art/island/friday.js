@@ -58,6 +58,8 @@ export function skinOf(hero, world) {
         material.side = T.DoubleSide;
         material.onBeforeCompile = (shader, renderer) => {
             source.onBeforeCompile(shader, renderer);
+            // He stands still, and the bones kept there are Robinson's (shadow-trail.js).
+            shader.uniforms.shadowAside = { value: 0 };
             shader.uniforms.fireAt = fire.at;
             shader.uniforms.fireGlow = fire.glow;
             shader.vertexShader = 'uniform vec3 fireAt; varying vec3 toFire;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>

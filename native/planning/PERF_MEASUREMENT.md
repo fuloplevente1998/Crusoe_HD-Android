@@ -99,7 +99,7 @@ A sarkok árnyéka és a napsugarak ára így kb. 3,5 ms a korábbi 6 helyett. I
 
 ## Bejárás magától (test170-től)
 
-Szünet → Teszt → „Teszt: Bejárás magától (3 perc)”, a szigeten, 3D nézetben, a szabadban. A test179 óta a kép mindig a test172 kiindulópontjáról (36,142) indul, addig Crusoe helye nem számít (előtte a saját helyéről indult). Onnan legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza. A test170–171 három köre napsütés, eső és éjszaka volt, a test172-é napon és esőben 120 és 60 Hz, a test173-tól újra az első három. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
+Szünet → Teszt → „Teszt: Bejárás magától (5 perc)”, a szigeten, 3D nézetben, a szabadban. A test181 a sűrű növényzet elől, 43,90-ből indul (a test179–180 a test172 helyéről, 36,142-ből), addig Crusoe helye nem számít (előtte a saját helyéről indult). Onnan legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza. A test170–171 három köre napsütés, eső és éjszaka volt, a test172-é napon és esőben 120 és 60 Hz, a test173-tól újra az első három. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
 Csak a kép sétál (`walk-trial.js`): a játék addig áll, a mentett állapot, az idő és az időjárás nem változik. Megnyitott ablak alatt a mérés vár, a gomb közben leállítja. Az eredmény elején körönként egy sor áll (FPS, p95, akadás, lépték), alatta a részletek.
 
 ### Első bejárás: test170, SM-A576B, Ultra, melegedés 2/6, innen: 65,104 (63 mező)
@@ -256,6 +256,30 @@ A felhasználó szerint a talajba került plusz munka óta rosszabb, a cél az a
 - Fekvőben a kép nehezebb is: 424–441 ezer háromszög és 154–157 hívás, állóban 337–382 ezer és 127–132. Emiatt és a sorrend miatt az álló és a fekvő akadásszáma nem vethető össze közvetlenül.
 - A felhasználó az állót érzi akadósabbnak, pedig ott kevesebb akadást mértünk. Ez a szűk látómező fenti magyarázatát erősíti, de nem bizonyítja.
 - 120 Hz-en 58 képhez 85–87 összerakás tartozik másodpercenként, a test172 60 Hz-es köreiben 59-hez 59. A többlet lehet fölösleges terhelés, az okát még meg kell keresni.
+
+### test180 · Magas grafika, állóban
+
+[Jelentés](perf/test180-magas-bejaras-allo.txt), ugyanaz az út, mint a test179-ben (36,142), melegedés 2/6.
+
+- **Napsütésben** 0 és 3 akadás, az Ultra ugyanitt 15 és 13. A kép 217–242 ezer háromszög (Ultra 337–382 ezer).
+- **Esőben** 11 és 20 akadás, az Ultrán 9 és 24, tehát itt a Magas nem segít. A teljes képernyő a chipen 11–12 ms, napsütésben 5–8. Az esős körök a sorban később jönnek, és a saját munka is 3,5-ről 4,1 ms-ra nő, ezért az eső és a melegedés hatása itt nem választható szét. Az eső rajza a következő jelölt.
+- A plusz összerakás itt is megvan: 84–89/mp 58–60 képhez, tehát nem az Ultra sajátja.
+
+### test181 · egyenletes 3D-ütem és ritkább árnyék
+
+**A plusz összerakás feltételezett oka** (kódolvasás és számolás, telefonon még nem igazolt): 120 Hz-en a kijelzők rajzolásakor kérjük a következő 3D-képet, és az egy vagy két képfrissítés múlva készül el. Ha egy múlva, a rendszer külön összerakja a képernyőt a 3D-képnek, majd a következőben a kijelzőknek. Így lehet 58 képhez 85–87 összerakás, és a képek 17 ms helyett felváltva 8 és 25 ms-ra követik egymást. Ezt a lap saját FPS-mérése nem látja. 60 Hz-en nincs köztes frissítés, ott ezért 59-hez 59 tartozik.
+
+**Próba:** `IslandPage.java`, `Beat`: a korán kész kép megvárja a következő ütemet, és a kijelzőkkel együtt kerül ki. Késő képet nem tart vissza. Csak a bejárás „Egyszerre” köreiben és a „Teszt: Egyenletes 3D-ütem” gombbal él, máskor a rajzolás útja a régi. Számított próbában (`FramePaceTest`) felváltva 0,9 és 1,9 frissítésnyi munkánál a 400 frissítésre jutó legalább 290 rajzolásból legfeljebb 202 lesz.
+
+**Bejárás:** hat kör, mind napsütésben: Mostani, Ritkább árnyék, Egyszerre, Egyszerre, Ritkább árnyék, Mostani. A tükrözött sorrend a melegedést egyenlően osztja el, ezért a párok összegét hasonlítsuk. Magason és Közepesen a Ritkább árnyék kör kimarad, mert ott az az alap. Új sorok: „3D-kép a kijelzőn” (a képek valódi távolsága a képernyőn) és körönként a hőterhelés (1,00-nál a telefon erősen lassít).
+
+- Ha az Egyszerre körökben az összerakás 60 közelébe megy, a 12–21 ms arány nő, és az akadás nem több: ez legyen az alap.
+- Ha az összerakás nem csökken, a feltételezett ok téves.
+- Ha a Ritkább árnyék körök akadnak kevesebbet, az Ultra is megkaphatja, ha a játékost nem zavarja.
+
+**Villogás Crusoén (test180, Magas):** a kimaradó árnyékos képeken Crusoe már elmozdult onnan, ahol az árnyéktérképen állt, ezért a saját árnyéka minden második képen rácsúszott. Gépen előállítva és javítva: `shadow-trail.js` a kimaradó képen az árnyék készültekor érvényes csonthelyzetből keresi ki az árnyékát. A Közepesen is ugyanígy működik. Ami marad: a földre vetett árnyéka továbbra is egy képpel később követi. Az Ultrán az árnyék minden képnél frissül, ott ez nem fordul elő.
+
+A test179 kettős talajárnyalása (`oldLook`) kikerült, a talaj a mostani.
 
 ### Külső elemzés (2026-12-26) összevetése a mostani kóddal
 

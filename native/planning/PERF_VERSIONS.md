@@ -22,7 +22,8 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test177 | `49b9263` | Ultrán a talajdomborítás két simított minta helyett egyet használ, a színezés változatlan. | `surface.js` | Telefonos próba előtt |
 | test178 | `e1b58da` | Egyenletes képütem: 120 Hz-en minden második frissítésre készül kép, egy frissítésnyi késést a következő behoz. Érintésre nem rajzol külön, ha a 3D úgyis új képet ad. A test172-ből (`a63dcef`), 60 Hz, `refill.js` és a test171–173 felbontás-szabályozása nélkül. | `FramePace.java`, `IslandRenderer.java`, `GameView.java` | Még nem írta meg |
 | test179 | `ceb5c80` | A bejárás mindig 36,142-ből indul; négy kör, a talaj mostani és test172-es árnyalással; felbontás-türelem vissza (`a63dcef`). | `TestWalk.java`, `walk-trial.js`, `surface.js`, `resolution.js` | Telefonos próba előtt |
-| test180 | `cf4d4c6` | Magas grafikai fokozat a Közepes és az Ultra között. Az Ultra képe nem változott. | `quality.js`, `post.js`, `world.js`, `viewer.js`, `GraphicsSettings.java` | Telefonos próba előtt |
+| test180 | `cf4d4c6` | Magas grafikai fokozat a Közepes és az Ultra között. Az Ultra képe nem változott. | `quality.js`, `post.js`, `world.js`, `viewer.js`, `GraphicsSettings.java` | Magason napsütésben 0 és 3, esőben 11 és 20 akadás |
+| test181 | `shadow-trail.js` első commitja | Crusoe villogásának javítása (Magas, Közepes); próbakörök: egyenletes 3D-ütem, ritkább árnyék; bejárás 43,90-ből; a talajkapcsoló kikerült. | `shadow-trail.js`, `IslandPage.java`, `PerfReport.java`, `walk-trial.js` | Telefonon még nincs mérve |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 
@@ -45,6 +46,8 @@ FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
 | test179, test172-es talaj | 36,142 | 58,6 / 13 / 0,77 | 58,2 / 24 / 0,79 | – | 10,4–12,8 ms |
 | [test179](perf/test179-ultra-bejaras-fekvo.txt) fekvőben, mostani talaj | 36,142 | 58,5 / 23 / 0,64 | 52,7 / 78 / 0,64 | – | 9,3–15,0 ms |
 | test179 fekvőben, test172-es talaj | 36,142 | 57,0 / 30 / 0,64 | 53,8 / 66 / 0,64 | – | 12,2–14,1 ms |
+| [test180](perf/test180-magas-bejaras-allo.txt) **Magas**, mostani talaj | 36,142 | 59,9 / 0 / 0,72 | 58,1 / 11 / 0,86 | – | 5,3–11,1 ms |
+| test180 Magas, test172-es talaj | 36,142 | 59,3 / 3 / 0,88 | 57,5 / 20 / 0,91 | – | 8,2–12,0 ms |
 
 ### test176 · Fordulás és listafrissítés
 

@@ -44,6 +44,8 @@ final class PerfReport {
     private void watch(boolean on){
         answeredAt=0;
         for(PerfMeter meter:system)if(on)meter.start("");else meter.stop();
+        PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
+        if(shown!=null)if(on)shown.start("");else shown.stop();
         if(on){
             answers.start("");rests.start("");
             a.getWindow().addOnFrameMetricsAvailableListener(listener,new android.os.Handler(android.os.Looper.getMainLooper()));
@@ -58,7 +60,26 @@ final class PerfReport {
     }
     private String waits(){
         return span("3D kérés–válasz",answers)+span("Válasz–következő kérés",rests)+span("Android képkocka",system.get(0))
-            +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2));
+            +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2))+beat();
+    }
+    /** How evenly the 3D pictures reached the screen, which the page itself cannot see. */
+    private String beat(){
+        PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
+        if(shown==null||shown.frames()==0)return "";
+        return String.format(java.util.Locale.ROOT,
+            "\n3D-kép a kijelzőn: %.0f/mp, 12 ms alatt %.0f%%, 12–21 ms %.0f%%, 21–29 ms %.0f%%, 29–40 ms %.1f%%, felette %.1f%%",
+            shown.avgFps(),shown.share(0,12.5),shown.share(12.5,21),shown.share(21,29),shown.share(29,40),shown.share(40,1000));
+    }
+
+    /** Test app only, until it is measured: early pictures wait for the HUD (IslandPage). */
+    private boolean joined;
+    boolean together(){return walking?round.startsWith("Egyszerre"):joined;}
+    String beatButton(){return joined?"Teszt: Egyenletes 3D-ütem kikapcsolása":"Teszt: Egyenletes 3D-ütem bekapcsolása";}
+    void nextBeat(){
+        if(!a.measures())return;
+        joined=!joined;
+        a.engine.say(joined?"Egyenletes 3D-ütem: be.":"Egyenletes 3D-ütem: ki.");
+        a.gameView.invalidate();
     }
 
     /** Test app only: the same way can be measured in the sun and in the rain. The choice is
@@ -94,7 +115,7 @@ final class PerfReport {
     boolean walking(){return walking;}
     /** The graphics trial wants every picture as soon as it can be had. */
     boolean unpaced(){return trying&&!walking;}
-    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (3 perc)";}
+    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (5 perc)";}
     void walk(){
         GameView view=a.gameView;
         if(walking){end();a.engine.say("Bejárás leállítva.");return;}
@@ -106,8 +127,8 @@ final class PerfReport {
         if(way==null){a.engine.say("Innen nincs hová sétálni. Állj nyíltabb helyre.");return;}
         view.resetInput();
         begin(true,TestWalk.script(way));
-        a.engine.say("Bejárás, kb. 3 perc: kétszer napsütés, kétszer eső. Tedd le a telefont, magától sétál, a játék addig áll.");
-        awaitSoon(300,a.engine);
+        a.engine.say("Bejárás, kb. 5 perc, hat kör a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.");
+        awaitSoon(420,a.engine);
     }
     /** What Android did with the pictures in each round. */
     String screens="";
@@ -120,7 +141,7 @@ final class PerfReport {
             double seconds=(System.nanoTime()-roundFrom)/1e9;
             watch(false);
             screens+=String.format(java.util.Locale.ROOT,"\n\n%s · kijelző %d Hz, összerakva %.0f/mp",round,
-                Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate()),system.get(0).frames()/seconds)+waits();
+                Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate()),system.get(0).frames()/seconds)+heat()+waits();
         }
         round=name;
         if(!name.isEmpty()){roundFrom=System.nanoTime();watch(true);}
@@ -193,10 +214,14 @@ final class PerfReport {
             +Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate())+" Hz"+heat();
     }
 
+    /** Finer than the seven steps: at 1.00 Android slows the phone down hard. */
+    private static String headroom(float load){return load>=0?String.format(java.util.Locale.ROOT,", hőterhelés %.2f",load):"";}
+
     /** 0 is cool. From 2 on Android slows the phone down to cool it. */
     private String heat(){
         if(Build.VERSION.SDK_INT<29)return "";
-        return " · melegedés "+((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getCurrentThermalStatus()+"/6";
+        return " · melegedés "+((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getCurrentThermalStatus()+"/6"
+            +(Build.VERSION.SDK_INT<30?"":headroom(((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getThermalHeadroom(0)));
     }
 
     /** The last result outlives its window and the app; it is no part of the saved game. */

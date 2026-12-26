@@ -1,12 +1,14 @@
 // Test app only: walks the way the game has found from where he stands (TestWalk.java) and
-// back, twice in the sun and twice in the rain, and measures each round (perf.js). The ground
-// is drawn in turn as now and as test172 drew it (surface.js), in an order that gives a
-// warming phone the same say in both. Only the picture walks. The game itself stands still.
-// Name, hour, weather, the look of test172.
-export const LEGS = [['Nap, mostani talaj', 12, 0, 0], ['Nap, 172-es talaj', 12, 0, 1], ['Eső, 172-es talaj', 12, 2, 1], ['Eső, mostani talaj', 12, 2, 0]];
+// back, six times in the sun, and measures each round (perf.js): as the game is, with the
+// shadows drawn at every other picture, and with the pictures brought to an even beat
+// (IslandPage.java, which knows the round by its name). The order gives a warming phone
+// the same say in all three. Only the picture walks. The game itself stands still.
+// Name, hour, weather, pictures to a drawing of the shadows.
+export const LEGS = [['Mostani 1', 12, 0], ['Ritkább árnyék 1', 12, 0, 2], ['Egyszerre 1', 12, 0],
+    ['Egyszerre 2', 12, 0], ['Ritkább árnyék 2', 12, 0, 2], ['Mostani 2', 12, 0]];
 const SPEED = 2.8, SETTLE = 5, LEAST = 40;
 
-export function walkTrial(path, { start, stop }, clock = () => performance.now()) {
+export function walkTrial(path, { start, stop }, legs = LEGS, clock = () => performance.now()) {
     const far = [0];
     for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
     const long = far.at(-1), there = 2 * long / SPEED, lasts = there * Math.max(1, Math.round(LEAST / there));
@@ -23,9 +25,9 @@ export function walkTrial(path, { start, stop }, clock = () => performance.now()
     let leg = 0, time = -2 * SETTLE, previous = clock(), face, look;
     const reports = [];
     return {
-        get done() { return leg >= LEGS.length; },
+        get done() { return leg >= legs.length; },
         // For PerfReport.java: the round, once it is being measured.
-        get leg() { return time >= 0 && LEGS[leg]?.[0] || ''; },
+        get leg() { return time >= 0 && legs[leg]?.[0] || ''; },
         // Once a frame: the state of the game with his place, the hour and the weather changed.
         // Counted in frames, so that an open panel holds the walk up instead of skipping some of it.
         lead(state) {
@@ -36,7 +38,7 @@ export function walkTrial(path, { start, stop }, clock = () => performance.now()
             if (time >= lasts) {
                 reports.push(stop());
                 time = -SETTLE;
-                if (++leg >= LEGS.length) return state;
+                if (++leg >= legs.length) return state;
             }
             const gone = Math.max(0, time) * SPEED % (2 * long), back = gone > long;
             const [x, z] = place(back ? 2 * long - gone : gone);
@@ -45,15 +47,15 @@ export function walkTrial(path, { start, stop }, clock = () => performance.now()
             // The camera comes round behind him like in the game, not at once.
             look ??= face;
             look += Math.atan2(Math.sin(face - look), Math.cos(face - look)) * (1 - Math.exp(-dt * 2));
-            const [, hour, weather, oldLook] = LEGS[leg];
-            return { ...state, x, z, face, yaw: look - Math.PI, moving: time > 0, hour, weather, oldLook, tilt: 1, lift: .3, zoom: 1, head: true, selected: -1, afloat: false };
+            const [, hour, weather, shadowEvery] = legs[leg];
+            return { ...state, x, z, face, yaw: look - Math.PI, moving: time > 0, hour, weather, shadowEvery, tilt: 1, lift: .3, zoom: 1, head: true, selected: -1, afloat: false };
         },
         report() {
-            if (leg < LEGS.length) return '';
+            if (leg < legs.length) return '';
             const pick = (text, form) => text.match(form)?.[1] ?? '?';
             return [`Bejárás: ${long.toFixed(0)} mező oda és vissza, innen: ${path[0]}`,
-                ...reports.map((text, i) => `  ${LEGS[i][0]}: ${pick(text, /3D: ([\d.]+) FPS/)} FPS, p95 ${pick(text, /p95 ([\d.]+)/)} ms, akadás ${pick(text, /felett\): (\d+)/)}, lépték ${pick(text, /([\d.]+), legkisebb/)}`),
-                ...reports.map((text, i) => `\n${LEGS[i][0]}\n${text}`)].join('\n');
+                ...reports.map((text, i) => `  ${legs[i][0]}: ${pick(text, /3D: ([\d.]+) FPS/)} FPS, p95 ${pick(text, /p95 ([\d.]+)/)} ms, akadás ${pick(text, /felett\): (\d+)/)}, lépték ${pick(text, /([\d.]+), legkisebb/)}`),
+                ...reports.map((text, i) => `\n${legs[i][0]}\n${text}`)].join('\n');
         },
     };
 }

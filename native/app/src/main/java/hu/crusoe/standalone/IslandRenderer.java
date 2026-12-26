@@ -18,7 +18,7 @@ final class IslandRenderer {
     private static final String ORIGIN = "https://appassets.androidplatform.net/island/";
     private final GameView owner;
     private IslandFrame snapshot = new IslandFrame();
-    private WebView page;
+    private IslandPage page;
     private boolean ready, sending, rendered;
     /** Android took the page's memory while the game was in the background. */
     private boolean lost;
@@ -95,7 +95,7 @@ final class IslandRenderer {
     @SuppressLint("SetJavaScriptEnabled")
     void open() {
         GameActivity activity = owner.activity;
-        WebView web = new WebView(activity);
+        IslandPage web = new IslandPage(activity);
         page = web;
         web.setFocusable(false);
         web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -243,18 +243,21 @@ final class IslandRenderer {
             snapshot.zoom = camera.zoom();
             snapshot.head = owner.activity.twoHanded();
             String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
-            WebView web = page;
+            IslandPage web = page;
             IslandCamera filmed = camera;
             long asked = System.nanoTime();
             pace.sent(asked);
+            web.together(owner.activity.perfReport.together());
+            web.sent(!free && pace.skips() && drives());
             owner.activity.perfReport.asked(asked);
             web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
                 // A reload may have replaced the page since the call.
                 if (page != web) return;
                 owner.activity.perfReport.answered(asked);
                 long rest = free ? 0 : pace.rest(System.nanoTime());
-                if (rest > 0) owner.postDelayed(owner::postInvalidateOnAnimation, rest);
-                else owner.postInvalidateOnAnimation();
+                Runnable next = () -> { web.open(); owner.postInvalidateOnAnimation(); };
+                if (rest > 0) owner.postDelayed(next, rest);
+                else next.run();
                 if (waits(result)) {
                     owner.postDelayed(() -> { if (page == web) { sending = false; owner.invalidate(); } }, WAIT_MS);
                     return;
@@ -275,6 +278,9 @@ final class IslandRenderer {
         }
         return overheadAlpha;
     }
+
+    /** The time between two pictures on the screen, for PerfReport. */
+    PerfMeter shown() { return page == null ? null : page.shown; }
 
     /** Only the speed measurement of the test apps asks (PerfReport). */
     void ask(String script, android.webkit.ValueCallback<String> answer) {

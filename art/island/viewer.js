@@ -7,11 +7,10 @@ import { quality } from './quality.js';
 import { SAMPLES, postPipeline } from './post.js';
 import { perf } from './perf.js';
 import { trials } from './trials.js';
-import { walkTrial } from './walk-trial.js';
+import { walkTrial, LEGS } from './walk-trial.js';
 import { callHelpers, waiting } from './ahead.js';
 import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
-import { oldLook } from './surface.js';
 import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { heldLight } from './lamp.js';
@@ -23,6 +22,7 @@ import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
 import { homestead } from './homestead.js';
 import { hutRoom } from './hut-room.js';
+import { shadowTrail } from './shadow-trail.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
@@ -348,12 +348,16 @@ function update3D(dt) {
     const indexBefore = perf.on && world.ground.geometry.index.version;
     const plantGroups = world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height * resolution.detail, scene.fog.density);
     // The low and the high tier reuse the shadow map for every other frame.
-    if (quality.shadowEvery > 1) {
-        renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery) && !shadowHeld;
+    const every = scenePart?.shadowEvery ?? quality.shadowEvery;
+    renderer.shadowMap.autoUpdate = every === 1 && !shadowHeld;
+    if (every > 1) {
+        renderer.shadowMap.needsUpdate = !(shadowFrame++ % every) && !shadowHeld;
         // three.js numbers its frames between sorting the scene and drawing the shadows. Without
         // the shadows it takes the bones for fresh, and the body trails its hair by a step.
         if (!renderer.shadowMap.needsUpdate) renderer.info.render.frame++;
     }
+    const { autoUpdate, needsUpdate } = renderer.shadowMap, freshShadows = autoUpdate || needsUpdate;
+    trail.before(freshShadows, hat.parent);
     perf.lap('növények és talaj');
     items?.detail(camera, renderer.domElement.height * resolution.detail);
     perf.lap('tárgyak finomítása');
@@ -361,12 +365,15 @@ function update3D(dt) {
     perf.drawing();
     if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);
     else renderer.render(scene, camera);
+    // Where every picture has its own shadows nothing needs to be kept.
+    if (freshShadows && every > 1) trail.after(hero.getObjectByName('Beach').skeleton, hat.parent);
     perf.drawn();
     perf.lap('kirajzolás');
     if (perf.on) perf.view(camera.matrixWorld.elements, world.ground.geometry.index.version !== indexBefore, plantGroups);
 }
 
 // The minigames and the fights (field.js, fight.js) with the arms they need.
+const trail = shadowTrail();
 let play, scenePart = {};
 function act(dt) {
     const { field, fight } = scenePart, { game, war, mark, strand, arms } = play;
@@ -427,7 +434,7 @@ async function start() {
     refineCastaway(hero);
     sculptRobinson(hero);
     trimCastaway(hero);
-    const cloth = dressCastaway(hero, light.tone);
+    const cloth = dressCastaway(hero, light.tone, trail);
     // Hair locks, beard and the straw hat, as in the game; the preview shows the bandana.
     hat = finishCastaway(hero, kit, cloth);
     hat.visible = false;
@@ -571,14 +578,17 @@ function connectGame() {
     window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.name}`);
     window.startTrials = () => { tried = trials(variants()); };
     window.trialReport = () => tried?.report() ?? '';
-    window.startWalk = path => { tried = walkTrial(path, { start: window.startPerf, stop: window.stopPerf }); };
+    window.startWalk = path => {
+        // Where the shadows rest anyway there is nothing to compare.
+        const legs = LEGS.filter(([,,, every]) => !every || every > quality.shadowEvery);
+        tried = walkTrial(path, { start: window.startPerf, stop: window.stopPerf }, legs);
+    };
     window.trialLeg = () => tried?.leg ?? '';
     window.endWalk = () => { if (tried?.lead) { window.stopPerf(); tried = undefined; } };
     window.pickIsland = (x, y) => tried?.lead && !tried.done ? -1 : hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
         if (tried?.lead && !tried.done) state = tried.lead(state);
-        oldLook.value = state.oldLook ? 1 : 0;
         perf.begin(state.x, state.z);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.
