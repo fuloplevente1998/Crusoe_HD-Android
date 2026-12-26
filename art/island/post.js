@@ -31,6 +31,14 @@ function pass(fragmentShader, uniforms) {
     return new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false });
 }
 
+// Two samples a pixel: four cost the phone more than they show at its pixel density,
+// and what they cost is worth more as resolution.
+export const SAMPLES = 2;
+
+// three.js puts the shared grade into the pass that reaches the screen as well,
+// so every function of this copy needs a name of its own.
+export const ownGrade = grade.replaceAll('CustomToneMapping', 'graded').replaceAll('calmGreen', 'gradedGreen');
+
 // Null when the WebView cannot render to a float target.
 export function postPipeline(renderer, light) {
     const wide = renderer.extensions.has('EXT_color_buffer_float');
@@ -38,7 +46,7 @@ export function postPipeline(renderer, light) {
     // Eleven bits per channel hold the scene at half the memory of RGBA16F.
     const scene = new T.WebGLRenderTarget(4, 4, {
         format: wide ? T.RGBFormat : T.RGBAFormat, type: wide ? T.UnsignedInt101111Type : T.HalfFloatType,
-        samples: 4, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType),
+        samples: SAMPLES, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType),
     });
     const target = (type = T.HalfFloatType) => new T.WebGLRenderTarget(4, 4, { type, depthBuffer: false });
     const small = target(), veilRaw = target(T.UnsignedByteType), veil = target(T.UnsignedByteType);
@@ -187,7 +195,7 @@ export function postPipeline(renderer, light) {
         #define toneMappingExposure 1.
         ${unproject}
         ${noise}
-        ${grade.replace('CustomToneMapping', 'graded')}
+        ${ownGrade}
         void main() {
             vec3 c = texture2D(picture,uv0).rgb;
             // Bring back the crispness that multisampled foliage loses.
@@ -218,6 +226,7 @@ export function postPipeline(renderer, light) {
             // A touch more depth than the shared grade, and darker corners.
             float luma = dot(c,vec3(.2126,.7152,.0722));
             c = max(mix(vec3(luma),c,1.13),0.);
+            c = mix(c,gradedGreen(c),.4);
             c = mix(c,c*c*(3.-2.*c),.16);
             vec2 q = uv0-.5;
             c *= 1.-.42*smoothstep(.18,.62,dot(q,q)*1.25);

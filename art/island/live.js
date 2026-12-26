@@ -8,6 +8,7 @@ import { crafted } from './craft.js';
 import { itemShape } from './items.js';
 import { beastShape } from './beasts.js';
 import { roughAt, unitPixels } from './detail.js';
+import { castSimple } from './draw-order.js';
 import { placing } from './placing.js';
 import { groundLights } from './pickups.js';
 import { layOn, slopeAt } from './relief.js';
@@ -63,7 +64,7 @@ function keepPickSurface(model, geometry, fixed = false) {
 }
 
 // Kinds of things whose model has been built. The shapes are shared from then on.
-const built = new Set();
+const built = new Set(), shapers = new Map();
 
 export function makeObject(id, kit, world) {
     built.add(id);
@@ -94,6 +95,7 @@ export function makeObject(id, kit, world) {
             const far = animal ? wildlifeGeometry(name, beastShape(name, level)) : itemShape(name, source.geometry, level);
             return worn ? crafted(far, name) : far;
         };
+        shapers.set(id, model.userData.shape);
     }
     if (id === 16) model.add(flame.clone());
     return model;
@@ -370,29 +372,43 @@ export function liveObjects(map, world, kit, ready) {
             ready?.(model);
             return model;
         }
+        // Then their rougher models, so that a walk does not have to wait for them.
+        for (const level of [1, 2]) for (const [id, shape] of shapers) if (!farShapes.has(shapeKey(id, level))) {
+            farShapes.set(shapeKey(id, level), shape(level));
+            return true;
+        }
     }
     // Swap in the rougher model where the difference is below a pixel. A new
     // shape takes a few milliseconds to build, so that waits for a moment when
     // the camera rests. Until then the finer model stays.
-    const seenFrom = new T.Matrix4();
+    const seenFrom = new T.Matrix4(), looking = new T.Matrix4(), view = new T.Frustum(), ball = new T.Sphere();
     let nextBuild = 0;
     function detail(camera, height) {
         const pixels = unitPixels(camera, height), now = performance.now();
         const rests = seenFrom.equals(camera.matrixWorld);
         seenFrom.copy(camera.matrixWorld);
         let missing;
+        view.setFromProjectionMatrix(looking.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         for (const model of visible.values()) {
             const data = model.userData;
             if (!data.shape) continue;
             data.rough = roughAt(pixels * model.scale.y / camera.position.distanceTo(model.position), data.rough);
+            // Out of the picture only its shadow can show, and the rougher model casts the same.
+            ball.center.copy(model.position);
+            ball.radius = (data.near.boundingSphere ?? (data.near.computeBoundingSphere(), data.near.boundingSphere)).radius * model.scale.y * 2 + 1;
+            if (!data.rough && !view.intersectsSphere(ball)) data.rough = 1;
             let level = data.rough;
             while (level && !farShapes.has(shapeKey(data.id, level))) level--;
-            if (level < data.rough) missing ??= data;
+            const wanted = data.rough || Number(!data.shaded);
+            if (level < wanted && !farShapes.has(shapeKey(data.id, wanted))) missing ??= { data, wanted };
+            // Near ones cast the shadow of the rougher model too, once it is there.
+            const simple = !level && !data.shaded && farShapes.get(shapeKey(data.id, 1));
+            if (simple) { data.shaded = true; data.near = castSimple(model, data.near, simple); }
             const shape = level ? farShapes.get(shapeKey(data.id, level)) : data.near;
             if (model.geometry !== shape) model.geometry = shape;
         }
         if (!rests || now < nextBuild) return;
-        if (missing) farShapes.set(shapeKey(missing.id, missing.rough), missing.shape(missing.rough));
+        if (missing) farShapes.set(shapeKey(missing.data.id, missing.wanted), missing.data.shape(missing.wanted));
         else if (!buildAhead()) return;
         nextBuild = performance.now() + 50 + 4 * (performance.now() - now);
     }

@@ -25,6 +25,29 @@ A jelentés a felső réteg (`PerfMeter`) és a 3D nézet (`art/island/perf.js`)
 - test159: a felső réteg a 3D képkockához igazodik (`IslandRenderer.pacing`), a jelentés bontja a várakozást (`PerfReport.waits`), és a **Grafikus próba** (`trials.js`) részenként megméri a látvány árát. A következő gyorsítást ennek eredménye dönti el.
 - Az eredmény ablaka csak a saját **Bezárás** gombjával zárható, és a **Teszt: Utolsó mérés eredménye** gombbal újra megnyitható (`crusoe-perf` beállítás, nem a játékmentés része).
 
+## Mérés telefonon: Ultra, a test165 előtt
+
+3D 37,7 FPS, átlag 894 ezer, legfeljebb 1,429 millió háromszög, felbontás 64%, 343 akadás 40 ms felett (98,5% grafikus chip vagy rendszer).
+Cél: 60 FPS, 450–600 ezer háromszög, 80–100% felbontás, 50 alatti akadás.
+
+**test165, mindhárom fokozat:**
+
+- A növények és sziklák hamarabb váltanak a távolabbi alakjukra (`quality.js` `detail`). A látótáv nem változott.
+- A növények árnyékát az egyszerűbb alakjuk veti, és az árnyék miatt nem rajzolódik ki a teljes alak (`draw-order.js` `withShade`, `world.js`). A közeli tárgyaknál ugyanígy (`castSimple`, `live.js`).
+- A képen kívüli, csak árnyékot vető tárgyak az egyszerűbb alakjukat használják.
+- Ha a felbontás lejjebb lép, a formák is hamarabb egyszerűsödnek (`resolution.js` `detail`).
+- Ultra: 2× élsimítás 4× helyett (`post.js` `SAMPLES`); a Grafikus próba a 4× változatot is megméri.
+
+Háromszög a tíz mérőhely átlagában, 360×780-as képen, árnyékkal együtt (számítógépen számolva, nem FPS):
+
+| Fokozat | Előtte | Utána |
+| --- | --- | --- |
+| Ultra | 624 ezer | 400 ezer |
+| Közepes | 386 ezer | 273 ezer |
+| Alacsony | 194 ezer | 150 ezer |
+
+A telefonon nagyobb a kép, ezért ott több a háromszög. A dombok mögötti növények kihagyása nem készült el. Az FPS-hez új telefonos mérés kell, ugyanott, ahol az előző készült.
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.

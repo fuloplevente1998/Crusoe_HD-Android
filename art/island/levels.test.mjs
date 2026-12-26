@@ -74,7 +74,7 @@ test('the size on the screen picks the model of a tree, wherever Robinson stands
     const kit = await loadKit(), size = 124, matrix = new Matrix4();
     const cells = Array.from({ length: size ** 2 }, () => [11, 0, 0, -1, 0]);
     cells[15 * size + 60][1] = 5;
-    // The sun shines on the other end of the island: casters keep the full model.
+    // The sun shines on the other end of the island: nothing here casts a shadow.
     const sun = new DirectionalLight();
     sun.position.set(9, 12, 6);
     sun.shadow.camera.right = 14;
@@ -99,9 +99,19 @@ test('the size on the screen picks the model of a tree, wherever Robinson stands
         assert.deepEqual(at(distanceOf(second * .8)), [0, 0, 1]);
         for (const mesh of meshes.slice(1)) {
             assert.equal(mesh.material, meshes[0].material);
-            assert.ok(!mesh.castShadow);
+            assert.equal(mesh.userData.casters, 0);
         }
         assert.ok(meshes[1].receiveShadow, 'the crown keeps its shade');
+        // In the light every tree casts one shadow, whichever models show it.
+        sun.target.position.set(60 * TILE, 0, 15 * TILE);
+        sun.position.add(sun.target.position);
+        for (const seen of [first * 1.4, first * 1.08, (first + second) / 2, second * 1.08, second * .8]) {
+            camera.position.set(60 * TILE, 3, 15 * TILE + distanceOf(seen));
+            camera.updateMatrixWorld();
+            world.center(60, 15.4 + seen * 1e-6, camera, sun, height);
+            assert.equal(meshes.reduce((n, mesh) => n + mesh.userData.casters, 0), 1, `seen at ${seen}`);
+            for (const mesh of meshes) assert.ok(mesh.userData.casters <= mesh.count);
+        }
     } finally {
         world?.dispose();
         delete globalThis.ANDROID_GAME;

@@ -4,7 +4,7 @@ import { trimCastaway } from './attire.js';
 import { leafPicture } from './leaf-paint.js';
 import { plantShape } from './plant-shapes.js';
 import { quality } from './quality.js';
-import { postPipeline } from './post.js';
+import { SAMPLES, postPipeline } from './post.js';
 import { perf } from './perf.js';
 import { trials } from './trials.js';
 import { callHelpers, waiting } from './ahead.js';
@@ -342,11 +342,11 @@ function update3D(dt) {
     if (quality.ultra) centreShadow();
     sun.position.copy(sun.target.position).addScaledVector(light.direction.value, quality.shadowDistance);
     perf.lap('kamera');
-    world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height, scene.fog.density);
+    world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height * resolution.detail, scene.fog.density);
     // The low tier reuses the shadow map for every other frame.
     if (quality.shadowEvery > 1) renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery);
     perf.lap('növények és talaj');
-    items?.detail(camera, renderer.domElement.height);
+    items?.detail(camera, renderer.domElement.height * resolution.detail);
     perf.lap('tárgyak finomítása');
     air?.update(hero.position, time.value, dt, player.weather);
     perf.drawing();
@@ -498,7 +498,8 @@ function variants() {
         renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
         return () => { renderer.shadowMap.autoUpdate = autoUpdate; renderer.shadowMap.needsUpdate = true; };
     }]);
-    if (post) list.push(['élsimítás nélkül', () => { post.smooth(0); return () => post.smooth(4); }],
+    if (post) list.push(['élsimítás nélkül', () => { post.smooth(0); return () => post.smooth(SAMPLES); }],
+        ['négyszeres élsimítás', () => { post.smooth(4); return () => post.smooth(SAMPLES); }],
         ['fényhatások és élsimítás nélkül', () => { const kept = post; post = null; return () => { post = kept; }; }]);
     list.push(['növények és sziklák nélkül', without(mesh => mesh.isInstancedMesh)],
         ['talaj és víz nélkül', without(mesh => mesh === world.ground || mesh.name === 'sea' || mesh.renderOrder === 4)],

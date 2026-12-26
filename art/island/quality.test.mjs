@@ -15,7 +15,7 @@ test('medium keeps the light and buffers of 0.14-test143 and sees farther', () =
     assert.deepEqual(medium, {
         name: 'medium', pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
         shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .5, fineGround: 105,
-        detail: { tree: [27, 12], bamboo: [32, 12], low: [36, 11], rock: [54, 22] },
+        detail: { tree: [60, 25], bamboo: [68, 25], low: [78, 26], rock: [98, 44] },
         leafSheet: 2048, objects: 1, ultra: false,
     });
     assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,

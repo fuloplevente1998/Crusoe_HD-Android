@@ -8,6 +8,10 @@ import * as T from 'three';
 //  - the greens of leaves and grass are calmed toward olive;
 //  - a little extra saturation in the mid-tones, never in the highlights.
 export const grade = /* glsl */ `
+vec3 calmGreen( vec3 c ) {
+    float leafy = smoothstep(.02, .30, 1. - c.r / max(c.g, .001)) * smoothstep(.12, .55, 1. - c.b / max(c.g, .001));
+    return mix(c, mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, .80) * vec3(1.09, .965, .92), leafy);
+}
 vec3 CustomToneMapping( vec3 color ) {
     color *= 1.16 * toneMappingExposure;
     // Identity below the knee, then an exponential roll-off into white.
@@ -19,9 +23,7 @@ vec3 CustomToneMapping( vec3 color ) {
     color = max(mix(vec3(luma), color, 1.11 + .1 * mid), 0.);
     // Leaves and lawns reflect far less pure green than the paint box holds:
     // calm the greens toward olive. Sand, water and cloth are not green.
-    float leafy = smoothstep(.02, .30, 1. - color.r / max(color.g, .001)) * smoothstep(.12, .55, 1. - color.b / max(color.g, .001));
-    luma = dot(color, vec3(.2126, .7152, .0722));
-    color = mix(color, mix(vec3(luma), color, .80) * vec3(1.09, .965, .92), leafy);
+    color = calmGreen(color);
     vec3 shade = vec3(.90, 1., 1.08), sun = vec3(1.05, 1., .93);
     color *= mix(shade, sun, smoothstep(.04, .5, luma));
     // Deepen the low end slightly for contrast without crushing it.

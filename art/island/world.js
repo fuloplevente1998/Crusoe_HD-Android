@@ -693,10 +693,12 @@ export function scenery(map, kit, time, tone, sky) {
         const reduced = simple || (name === 'rock' ? boulder(exported, 3) : silhouettes.has(name) && plantShape(name, true));
         if (simple && isWeathered(name)) crafted(reduced, name);
         if (reduced && moves) prepareFoliage(reduced, name, rangeOf(name));
-        // Stones cast the shadow of a simpler stone. Plants and planks keep
-        // their own: every folded leaf and gap shows in the shade below it.
-        const mesh = new T.InstancedMesh(name === 'rock' ? withShade(geometry, boulder(exported, 3)) : geometry, material, list.length);
-        mesh.castShadow = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
+        // Stones and plants cast the shadow of their second model. It has the same
+        // leaves with the same outlines on fewer folds, finer than a texel of the map.
+        const casts = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
+        const mesh = new T.InstancedMesh(name === 'rock' ? withShade(geometry, boulder(exported, 3))
+            : casts && moves && reduced ? withShade(geometry, reduced) : geometry, material, list.length);
+        mesh.castShadow = casts;
         if (moves && mesh.castShadow) mesh.customDepthMaterial = windDepth;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
@@ -711,6 +713,11 @@ export function scenery(map, kit, time, tone, sky) {
             other.renderOrder = order.far;
             // Its crown stands in the same shade as the full model.
             other.receiveShadow = suffix === '-far';
+            if (casts && moves) {
+                other.castShadow = true;
+                other.customDepthMaterial = windDepth;
+                castFirst(other);
+            }
             root.add(other);
             return other;
         };
@@ -757,6 +764,14 @@ export function scenery(map, kit, time, tone, sky) {
     // While he is in his hut (hut-hide.js): which plants stand in its way, and what no opening shows.
     let room = null;
     const indoors = next => { room = next; previous = undefined; };
+    function fill(mesh, list, by) {
+        let casters = 0;
+        for (let i = 0; i < list.length; i++) {
+            mesh.setMatrixAt(i, list[i].matrix);
+            if (list[i].casts === by) casters++;
+        }
+        mesh.userData.casters = casters;
+    }
     // With a camera, draw from near to far. `sun` limits the shadow casters.
     // `height` of the picture in pixels says when the simple models will do.
     function center(x, z, camera, sun, height = 0, haze = 0) {
@@ -817,14 +832,15 @@ export function scenery(map, kit, time, tone, sky) {
                     item.casts = casts;
                 } else item.casts = true;
                 // A pebble and a cliff share a model, so the size on the screen decides.
-                // A plant that casts a shadow keeps the full one: the shade is drawn from it.
                 const seen = pixels ? pixels * spots[at + 10] / item.depth : Infinity;
                 if (stony && seen * 1.04 < speckled) continue;
                 if (simple) (!item.casts && camera && roughAt(seen) ? distant : close).push(item);
                 else if (!limits || !pixels) close.push(item);
                 else {
                     const shown = levelsAt(seen, limits);
-                    if (shown & 1 || item.casts && !stony) close.push(item);
+                    // The finest model that shows it also casts its shadow.
+                    if (item.casts && !stony) item.casts = shown & 1 ? true : shown & 2 ? 2 : 3;
+                    if (shown & 1) close.push(item);
                     if (shown & 2) distant.push(item);
                     if (shown & 4 && speck) tiny.push(item);
                 }
@@ -832,20 +848,16 @@ export function scenery(map, kit, time, tone, sky) {
             }
             if (camera) {
                 nearOrder(close);
-                nearOrder(distant);
+                nearOrder(distant, 2);
+                if (tiny.some(item => item.casts === 3)) nearOrder(tiny, 3);
             }
-            let casters = 0;
-            for (let i = 0; i < close.length; i++) {
-                mesh.setMatrixAt(i, close[i].matrix);
-                if (close[i].casts) casters++;
-            }
-            mesh.userData.casters = casters;
+            fill(mesh, close, true);
             submit(mesh, close.length);
             if (!far) continue;
-            for (let i = 0; i < distant.length; i++) far.setMatrixAt(i, distant[i].matrix);
+            fill(far, distant, 2);
             submit(far, distant.length);
             if (!speck) continue;
-            for (let i = 0; i < tiny.length; i++) speck.setMatrixAt(i, tiny[i].matrix);
+            fill(speck, tiny, 3);
             submit(speck, tiny.length);
         }
     }
