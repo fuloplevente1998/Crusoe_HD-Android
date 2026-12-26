@@ -18,11 +18,20 @@ export function share(weights, count) {
     return groups.map(group => group.names).filter(names => names.length);
 }
 
-// The picture is moved a little up or down on the screen to keep his head at one height
-// (follow.js), by a rounding error at least in every frame. That is no more than a turn.
-const SHIFTS = [8, 9];
-const sameLens = (a, b) => a.elements.every((value, i) => value === b.elements[i] || SHIFTS.includes(i));
-const leaned = ({ elements: a }, { elements: b }) => Math.abs(a[8] - b[8]) / b[0] + Math.abs(a[9] - b[9]) / b[5];
+// In every frame the picture moves a little up or down on the screen to keep his head at one
+// height, and over hills the camera rises and its lens opens a little (follow.js). At the rim
+// of the picture that is no more than a small turn. Entries 0 and 5 are the lens, 8 and 9 the move.
+const LENS = [0, 5, 8, 9];
+const sameLens = (a, b) => a.elements.every((value, i) => value === b.elements[i] || LENS.includes(i));
+const rim = (p, side) => [(1 + p[8 + side]) / p[5 * side], (1 - p[8 + side]) / p[5 * side]];
+export function leaned({ elements: a }, { elements: b }) {
+    let most = 0;
+    for (const side of [0, 1]) {
+        const [high, low] = rim(a, side), [top, foot] = rim(b, side);
+        most = Math.max(most, Math.abs(high - top), Math.abs(low - foot));
+    }
+    return most;
+}
 
 export function rounds(groups) {
     const all = groups.map(names => ({

@@ -56,14 +56,18 @@ export function finishGround(shader, sky) {
             vec3 slowRipple = swell3(ground.xz*vec2(1.7,2.6)+seconds*vec2(.23,-.31));
             vec3 fastRipple = swell3(ground.xz*vec2(5.1,6.7)-slowRipple.x+seconds*vec2(-.5,.42));
             vec2 slope = slowRipple.yz*.050+fastRipple.yz*.030*near;
-            if (rain > .01) slope += dropRings(ground.xz,seconds)*.26*rain*near;
+            if (rain*near > .01) slope += dropRings(ground.xz,seconds)*.26*rain*near;
             filmNormal = normalize(vec3(-slope.x,1.,-slope.y));
-            float net = caustic(ground.xz*1.1+.4*slope,seconds)*(1.-.85*phase.z)*phase.x;
+            // A puddle has no bed to look down on: only the flats need it.
+            if (film > 0.) {
+            float net = 0.;
+            if (near*phase.x > 0.) net = caustic(ground.xz*1.1+.4*slope,seconds)*(1.-.85*phase.z)*phase.x;
             float bars = smoothstep(.3,.75,noise(ground.xz*.23+.2*detail));
             vec3 clear = mix(vec3(.88,.69,.42),vec3(.20,.64,.57)*mix(vec3(1.),vec3(.7,.95,1.08),seaward),min(1.,.26+.5*bars+.5*seaward))*(.72+.46*detail);
             clear *= 1.+.3*(coat.r-.52)*closeUp;
             clear += vec3(.42,.46,.34)*net*near;
             diffuseColor.rgb = mix(diffuseColor.rgb,clear,.93*film);
+            }
             }
             diffuseColor.rgb *= 1.-rain*(1.-film)*vec3(.36,.33,.28);
             diffuseColor.rgb *= 1.-.35*puddle;
@@ -81,9 +85,12 @@ export function finishGround(shader, sky) {
                 vec3 ray = reflect(-view,flatNormal);
                 ray.y = abs(ray.y);
                 float rim = 1.-max(dot(flatNormal,view),0.);
-                vec4 seen = mirrorTrace(ground,ray,.5);
+                float bend = (.035+.80*rim*rim*rim*rim)*shine;
+                // Too faint to see what it mirrors: the sky will do.
+                vec4 seen = vec4(0.);
+                if (bend > .004) seen = mirrorTrace(ground,ray,.5);
                 vec3 glassy = mix(skyMirror(ray)*dayTone,seen.rgb,seen.a);
-                float fresnel = (.035+.80*rim*rim*rim*rim)*(1.+1.4*seen.a)*shine;
+                float fresnel = bend*(1.+1.4*seen.a);
                 reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,glassy,min(fresnel,.85));
                 reflectedLight.indirectDiffuse *= 1.-min(fresnel,.85);
                 vec3 glintDir = normalize(directLight.direction+geometryViewDir);

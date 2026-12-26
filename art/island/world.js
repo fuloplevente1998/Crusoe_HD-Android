@@ -789,9 +789,13 @@ export function scenery(map, kit, time, tone, sky) {
     // With a camera, draw from near to far. `sun` limits the shadow casters.
     // `height` of the picture in pixels says when the simple models will do.
     function center(x, z, camera, sun, height = 0, haze = 0) {
+        // Every list has to agree with the shader on the size at which a model turns. A lens
+        // that opens by a hundredth in passing does not count (follow.js).
         const pixelsNow = camera && height ? unitPixels(camera, height) : 1e6;
-        // Every list has to agree with the shader on the size at which a model turns.
-        if (pixelsNow !== unit.value) turns.reset();
+        if (Math.abs(pixelsNow / unit.value - 1) > .01) {
+            unit.value = pixelsNow;
+            turns.reset();
+        }
         const due = turns.next(x, z, camera, sun, room?.travel);
         if (!due.length) return;
         if (camera) {
@@ -799,7 +803,6 @@ export function scenery(map, kit, time, tone, sky) {
             frustum.planes.forEach(({ normal, constant }, i) => sides.set([normal.x, normal.y, normal.z, constant], 4 * i));
         }
         if (camera) room?.look(camera.position);
-        unit.value = pixelsNow;
         const eye = camera?.position;
         for (const { names, zone } of due) for (const name of names) {
             if (name === GROUND) {
@@ -811,7 +814,7 @@ export function scenery(map, kit, time, tone, sky) {
             const stony = name === 'rock', { castShadow } = mesh;
             const limits = far && !simple && limitsOf(name);
             close.length = distant.length = tiny.length = 0;
-            const pixels = camera && height && unitPixels(camera, height);
+            const pixels = camera && height && unit.value;
             for (const { from, to, west, east, north, south, range, ball } of blocks) {
               const gapX = Math.max(0, west - x, x - east), gapZ = Math.max(0, north - z, z - south), gap = gapX * gapX + gapZ * gapZ;
               if (gap >= range || room?.unseen(ball.center.x, ball.center.y, ball.center.z, ball.radius + 4)) continue;

@@ -78,6 +78,25 @@ A fényhatások és az élsimítás együtt kb. 11 ms, ebből a sarkok árnyéka
 
 **test168:** a sarkok árnyéka a fele méretű távolságképet olvassa a teljes mélység helyett, a napsugarak negyed méretben számolódnak, a simítás soronként, majd oszloponként fut: 50 olvasás helyett 23 (`post.js`). Eltérés a régi képtől nappal, este, éjjel, viharban és a kunyhóban átlagosan 1/255 alatt, eltolódás nélkül. Következő jelölt: a talaj és a víz (5–6 ms).
 
+## test168 telefonon: Ultra, éjjel, melegedés 0/6
+
+| Mérés | Száraz idő | Eső |
+| --- | --- | --- |
+| Hossz | 16,0 mp | 24,3 mp |
+| 3D FPS | 50,4 | 42,6 |
+| Képkocka közép / p95 | 17,1 / 35,3 ms | 17,5 / 43,4 ms |
+| Akadás (40 ms felett) | 16 | 120 |
+| Saját munka közép | 7,1 ms | 7,8 ms |
+| Háromszög átlag | 471e | 471e |
+| Lépték átlag | 0,65 | 0,64 |
+
+A két mérés rövid és nem ugyanazon az útvonalon készült. Az akadások mind a grafikus chip / rendszer oldalán voltak.
+
+Grafikus próba, teljes felbontás, más helyszínen, mint a test167 próbája: teljes kép 31,6 / 28,2 / 27,3 ms, álló kamerával 27,7. Nélküle: árnyékfrissítés 24,9; élsimítás 23,2; sarkok árnyéka és napsugarak 24,1; minden fényhatás és élsimítás 21,4; növények és sziklák 17,1; talaj és víz 26,0; tárgyak 26,5. 80%-on 20,7, 50%-on 14,0 ms.
+A sarkok árnyéka és a napsugarak ára így kb. 3,5 ms a korábbi 6 helyett. Itt a növények a legdrágábbak (kb. 10 ms): ez a következő jelölt.
+
+**test169:** a dombokon emelkedő kamera látószöge hajszálnyit változik, és ettől minden képkockában újraválogatódtak a növények (`rounds.js`, `world.js`): gépen, mozgó magasságú kamerával 1,9 → 0,5 ms. Esőben a tócsák nem számolják a tengerfenék fényhálóját, a nyílt víz a parti habot, és a nem látszó cseppek nem rajzolódnak (`surface.js`, `water.js`, `air.js`). Eltérés négy helyszínen átlagosan legfeljebb 0,006/255.
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
