@@ -261,7 +261,7 @@ public final class GameView extends View {
         if(screen!=MAP&&screen!=TITLE&&screen!=WORLD&&screen!=HARVEST)canvas.clipRect(0,0,logicalWidth,logicalHeight);
         if(screen==TITLE)home.draw(canvas,logicalWidth,logicalHeight,edge);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)field.frame(canvas);else {
             long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
-            if(!activity.paused){
+            if(!activity.paused&&!activity.perfReport.walking()){
                 float angle=island==null?0:island.yaw();
                 boolean autoCamera=island!=null&&activity.autoCamera();
                 if(island!=null)island.camera.setAutoFollow(autoCamera);
@@ -1024,6 +1024,7 @@ public final class GameView extends View {
         int action=event.getActionMasked(),index=event.getActionIndex(),pointer=event.getPointerId(index);
         float x=touchX(event.getX(index)),y=(event.getY(index)-getPaddingTop())/scale;
         if(action==MotionEvent.ACTION_CANCEL){resetInput();return true;}
+        if(activity.perfReport.walking())return true;
         if(screen==DEAD){
             if(action==MotionEvent.ACTION_UP&&x>=40&&x<=680){float first=logicalHeight*.58f;
                 if(y>=first&&y<=first+76){

@@ -97,6 +97,11 @@ A sarkok árnyéka és a napsugarak ára így kb. 3,5 ms a korábbi 6 helyett. I
 
 **test169:** a dombokon emelkedő kamera látószöge hajszálnyit változik, és ettől minden képkockában újraválogatódtak a növények (`rounds.js`, `world.js`): gépen, mozgó magasságú kamerával 1,9 → 0,5 ms. Esőben a tócsák nem számolják a tengerfenék fényhálóját, a nyílt víz a parti habot, és a nem látszó cseppek nem rajzolódnak (`surface.js`, `water.js`, `air.js`). Eltérés négy helyszínen átlagosan legfeljebb 0,006/255.
 
+## Bejárás magától (test170-től)
+
+Szünet → Teszt → „Teszt: Bejárás magától (2,5 perc)”, 3D nézetben, a szabadban. Crusoe a mostani helyéről legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza: napsütésben, esőben és éjjel. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
+Csak a kép sétál (`walk-trial.js`): a játék addig áll, a mentett állapot, az idő és az időjárás nem változik. Megnyitott ablak alatt a mérés vár, a gomb közben leállítja. Az eredmény elején körönként egy sor áll (FPS, p95, akadás, lépték), alatta a részletek.
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.

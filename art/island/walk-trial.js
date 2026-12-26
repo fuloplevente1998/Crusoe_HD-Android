@@ -1,0 +1,54 @@
+// Test app only: walks the way the game has found from where he stands (TestWalk.java) and
+// back, once in the sun, once in the rain and once at night, and measures each round
+// (perf.js). Only the picture walks. The game itself stands still meanwhile.
+export const LEGS = [['Napsütés', 12, 0], ['Eső', 12, 2], ['Éjszaka', 23.5, 0]];
+const SPEED = 2.8, SETTLE = 5, LEAST = 40;
+
+export function walkTrial(path, { start, stop }, clock = () => performance.now()) {
+    const far = [0];
+    for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+    const long = far.at(-1), there = 2 * long / SPEED, lasts = there * Math.max(1, Math.round(LEAST / there));
+    // The place on the way, `s` from its start; the average of three rounds off the corners.
+    const on = s => {
+        s = Math.min(long, Math.max(0, s));
+        let i = 1;
+        while (i < far.length - 1 && far[i] < s) i++;
+        const t = (s - far[i - 1]) / (far[i] - far[i - 1]);
+        return [0, 1].map(k => path[i - 1][k] + (path[i][k] - path[i - 1][k]) * t);
+    };
+    const place = s => { const a = on(s - .8), b = on(s), c = on(s + .8); return [0, 1].map(k => (a[k] + b[k] + c[k]) / 3); };
+    let leg = 0, time = -SETTLE, previous = clock(), face, look;
+    const reports = [];
+    return {
+        get done() { return leg >= LEGS.length; },
+        // Once a frame: the state of the game with his place, the hour and the weather changed.
+        // Counted in frames, so that an open panel holds the walk up instead of skipping some of it.
+        lead(state) {
+            const now = clock(), dt = Math.min(.1, (now - previous) / 1000), before = time;
+            previous = now;
+            time += dt;
+            if (before < 0 && time >= 0) { time = 0; start(); }
+            if (time >= lasts) {
+                reports.push(stop());
+                time = -SETTLE;
+                if (++leg >= LEGS.length) return state;
+            }
+            const gone = Math.max(0, time) * SPEED % (2 * long), back = gone > long;
+            const [x, z] = place(back ? 2 * long - gone : gone);
+            const [ax, az] = place(back ? 2 * long - gone - .5 : gone), [bx, bz] = place(back ? 2 * long - gone : gone + .5);
+            face = back ? Math.atan2(ax - bx, az - bz) : Math.atan2(bx - ax, bz - az);
+            // The camera comes round behind him like in the game, not at once.
+            look ??= face;
+            look += Math.atan2(Math.sin(face - look), Math.cos(face - look)) * (1 - Math.exp(-dt * 2));
+            const [, hour, weather] = LEGS[leg];
+            return { ...state, x, z, face, yaw: look - Math.PI, moving: time > 0, hour, weather, tilt: 1, lift: .3, zoom: 1, head: true, selected: -1, afloat: false };
+        },
+        report() {
+            if (leg < LEGS.length) return '';
+            const pick = (text, form) => text.match(form)?.[1] ?? '?';
+            return [`Bejárás: ${long.toFixed(0)} mező oda és vissza, innen: ${path[0]}`,
+                ...reports.map((text, i) => `  ${LEGS[i][0]}: ${pick(text, /3D: ([\d.]+) FPS/)} FPS, p95 ${pick(text, /p95 ([\d.]+)/)} ms, akadás ${pick(text, /felett\): (\d+)/)}, lépték ${pick(text, /([\d.]+), legkisebb/)}`),
+                ...reports.map((text, i) => `\n${LEGS[i][0]}\n${text}`)].join('\n');
+        },
+    };
+}

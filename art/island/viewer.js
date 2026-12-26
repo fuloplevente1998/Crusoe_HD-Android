@@ -7,6 +7,7 @@ import { quality } from './quality.js';
 import { SAMPLES, postPipeline } from './post.js';
 import { perf } from './perf.js';
 import { trials } from './trials.js';
+import { walkTrial } from './walk-trial.js';
 import { callHelpers, waiting } from './ahead.js';
 import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
@@ -344,7 +345,12 @@ function update3D(dt) {
     perf.lap('kamera');
     world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height * resolution.detail, scene.fog.density);
     // The low tier reuses the shadow map for every other frame.
-    if (quality.shadowEvery > 1) renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery);
+    if (quality.shadowEvery > 1) {
+        renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery);
+        // three.js numbers its frames between sorting the scene and drawing the shadows. Without
+        // the shadows it takes the bones for fresh, and the body trails its hair by a step.
+        if (!renderer.shadowMap.needsUpdate) renderer.info.render.frame++;
+    }
     perf.lap('növények és talaj');
     items?.detail(camera, renderer.domElement.height * resolution.detail);
     perf.lap('tárgyak finomítása');
@@ -560,9 +566,12 @@ function connectGame() {
     window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.name}`);
     window.startTrials = () => { tried = trials(variants()); };
     window.trialReport = () => tried?.report() ?? '';
-    window.pickIsland = (x, y) => hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
+    window.startWalk = path => { tried = walkTrial(path, { start: window.startPerf, stop: window.stopPerf }); };
+    window.endWalk = () => { if (tried?.lead) { window.stopPerf(); tried = undefined; } };
+    window.pickIsland = (x, y) => tried?.lead && !tried.done ? -1 : hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
+        if (tried?.lead && !tried.done) state = tried.lead(state);
         perf.begin(state.x, state.z);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.
@@ -605,7 +614,7 @@ function connectGame() {
         perf.lap('társak és tábor');
         dress(state.wear);
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
-        if (tried && !tried.done) yaw += tried.turn;
+        if (tried?.turn && !tried.done) yaw += tried.turn;
         if ((state.field || state.fight) && !play) play = stage();
         scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
@@ -615,7 +624,7 @@ function connectGame() {
         lamp?.carry(state.lamp ?? 0);
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
-        if (tried && !tried.done) tried.frame();
+        if (tried?.frame && !tried.done) tried.frame();
         else if (resolution.sample(now-last)) renderer.setPixelRatio(baseRatio * resolution.scale);
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;

@@ -84,18 +84,51 @@ final class PerfReport {
         GameView view=a.gameView;
         if(!a.measures()||trying||view.perf.running)return;
         if(!view.islandOpen()||!view.island.loaded()){a.engine.say("A grafikus próba 3D nézetben indítható.");return;}
-        trying=true;
-        view.island.ask("window.startTrials()",value->{});
+        begin(false,"window.startTrials()");
         a.engine.say("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
-        view.postDelayed(()->awaitParts(240),5000);
+        awaitSoon(240,a.engine);
     }
-    private void awaitParts(int left){
+
+    /** The picture walks by itself, the game stands still: neither hunger nor time goes on. */
+    private boolean walking;
+    boolean walking(){return walking;}
+    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (2,5 perc)";}
+    void walk(){
         GameView view=a.gameView;
-        if(left==0||a.isFinishing()||!view.islandOpen()){trying=false;return;}
+        if(walking){end();a.engine.say("Bejárás leállítva.");return;}
+        if(!a.measures()||trying||view.perf.running)return;
+        if(!view.islandOpen()||!view.island.loaded()||a.engine.afloat()||a.engine.homestead.room.inside()){
+            a.engine.say("A bejárás 3D nézetben, a szabadban indítható.");return;
+        }
+        int[] way=TestWalk.way(a.engine);
+        if(way==null){a.engine.say("Innen nincs hová sétálni. Állj nyíltabb helyre.");return;}
+        view.resetInput();
+        begin(true,TestWalk.script(way));
+        a.engine.say("Bejárás, kb. 2 és fél perc: napsütés, eső, éjszaka. Tedd le a telefont, magától sétál, a játék addig áll.");
+        awaitSoon(300,a.engine);
+    }
+    private void begin(boolean walk,String script){
+        trying=true;walking=walk;
+        // Nobody touches the phone meanwhile.
+        a.gameView.setKeepScreenOn(true);
+        a.gameView.island.ask(script,value->{});
+    }
+    private void end(){
+        GameView view=a.gameView;
+        if(walking&&view.islandOpen())view.island.ask("window.endWalk()",value->{});
+        trying=walking=false;
+        view.setKeepScreenOn(false);
+    }
+    private void awaitSoon(int left,GameEngine game){a.gameView.postDelayed(()->awaitParts(left,game),1000);}
+    private void awaitParts(int left,GameEngine game){
+        GameView view=a.gameView;
+        if(left==0||a.isFinishing()||!view.islandOpen()||game!=a.engine||view.screen!=GameView.WORLD&&!a.paused){end();return;}
+        // An open panel holds the picture up, and with it the measurement.
+        if(a.paused){awaitSoon(left,game);return;}
         view.island.ask("window.trialReport()",value->{
             String report=plain(value);
-            if(report.isEmpty()){view.postDelayed(()->awaitParts(left-1),1000);return;}
-            trying=false;
+            if(report.isEmpty()){awaitSoon(left-1,game);return;}
+            end();
             show(phone()+"\n"+report);
         });
     }

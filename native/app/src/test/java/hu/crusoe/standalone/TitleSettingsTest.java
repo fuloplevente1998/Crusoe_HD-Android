@@ -255,6 +255,26 @@ public class TitleSettingsTest {
         assertEquals("",PerfReport.plain("null").replace("null",""));
     }
 
+    @Test public void theMeasuredWalkHasAWayOverFreeGroundAndStaysTheSame(){
+        GameActivity a=create("hu");
+        a.start(false);
+        GameEngine game=a.engine;
+        float x=game.x,y=game.y,hour=game.hour;
+        int[] way=TestWalk.way(game);
+        assertNotNull(way);
+        assertTrue(way.length>TestWalk.LEAST&&way.length<=TestWalk.STEPS+1);
+        assertEquals((int)y*180+(int)x,way[0]);
+        for(int i=1;i<way.length;i++){
+            assertTrue(game.passable(way[i]%180,way[i]/180));
+            assertFalse(game.waterTile(way[i]%180,way[i]/180));
+            assertTrue(Math.abs(way[i]%180-way[i-1]%180)<=1&&Math.abs(way[i]/180-way[i-1]/180)<=1);
+        }
+        assertArrayEquals(way,TestWalk.way(game));
+        assertTrue(game.x==x&&game.y==y&&game.hour==hour);
+        assertEquals("window.startWalk([[3,1],[4,1]])",TestWalk.script(new int[]{183,184}));
+        System.out.println("WALK "+TestWalk.script(way));
+    }
+
     @Test public void settingsWordsFitTheirPlaces(){
         for(String language:new String[]{"hu","en"}){
             GameActivity a=saved(language);
