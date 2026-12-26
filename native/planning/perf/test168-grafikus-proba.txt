@@ -1,0 +1,15 @@
+Crusoe 1.02-test168 · samsung SM-A576B · Android 17 · WebView 159.0.8154.107 · 120 Hz · melegedés 0/6
+Grafikus próba teljes felbontáson, egy képkocka ideje:
+  teljes kép: 31.6 ms
+  teljes kép, álló kamera: 27.7 ms
+  árnyék frissítése nélkül: 24.9 ms
+  élsimítás nélkül: 23.2 ms
+  sarkok árnyéka és napsugarak nélkül: 24.1 ms
+  fényhatások és élsimítás nélkül: 21.4 ms
+  teljes kép újra: 28.2 ms
+  növények és sziklák nélkül: 17.1 ms
+  talaj és víz nélkül: 26.0 ms
+  tárgyak nélkül: 26.5 ms
+  80% felbontás: 20.7 ms
+  50% felbontás: 14.0 ms
+  teljes kép a végén: 27.3 ms

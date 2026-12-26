@@ -174,6 +174,8 @@ Mind a négy kör a 15,127 körül akadt. Gépen követve: ott fordul a kamera, 
 
 ## Átadás: hol tart az Ultra gyorsítása
 
+Mi változott és mit mért a telefon, buildenként: [PERF_VERSIONS.md](PERF_VERSIONS.md). Nyers jelentések: [perf](perf).
+
 A kezdőhelyek különböztek, ezért a buildek számai csak nagyságrendre hasonlíthatók.
 
 **Telefonon igazolt**
@@ -181,7 +183,7 @@ A kezdőhelyek különböztek, ezért a buildek számai csak nagyságrendre haso
 - 40 ms feletti akadás a bejárás köreiben: test170 51–88, test171 38–47, test172 5–12, test173 1–5.
 
 **Nem vált be, vagy romlott**
-- Lépték: test170 0,71–0,73, test172 0,75–0,78, test173 végig 0,64, egyetlen váltás nélkül. Gyanú: a `resolution.js` 24 hibátlan másodpercet vár néhány sikertelen próba után, és egyetlen gyengébb másodperc is újrakezdi.
+- Lépték: test170 0,71–0,73, test172 0,75–0,78, test173 végig 0,64, egyetlen váltás nélkül. Gyanú: a `resolution.js` 24 hibátlan másodpercet vár néhány sikertelen próba után, és egyetlen gyengébb másodperc is újrakezdi. A test174 a régi szabályozással is 0,64–0,67-en maradt, tehát ez egyedül nem magyarázat.
 - `refill.js` (váltott tárolók): telefonos haszna nincs igazolva. Gépen, lassított processzorral képenként kb. 0,4–0,5 ms-mal több saját munka; két futásból, a szórás is ekkora.
 - 60 Hz (`ScreenRate`): a p95 jobb, de egy lekésett kép 33 ms-ig áll, 120 Hz-en 25-ig. Ez magyarázhatja, hogy fordulásnál feltűnőbb az akadás.
 - Szemcse: a napos, vörösbarna földön maradt, az árnyékban nincs. A maradék is 2×2 képpontos, tehát a `surface.js` `embossed` domborítása.
@@ -190,7 +192,10 @@ A kezdőhelyek különböztek, ezért a buildek számai csak nagyságrendre haso
 
 **Javaslat a folytatáshoz**
 1. **Kész, ez a test174.** Tiszta alap: a 3D rajzolása és ütemezése a test167 (`1371de7`) szerint. Megmarad: az állatok mérete (`761c0eb`), a haj Alacsonyon (`2bcf51c`, `viewer.js`), a szemcse javítása (`surface.js`, `craft.js`) és a mérőeszközök.
-2. Onnan egy buildben egy változás, mindig ugyanarról a helyről, ugyanabban a tájolásban mérve.
+2. Onnan egy buildben egy változás, mindig ugyanarról a helyről (68,102), ugyanabban a tájolásban mérve:
+   - **test175:** a test168–169 gyorsítása vissza, a kép azonos: `git cherry-pick -n 6291792 90e850f`, egyenként. A kód ütközés nélkül visszatehető, csak a `HANDOFF.md` és ez a fájl ütközik, azokból a mostani marad. Együtt a mostani kóddal még nincs tesztelve.
+   - **test176:** fordulás. A jelentés előbb írja ki, fordult-e a kamera az akadáskor, mert ezt most semmi sem mutatja. Ha igazolódik, ritkábban vagy több képre osztva épüljön a talaj és a növények listája.
+   - **test177:** egyenletes ütem (`FramePace` a test172-ből, `a63dcef`), 60 Hz nélkül. Számban sokat segített, de a felhasználó érzete dönt.
 3. Gépen az FPS és a chip ideje nem mérhető, csak a saját kód és a kép azonossága. A felhasználó érzete is mérés: fordulás, kameraforgatás.
 
 ### test174: tiszta alap
@@ -198,7 +203,14 @@ A kezdőhelyek különböztek, ezért a buildek számai csak nagyságrendre haso
 - Visszaállt a test167 szerint: `air.js`, `post.js`, `quality.js`, `resolution.js`, `rounds.js`, `terrain-window.js`, `water.js`, `world.js`, `IslandRenderer`, `FieldView`, `ThumbControls`. Kikerült: `FramePace`, `ScreenRate`, `refill.js`. A test168–173 kódja a `8aab7e9` commitban megvan, onnan egyenként visszavehető.
 - Szemcse: a domborítás nagyobb léptékű talajrajza is simítva jön (`surface.js`, `formed`), sem négy képelemnél, sem három képpontnál finomabb rész nem marad benne. Esti fényben, vörösbarna földön, 64%-os képpel, gépen: a környezeténél jóval sötétebb képpontok aránya 57-ről 5 ezrelékre csökkent, az átlagos fényerő eltérése 1% alatt.
 - Várható: a test168-ban megszüntetett eső- és sarokárnyék-költség is visszajött, és 120 Hz-en nincs ütemkorlát. A test167-ről nincs telefonos bejárás. A legközelebbi mérések: test168 éjjel 50 FPS szárazon, 43 esőben, 0,64–0,65 lépték; test170 59–61 FPS, 51–88 akadás, 0,71–0,73 lépték. Esőben tehát lassabb lehet, mint a test173.
-- Nyitott: telefonos bejárás, és a felhasználó érzete fordulásnál.
+
+| Kör (68,102-ből, 62 mező, melegedés 2/6) | FPS | p95 / p99 / leghosszabb | Akadás | Saját munka közép | Lépték |
+| --- | --- | --- | --- | --- | --- |
+| Napsütés | 54,6 | 41,3 / 51,7 / 70 ms | 135 | 5,1 ms | 0,67 |
+| Eső | 50,9 | 43,1 / 57,5 / 73 ms | 190 | 4,7 ms | 0,64 |
+| Éjszaka | 50,8 | 42,0 / 58,1 / 102 ms | 162 | 4,8 ms | 0,65 |
+
+A felhasználó szerint minimális akadások voltak, főleg az élesebb kanyaroknál. A szemcséről nem írt. A számok rosszabbak a test170-nél (majdnem ugyanaz az út) és a test173-nál (más út).
 
 ## Korábbi eljárás (.qatest)
 

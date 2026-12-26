@@ -1,0 +1,44 @@
+# Tesztbuildek: mi változott, és mit mért a telefon
+
+Készülék: Samsung SM-A576B, Ultra, 120 Hz-es kijelző. A teljes, nyers jelentések a [perf](perf) mappában vannak, a magyarázat a [mérések leírásában](PERF_MEASUREMENT.md).
+Egy build pontos változása: `git show <commit>`, két build között: `git diff <régi> <új> -- art/island native/app/src`.
+
+## Módosítások
+
+| Build | Commit | Mi változott | Fő fájlok | A felhasználó szerint |
+| --- | --- | --- | --- | --- |
+| test165 | `8c350e4` (3D: `b3fd62e`) | Kevesebb háromszög: a növények hamarabb egyszerűsödnek, egyszerűbb árnyékvetők, 2× élsimítás | `quality.js`, `draw-order.js`, `world.js`, `post.js` | |
+| test166 | `7decb73` | A növények csak elmozduláskor válogatódnak újra, öt csoportban | `rounds.js`, `world.js`, `levels.js` | |
+| test167 | `1371de7` | Tárgyak nyugalmi helyzete, leeső tárgy, időjárás-váltó tesztgomb | `rest-pose.js`, `items.js`, `falling.js` | |
+| test168 | `6291792` | Olcsóbb sarokárnyék és napsugár, azonos képpel | `post.js` | |
+| test169 | `90e850f` | Olcsóbb eső; dombon sem válogatódnak újra a növények | `rounds.js`, `air.js`, `water.js`, `surface.js`, `world.js` | |
+| test170 | `2bcf51c` | Önálló bejárás méréshez; a haj Alacsonyon | `walk-trial.js`, `TestWalk.java`, `viewer.js` | az állatok mérete ugrál |
+| test171 | `7f2f861` (állatok: `761c0eb`) | Szigorú, legfeljebb 60 FPS-es ütem; ritkább felbontásváltás; állatméret javítva | `FramePace.java`, `resolution.js`, `draw-order.js` | |
+| test172 | `a63dcef` | Az ütem egy frissítésnyi késést behoz; érintésre nem rajzol külön; bejárás 120 és 60 Hz-en | `FramePace.java`, `GameView.java`, `IslandRenderer.java` | „túl szemcsés” |
+| test173 | `8aab7e9` | 60 Hz-es kijelző 3D-ben; váltott tárolók; finomabb felbontásfokok; szemcse ellen simább domborítás | `ScreenRate.java`, `refill.js`, `resolution.js`, `surface.js` | az akadás jobban észrevehető, főleg enyhe fordulásnál; kevesebb szemcse; az utolsó 4–5 build romlott |
+| test174 | `9c93b05` | Tiszta alap: a 3D rajzolása és ütemezése a test167 szerint. Maradt: állatméret, haj, simább domborítás (tovább javítva), bejárás | `git diff 1371de7 9c93b05` | minimális akadások, főleg az élesebb kanyaroknál |
+
+A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
+
+## Bejárások (Ultra)
+
+FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
+
+| Build | Innen | Napsütés | Eső | Éjszaka | Teljes képernyő a chipen, átlag |
+| --- | --- | --- | --- | --- | --- |
+| test170 | 65,104 | 60,9 / 72 / 0,73 | 59,1 / 88 / 0,71 | 59,5 / 51 / 0,73 | nem mérte |
+| test171 | 73,115 | 54,8 / 41 / 0,66 | 54,5 / 47 / 0,64 | 55,0 / 38 / 0,64 | nem mérte |
+| test172, 120 Hz | 36,142 | 58,4 / 12 / 0,75 | 57,9 / 10 / 0,77 | – | 11–13 ms |
+| test172, 60 Hz | 36,142 | 59,3 / 5 / 0,78 | 59,1 / 10 / 0,77 | – | 11–12 ms |
+| test173, 60 Hz | 28,134 | 58,7 / 4 / 0,64 | 58,3 / 5 / 0,64 | 58,8 / 1 / 0,64 | 9 ms |
+| test174 | 68,102 | 54,6 / 135 / 0,67 | 50,9 / 190 / 0,64 | 50,8 / 162 / 0,65 | 17–19 ms |
+
+Más mérések: test165 esőben, 90 mp kézi játék: 41,9 FPS, 385 akadás, 0,64. test168 éjjel: szárazon 50,4 FPS, 16 akadás 16 mp alatt, 0,65; esőben 42,6 FPS, 120 akadás 24 mp alatt, 0,64. Közepes, test170: 62–66 FPS, 35–87 akadás, 0,81–0,89.
+
+## Mit mutatnak együtt
+
+1. **A test168–169 gyorsítása valószínűleg számít.** A test170 és a test174 majdnem ugyanonnan indult, és az útjuk nagyrészt közös (61,99, 57,96 és 26,74 mindkettőben az akadós helyek között van). A test174 6–9 FPS-sel lassabb, 211 helyett 487 akadással. A 3D-ben a fő különbség ez a két változás. Buildenként egy futás, tehát nem bizonyíték.
+2. **Az egyenletes ütem csökkenti az akadások számát:** nélküle 51–190 körönként, `FramePace`-szel 120 Hz-en 10–47, 60 Hz-en 1–10. A helyek különböztek.
+3. **A szám és az érzet nem ugyanaz.** A felhasználó a test173-at (1–5 akadás) érezte rosszabbnak, a test174-et (135–190) minimálisan akadónak. A 40 ms feletti képkockák száma egyedül nem elég a döntéshez.
+4. **A felbontás a régi szabályozással is lent marad** (test174: 0,64–0,67). A test173 állandó 0,64-ét tehát nem magyarázza egyedül az új `resolution.js`.
+5. Az akadások szinte mind „grafikus chip / rendszer” jelzésűek, a saját munka közepe 4–5 ms.

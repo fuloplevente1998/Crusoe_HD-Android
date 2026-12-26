@@ -1,0 +1,83 @@
+Crusoe 1.02-test171 · samsung SM-A576B · Android 17 · WebView 159.0.8154.107 · 120 Hz · melegedés 2/6
+Bejárás: 64 mező oda és vissza, innen: 73,115
+  Napsütés: 54.8 FPS, p95 27.4 ms, akadás 41, lépték 0.66
+  Eső: 54.5 FPS, p95 26.9 ms, akadás 47, lépték 0.64
+  Éjszaka: 55.0 FPS, p95 27.4 ms, akadás 38, lépték 0.64
+
+Napsütés
+3D: 54.8 FPS, 2510 képkocka
+Képkocka ms: közép 16.8, p95 27.4, p99 43.0, leghosszabb 71
+Saját munka ms: közép 4.4, p95 7.8
+Kész kép a kirajzolás után ms: átlag 23.5, p95 35.8
+Felbontás: 491×1064, ultra, lépték átlag 0.66, legkisebb 0.64
+Rajzolási hívás: átlag 124, legtöbb 150; háromszög: átlag 420e, legtöbb 527e
+Részek ms (átlag / p99 / leghosszabb):
+  felbontás váltása: 10.3 / 11.0 / 11
+  kirajzolás: 3.1 / 5.2 / 6
+  növények és talaj: 0.8 / 4.4 / 6
+  tárgyak és állatok: 0.3 / 1.2 / 2
+  tárgyak finomítása: 0.2 / 0.4 / 4
+  Crusoe és minijáték: 0.1 / 0.3 / 1
+  társak és tábor: 0.1 / 0.2 / 1
+  kamera: 0.0 / 0.2 / 0
+  új terület: 0.0 / 0.1 / 0
+Akadás (40 ms felett): 41
+  grafikus chip / rendszer: 41 db, 1982 ms
+  71 ms itt: 58,97 (grafikus chip / rendszer)
+  68 ms itt: 67,105 (grafikus chip / rendszer)
+  68 ms itt: 61,99 (grafikus chip / rendszer)
+  59 ms itt: 67,105 (grafikus chip / rendszer)
+  58 ms itt: 59,98 (grafikus chip / rendszer)
+  54 ms itt: 67,103 (grafikus chip / rendszer)
+
+Eső
+3D: 54.5 FPS, 2495 képkocka
+Képkocka ms: közép 16.8, p95 26.9, p99 46.5, leghosszabb 66
+Saját munka ms: közép 4.4, p95 7.7
+Kész kép a kirajzolás után ms: átlag 24.4, p95 36.2
+Felbontás: 491×1064, ultra, lépték átlag 0.64, legkisebb 0.64
+Rajzolási hívás: átlag 123, legtöbb 149; háromszög: átlag 413e, legtöbb 525e
+Részek ms (átlag / p99 / leghosszabb):
+  felbontás váltása: 9.8 / 10.2 / 10
+  kirajzolás: 3.1 / 5.2 / 9
+  növények és talaj: 0.8 / 4.5 / 7
+  tárgyak és állatok: 0.3 / 1.2 / 2
+  tárgyak finomítása: 0.2 / 0.4 / 1
+  Crusoe és minijáték: 0.1 / 0.3 / 1
+  társak és tábor: 0.1 / 0.2 / 0
+  kamera: 0.0 / 0.2 / 0
+  új terület: 0.0 / 0.1 / 0
+Akadás (40 ms felett): 47
+  grafikus chip / rendszer: 47 db, 2258 ms
+  66 ms itt: 50,90 (grafikus chip / rendszer)
+  61 ms itt: 61,99 (grafikus chip / rendszer)
+  59 ms itt: 67,105 (grafikus chip / rendszer)
+  59 ms itt: 58,97 (grafikus chip / rendszer)
+  58 ms itt: 59,98 (grafikus chip / rendszer)
+  57 ms itt: 62,99 (grafikus chip / rendszer)
+
+Éjszaka
+3D: 55.0 FPS, 2516 képkocka
+Képkocka ms: közép 16.8, p95 27.4, p99 43.2, leghosszabb 91
+Saját munka ms: közép 4.7, p95 8.1
+Kész kép a kirajzolás után ms: átlag 23.4, p95 35.8
+Felbontás: 491×1064, ultra, lépték átlag 0.64, legkisebb 0.64
+Rajzolási hívás: átlag 120, legtöbb 147; háromszög: átlag 402e, legtöbb 509e
+Részek ms (átlag / p99 / leghosszabb):
+  kirajzolás: 3.3 / 5.5 / 22
+  növények és talaj: 0.9 / 4.6 / 7
+  tárgyak és állatok: 0.3 / 1.2 / 2
+  tárgyak finomítása: 0.2 / 0.4 / 1
+  Crusoe és minijáték: 0.1 / 0.3 / 1
+  társak és tábor: 0.1 / 0.2 / 1
+  kamera: 0.0 / 0.1 / 0
+  új terület: 0.0 / 0.1 / 0
+Akadás (40 ms felett): 38
+  grafikus chip / rendszer: 37 db, 1908 ms
+  kirajzolás: 1 db, 41 ms
+  91 ms itt: 61,99 (grafikus chip / rendszer)
+  76 ms itt: 61,99 (grafikus chip / rendszer)
+  74 ms itt: 67,104 (grafikus chip / rendszer)
+  69 ms itt: 61,99 (grafikus chip / rendszer)
+  65 ms itt: 62,99 (grafikus chip / rendszer)
+  64 ms itt: 63,99 (grafikus chip / rendszer)
