@@ -290,7 +290,7 @@ A felhasználó szerint a talajba került plusz munka óta rosszabb, a cél az a
 - A 40 ms feletti akadás nem lett kevesebb: 28 a két mostani, 29 a két egyszerre körben. A kijelzőn mért, 29 ms feletti képközökből viszont kevesebb van.
 - A chip terhelése nem csökkent érdemben: másodpercenként 636 és 705 ms-nyi teljes képernyő a mostani, 665 és 586 az egyszerre körökben. A Kész kép ideje 19-ről 23–25 ms-ra nőtt, az irányítás késését ezért kézzel is meg kell nézni.
 - Az akadás továbbra is a sűrű részen, a 44,91 és az 51,109 között jön, 5–45°/s fordulásnál. 57-ből 6 a felbontás váltásából ered.
-- A feltétel szerint az egyenletes ütem lehet az alap, ha az Ultra mérése és a játékos érzete nem mond ellent.
+- A játékos bekapcsolva simábbnak érzi. A feltétel szerint az egyenletes ütem lehet az alap, ha az Ultra mérése nem mond ellent.
 
 **Villogás Crusoén (test180, Magas):** a kimaradó árnyékos képeken Crusoe már elmozdult onnan, ahol az árnyéktérképen állt, ezért a saját árnyéka minden második képen rácsúszott. Gépen előállítva és javítva: `shadow-trail.js` a kimaradó képen az árnyék készültekor érvényes csonthelyzetből keresi ki az árnyékát. A Közepesen is ugyanígy működik. Ami marad: a földre vetett árnyéka továbbra is egy képpel később követi. Az Ultrán az árnyék minden képnél frissül, ott ez nem fordul elő.
 
