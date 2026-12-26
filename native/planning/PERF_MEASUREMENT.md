@@ -162,6 +162,37 @@ Mind a négy kör a 15,127 körül akadt. Gépen követve: ott fordul a kamera, 
 - A felbontás fele akkora fokokban vált (Ultra: 1 / 0,94 / 0,88 / 0,82 / 0,76 / 0,7 / 0,64), és egy-egy megakadás miatt már nem megy lejjebb (`resolution.js`).
 - A bejárás újra három kör: napsütés, eső, éjszaka.
 
+### test173 a telefonon (Ultra, 28,134-ből, 54 mező, melegedés 2/6)
+
+| Kör | FPS | p95 / p99 / leghosszabb | Akadás | Saját munka közép | Lépték |
+| --- | --- | --- | --- | --- | --- |
+| Napsütés (álló) | 58,7 | 20,0 / 30,4 / 107 ms | 4 | 5,2 ms | 0,64 |
+| Eső (fekvő) | 58,3 | 19,9 / 32,9 / 138 ms | 5 | 5,3 ms | 0,64 |
+| Éjszaka (fekvő) | 58,8 | 19,7 / 31,9 / 59 ms | 1 | 5,4 ms | 0,64 |
+
+**A felhasználó szerint az utolsó 4–5 build rosszabb lett.** Szemcse még van, kevesebb; enyhe fordulásnál és kameraforgatásnál jobban észrevehető az akadás.
+
+## Átadás: hol tart az Ultra gyorsítása
+
+A kezdőhelyek különböztek, ezért a buildek számai csak nagyságrendre hasonlíthatók.
+
+**Telefonon igazolt**
+- A háromszögek 894 ezerről 504 ezerre csökkentek (test165), de ez csak 11% FPS-t hozott: nem ez a fő korlát.
+- 40 ms feletti akadás a bejárás köreiben: test170 51–88, test171 38–47, test172 5–12, test173 1–5.
+
+**Nem vált be, vagy romlott**
+- Lépték: test170 0,71–0,73, test172 0,75–0,78, test173 végig 0,64, egyetlen váltás nélkül. Gyanú: a `resolution.js` 24 hibátlan másodpercet vár néhány sikertelen próba után, és egyetlen gyengébb másodperc is újrakezdi.
+- `refill.js` (váltott tárolók): telefonos haszna nincs igazolva. Gépen, lassított processzorral képenként kb. 0,4–0,5 ms-mal több saját munka; két futásból, a szórás is ekkora.
+- 60 Hz (`ScreenRate`): a p95 jobb, de egy lekésett kép 33 ms-ig áll, 120 Hz-en 25-ig. Ez magyarázhatja, hogy fordulásnál feltűnőbb az akadás.
+- Szemcse: a napos, vörösbarna földön maradt, az árnyékban nincs. A maradék is 2×2 képpontos, tehát a `surface.js` `embossed` domborítása.
+
+**Nyitott ok:** fordulásnál a talaj listája szinte minden második képnél újraépül (`terrain-window.js`, 0,3 MB), és vele a növényeké. A „növények és talaj” átlaga 0,8–1,2 ms, a p99 4–6 ms. Ritkítani vagy több képre osztani kellene, nem csak máshová írni.
+
+**Javaslat a folytatáshoz**
+1. Tiszta alap: a 3D rajzolása és ütemezése a test167 (`1371de7`) szerint. Megmarad: az állatok mérete (`761c0eb`), a haj Alacsonyon (`2bcf51c`, `viewer.js`), a szemcse javítása (`surface.js`, `craft.js`) és a mérőeszközök.
+2. Onnan egy buildben egy változás, mindig ugyanarról a helyről, ugyanabban a tájolásban mérve.
+3. Gépen az FPS és a chip ideje nem mérhető, csak a saját kód és a kép azonossága. A felhasználó érzete is mérés: fordulás, kameraforgatás.
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
