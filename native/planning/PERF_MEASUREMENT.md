@@ -249,6 +249,14 @@ A felhasználó szerint a talajba került plusz munka óta rosszabb, a cél az a
 - Az első kör végén a kép fekvő volt (1064×491), és ott volt a 150 ms-os akadás. Valószínűleg a telefon elfordítása, ezt a kört óvatosan kell olvasni.
 - A képek 0,4–1,0%-a akad, a test178 sűrű útján 3,2%. A következő mérést ezért sűrű helyről érdemes indítani.
 
+**Eredmény fekvőben** ([jelentés](perf/test179-ultra-bejaras-fekvo.txt), az álló után, 2/6 melegedés):
+
+- Az akadás időrendben 23, 30, 66, 78. Közben a játék saját munkája 4,1, 4,5, 4,9, 5,2 ms, pedig ugyanazt az utat járja. Állóban végig 3,5–3,7 volt. Ez arra utal, hogy a telefon menet közben lassította magát, valószínűleg a melegedés miatt. A test178 (3/6) 4,7–5,5 ms-a is ebbe a sorba illik. A fejléc melegedése csak a végállapot, a saját munka időben mutatja a lassulást.
+- A talaj itt sem számít: mostani 23 + 78, test172-es 30 + 66. A körök sorrendje miatt az összeg vethető össze.
+- Fekvőben a kép nehezebb is: 424–441 ezer háromszög és 154–157 hívás, állóban 337–382 ezer és 127–132. Emiatt és a sorrend miatt az álló és a fekvő akadásszáma nem vethető össze közvetlenül.
+- A felhasználó az állót érzi akadósabbnak, pedig ott kevesebb akadást mértünk. Ez a szűk látómező fenti magyarázatát erősíti, de nem bizonyítja.
+- 120 Hz-en 58 képhez 85–87 összerakás tartozik másodpercenként, a test172 60 Hz-es köreiben 59-hez 59. A többlet lehet fölösleges terhelés, az okát még meg kell keresni.
+
 ### Külső elemzés (2026-12-26) összevetése a mostani kóddal
 
 A felhasználó küldte, az 1.01-es mainről (`dc51a27`) készült, kódolvasással és a #190 méréseiből.

@@ -43,6 +43,8 @@ FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
 | [test178](perf/test178-ultra-bejaras.txt), melegedés 3/6 | 43,90 | 55,1 / 60 / 0,66 | 51,9 / 102 / 0,64 | 51,9 / 73 / 0,64 | 12,5–14,5 ms |
 | [test179](perf/test179-ultra-bejaras-allo.txt), mostani talaj | 36,142 | 58,0 / 15 / 0,79 | 59,0 / 9 / 0,71 | – | 10,4–12,3 ms |
 | test179, test172-es talaj | 36,142 | 58,6 / 13 / 0,77 | 58,2 / 24 / 0,79 | – | 10,4–12,8 ms |
+| [test179](perf/test179-ultra-bejaras-fekvo.txt) fekvőben, mostani talaj | 36,142 | 58,5 / 23 / 0,64 | 52,7 / 78 / 0,64 | – | 9,3–15,0 ms |
+| test179 fekvőben, test172-es talaj | 36,142 | 57,0 / 30 / 0,64 | 53,8 / 66 / 0,64 | – | 12,2–14,1 ms |
 
 ### test176 · Fordulás és listafrissítés
 
