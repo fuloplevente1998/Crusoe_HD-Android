@@ -1,4 +1,5 @@
-import { terrainWindow, cameraTravel, cameraTurn } from './terrain-window.js';
+import { cameraTravel, terrainWindow } from './terrain-window.js';
+import { rounds, share } from './rounds.js';
 import * as T from 'three';
 import { firePower } from './fire.js';
 import { coats } from './coat.js';
@@ -19,10 +20,10 @@ import { finishLeaves } from './surface.js';
 import { beastShape } from './beasts.js';
 import { itemShape } from './items.js';
 import { roughAt, unitPixels } from './detail.js';
-import { levelsAt, markLevel, swapLevels } from './levels.js';
+import { levelsAt, slackAt, markLevel, swapLevels } from './levels.js';
 import { mistHides } from './mist.js';
 import { aboveGrass, findScale } from './pickups.js';
-import { castFirst, nearOrder, order, shadowZone, withShade } from './draw-order.js';
+import { castFirst, nearOrder, order, withShade } from './draw-order.js';
 
 // Same IDs as ItemArtMap. 95 is the unused native placeholder.
 export const finds = {
@@ -673,7 +674,8 @@ export function scenery(map, kit, time, tone, sky) {
             const m = item.matrix.elements, { x, y, z } = item.centre;
             // The shader has shrunk a plant to nothing there. Allow for the way to the next tile.
             const range = sprouts ? radius * item.reach + 1.5 : radius;
-            spots.set([item.x, item.z, range ** 2, m[12], m[13], m[14], x, y, z, item.radius, m[5]], i * SPOT);
+            // A little beyond where it fades out: the next choice comes a few steps later.
+            spots.set([item.x, item.z, (range + cameraTravel / TILE) ** 2, m[12], m[13], m[14], x, y, z, item.radius, m[5]], i * SPOT);
         });
         const blocks = [];
         for (let from = 0, to; from < list.length; from = to) {
@@ -753,17 +755,16 @@ export function scenery(map, kit, time, tone, sky) {
             if (sides[i] * x + sides[i + 1] * y + sides[i + 2] * z + sides[i + 3] < -radius) return true;
         return false;
     };
-    const previousRotation = new T.Quaternion(), previousPosition = new T.Vector3();
     const updateTerrain = terrainWindow(ground.geometry, size*3);
-    const previousProjection = new T.Matrix4();
-    let previous, hadCamera = false;
-    const zone = shadowZone(), close = [], distant = [], tiny = [];
+    // The ground counts as one more kind of plant.
+    const GROUND = 'ground', turns = rounds([[GROUND], ...share([...instances].map(([name, list]) => [name, list.length]), 4)]);
+    const close = [], distant = [], tiny = [];
     // Tiles where he has dug or fenced (homestead.js): nothing wild grows there.
     let cleared = new Map();
-    const bare = tiles => { cleared = tiles; previous = undefined; };
+    const bare = tiles => { cleared = tiles; turns.reset(); };
     // While he is in his hut (hut-hide.js): which plants stand in its way, and what no opening shows.
     let room = null;
-    const indoors = next => { room = next; previous = undefined; };
+    const indoors = next => { room = next; turns.reset(); };
     function fill(mesh, list, by) {
         let casters = 0;
         for (let i = 0; i < list.length; i++) {
@@ -772,25 +773,7 @@ export function scenery(map, kit, time, tone, sky) {
         }
         mesh.userData.casters = casters;
     }
-    // With a camera, draw from near to far. `sun` limits the shadow casters.
-    // `height` of the picture in pixels says when the simple models will do.
-    function center(x, z, camera, sun, height = 0, haze = 0) {
-        const key = Math.round(x) + size * Math.round(z);
-        if (key === previous && !!camera === hadCamera && (!camera || (previousProjection.equals(camera.projectionMatrix)
-            && previousPosition.distanceToSquared(camera.position) < (room ? room.travel ** 2 : cameraTravel*cameraTravel)
-            && previousRotation.angleTo(camera.quaternion) < cameraTurn)) && !zone.moved(sun)) return;
-        zone.aim(sun);
-        if (camera) {
-            previousProjection.copy(camera.projectionMatrix);
-            previousPosition.copy(camera.position);
-            previousRotation.copy(camera.quaternion);
-            frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-            frustum.planes.forEach(({ normal, constant }, i) => sides.set([normal.x, normal.y, normal.z, constant], 4 * i));
-        }
-        previous = key;
-        hadCamera = !!camera;
-        if (camera) room?.look(camera.position);
-        unit.value = camera && height ? unitPixels(camera, height) : 1e6;
+    function layGround(z, camera, haze) {
         // Bias the terrain strip toward the horizon, retaining ground behind
         // the camera for shadows and the transition to the overhead view.
         const side = size * 3 - 1;
@@ -801,9 +784,29 @@ export function scenery(map, kit, time, tone, sky) {
         const end = Math.min(side, row + Math.round(half + bias));
         // Beyond this distance a cell of the fine ground is a few pixels wide,
         // or the haze has swallowed 85% of the picture.
-        const eye = camera?.position;
         updateTerrain(start, end, camera, frustum, Math.min(quality.fineGround, mistHides(haze) ?? Infinity));
-        for (const [name, list] of instances) {
+    }
+    // With a camera, draw from near to far. `sun` limits the shadow casters.
+    // `height` of the picture in pixels says when the simple models will do.
+    function center(x, z, camera, sun, height = 0, haze = 0) {
+        const pixelsNow = camera && height ? unitPixels(camera, height) : 1e6;
+        // Every list has to agree with the shader on the size at which a model turns.
+        if (pixelsNow !== unit.value) turns.reset();
+        const due = turns.next(x, z, camera, sun, room?.travel);
+        if (!due.length) return;
+        if (camera) {
+            frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+            frustum.planes.forEach(({ normal, constant }, i) => sides.set([normal.x, normal.y, normal.z, constant], 4 * i));
+        }
+        if (camera) room?.look(camera.position);
+        unit.value = pixelsNow;
+        const eye = camera?.position;
+        for (const { names, zone } of due) for (const name of names) {
+            if (name === GROUND) {
+                layGround(z, camera, haze);
+                continue;
+            }
+            const list = instances.get(name);
             const { mesh, far, speck, blocks, spots, simple } = meshes.get(name);
             const stony = name === 'rock', { castShadow } = mesh;
             const limits = far && !simple && limitsOf(name);
@@ -833,11 +836,12 @@ export function scenery(map, kit, time, tone, sky) {
                 } else item.casts = true;
                 // A pebble and a cliff share a model, so the size on the screen decides.
                 const seen = pixels ? pixels * spots[at + 10] / item.depth : Infinity;
-                if (stony && seen * 1.04 < speckled) continue;
+                const slack = pixels ? slackAt(item.depth) : 1;
+                if (stony && seen * slack < speckled) continue;
                 if (simple) (!item.casts && camera && roughAt(seen) ? distant : close).push(item);
                 else if (!limits || !pixels) close.push(item);
                 else {
-                    const shown = levelsAt(seen, limits);
+                    const shown = levelsAt(seen, limits, slack);
                     // The finest model that shows it also casts its shadow.
                     if (item.casts && !stony) item.casts = shown & 1 ? true : shown & 2 ? 2 : 3;
                     if (shown & 1) close.push(item);

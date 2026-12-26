@@ -283,8 +283,10 @@ export function postPipeline(renderer, light) {
         beam.value.copy(warm);
 
         draw(shrink, small);
-        draw(veilPass, veilRaw);
-        draw(softenPass, veil);
+        if (veiled) {
+            draw(veilPass, veilRaw);
+            draw(softenPass, veil);
+        }
         let source = small;
         levels.forEach((level, i) => {
             glowIn.value = source.texture;
@@ -318,5 +320,12 @@ export function postPipeline(renderer, light) {
         scene.samples = samples;
         scene.dispose();
     }
-    return { render, prepare, smooth };
+    let veiled = true;
+    function shades(on) {
+        veiled = on;
+        renderer.setRenderTarget(veil);
+        renderer.clear();
+        renderer.setRenderTarget(null);
+    }
+    return { render, prepare, smooth, shades };
 }

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BufferAttribute, BufferGeometry, DirectionalLight, Matrix4, PerspectiveCamera, Vector3 } from 'three';
-import { BAND, levelsAt, markLevel, share, swapLevels } from './levels.js';
+import { BAND, levelsAt, markLevel, share, slackAt, swapLevels } from './levels.js';
+import { cameraTravel } from './terrain-window.js';
 import { TILE } from './landscape.js';
 import { tiers } from './quality.js';
 import { unitPixels } from './detail.js';
@@ -44,6 +45,19 @@ test('the limits travel with the geometry and the shader dithers between them', 
     assert.equal(shader.uniforms.unit, unit);
     assert.match(shader.vertexShader, /flat varying vec2 shown/);
     assert.match(shader.fragmentShader, /turn < shown\.x \|\| turn >= shown\.y\) discard/);
+});
+
+test('no gap opens in a plant while the camera goes on with the chosen models', () => {
+    for (const { detail } of Object.values(tiers)) for (const limits of Object.values(detail)) for (let depth = 2.2; depth < 90; depth *= 1.07)
+        for (const tall of [.3, .8, 2, 5]) {
+            const pixels = 900 * tall, bits = levelsAt(pixels / depth, limits, slackAt(depth));
+            for (const moved of [-cameraTravel, cameraTravel]) {
+                const seen = pixels / (depth + moved), far = share(seen, limits[0]), horizon = share(seen, limits[1]);
+                if (far < 1) assert.ok(bits & 1, `full model at ${depth}`);
+                if (far > 0 && horizon < 1) assert.ok(bits & 2, `second model at ${depth}`);
+                if (horizon > 0) assert.ok(bits & 4, `third model at ${depth}`);
+            }
+        }
 });
 
 // The outline that tells one shape from another: how far it reaches each way.

@@ -15,12 +15,12 @@ export const lightTravel = 1, lightTurn = .02;
 export function shadowZone() {
     let reach = 0, open = true;
     const zone = {
-        // True when the view moved far enough to select the casters again.
-        moved(sun) {
-            if (!sun) return !open;
-            if (open || target.distanceToSquared(sun.target.position) > lightTravel ** 2) return true;
+        // The share of its margin the view has used up: from 1 on the casters are selected again.
+        used(sun) {
+            if (!sun) return open ? 0 : Infinity;
+            if (open) return Infinity;
             zone.step.subVectors(sun.position, sun.target.position).normalize();
-            return zone.step.angleTo(light) > lightTurn;
+            return Math.max(target.distanceTo(sun.target.position) / lightTravel, zone.step.angleTo(light) / lightTurn);
         },
         step: new Vector3(),
         aim(sun) {

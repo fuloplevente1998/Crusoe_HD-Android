@@ -146,8 +146,8 @@ final class TextsPart6 {
             "Start it and play for 90 seconds where it usually stutters. The result appears by itself: copy it and send it.");
         map.put("FPS-mérés fut. Játssz úgy, ahogy akadni szokott, 90 másodperc múlva jön az eredmény.",
             "Measuring FPS. Play the way it usually stutters, the result comes in 90 seconds.");
-        map.put("Teszt: Grafikus próba (25 mp)","Test: Graphics trial (25 s)");
+        map.put("Teszt: Grafikus próba (90 mp)","Test: Graphics trial (90 s)");
         map.put("A grafikus próba 3D nézetben indítható.","The graphics trial starts in the 3D view.");
-        map.put("Grafikus próba, kb. 25 másodperc. Állj egy helyben, a kép közben változik.","Graphics trial, about 25 seconds. Stand still, the picture changes meanwhile.");
+        map.put("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.","Graphics trial, about a minute and a half. Put the phone down, the camera turns around by itself.");
     }
 }

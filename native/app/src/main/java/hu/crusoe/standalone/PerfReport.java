@@ -69,8 +69,8 @@ final class PerfReport {
         if(!view.islandOpen()||!view.island.loaded()){a.engine.say("A grafikus próba 3D nézetben indítható.");return;}
         trying=true;
         view.island.ask("window.startTrials()",value->{});
-        a.engine.say("Grafikus próba, kb. 25 másodperc. Állj egy helyben, a kép közben változik.");
-        view.postDelayed(()->awaitParts(90),5000);
+        a.engine.say("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
+        view.postDelayed(()->awaitParts(240),5000);
     }
     private void awaitParts(int left){
         GameView view=a.gameView;
@@ -118,7 +118,13 @@ final class PerfReport {
         catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
         return "Crusoe "+version+" · "+Build.MANUFACTURER+" "+Build.MODEL+" · Android "+Build.VERSION.RELEASE
             +" · WebView "+(web==null?"?":web.versionName)+" · "
-            +Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate())+" Hz";
+            +Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate())+" Hz"+heat();
+    }
+
+    /** 0 is cool. From 2 on Android slows the phone down to cool it. */
+    private String heat(){
+        if(Build.VERSION.SDK_INT<29)return "";
+        return " · melegedés "+((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getCurrentThermalStatus()+"/6";
     }
 
     /** The last result outlives its window and the app; it is no part of the saved game. */

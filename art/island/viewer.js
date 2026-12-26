@@ -488,23 +488,26 @@ function variants() {
         for (const [mesh] of gone) mesh.layers.mask = 0;
         return () => { for (const [mesh, mask] of gone) mesh.layers.mask = mask; };
     };
+    // All at full resolution: below it the phone keeps up with its screen and hides the savings.
     const sized = factor => () => {
         renderer.setPixelRatio(baseRatio * factor);
-        return () => renderer.setPixelRatio(baseRatio * resolution.scale);
+        return () => renderer.setPixelRatio(baseRatio);
     };
-    const whole = () => {}, list = [['teljes kép', whole]];
+    const whole = () => {}, list = [['teljes kép', sized(1)], ['teljes kép, álló kamera', whole, true]];
     list.push(['árnyék frissítése nélkül', () => {
         const { autoUpdate } = renderer.shadowMap;
         renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
         return () => { renderer.shadowMap.autoUpdate = autoUpdate; renderer.shadowMap.needsUpdate = true; };
     }]);
     if (post) list.push(['élsimítás nélkül', () => { post.smooth(0); return () => post.smooth(SAMPLES); }],
-        ['négyszeres élsimítás', () => { post.smooth(4); return () => post.smooth(SAMPLES); }],
+        ['sarkok árnyéka és napsugarak nélkül', () => { post.shades(false); return () => post.shades(true); }],
         ['fényhatások és élsimítás nélkül', () => { const kept = post; post = null; return () => { post = kept; }; }]);
-    list.push(['növények és sziklák nélkül', without(mesh => mesh.isInstancedMesh)],
+    list.push(['teljes kép újra', whole], ['növények és sziklák nélkül', without(mesh => mesh.isInstancedMesh)],
         ['talaj és víz nélkül', without(mesh => mesh === world.ground || mesh.name === 'sea' || mesh.renderOrder === 4)],
         ['tárgyak nélkül', without(mesh => !mesh.isInstancedMesh && mesh !== world.ground && mesh.renderOrder !== 4)],
-        ['fele felbontás', sized(.5)], ['teljes felbontás', sized(1)], ['teljes kép újra', whole]);
+        ['80% felbontás', sized(.8)], ['50% felbontás', sized(.5)],
+        // The last way back returns to the resolution of the game.
+        ['teljes kép a végén', () => () => renderer.setPixelRatio(baseRatio * resolution.scale)]);
     return list;
 }
 // Everything that lies, stands or walks on the tiles (live.js).
@@ -602,6 +605,7 @@ function connectGame() {
         perf.lap('társak és tábor');
         dress(state.wear);
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
+        if (tried && !tried.done) yaw += tried.turn;
         if ((state.field || state.fight) && !play) play = stage();
         scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);

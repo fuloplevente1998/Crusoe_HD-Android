@@ -61,6 +61,15 @@ A telefonon nagyobb a kép, ezért ott több a háromszög. A dombok mögötti n
 Képkocka: közép 20,2 ms, p95 45,6 ms. Saját munka: közép 7,8 ms. 385 akadásból 376 a grafikus chip vagy rendszer.
 A háromszögek 44%-os csökkenése csak 11% FPS-t hozott, tehát nem ezek a fő korlát. A következő lépést a **Grafikus próba** eredménye döntse el.
 
+**Grafikus próba, test165, állva:** teljes kép 18,5 és 16,5 ms, teljes felbontáson 27,7 ms, árnyékfrissítés nélkül 15,9 ms. Minden más 16,3–17,1 ms. A 64%-os kép így már 60 FPS körül jár, a különbségek a mérési hibán belül vannak.
+
+## test166
+
+- **Hiba:** a fej magasságát követő kamera (`follow.js`) képkockánként kerekítési hibányit mozgatta a vetítést. A `world.js` `center` ezt új nézetnek vette, és minden képkockában újraválogatta és újraküldte az összes növényt.
+- **Javítás:** `rounds.js` a vetítés eltolását fordulásnak számolja, a növényeket öt csoportra osztja, és egy képkockában lehetőleg csak egyet válogat. Egyik csoport sem használható a saját tartalékán túl (`rounds.test.mjs`), az alakváltás tartaléka a távolsághoz igazodik (`levels.js` `slackAt`).
+- Számítógépen, sétával (`walk.cjs`, Ultra): növények és talaj 1,5 → 0,4 ms, saját munka 3,4 → 2,1 ms. A kép a teljes válogatáséval megegyezik.
+- A Grafikus próba teljes felbontáson mér, a kamera közben körbefordul, a teljes kép háromszor szerepel. A jelentés első sora a telefon melegedését is mutatja (`melegedés 0/6`).
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
