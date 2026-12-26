@@ -3,8 +3,8 @@ import { followCamera } from './follow.js';
 import { hut, outward } from './hut-plan.js';
 
 // The camera in the hut and in the tent: behind Robinson as outside, but never with a shelf or
-// the lantern before it. It may stand outside of a wall, which is left out then, as long as
-// nothing but the room is in the picture. Where he stands before an opening and she looks at it
+// the lantern before it. It may stand outside of a wall, which is left out then, as far as
+// the room goes on there (hut-more.js, tent-more.js). Where he stands before an opening and she looks at it
 // too, she goes past him to the sill, so the island fills the picture.
 const { sin, cos, tan, min, max, abs, hypot } = Math, { damp, lerp, smoothstep, clamp, degToRad } = MathUtils;
 const EDGE = .42, EYE = 1.74;
@@ -29,42 +29,12 @@ export function passed(plan, x, y, z, out) {
     for (let wall = 0; wall < 4; wall++) out[wall] = plan.beyond(wall, x, y, z) > -EDGE;
     return out;
 }
-// Whether the whole picture from there is filled by the room without the walls she has passed.
-// `right` and `up` are the slopes of the edges of the picture: [least, most]. The cloth
-// of the tent is one-sided: what she looks at is there from wherever she stands.
-const gone = [false, false, false, false], ways = new Float64Array(8 * 16);
-// First how the edges of the picture lie to every face of the room, then from as many places as wanted.
-export function aim(plan, yaw, pitch, right, up) {
-    const s = sin(yaw), c = cos(yaw), sp = sin(pitch), cp = cos(pitch), { faces } = plan;
-    for (let i = 0, at = 0; i < 9; i++) {
-        if (i === 4) continue;
-        const a = lerp(right[0], right[1], (i % 3) / 2), b = lerp(up[0], up[1], Math.floor(i / 3) / 2);
-        // Out of the frame of the camera: x to the right, y up, looking along -z.
-        const dy = b * cp - sp, ahead = -cp - b * sp, dx = a * c + ahead * s, dz = -a * s + ahead * c;
-        for (let k = 0; k < 16; k++, at++) if (k < faces.length) ways[at] = faces[k][0] * dx + faces[k][1] * dy + faces[k][2] * dz;
-    }
-}
-const gaps = new Float64Array(16);
-export function filled(plan, x, y, z) {
-    passed(plan, x, y, z, gone);
-    if (!gone[0] && !gone[1] && !gone[2] && !gone[3]) return true;
-    const { faces, tent } = plan, n = faces.length, less = tent ? .15 : 0, least = tent ? .6 : .12; // The cloth sags by up to .13.
-    for (let k = 0; k < n; k++) { const f = faces[k]; gaps[k] = f[3] - less - f[0] * x - f[1] * y - f[2] * z; }
-    for (let i = 0; i < 128; i += 16) {
-        let into = 0, out = Infinity, wall = -1;
-        for (let k = 0; k < n; k++) {
-            const way = ways[i + k], gap = gaps[k];
-            if (abs(way) < 1e-9) { if (gap < 0) return false; continue; }
-            if (way < 0) into = max(into, gap / way); else if (gap / way < out) { out = gap / way; wall = faces[k][4]; }
-        }
-        if (into + least >= out || !tent && gone[wall]) return false;
-    }
-    return true;
-}
+// Whether she still stands in the room, as far as it goes on behind the walls she has passed.
+export const within = (plan, x, y, z) => [0, 1, 2, 3].every(wall => plan.beyond(wall, x, y, z) < plan.more - 1);
 
 export function roomCamera() {
     let back = 0, side = 1, aside = 0, near = 1, before = 0, ahead = 0, way = 1, peek = 0, still = 0, at = null, sudden = true;
-    const place = new Vector3(), sill = new Vector3(), right = [0, 0], up = [0, 0], out = [false, false, false, false];
+    const place = new Vector3(), sill = new Vector3(), out = [false, false, false, false];
     return {
         // The walls that are left out of the picture now.
         out,
@@ -79,12 +49,9 @@ export function roomCamera() {
             const beside = plan.beside[portrait ? 0 : 1], keepX = halfX - beside * cz * cz, keepZ = halfZ - beside * sx * sx;
             const fromX = clamp(feet.x, -keepX, keepX), fromZ = clamp(feet.z, -keepZ, keepZ);
             const askew = abs(2 * sx * cz), wide = portrait ? 74 : 56 + (plan.tent ? 12 * askew : 0), shift = portrait ? .10 : .28, slant = rise * .80 + degToRad(3.5 + (held ? 5 : 0) + (plan.tent ? portrait ? 9 * askew : 4 : 0));
-            up[1] = tan(degToRad(wide / 2)); up[0] = -up[1];
-            right[0] = up[1] * camera.aspect * (shift - 1.03); right[1] = up[1] * camera.aspect * (shift + 1.03);
             const reach = (angle, step, least) => {
                 const s = sin(angle), c = cos(angle), free = roomBehind(fromX, fromZ, s, c, want * cos(rise), blocks);
-                const fits = d => filled(plan, fromX + s * d, height(d), fromZ + c * d);
-                aim(plan, angle, slant, right, up);
+                const fits = d => within(plan, fromX + s * d, height(d), fromZ + c * d);
                 let far = 0;
                 while (far < free && fits(min(free, far + step))) far = min(free, far + step);
                 if (far < free) while ((step /= 2) > least) if (fits(far + step)) far += step;
@@ -111,7 +78,7 @@ export function roomCamera() {
             if (room(side) < .85 && room(-side) > room(side) + .2) side = -side;
             const goal = side * min(past, max(0, room(side)));
             aside = sudden ? goal : damp(aside, goal, 3.5, dt);
-            // Only so far that the room still fills the picture.
+            // Only so far that she stays in the room.
             let x, y, z, pitch, fov, turned;
             const look = k => {
                 x = fromX + sx * back + cz * aside * k; z = fromZ + cz * back - sx * aside * k;
@@ -119,10 +86,7 @@ export function roomCamera() {
                 pitch = slant + degToRad(9 * tight * k);
                 fov = wide + (portrait ? 9 : plan.tent ? 13 : 0) * tight * k;
                 turned = shift * clamp(1 - abs(aside * k) * 1.1, 0, 1) * clamp(1 + 4 * aside * k, -1, 1);
-                up[1] = tan(degToRad(fov / 2)); up[0] = -up[1];
-                right[0] = up[1] * camera.aspect * (turned - 1.02); right[1] = up[1] * camera.aspect * (turned + 1.02);
-                aim(plan, yaw, pitch, right, up);
-                return filled(plan, x, y, z);
+                return within(plan, x, y, z);
             };
             let most = 1;
             while (most > 0 && !look(most)) most -= .0625;

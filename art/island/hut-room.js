@@ -5,11 +5,13 @@ import { obstacles, roomCamera } from './hut-camera.js';
 import { flameOf, furnish, LAMP, pieceOf, pieceShape, placed, SHELF, STOOL } from './hut-furniture.js';
 import { hiding, nearBuffer } from './hut-hide.js';
 import { dusk, fitting, ghostMaterial, glow, insideMaterial, shadeMaterial, veilMaterial, veilShape } from './hut-light.js';
+import { hutMore } from './hut-more.js';
 import { hut, planOf } from './hut-plan.js';
 import { shellShape } from './hut-shell.js';
 import { leaveOut } from './hut-walls.js';
 import { TILE } from './landscape.js';
 import { seated } from './raft-mate.js';
+import { tentMore } from './tent-more.js';
 import { tentShape } from './tent-shell.js';
 
 // Robinson's hut and his tent from the inside (`room` in the state, HutRoom.java). A room
@@ -39,7 +41,7 @@ export function hutRoom(scene, hero, gl) {
     };
     // The shell of each room, once it has been seen.
     const shells = new Map();
-    let plan = hut, shell, walls, stuff, dark, ghost, flame, veil, guest, world, hide, room = null, layout, seconds = 0, power = 0, refit = 0, blocks = [], hanging = null, opaque = [], spot = null;
+    let plan = hut, shell, walls, more, goesOn, stuff, dark, ghost, flame, veil, guest, world, hide, room = null, layout, seconds = 0, power = 0, refit = 0, blocks = [], hanging = null, opaque = [], spot = null;
     root.name = 'hut room';
     root.visible = false;
 
@@ -59,17 +61,21 @@ export function hutRoom(scene, hero, gl) {
     }
     function choose(next) {
         if (!stuff) build();
-        for (const own of shells.values()) own.shell.visible = own.walls.visible = next === own.plan;
+        for (const own of shells.values()) own.shell.visible = own.walls.visible = own.more.visible = next === own.plan;
         if (!shells.has(next)) {
             const { core, walls } = next.tent ? tentShape() : shellShape(), own = { plan: next, veil: veilShape(next), shell: shade(new T.Mesh(core, insideMaterial(next, next.tent && 'cloth'))), walls: new T.Mesh(walls, insideMaterial(next, next.tent && 'frame')) };
             own.walls.receiveShadow = true;
+            own.more = new T.Mesh(new T.BufferGeometry(), insideMaterial(next, 'more'));
+            own.more.frustumCulled = own.more.visible = false;
+            own.more.renderOrder = -5;
+            own.goesOn = next.tent ? tentMore : hutMore;
             own.walls.frustumCulled = false;
             own.walls.renderOrder = -5;
             shells.set(next, own);
-            root.add(own.shell, own.walls);
+            root.add(own.shell, own.walls, own.more);
         }
         plan = next;
-        ({ shell, walls, veil: veil.geometry } = shells.get(next));
+        ({ shell, walls, more, goesOn, veil: veil.geometry } = shells.get(next));
         stuff.material = insideMaterial(next);
     }
     // Everything he does not carry is one mesh, made again when something has been moved.
@@ -180,6 +186,7 @@ export function hutRoom(scene, hero, gl) {
         animate(dt, lamp) {
             seconds += dt;
             if (refit++ % 20 === 0) own();
+            if (refit % 6 === 0) goesOn.prepare();
             feet.copy(hero.position).sub(root.position);
             power = damp(power, room.lit ? 1 : 0, 5, dt);
             const flicker = 1 + .03 * sin(seconds * 5) + .02 * sin(seconds * 11.3);
@@ -207,6 +214,9 @@ export function hutRoom(scene, hero, gl) {
             view.update(camera, root.position, feet, focus, state, { moving, held: room.held >= 0, blocks, lamp: hanging, plan }, dt);
             leaveOut(walls.geometry, view.out);
             const { x, y, z } = camera.position, above = state.tilt < 1;
+            const rest = above ? null : goesOn.of(view.out);
+            more.visible = !!rest;
+            if (rest) more.geometry = rest;
             veil.visible = dim > 0 && !above;
             veil.material.uniforms.night.value = dim;
             for (let i = 0; i < 4; i++) veil.material.uniforms.there.value.setComponent(i, view.out[i] ? 0 : 1);

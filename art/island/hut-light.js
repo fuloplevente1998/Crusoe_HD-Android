@@ -21,7 +21,7 @@ const through = `if (made==4 || made==16) {
             }`;
 // `canvas` is what the tent is made of: it lets some of the light through.
 const materials = new Map();
-// (`cloth` one-sided, `frame` with all that belongs to it).
+// (`more` is what no sun gets to, `cloth` one-sided, `frame` with all that belongs to it).
 export function insideMaterial(plan = hut, canvas = '') {
     const key = plan.name + canvas, { openings, wallX, wallZ, tent } = plan;
     if (materials.has(key)) return materials.get(key);
@@ -58,7 +58,7 @@ export function insideMaterial(plan = hut, canvas = '') {
             irradiance=${tent ? 'vec3(1.,.89,.78)*1.34' : 'mix(vec3(1.,.87,.74),vec3(1.,.94,.86),saturate(open-.9))*2.75'}*(.80+.20*dot(normal,hemisphereLights[0].direction));
             #include <lights_fragment_end>
             reflectedLight.indirectDiffuse*=open*sky;
-            ${canvas ? through : ''}
+            ${canvas === 'more' ? 'reflectedLight.directDiffuse=vec3(0.);' : ''}${canvas && tent ? through : ''}
             float a=dot(toLamp,toLamp), b=dot(toHand,toHand);
             float shine1=lamp*(.30+.70*saturate(dot(normal,toLamp*inversesqrt(a))))/(1.+${tent ? '.16' : '.10'}*a);
             float shine2=hand*(.30+.70*saturate(dot(normal,toHand*inversesqrt(b))))/(1.+.55*b);

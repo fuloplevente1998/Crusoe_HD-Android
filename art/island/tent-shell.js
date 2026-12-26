@@ -9,13 +9,14 @@ import { mix, smooth, tone } from './sculpt.js';
 // a mat of grass. In the south the flap is tied back, in the north a seam stands open.
 const { sin, cos, PI, abs, min, max } = Math, TAU = 2 * PI, clamp = v => min(1, max(0, v));
 const { wallZ: Z, ridge: TOP, openings: [door, back] } = tent;
-const CANVAS = 0xfff3d9, DUSTY = 0xeedcb6, SEAM = 0xb98f5a, CANE = 0xd9a45c, SAND = 0xf3d39a;
+const CANVAS = 0xfff3d9, DUSTY = 0xeedcb6, SEAM = 0xb98f5a;
+export const CANE = 0xd9a45c, SAND = 0xf3d39a;
 // The canvas in cross-section, evenly along its length.
 const curve = smooth(SLOPE.map(([x, y]) => [x, y, 0]), 41);
-const across = v => { const t = clamp(v) * 40, i = min(39, Math.floor(t)), k = t - i; return [curve[i][0] + (curve[i + 1][0] - curve[i][0]) * k, curve[i][1] + (curve[i + 1][1] - curve[i][1]) * k]; };
+export const across = v => { const t = clamp(v) * 40, i = min(39, Math.floor(t)), k = t - i; return [curve[i][0] + (curve[i + 1][0] - curve[i][0]) * k, curve[i][1] + (curve[i + 1][1] - curve[i][1]) * k]; };
 const RIBS = [-.88, .88];
 
-const cloth = (y, a) => mix(CANVAS, DUSTY, .62 - .16 * y + .16 * sin(a * 1.3 + y * 1.1));
+export const cloth = (y, a) => mix(CANVAS, DUSTY, .62 - .16 * y + .16 * sin(a * 1.3 + y * 1.1));
 // Between the canes the cloth hangs in a little.
 function slope(z, v, more = 0) {
     const [x, y] = across(v), gap = z < RIBS[0] ? (z + Z) / (RIBS[0] + Z) : z > RIBS[1] ? (Z - z) / (Z - RIBS[1]) : (z - RIBS[0]) / (RIBS[1] - RIBS[0]);

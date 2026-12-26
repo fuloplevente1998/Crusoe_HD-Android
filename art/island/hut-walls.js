@@ -32,3 +32,18 @@ export function leaveOut({ userData: { marks }, drawRange }, out) {
     drawRange.start = at(2 * last + 2);
     drawRange.count = at(2 * last + 1 + 2 * n) - drawRange.start;
 }
+// Behind what is left out the room goes on, `shape` says how, so the camera has a place to
+// stand far enough from Robinson when he is in a corner.
+export const CASES = [[0], [1], [2], [3], [0, 1], [1, 2], [2, 3], [3, 0]];
+export function goesOn(name, shape) {
+    const made = [], make = i => made[i] ??= (() => { const s = new Sculpt(47); shape(s, CASES[i]); return crafted(s.geometry(), name); })();
+    return {
+        // One of them at a time while he is in there, so that none has to be made while she turns.
+        prepare() { const i = CASES.findIndex((_, i) => !made[i]); if (i >= 0) make(i); },
+        // What belongs to the walls that are left out, if any.
+        of(out) {
+            const count = out.filter(Boolean).length, i = CASES.findIndex(gone => gone.length === count && gone.every(k => out[k]));
+            return i < 0 ? null : make(i);
+        },
+    };
+}

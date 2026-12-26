@@ -6,7 +6,8 @@ import { mix, smooth, tone } from './sculpt.js';
 // The bare room: walls of logs, a floor of boards, the thatch seen from below, the door and
 // the windows with their shutters set open. It is only ever seen from the inside.
 const { sin, cos, PI, abs, min, max, ceil } = Math, { halfX: HALF_X, halfZ: HALF_Z, middle, openings } = hut;
-const LOGS = [0xa27a52, 0x8a6a4a, 0xb3885a, 0x93704a, 0x9c8160], CLAY = 0x6b5640, MOSS = 0x5d6b32, STRAW = 0xc4924e, SHADE = 0x6b472a, BEAM = 0x7c5838;
+export const STRAW = 0xc4924e, rows = Math.round(WALL / ROW);
+const LOGS = [0xa27a52, 0x8a6a4a, 0xb3885a, 0x93704a, 0x9c8160], CLAY = 0x6b5640, MOSS = 0x5d6b32, SHADE = 0x6b472a, BEAM = 0x7c5838;
 
 // The free stretches of a wall of half length `long` between heights `from` and `to`.
 function free(wall, long, from, to) {
@@ -16,31 +17,33 @@ function free(wall, long, from, to) {
     return spans.filter(([a, b]) => b - a > .05);
 }
 // Each wall in its own frame: along x, the room toward +z.
-const frames = [0, 1, 2, 3].map(wall => {
+export const frames = [0, 1, 2, 3].map(wall => {
     const [x, z] = outward(wall), long = z ? HALF_X : HALF_Z;
     return { wall, long, at: [x * HALF_X, 0, z * HALF_Z], turn: [0, [0, -PI / 2, PI, PI / 2][wall], 0], way: [1, 1, -1, -1][wall] };
 });
 
+// One log, and the clay below it. `spans` and `between` are the free stretches of both.
+export function logRow(w, i, wall, spans, between, step = .40) {
+    const y = ROW * (i + .5), r = .160 + .014 * sin(i * 5 + wall * 3), seed = (i * 7.3 + wall * 2.9) % 20, colour = LOGS[(i * 3 + wall * 2) % 5];
+    for (const [a, b] of spans) {
+        const n = max(1, ceil((b - a) / step));
+        // As they grew: bent, thicker and thinner, with the stumps of branches and flat cuts.
+        w.sheet((u, v) => {
+            const x = a + (b - a) * u, t = (v - .5) * 2.5, stump = max(0, sin(x * 1.9 + seed * 3)) ** 14 * max(0, cos(t * 1.3 - sin(seed * 7)));
+            const q = r * (1 + .055 * sin(x * 1.6 + seed) + .040 * sin(x * 4.3 + t * 2 + seed) + .035 * sin(x * 9.7 - t * 3 + seed * 2) + .17 * stump);
+            return [x, y + .016 * sin(x * 1.1 + seed * 2) + q * sin(t), -.045 + .016 * sin(x * 1.4 + seed * 5) + q * cos(t)];
+        }, n, 6,
+            (x, h, z, u, v) => mix(tone(colour, 1.16 - .84 * abs(2 * v - 1) ** 1.7), tone(colour, .50), .16 + .24 * sin(x * 1.7 + seed + 4 * z) + .12 * sin((h - y) * 30 + seed)), 'bark', { grain: (u, v, p) => [p[0], v * .39, 0] });
+    }
+    // Clay between the logs.
+    if (i) for (const [a, b] of between) w.sheet((u, v) => { const x = a + (b - a) * u, k = 1 - abs(2 * v - 1); return [x, ROW * i + (v - .5) * .17, .030 + k * (.030 + .016 * sin(x * 5.3 + i * 3) + .012 * sin(x * 13 + i))]; }, max(1, ceil((b - a) / step / 1.15)), 2,
+        (x, h) => mix(mix(CLAY, 0x8b7354, .5 + .5 * sin(x * 7 + h * 60)), MOSS, 1.5 * sin(x * .9 + i * 2.3 + wall) + .5 * sin(x * 6 + i) - .55), 'stone');
+}
 function side(s, { wall, long, at, turn, way }) {
     const [ox, oz] = outward(wall);
     s.at(at, turn, 1, w => {
-        const rows = Math.round(WALL / ROW), spans = (a, b) => free(wall, long + .14, a, b).map(([p, q]) => way > 0 ? [p, q] : [-q, -p]);
-        row(rows, i => {
-            const y = ROW * (i + .5), r = .160 + .014 * sin(i * 5 + wall * 3), seed = s.random() * 20, colour = LOGS[(i * 3 + wall * 2) % 5];
-            for (const [a, b] of spans(ROW * i, ROW * (i + 1))) {
-                const n = max(1, ceil((b - a) / .40));
-                // As they grew: bent, thicker and thinner, with the stumps of branches and flat cuts.
-                w.sheet((u, v) => {
-                    const x = a + (b - a) * u, t = (v - .5) * 2.5, stump = max(0, sin(x * 1.9 + seed * 3)) ** 14 * max(0, cos(t * 1.3 - sin(seed * 7)));
-                    const q = r * (1 + .055 * sin(x * 1.6 + seed) + .040 * sin(x * 4.3 + t * 2 + seed) + .035 * sin(x * 9.7 - t * 3 + seed * 2) + .17 * stump);
-                    return [x, y + .016 * sin(x * 1.1 + seed * 2) + q * sin(t), -.045 + .016 * sin(x * 1.4 + seed * 5) + q * cos(t)];
-                }, n, 6,
-                    (x, h, z, u, v) => mix(tone(colour, 1.16 - .84 * abs(2 * v - 1) ** 1.7), tone(colour, .50), .16 + .24 * sin(x * 1.7 + seed + 4 * z) + .12 * sin((h - y) * 30 + seed)), 'bark', { grain: (u, v, p) => [p[0], v * .39, 0] });
-            }
-            // Clay between the logs.
-            if (i) for (const [a, b] of spans(ROW * (i - .5), ROW * (i + .5))) w.sheet((u, v) => { const x = a + (b - a) * u, k = 1 - abs(2 * v - 1); return [x, ROW * i + (v - .5) * .17, .030 + k * (.030 + .016 * sin(x * 5.3 + i * 3) + .012 * sin(x * 13 + i))]; }, max(1, ceil((b - a) / .46)), 2,
-                (x, h) => mix(mix(CLAY, 0x8b7354, .5 + .5 * sin(x * 7 + h * 60)), MOSS, 1.5 * sin(x * .9 + i * 2.3 + wall) + .5 * sin(x * 6 + i) - .55), 'stone');
-        });
+        const spans = (a, b) => free(wall, long + .14, a, b).map(([p, q]) => way > 0 ? [p, q] : [-q, -p]);
+        for (let i = 0; i < rows; i++) logRow(w, i, wall, spans(ROW * i, ROW * (i + 1)), spans(ROW * (i - .5), ROW * (i + .5)));
         for (const o of openings) if (o.wall === wall) opening(w, o, o.along * way);
     });
     // The plate that carries the roof.
@@ -126,15 +129,21 @@ function floor(s) {
     // Where a board had rotted through he nailed another one over it.
     s.at([1.9, .030, 1.55], [0, .10, 0], 1, p => { p.box([0, 0, 0], [.82, .030, .27], 0x9b8d74, 'plank', { worn: .2 }); for (const [x, q] of [[-.34, -.07], [-.35, .08], [.33, -.08], [.35, .06]]) p.at([x, .014, q], null, 1, h => h.lathe([[.014, 0], [.012, .006], [0, .008]], IRON, 'iron', { sides: 6 })); });
 }
-function roof(s) {
-    const L = HALF_X + .34, out = HALF_Z + .34;
+// Thatch in courses, each one hanging a little over the next.
+export const OUT = HALF_Z + .34;
+export function thatch(s, from, to) {
     both(e => {
-        // Thatch in courses, each one hanging a little over the next.
-        const courses = 7;
+        const courses = 7, out = OUT;
         row(courses, c => s.sheet((u, v) => {
-            const x = (2 * u - 1) * L, t = 1 - v, z = min(out, (c + 1.34 - 1.42 * v) / courses * out + .025 * sin(x * 2.7 + c * 2));
+            const x = from + (to - from) * u, t = 1 - v, z = min(out, (c + 1.34 - 1.42 * v) / courses * out + .025 * sin(x * 2.7 + c * 2));
             return [x, roofAt(z) + .155 - .100 * t + .012 * sin(x * 3.7 + c * 2) + .006 * sin(x * 11 + c), e * z];
-        }, 40, 2, (x, y, z, u, v) => mix(mix(STRAW, 0xd8b472, .5 + .5 * sin(x * 13 + c * 5)), SHADE, .22 + .62 * v + .16 * sin(x * 31 + c) + .16 * sin(x * 3.1 + c * 4)), 'thatch', { flip: e < 0, grain: (u, v, p) => [p[2] * 1.1, p[0], v] }));
+        }, ceil((to - from) / .24), 2, (x, y, z, u, v) => mix(mix(STRAW, 0xd8b472, .5 + .5 * sin(x * 13 + c * 5)), SHADE, .22 + .62 * v + .16 * sin(x * 31 + c) + .16 * sin(x * 3.1 + c * 4)), 'thatch', { flip: e < 0, grain: (u, v, p) => [p[2] * 1.1, p[0], v] }));
+    });
+}
+function roof(s) {
+    const L = HALF_X + .34, out = OUT;
+    thatch(s, -L, L);
+    both(e => {
         // Straws that have come loose.
         row(34, i => {
             const x = -HALF_X + .2 + (2 * HALF_X - .4) * ((i * .618) % 1), z = .35 + (out - .6) * ((i * .382 + .2) % 1), y = roofAt(z) + .07, q = .10 + .13 * s.random();
