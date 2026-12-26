@@ -206,9 +206,10 @@ final class TextsPart1 {
         map.put("3D kamera","3D camera");
         map.put("Alacsony","Low");
         map.put("Közepes","Medium");
+        map.put("Magas","High");
         map.put("Ultra","Ultra");
         map.put("Folyamatosabb játék régebbi telefonon, kevesebb részlettel.","Smoother play on older phones, with less detail.");
-        map.put("Az ultra grafika most nem indult el, addig közepesen fut. A beállításod megmarad.","Ultra graphics did not start this time, so medium runs for now. Your setting is kept.");
+        map.put("A választott grafika most nem indult el, addig közepesen fut. A beállításod megmarad.","The chosen graphics did not start this time, so medium runs for now. Your setting is kept.");
         map.put("Kézi","Manual");
         map.put("Irányítás","Controls");
         map.put("Kétkezes","Two-handed");

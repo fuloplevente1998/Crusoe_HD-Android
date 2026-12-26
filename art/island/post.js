@@ -39,8 +39,8 @@ export const SAMPLES = 2;
 // so every function of this copy needs a name of its own.
 export const ownGrade = grade.replaceAll('CustomToneMapping', 'graded').replaceAll('calmGreen', 'gradedGreen');
 
-// Null when the WebView cannot render to a float target.
-export function postPipeline(renderer, light) {
+// Null when the WebView cannot render to a float target. `veiled` asks for the veil.
+export function postPipeline(renderer, light, veiled = true) {
     const wide = renderer.extensions.has('EXT_color_buffer_float');
     if (!wide && !renderer.extensions.has('EXT_color_buffer_half_float')) return null;
     // Eleven bits per channel hold the scene at half the memory of RGBA16F.
@@ -280,9 +280,10 @@ export function postPipeline(renderer, light) {
         levels.forEach((t, i) => t.setSize(...half(4 << i)));
         pixel.value.set(1 / width, 1 / height);
         mirror.ready.value = 0;
+        if (!veiled) empty(veil);
     }
 
-    let veiled = true, beams = true;
+    let beams = true;
     function empty(target) {
         renderer.setRenderTarget(target);
         renderer.clear();

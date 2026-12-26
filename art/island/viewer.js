@@ -226,7 +226,7 @@ function move(dt) {
     }
 }
 
-let shadowFrame = 0;
+let shadowFrame = 0, shadowHeld = false;
 const shadowRight = new T.Vector3(), shadowUp = new T.Vector3();
 // Push the wide shadow toward what the camera sees, in whole texels of the
 // map, so leaf shadows hold still while Robinson walks.
@@ -347,9 +347,9 @@ function update3D(dt) {
     // A ground check can reuse the index buffer. Count only actual rewrites.
     const indexBefore = perf.on && world.ground.geometry.index.version;
     const plantGroups = world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height * resolution.detail, scene.fog.density);
-    // The low tier reuses the shadow map for every other frame.
+    // The low and the high tier reuse the shadow map for every other frame.
     if (quality.shadowEvery > 1) {
-        renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery);
+        renderer.shadowMap.needsUpdate = !(shadowFrame++ % quality.shadowEvery) && !shadowHeld;
         // three.js numbers its frames between sorting the scene and drawing the shadows. Without
         // the shadows it takes the bones for fresh, and the body trails its hair by a step.
         if (!renderer.shadowMap.needsUpdate) renderer.info.render.frame++;
@@ -402,7 +402,7 @@ async function start() {
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = quality.shadowEvery === 1;
     gradeRenderer(renderer);
-    if (quality.ultra) post = postPipeline(renderer, light);
+    if (quality.ultra) post = postPipeline(renderer, light, quality.shades);
     // Last frame's draw calls and triangles, read by tools/shoot*.cjs.
     window.islandInfo = () => ({ ...renderer.info.render });
     scene = new T.Scene();
@@ -507,10 +507,11 @@ function variants() {
     list.push(['árnyék frissítése nélkül', () => {
         const { autoUpdate } = renderer.shadowMap;
         renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
-        return () => { renderer.shadowMap.autoUpdate = autoUpdate; renderer.shadowMap.needsUpdate = true; };
+        shadowHeld = true;
+        return () => { shadowHeld = false; renderer.shadowMap.autoUpdate = autoUpdate; renderer.shadowMap.needsUpdate = true; };
     }]);
     if (post) list.push(['élsimítás nélkül', () => { post.smooth(0); return () => post.smooth(SAMPLES); }],
-        ['sarkok árnyéka és napsugarak nélkül', () => { post.shades(false); return () => post.shades(true); }],
+        ...quality.shades ? [['sarkok árnyéka és napsugarak nélkül', () => { post.shades(false); return () => post.shades(true); }]] : [],
         ['fényhatások és élsimítás nélkül', () => { const kept = post; post = null; return () => { post = kept; }; }]);
     list.push(['teljes kép újra', whole], ['növények és sziklák nélkül', without(mesh => mesh.isInstancedMesh)],
         ['talaj és víz nélkül', without(mesh => mesh === world.ground || mesh.name === 'sea' || mesh.renderOrder === 4)],

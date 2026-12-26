@@ -7,6 +7,7 @@ const { pickTier, quality, tiers } = await import('./quality.js');
 test('the page address picks the tier, anything else is medium', () => {
     assert.equal(quality, tiers.ultra);
     assert.equal(pickTier('?quality=low'), tiers.low);
+    assert.equal(pickTier('?quality=high'), tiers.high);
     for (const search of [undefined, '', '?quality=', '?quality=extreme']) assert.equal(pickTier(search), tiers.medium);
 });
 
@@ -16,7 +17,7 @@ test('medium keeps the light and buffers of 0.14-test143 and sees farther', () =
         name: 'medium', pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
         shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .5, fineGround: 105,
         detail: { tree: [60, 25], bamboo: [68, 25], low: [78, 26], rock: [98, 44] },
-        leafSheet: 2048, objects: 1, ultra: false,
+        leafSheet: 2048, objects: 1, ultra: false, lush: false, shades: false,
     });
     assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
         tree: 112, southPalm: 112, strandGrass: 46, bamboo: 86, meadow: 54,
@@ -34,6 +35,14 @@ test('low draws nothing farther or finer than medium', () => {
     for (const key of ['pixelRatio', 'pixels', 'shadowMap', 'leafSheet', 'objects', 'fineGround']) {
         assert.ok(low[key] <= medium[key], key);
     }
+});
+
+test('high has the ultra picture with the plants of medium, and ultra keeps everything', () => {
+    const { high, medium, ultra } = tiers;
+    assert.ok(high.ultra && !high.lush && !high.shades);
+    assert.ok(ultra.ultra && ultra.lush && ultra.shades && ultra.shadowEvery === 1);
+    assert.deepEqual(high.ranges, medium.ranges);
+    assert.ok(high.pixels <= ultra.pixels && high.shadowMap <= ultra.shadowMap);
 });
 
 test('ultra planting stays off water, bridges and the centre of open tiles', async () => {

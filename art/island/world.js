@@ -584,7 +584,7 @@ export function scenery(map, kit, time, tone, sky) {
                 place('bamboo', x - .26, z + .18, .99 + r*.37, a);
             } else if (r > .41) place('fronds', x + .33, z - .27, .58 + r*.46, a);
         }
-        if (quality.ultra && !isWater(t) && !bridge && !ford) {
+        if (quality.lush && !isWater(t) && !bridge && !ford) {
             plantLush(place, random, { x, z, a, r, base, rock, forest,
                 meadow: forest || t === 1, sand: t === 0, open: !plant && !rock, bare: id === -1 });
         }

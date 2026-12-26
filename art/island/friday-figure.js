@@ -127,7 +127,7 @@ const face = (x, y, z, n) => {
 };
 
 // ---- pieces -------------------------------------------------------------
-const cell = (size, rough) => size * ({ low: 1.22, medium: 1.10, ultra: 1 }[quality.name] ?? 1) * (rough && few ? .82 : 1);
+const cell = (size, rough) => size * ({ low: 1.22, medium: 1.10, high: 1.10, ultra: 1 }[quality.name] ?? 1) * (rough && few ? .82 : 1);
 // Every piece carries how it shines: [gloss, metal].
 const shining = (piece, gloss = 0, metal = 0) => { piece.finish = Array.from({ length: piece.position.length / 3 }, () => [gloss, metal]).flat(); return piece; };
 function flesh(parts, colour, size, rough) {

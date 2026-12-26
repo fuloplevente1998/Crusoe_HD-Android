@@ -112,7 +112,7 @@ public final class GameActivity extends Activity {
     boolean autoCamera(){return cameraSettings().autoCamera();}
     /** Left thumb walks, right thumb looks; off brings back the classic controls. */
     boolean twoHanded(){return cameraSettings().twoHanded();}
-    /** Ultra did not start this time. His choice stays, and the next start tries it again. */
+    /** High or Ultra did not start this time. His choice stays, and the next start tries it again. */
     boolean easedGraphics;
     GraphicsSettings graphics(){return new GraphicsSettings(this,settings);}
 

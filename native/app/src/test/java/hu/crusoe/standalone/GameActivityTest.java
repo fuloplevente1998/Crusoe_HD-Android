@@ -1010,6 +1010,12 @@ public class GameActivityTest {
         assertTrue(Shadows.shadowOf(page(b.panels)).getLastLoadedUrl().endsWith("index.html?quality=ultra"));
         GameActivity c=create();
         assertEquals("ultra",c.graphics().running());
+        // High gives way to medium in the same way.
+        c.graphics().setLevel("high");
+        assertEquals("high",c.graphics().running());
+        c.easedGraphics=true;
+        assertEquals("medium",c.graphics().running());
+        assertEquals("high",c.graphics().level());
     }
 
     @Test public void unknownGraphicsTierMeansMedium(){

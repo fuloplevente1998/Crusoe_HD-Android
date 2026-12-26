@@ -81,6 +81,7 @@ final class TextsPart2 {
         map.put("Alapbeállítás","Default");
         map.put("Erős telefonra","For powerful phones");
         map.put("Kiegyensúlyozott látvány és sebesség.","A balance of looks and speed.");
+        map.put("Az Ultra vize, fényei és esője, ritkább aljnövényzettel. Könnyebb, mint az Ultra.","The water, light and rain of Ultra, with thinner undergrowth. Lighter than Ultra.");
         map.put("Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít.","Reflecting water, sun rays, richer plants and rain. Runs warmer.");
         map.put("Még nincs mentett kaland.","No saved adventure yet.");
         map.put("A mentés adatai nem olvashatók.","The save cannot be read.");

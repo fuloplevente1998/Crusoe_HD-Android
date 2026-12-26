@@ -1,6 +1,6 @@
 # Grafikai fokozatok a 3D nézetben
 
-Beállítások → **Látvány** → Alacsony, Közepes vagy Ultra. Az alapérték a Közepes. A növények, a sziklák, a tárgyak, az állatok és Crusoe mindhárom fokozaton ugyanolyan alakúak, a fokozatok a felbontásban, a látótávban, az árnyékban és az effektekben térnek el. A Közepes a 0.14-test143 vizét és látótávját tartja meg. A színek mindhárom fokozaton valamivel világosabbak és telítettebbek lettek. A választás a `graphicsQuality` készülékbeállításba kerül. A játékmentés, a játékszabályok és a 2D nézet nem változik.
+Beállítások → **Látvány** → Alacsony, Közepes, Magas vagy Ultra. A Magas a test180-ban került be, [külön szakasz](#magas) írja le, az alábbi táblázat és a képek még a másik hármat mutatják. Az alapérték a Közepes. A növények, a sziklák, a tárgyak, az állatok és Crusoe mindhárom fokozaton ugyanolyan alakúak, a fokozatok a felbontásban, a látótávban, az árnyékban és az effektekben térnek el. A Közepes a 0.14-test143 vizét és látótávját tartja meg. A színek mindhárom fokozaton valamivel világosabbak és telítettebbek lettek. A választás a `graphicsQuality` készülékbeállításba kerül. A játékmentés, a játékszabályok és a 2D nézet nem változik.
 
 ![Ugyanaz a híd: felül Alacsony, középen Közepes, alul Ultra](tiers-bridge.jpg)
 
@@ -27,6 +27,16 @@ Csak az Ultrában:
 - **Fény.** HDR kép, a lombon átszűrődő fénysugarak, érintkezési árnyékok, felhőárnyékok, ragyogás, ellenfényben áttetsző levelek.
 - **Növényzet.** Rövid gyep, nagy hasadt levelek a fák és sziklák tövében, avar, homoki hajnalka. Mind díszítés: nem jelölhető ki, és nem változtat a járható mezőkön.
 - **Élet és időjárás.** Látható eső cseppgyűrűkkel és tócsákkal, éjjel szentjánosbogarak, nappal lepkék és virágpor.
+
+## Magas
+
+Az Ultra vize, fényei, anyagai és időjárása (`quality.js`, `ultra: true`), a legdrágább részek nélkül:
+
+- nincs sarokárnyék és fénysugár (`shades`), és nincs az Ultra plusz aljnövényzete (`lush`);
+- a növények látótávja, részletessége, a rajzpuffer és az árnyéktérkép a Közepesé;
+- az árnyéktérkép minden második képnél frissül.
+
+A híd képén, gépen, árnyékkal együtt 745 ezer háromszög az Ultra 934 ezre helyett. Telefonos mérés még nincs. Ha az első kép előtt leáll, a játék ugyanúgy Közepesre vált, mint az Ultránál. A választó négy képe ugyanabból a jelenetből készült (`STOPS=Hid`, 915×412, 12 óra).
 
 ## Tájanként más erdő
 

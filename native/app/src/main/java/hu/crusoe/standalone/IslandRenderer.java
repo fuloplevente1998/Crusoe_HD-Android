@@ -137,11 +137,11 @@ final class IslandRenderer {
             return;
         }
         GraphicsSettings graphics = owner.activity.graphics();
-        if (!rendered && GraphicsSettings.ULTRA.equals(graphics.running())) {
+        if (!rendered && GraphicsSettings.heavy(graphics.running())) {
             // Too much for this phone's GPU or memory: the usual tier may still run.
             // His choice is not touched.
             owner.activity.easedGraphics = true;
-            owner.activity.engine.say("Az ultra grafika most nem indult el, addig közepesen fut. A beállításod megmarad.");
+            owner.activity.engine.say("A választott grafika most nem indult el, addig közepesen fut. A beállításod megmarad.");
             owner.reloadIsland();
             return;
         }

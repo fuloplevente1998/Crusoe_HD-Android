@@ -1,4 +1,4 @@
-// The player's graphics tier. All three share the same plants and rocks.
+// The player's graphics tier. All four share the same plants and rocks.
 // `medium` keeps the light and water of 0.14-test143. The native
 // settings panel passes the tier in the page address, so one page holds one.
 const medium = {
@@ -24,7 +24,10 @@ const medium = {
     leafSheet: 2048,
     // Item ranges, as a share of the full distance.
     objects: 1,
+    // The water, light, materials and weather of the ultra picture (post.js, surface.js).
     ultra: false,
+    // On top of those: the undergrowth of lush.js, and corner shade with sun shafts (post.js).
+    lush: false, shades: false,
 };
 
 export const tiers = {
@@ -44,6 +47,9 @@ export const tiers = {
         objects: .8,
     },
     medium,
+    // The ultra picture without what costs a phone most: no shades, no extra undergrowth, the
+    // shadows of medium at every other frame, and the plants of medium in number and reach.
+    high: { ...medium, name: 'high', scales: [1, .88, .76, .64], shadowEvery: 2, ultra: true },
     ultra: {
         ...medium,
         name: 'ultra',
@@ -56,7 +62,7 @@ export const tiers = {
             turf: 36, monstera: 46, creeper: 44, strew: 28 },
         fineGround: 140,
         detail: { tree: [55, 22], bamboo: [62, 22], low: [72, 24], rock: [90, 40] },
-        ultra: true,
+        ultra: true, lush: true, shades: true,
     },
 };
 

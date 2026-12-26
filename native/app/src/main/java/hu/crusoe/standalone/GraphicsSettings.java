@@ -15,13 +15,14 @@ import java.io.InputStream;
  * a 2D nézetet nem érinti. A közepes fokozat a 0.14-test143 fényeit őrzi.
  */
 final class GraphicsSettings {
-    static final String MEDIUM="medium",ULTRA="ultra";
-    static final String[] LEVELS={"low",MEDIUM,ULTRA};
-    private static final String[] NAMES={"Alacsony","Közepes","Ultra"};
-    private static final String[] NOTES={"","Alapbeállítás","Erős telefonra"};
+    static final String MEDIUM="medium",HIGH="high",ULTRA="ultra";
+    static final String[] LEVELS={"low",MEDIUM,HIGH,ULTRA};
+    private static final String[] NAMES={"Alacsony","Közepes","Magas","Ultra"};
+    private static final String[] NOTES={"","Alapbeállítás","","Erős telefonra"};
     private static final String[] HINTS={
         "Folyamatosabb játék régebbi telefonon, kevesebb részlettel.",
         "Kiegyensúlyozott látvány és sebesség.",
+        "Az Ultra vize, fényei és esője, ritkább aljnövényzettel. Könnyebb, mint az Ultra.",
         "Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít."};
     private final GameActivity activity;
     private final SharedPreferences prefs;
@@ -38,8 +39,10 @@ final class GraphicsSettings {
         return MEDIUM;
     }
 
-    /** What the 3D page is asked for: his choice, unless ultra did not start since the game was opened. */
-    String running(){return activity.easedGraphics&&ULTRA.equals(level())?MEDIUM:level();}
+    /** What the 3D page is asked for: his choice, unless a heavy tier did not start since the game was opened. */
+    String running(){return activity.easedGraphics&&heavy(level())?MEDIUM:level();}
+    /** Too much for some phones: these give way to medium when they do not start. */
+    static boolean heavy(String level){return HIGH.equals(level)||ULTRA.equals(level);}
 
     void setLevel(String level){activity.easedGraphics=false;prefs.edit().putString("graphicsQuality",level).commit();}
 
