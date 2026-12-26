@@ -48,6 +48,19 @@ Háromszög a tíz mérőhely átlagában, 360×780-as képen, árnyékkal együ
 
 A telefonon nagyobb a kép, ezért ott több a háromszög. A dombok mögötti növények kihagyása nem készült el. Az FPS-hez új telefonos mérés kell, ugyanott, ahol az előző készült.
 
+## Mérés telefonon: test165, Samsung SM-A576B, Ultra, 120 Hz
+
+| | Előtte | test165 | Cél |
+| --- | --- | --- | --- |
+| 3D FPS | 37,7 | 41,9 | 60 |
+| Háromszög, átlag | 894 ezer | 504 ezer | 450–600 ezer |
+| Háromszög, legtöbb | 1,429 millió | 789 ezer | |
+| Felbontás | 64% | 64% | 80–100% |
+| Akadás 40 ms felett | 343 | 385 | 50 alatt |
+
+Képkocka: közép 20,2 ms, p95 45,6 ms. Saját munka: közép 7,8 ms. 385 akadásból 376 a grafikus chip vagy rendszer.
+A háromszögek 44%-os csökkenése csak 11% FPS-t hozott, tehát nem ezek a fő korlát. A következő lépést a **Grafikus próba** eredménye döntse el.
+
 ## Korábbi eljárás (.qatest)
 
 A mérő csak a `.qatest` QA csomagban érhető el, release-ben nem jelenik meg.
