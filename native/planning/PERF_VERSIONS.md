@@ -24,7 +24,7 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test179 | `ceb5c80` | A bejárás mindig 36,142-ből indul; négy kör, a talaj mostani és test172-es árnyalással; felbontás-türelem vissza (`a63dcef`). | `TestWalk.java`, `walk-trial.js`, `surface.js`, `resolution.js` | Telefonos próba előtt |
 | test180 | `cf4d4c6` | Magas grafikai fokozat a Közepes és az Ultra között. Az Ultra képe nem változott. | `quality.js`, `post.js`, `world.js`, `viewer.js`, `GraphicsSettings.java` | Magason napsütésben 0 és 3, esőben 11 és 20 akadás |
 | test181 | `shadow-trail.js` első commitja | Crusoe villogásának javítása (Magas, Alacsony); próbakörök: egyenletes 3D-ütem, ritkább árnyék; bejárás 43,90-ből; a talajkapcsoló kikerült. | `shadow-trail.js`, `IslandPage.java`, `PerfReport.java`, `walk-trial.js` | Telefonon még nincs mérve |
-| test182 | az ág feje | Egyenletes ütem mindig; Ultrán az árnyék minden 2. képnél; a fák, sziklák ritkított alakja újra messze, mint az 1.01-ben; bejárás: Ultrán sarokárnyék és plusz aljnövényzet nélkül, máshol nap és eső. | `IslandPage.java`, `quality.js`, `resolution.js`, `walk-trial.js` | Telefonon még nincs mérve |
+| test182 | `1e25126` | Egyenletes ütem mindig; Ultrán az árnyék minden 2. képnél; a fák, sziklák ritkított alakja újra messze, mint az 1.01-ben; bejárás: Ultrán sarokárnyék és plusz aljnövényzet nélkül, máshol nap és eső. | `IslandPage.java`, `quality.js`, `resolution.js`, `walk-trial.js` | Ultra: 40 akadás két körben (test181: 99) |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 
@@ -54,6 +54,9 @@ FPS / 40 ms feletti akadás körönként (kb. 45 mp) / felbontás:
 | [test181](perf/test181-ultra-bejaras.txt) Ultra, mostani, két kör | 43,90 | 55,3 / 53 / 0,68 és 55,2 / 46 / 0,64 | – | – | 13,9–14,2 ms |
 | test181 Ultra, ritkább árnyék, két kör | 43,90 | 55,6 / 29 / 0,64 és 56,2 / 33 / 0,64 | – | – | 13,1–13,6 ms |
 | test181 Ultra, egyenletes ütem, két kör | 43,90 | 56,2 / 39 / 0,64 és 56,0 / 37 / 0,64 | – | – | 14,1–15,1 ms |
+| [test182](perf/test182-ultra-bejaras.txt) Ultra, teljes kép, két kör | 43,90 | 57,8 / 33 / 0,74 és 59,0 / 7 / 0,67 | – | – | 13,6 és 9,9 ms |
+| test182 Ultra, sarokárnyék nélkül, két kör | 43,90 | 59,1 / 9 / 0,68 és 58,9 / 16 / 0,65 | – | – | 8,8 és 7,3 ms |
+| test182 Ultra, plusz aljnövényzet nélkül, két kör | 43,90 | 59,2 / 14 / 0,68 és 58,9 / 16 / 0,68 | – | – | 8,8 és 9,6 ms |
 
 ### test176 · Fordulás és listafrissítés
 

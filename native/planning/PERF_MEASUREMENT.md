@@ -315,6 +315,14 @@ A test179 kettős talajárnyalása (`oldLook`) kikerült, a talaj a mostani.
 
 **Bejárás:** Ultrán Teljes kép, Sarokárnyék nélkül, Plusz aljnövényzet nélkül, majd tükrözve. A többi fokozaton Nap, Eső, Eső, Nap. Ebből derül ki, mi viszi a chip idejét a sűrű részen, és drágább-e az eső. A körök csak mérnek, a játék képe teljes marad.
 
+**Eredmény Ultrán** ([jelentés](perf/test182-ultra-bejaras.txt), hőterhelés 0,76-ról 0,95-re):
+
+- **Teljes kép: 33 és 7 akadás**, a test181 mostani köreiben 53 és 46. A képek 80–90%-a egyenletes (test181: 8–16%). A test181 forróbb telefonnal futott (0,98–0,99), ezért a javulás egy része ebből is jöhet. A 7-es kör viszont 0,95-nél készült.
+- **A sarokárnyék és a napsugár a legdrágább:** nélküle a teljes képernyő a chipen 8,8 és 7,3 ms, vele 13,6 és 9,9. Akadásban 25 a 40 ellen, de a két teljes kör egymástól is ennyivel tér el, ezért ez nem döntő.
+- A plusz aljnövényzet nélkül 30 akadás, 8,8 és 9,6 ms.
+- **Melegedés:** öt perc alatt 0,76-ról 0,95-re. A játékos szerint öt perc játék után is meleg a telefon. 1,00-nál a telefon erősen lassít, tehát hosszabb játékban ez a következő korlát.
+- **Jelöltek:** olcsóbb sarokárnyék azonos látvánnyal, és választható 40 FPS (120 Hz-en minden harmadik frissítés, egyenletesen).
+
 ### Külső elemzés (2026-12-26) összevetése a mostani kóddal
 
 A felhasználó küldte, az 1.01-es mainről (`dc51a27`) készült, kódolvasással és a #190 méréseiből.
