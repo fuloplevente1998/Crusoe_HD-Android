@@ -3,17 +3,19 @@ package hu.crusoe.standalone;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 
-/** Test apps only: a way from where he stands for the measured walk of the 3D view
- *  (art/island/walk-trial.js). The same place gives the same way. It changes nothing. */
+/** Test apps only: the way of the measured walk of the 3D view (art/island/walk-trial.js). It starts
+ *  from the same place on the island every time, so that builds can be compared. It changes nothing. */
 final class TestWalk {
     /** Twenty seconds there at his usual pace, and as long back. */
     static final int STEPS=50;
     static final int LEAST=8;
+    /** Where the walk of test172 started: column 36, row 142. */
+    static final int FROM=142*180+36;
     private static final int[][] SIDES={{0,-1},{1,0},{0,1},{-1,0},{1,-1},{1,1},{-1,1},{-1,-1}};
 
-    /** Tiles from his own to the far end, or null when there is nowhere to go. */
+    /** Tiles of the island from the start to the far end, or null when there is nowhere to go. */
     static int[] way(GameEngine game){
-        int from=(int)game.y*180+(int)game.x,best=from;
+        int from=FROM,best=from;
         int[] before=new int[180*180],steps=new int[180*180];
         Arrays.fill(before,-1);
         before[from]=from;

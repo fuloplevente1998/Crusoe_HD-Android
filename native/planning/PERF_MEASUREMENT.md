@@ -99,7 +99,7 @@ A sarkok árnyéka és a napsugarak ára így kb. 3,5 ms a korábbi 6 helyett. I
 
 ## Bejárás magától (test170-től)
 
-Szünet → Teszt → „Teszt: Bejárás magától (2,5 perc)”, 3D nézetben, a szabadban. Crusoe a mostani helyéről legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza. A test170–171 három köre napsütés, eső és éjszaka volt, a test172-é napon és esőben 120 és 60 Hz, a test173-tól újra az első három. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
+Szünet → Teszt → „Teszt: Bejárás magától (3 perc)”, a szigeten, 3D nézetben, a szabadban. A test179 óta a kép mindig a test172 kiindulópontjáról (36,142) indul, addig Crusoe helye nem számít (előtte a saját helyéről indult). Onnan legfeljebb 50 lépésre elsétál szabad talajon, majd ugyanazon az úton vissza. A test170–171 három köre napsütés, eső és éjszaka volt, a test172-é napon és esőben 120 és 60 Hz, a test173-tól újra az első három. Ugyanonnan indítva mindig ugyanaz az út (`TestWalk.java`), ezért a változatok összevethetők. A kamera magassága és távolsága kötött.
 Csak a kép sétál (`walk-trial.js`): a játék addig áll, a mentett állapot, az idő és az időjárás nem változik. Megnyitott ablak alatt a mérés vár, a gomb közben leállítja. Az eredmény elején körönként egy sor áll (FPS, p95, akadás, lépték), alatta a részletek.
 
 ### Első bejárás: test170, SM-A576B, Ultra, melegedés 2/6, innen: 65,104 (63 mező)
@@ -230,6 +230,17 @@ A [test176](PERF_VERSIONS.md#test176--fordulás-és-listafrissítés) alapján a
 - A `surface.js` Ultra domborítása csak a közeli, továbbra is szűrt mintát olvassa. A nagy léptékű minta helyén semleges magasság áll, a közeli csatornák súlya változatlan. Ahol a domborítás már teljesen elhalványul, ez az olvasás is elmarad. A színt mindkét réteg adja. A látótáv, a listák, a felbontásszabályozás és a képütem változatlan.
 - Helyi összehasonlítás Chromium / SwiftShader alatt, rögzített 0,64-es léptékkel (491×1064). A hat jelenetben a teljes képek átlagos abszolút eltérése színcsatornánként 0,049–0,167 volt 255-ből. A 61,99 helyen a vörösbarna talaj 105×38 képpontján (bal felső sarok 200,430) az 5×5 környezet átlagánál több mint 8 fényességi egységgel sötétebb képpontok száma délben 1-ről 0-ra változott, 16 órakor 0 maradt, 17,6 órakor 4 maradt. Ez külön kontroll, a test174 egykori mutatójával nem vethető össze.
 - Telefonon a test176 útja (71,138, Ultra, álló mód, 120 Hz), majd kézi próba következik. Ellenőrizd a szemcsét napsütésben és alkonyatkor, az éles kanyarokat és a kép folyamatosságát. A FramePace külön későbbi kísérlet.
+
+### test179 · Ugyanaz a hely, a talaj kétféleképpen
+
+A felhasználó szerint a talajba került plusz munka óta rosszabb, a cél az akadások megszüntetése, és az akadás álló módban jóval több, mint fekvőben.
+
+- A bejárás a test172 helyéről (36,142) indul, így a test172 körei (napsütés 12, eső 10 akadás, 120 Hz) közvetlenül összevethetők.
+- Négy kör: napsütés mostani talajjal, napsütés és eső a test172 talajával, eső mostani talajjal. A sorrend miatt a melegedés mindkét változatot egyformán éri. A test172-es körökben a szemcse szándékosan visszajön (`surface.js`, `oldLook`, csak a bejárás állítja). Mérés után a kapcsoló kikerül.
+- Visszakerült a test172 felbontás-türelme (`resolution.js`): ha a finomabb lépték nem tartott ki, ritkábban próbálja újra. A test173–178 jelentéseiben körönként 0–2 akadás esett felbontásváltásra, tehát nagy változás ettől nem várható.
+- Álló és fekvő: a kameraadatokból számolva (bejárás, `lift` 0,3) állóban a vízszintes látómező kb. 23°, fekvőben 81°, és ugyanaz a fordulat állóban kb. 1,9-szer annyi képpontot mozdít. Ez magyarázhatja, hogy egy kimaradt kép állóban feltűnőbb. Számítás, nem mérés.
+
+**Mit mond majd a mérés:** ha a két talaj körei egyformák, nem a talaj az ok. Ha a 36,142-es körök akadásszáma a test172-höz közel van, akkor a test173 óta mért romlás a helyből és a melegedésből jött; ha sokkal több, a kódban vagy a telefon állapotában kell tovább keresni. A telefon hűvös legyen, töltő nélkül, álló módban.
 
 ## Korábbi eljárás (.qatest)
 

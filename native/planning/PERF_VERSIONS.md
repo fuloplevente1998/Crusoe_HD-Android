@@ -21,6 +21,7 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test176 | `b9ec3d6` | Az akadások aránya a kamera fordulása és a listafrissítés szerint, az adott képen és az utolsó három képen. | `perf.js`, `turn-report.js`, `viewer.js`, `world.js` | Nagyjából ugyanaz, kanyarban még akad. |
 | test177 | `49b9263` | Ultrán a talajdomborítás két simított minta helyett egyet használ, a színezés változatlan. | `surface.js` | Telefonos próba előtt |
 | test178 | `e1b58da` | Egyenletes képütem: 120 Hz-en minden második frissítésre készül kép, egy frissítésnyi késést a következő behoz. Érintésre nem rajzol külön, ha a 3D úgyis új képet ad. A test172-ből (`a63dcef`), 60 Hz, `refill.js` és a test171–173 felbontás-szabályozása nélkül. | `FramePace.java`, `IslandRenderer.java`, `GameView.java` | Még nem írta meg |
+| test179 | ez a commit | A bejárás mindig 36,142-ből indul; négy kör, a talaj mostani és test172-es árnyalással; felbontás-türelem vissza (`a63dcef`). | `TestWalk.java`, `walk-trial.js`, `surface.js`, `resolution.js` | Telefonos próba előtt |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 

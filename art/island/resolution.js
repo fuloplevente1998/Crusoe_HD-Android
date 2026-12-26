@@ -1,7 +1,10 @@
 // Use sustained frame times, ignoring loading and background pauses.
 // Recover more slowly than we downscale to avoid reallocating on every turn.
 export function resolutionControl(steps = [1, .88, .75]) {
-    let count = 0, elapsed = 0, fast = 0, level = 0;
+    // A new size holds the phone up for some 40 ms. Where a finer one did not last, the next
+    // try waits longer, or the picture would go up and down every few seconds.
+    const PATIENCE = 6, LONGEST = 24, LASTED = 20;
+    let count = 0, elapsed = 0, fast = 0, level = 0, patience = PATIENCE, since = Infinity;
     return {
         get scale() { return steps[level]; },
         // A phone that falls behind also gets the simpler models a little nearer.
@@ -16,9 +19,14 @@ export function resolutionControl(steps = [1, .88, .75]) {
             const average = elapsed / count;
             count = elapsed = 0;
             fast = average < 17.4 ? fast + 1 : 0;
-            if (average > 19 && level < steps.length - 1) level++;
-            else if (fast >= 6 && level > 0) level--;
-            else return false;
+            since++;
+            if (average > 19 && level < steps.length - 1) {
+                level++;
+                patience = since < LASTED ? Math.min(LONGEST, patience * 2) : PATIENCE;
+            } else if (fast >= patience && level > 0) {
+                level--;
+                since = 0;
+            } else return false;
             fast = 0;
             return true;
         },

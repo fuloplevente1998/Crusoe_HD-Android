@@ -94,19 +94,19 @@ final class PerfReport {
     boolean walking(){return walking;}
     /** The graphics trial wants every picture as soon as it can be had. */
     boolean unpaced(){return trying&&!walking;}
-    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (2,5 perc)";}
+    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (3 perc)";}
     void walk(){
         GameView view=a.gameView;
         if(walking){end();a.engine.say("Bejárás leállítva.");return;}
         if(!a.measures()||trying||view.perf.running)return;
-        if(!view.islandOpen()||!view.island.loaded()||a.engine.afloat()||a.engine.homestead.room.inside()){
+        if(!view.islandOpen()||!view.island.loaded()||!a.engine.inIsland()||a.engine.afloat()||a.engine.homestead.room.inside()){
             a.engine.say("A bejárás 3D nézetben, a szabadban indítható.");return;
         }
         int[] way=TestWalk.way(a.engine);
         if(way==null){a.engine.say("Innen nincs hová sétálni. Állj nyíltabb helyre.");return;}
         view.resetInput();
         begin(true,TestWalk.script(way));
-        a.engine.say("Bejárás, kb. 2 és fél perc: napsütés, eső, éjszaka. Tedd le a telefont, magától sétál, a játék addig áll.");
+        a.engine.say("Bejárás, kb. 3 perc: kétszer napsütés, kétszer eső. Tedd le a telefont, magától sétál, a játék addig áll.");
         awaitSoon(300,a.engine);
     }
     /** What Android did with the pictures in each round. */

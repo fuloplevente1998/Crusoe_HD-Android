@@ -263,7 +263,7 @@ public class TitleSettingsTest {
         int[] way=TestWalk.way(game);
         assertNotNull(way);
         assertTrue(way.length>TestWalk.LEAST&&way.length<=TestWalk.STEPS+1);
-        assertEquals((int)y*180+(int)x,way[0]);
+        assertEquals("the same start wherever he stands",TestWalk.FROM,way[0]);
         for(int i=1;i<way.length;i++){
             assertTrue(game.passable(way[i]%180,way[i]/180));
             assertFalse(game.waterTile(way[i]%180,way[i]/180));

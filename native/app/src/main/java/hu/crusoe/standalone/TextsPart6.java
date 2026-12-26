@@ -152,12 +152,12 @@ final class TextsPart6 {
         map.put("Az időjárás újra magától változik.","The weather changes by itself again.");
         map.put("Így marad az idő, amíg vissza nem állítod.","The weather stays like this until you change it back.");
         map.put("Teszt: Grafikus próba (90 mp)","Test: Graphics trial (90 s)");
-        map.put("Teszt: Bejárás magától (2,5 perc)","Test: Walk by itself (2.5 min)");
+        map.put("Teszt: Bejárás magától (3 perc)","Test: Walk by itself (3 min)");
         map.put("Teszt: Bejárás leállítása","Test: Stop the walk");
         map.put("Bejárás leállítva.","The walk has been stopped.");
         map.put("A bejárás 3D nézetben, a szabadban indítható.","The walk starts in the 3D view, outdoors.");
         map.put("Innen nincs hová sétálni. Állj nyíltabb helyre.","There is nowhere to walk from here. Stand in a more open place.");
-        map.put("Bejárás, kb. 2 és fél perc: napsütés, eső, éjszaka. Tedd le a telefont, magától sétál, a játék addig áll.","A walk of about two and a half minutes: sun, rain, night. Put the phone down, he walks by himself and the game waits.");
+        map.put("Bejárás, kb. 3 perc: kétszer napsütés, kétszer eső. Tedd le a telefont, magától sétál, a játék addig áll.","A walk of about three minutes: sun twice, rain twice. Put the phone down, he walks by himself and the game waits.");
         map.put("A grafikus próba 3D nézetben indítható.","The graphics trial starts in the 3D view.");
         map.put("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.","Graphics trial, about a minute and a half. Put the phone down, the camera turns around by itself.");
     }

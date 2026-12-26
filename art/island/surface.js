@@ -4,6 +4,11 @@ import { quality } from './quality.js';
 // Ultra finishes for the materials of world.js and landscape.js. Each patch
 // runs after the painted shader, reuses its masks and adds what the shared
 // Lambert light cannot do: relief, transmission, gloss and wet reflections.
+// Test app only, for the measured walk (walk-trial.js): 1 draws the ground and the leaves as
+// test172 did, grain and all, to see whether the change since then costs anything. Remove after.
+export const oldLook = { value: 0 };
+const OLD_LOOK = 'uniform float oldLook;\n';
+
 const LIGHTS = '#include <lights_fragment_begin>', NORMALS = '#include <normal_fragment_maps>';
 
 function patch(shader, { head = '', normals = '', lights = '', end = '' }) {
@@ -20,12 +25,14 @@ const gloss = (power, amount) => `
     reflectedLight.directDiffuse += directLight.color*pow(saturate(dot(normal,halfway)),${power.toFixed(1)})*${amount};`;
 
 export function finishLeaves(shader) {
+    shader.uniforms.oldLook = oldLook;
     patch(shader, {
+        head: OLD_LOOK,
         normals: `
             // Only a leaf painted larger than its pixels shows its veins. On grass the same
             // relief would be a dark or a bright square on every blade.
             vec2 grainOf = fwidth(vCard.xy)*${quality.leafSheet.toFixed(1)};
-            float veins = (1.-depthFade)*blade*mix(1.,1.-smoothstep(.3,.8,max(grainOf.x,grainOf.y)),step(.5,vCard.z));
+            float veins = (1.-depthFade)*blade*(oldLook > .5 ? 1. : mix(1.,1.-smoothstep(.3,.8,max(grainOf.x,grainOf.y)),step(.5,vCard.z)));
             normal = embossed(normal, .022*veins*paint.r + .03*(1.-blade)*(1.-depthFade)*paint.r);`,
         lights: `
             // Sun through the blade: warm lime, strongest against the light.
@@ -42,9 +49,11 @@ export function finishStone(shader) {
 
 export function finishGround(shader, sky) {
     reflectUniforms(shader.uniforms, sky);
+    shader.uniforms.oldLook = oldLook;
     // The clear sea draws its own rim, so the painted one can recede.
     shader.fragmentShader = shader.fragmentShader.replace('vec3(.92,.97,.96),lip*.73', 'vec3(.92,.97,.96),lip*.22');
     patch(shader, {
+        head: OLD_LOOK,
         normals: `
             // Thin water over the flats, and puddles where rain can gather.
             // The vertex paint has no grit in it, so the sheet has no pinholes.
@@ -83,12 +92,14 @@ export function finishGround(shader, sky) {
             // neutral height and retain the original weight of each near channel.
             // Sample only where relief contributes. Derivatives below stay unconditional.
             vec3 formed = vec3(.5);
-            if (closeUp > 0.) {
+            if (closeUp > 0. && oldLook < .5) {
                 float fine = max(2.,log2(footprint*.21*${(quality.leafSheet / 4).toFixed(1)})+1.5);
                 formed = mix(textureLod(soilPicture,nearAt,fine).rgb,vec3(.5),vec3(.45,.4,.25));
             }
-            normal = embossed(normal, dry*closeUp*(bare*mix(.13*formed.r,.16*formed.g,earthy)
-                +.055*detail+.045*grassMask*min(1.,1.3*formed.b)+.022*grassMask*fallen.r));
+            float bumps = oldLook > .5
+                ? bare*mix(.13*coat.r,.16*coat.g,earthy)+.055*detail+.045*grassMask*tuft+.012*(grit-.5)+.022*grassMask*fallen.r
+                : bare*mix(.13*formed.r,.16*formed.g,earthy)+.055*detail+.045*grassMask*min(1.,1.3*formed.b)+.022*grassMask*fallen.r;
+            normal = embossed(normal, dry*closeUp*bumps);
             normal = normalize(mix(normal,(viewMatrix*vec4(filmNormal,0.)).xyz,.85*mirrorMask));`,
         end: `
             float damp2 = max(tideline,sheet)*(1.-film);

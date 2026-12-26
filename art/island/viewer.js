@@ -11,6 +11,7 @@ import { walkTrial } from './walk-trial.js';
 import { callHelpers, waiting } from './ahead.js';
 import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
+import { oldLook } from './surface.js';
 import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { heldLight } from './lamp.js';
@@ -576,6 +577,7 @@ function connectGame() {
     window.drawIsland = (state) => {
         if (window.islandStatus !== 1) return false;
         if (tried?.lead && !tried.done) state = tried.lead(state);
+        oldLook.value = state.oldLook ? 1 : 0;
         perf.begin(state.x, state.z);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.

@@ -1,8 +1,9 @@
 // Test app only: walks the way the game has found from where he stands (TestWalk.java) and
-// back, once in the sun, once in the rain and once at night, and measures each round
-// (perf.js). Only the picture walks. The game itself stands still meanwhile.
-// Name, hour, weather.
-export const LEGS = [['Napsütés', 12, 0], ['Eső', 12, 2], ['Éjszaka', 23.5, 0]];
+// back, twice in the sun and twice in the rain, and measures each round (perf.js). The ground
+// is drawn in turn as now and as test172 drew it (surface.js), in an order that gives a
+// warming phone the same say in both. Only the picture walks. The game itself stands still.
+// Name, hour, weather, the look of test172.
+export const LEGS = [['Nap, mostani talaj', 12, 0, 0], ['Nap, 172-es talaj', 12, 0, 1], ['Eső, 172-es talaj', 12, 2, 1], ['Eső, mostani talaj', 12, 2, 0]];
 const SPEED = 2.8, SETTLE = 5, LEAST = 40;
 
 export function walkTrial(path, { start, stop }, clock = () => performance.now()) {
@@ -18,7 +19,8 @@ export function walkTrial(path, { start, stop }, clock = () => performance.now()
         return [0, 1].map(k => path[i - 1][k] + (path[i][k] - path[i - 1][k]) * t);
     };
     const place = s => { const a = on(s - .8), b = on(s), c = on(s + .8); return [0, 1].map(k => (a[k] + b[k] + c[k]) / 3); };
-    let leg = 0, time = -SETTLE, previous = clock(), face, look;
+    // The first round starts longer after: the camera has just jumped to the start.
+    let leg = 0, time = -2 * SETTLE, previous = clock(), face, look;
     const reports = [];
     return {
         get done() { return leg >= LEGS.length; },
@@ -43,8 +45,8 @@ export function walkTrial(path, { start, stop }, clock = () => performance.now()
             // The camera comes round behind him like in the game, not at once.
             look ??= face;
             look += Math.atan2(Math.sin(face - look), Math.cos(face - look)) * (1 - Math.exp(-dt * 2));
-            const [, hour, weather] = LEGS[leg];
-            return { ...state, x, z, face, yaw: look - Math.PI, moving: time > 0, hour, weather, tilt: 1, lift: .3, zoom: 1, head: true, selected: -1, afloat: false };
+            const [, hour, weather, oldLook] = LEGS[leg];
+            return { ...state, x, z, face, yaw: look - Math.PI, moving: time > 0, hour, weather, oldLook, tilt: 1, lift: .3, zoom: 1, head: true, selected: -1, afloat: false };
         },
         report() {
             if (leg < LEGS.length) return '';
