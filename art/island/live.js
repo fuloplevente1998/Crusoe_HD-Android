@@ -115,8 +115,8 @@ for (const [bottom, top, y, height, color] of [
     buoy.add(band);
 }
 const selection = new T.Mesh(
-    new T.RingGeometry(0.87, 1, 32),
-    new T.MeshBasicMaterial({ color: 0xffda73, side: T.DoubleSide }),
+    new T.RingGeometry(0.93, 1, 40),
+    new T.MeshBasicMaterial({ color: 0xf6dfae, side: T.DoubleSide, transparent: true, opacity: .8, depthWrite: false }),
 );
 selection.geometry.rotateX(-Math.PI / 2);
 

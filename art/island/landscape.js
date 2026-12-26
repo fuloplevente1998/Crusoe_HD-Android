@@ -579,6 +579,22 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             diffuseColor.rgb *= .65+.5*detail+.195*grit-.27*grains;
             float sandMask=smoothstep(.04,.31,diffuseColor.r-diffuseColor.g);
             ${readGround()}
+            // Where lawn and sand meet the map colours run into one another. Break
+            // that haze up: tongues of grass, loose tufts, and clean sand between.
+            {
+                float lush=1.-diffuseColor.r/max(.01,diffuseColor.g);
+                float dry=smoothstep(.40,.22,diffuseColor.b/max(.01,diffuseColor.g)-.35);
+                float ragged=1.1*(wideCoat.r-.52)+.55*(coat.g-.40)+1.3*closeUp*(coat.b-.30);
+                float lawn=smoothstep(-.05,.07,lush-.05+.30*ragged);
+                vec3 bareSoil=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*vec3(1.24,.97,.46);
+                // Bare ground in the open is pale, not mustard.
+                diffuseColor.b=mix(diffuseColor.b,max(diffuseColor.b,.38*diffuseColor.r),smoothstep(-.60,-.30,lush)*(1.-smoothstep(-.06,.06,lush)));
+                float between=smoothstep(-.24,-.11,lush)*(1.-smoothstep(.16,.30,lush))*dry
+                    // The dark ground under a tree is no lawn and no sand.
+                    *smoothstep(.12,.26,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+                vec3 turf=vec3(.86,1.,.90)*diffuseColor.rgb;
+                diffuseColor.rgb=mix(diffuseColor.rgb,mix(bareSoil,turf,lawn),between);
+            }
             // Irregular tide lines and fine blades break up the terrain between the tufts.
             float strand=ground.y+.044*(detail-.5);
             float wet=1.-smoothstep(.09,.31,strand);

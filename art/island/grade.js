@@ -5,6 +5,7 @@ import * as T from 'three';
 // on the phone. Linear in, linear out (the sRGB encode follows).
 //  - a soft shoulder keeps sunlit sand, foam and canvas from clipping flat;
 //  - shadows lean teal and light leans warm, the usual tropical split tone;
+//  - the greens of leaves and grass are calmed toward olive;
 //  - a little extra saturation in the mid-tones, never in the highlights.
 export const grade = /* glsl */ `
 vec3 CustomToneMapping( vec3 color ) {
@@ -16,6 +17,11 @@ vec3 CustomToneMapping( vec3 color ) {
     float luma = dot(color, vec3(.2126, .7152, .0722));
     float mid = smoothstep(.0, .35, luma) * (1. - smoothstep(.55, .95, luma));
     color = max(mix(vec3(luma), color, 1.11 + .1 * mid), 0.);
+    // Leaves and lawns reflect far less pure green than the paint box holds:
+    // calm the greens toward olive. Sand, water and cloth are not green.
+    float leafy = smoothstep(.02, .30, 1. - color.r / max(color.g, .001)) * smoothstep(.12, .55, 1. - color.b / max(color.g, .001));
+    luma = dot(color, vec3(.2126, .7152, .0722));
+    color = mix(color, mix(vec3(luma), color, .80) * vec3(1.09, .965, .92), leafy);
     vec3 shade = vec3(.90, 1., 1.08), sun = vec3(1.05, 1., .93);
     color *= mix(shade, sun, smoothstep(.04, .5, luma));
     // Deepen the low end slightly for contrast without crushing it.

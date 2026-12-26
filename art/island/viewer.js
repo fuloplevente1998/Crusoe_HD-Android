@@ -24,6 +24,7 @@ import { hutRoom } from './hut-room.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
+import { presence } from './presence.js';
 import { daylight } from './daylight.js';
 import { clearLift, fitBoth, followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
@@ -246,7 +247,7 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, prints, contact, lamp, places, home, hut, deck = 0;
+let legs, living, prints, contact, lamp, places, home, hut, deck = 0;
 const groundAt = (x, z) => hut?.inside ? hut.floor : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 const aim = new T.Vector3(),
@@ -265,8 +266,11 @@ function update3D(dt) {
     idle.setEffectiveWeight(1 - weight);
     // The arms and the back follow the legs, whatever the frame rate.
     walk.time = legs.clip() * walk.getClip().duration;
+    living.rest();
     mixer.update(dt);
+    living.stand(dt, moving, !player.afloat);
     legs.update(dt, moving, !player.afloat);
+    living.live(dt, !!play || first);
     lamp?.update(dt, world.hearth);
     if (play) act(dt);
     if (hut?.inside) hut.animate(dt, lamp);
@@ -441,6 +445,7 @@ async function start() {
     );
     hero.add(contact);
     legs = gait(hero, groundAt);
+    living = presence(hero, legs);
     prints = footprints();
     scene.add(prints.mesh);
     legs.landed = (px, pz, heading, side) => hut?.inside || prints.press(map, groundAt, px, pz, heading, side, time.value);

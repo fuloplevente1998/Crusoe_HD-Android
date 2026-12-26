@@ -208,6 +208,11 @@ public final class HomesteadChecks {
         check(e.inventory[26]==0&&e.inventory[27]==1&&h.thirsty(),"sown");
         night(e,0);
         check(h.stage(0)==0,"nothing grows without water");
+        for(int dry:new int[]{WeatherSystem.CLOUDY,WeatherSystem.FOG,WeatherSystem.HEAT}){
+            e.expansion.weatherOverride=dry;e.hour=10;run(e,.6f);
+            night(e,dry);
+            check(h.stage(0)==0&&!h.wet(0)&&h.thirsty(),"no rain, no water: "+WeatherSystem.NAMES[dry]);
+        }
         idle(e,h::water);
         e.inventory[Homestead.RAINWATER]=1;
         both(e,h::water);

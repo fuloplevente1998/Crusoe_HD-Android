@@ -180,7 +180,7 @@ final class Homestead {
         if(garden()<0)return;
         boolean ripe=false;
         for(int i=0;i<BEDS;i++){
-            boolean grows=crop(i)>0&&stage(i)<RIPE&&(watered||wet(i)||weather>=WeatherSystem.RAIN);
+            boolean grows=crop(i)>0&&stage(i)<RIPE&&(watered||wet(i)||Exposure.raining(weather));
             bed(i,crop(i),stage(i)+(grows?1:0),false);
             ripe|=grows&&stage(i)==RIPE;
         }
