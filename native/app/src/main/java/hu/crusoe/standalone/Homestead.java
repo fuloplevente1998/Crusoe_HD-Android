@@ -135,7 +135,7 @@ final class Homestead {
         int told=game.noticeRevision;
         medals.look();friday.update();sea.update();hut.update();tent.update();challenge.update();
         if(game.inIsland()){
-            if(WeatherSystem.RAIN<=game.weather())for(int i=0;i<BEDS;i++)if(garden()>=0)state()[BED+i]|=WET;
+            if(Exposure.raining(game.weather()))for(int i=0;i<BEDS;i++)if(garden()>=0)state()[BED+i]|=WET;
             if((get(FLAGS)&PERCH_SEEN)==0&&game.near(PERCH_TILE,SIGHT)){
                 state()[FLAGS]|=PERCH_SEEN;
                 news="Egy zöld papagáj figyel az ágról. Talán gyümölccsel megszelídíthető.";
