@@ -156,7 +156,7 @@ final class IslandRenderer {
             // Under the page, which lies over it whenever it draws itself.
             activity.panels.addView(engine.view, 0, new FrameLayout.LayoutParams(-1, -1));
         }
-        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().address() + (engine != null ? "&native" : ""));
+        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().address() + (engine != null ? "&native=" + engine.sign() : ""));
         owner.postDelayed(timeout, PATIENCE_MS);
     }
 

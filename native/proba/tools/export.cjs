@@ -6,6 +6,7 @@
 // lets the walk of the test build go once around and copies what the page holds.
 const { chromium } = require('playwright'), { execFileSync } = require('child_process');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
+const { landOf, signOf } = require('./layout.cjs');
 const island = path.resolve(__dirname, '../../../art/island'), out = path.resolve(process.argv[2]), live = process.argv[3] === 'live' && +process.argv[4], pairs = process.argv[3] === 'pairs' && process.argv.slice(4);
 // TestWalk.java, printed by TitleSettingsTest.
 const WAY = [[43,90],[44,91],[44,92],[44,93],[44,94],[44,95],[43,96],[43,97],[43,98],[43,99],[44,100],[45,100],[46,100],[47,100],[48,101],[49,102],[50,103],[51,104],[51,105],[51,106],[51,107],[51,108],[51,109],[52,110],[53,111],[54,112],[55,113],[56,114],[57,115],[58,116],[59,117],[60,118],[61,119]];
@@ -21,21 +22,12 @@ function hook(file, from, to) {
     if (text.split(from).length !== 2) throw Error(`${file}: ${from}`);
     fs.writeFileSync(at, text.replace(from, () => to));
 }
-hook('viewer.js', '    window.islandInfo = ', '    window.probe = () => ({ T, scene, renderer, camera, world, sun, fill, hero, light, native });\n    window.islandInfo = ');
-hook('viewer.js', "import { nativeLink } from './native.js';", "import * as native from './native.js';\nconst { nativeLink } = native;");
+hook('viewer.js', '    window.islandInfo = ', '    window.probe = () => ({ T, scene, renderer, camera, world, sun, fill, hero, light, native, land });\n    window.islandInfo = ');
+hook('viewer.js', "import { nativeLink } from './native.js';", "import * as native from './native.js';\nimport * as land from './native-land.js';\nconst { nativeLink } = native;");
 hook('viewer.js', '    if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);\n    else renderer.render(scene, camera);',
     '    if (window.blind) scene.updateMatrixWorld();\n    else if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);\n    else renderer.render(scene, camera);');
-hook('world.js', '    return { root, ground,', '    return { instances, meshes, limitsOf, root, ground,');
 execFileSync('node', ['android.mjs', path.join(copy, 'built')], { cwd: copy, stdio: 'inherit' });
 
-const size = 180, cells = new Uint8Array(size * size * 3), objects = new Uint8Array(size * size);
-for (const line of fs.readFileSync(path.join(island, 'build/layout.csv'), 'utf8').trim().split(/\r?\n/).slice(1)) {
-    const [area, x, y, g, p, r, o, b] = line.split(',');
-    if (area !== 'island') continue;
-    const i = +y * size + +x;
-    cells.set([+g, +p, +b ? 2 : +r ? 1 : 0], 3 * i);
-    objects[i] = +o + 1;
-}
 const b64 = a => Buffer.from(a).toString('base64');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary' };
 const dir = path.join(copy, 'built/island');
@@ -48,9 +40,13 @@ const server = http.createServer((q, r) => {
     const page = await (await browser.newContext({ viewport: { width: 491, height: 1064 } })).newPage();
     page.on('pageerror', e => console.error(String(e)));
     await page.addInitScript(() => { let now = 1000; performance.now = () => now; window.tick = ms => { now += ms; }; });
-    await page.goto(`http://127.0.0.1:${server.address().port}/?quality=ultra${live || pairs ? '&native' : ''}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/?quality=ultra${live || pairs ? '&native=' + signOf(landOf('island').terrain) : ''}`);
     await page.waitForFunction(() => window.islandStatus === 1 || window.islandStatus === -1, null, { timeout: 120000 });
-    const state = { x: WAY[0][0], z: WAY[0][1], hour: 12, weather: 0, face: 0, stride: 0, moving: true, afloat: false, raftArt: 0, selected: -1, tilt: 1, viewRows: 15, lift: .3, zoom: 1, head: true, yaw: 0, wear: [-1, -1, -1, -1], area: 'island', passage: -1, terrain: b64(cells), objects: b64(objects), home: [] };
+    const state = { x: WAY[0][0], z: WAY[0][1], hour: 12, weather: 0, face: 0, stride: 0, moving: true, afloat: false, raftArt: 0, selected: -1, tilt: 1, viewRows: 15, lift: .3, zoom: 1, head: true, yaw: 0, wear: [-1, -1, -1, -1], home: [] };
+    // `area` on its own hands the whole island over again.
+    let objects, size;
+    const land = area => { const got = landOf(area); ({ objects, size } = got); return { area, passage: -1, terrain: got.terrain, objects: b64(objects) }; };
+    Object.assign(state, land('island'));
     let first;
     while ((first = await page.evaluate(q => { window.tick(17); return window.drawIsland(q); }, state)) === 'wait') await new Promise(d => setTimeout(d, 40));
     for (const k of ['area', 'passage', 'terrain', 'objects', 'home']) delete state[k];
@@ -82,18 +78,20 @@ const server = http.createServer((q, r) => {
         let sent = 0;
         for (const [i, whole] of pairs.entries()) {
             // What follows a semicolon is JSON for the state, such as {"home":[[6,17688,1,0]]}.
-            const [shot, more = '{}'] = whole.split(/;(.*)/s), [x, z, face, hour, weather, lamp = 0, fire = 0, selected = -1] = shot.split(',').map(Number), now = Uint8Array.from(objects);
+            const [shot, more = '{}'] = whole.split(/;(.*)/s), [x, z, face, hour, weather, lamp = 0, fire = 0, selected = -1] = shot.split(',').map(Number); let now = Uint8Array.from(objects); const wants = JSON.parse(more);
+            if (wants.area) { Object.assign(state, land(wants.area)); now = Uint8Array.from(objects); }
             // A campfire two tiles in front of him.
             if (fire) now[Math.round(z + 2 * Math.cos(face)) * size + Math.round(x + 2 * Math.sin(face))] = 17;
-            Object.assign(state, { x, z, face, yaw: face, hour, weather, lamp, selected, objects: b64(now), moving: false, home: [], place: undefined }, JSON.parse(more));
+            Object.assign(state, { x, z, face, yaw: face, hour, weather, lamp, selected, objects: b64(now), moving: false, home: [], place: undefined }, wants);
             const [texts, picture, why] = await page.evaluate(([state, n]) => {
                 const texts = [];
-                for (let i = 0; i < n; i++) { window.tick(1000 / 60); const answer = window.drawIsland(state); if (typeof answer === 'string') texts.push(answer); }
+                for (let i = 0; i < n; i++) { window.tick(1000 / 60); const answer = window.drawIsland(state); if (answer === 'wait') continue; if (typeof answer === 'string') texts.push(answer); for (const k of ['area', 'passage', 'terrain']) delete state[k]; }
                 const why = window.nativeWhy();
                 // Eight times: for what it mirrors of the picture before, and its lists of plants are renewed in turns.
                 for (let i = 0; i < 8; i++) { window.tick(.01); window.drawIsland(state, undefined, true); }
                 return [texts, document.querySelector('canvas').toDataURL('image/png'), why];
             }, [state, 240]);
+            for (const k of ['area', 'passage', 'terrain']) delete state[k];
             texts.forEach(keep);
             sent += texts.length;
             fs.writeFileSync(path.join(out, `page${i}.png`), Buffer.from(picture.split(',')[1], 'base64'));
@@ -108,12 +106,14 @@ const server = http.createServer((q, r) => {
     }
     await page.evaluate(fs.readFileSync(path.join(__dirname, 'gather.js'), 'utf8'));
     const file = fs.openSync(path.join(out, 'island.bin'), 'w');
-    for (const part of ['ground', 'pictures', 'kinds', 'skies', 'walk', 'scene']) {
-        const [head, length] = await page.evaluate(([part, state, way]) => window.gather(part, state, way), [part, state, WAY]);
+    for (const part of ['land', 'pictures', 'skies', 'walk', 'scene']) {
+        const [head, length] = await page.evaluate(([part, state, way]) => window.gather(part, state, way), [part, { ...state, area: 'island' }, WAY]);
         console.log(part, head, (length / 1e6).toFixed(1) + ' MB');
         for (let from = 0; from < length; from += 6e6)
             fs.writeSync(file, Buffer.from(await page.evaluate(from => window.piece(from, from + 6e6), from), 'base64'));
     }
     fs.closeSync(file);
+    // For the address of the page (NativeIsland.java).
+    fs.writeFileSync(path.join(out, 'sign'), String(signOf(landOf('island').terrain)));
     await finish();
 });

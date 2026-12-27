@@ -352,7 +352,7 @@ function update3D(dt) {
     if (yields) {
         items?.detail(camera, renderer.domElement.height);
         air?.update(hero.position, time.value, dt, player.weather);
-        linked = link.step(world, time.value, mirror.rain.value);
+        linked = link.step(world, built, time.value, mirror.rain.value);
         perf.lap('átadás');
         return;
     }
@@ -516,7 +516,7 @@ async function start() {
 let link, linked, yields = false, paint = false, why = '', strangeAt = -1e9;
 const own = [], drew = { native: 0, page: 0, whys: new Map() };
 function fits() {
-    const odd = map?.area !== 'island' ? 'másik terület' : hut?.inside ? 'a kunyhó belseje' : scenePart?.field || scenePart?.fight ? 'minijáték'
+    const odd = hut?.inside ? 'a kunyhó belseje' : scenePart?.field || scenePart?.fight ? 'minijáték'
         : link.strange(world);
     if (odd) { why = odd; strangeAt = time.value; }
     if (time.value - strangeAt < 1) return false;

@@ -48,6 +48,47 @@ struct Reader {
         s.index = take<uint32_t>(s.corners);
         return s;
     }
+    // `ready`: the island whose models and places another land may take over by name.
+    Land land(const Land* ready) {
+        Land l;
+        l.own = ready;
+        l.shadow = count(8192); l.casters = count(99); l.shades = number(); l.mirrors = number();
+        if (auto p = take<float>(1)) l.reach = *p;
+        if (number()) {
+            Ground& g = l.ground;
+            g.side = count(4096);
+            if (auto p = take<float>(3)) { g.west = p[0]; g.north = p[1]; g.step = p[2]; }
+            size_t n = size_t(g.side) * g.side;
+            g.height = take<float>(n);
+            g.color = take<uint8_t>(4 * n);
+            g.normal = take<int8_t>(4 * n);
+            g.stamps = take<uint8_t>(4 * n);
+            l.surf = take<uint8_t>(2 * n);
+            l.tint = take<float>(18);
+        } else if (ready) { l.ground = ready->ground; l.surf = ready->surf; l.tint = ready->tint; }
+        else good = false;
+        l.kinds.resize(count(999));
+        for (auto& k : l.kinds) {
+            const std::string name = word();
+            const Kind* known = nullptr;
+            if (ready) for (auto& r : ready->kinds) if (r.name == name) known = &r;
+            if (known) k = *known;
+            k.name = name;
+            k.range = number();
+            if (auto p = take<float>(2)) memcpy(k.limits, p, sizeof k.limits);
+            if (int levels = count(3)) {
+                k.material = number(); k.species = number(); k.casts = number();
+                k.levels.assign(size_t(levels), {});
+                for (auto& level : k.levels) level = shape();
+            } else if (!known) good = false;
+            int n = number();
+            if (n < 0 && known) continue;
+            if (n < 0 || n > 1 << 22) good = false;
+            k.count = good ? n : 0;
+            k.spots = take<float>(12 * size_t(k.count));
+        }
+        return l;
+    }
 };
 }  // namespace
 
@@ -58,28 +99,12 @@ const Picture* Island::picture(const char* name) const {
 
 bool Island::read(const void* data, size_t size) {
     Reader r{ static_cast<const uint8_t*>(data), static_cast<const uint8_t*>(data) + size };
-    ground.side = r.count(4096);
-    if (auto p = r.take<float>(3)) { ground.west = p[0]; ground.north = p[1]; ground.step = p[2]; }
-    size_t n = size_t(ground.side) * ground.side;
-    ground.height = r.take<float>(n);
-    ground.color = r.take<uint8_t>(4 * n);
-    ground.normal = r.take<int8_t>(4 * n);
-    ground.stamps = r.take<uint8_t>(4 * n);
+    land = r.land(nullptr);
     pictures.resize(r.count(99));
     for (auto& p : pictures) {
         p.name = r.word();
         p.wide = r.count(8192); p.high = r.count(8192); p.parts = r.count(4);
         p.data = r.take<uint8_t>(size_t(p.wide) * p.high * p.parts);
-    }
-    kinds.resize(r.count(999));
-    for (auto& k : kinds) {
-        k.name = r.word();
-        k.material = r.number(); k.species = r.number(); k.range = r.number(); k.casts = r.number();
-        k.levels.resize(r.count(3));
-        k.count = r.count(1 << 22);
-        if (auto p = r.take<float>(2)) memcpy(k.limits, p, sizeof k.limits);
-        for (auto& level : k.levels) level = r.shape();
-        k.spots = r.take<float>(12 * size_t(k.count));
     }
     for (auto& s : skies) {
         s.wide = r.count(8192); s.high = r.count(8192);
@@ -88,7 +113,6 @@ bool Island::read(const void* data, size_t size) {
     }
     ridges.count = r.count(8192);
     ridges.rise = r.take<float>(2 * size_t(ridges.count));
-    sea = r.take<float>(11);
     walk.parts.resize(r.count(99));
     for (auto& b : walk.parts) b = r.body();
     walk.bones = r.count(BONES);
@@ -109,10 +133,12 @@ bool Island::read(const void* data, size_t size) {
     return r.good && r.at == r.end;
 }
 
-bool Moment::read(const void* data, size_t size) {
+bool Moment::read(const void* data, size_t size, const Island& island) {
     *this = {};
     Reader r{ static_cast<const uint8_t*>(data), static_cast<const uint8_t*>(data) + size };
     afresh = r.number();
+    settled = r.number();
+    if (settled) land = r.land(&island.land);
     if (auto p = r.take<float>(11)) { clock = p[0]; memcpy(view, p + 1, sizeof view); wet = p[10]; }
     light = r.take<float>(22);
     if (auto p = r.take<float>(9)) { memcpy(fire, p, sizeof fire); memcpy(glow, p + 4, sizeof glow); }

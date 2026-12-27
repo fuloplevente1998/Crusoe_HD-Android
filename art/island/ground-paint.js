@@ -101,7 +101,7 @@ export function groundPicture() {
 // smooth both in the distance. `slope` is how much it turns toward the sun: ultra
 // bends the normal instead (surface.js) and has no need of it.
 export const groundHead = 'uniform sampler2D soilPicture; uniform vec3 sunDirection;\n';
-export const readGround = () => /* glsl */ `
+export const readGround = (ultra = quality.ultra) => /* glsl */ `
 const mat2 askew=mat2(.8,.6,-.6,.8);
 vec2 nearAt=ground.xz*.21, wideAt=askew*ground.xz*.083;
 vec4 nearCoat=texture2D(soilPicture,nearAt);
@@ -110,7 +110,7 @@ vec3 coat=mix(nearCoat.rgb,wideCoat,vec3(.45,.4,.25));
 // Lighter and darker patches as wide as a clearing.
 float patches=texture2D(soilPicture,ground.zx*.016).r-.52;
 vec3 slope=vec3(0.);
-${quality.ultra ? '' : `if (closeUp > 0.) {
+${ultra ? '' : `if (closeUp > 0.) {
     vec2 toSun=sunDirection.xz/max(.3,length(sunDirection.xz))*.008;
     slope=1.5*(nearCoat.rgb-texture2D(soilPicture,nearAt+toSun).rgb)*closeUp*phase.x;
 }`}

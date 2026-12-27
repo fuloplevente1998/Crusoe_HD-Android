@@ -68,19 +68,11 @@
         };
     }
     const parts = {
-        ground() {
-            const { world } = window.probe(), { position, color, shade, roots, shelter, normal } = world.ground.geometry.attributes;
-            const n = position.count, side = Math.round(Math.sqrt(n));
-            int(side);
-            const p = new Float32Array(n), c = new Uint8Array(4 * n), q = new Int8Array(4 * n), s = new Uint8Array(4 * n);
-            for (let i = 0; i < n; i++) {
-                p[i] = position.getY(i);
-                for (let e = 0; e < 3; e++) { c[4 * i + e] = clamp8(Math.sqrt(color.getComponent(i, e) / 1.5)); q[4 * i + e] = Math.round(127 * normal.getComponent(i, e)); }
-                s.set([shade, roots, shelter].map(a => clamp8(a.getX(i))), 4 * i);
-            }
-            real(position.getX(0), position.getZ(0), position.getX(1) - position.getX(0));
-            for (const part of [p, c, q, s]) put(part);
-            return `${side}×${side}`;
+        land(state) {
+            const { world, land } = window.probe(), names = [...world.meshes].filter(([, { mesh }]) => !mesh.material.userData.paint || mesh.name === 'rock').map(([name]) => name);
+            if (names.length !== land.baked.size || names.some(name => !land.baked.has(name))) throw Error('native-land.js: ' + names.join());
+            land.putLand(out, world, state.area, '', true);
+            return `${world.size}, ${names.length} fajta`;
         },
         pictures() {
             const { world, renderer, scene } = window.probe(), seen = {};
@@ -93,10 +85,9 @@
                     if (u.leafSheet && u.leaves) seen[m.defines?.BROADLEAF ? 'sprays' : 'leaves'] ??= u.leaves.value;
                     if (u.soilPicture) seen.soil ??= u.soilPicture.value;
                     if (u.relief) seen.relief ??= u.relief.value;
-                    if (u.surf && u.field) { seen.surf ??= u.surf.value; seen.field ??= u.field.value; }
                 }
             });
-            const names = ['sheet', 'sprays', 'leaves', 'soil', 'relief', 'surf', 'field'];
+            const names = ['sheet', 'sprays', 'leaves', 'soil', 'relief'];
             int(names.length);
             for (const name of names) {
                 const { data, width, height } = seen[name].image;
@@ -106,26 +97,6 @@
                 put(data);
             }
             return names.map(name => name + ' ' + seen[name].image.width).join(', ');
-        },
-        kinds() {
-            const { world } = window.probe();
-            int(world.meshes.size);
-            let count = 0;
-            for (const [name, { mesh, far, speck }] of world.meshes) {
-                const list = world.instances.get(name), moves = !!mesh.geometry.attributes.foliage;
-                word(name);
-                const levels = [mesh, far, speck].filter(Boolean), species = moves ? mesh.geometry.attributes.species.getX(0) : 0;
-                const material = name === 'rock' ? 2 : !moves ? 3 : mesh.material.defines?.BROADLEAF ? 1 : 0;
-                int(material, species, moves ? mesh.geometry.attributes.range.getX(0) : 0, +mesh.castShadow, levels.length, list.length);
-                const [first = 0, second = 0] = world.limitsOf(name);
-                real(first, second);
-                for (const level of levels) putShape(out, shape(level.geometry));
-                const spots = new Float32Array(12 * list.length);
-                list.forEach(({ matrix: { elements: m } }, i) => spots.set([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10], m[12], m[13], m[14]], 12 * i));
-                put(spots);
-                count += list.length;
-            }
-            return `${world.meshes.size} fajta, ${count} példány`;
         },
         // Everything else on the way, as `recorder` has seen it during the walk.
         scene() {
@@ -192,10 +163,7 @@
                 int(long);
                 put(Float32Array.from({ length: 2 * long }, (_, i) => got[4 * (i >> 1) + i % 2]));
             }
-            const sea = world.root.children.concat(scene.children).flatMap(o => [o, ...o.children]).find(o => o.material?.uniforms?.surf && o.material.uniforms.field);
-            const { sandbar, turquoise, deep, width } = sea.material.uniforms, at = new T.Vector3().setFromMatrixPosition(sea.matrixWorld);
-            real(...sandbar.value.toArray(), ...turquoise.value.toArray(), ...deep.value.toArray(), width.value, at.y);
-            return `víz ${at.y.toFixed(2)}, ${width.value.toFixed(0)}`;
+            return 'két ég';
         },
         // One round of the walk, there and back, as the page would show it: his body and both cameras.
         walk(state, way) {

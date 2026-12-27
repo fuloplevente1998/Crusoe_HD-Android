@@ -40,7 +40,11 @@ public:
     // the numbers of the materials to the chip there, and later ones would only count for the next picture.
     void draw(filament::Renderer& renderer);
     double lasts() const { return mIsland.walk.frames / 60.; }
-    void mirrors(bool on);  // whether wet ground and water show what stands around them
+    // Another island, or the same with another reach of the plants. Before the first picture.
+    void settle(const Land& land);
+    // Whether wet ground and water show what stands around them: in rain and near water. For the picture that `moment` is.
+    void mirrors(const Moment& moment);
+    void mirrors(bool on);
     float scale() const;  // of the screen
     float largest() const { return mBase; }
     int drawn() const { return mDrawn; }       // plants and stones
@@ -50,7 +54,7 @@ public:
 private:
     struct Level { utils::Entity seen, shade; filament::MaterialInstance *paint = nullptr, *cast = nullptr; int corners = 0; };
     struct Block { float x0, y0, z0, x1, y1, z1; int from, to; };
-    struct Grove { const Kind* kind; int first; std::vector<Level> levels; std::vector<Block> blocks; std::vector<float> reach, radius; float middle[3]; };
+    struct Grove { Kind kind; std::vector<float> spots; int first; std::vector<Level> levels; std::vector<Block> blocks; std::vector<float> reach, radius; float middle[3]; };
     struct Buffers { filament::VertexBuffer* points; filament::IndexBuffer* corners; int count; };
 
     filament::Engine& mEngine;
@@ -64,13 +68,19 @@ private:
     static constexpr int TURNS = 4;
     filament::Texture *mOrder[TURNS], *mCastOrder[TURNS];
     int mOrderTurn = 0, mCastTurn = 0;
-    std::vector<filament::Texture*> mPictures;
     filament::RenderTarget* mShadowTarget;
     std::vector<filament::Material*> mMaterials;
-    std::vector<filament::MaterialInstance*> mInstances, mAired;  // aired: those with the shared light (`lit`)
-    std::vector<filament::VertexBuffer*> mVertices;
-    std::vector<filament::IndexBuffer*> mIndices;
-    std::vector<utils::Entity> mEntities;
+    // What was made and has to go again: all that stays, and what belongs to the island he is on.
+    struct Owned {
+        std::vector<filament::MaterialInstance*> instances, aired, mirroring;  // aired: those with the shared light (`lit`)
+        std::vector<filament::VertexBuffer*> vertices;
+        std::vector<filament::IndexBuffer*> indices;
+        std::vector<filament::Texture*> pictures;
+        std::vector<utils::Entity> entities;
+    } mStay, mHere, *mTo = &mStay;
+    void clear(Owned& own);
+    template <class F> void aired(F&& f) { for (auto* own : { &mStay, &mHere }) for (auto* m : own->aired) f(m); }
+    template <class F> void mirroring(F&& f) { for (auto* own : { &mStay, &mHere }) for (auto* m : own->mirroring) f(m); }
     std::vector<Grove> mGroves;
     std::unique_ptr<filament::ToneMapper> mTone;
     filament::ColorGrading* mGrade = nullptr;
@@ -83,7 +93,6 @@ private:
     filament::Scene* mCopyScene = nullptr;
     filament::View* mCopy = nullptr;
     filament::MaterialInstance* mCopyPaint = nullptr;
-    std::vector<filament::MaterialInstance*> mMirroring;
     filament::math::mat4f mLast, mClip;
     bool mMirrors = false, mReady = false;
     int mNew = 0;
@@ -113,6 +122,8 @@ private:
     std::vector<float> mPose;
     std::vector<Buffers> mBody;
     std::vector<utils::Entity> mBodySeen, mBodyShade;
+    std::vector<uint8_t> mWaters;              // squares of three tiles with water in them
+    int mWaterSide = 0;
     std::vector<uint8_t> mBare;                // by tile, empty when plants stand everywhere
     const Moment& recorded(double at, double clock, const Settings& settings);
     void learn(const Model& model);
@@ -124,16 +135,25 @@ private:
     void live(const Moment& moment, filament::math::float3 eye, filament::math::float3 hero, const filament::math::mat4f& pose);
     void airSize();
     Buffers cards(const std::vector<filament::math::float3>& place, const std::vector<filament::math::float4>& more, const std::vector<uint16_t>& corners);
+    filament::MaterialInstance* mSea;
+    filament::Material *mPlant, *mBroad, *mStony, *mCaster, *mSoil, *mWater;
+    filament::Texture *mSheet, *mSprays, *mLeaves, *mGrain;
+    filament::Texture* mNone = nullptr;        // black, for the sunlit air where there is none
+    float mReach = 25, mCasters = 0, mGrey = 0;  // of the shadows, in world units; how grey the stones are
+    int mShadowSize = 0;                          // texels of the shadow map
+    bool mShades = true, mMayMirror = true;
     bool mDone = true;
     int mDrawn = 0, mCorners = 0;
     float mPlacesWide = 1536;
 
-    filament::Texture* picture(const char* name);
+    filament::Texture* picture(const char* name, bool plain = false);
     // `part` is only for things: where on its part a point is, for the painted patterns.
     Buffers buffers(const Shape& shape, const uint16_t* bones = nullptr, const uint8_t* weights = nullptr, const float* part = nullptr, bool thing = false);
     utils::Entity renderable(const Buffers& b, filament::MaterialInstance* paint, const filament::Box& box, bool culled, int instances, int priority);
-    void ground(filament::Material* material);
-    void groves(filament::Material* const* byKind, filament::Material* cast);
+    void ground(const Land& land);
+    void groves(const Land& land);
+    void sea(const Land& land);
+    void shadows(int size);
     void choose(filament::math::float3 eye, filament::math::float3 ahead, filament::math::float3 focus, const filament::math::mat4f& clip, float unit);
     void shade(filament::math::float3 focus, filament::math::float3 sun, filament::math::float3 eye, float unit);
 };

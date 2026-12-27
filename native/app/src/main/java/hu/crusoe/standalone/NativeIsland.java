@@ -99,6 +99,14 @@ final class NativeIsland implements SurfaceHolder.Callback {
         });
     }
 
+    /** Of the island that lies ready for the engine: the page hands over any other one whole. */
+    String sign(){
+        try(java.io.InputStream in=activity.getAssets().open("native/sign")){
+            byte[] text=new byte[16];
+            return new String(text,0,Math.max(0,in.read(text)),java.nio.charset.StandardCharsets.US_ASCII).trim();
+        }catch(IOException none){return "";}
+    }
+
     /** Whether the engine still has two pictures to draw: a third would only wait. Its end is told by `drawn`. */
     boolean behind(){
         if(waiting.get()<2)return false;

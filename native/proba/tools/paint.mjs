@@ -1,4 +1,4 @@
-// Writes materials/paint.glsl: the painted patterns of the game (art/island) as functions for the
+// Writes materials/paint.glsl and soil.glsl: the painted patterns and the ground of the game (art/island) as functions for the
 // native materials. One source for both: run it again when one of them changes (native-paint.test.mjs tells).
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,11 @@ import { wornPaint } from '../../../art/island/attire.js';
 import { pattern, surface } from '../../../art/island/coat.js';
 import { barkPaint, contactPaint, craftPaint } from '../../../art/island/craft.js';
 import { fridayPaint } from '../../../art/island/friday.js';
+import { groundPaint } from '../../../art/island/landscape.js';
+import { groundFinish, paleRim } from '../../../art/island/surface.js';
+import { cliffNormal } from '../../../art/island/cliffs.js';
+import { seabedNormal } from '../../../art/island/shore.js';
+import { clearWater } from '../../../art/island/water.js';
 
 export const paint = () => `// Written by tools/paint.mjs from the shaders of the game. Do not change it here.
 struct Painted { vec3 color; vec2 shine; float rise; float edge; };
@@ -26,5 +31,44 @@ vec3 barkOf(vec3 color, highp vec3 woodPos) {
     return diffuseColor.rgb;
 }
 ${pattern.replace(/\bhash\(/g, 'hash1(')}${surface}`;
-export const target = fileURLToPath(new URL('../materials/paint.glsl', import.meta.url));
-if (process.argv[1] === fileURLToPath(import.meta.url)) writeFileSync(target, paint());
+
+// In world space, with the pictures of the native material.
+const pictures = { leaves: 'leaves', soilPicture: 'soil', surf: 'surf', cragChips: 'relief' };
+const native = text => text.replace(/texture2D\((\w+),/g, (all, name) => `texture(materialParams_${pictures[name]},`)
+    .replace(/textureLod\((\w+),/g, (all, name) => `textureLod(materialParams_${pictures[name]},`)
+    .replace(/\(viewMatrix\*vec4\((.*?),0\.\)\)\.xyz/g, 'vec3($1)').replace(/embossed\(normal, /g, 'embossed(normal,ground,');
+export const soil = () => `// Written by tools/paint.mjs from the ground shader of the game. Do not change it here.
+struct Soil { vec3 color, glow, normal, filmNormal; float mirrorMask, wash, film, near; };
+Soil soilOf(highp vec3 ground, vec3 vColor, vec3 facing, float cover, float rootDark, float shadeWeight, float warmth) {
+    vec4 diffuseColor=vec4(vColor,1.);
+    vec3 totalEmissiveRadiance=vec3(0.), normal=facing, crag=materialParams.crag, seaSand=materialParams.seaSand, lean=vec3(0.);
+    vec3 phase=vec3(materialParams.weather.zw,materialParams.weather.y), focus=materialParams.focus;
+    float steep=0., mossy=0., rain=materialParams.weather.x, firePower=1.;
+    highp float seconds=materialParams.seconds;
+    ${native(paleRim(groundPaint('materialParams.limestone', 'materialParams.width', true)))}
+    ${native(groundFinish.normals)}
+    ${native(seabedNormal)}
+    ${native(cliffNormal)}
+    return Soil(diffuseColor.rgb,totalEmissiveRadiance,normal,filmNormal,mirrorMask,max(tideline,sheet)*(1.-film),film,near);
+}
+`;
+// The depth of the bed and the way to the shore lie in one picture.
+const wet = text => text.replace(/texture2D\(field,(.*?)\)\.r/g, 'texture(materialParams_surf,$1).g').replace(/texture2D\(surf,(.*?)\)\.r/g, 'texture(materialParams_surf,$1).r')
+    .replace(/cameraPosition/g, 'materialParams.eye').replace(/\bwidth\b/g, 'materialParams.width')
+    // Where it mirrors next to nothing the way of the ray is not worth its price.
+    .replace('vec4 seen = mirrorTrace(point,r,.5);', 'vec4 seen = fresnel > .05 ? mirrorTrace(point,r,.5)*vec4(1.,1.,1.,smoothstep(.05,.09,fresnel)) : vec4(0.);');
+const sea = clearWater(204, 154), between = (from, to) => sea.slice(sea.indexOf(from), sea.indexOf(to));
+export const water = () => `// Written by tools/paint.mjs from the sea of the game. Do not change it here.
+${wet(between('float columnAt', 'void main() {'))}
+// The colour, and how much of the bed it covers.
+vec4 waterOf(highp vec3 point, vec3 tone) {
+    highp float time = materialParams.seconds;
+    float rain = materialParams.weather.x;
+    vec3 daylight = vec3(materialParams.weather.zw,materialParams.weather.y), sunDir = materialParams.sunDir;
+    vec3 sandbar = materialParams.sandbar, turquoise = materialParams.turquoise, deep = materialParams.deep;
+${wet(between('    vec2 p = point.xz;', '    gl_FragColor'))}
+    return vec4(color*tone,shown);
+}
+`;
+export const files = [['paint', paint], ['soil', soil], ['water', water]].map(([name, text]) => [fileURLToPath(new URL(`../materials/${name}.glsl`, import.meta.url)), text]);
+if (process.argv[1] === fileURLToPath(import.meta.url)) for (const [file, text] of files) writeFileSync(file, text());

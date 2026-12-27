@@ -898,5 +898,5 @@ ${barkPaint}`);
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, bare, cleared: () => cleared, indoors, plants, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
+    return { size, instances, meshes, limitsOf, rangeOf, unit, root, ground, sea, surf, field, center, bare, cleared: () => cleared, indoors, plants, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
 }

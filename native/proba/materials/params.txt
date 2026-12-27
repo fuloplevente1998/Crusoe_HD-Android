@@ -12,6 +12,7 @@
         { type : float4, name : fire, precision : high },
         { type : float4, name : fog },
         { type : mat4, name : shadowFrom, precision : high },
+        { type : float, name : limestone },
         { type : sampler2d, name : shadow, precision : high },
         { type : sampler2d, name : table },
         { type : sampler2d, name : shafts },

@@ -33,6 +33,19 @@ struct Kind {
     int count = 0;
     const float* spots = nullptr;  // 12 each: three axes and the place
 };
+// What stands still: the ground, the water, the plants and stones (art/island/native-land.js).
+struct Land {
+    Ground ground;
+    const uint8_t* surf = nullptr;   // how far the waterline is and how deep the bed, two bytes for every point of the ground
+    // sandbar 3, turquoise 3, deep 3, width, level, how grey the stones are, rock of the cliffs 3, sand of the shore 3
+    const float* tint = nullptr;
+    std::vector<Kind> kinds;
+    // The graphics tier (quality.js): texels of the shadow map, how far it reaches, tiles with things that cast one,
+    // corner shade and sunlit air, wet ground and water that mirror the picture.
+    int shadow = 2048, casters = 11, shades = 1, mirrors = 1;
+    float reach = 25;
+    bool own = false;                // points into data that does not stay
+};
 struct Sky {
     int wide = 0, high = 0;
     const uint8_t* chart = nullptr;
@@ -60,9 +73,8 @@ struct Rings { int count = 0; const float* list = nullptr; };        // 16: thre
 struct Print { float picture, slot, rows[12]; };
 
 struct Island {
-    Ground ground;
+    Land land;
     std::vector<Picture> pictures;
-    std::vector<Kind> kinds;
     std::vector<Model> models;
     int actors = 0, changes = 0, prints = 0;
     const Change* change = nullptr;
@@ -71,7 +83,6 @@ struct Island {
     const float* contact = nullptr;      // three rows for every other picture
     Sky skies[2];
     Ridges ridges;
-    const float* sea = nullptr;  // sandbar 3, turquoise 3, deep 3, width, level
     Walk walk;
     bool read(const void* data, size_t size);
     const Picture* picture(const char* name) const;
@@ -80,6 +91,8 @@ struct Island {
 // What there is to see in one picture, from the recorded walk or from the running game (art/island/native.js).
 struct Moment {
     bool afresh = false;                 // everything shown before is gone
+    bool settled = false;                // `land` is new
+    Land land;
     double clock = 0;                    // of wind, water and footprints
     float view[9] = {};                  // place 3, turn 4, lens and how far it is shifted up
     float wet = 0;                       // how much it rains
@@ -101,8 +114,8 @@ struct Moment {
     int bare = 0;
     const int32_t* tiles = nullptr;
     std::vector<Pose> poses;             // of the others with bones
-    // Points into the data, which has to stay as long as the moment.
-    bool read(const void* data, size_t size);
+    // Points into the data, which has to stay as long as the moment. `island` lies ready for the lands that take from it.
+    bool read(const void* data, size_t size, const Island& island);
 };
 
 }  // namespace proba

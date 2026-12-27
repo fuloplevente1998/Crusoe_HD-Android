@@ -164,6 +164,7 @@ CALL(jstring, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan) {
         AAsset_close(a);
         return all;
     });
+    app->trial->settle(app->island.land);
     app->engine->flushAndWait();
     return nullptr;
 }

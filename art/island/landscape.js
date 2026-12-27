@@ -43,6 +43,9 @@ const palettes = {
     },
 };
 export const palette = area => palettes[area] ?? palettes.island;
+// The bare rock of its cliffs and the sand under its sea.
+export const crag = area => new T.Color(0x9c8f7c).lerp(new T.Color(0xb5aa94), .25 + .5 * palette(area).stone);
+export const sandOf = area => new T.Color(palette(area).sand);
 
 export const noise = `
 float hash(vec2 p) {
@@ -322,6 +325,154 @@ function ocean(field, surf, width, time, tone, map, sky) {
     return water;
 }
 
+// The colours of the ground from its paint, also for the native engine (native/proba/tools/paint.mjs).
+export const groundPaint = (stone, width, ultra) => `
+// Every noise() below runs only where its weight is above zero. The
+// picture is the same, the far half of the ground costs far less.
+// Broad, quiet tones. The painted surface and the low sun draw the ground.
+float detail=mix(.5,fbm(ground.xz*1.31),.42);
+// Fade detail below pixel size so the sand stays still during camera movement.
+float footprint=length(fwidth(ground.xz));
+float closeUp=1.-smoothstep(.032,.118,footprint);
+float grit=.5, grains=0.;
+if (footprint < .033) grit=mix(.5,noise(ground.xz*62.),.35-.35*smoothstep(.01,.033,footprint));
+if (closeUp > 0.) grains=smoothstep(.72,.825,noise(ground.xz*19.6))*closeUp*.35;
+diffuseColor.rgb *= .65+.5*detail+.195*grit-.27*grains;
+float sandMask=smoothstep(.04,.31,diffuseColor.r-diffuseColor.g);
+${readGround(ultra)}
+// Where lawn and sand meet the map colours run into one another. Break
+// that haze up: tongues of grass, loose tufts, and clean sand between.
+{
+    float lush=1.-diffuseColor.r/max(.01,diffuseColor.g);
+    float dry=smoothstep(.40,.22,diffuseColor.b/max(.01,diffuseColor.g)-.35);
+    float ragged=1.1*(wideCoat.r-.52)+.55*(coat.g-.40)+1.3*closeUp*(coat.b-.30);
+    float lawn=smoothstep(-.05,.07,lush-.05+.30*ragged);
+    vec3 bareSoil=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*vec3(1.24,.97,.46);
+    // Bare ground in the open is pale, not mustard.
+    diffuseColor.b=mix(diffuseColor.b,max(diffuseColor.b,.38*diffuseColor.r),smoothstep(-.60,-.30,lush)*(1.-smoothstep(-.06,.06,lush)));
+    float between=smoothstep(-.24,-.11,lush)*(1.-smoothstep(.16,.30,lush))*dry
+        // The dark ground under a tree is no lawn and no sand.
+        *smoothstep(.12,.26,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+    vec3 turf=vec3(.86,1.,.90)*diffuseColor.rgb;
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(bareSoil,turf,lawn),between);
+}
+// Irregular tide lines and fine blades break up the terrain between the tufts.
+float strand=ground.y+.044*(detail-.5);
+float wet=1.-smoothstep(.09,.31,strand);
+// The mix of sand and shallow water is greenish too, but no grass grows there.
+float grassMask=smoothstep(.035,.22,diffuseColor.g-diffuseColor.r)
+    *(1.-smoothstep(.56,.68,diffuseColor.b/max(.01,diffuseColor.g)));
+float tuft=clamp(1.3*coat.b,0.,1.);
+diffuseColor.rgb*=1.+grassMask*closeUp*(.57*tuft-.29);
+// Soft dents in the sand, clods and pebbles in the bare earth.
+float bare=1.-grassMask, crumble=mix(.42*(coat.r-.52),1.05*(coat.g-.42),earthy);
+float rise=mix(slope.r,1.25*slope.g,earthy)*(1.-.6*wet);
+diffuseColor.rgb*=1.+bare*(crumble+2.1*rise+.34*patches)-.12*sandMask*smoothstep(.65,.89,detail);
+diffuseColor.rgb*=mix(vec3(.85,.96,.93),vec3(1.07,1.,.91),smoothstep(.17,.8,detail));
+diffuseColor.rgb *= mix(vec3(1.),vec3(.58,.65,.68),wet);
+// Sand drifts and tiny pieces of shell. Stable over camera movement.
+float dune=detail;
+float damp=1.-smoothstep(.09,.27,strand+.135*(dune-.5));
+vec3 coast=diffuseColor.rgb*vec3(.99,.89,.82)*(.74+.46*dune);
+coast*=1.+.26*closeUp*(grit-.5)-.28*damp;
+float crumbs=nearCoat.a-.5;
+float chips=smoothstep(.08,.35,-crumbs)*closeUp*bare;
+coast=mix(coast,vec3(.18,.091,.044),chips*.62);
+coast+=vec3(.29,.215,.125)*(smoothstep(.72,.87,grit)+1.2*bare*smoothstep(.12,.4,crumbs))*closeUp;
+// Reuse world-space blade noise to break up straight grass edges.
+// Fine strands fade with distance, leaving the broad colour transition.
+float verge=diffuseColor.g-diffuseColor.r+.32*(dune-.56);
+float margin=smoothstep(.02,.23,verge+closeUp*.24*(tuft-.5));
+float canopy=1.-smoothstep(.15,.43,diffuseColor.g);
+// Small leaf clusters break up the grass in the shade. Keep the
+// open sand and walkable tidal flats free of forest litter.
+vec4 fallen=texture2D(leaves,ground.xz*.19)*.6;
+vec3 leafLitter=mix(vec3(.122,.236,.036),vec3(.013,.083,.045),canopy);
+// Sun-dried grass here, lush grass there.
+leafLitter=mix(leafLitter,leafLitter*vec3(1.5,1.02,1.1),(1.-canopy)*smoothstep(-.02,.12,patches));
+float flecks=fallen.r-.49*fallen.g;
+leafLitter*=.32+detail*1.1+tuft*.38+flecks*.98;
+float litter=smoothstep(.57,.91,fallen.r)*(.23+.77*canopy);
+leafLitter+=vec3(.31,.14,.012)*litter;
+// Fallen copper leaves and patches of moss interrupt the uniform
+// grass tint without extending the forest across a sandy path.
+float floorMask = margin*grassMask*closeUp;
+float soilTone = smoothstep(.34,.69,detail+.17*tuft);
+float copper = smoothstep(.35,.8,fallen.r)*fallen.g*(1.-soilTone);
+leafLitter *= mix(vec3(.64,.83,1.08),vec3(1.23,1.11,.8),soilTone);
+coast=mix(coast,leafLitter,margin*grassMask*.91);
+coast=mix(coast,vec3(.54,.204,.039),floorMask*copper*.76);
+// Blades catch the sun on one side.
+coast *= 1.+margin*grassMask*(.75*slope.b+.5*patches);
+// Root shade belongs to low plants that world.js only draws near the
+// castaway. Fade it out with them, leaving no dark stamps in the distance.
+float rooted=1.-smoothstep(${(9 * TILE).toFixed(2)},${(11.5 * TILE).toFixed(2)},distance(ground.xz,focus.xz));
+coast*=1.-vec3(.56,.45,.28)*cover*rooted*(.8+.4*detail);
+coast*=1.-rootDark*rooted;
+// Thin ripples over firm wet sand at the wreck, distinct from deep water.
+float tidalFilm=wet*smoothstep(-.2,.14,diffuseColor.b-diffuseColor.r);
+// Wet sand is cyan in the map palette. Exclude it from the
+// grass sunflecks to keep the exposed ford readable at noon.
+grassMask*=1.-smoothstep(.015,.13,diffuseColor.b-diffuseColor.r);
+// How far the open water is, in tiles: the flats deepen toward it.
+vec2 coastUv=clamp((ground.xz+${(TILE * .5).toFixed(2)})/${width},0.,1.);
+float inland=max(0.,127.5-255.*texture2D(surf,coastUv).r)/63.75;
+float seaward=1.-smoothstep(0.,1.9,inland+1.1*(detail-.5));
+float rippleLight=0.;
+if (tidalFilm > 0.) {
+// Two drifting ridges make a net of light with no repeating tiles in it.
+vec2 webAt=ground.xz+.35*vec2(sin(ground.z*1.6+seconds*.7),cos(ground.x*1.4-seconds*.6));
+float web=(1.-abs(2.*noise(webAt*1.2+seconds*.17)-1.))*(1.-abs(2.*noise(webAt*1.95-seconds*.19+9.)-1.));
+rippleLight=web*web*web*1.3*(.26+.74*closeUp);
+vec3 tidalSand=vec3(.27,.66,.56)*(.64+.55*detail+.3*(coat.r-.52));
+// A translucent film over warm sand on the walkable flats.
+float bar=smoothstep(.22,.85,noise(ground.xz*.19+.16*detail));
+vec3 bottom=mix(seaSand*vec3(.72,.80,.74)*(.60+.46*detail+.5*(coat.r-.52)),tidalSand*mix(vec3(1.),vec3(.62,.93,1.02),seaward),min(1.,.12+.5*bar+.62*seaward));
+coast=mix(coast,bottom+vec3(.19,.23,.16)*rippleLight,tidalFilm*.9);
+}
+${seabed}
+coast+=sandMask*(1.-wet)*vec3(.17,.124,.061)*(.52+.48*dune);
+// Swash: a thin sheet of water runs up the shore and drains back, so
+// the waterline wanders instead of tracing the terrain triangles.
+float nearSea=1.-smoothstep(.3,.65,inland);
+// The broad dune pattern breaks up the repeating shell groups.
+// Keep them out of the forest and let the incoming wash cover them.
+float drift=sandMask*closeUp*smoothstep(.31,.59,dune)*(1.-smoothstep(.8,2.,inland));
+vec3 fragments=vec3(.078,.038,.019)*fallen.a+vec3(1.18,.92,.72)*fallen.b;
+coast+=drift*(fragments-coast*fallen.a);
+float surge=.5+.5*sin(seconds*1.15+detail*5.+.21*ground.x+.13*ground.z);
+float run=.068+.21*surge*surge+.11*(dune-.5);
+float lift=ground.y+.06*(tuft-.5)+.04*(detail-.5);
+// Under a film of water the wash has nothing more to wet.
+nearSea*=1.-.9*tidalFilm;
+float sheet=(1.-smoothstep(run-.06,run+.006,lift))*nearSea;
+float lip=(1.-smoothstep(.0,.028,abs(lift-run)))*nearSea;
+if (lip > 0.) lip*=.4+.6*noise(ground.xz*6.+seconds*.3);
+// Clear shallow water over the sand: darker, cooler and a little glossy.
+float tideline=nearSea*(1.-smoothstep(.10,.51,lift+.10*(dune-.5)))*sandMask;
+coast*=1.-vec3(.49,.39,.2)*tideline;
+coast=mix(coast,coast*vec3(.49,.81,.94)+vec3(.03,.15,.15),sheet*.86);
+coast=mix(coast,vec3(.92,.97,.96),lip*.73);
+${cliffPaint}
+// Break the canopy shadow with the same leaf pattern as the ground.
+// Retain cool greens under the trees and warm light in clearings.
+float gaps=0.;
+if (grassMask > 0. || shadeWeight > 0.) gaps=noise(ground.xz*.46+.42*detail+.046*sin(seconds*.68));
+float sun=smoothstep(.42,.69,gaps+.26*flecks)*phase.x*(1.-phase.z);
+coast=mix(coast,coast*vec3(.54,.87,1.16),grassMask*(1.-sun)*.66);
+coast+=grassMask*sun*vec3(.092,.105,.008)*smoothstep(.3,.69,tuft);
+float shelterMask=shadeWeight*(.88-.56*sun);
+coast*=1.-vec3(.69,.49,.21)*shelterMask;
+coast+=grassMask*vec3(.009,.025,.014)*shelterMask;
+diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.4,1.38,1.05),sun*grassMask);
+// Broken shafts across the forest floor, cooler on Fog Island.
+float patchLight=sun*grassMask*smoothstep(.22,.77,detail+.45*flecks);
+totalEmissiveRadiance+=patchLight*mix(vec3(.12,.115,.018),vec3(.042,.083,.061),${stone});
+// Firelight is independent of the sun and its shadow map.
+totalEmissiveRadiance += vec3(1.36,.38,.049)*warmth*firePower
+    *(.24+diffuseColor.rgb)*(.75+.48*detail);
+`;
+
 // `tall(x, z)` says whether the plant on a tile is a tree or bamboo, drawn at any
 // distance. Low plants are culled near the castaway, so their dark footprint fades too.
 // `sky` may carry the daylight `direction` and `phase` uniforms (daylight.js) for the water.
@@ -362,7 +513,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
     });
     const shelf = shelfDistance(size, level);
     // Hills and cliffs, on top of the shore profile that the water relies on.
-    const hills = relief(map), crag = new T.Color(0x9c8f7c).lerp(soil[7], .25 + .5 * region.stone);
+    const hills = relief(map);
     // The tiles that reach a sample, by its place inside its own tile.
     const around = Array.from({ length: step * step }, (_, at) => {
         const u = at % step, v = Math.floor(at / step), near = [];
@@ -541,7 +692,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         shader.uniforms.sunDirection = sky.direction ?? { value: new T.Vector3(0, 1, 0) };
         shader.uniforms.focus = { value: focus };
         shader.uniforms.surf = { value: surf };
-        shader.uniforms.crag = { value: crag };
+        shader.uniforms.crag = { value: crag(map.area) };
         shader.uniforms.seaSand = { value: sand };
         shader.uniforms.cragChips = { value: chips?.() };
         shader.vertexShader =
@@ -566,151 +717,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + seabedNormal + cliffNormal).replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
-            // Every noise() below runs only where its weight is above zero. The
-            // picture is the same, the far half of the ground costs far less.
-            // Broad, quiet tones. The painted surface and the low sun draw the ground.
-            float detail=mix(.5,fbm(ground.xz*1.31),.42);
-            // Fade detail below pixel size so the sand stays still during camera movement.
-            float footprint=length(fwidth(ground.xz));
-            float closeUp=1.-smoothstep(.032,.118,footprint);
-            float grit=.5, grains=0.;
-            if (footprint < .033) grit=mix(.5,noise(ground.xz*62.),.35-.35*smoothstep(.01,.033,footprint));
-            if (closeUp > 0.) grains=smoothstep(.72,.825,noise(ground.xz*19.6))*closeUp*.35;
-            diffuseColor.rgb *= .65+.5*detail+.195*grit-.27*grains;
-            float sandMask=smoothstep(.04,.31,diffuseColor.r-diffuseColor.g);
-            ${readGround()}
-            // Where lawn and sand meet the map colours run into one another. Break
-            // that haze up: tongues of grass, loose tufts, and clean sand between.
-            {
-                float lush=1.-diffuseColor.r/max(.01,diffuseColor.g);
-                float dry=smoothstep(.40,.22,diffuseColor.b/max(.01,diffuseColor.g)-.35);
-                float ragged=1.1*(wideCoat.r-.52)+.55*(coat.g-.40)+1.3*closeUp*(coat.b-.30);
-                float lawn=smoothstep(-.05,.07,lush-.05+.30*ragged);
-                vec3 bareSoil=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*vec3(1.24,.97,.46);
-                // Bare ground in the open is pale, not mustard.
-                diffuseColor.b=mix(diffuseColor.b,max(diffuseColor.b,.38*diffuseColor.r),smoothstep(-.60,-.30,lush)*(1.-smoothstep(-.06,.06,lush)));
-                float between=smoothstep(-.24,-.11,lush)*(1.-smoothstep(.16,.30,lush))*dry
-                    // The dark ground under a tree is no lawn and no sand.
-                    *smoothstep(.12,.26,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
-                vec3 turf=vec3(.86,1.,.90)*diffuseColor.rgb;
-                diffuseColor.rgb=mix(diffuseColor.rgb,mix(bareSoil,turf,lawn),between);
-            }
-            // Irregular tide lines and fine blades break up the terrain between the tufts.
-            float strand=ground.y+.044*(detail-.5);
-            float wet=1.-smoothstep(.09,.31,strand);
-            // The mix of sand and shallow water is greenish too, but no grass grows there.
-            float grassMask=smoothstep(.035,.22,diffuseColor.g-diffuseColor.r)
-                *(1.-smoothstep(.56,.68,diffuseColor.b/max(.01,diffuseColor.g)));
-            float tuft=clamp(1.3*coat.b,0.,1.);
-            diffuseColor.rgb*=1.+grassMask*closeUp*(.57*tuft-.29);
-            // Soft dents in the sand, clods and pebbles in the bare earth.
-            float bare=1.-grassMask, crumble=mix(.42*(coat.r-.52),1.05*(coat.g-.42),earthy);
-            float rise=mix(slope.r,1.25*slope.g,earthy)*(1.-.6*wet);
-            diffuseColor.rgb*=1.+bare*(crumble+2.1*rise+.34*patches)-.12*sandMask*smoothstep(.65,.89,detail);
-            diffuseColor.rgb*=mix(vec3(.85,.96,.93),vec3(1.07,1.,.91),smoothstep(.17,.8,detail));
-            diffuseColor.rgb *= mix(vec3(1.),vec3(.58,.65,.68),wet);
-            // Sand drifts and tiny pieces of shell. Stable over camera movement.
-            float dune=detail;
-            float damp=1.-smoothstep(.09,.27,strand+.135*(dune-.5));
-            vec3 coast=diffuseColor.rgb*vec3(.99,.89,.82)*(.74+.46*dune);
-            coast*=1.+.26*closeUp*(grit-.5)-.28*damp;
-            float crumbs=nearCoat.a-.5;
-            float chips=smoothstep(.08,.35,-crumbs)*closeUp*bare;
-            coast=mix(coast,vec3(.18,.091,.044),chips*.62);
-            coast+=vec3(.29,.215,.125)*(smoothstep(.72,.87,grit)+1.2*bare*smoothstep(.12,.4,crumbs))*closeUp;
-            // Reuse world-space blade noise to break up straight grass edges.
-            // Fine strands fade with distance, leaving the broad colour transition.
-            float verge=diffuseColor.g-diffuseColor.r+.32*(dune-.56);
-            float margin=smoothstep(.02,.23,verge+closeUp*.24*(tuft-.5));
-            float canopy=1.-smoothstep(.15,.43,diffuseColor.g);
-            // Small leaf clusters break up the grass in the shade. Keep the
-            // open sand and walkable tidal flats free of forest litter.
-            vec4 fallen=texture2D(leaves,ground.xz*.19)*.6;
-            vec3 leafLitter=mix(vec3(.122,.236,.036),vec3(.013,.083,.045),canopy);
-            // Sun-dried grass here, lush grass there.
-            leafLitter=mix(leafLitter,leafLitter*vec3(1.5,1.02,1.1),(1.-canopy)*smoothstep(-.02,.12,patches));
-            float flecks=fallen.r-.49*fallen.g;
-            leafLitter*=.32+detail*1.1+tuft*.38+flecks*.98;
-            float litter=smoothstep(.57,.91,fallen.r)*(.23+.77*canopy);
-            leafLitter+=vec3(.31,.14,.012)*litter;
-            // Fallen copper leaves and patches of moss interrupt the uniform
-            // grass tint without extending the forest across a sandy path.
-            float floorMask = margin*grassMask*closeUp;
-            float soilTone = smoothstep(.34,.69,detail+.17*tuft);
-            float copper = smoothstep(.35,.8,fallen.r)*fallen.g*(1.-soilTone);
-            leafLitter *= mix(vec3(.64,.83,1.08),vec3(1.23,1.11,.8),soilTone);
-            coast=mix(coast,leafLitter,margin*grassMask*.91);
-            coast=mix(coast,vec3(.54,.204,.039),floorMask*copper*.76);
-            // Blades catch the sun on one side.
-            coast *= 1.+margin*grassMask*(.75*slope.b+.5*patches);
-            // Root shade belongs to low plants that world.js only draws near the
-            // castaway. Fade it out with them, leaving no dark stamps in the distance.
-            float rooted=1.-smoothstep(${(9 * TILE).toFixed(2)},${(11.5 * TILE).toFixed(2)},distance(ground.xz,focus.xz));
-            coast*=1.-vec3(.56,.45,.28)*cover*rooted*(.8+.4*detail);
-            coast*=1.-rootDark*rooted;
-            // Thin ripples over firm wet sand at the wreck, distinct from deep water.
-            float tidalFilm=wet*smoothstep(-.2,.14,diffuseColor.b-diffuseColor.r);
-            // Wet sand is cyan in the map palette. Exclude it from the
-            // grass sunflecks to keep the exposed ford readable at noon.
-            grassMask*=1.-smoothstep(.015,.13,diffuseColor.b-diffuseColor.r);
-            // How far the open water is, in tiles: the flats deepen toward it.
-            vec2 coastUv=clamp((ground.xz+${(TILE * .5).toFixed(2)})/${(size * TILE).toFixed(2)},0.,1.);
-            float inland=max(0.,127.5-255.*texture2D(surf,coastUv).r)/63.75;
-            float seaward=1.-smoothstep(0.,1.9,inland+1.1*(detail-.5));
-            float rippleLight=0.;
-            if (tidalFilm > 0.) {
-            // Two drifting ridges make a net of light with no repeating tiles in it.
-            vec2 webAt=ground.xz+.35*vec2(sin(ground.z*1.6+seconds*.7),cos(ground.x*1.4-seconds*.6));
-            float web=(1.-abs(2.*noise(webAt*1.2+seconds*.17)-1.))*(1.-abs(2.*noise(webAt*1.95-seconds*.19+9.)-1.));
-            rippleLight=web*web*web*1.3*(.26+.74*closeUp);
-            vec3 tidalSand=vec3(.27,.66,.56)*(.64+.55*detail+.3*(coat.r-.52));
-            // A translucent film over warm sand on the walkable flats.
-            float bar=smoothstep(.22,.85,noise(ground.xz*.19+.16*detail));
-            vec3 bottom=mix(seaSand*vec3(.72,.80,.74)*(.60+.46*detail+.5*(coat.r-.52)),tidalSand*mix(vec3(1.),vec3(.62,.93,1.02),seaward),min(1.,.12+.5*bar+.62*seaward));
-            coast=mix(coast,bottom+vec3(.19,.23,.16)*rippleLight,tidalFilm*.9);
-            }
-            ${seabed}
-            coast+=sandMask*(1.-wet)*vec3(.17,.124,.061)*(.52+.48*dune);
-            // Swash: a thin sheet of water runs up the shore and drains back, so
-            // the waterline wanders instead of tracing the terrain triangles.
-            float nearSea=1.-smoothstep(.3,.65,inland);
-            // The broad dune pattern breaks up the repeating shell groups.
-            // Keep them out of the forest and let the incoming wash cover them.
-            float drift=sandMask*closeUp*smoothstep(.31,.59,dune)*(1.-smoothstep(.8,2.,inland));
-            vec3 fragments=vec3(.078,.038,.019)*fallen.a+vec3(1.18,.92,.72)*fallen.b;
-            coast+=drift*(fragments-coast*fallen.a);
-            float surge=.5+.5*sin(seconds*1.15+detail*5.+.21*ground.x+.13*ground.z);
-            float run=.068+.21*surge*surge+.11*(dune-.5);
-            float lift=ground.y+.06*(tuft-.5)+.04*(detail-.5);
-            // Under a film of water the wash has nothing more to wet.
-            nearSea*=1.-.9*tidalFilm;
-            float sheet=(1.-smoothstep(run-.06,run+.006,lift))*nearSea;
-            float lip=(1.-smoothstep(.0,.028,abs(lift-run)))*nearSea;
-            if (lip > 0.) lip*=.4+.6*noise(ground.xz*6.+seconds*.3);
-            // Clear shallow water over the sand: darker, cooler and a little glossy.
-            float tideline=nearSea*(1.-smoothstep(.10,.51,lift+.10*(dune-.5)))*sandMask;
-            coast*=1.-vec3(.49,.39,.2)*tideline;
-            coast=mix(coast,coast*vec3(.49,.81,.94)+vec3(.03,.15,.15),sheet*.86);
-            coast=mix(coast,vec3(.92,.97,.96),lip*.73);
-            ${cliffPaint}
-            // Break the canopy shadow with the same leaf pattern as the ground.
-            // Retain cool greens under the trees and warm light in clearings.
-            float gaps=0.;
-            if (grassMask > 0. || shadeWeight > 0.) gaps=noise(ground.xz*.46+.42*detail+.046*sin(seconds*.68));
-            float sun=smoothstep(.42,.69,gaps+.26*flecks)*phase.x*(1.-phase.z);
-            coast=mix(coast,coast*vec3(.54,.87,1.16),grassMask*(1.-sun)*.66);
-            coast+=grassMask*sun*vec3(.092,.105,.008)*smoothstep(.3,.69,tuft);
-            float shelterMask=shadeWeight*(.88-.56*sun);
-            coast*=1.-vec3(.69,.49,.21)*shelterMask;
-            coast+=grassMask*vec3(.009,.025,.014)*shelterMask;
-            diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.4,1.38,1.05),sun*grassMask);
-            // Broken shafts across the forest floor, cooler on Fog Island.
-            float patchLight=sun*grassMask*smoothstep(.22,.77,detail+.45*flecks);
-            totalEmissiveRadiance+=patchLight*mix(vec3(.12,.115,.018),vec3(.042,.083,.061),${region.stone.toFixed(2)});
-            // Firelight is independent of the sun and its shadow map.
-            totalEmissiveRadiance += vec3(1.36,.38,.049)*warmth*firePower
-                *(.24+diffuseColor.rgb)*(.75+.48*detail);
-            `,
+${groundPaint(region.stone.toFixed(2), (size * TILE).toFixed(2))}            `,
             );
         if (quality.ultra) finishGround(shader, sky);
     };

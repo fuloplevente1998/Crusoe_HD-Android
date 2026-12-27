@@ -40,81 +40,85 @@ export function finishStone(shader) {
     patch(shader, { lights: gloss(18, '(.03+.05*chip)*(1.-moss)') });
 }
 
+// Also for the native engine (native/proba/tools/paint.mjs).
+export const groundFinish = {
+    normals: `
+        // Thin water over the flats, and puddles where rain can gather.
+        // The vertex paint has no grit in it, so the sheet has no pinholes.
+        float film = wet*smoothstep(-.2,.14,vColor.b-vColor.r);
+        film = smoothstep(.02,.7,film);
+        float level = smoothstep(.82,.98,1.-length(vec2(dFdx(ground.y),dFdy(ground.y)))/max(.001,footprint));
+        float puddle = rain > 0. ? rain*smoothstep(.50,.66,noise(ground.xz*.42+11.))*(1.-film)*level : 0.;
+        float mirrorMask = max(film,puddle);
+        float near = 1.-smoothstep(.05,.3,footprint);
+        // Dry ground needs none of the ripples.
+        vec3 filmNormal = vec3(0.,1.,0.);
+        if (max(mirrorMask,max(tideline,sheet)) > 0.) {
+        vec3 slowRipple = swell3(ground.xz*vec2(1.7,2.6)+seconds*vec2(.23,-.31));
+        vec3 fastRipple = swell3(ground.xz*vec2(5.1,6.7)-slowRipple.x+seconds*vec2(-.5,.42));
+        vec2 slope = slowRipple.yz*.050+fastRipple.yz*.030*near;
+        if (rain*near > .01) slope += dropRings(ground.xz,seconds)*.26*rain*near;
+        filmNormal = normalize(vec3(-slope.x,1.,-slope.y));
+        // A puddle has no bed to look down on: only the flats need it.
+        if (film > 0.) {
+        float net = 0.;
+        if (near*phase.x > 0.) net = caustic(ground.xz*1.1+.4*slope,seconds)*(1.-.85*phase.z)*phase.x;
+        float bars = smoothstep(.3,.75,noise(ground.xz*.23+.2*detail));
+        vec3 clear = mix(vec3(.88,.69,.42),vec3(.20,.64,.57)*mix(vec3(1.),vec3(.7,.95,1.08),seaward),min(1.,.26+.5*bars+.5*seaward))*(.72+.46*detail);
+        clear *= 1.+.3*(coat.r-.52)*closeUp;
+        clear += vec3(.42,.46,.34)*net*near;
+        diffuseColor.rgb = mix(diffuseColor.rgb,clear,.93*film);
+        }
+        }
+        diffuseColor.rgb *= 1.-rain*(1.-film)*vec3(.36,.33,.28);
+        diffuseColor.rgb *= 1.-.35*puddle;
+        // Dents, clods, blades and leaf litter catch the low sun. The chip bends the light
+        // for four pixels at a time: a grain as small as that would turn into dark squares,
+        // so the relief comes from the picture without its finest grain.
+        float dry = 1.-mirrorMask;
+        // Keep both scales for colour. For relief, replace the wide layer with its
+        // neutral height and retain the original weight of each near channel.
+        // Sample only where relief contributes. Derivatives below stay unconditional.
+        vec3 formed = vec3(.5);
+        if (closeUp > 0.) {
+            float fine = max(2.,log2(footprint*.21*${(quality.leafSheet / 4).toFixed(1)})+1.5);
+            formed = mix(textureLod(soilPicture,nearAt,fine).rgb,vec3(.5),vec3(.45,.4,.25));
+        }
+        normal = embossed(normal, dry*closeUp*(bare*mix(.13*formed.r,.16*formed.g,earthy)
+            +.055*detail+.045*grassMask*min(1.,1.3*formed.b)+.022*grassMask*fallen.r));
+        normal = normalize(mix(normal,(viewMatrix*vec4(filmNormal,0.)).xyz,.85*mirrorMask));`,
+    end: `
+        float damp2 = max(tideline,sheet)*(1.-film);
+        float shine = max(mirrorMask,.75*damp2);
+        if (shine > .02) {
+            vec3 view = normalize(cameraPosition-ground);
+            vec3 flatNormal = normalize(mix(vec3(0.,1.,0.),filmNormal,.55));
+            vec3 ray = reflect(-view,flatNormal);
+            ray.y = abs(ray.y);
+            float rim = 1.-max(dot(flatNormal,view),0.);
+            float bend = (.035+.80*rim*rim*rim*rim)*shine;
+            // Too faint to see what it mirrors: the sky will do.
+            vec4 seen = vec4(0.);
+            if (bend > .004) seen = mirrorTrace(ground,ray,.5);
+            vec3 glassy = mix(skyMirror(ray)*dayTone,seen.rgb,seen.a);
+            float fresnel = bend*(1.+1.4*seen.a);
+            reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,glassy,min(fresnel,.85));
+            reflectedLight.indirectDiffuse *= 1.-min(fresnel,.85);
+            vec3 glintDir = normalize(directLight.direction+geometryViewDir);
+            float spark = pow(saturate(dot(normal,glintDir)),220.);
+            reflectedLight.directDiffuse += directLight.color*spark*.9*mirrorMask*near;
+        }
+        // Single grains of quartz flash as the camera moves.
+        float quartz = step(.965,noise(ground.xz*41.))*closeUp*sandMask*(1.-smoothstep(0.,.12,max(shine,wet)));
+        reflectedLight.directDiffuse += directLight.color*quartz*.13;`,
+};
+// The clear sea draws its own rim, so the painted one can recede.
+export const paleRim = text => text.replace('vec3(.92,.97,.96),lip*.73', 'vec3(.92,.97,.96),lip*.22');
+
 export function finishGround(shader, sky) {
     reflectUniforms(shader.uniforms, sky);
-    // The clear sea draws its own rim, so the painted one can recede.
-    shader.fragmentShader = shader.fragmentShader.replace('vec3(.92,.97,.96),lip*.73', 'vec3(.92,.97,.96),lip*.22');
-    patch(shader, {
-        normals: `
-            // Thin water over the flats, and puddles where rain can gather.
-            // The vertex paint has no grit in it, so the sheet has no pinholes.
-            float film = wet*smoothstep(-.2,.14,vColor.b-vColor.r);
-            film = smoothstep(.02,.7,film);
-            float level = smoothstep(.82,.98,1.-length(vec2(dFdx(ground.y),dFdy(ground.y)))/max(.001,footprint));
-            float puddle = rain > 0. ? rain*smoothstep(.50,.66,noise(ground.xz*.42+11.))*(1.-film)*level : 0.;
-            float mirrorMask = max(film,puddle);
-            float near = 1.-smoothstep(.05,.3,footprint);
-            // Dry ground needs none of the ripples.
-            vec3 filmNormal = vec3(0.,1.,0.);
-            if (max(mirrorMask,max(tideline,sheet)) > 0.) {
-            vec3 slowRipple = swell3(ground.xz*vec2(1.7,2.6)+seconds*vec2(.23,-.31));
-            vec3 fastRipple = swell3(ground.xz*vec2(5.1,6.7)-slowRipple.x+seconds*vec2(-.5,.42));
-            vec2 slope = slowRipple.yz*.050+fastRipple.yz*.030*near;
-            if (rain*near > .01) slope += dropRings(ground.xz,seconds)*.26*rain*near;
-            filmNormal = normalize(vec3(-slope.x,1.,-slope.y));
-            // A puddle has no bed to look down on: only the flats need it.
-            if (film > 0.) {
-            float net = 0.;
-            if (near*phase.x > 0.) net = caustic(ground.xz*1.1+.4*slope,seconds)*(1.-.85*phase.z)*phase.x;
-            float bars = smoothstep(.3,.75,noise(ground.xz*.23+.2*detail));
-            vec3 clear = mix(vec3(.88,.69,.42),vec3(.20,.64,.57)*mix(vec3(1.),vec3(.7,.95,1.08),seaward),min(1.,.26+.5*bars+.5*seaward))*(.72+.46*detail);
-            clear *= 1.+.3*(coat.r-.52)*closeUp;
-            clear += vec3(.42,.46,.34)*net*near;
-            diffuseColor.rgb = mix(diffuseColor.rgb,clear,.93*film);
-            }
-            }
-            diffuseColor.rgb *= 1.-rain*(1.-film)*vec3(.36,.33,.28);
-            diffuseColor.rgb *= 1.-.35*puddle;
-            // Dents, clods, blades and leaf litter catch the low sun. The chip bends the light
-            // for four pixels at a time: a grain as small as that would turn into dark squares,
-            // so the relief comes from the picture without its finest grain.
-            float dry = 1.-mirrorMask;
-            // Keep both scales for colour. For relief, replace the wide layer with its
-            // neutral height and retain the original weight of each near channel.
-            // Sample only where relief contributes. Derivatives below stay unconditional.
-            vec3 formed = vec3(.5);
-            if (closeUp > 0.) {
-                float fine = max(2.,log2(footprint*.21*${(quality.leafSheet / 4).toFixed(1)})+1.5);
-                formed = mix(textureLod(soilPicture,nearAt,fine).rgb,vec3(.5),vec3(.45,.4,.25));
-            }
-            normal = embossed(normal, dry*closeUp*(bare*mix(.13*formed.r,.16*formed.g,earthy)
-                +.055*detail+.045*grassMask*min(1.,1.3*formed.b)+.022*grassMask*fallen.r));
-            normal = normalize(mix(normal,(viewMatrix*vec4(filmNormal,0.)).xyz,.85*mirrorMask));`,
-        end: `
-            float damp2 = max(tideline,sheet)*(1.-film);
-            float shine = max(mirrorMask,.75*damp2);
-            if (shine > .02) {
-                vec3 view = normalize(cameraPosition-ground);
-                vec3 flatNormal = normalize(mix(vec3(0.,1.,0.),filmNormal,.55));
-                vec3 ray = reflect(-view,flatNormal);
-                ray.y = abs(ray.y);
-                float rim = 1.-max(dot(flatNormal,view),0.);
-                float bend = (.035+.80*rim*rim*rim*rim)*shine;
-                // Too faint to see what it mirrors: the sky will do.
-                vec4 seen = vec4(0.);
-                if (bend > .004) seen = mirrorTrace(ground,ray,.5);
-                vec3 glassy = mix(skyMirror(ray)*dayTone,seen.rgb,seen.a);
-                float fresnel = bend*(1.+1.4*seen.a);
-                reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,glassy,min(fresnel,.85));
-                reflectedLight.indirectDiffuse *= 1.-min(fresnel,.85);
-                vec3 glintDir = normalize(directLight.direction+geometryViewDir);
-                float spark = pow(saturate(dot(normal,glintDir)),220.);
-                reflectedLight.directDiffuse += directLight.color*spark*.9*mirrorMask*near;
-            }
-            // Single grains of quartz flash as the camera moves.
-            float quartz = step(.965,noise(ground.xz*41.))*closeUp*sandMask*(1.-smoothstep(0.,.12,max(shine,wet)));
-            reflectedLight.directDiffuse += directLight.color*quartz*.13;`,
-    });
+    shader.fragmentShader = paleRim(shader.fragmentShader);
+    patch(shader, groundFinish);
     // The helpers use noise(), which the painted shader declares first.
     shader.fragmentShader = shader.fragmentShader.replace('vec3 embossed(', reflection + 'vec3 embossed(');
 }

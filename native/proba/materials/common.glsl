@@ -93,13 +93,14 @@ vec3 sunlitAir(highp float d) {
     return materialParams.sunColor*.942*min(1.,sum);
 }
 // Haze, corner shade, cloud shadows and low mist, in the order of the game's post.js.
-vec3 inAir(vec3 c, highp vec3 p, float shaded) {
+// `haze`: how much of the weather lies over it; the open water has none on a clear day.
+vec3 inHaze(vec3 c, highp vec3 p, float shaded, float haze) {
     // A slope too steep for its pixel must not blaze.
     c = clamp(c,vec3(0.),vec3(12.));
     highp vec3 ray = p-materialParams.eye;
     highp float away = dot(ray,materialParams.ahead), density = materialParams.fog.w;
     highp float thick = density*max(0.,away-max(0.,density-.0165)*1450.);
-    c = mix(c,materialParams.fog.rgb,1.-exp(-thick*thick));
+    c = mix(c,materialParams.fog.rgb,haze*(1.-exp(-thick*thick)));
 #if (defined(BLEND_MODE_OPAQUE) || defined(BLEND_MODE_MASKED)) && !defined(VARIANT_HAS_SSR) && !defined(VARIANT_DEPTH)
     if (frameUniforms.aoSamplingQualityAndEdgeDistance >= 0.) {
         float free = textureLod(sampler0_ssao, vec3(uvToRenderTargetUV(getNormalizedPhysicalViewportCoord().xy),0.), 0.).r;
@@ -116,3 +117,4 @@ vec3 inAir(vec3 c, highp vec3 p, float shaded) {
     float mist = (1.-exp(-max(0.,away-26.)*.011))*exp(-.10*max(p.y,0.));
     return mix(c,mix(vec3(.44,.63,.70),vec3(1.,.80,.54),toSun)*mix(vec3(.10,.16,.27),vec3(1.),day)*materialParams.tone,mist*(.16+.12*(1.-high)+.05*wet))+sunlitAir(length(ray));
 }
+vec3 inAir(vec3 c, highp vec3 p, float shaded) { return inHaze(c,p,shaded,1.); }

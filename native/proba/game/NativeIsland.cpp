@@ -116,7 +116,7 @@ CALL(jboolean, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboole
     auto* data = static_cast<uint8_t*>(env->GetPrimitiveArrayCritical(bytes, nullptr));
     std::vector<uint8_t> all(data, data + env->GetArrayLength(bytes));
     env->ReleasePrimitiveArrayCritical(bytes, data, JNI_ABORT);
-    if (!l.moment.read(all.data(), all.size())) return false;
+    if (!l.moment.read(all.data(), all.size(), l.island)) return false;
     if (beat != l.beat || hertz != l.hertz) {
         l.beat = beat;
         l.hertz = hertz;
@@ -132,7 +132,7 @@ CALL(jboolean, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboole
     l.settings.rate = int(std::round(1000 / beat));
     l.settings.hertz = hertz;
     l.settings.leastScale = l.settings.mostScale = l.pace.size();
-    l.trial->mirrors(l.settings.rain);
+    l.trial->mirrors(l.moment);
     l.trial->show(l.moment, l.settings);
     if (!draw || !l.chain) { l.engine->flush(); return false; }
     l.renderer->setPresentationTime(due);

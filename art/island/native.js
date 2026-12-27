@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { firePower } from './fire.js';
+import { putLand, standing } from './native-land.js';
 
 // What is blended over the island, by the name of its material: its kind in veil.mat, and the numbers it needs.
 const of = (...names) => o => names.map(name => o.material.uniforms[name].value);
@@ -194,7 +195,7 @@ export const lightOf = ({ light, sun, fill, scene }) => [...light.direction.valu
 export function nativeLink(stage) {
     const { scene, camera, hero } = stage, out = packet(), known = new Map(), things = new Map(), present = new Set(), m = new T.Matrix4();
     const now = new Float32Array(23);
-    let lamp, marks, contact, flat, body, worn, clearings, actors = 0, turn = 0, started = false;
+    let lamp, marks, contact, flat, body, worn, clearings, land, still, actors = 0, turn = 0, started = false;
     hero.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial && o.material.map) contact = o; });
 
     // What the native engine cannot draw yet. While any of it is in sight, the page draws the picture.
@@ -243,7 +244,7 @@ export function nativeLink(stage) {
     return {
         strange,
         /** What there is to draw after this step, as base64. */
-        step(world, seconds, wet) {
+        step(world, { area, terrain }, seconds, wet) {
             turn++;
             scene.updateMatrixWorld();
             camera.updateMatrixWorld();
@@ -269,14 +270,16 @@ export function nativeLink(stage) {
                 if (world.plants.has(o) || Math.min(o.geometry.drawRange.count, (o.geometry.index ?? position).count) > 120000) return;
                 note(o);
             };
-            const note = o => {
+            // `place`: something that stands by itself, shown with this model (native-land.js).
+            const note = (o, model = o, place) => {
                 let copies = things.get(o);
-                const veil = veilOf(o);
+                const veil = !place && veilOf(o);
                 if (!copies) things.set(o, copies = []);
                 for (let k = 0, n = o.isInstancedMesh ? o.count : 1; k < n; k++) {
                     const thing = copies[k] ??= { id: actors++, last: new Float32Array(23), shown: false, seen: 0 };
-                    if (o.isInstancedMesh) { o.getMatrixAt(k, m); m.premultiply(o.matrixWorld); } else m.copy(o.matrixWorld);
-                    now[0] = shapeOf(o, world);
+                    if (place) m.copy(place);
+                    else if (o.isInstancedMesh) { o.getMatrixAt(k, m); m.premultiply(o.matrixWorld); } else m.copy(o.matrixWorld);
+                    now[0] = shapeOf(model, world);
                     // Bones carry it to its place by themselves.
                     if (o.isSkinnedMesh) { poses.push(poseOf(thing.id, o)); m.identity(); }
                     rows(m.elements, now, 1);
@@ -293,6 +296,10 @@ export function nativeLink(stage) {
                 }
             };
             visit(scene);
+            if (land !== world) still = standing(world);
+            still(camera, hero.position, note);
+            // Of an island he has left nothing is kept.
+            if (land !== world) for (const [o, copies] of things) if (!copies.some(copy => copy.seen === turn)) things.delete(o);
             for (const thing of present) if (thing.seen !== turn) {
                 present.delete(thing);
                 thing.shown = false;
@@ -314,6 +321,10 @@ export function nativeLink(stage) {
             out.clear();
             out.int(started ? 0 : 1);
             started = true;
+            // The land itself, once for every one that is built.
+            out.int(land === world ? 0 : 1);
+            if (land !== world) putLand(out, world, area, terrain);
+            land = world;
             const { position: at, quaternion: q, projectionMatrix: { elements: e } } = camera;
             out.real(seconds, at.x, at.y, at.z, q.x, q.y, q.z, q.w, e[5], e[9]);
             out.real(wet, ...lightOf(stage));

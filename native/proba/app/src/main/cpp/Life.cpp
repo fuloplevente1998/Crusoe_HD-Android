@@ -1,37 +1,10 @@
 // What lives on the way: finds, animals, rings, footprints, pollen, butterflies, and the sunlit air.
-#include "Trial.h"
-#include <algorithm>
-#include <cmath>
-#include <cstring>
-#include <filament/Box.h>
-#include <filament/Camera.h>
-#include <filament/IndexBuffer.h>
+#include "Common.h"
 #include <filament/LightManager.h>
-#include <filament/Material.h>
-#include <filament/MaterialInstance.h>
-#include <filament/Options.h>
-#include <filament/RenderTarget.h>
-#include <filament/RenderableManager.h>
-#include <filament/Scene.h>
-#include <filament/Texture.h>
-#include <filament/TextureSampler.h>
 #include <filament/TransformManager.h>
-#include <filament/VertexBuffer.h>
-#include <filament/View.h>
-#include <filament/Viewport.h>
-#include <utils/EntityManager.h>
-
-using namespace filament;
-using namespace filament::math;
-using utils::EntityManager;
 
 namespace proba {
 namespace {
-const Box EVERYWHERE{ { 230, 5, 230 }, { 400, 40, 400 } };
-template <class T> backend::BufferDescriptor bytes(std::vector<T>&& data) {
-    auto own = new std::vector<T>(std::move(data));
-    return { own->data(), own->size() * sizeof(T), [](void*, size_t, void* user) { delete static_cast<std::vector<T>*>(user); }, own };
-}
 float hash(double seed) { double n = std::sin(seed * 91.17) * 43758.5453; return float(n - std::floor(n)); }
 mat4f turned(const float* r) {
     return { float4{ r[0], r[4], r[8], 0 }, float4{ r[1], r[5], r[9], 0 }, float4{ r[2], r[6], r[10], 0 }, float4{ r[3], r[7], r[11], 1 } };
@@ -45,8 +18,8 @@ Trial::Buffers Trial::cards(const std::vector<float3>& place, const std::vector<
     vb->setBufferAt(mEngine, 0, bytes(std::vector<float3>(place)));
     vb->setBufferAt(mEngine, 1, bytes(std::vector<float4>(more)));
     ib->setBuffer(mEngine, bytes(std::vector<uint16_t>(corners)));
-    mVertices.push_back(vb);
-    mIndices.push_back(ib);
+    mTo->vertices.push_back(vb);
+    mTo->indices.push_back(ib);
     return { vb, ib, int(corners.size()) };
 }
 
@@ -66,17 +39,17 @@ void Trial::learn(const Model& m) {
         made.deltas = Texture::Builder().width(1024).height(uint32_t(rows)).levels(1).format(Texture::InternalFormat::RGBA32F).build(mEngine);
         made.deltas->setImage(mEngine, 0, Texture::PixelBufferDescriptor(own->data(), own->size() * 16, Texture::Format::RGBA, Texture::Type::FLOAT,
             [](void*, size_t, void* user) { delete static_cast<std::vector<float4>*>(user); }, own));
-        mPictures.push_back(made.deltas);
+        mTo->pictures.push_back(made.deltas);
     }
     mMade.push_back(made);
 }
 
 void Trial::lit(MaterialInstance* paint) {
-    using S = TextureSampler;
-    mAired.push_back(paint);
-    paint->setParameter("shadow", mShadow, S(S::MinFilter::NEAREST, S::MagFilter::NEAREST));
-    paint->setParameter("table", mTable, S(S::MinFilter::LINEAR, S::MagFilter::LINEAR, S::WrapMode::REPEAT));
-    if (mShafts) paint->setParameter("shafts", mShafts, S(S::MinFilter::LINEAR, S::MagFilter::LINEAR));
+    mTo->aired.push_back(paint);
+    paint->setParameter("limestone", mGrey);
+    paint->setParameter("shadow", mShadow, TextureSampler(MinFilter::NEAREST, MagFilter::NEAREST));
+    paint->setParameter("table", mTable, TextureSampler(MinFilter::LINEAR, MagFilter::LINEAR, WrapMode::REPEAT));
+    if (mShafts) paint->setParameter("shafts", mShades ? mShafts : mNone, TextureSampler(MinFilter::LINEAR, MagFilter::LINEAR));
 }
 
 // Each find or animal once for every model it takes.
@@ -88,7 +61,7 @@ Trial::Look& Trial::look(size_t actor, int model) {
     const Made& m = mMade[size_t(model)];
     auto painted = [&](Material* material, bool seen) {
         MaterialInstance* p = material->createInstance();
-        mInstances.push_back(p);
+        mTo->instances.push_back(p);
         p->setParameter("deltas", m.alive ? m.deltas : mTable, exact);
         p->setParameter("points", int32_t(m.points));
         // Steps of the game's depth buffer: near .05, 24 bits.
@@ -104,7 +77,7 @@ Trial::Look& Trial::look(size_t actor, int model) {
     if (m.above < -1) {
         // What is blended: its box is that of a flat thing, and those that turn to the camera are larger.
         l.paint = mVeil->createInstance();
-        mInstances.push_back(l.paint);
+        mTo->instances.push_back(l.paint);
         mVeils.push_back(l.paint);
         l.paint->setParameter("kind", int32_t(-1 - m.above));
         const bool turns = m.above == -3 || m.above == -6;
@@ -141,7 +114,7 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     mCut = material("cut", "opens");
     mVeil = material("veil", nullptr);
     mStillCast = material("thingcaster", nullptr)->createInstance();
-    mInstances.push_back(mStillCast);
+    mTo->instances.push_back(mStillCast);
     mStillCast->setParameter("deltas", mTable, exact);
     for (auto& m : mIsland.models) learn(m);
     for (int i = 0; i < mIsland.changes; i++) if (mIsland.change[i].model >= 0) look(size_t(mIsland.change[i].actor), int(mIsland.change[i].model));
@@ -166,14 +139,14 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     };
     auto painted = [&](const char* name) {
         MaterialInstance* p = material(name, nullptr)->createInstance();
-        mInstances.push_back(p);
+        mTo->instances.push_back(p);
         return p;
     };
     Buffers ring = squares(96, 1, 1);
     Material* light = material("ring", nullptr);
     for (int i = 0; i < 2; i++) {
         mRing[i] = light->createInstance();
-        mInstances.push_back(mRing[i]);
+        mTo->instances.push_back(mRing[i]);
         mRing[i]->setParameter("share", i ? .42f : 1.f);
         mRings[i] = renderable(ring, mRing[i], EVERYWHERE, false, 1, i ? 6 : 5);
         mScene->addEntity(mRings[i]);
@@ -213,7 +186,7 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
 
     // The sunlit air, at a quarter of the size of the picture.
     mShaftPaint = painted("shafts");
-    mAired.push_back(mShaftPaint);
+    mTo->aired.push_back(mShaftPaint);
     mShaftScene = mEngine.createScene();
     mShaftView = mEngine.createView();
     mShaftScene->addEntity(renderable(cards({ { -1, -1, 0 }, { 3, -1, 0 }, { -1, 3, 0 } }, { float4{ 0 }, float4{ 0 }, float4{ 0 } }, { 0, 1, 2 }), mShaftPaint, EVERYWHERE, false, 1, 4));
@@ -228,7 +201,7 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     LightManager::ShadowOptions ask;
     ask.screenSpaceContactShadows = true;
     LightManager::Builder(LightManager::Type::POINT).position({ 0, -4000, 0 }).falloff(.1f).intensity(1).castShadows(true).shadowOptions(ask).build(mEngine, mAsker);
-    mEntities.push_back(mAsker);
+    mTo->entities.push_back(mAsker);
 }
 
 void Trial::airSize() {
@@ -242,7 +215,7 @@ void Trial::airSize() {
     mShaftView->setViewport({ 0, 0, wide, high });
     TextureSampler edge(TextureSampler::MinFilter::LINEAR, TextureSampler::MagFilter::LINEAR);
     // The air is drawn into its own picture and cannot read it meanwhile.
-    for (auto* m : mAired) m->setParameter("shafts", m == mShaftPaint ? mTable : mShafts, edge);
+    aired([&](MaterialInstance* m) { m->setParameter("shafts", m == mShaftPaint ? mTable : mShades ? mShafts : mNone, edge); });
 }
 
 void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {

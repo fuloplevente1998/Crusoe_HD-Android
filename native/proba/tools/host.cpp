@@ -20,7 +20,7 @@ int main(int n, char** a) {
     auto data = file(a[1]);
     proba::Island island;
     if (!island.read(data.data(), data.size())) { puts("bad island"); return 1; }
-    for (auto& k : island.kinds) printf("%s m%d s%d r%d c%d x%d %d/%d/%d lim %g %g\n", k.name.c_str(), k.material, k.species, k.range, k.casts, k.count,
+    for (auto& k : island.land.kinds) printf("%s m%d s%d r%d c%d x%d %d/%d/%d lim %g %g\n", k.name.c_str(), k.material, k.species, k.range, k.casts, k.count,
         k.levels[0].corners / 3, k.levels.size() > 1 ? k.levels[1].corners / 3 : 0, k.levels.size() > 2 ? k.levels[2].corners / 3 : 0, k.limits[0], k.limits[1]);
     uint32_t wide = atoi(a[4]), high = atoi(a[5]);
     Engine* e = Engine::create(backend::Backend::VULKAN);
@@ -31,6 +31,7 @@ int main(int n, char** a) {
         // The running game numbers its models itself.
         if (getenv("LIVE")) { island.models.clear(); island.changes = island.actors = 0; }
         proba::Trial trial(*e, island, [&](const char* name) { return file(std::string(a[2]) + "/" + name + ".filamat"); });
+        if (!getenv("LIVE")) trial.settle(island.land);
         trial.size(wide, high, getenv("BASE") ? float(atof(getenv("BASE"))) : 1);
         // LIVE=<live.bin>: every packet is taken in, and those after the ten seconds of settling are drawn at the asked times.
         std::vector<uint8_t> live = getenv("LIVE") ? file(getenv("LIVE")) : std::vector<uint8_t>();
@@ -47,9 +48,9 @@ int main(int n, char** a) {
             for (; !live.empty() && next < live.size() && packet <= std::lround(at * 60); packet++) {
                 int size;
                 memcpy(&size, &live[next], 4);
-                good &= moment.read(&live[next + 4], size_t(size));
+                good &= moment.read(&live[next + 4], size_t(size), island);
                 next += 4 + size_t(size);
-                trial.mirrors(moment.wet > .01f);
+                trial.mirrors(moment);
                 trial.show(moment, s);
                 if (packet % 60 == 0 && r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
                 e->flushAndWait();

@@ -9,6 +9,9 @@ material {
         { type : sampler2d, name : leaves },
         { type : sampler2d, name : soil },
         { type : sampler2d, name : surf },
+        { type : sampler2d, name : relief },
+        { type : float3, name : crag },
+        { type : float3, name : seaSand },
         { type : float, name : width }
     ],
     requires : [ tangents, custom0, custom1 ],
@@ -31,132 +34,33 @@ fragment {
 #if !defined(VARIANT_DEPTH) && !defined(VARIANT_HAS_SSR)
     #include "mirror.glsl"
 #endif
-    float lumaOf(vec3 c) { return dot(c,vec3(.2126,.7152,.0722)); }
+    #include "soil.glsl"
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         material.baseColor = vec4(0.,0.,0.,1.);
 #if !defined(VARIANT_DEPTH)
         highp vec3 ground = variable_place.xyz;
-        highp float seconds = materialParams.seconds;
-        vec3 color = variable_paintOf.rgb, painted = color, sun = materialParams.sunDir;
-        float cover = variable_stamps.x, rootDark = variable_stamps.y, shelter = variable_stamps.z;
-        float over = materialParams.weather.y, rain = materialParams.weather.x;
-        float detail = mix(.5,fbm(ground.xz*1.31),.42), footprint = length(fwidth(ground.xz));
-        float closeUp = 1.-smoothstep(.032,.118,footprint), grit = .5, grains = 0.;
-        if (footprint < .033) grit = mix(.5,noise(ground.xz*62.),.35-.35*smoothstep(.01,.033,footprint));
-        if (closeUp > 0.) grains = smoothstep(.72,.825,noise(ground.xz*19.6))*closeUp*.35;
-        color *= .65+.5*detail+.195*grit-.27*grains;
-        float sandMask = smoothstep(.04,.31,color.r-color.g);
-        const mat2 askew = mat2(.8,.6,-.6,.8);
-        highp vec2 nearAt = ground.xz*.21, wideAt = askew*ground.xz*.083;
-        vec4 nearCoat = texture(materialParams_soil,nearAt);
-        vec3 wideCoat = texture(materialParams_soil,wideAt).rgb, coat = mix(nearCoat.rgb,wideCoat,vec3(.45,.4,.25));
-        float patches = texture(materialParams_soil,ground.zx*.016).r-.52;
-        float earthy = 1.-smoothstep(.5,.68,color.g/max(.01,color.r));
-        {
-            float lush = 1.-color.r/max(.01,color.g), dry = smoothstep(.40,.22,color.b/max(.01,color.g)-.35);
-            float ragged = 1.1*(wideCoat.r-.52)+.55*(coat.g-.40)+1.3*closeUp*(coat.b-.30);
-            float lawn = smoothstep(-.05,.07,lush-.05+.30*ragged);
-            vec3 bareSoil = lumaOf(color)*vec3(1.24,.97,.46);
-            color.b = mix(color.b,max(color.b,.38*color.r),smoothstep(-.60,-.30,lush)*(1.-smoothstep(-.06,.06,lush)));
-            float between = smoothstep(-.24,-.11,lush)*(1.-smoothstep(.16,.30,lush))*dry*smoothstep(.12,.26,lumaOf(color));
-            color = mix(color,mix(bareSoil,vec3(.86,1.,.90)*color,lawn),between);
-        }
-        float strand = ground.y+.044*(detail-.5), wet = 1.-smoothstep(.09,.31,strand);
-        float grassMask = smoothstep(.035,.22,color.g-color.r)*(1.-smoothstep(.56,.68,color.b/max(.01,color.g)));
-        float tuft = clamp(1.3*coat.b,0.,1.);
-        color *= 1.+grassMask*closeUp*(.57*tuft-.29);
-        float bare = 1.-grassMask, crumble = mix(.42*(coat.r-.52),1.05*(coat.g-.42),earthy);
-        color *= 1.+bare*(crumble+.34*patches)-.12*sandMask*smoothstep(.65,.89,detail);
-        color *= mix(vec3(.85,.96,.93),vec3(1.07,1.,.91),smoothstep(.17,.8,detail));
-        color *= mix(vec3(1.),vec3(.58,.65,.68),wet);
-        float dune = detail, damp = 1.-smoothstep(.09,.27,strand+.135*(dune-.5));
-        vec3 coast = color*vec3(.99,.89,.82)*(.74+.46*dune);
-        coast *= 1.+.26*closeUp*(grit-.5)-.28*damp;
-        float crumbs = nearCoat.a-.5, chips = smoothstep(.08,.35,-crumbs)*closeUp*bare;
-        coast = mix(coast,vec3(.18,.091,.044),chips*.62);
-        coast += vec3(.29,.215,.125)*(smoothstep(.72,.87,grit)+1.2*bare*smoothstep(.12,.4,crumbs))*closeUp;
-        float verge = color.g-color.r+.32*(dune-.56), margin = smoothstep(.02,.23,verge+closeUp*.24*(tuft-.5));
-        float canopy = 1.-smoothstep(.15,.43,color.g);
-        vec4 fallen = texture(materialParams_leaves,ground.xz*.19)*.6;
-        vec3 leafLitter = mix(vec3(.122,.236,.036),vec3(.013,.083,.045),canopy);
-        leafLitter = mix(leafLitter,leafLitter*vec3(1.5,1.02,1.1),(1.-canopy)*smoothstep(-.02,.12,patches));
-        float flecks = fallen.r-.49*fallen.g;
-        leafLitter *= .32+detail*1.1+tuft*.38+flecks*.98;
-        leafLitter += vec3(.31,.14,.012)*smoothstep(.57,.91,fallen.r)*(.23+.77*canopy);
-        float floorMask = margin*grassMask*closeUp, soilTone = smoothstep(.34,.69,detail+.17*tuft);
-        float copper = smoothstep(.35,.8,fallen.r)*fallen.g*(1.-soilTone);
-        leafLitter *= mix(vec3(.64,.83,1.08),vec3(1.23,1.11,.8),soilTone);
-        coast = mix(coast,leafLitter,margin*grassMask*.91);
-        coast = mix(coast,vec3(.54,.204,.039),floorMask*copper*.76);
-        coast *= 1.+margin*grassMask*.5*patches;
-        float rooted = 1.-smoothstep(23.04,29.44,distance(ground.xz,materialParams.focus.xz));
-        coast *= 1.-vec3(.56,.45,.28)*cover*rooted*(.8+.4*detail);
-        coast *= 1.-rootDark*rooted;
-        grassMask *= 1.-smoothstep(.015,.13,color.b-color.r);
-        vec2 coastUv = clamp((ground.xz+1.28)/materialParams.width,0.,1.);
-        float inland = max(0.,127.5-255.*texture(materialParams_surf,coastUv).r)/63.75;
-        // Shallow water over the flats, in one tone: the way of the trial does not go through it.
-        float film = smoothstep(.02,.7,wet*smoothstep(-.2,.14,painted.b-painted.r));
-        coast = mix(coast,vec3(.50,.66,.50)*(.72+.46*detail),.9*film);
-        coast += sandMask*(1.-wet)*vec3(.17,.124,.061)*(.52+.48*dune);
-        float nearSea = (1.-smoothstep(.3,.65,inland))*(1.-.9*film);
-        float surge = .5+.5*sin(seconds*1.15+detail*5.+.21*ground.x+.13*ground.z);
-        float run = .068+.21*surge*surge+.11*(dune-.5), lift = ground.y+.06*(tuft-.5)+.04*(detail-.5);
-        float wash = (1.-smoothstep(run-.06,run+.006,lift))*nearSea;
-        float tideline = nearSea*(1.-smoothstep(.10,.51,lift+.10*(dune-.5)))*sandMask;
-        coast *= 1.-vec3(.49,.39,.2)*tideline;
-        coast = mix(coast,coast*vec3(.49,.81,.94)+vec3(.03,.15,.15),wash*.86);
-        // Sunflecks and the shade of the crowns.
-        float gaps = 0.;
-        if (grassMask > 0. || shelter > 0.) gaps = noise(ground.xz*.46+.42*detail+.046*sin(seconds*.68));
-        float fleck = smoothstep(.42,.69,gaps+.26*flecks)*(1.-over)*materialParams.weather.z;
-        coast = mix(coast,coast*vec3(.54,.87,1.16),grassMask*(1.-fleck)*.66);
-        coast += grassMask*fleck*vec3(.092,.105,.008)*smoothstep(.3,.69,tuft);
-        float under = shelter*(.88-.56*fleck);
-        coast *= 1.-vec3(.69,.49,.21)*under;
-        coast += grassMask*vec3(.009,.025,.014)*under;
-        color = coast*mix(vec3(1.),vec3(1.4,1.38,1.05),fleck*grassMask);
-        vec3 glow = fleck*grassMask*smoothstep(.22,.77,detail+.45*flecks)*vec3(.12,.115,.018);
-        // Rain darkens the ground and stands in puddles on the level.
-        vec3 flat_ = normalize(vertex_worldNormal);
-        if (flat_.y < 0.) flat_ = -flat_;
-        float level = smoothstep(.93,.995,flat_.y), near = 1.-smoothstep(.05,.3,footprint);
-        float puddle = rain > 0. ? rain*smoothstep(.50,.66,noise(ground.xz*.42+11.))*(1.-film)*level : 0.;
-        float mirrorMask = max(film,puddle);
-        color *= 1.-rain*(1.-film)*vec3(.36,.33,.28);
-        color *= 1.-.35*puddle;
-        vec3 filmNormal = vec3(0.,1.,0.);
-        if (mirrorMask > 0.) {
-            vec2 slope = swell3(ground.xz*vec2(1.7,2.6)+seconds*vec2(.23,-.31)).yz*.050;
-            if (rain*near > .01) slope += dropRings(ground.xz,seconds)*.26*rain*near;
-            filmNormal = normalize(vec3(-slope.x,1.,-slope.y));
-        }
-        vec3 formed = vec3(.5);
-        if (closeUp > 0.) {
-            float fine = max(2.,log2(footprint*.21*512.)+1.5);
-            formed = mix(textureLod(materialParams_soil,nearAt,fine).rgb,vec3(.5),vec3(.45,.4,.25));
-        }
-        vec3 n = embossed(flat_,ground,(1.-mirrorMask)*closeUp*(bare*mix(.13*formed.r,.16*formed.g,earthy)
-            +.055*detail+.045*grassMask*min(1.,1.3*formed.b)+.022*grassMask*fallen.r));
-        n = normalize(mix(n,filmNormal,.85*mirrorMask));
-        vec3 view = normalize(materialParams.eye-ground), direct = materialParams.sunColor*sunAt(ground,flat_);
-        vec3 c = color*(direct*clamp(dot(n,sun),0.,1.)+skyLight(n))+glow;
+        vec3 sun = materialParams.sunDir, facing = normalize(vertex_worldNormal);
+        if (facing.y < 0.) facing = -facing;
         // The nearest fire, or the lamp in his hand: where it is and how bright.
+        float warmth = 0.;
         if (materialParams.fire.z > 0.) {
             highp vec2 off = ground.xz-materialParams.fire.xy;
-            float warmth = max(0.,1.-dot(off,off)/22.);
-            c += vec3(1.36,.38,.049)*warmth*warmth*warmth*materialParams.fire.z*(.24+color)*(.75+.48*detail);
+            warmth = max(0.,1.-dot(off,off)/22.);
+            warmth *= warmth*warmth*materialParams.fire.z;
         }
-        float shine = max(mirrorMask,.75*max(tideline,wash)*(1.-film));
+        Soil s = soilOf(ground,variable_paintOf.rgb,facing,variable_stamps.x,variable_stamps.y,variable_stamps.z,warmth);
+        vec3 view = normalize(materialParams.eye-ground), direct = materialParams.sunColor*sunAt(ground,facing);
+        vec3 c = s.color*(direct*clamp(dot(s.normal,sun),0.,1.)+skyLight(s.normal))+s.glow;
+        float shine = max(s.mirrorMask,.75*s.wash);
         if (shine > .02) {
-            vec3 flatNormal = normalize(mix(vec3(0.,1.,0.),filmNormal,.55)), ray = reflect(-view,flatNormal);
+            vec3 flatNormal = normalize(mix(vec3(0.,1.,0.),s.filmNormal,.55)), ray = reflect(-view,flatNormal);
             ray.y = abs(ray.y);
             float rim = 1.-max(dot(flatNormal,view),0.), bend = (.035+.80*rim*rim*rim*rim)*shine;
             // Too faint to see what it mirrors: the sky will do.
             vec4 seen = bend > .004 ? mirrorTrace(ground,ray,.5) : vec4(0.);
-            c = mix(c,mix(skyMirror(ray)*.8,seen.rgb,seen.a),min(bend*(1.+1.4*seen.a),.85));
-            c += direct*3.14*pow(clamp(dot(n,normalize(sun+view)),0.,1.),220.)*.9*mirrorMask*near;
+            c = mix(c,mix(skyMirror(ray)*materialParams.tone,seen.rgb,seen.a),min(bend*(1.+1.4*seen.a),.85));
+            c += direct*3.14*pow(clamp(dot(s.normal,normalize(sun+view)),0.,1.),220.)*.9*s.mirrorMask*s.near;
         }
         material.emissive = vec4(inAir(c,ground,1.),0.);
 #endif
