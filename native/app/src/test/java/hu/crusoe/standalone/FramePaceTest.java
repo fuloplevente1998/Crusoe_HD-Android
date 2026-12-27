@@ -140,4 +140,19 @@ public final class FramePaceTest {
         beat.sent(false,8);
         assertTrue(beat.pass());
     }
+    @Test public void thePageWorksForEveryOtherPictureOnlyAtSixty(){
+        for(float hertz:new float[]{60,90,120})for(int wish:new int[]{60,45,30}){
+            FramePace pace=new FramePace();
+            pace.screen(hertz,wish);
+            assertEquals(hertz+" Hz, "+wish,wish==60,IslandRenderer.halves(pace.beat()));
+        }
+    }
+    @Test public void aTouchDoesNotWaitForTheBeat(){
+        FramePace pace=new FramePace();
+        pace.screen(120,30);
+        pace.sent(0);
+        assertFalse(pace.due(10_000_000));
+        pace.hurry();
+        assertTrue(pace.due(10_000_000));
+    }
 }

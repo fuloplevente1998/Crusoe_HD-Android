@@ -40,6 +40,11 @@ final class IslandRenderer {
     private float shownYaw;
     private final FramePace pace=new FramePace();
     private int frames,asked;
+    /** The engine has shown the picture before the last answer and is to show the answer itself next: with sixty a second
+     *  the page works for every other picture only, and the engine makes the one between (Blend.h). */
+    private boolean second;
+    /** Slower than that a step from one answer to the next is too long to be guessed, and what he does would come late. */
+    static boolean halves(float beat){return beat<20;}
     // The native overhead view stands in while a page loads, and it faces north.
     float yaw(){return shows()?shownYaw:0;}
     boolean loaded(){return rendered;}
@@ -82,7 +87,8 @@ final class IslandRenderer {
         }
         if(engine==null||result==null||result.length()<100)return false;
         if(!handed){handed=true;taken=0;}
-        engine.take(result,seen,began,pace.beat(),owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate(),calm);
+        second=seen&&alone()&&halves(pace.beat())&&!owner.activity.perfReport.unpaced();
+        engine.take(result,seen,began,pace.beat(),hertz(),calm,second);
         return true;
     }
     /** The page was hidden and still holds a picture of long ago: it stays unseen until its new one is ready. */
@@ -177,7 +183,7 @@ final class IslandRenderer {
     /** Load the page again for another graphics tier, keeping the camera. */
     void reload() {
         close();
-        ready = sending = rendered = handed = false;
+        ready = sending = rendered = handed = second = false;
         overheadAlpha = 255;
         blank = true;
         snapshot = new IslandFrame();
@@ -291,6 +297,15 @@ final class IslandRenderer {
         if (frames++ % 60 == 0) retune();
         // Until it is rendered nothing has to be even, and the graphics trial wants every picture.
         boolean free = !rendered || owner.activity.perfReport.unpaced();
+        if (second && !free && alone() && !owner.activity.paused) {
+            if (!pace.due(System.nanoTime()) || engine.behind()) return overheadAlpha;
+            second = false;
+            asked++;
+            pace.sent(System.nanoTime());
+            engine.next(AnimationUtils.currentAnimationTimeMillis() * 1_000_000, pace.beat(), hertz(), calm);
+            return overheadAlpha;
+        }
+        second = false;
         if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime())) && (engine == null || !engine.behind())) {
             // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
@@ -348,8 +363,9 @@ final class IslandRenderer {
         return overheadAlpha;
     }
 
+    private float hertz() { return owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate(); }
     private void retune() {
-        float hertz = owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate();
+        float hertz = hertz();
         pace.screen(hertz, wish(hertz, owner.activity.perfReport.frames()));
     }
     /** Pictures a second while he only stands and looks: leaves and water need no more, and the chip has half the work. */

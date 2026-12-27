@@ -1,3 +1,4 @@
+#include "../app/src/main/cpp/Blend.h"
 #include "../app/src/main/cpp/Pace.h"
 #include "../app/src/main/cpp/Parts.h"
 #include "../app/src/main/cpp/Trial.h"
@@ -21,7 +22,11 @@ struct Link {
     jobject manager = nullptr;
     AAsset* data = nullptr;
     proba::Island island;
+    // The last answer of the page, and whether its second picture is still to come.
+    std::vector<uint8_t> answer;
     proba::Moment moment;
+    proba::Blend blend;
+    bool waits = false;
     std::unique_ptr<proba::Trial> trial;
     proba::Settings settings;
     proba::Pace pace;
@@ -136,20 +141,8 @@ CALL(void, surface)(JNIEnv* env, jclass, jlong link, jobject surface, jint wide,
     l.last = l.begun = 0;
     l.done = 0;
 }
-// One answer of the page (art/island/native.js): each has to come, for it only tells what has changed.
-// `draw`: this one is to be seen, `due` nanoseconds of the clock from now on the screen. 0 when it was not drawn, 2 when
-// earlier ones have surely come out of the chip as well: the first ones of a surface may take it seconds.
-// Above the lowest eight bits: what the chip needs at the least (Pace::load), in tenths of a millisecond, for Stamina.java.
-CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean draw, jlong now, jlong due, jfloat beat, jfloat hertz, jboolean calm) {
-    Link& l = of(link);
-    auto* data = static_cast<uint8_t*>(env->GetPrimitiveArrayCritical(bytes, nullptr));
-    std::vector<uint8_t> all(data, data + env->GetArrayLength(bytes));
-    env->ReleasePrimitiveArrayCritical(bytes, data, JNI_ABORT);
-    if (!l.moment.read(all.data(), all.size(), l.island)) return 0;
-    if (l.moment.settled && (l.ratio != l.moment.land.ratio || l.pixels != l.moment.land.pixels)) {
-        l.ratio = l.moment.land.ratio; l.pixels = l.moment.land.pixels;
-        if (l.chain) l.size();
-    }
+// Shows a moment and draws it, if it is to be seen.
+static jint picture(Link& l, const proba::Moment& moment, bool draw, jlong now, jlong due, float beat, float hertz, bool calm) {
     if (beat != l.beat || hertz != l.hertz) {
         l.beat = beat;
         l.hertz = hertz;
@@ -161,7 +154,7 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
         options.headRoomRatio = .12f;
         l.renderer->setFrameRateOptions(options);
     }
-    l.settings.rain = l.moment.wet > .01f;
+    l.settings.rain = moment.wet > .01f;
     l.settings.rate = int(std::round(1000 / beat));
     l.settings.hertz = hertz;
     // The shadows of the plants are some fifty milliseconds old at the most.
@@ -171,8 +164,8 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     // Never more than the screen has. The trial holds it still.
     l.settings.leastScale = l.settings.mostScale = std::min(l.parts.small() ? .6f / l.trial->largest() : l.parts.running() ? 1 : l.pace.size(), 1 / l.trial->largest());
     if (l.without != l.parts.part()) l.trial->without(l.without = l.parts.part());
-    l.trial->mirrors(l.moment);
-    l.trial->show(l.moment, l.settings);
+    l.trial->mirrors(moment);
+    l.trial->show(moment, l.settings);
     if (!draw || !l.chain) { l.engine->flush(); return 0; }
     l.renderer->setPresentationTime(due);
     if (!l.renderer->beginFrame(l.chain, uint64_t(now))) {
@@ -190,6 +183,37 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     // A chip that does not tell when it is done gets four seconds.
     if (!l.begun) l.begun = now;
     return (l.done >= 2 || now - l.begun > 4000000000 ? 2 : 1) | int(std::min(l.pace.load, 1000.) * 10) << 8;
+}
+// One answer of the page (art/island/native.js): each has to come, for it only tells what has changed.
+// `draw`: this one is to be seen, `due` nanoseconds of the clock from now on the screen. 0 when it was not drawn, 2 when
+// earlier ones have surely come out of the chip as well: the first ones of a surface may take it seconds.
+// Above the lowest eight bits: what the chip needs at the least (Pace::load), in tenths of a millisecond, for Stamina.java.
+// `half`: the page answers for every other picture. The one between is drawn now, and this one when `second` asks for it.
+CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean draw, jlong now, jlong due, jfloat beat, jfloat hertz, jboolean calm, jboolean half) {
+    Link& l = of(link);
+    // What was never asked for still has to be where it belongs.
+    if (l.waits) { l.waits = false; l.trial->show(proba::Blend::rest(l.moment), l.settings); }
+    auto* data = static_cast<uint8_t*>(env->GetPrimitiveArrayCritical(bytes, nullptr));
+    l.answer.assign(data, data + env->GetArrayLength(bytes));
+    env->ReleasePrimitiveArrayCritical(bytes, data, JNI_ABORT);
+    if (!l.moment.read(l.answer.data(), l.answer.size(), l.island)) return 0;
+    if (l.moment.settled && (l.ratio != l.moment.land.ratio || l.pixels != l.moment.land.pixels)) {
+        l.ratio = l.moment.land.ratio; l.pixels = l.moment.land.pixels;
+        if (l.chain) l.size();
+    }
+    if (half) {
+        l.waits = true;
+        return picture(l, l.blend.half(l.moment), draw, now, due, beat, hertz, calm);
+    }
+    l.blend.keep(l.moment);
+    return picture(l, l.moment, draw, now, due, beat, hertz, calm);
+}
+// The second picture of a `half` answer.
+CALL(jint, second)(JNIEnv*, jclass, jlong link, jlong now, jlong due, jfloat beat, jfloat hertz, jboolean calm) {
+    Link& l = of(link);
+    if (!l.waits) return 0;
+    l.waits = false;
+    return picture(l, proba::Blend::rest(l.moment), true, now, due, beat, hertz, calm);
 }
 // Starts a measurement, or ends it and tells.
 CALL(jstring, measure)(JNIEnv* env, jclass, jlong link, jboolean begin) {

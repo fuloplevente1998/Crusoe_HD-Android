@@ -64,6 +64,7 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
 - **Kevesebb munka ugyanazért a képért** (a test192-be kerül, a felhasználó kérése):
   1. *Álló helyzet:* 4 mp érintés, lépés és fordulás nélkül 30 kép másodpercenként, az első érintésre azonnal a beállított ütem (`GameView.goOn`, `IslandRenderer.calm`). Mérés és próba közben nem. A felbontás ilyenkor nem változik (`packet` `calm`).
   2. *Árnyékok:* a nagy árnyéktérkép 60-nál minden harmadik, 40-nél és 30-nál minden második képnél készül újra (`Settings::every`). Crusoe, és ami közvetlenül mellette mozog, saját 192-es térképet kap ugyanazzal a rácsponttal, minden képnél (`mHisSun`, `shadowOwn`, `common.glsl` `openAt`). Host: a saját térkép a régihez mérve legfeljebb 0,3%, a három képpel régebbi nagy térkép 0,01% eltérés.
+  3. *Jelenet:* 60-as ütemnél az oldal csak minden második képet számolja ki, a köztest a motor készíti a két válasz között félúton (`Blend.h`, `packet` `half`, `second`, `IslandRenderer.second`). Ami ugrik (új hely, másik modell, megfordulás), azt nem átlagolja. A kép egy ütemmel (17 ms) később látszik. 40-nél és 30-nál nincs köztes kép. Host (`HALF=1…4`): a köztes kép 0,01–0,45%-ban tér el attól, amit az oldal számolt volna, két egymást követő kép 17–18%-ban.
 - Hátra: a test191 mérése telefonon: a Grafikus próba, és egy 90 mp-es mérés melegen. A Grafikus próba dönti el, hogy a növények két menetben menjenek-e, és hogy a színezésük vagy az alakjuk a drága; ha a chip bírja, jöhet a 80%-os felső határ emelése.
 
 ## Kockázatok
