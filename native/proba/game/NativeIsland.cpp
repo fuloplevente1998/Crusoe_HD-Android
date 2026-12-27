@@ -1,4 +1,5 @@
 #include "../app/src/main/cpp/Pace.h"
+#include "../app/src/main/cpp/Parts.h"
 #include "../app/src/main/cpp/Trial.h"
 #include <android/asset_manager_jni.h>
 #include <android/native_window_jni.h>
@@ -39,11 +40,10 @@ struct Link {
     int drawn = 0, skipped = 0;
     // The surface, and the largest picture on it that the graphics tier asks for.
     double wide = 1, high = 1, density = 1, ratio = 2, pixels = 2.6e6;
-    // The trial in the test menu: one thing left out after the other. -1: none runs.
-    int part = -1;
-    int64_t partFrom = 0;
-    std::vector<double> partChip;
-    std::string parts;
+    // The trial in the test menu, and what the last picture went without. The engine numbers its pictures like this.
+    proba::Parts parts;
+    int without = 0;
+    uint32_t count = 0;
     void size() {
         const double css = wide * high / (density * density);
         trial->size(uint32_t(wide), uint32_t(high), float(std::min({ density, ratio, std::sqrt(pixels / css) }) / density));
@@ -59,31 +59,18 @@ void history(Link& l) {
     auto known = l.renderer->getFrameInfoHistory(std::min<size_t>(8, l.renderer->getMaxFrameHistorySize()));
     for (size_t i = known.size(); i--;) {
         auto& f = known[i];
-        if (f.frameId > l.finished && f.gpuFrameDuration >= 0) { l.finished = f.frameId; l.done++; }
+        if (f.frameId > l.finished && f.gpuFrameDuration >= 0) {
+            l.finished = f.frameId;
+            l.count = std::max(l.count, f.frameId);
+            l.done++;
+            l.parts.took(f.frameId, f.gpuFrameDuration / 1e6);
+        }
         if (f.frameId <= l.seen || f.gpuFrameDuration < 0 || f.displayPresent == Renderer::FrameInfo::PENDING) continue;
         l.seen = f.frameId;
         l.pace.chip(f.gpuFrameDuration / 1e6, l.beat);
-        if (l.part >= 0 && l.last - l.partFrom > 600000000) l.partChip.push_back(f.gpuFrameDuration / 1e6);
         if (!l.measuring) continue;
         l.chip.push_back(f.gpuFrameDuration / 1e6);
         if (f.displayPresent > 0) l.shown.push_back(f.displayPresent / 1e6);
-    }
-}
-// Each part of the trial takes two seconds, the first of them to settle; the first part begins after a pause.
-void next(Link& l, int64_t now) {
-    static const char* names[] = { "teljes kép", "árnyékok frissítése nélkül", "sarkok árnyéka nélkül", "napsugarak nélkül", "élsimítás nélkül", "élesítés nélkül", "ragyogás nélkül", "növények és sziklák nélkül", "víz nélkül", "talaj nélkül", "növények és talaj nélkül", "kisebb színmélységgel", "teljes kép újra" };
-    if (now - l.partFrom < 2200000000 || l.partChip.size() < 30 && now - l.partFrom < 9000000000) return;
-    char line[120];
-    snprintf(line, sizeof line, "\n  %s: %.1f ms", names[l.part], part(l.partChip, .5));
-    l.parts += line;
-    l.partChip.clear();
-    l.partFrom = now;
-    l.part++;
-    l.trial->without(l.part < proba::Trial::PARTS ? l.part : 0);
-    if (l.part > proba::Trial::PARTS) {
-        l.part = -1;
-        snprintf(line, sizeof line, "Az új motor próbája, a grafikus chip ideje %.0f×%.0f képponton:", l.wide * l.trial->largest(), l.high * l.trial->largest());
-        l.parts = line + l.parts;
     }
 }
 void release(Link& l) {
@@ -171,7 +158,8 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     l.settings.rate = int(std::round(1000 / beat));
     l.settings.hertz = hertz;
     // Never more than the screen has. The trial holds it still.
-    l.settings.leastScale = l.settings.mostScale = std::min(l.part >= 0 ? 1 : l.pace.size(), 1 / l.trial->largest());
+    l.settings.leastScale = l.settings.mostScale = std::min(l.parts.small() ? .6f / l.trial->largest() : l.parts.running() ? 1 : l.pace.size(), 1 / l.trial->largest());
+    if (l.without != l.parts.part()) l.trial->without(l.without = l.parts.part());
     l.trial->mirrors(l.moment);
     l.trial->show(l.moment, l.settings);
     if (!draw || !l.chain) { l.engine->flush(); return 0; }
@@ -182,13 +170,12 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     }
     l.trial->draw(*l.renderer);
     l.renderer->endFrame();
-    if (!l.partFrom) l.partFrom = now;
+    l.parts.drawn(++l.count);
     history(l);
     if (l.measuring) { l.drawn++; l.sizes += l.settings.mostScale * l.trial->largest(); }
     // After a pause the time between two pictures says nothing.
-    if (l.part < 0 && l.last && now - l.last < 250000000) l.pace.step((now - l.last) / 1e6, beat);
+    if (!l.parts.running() && l.last && now - l.last < 250000000) l.pace.step((now - l.last) / 1e6, beat);
     l.last = now;
-    if (l.part >= 0) next(l, now);
     // A chip that does not tell when it is done gets four seconds.
     if (!l.begun) l.begun = now;
     return l.done >= 2 || now - l.begun > 4000000000 ? 2 : 1;
@@ -215,16 +202,11 @@ CALL(jstring, measure)(JNIEnv* env, jclass, jlong link, jboolean begin) {
     l.drawn = l.skipped = l.pace.changed = 0;
     return env->NewStringUTF(line);
 }
-// The trial: begins it, or tells how it went, empty while it runs.
-CALL(jstring, parts)(JNIEnv* env, jclass, jlong link, jboolean begin) {
+// The trial. 0: how it went, or … and how much of it is over while it runs. 1 begins it, 2 gives it up.
+CALL(jstring, parts)(JNIEnv* env, jclass, jlong link, jint what) {
     Link& l = of(link);
-    if (begin) {
-        l.parts.clear();
-        l.partChip.clear();
-        l.part = 0;
-        l.partFrom = 0;
-        l.trial->without(0);
-    }
-    return env->NewStringUTF(l.part < 0 ? l.parts.c_str() : "");
+    if (what) what == 1 ? l.parts.begin() : l.parts.stop();
+    std::string told = what ? "" : l.parts.running() ? "…" + std::to_string(int(100 * l.parts.share())) : l.parts.report(l.wide * l.trial->largest(), l.high * l.trial->largest());
+    return env->NewStringUTF(told.c_str());
 }
 CALL(void, stop)(JNIEnv*, jclass, jlong link) { end(&of(link)); }

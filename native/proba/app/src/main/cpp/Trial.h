@@ -52,14 +52,14 @@ public:
     int triangles() const { return mCorners; }   // triangles in the picture
     filament::View* view() { return mView; }
     // Test builds: draws without one of these, to find what costs a phone the most (Trial.cpp).
-    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, BARE, DEPTH, PARTS };
+    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, DEPTH, LAST, TWICE, FLAT, PARTS };
     void without(int part);
 
 private:
-    struct Level { utils::Entity seen, shade; filament::MaterialInstance *paint = nullptr, *cast = nullptr; int corners = 0; };
+    struct Buffers { filament::VertexBuffer* points; filament::IndexBuffer* corners; int count; };
+    struct Level { utils::Entity seen, shade, form; filament::MaterialInstance *paint = nullptr, *cast = nullptr, *shape = nullptr, *look = nullptr; Buffers model; int corners = 0; };
     struct Block { float x0, y0, z0, x1, y1, z1; int from, to; };
     struct Grove { Kind kind; std::vector<float> spots; int first; std::vector<Level> levels; std::vector<Block> blocks; std::vector<float> reach, radius; float middle[3]; };
-    struct Buffers { filament::VertexBuffer* points; filament::IndexBuffer* corners; int count; };
 
     filament::Engine& mEngine;
     const Island& mIsland;
@@ -166,7 +166,9 @@ private:
     filament::Texture* mNone = nullptr;        // black, for the sunlit air where there is none
     float mReach = 25, mCasters = 0, mGrey = 0;  // of the shadows, in world units; how grey the stones are
     int mShadowSize = 0;                          // texels of the shadow map
-    bool mShades = true, mMayMirror = true;
+    bool mShades = true, mMayMirror = true, mTwice = false, mFlat = false, mPlain = true;
+    Owned* mGrown = nullptr;                      // whose the plants are
+    filament::Material *mForm[2] = {}, *mLook[2] = {};
     int mWithout = ALL;
     bool mDone = true;
     int mDrawn = 0, mCorners = 0;
@@ -178,6 +180,11 @@ private:
     utils::Entity renderable(const Buffers& b, filament::MaterialInstance* paint, const filament::Box& box, bool culled, int instances, int priority);
     void ground(const Land& land);
     void groves(const Land& land);
+    filament::MaterialInstance* grown(filament::Material* material, const Kind& kind, size_t level, size_t levels);
+    void forms();
+    // Plants after everything else, in two passes (first where they are, then the look of what is left to be seen of them), or as they are.
+    void plants(int part);
+    static constexpr uint8_t BEFORE = 1, USUAL = 2;  // channels: one is drawn after the other
     void sea(const Land& land);
     void shadows(int size);
     void choose(filament::math::float3 eye, filament::math::float3 ahead, filament::math::float3 focus, const filament::math::mat4f& clip, float unit);

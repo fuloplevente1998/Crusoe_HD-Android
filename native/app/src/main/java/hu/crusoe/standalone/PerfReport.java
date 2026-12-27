@@ -104,6 +104,9 @@ final class PerfReport {
     }
 
     private boolean trying,tryingNew;
+    private String over="";
+    /** While the native engine tries itself the picture flickers: a cover hides it, and this stands on it. Empty when there is none. */
+    String cover(){return trying&&tryingNew&&!walking?"Grafikus próba"+over:"";}
     /** The page leaves out one thing after the other and measures each. */
     void tryParts(){
         GameView view=a.gameView;
@@ -111,8 +114,9 @@ final class PerfReport {
         if(!view.islandOpen()||!view.island.loaded()){a.engine.say("A grafikus próba 3D nézetben indítható.");return;}
         tryingNew=view.island.handed();
         begin(false,tryingNew?"0":"window.startTrials()");
-        if(tryingNew)view.island.tried(true);
-        a.engine.say(tryingNew?"Grafikus próba, kb. fél perc. Tedd le a telefont.":"Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
+        over="";
+        if(tryingNew)view.island.tried(NativeIsland.BEGIN);
+        a.engine.say(tryingNew?"Grafikus próba, kb. egy perc. Tedd le a telefont.":"Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
         awaitSoon(240,a.engine);
     }
 
@@ -163,6 +167,7 @@ final class PerfReport {
         GameView view=a.gameView;
         if(walking)leg("");
         if(walking&&view.islandOpen())view.island.ask("window.endWalk()",value->{});
+        if(trying&&tryingNew&&!walking&&view.islandOpen())view.island.tried(NativeIsland.GIVE_UP);
         trying=walking=false;
         view.setKeepScreenOn(false);
     }
@@ -176,7 +181,12 @@ final class PerfReport {
             view.island.ask("window.trialLeg()",value->{if(walking)leg(plain(value));});
             view.island.ask("window.trialSparing()",value->fewer="true".equals(value));
         }
-        if(!walking&&tryingNew){tried(view.island.tried(false),left,game);return;}
+        if(!walking&&tryingNew){
+            String told=view.island.tried(NativeIsland.ASK);
+            if(told.startsWith("…")){over=" · "+told.substring(1)+"%";told="";}
+            tried(told,left,game);
+            return;
+        }
         view.island.ask("window.trialReport()",value->tried(plain(value),left,game));
     }
     private void tried(String report,int left,GameEngine game){

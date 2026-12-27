@@ -14,6 +14,7 @@ material {
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
+@PASS
     #include "plant.vert.glsl"
     #include "noise.glsl"
     #include "far.glsl"
@@ -51,17 +52,29 @@ vertex {
         material.card = vec4(card.xyz,shown.x);
         material.paintOf = vec4(paint,shown.y);
         material.far = farOf(world,1.);
+#if defined(LOOK) && defined(VARIANT_DEPTH)
+        // Its form is there already.
+        material.worldPosition = vec4(uintBitsToFloat(0x7fc00000u));
+#endif
     }
 }
 fragment {
+@PASS
     #include "common.glsl"
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
-        float turn = ditherAt();
-        if (turn < variable_card.w || turn >= variable_paintOf.w) discard;
         highp vec3 place = variable_place.xyz;
         float away = variable_place.w, blade = variable_leaf.w;
         vec3 leaf = variable_leaf.xyz, card = variable_card.xyz, plain = variable_paintOf.rgb;
+        vec4 painted = vec4(0.);
+        vec2 texels = fwidth(card.xy)*2048.;
+        if (card.z > .5) painted = texture(materialParams_sheet,card.xy);
+#if defined(LOOK)
+        // Only what the first pass has left to be seen gets here.
+        material.baseColor = vec4(0.,0.,0.,1.);
+#else
+        float turn = ditherAt();
+        if (turn < variable_card.w || turn >= variable_paintOf.w) discard;
         // The opening around Crusoe, and nothing right before the lens.
         vec3 hero = materialParams.focus-materialParams.eye;
         float deep = max(.1,dot(hero,materialParams.ahead)), cover = 0.;
@@ -87,17 +100,15 @@ fragment {
         if (cover > .97) discard;
         // openUp of world.js: soft by multisample coverage, not by dots.
         float alpha = clamp(1.04-cover+.3*(turn-.5)*step(.004,cover),0.,1.);
-        vec4 painted = vec4(0.);
-        vec2 texels = fwidth(card.xy)*2048.;
         if (card.z > .5) {
-            painted = texture(materialParams_sheet,card.xy);
             float outline = painted.a*(1.+.22*max(0.,log2(max(texels.x,texels.y))));
             alpha *= clamp((outline-.5)/max(fwidth(outline),.0001)+.5,0.,1.);
         }
         if (alpha < .06) discard;
         // The engine sharpens alpha by its slope: this small, it comes out as it is.
         material.baseColor = vec4(0.,0.,0.,.06+(alpha-.5)*.001);
-#if !defined(VARIANT_DEPTH)
+#endif
+#if !defined(VARIANT_DEPTH) && !defined(FORM)
         float depthFade = smoothstep(18.,61.,away);
         vec3 color;
         vec2 paint;

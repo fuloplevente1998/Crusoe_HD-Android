@@ -74,6 +74,16 @@ public final class GameView extends View {
     // world view and shows a small overlay. Never started in release.
     final PerfMeter perf=new PerfMeter();
     private long perfLastFrame;
+    private int perfAsked;
+    /** In 3D the pictures count, not how often the HUD over them is drawn. */
+    private void measure(){
+        if(!perf.running||activity.paused){perfLastFrame=0;return;}
+        int asked=island==null?perfAsked+1:island.asked();
+        if(asked==perfAsked)return;
+        long now=System.nanoTime();
+        if(perfLastFrame!=0)perf.record(now-perfLastFrame);
+        perfAsked=asked;perfLastFrame=now;
+    }
 
     void closeIsland(){
         if(island==null)return;
@@ -262,31 +272,8 @@ public final class GameView extends View {
         edge.set(getPaddingLeft()/scale+contentLeft,getPaddingTop()/scale,getPaddingRight()/scale+contentLeft,getPaddingBottom()/scale);
         if(screen!=MAP&&screen!=TITLE&&screen!=WORLD&&screen!=HARVEST)canvas.clipRect(0,0,logicalWidth,logicalHeight);
         if(screen==TITLE)home.draw(canvas,logicalWidth,logicalHeight,edge);else if(screen==DEAD)drawDeath(canvas);else if(screen==MAP)drawMap(canvas);else if(screen==HARVEST)field.frame(canvas);else {
-            long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
-            if(!activity.paused&&!activity.perfReport.walking()){
-                float angle=island==null?0:island.yaw();
-                boolean autoCamera=island!=null&&activity.autoCamera();
-                if(island!=null)island.camera.setAutoFollow(autoCamera);
-                float inputAngle=course.view(joyPointer>=0,joyX,joyY,angle);
-                float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
-                // Only this simulation step counts as travel. Loading, landing and
-                // changing maps between frames must not steer the camera.
-                HutRoom hut=activity.engine.homestead.room;
-                boolean inside=hut.inside(),still=inside||hut.busy();
-                float startX=inside?hut.x:activity.engine.x,startY=inside?hut.y:activity.engine.y;
-                float wayX=joyX*cos+joyY*sin,wayY=joyY*cos-joyX*sin;
-                activity.engine.update(dt,still?0:wayX,still?0:wayY);
-                boolean stays=room.tick(dt,wayX,wayY)==inside;
-                travelX=stays?(inside?hut.x*HutRoom.CELL-startX*HutRoom.CELL:activity.engine.x-startX):0;
-                travelY=stays?(inside?hut.y*HutRoom.CELL-startY*HutRoom.CELL:activity.engine.y-startY):0;
-                if(island!=null&&activity.engine.combat.drawing)fight.look(island.camera,dt);
-                else if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,joyPointer>=0);
-                else if(island!=null)island.camera.follow(travelX,travelY,dt);
-                sceneryTime+=dt;
-                if(activity.quickSaves())saveSeconds+=dt;
-                if(saveSeconds>20){activity.save();saveSeconds=0;}
-                activity.daySave.tick(dt);
-            }
+            if(!stepped){hudAt=System.nanoTime();hudSeconds+=step();}
+            float dt=Math.min(.1f,hudSeconds);hudSeconds=0;
             float mix=1-(float)Math.exp(-dt*9);cameraX+=(activity.engine.x*TILE-cameraX)*mix;cameraY+=(activity.engine.y*TILE-cameraY)*mix;
             if(activity.checkGameOver()){invalidate();}
             else{
@@ -302,30 +289,103 @@ public final class GameView extends View {
                     box(canvas,logicalWidth/2f-half-16,low-24,logicalWidth/2f+half+16,low+10,16,(int)(kept*0xb4)<<24|0x102e2e);
                     text(canvas,word,logicalWidth/2f-half,low,19,(int)(kept*255)<<24|GOLD&0xffffff);
                 }
+                if(!stepped)measure();
                 if(perf.running&&!activity.paused){
-                    if(perfLastFrame!=0)perf.record(now-perfLastFrame);
-                    perfLastFrame=now;
                     if(perf.seconds()>=PerfReport.SECONDS)post(activity.perfReport::finish);
                     box(canvas,12,150,330,196,10,0xcc102e2e);
                     text(canvas,String.format(java.util.Locale.ROOT,"FPS %.1f · p95 %.1f ms · %.0f mp",
                         perf.avgFps(),perf.p95FrameMs(),perf.seconds()),24,180,20,GOLD);
-                }else perfLastFrame=0;
+                }
             }
         }
         canvas.restore();
-        if((screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused){
-            // Redrawing the HUD faster than the island under it only keeps the graphics chip busy.
-            removeCallbacks(redraw);
-            if(island!=null&&island.pacing())postDelayed(redraw,120);
-            else postInvalidateOnAnimation();
+        String cover=screen==WORLD?activity.perfReport.cover():"";
+        if(!cover.isEmpty()){
+            canvas.drawColor(0xf4102e2e);
+            centered(canvas,cover,getWidth()/2f,getHeight()/2f,30*scale,GOLD);
         }
+        stepped=false;
+        if((screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused)again();
     }
     private final Runnable redraw=this::invalidate;
+    /** One step of the game, and the seconds it took. */
+    private float step(){
+        long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
+        if(!activity.paused&&!activity.perfReport.walking()){
+            float angle=island==null?0:island.yaw();
+            boolean autoCamera=island!=null&&activity.autoCamera();
+            if(island!=null)island.camera.setAutoFollow(autoCamera);
+            float inputAngle=course.view(joyPointer>=0,joyX,joyY,angle);
+            float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
+            // Only this simulation step counts as travel. Loading, landing and
+            // changing maps between frames must not steer the camera.
+            HutRoom hut=activity.engine.homestead.room;
+            boolean inside=hut.inside(),still=inside||hut.busy();
+            float startX=inside?hut.x:activity.engine.x,startY=inside?hut.y:activity.engine.y;
+            float wayX=joyX*cos+joyY*sin,wayY=joyY*cos-joyX*sin;
+            activity.engine.update(dt,still?0:wayX,still?0:wayY);
+            boolean stays=room.tick(dt,wayX,wayY)==inside;
+            travelX=stays?(inside?hut.x*HutRoom.CELL-startX*HutRoom.CELL:activity.engine.x-startX):0;
+            travelY=stays?(inside?hut.y*HutRoom.CELL-startY*HutRoom.CELL:activity.engine.y-startY):0;
+            if(island!=null&&activity.engine.combat.drawing)fight.look(island.camera,dt);
+            else if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,joyPointer>=0);
+            else if(island!=null)island.camera.follow(travelX,travelY,dt);
+            sceneryTime+=dt;
+            if(activity.quickSaves())saveSeconds+=dt;
+            if(saveSeconds>20){activity.save();saveSeconds=0;}
+            activity.daySave.tick(dt);
+        }
+        return dt;
+    }
+
+    // With the native picture on a surface of its own the game goes on without a drawing of the window.
+    // The HUD covers the whole screen, and the chip and the main thread had to put it together up to
+    // twice for every picture: now it lies still over them until something on it moves.
+    private static final long HUD_NANOS=21_000_000,HUD_REST_NANOS=100_000_000,TOUCH_NANOS=400_000_000;
+    private final Runnable going=this::goOn;
+    private boolean stepped;
+    private float hudSeconds;
+    private long hudAt,fingerAt;
+    private int hudMark;
+    private boolean apart(){return screen==WORLD&&!activity.paused&&island!=null&&island.alone()&&getWidth()>0;}
+    /** The time has come for the next picture. */
+    void nextPicture(){
+        if(!apart()){postInvalidateOnAnimation();return;}
+        removeCallbacks(going);
+        postOnAnimation(going);
+    }
+    private void goOn(){
+        if(!apart()||activity.checkGameOver()){invalidate();return;}
+        long now=System.nanoTime();
+        hudSeconds+=step();
+        if(island!=null)island.draw(activity.engine,getHeight()/scale/TILE);
+        measure();
+        // What changes slowly, the clock or a meter, comes with the next of ten a second.
+        if(now-hudAt>=(activity.perfReport.unpaced()?5:1)*HUD_REST_NANOS||now-hudAt>=HUD_NANOS&&hudMoves(now)){hudAt=now;stepped=true;invalidate();}
+        again();
+    }
+    private boolean hudMoves(long now){
+        GameEngine e=activity.engine;
+        int mark=Math.round((island==null?0:island.yaw())*100);
+        mark=mark*31+Math.round(e.x*20);
+        mark=mark*31+Math.round(e.y*20);
+        mark=mark*31+e.noticeRevision;
+        boolean moved=mark!=hudMark;
+        hudMark=mark;
+        return moved||joyPointer>=0||now-fingerAt<TOUCH_NANOS||activity.daySave.shown()>0||e.combat.drawing
+            ||e.homestead.room.busy()||e.combat.threat(3.2f)>=0;
+    }
+    private void again(){
+        removeCallbacks(redraw);
+        // Redrawing the HUD faster than the island under it only keeps the graphics chip busy.
+        if(island!=null&&island.pacing())postDelayed(redraw,120);
+        else nextPicture();
+    }
     /** The island in either view, with the night over it. */
     void drawScene(Canvas canvas,float dt){
         // Keep the playable native view until the first local WebGL frame.
         if(island==null)standby.tick(activity.engine,System.nanoTime()/1000000);
-        else island.draw(activity.engine,getHeight()/scale/TILE);
+        else if(!stepped)island.draw(activity.engine,getHeight()/scale/TILE);
         boolean flat=island==null||island.overheadAlpha()==255;
         float sceneW=getWidth()/scale,sceneH=getHeight()/scale,closer=field.closer(island==null,dt);
         if(room.inside()&&flat){
@@ -599,7 +659,7 @@ public final class GameView extends View {
         c.save();c.translate(controlsLeft(),0);
         if(screen==WORLD)hud.cameraControls(c);
         boolean overhead=island==null||island.camera.returning();
-        boolean loading=island!=null&&!island.loaded();
+        boolean loading=island!=null&&!island.shows();
         if(screen==WORLD)centered(c,overhead?"3D":"2D",572,loading?63:67,25,INK);
         if(screen==WORLD&&loading)hud.loading(c,sceneryTime);
         c.restore();
@@ -1026,7 +1086,8 @@ public final class GameView extends View {
         int action=event.getActionMasked(),index=event.getActionIndex(),pointer=event.getPointerId(index);
         float x=touchX(event.getX(index)),y=(event.getY(index)-getPaddingTop())/scale;
         if(action==MotionEvent.ACTION_CANCEL){resetInput();return true;}
-        if(activity.perfReport.walking())return true;
+        fingerAt=System.nanoTime();
+        if(activity.perfReport.walking()||!activity.perfReport.cover().isEmpty())return true;
         if(screen==DEAD){
             if(action==MotionEvent.ACTION_UP&&x>=40&&x<=680){float first=logicalHeight*.58f;
                 if(y>=first&&y<=first+76){
@@ -1118,7 +1179,7 @@ public final class GameView extends View {
             return;
         }
         if(e.afloat()||room.inside())return;
-        if(island!=null&&island.loaded()){
+        if(island!=null&&island.shows()){
             island.pick((getPaddingLeft()+x*scale)/getWidth(),(getPaddingTop()+y*scale)/getHeight(),this::navigateTo);
             return;
         }

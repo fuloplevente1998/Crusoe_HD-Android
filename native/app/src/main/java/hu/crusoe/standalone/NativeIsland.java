@@ -26,7 +26,7 @@ final class NativeIsland implements SurfaceHolder.Callback {
     private static native void surface(long link,Surface surface,int wide,int high,float density);
     private static native int packet(long link,byte[] bytes,boolean draw,long now,long due,float beat,float hertz);
     private static native String measure(long link,boolean begin);
-    private static native String parts(long link,boolean begin);
+    private static native String parts(long link,int what);
     private static native void stop(long link);
 
     /** 0 Vulkan, 1 OpenGL, 2 not on this phone. A start that never reached its first pictures moves on by one. */
@@ -145,10 +145,11 @@ final class NativeIsland implements SurfaceHolder.Callback {
         return told[0];
     }
 
-    /** The graphics trial: what the chip needs with one thing left out after the other. Empty while it runs. */
-    String tried(boolean begin){
+    /** The graphics trial: what the chip saves without one thing after the other. While it runs … and the percentage that is over. */
+    static final int ASK=0,BEGIN=1,GIVE_UP=2;
+    String tried(int what){
         String[] told={""};
-        await(()->{if(link!=0)told[0]=parts(link,begin);});
+        await(()->{if(link!=0)told[0]=parts(link,what);});
         return told[0];
     }
 

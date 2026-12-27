@@ -110,9 +110,64 @@ void Trial::ground(const Land& land) {
     }
 }
 
-void Trial::groves(const Land& land) {
+MaterialInstance* Trial::grown(Material* material, const Kind& k, size_t l, size_t levels) {
     TextureSampler soft(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR, WrapMode::REPEAT), sheetOf(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR), exact(MinFilter::NEAREST, MagFilter::NEAREST);
     sheetOf.setAnisotropy(4);
+    MaterialInstance* paint = material->createInstance();
+    mTo->instances.push_back(paint);
+    lit(paint);
+    const float below = l ? k.limits[l - 1] : 0, above = l + 1 < levels ? k.limits[l] : k.material == 2 ? SPECKLED : 0;
+    paint->setParameter("kind", float4{ k.species, k.range, below, above });
+    paint->setParameter("places", mPlaces, exact);
+    if (k.material == 2) paint->setParameter("relief", mRelief, soft);
+    else {
+        paint->setParameter("sheet", mSheet, sheetOf);
+        paint->setParameter("leaves", k.material == 1 ? mSprays : mLeaves, soft);
+    }
+    return paint;
+}
+
+// What the two passes need, when they are first asked for.
+void Trial::forms() {
+    Owned* before = mTo;
+    mTo = mGrown;
+    for (auto& g : mGroves) if (g.kind.material != 2) for (size_t l = 0; l < g.levels.size(); l++) {
+        auto& level = g.levels[l];
+        if (level.shape) continue;
+        const int broad = g.kind.material == 1;
+        if (!mForm[broad]) {
+            const std::vector<const char*> constants = broad ? std::vector<const char*>{ "broadleaf" } : std::vector<const char*>();
+            mForm[broad] = mMake("plantform", constants);
+            mLook[broad] = mMake("plantlook", constants);
+        }
+        level.shape = grown(mForm[broad], g.kind, l, g.levels.size());
+        level.look = grown(mLook[broad], g.kind, l, g.levels.size());
+        // Its form writes colour as well, black: without that some chips forget how much of a pixel a leaf covers.
+        level.look->setDepthWrite(false);
+        level.look->setDepthFunc(MaterialInstance::DepthFunc::E);
+        level.form = renderable(level.model, level.shape, EVERYWHERE, false, 1, 3);
+        mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(level.form), BEFORE);
+        mScene->addEntity(level.form);
+    }
+    mTo = before;
+}
+void Trial::plants(int part) {
+    const bool on = mTwice = part == TWICE;
+    mFlat = part == FLAT;
+    if (on || mFlat) forms();
+    auto& renderables = mEngine.getRenderableManager();
+    for (auto& g : mGroves) if (g.kind.material != 2) for (auto& level : g.levels) {
+        auto seen = renderables.getInstance(level.seen);
+        renderables.setMaterialInstanceAt(seen, 0, on ? level.look : mFlat ? level.shape : level.paint);
+        renderables.setChannel(seen, on || part == LAST ? USUAL : BEFORE);
+        if (!on && level.shape) renderables.setLayerMask(renderables.getInstance(level.form), 1, 0);
+    }
+}
+
+void Trial::groves(const Land& land) {
+    TextureSampler sheetOf(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR), exact(MinFilter::NEAREST, MagFilter::NEAREST);
+    sheetOf.setAnisotropy(4);
+    mGrown = mTo;
     int all = 0;
     for (auto& k : land.kinds) all += k.count;
     const int wide = 512, high = (all + wide - 1) / wide;
@@ -162,18 +217,12 @@ void Trial::groves(const Land& land) {
             Level level;
             Buffers b = buffers(k.levels[l]);
             level.corners = b.count / 3;
-            level.paint = (stone ? mStony : k.material == 1 ? mBroad : mPlant)->createInstance();
-            mTo->instances.push_back(level.paint);
-            lit(level.paint);
-            const float below = l ? k.limits[l - 1] : 0, above = l + 1 < k.levels.size() ? k.limits[l] : k.material == 2 ? SPECKLED : 0;
-            const float4 kind{ k.species, k.range, below, above };
-            level.paint->setParameter("kind", kind);
-            level.paint->setParameter("places", mPlaces, exact);
-            if (!stone) {
-                level.paint->setParameter("sheet", mSheet, sheetOf);
-                level.paint->setParameter("leaves", k.material == 1 ? mSprays : mLeaves, soft);
-            } else level.paint->setParameter("relief", mRelief, soft);
+            level.model = b;
+            level.paint = grown(stone ? mStony : k.material == 1 ? mBroad : mPlant, k, l, k.levels.size());
             level.seen = renderable(b, level.paint, EVERYWHERE, false, 1, l ? 4 : 3);
+            // The engine draws what has holes after all that has none, whatever the priority. A channel of their own brings the
+            // plants before the ground and the sky, which cost the most and need not be painted behind them.
+            if (!stone) mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(level.seen), BEFORE);
             mScene->addEntity(level.seen);
             // Stones and plants cast the shadow of their second model.
             if (l == std::min<size_t>(1, k.levels.size() - 1) && (k.casts || stone)) {
@@ -365,12 +414,16 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
             auto e = renderables.getInstance(level.seen);
             size_t room = size_t(ORDER_WIDE) * ORDER_HIGH - order.size(), n = std::min(list[l].size(), std::min<size_t>(room, 32000));
             renderables.setLayerMask(e, 1, n ? 1 : 0);
+            if (mTwice && level.shape) renderables.setLayerMask(renderables.getInstance(level.form), 1, n ? 1 : 0);
             if (!n) continue;
             nearFirst(list[l], spare);
-            level.paint->setParameter("first", int32_t(order.size()));
-            level.paint->setParameter("order", table, exact);
+            for (auto* paint : { level.paint, level.shape, level.look }) if (paint) {
+                paint->setParameter("first", int32_t(order.size()));
+                paint->setParameter("order", table, exact);
+            }
             for (size_t i = 0; i < n; i++) order.push_back(float(list[l][i].id));
             renderables.setInstanceCount(e, n);
+            if (mTwice && level.shape) renderables.setInstanceCount(renderables.getInstance(level.form), n);
             mDrawn += int(n);
             mCorners += int(n) * level.corners;
         }

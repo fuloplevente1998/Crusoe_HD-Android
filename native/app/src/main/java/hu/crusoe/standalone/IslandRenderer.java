@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.res.AssetManager;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.animation.AnimationUtils;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -34,21 +35,29 @@ final class IslandRenderer {
     private boolean blank=true;
     /** Finished native pictures since they were last taken over, and how many it takes until one of them is surely on the screen. */
     private int taken;
-    private static final int SEEN = 3;
+    private static final int SEEN = 3, FADE = 32;
     private static final long STALE_MS = 250;
     private float shownYaw;
     private final FramePace pace=new FramePace();
-    private int frames;
+    private int frames,asked;
     // The native overhead view stands in while a page loads, and it faces north.
-    float yaw(){return rendered?shownYaw:0;}
+    float yaw(){return shows()?shownYaw:0;}
     boolean loaded(){return rendered;}
+    /** Whether the player sees the 3D view: the native engine has its first pictures on the screen a while after it is loaded. */
+    boolean shows(){return rendered&&!blank;}
+    /** Only the native picture lies under the HUD, on a surface of its own that needs no drawing of the window. */
+    boolean alone(){return handed&&!blank&&drives()&&page.getVisibility()!=View.VISIBLE;}
+    /** How much of the overhead view lies over the 3D view: all of it until something is to be seen there, then it goes in a few pictures. */
+    static int veil(boolean blank,boolean slowly,int wanted,int now){return blank?255:slowly?Math.max(wanted,now-FADE):wanted;}
+    /** Pictures asked for, for the measurement. */
+    int asked(){return asked;}
     int overheadAlpha(){return overheadAlpha;}
     boolean opened(){return page!=null;}
 
     void sleep(){
         asleep=true;
         if(page!=null)page.setVisibility(View.INVISIBLE);
-        if(engine!=null)engine.view.setVisibility(View.INVISIBLE);
+        if(engine!=null){engine.tried(NativeIsland.GIVE_UP);engine.view.setVisibility(View.INVISIBLE);}
     }
 
     /** Start the way down behind him anew, from wherever he stands now. */
@@ -90,7 +99,7 @@ final class IslandRenderer {
     private void nativeDrawn(boolean picture){
         if(picture&&handed&&++taken>=SEEN)blank=false;
         if(!blank&&handed&&taken>=SEEN&&!asleep&&page!=null&&page.getVisibility()==View.VISIBLE)page.setVisibility(View.INVISIBLE);
-        owner.postInvalidateOnAnimation();
+        owner.nextPicture();
     }
     /** It does not run on this phone: the page draws again. */
     private void nativeFailed(){
@@ -285,6 +294,7 @@ final class IslandRenderer {
         if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime())) && (engine == null || !engine.behind())) {
             // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
+            this.asked++;
             if (!rendered) {
                 owner.removeCallbacks(timeout);
                 owner.postDelayed(timeout, PATIENCE_MS);
@@ -302,7 +312,7 @@ final class IslandRenderer {
             String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
             IslandPage web = page;
             IslandCamera filmed = camera;
-            long asked = System.nanoTime(), began = owner.getDrawingTime() * 1_000_000;
+            long asked = System.nanoTime(), began = AnimationUtils.currentAnimationTimeMillis() * 1_000_000;
             pace.sent(asked);
             web.sent(!free && pace.skips() && drives());
             owner.activity.perfReport.asked(asked);
@@ -311,7 +321,7 @@ final class IslandRenderer {
                 if (page != web) return;
                 owner.activity.perfReport.answered(asked);
                 long rest = free ? 0 : pace.rest(System.nanoTime());
-                Runnable next = () -> { web.open(); owner.postInvalidateOnAnimation(); };
+                Runnable next = () -> { web.open(); owner.nextPicture(); };
                 if (rest > 0) owner.postDelayed(next, rest);
                 else next.run();
                 if (waits(result)) {
@@ -328,7 +338,8 @@ final class IslandRenderer {
                 }
                 if(!rendered)previousFrame=SystemClock.uptimeMillis();
                 rendered = true;
-                overheadAlpha=alpha;
+                // A camera that is there already, as after a save is opened, would leave him before anything else is to be seen.
+                overheadAlpha=veil(blank,engine!=null,alpha,overheadAlpha);
                 shownYaw=yaw;
                 if(camera.finished())owner.closeIsland();
                 owner.removeCallbacks(timeout);
@@ -345,7 +356,7 @@ final class IslandRenderer {
 
     /** The native engine measures its own pictures; empty while the page draws. */
     String measured(boolean begin) { return engine == null ? "" : engine.measured(begin); }
-    String tried(boolean begin) { return engine == null ? "" : engine.tried(begin); }
+    String tried(int what) { return engine == null ? "" : engine.tried(what); }
     void rest() { if (engine != null) engine.rest(); }
     boolean handed() { return handed; }
 

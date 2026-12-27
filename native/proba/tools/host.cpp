@@ -37,6 +37,7 @@ int main(int n, char** a) {
         std::vector<uint8_t> live = getenv("LIVE") ? file(getenv("LIVE")) : std::vector<uint8_t>();
         size_t next = 0;
         int packet = -601;
+        const int left = getenv("WITHOUT") ? atoi(getenv("WITHOUT")) : 0;  // pictures of a Trial::Part
         proba::Moment moment;
         for (int i = 6; i < n; i++) {
             proba::Settings s;
@@ -57,6 +58,7 @@ int main(int n, char** a) {
             }
             if (!live.empty()) printf("packet %d, %s, clock %.2f, %zu changes, %d rings, %d bones\n", packet - 1, good ? "good" : "BAD", moment.clock, moment.changes.size(), moment.rings.count, moment.bones);
             std::vector<uint8_t> px(size_t(wide) * high * 4);
+            trial.without(left);
             // Twice, so that the wet ground has a picture to mirror. ONCE: one after the other, as on the phone.
             for (int k = getenv("ONCE") ? 1 : 0; k < 2; k++) {
                 auto t0 = std::chrono::steady_clock::now();
@@ -89,7 +91,7 @@ int main(int n, char** a) {
                         e->flushAndWait();
                         if (k) sum += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count() / 2;
                     }
-                    static const char* names[] = { "all", "shadows", "corners", "shafts", "samples", "upscale", "glow", "growth", "water", "ground", "bare", "depth" };
+                    static const char* names[] = { "all", "shadows", "corners", "shafts", "samples", "upscale", "glow", "growth", "water", "ground", "depth", "last", "twice", "flat" };
                     printf("%s %.0f ", names[part], sum);
                 }
                 puts("");

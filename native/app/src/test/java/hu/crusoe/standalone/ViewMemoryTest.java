@@ -72,6 +72,44 @@ public class ViewMemoryTest {
         assertFalse(third.gameView.islandOpen());
     }
 
+    /** The native engine needs a while from its first answer to its first picture, and a camera that is there already does not wait. */
+    @Test public void theOverheadViewStaysUntilThereIsSomethingToSee(){
+        assertEquals(255,IslandRenderer.veil(true,true,0,255));
+        int over=255,pictures=0;
+        while(over>0){int next=IslandRenderer.veil(false,true,0,over);assertTrue(next<over);over=next;pictures++;}
+        assertTrue(pictures>3&&pictures<12);
+        assertEquals("on the way back it comes as the camera says",200,IslandRenderer.veil(false,true,200,40));
+        assertEquals(0,IslandRenderer.veil(false,false,0,255));
+    }
+
+    @Test public void theGameGoesOnUnderAHudThatRests()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameView view=activity.gameView;
+        view.toggleIsland();
+        view.island.camera.settle();
+        show(activity);
+        draw(activity);
+        assertFalse("the page draws in the window itself",view.island.alone());
+        // As if the native engine had taken over.
+        set(view.island,"handed",true);
+        page(activity).setVisibility(View.INVISIBLE);
+        assertTrue(view.island.alone());
+        set(view,"hudAt",System.nanoTime()+60_000_000_000L);
+        long before=view.lastFrame;
+        view.nextPicture();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(20));
+        assertNotEquals("the game went on",before,view.lastFrame);
+        assertFalse("without the HUD",(boolean)get(view,"stepped"));
+    }
+    private static java.lang.reflect.Field field(Object owner,String name)throws Exception {
+        java.lang.reflect.Field field=owner.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+    }
+    private static void set(Object owner,String name,Object value)throws Exception {field(owner,name).set(owner,value);}
+    private static Object get(Object owner,String name)throws Exception {return field(owner,name).get(owner);}
+
     @Test public void theFirstAdventureStartsInThreeD(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().remove("view3d").commit();
         GameActivity activity=create();
