@@ -28,7 +28,8 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 
 - Betöltőkép: már látott 3D-kép elvesztésekor a festmény látszik, az első kézi 2D–3D váltáskor a térkép marad. Háttérből és előtérben nyitott panel mögül is helyreáll. A célzott Android-próbák átmentek.
 
+- Tarisznya: három teltség a hordott tárgyak darabszámából (0–7, 8–23, 24-től), nyolc 2D irány és egy csontozott 3D háló WebGL-ben és Filamentben. Nincs új mentési mező. A 2D rajz és a natív háló átadása tesztelt.
+
 ## A 3. pont eredeti méretei és a 4. pont
 - Mérés az agyagfigurán (`test-2`, 1 px = 0,0029 modellegység; most → cél): váll félszélesség 0,45 → 0,41; mellkas mélység 0,32 → 0,40–0,43; derék mélység 0,28 → 0,35 (derék szélesség jó, 0,22); felkar 0,185 → 0,16; vádli 0,16 → 0,20.
 - Kiinduló terv (`robinson.js` `trunk`/`legs`): a külön gömbök helyett hosszú, nagy átmenetű formák (bordakosár, ferde széles hátizom, lapocka, gerinc melletti izom, mellizom a vállba futva), alig kiálló hasizom; a `body` festés mély barázdái halványak; az öv szűkebb.
-- Következő: a tarisznya (`satchel.js`, 2D réteg).

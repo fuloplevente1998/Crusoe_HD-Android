@@ -73,6 +73,7 @@ final class IslandFrame {
                 .append(",\"yaw\":").append(yaw).append(",\"tilt\":").append(tilt)
                 .append(",\"lift\":").append(lift)
                 .append(",\"zoom\":").append(zoom).append(",\"head\":").append(head)
+                .append(",\"satchel\":").append(Satchel.fullness(game.inventory))
                 .append(",\"viewRows\":").append(viewRows).append(",\"wear\":[");
         for (int slot = 0; slot < 4; slot++) {
             if (slot > 0) json.append(',');

@@ -27,6 +27,7 @@ import { hutRoom } from './hut-room.js';
 import { TILES } from './cave-plan.js';
 import { shadowTrail } from './shadow-trail.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
+import { satchel } from './satchel.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
 import { presence } from './presence.js';
@@ -255,7 +256,7 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, living, prints, contact, lamp, places, home, hut, rooms, caves, deck = 0;
+let legs, living, prints, contact, lamp, places, home, hut, rooms, caves, carry, deck = 0;
 const groundAt = (x, z) => hut?.inside ? hut.floorAt(x, z) : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 const here = new T.Vector3(), aim = new T.Vector3(),
@@ -478,6 +479,8 @@ async function start() {
         if (['Linen', 'Boots', 'Rucksack'].includes(mesh.name)) mesh.visible = false;
         if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
     });
+    carry = satchel(hero);
+    carry(0);
     scene.add(hero);
     const shade = document.createElement('canvas');
     shade.width = shade.height = 64;
@@ -710,6 +713,7 @@ function connectGame() {
         home.update(state);
         perf.lap('társak és tábor');
         dress(state.wear);
+        carry(state.satchel, state.wear[1] >= 0);
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         if (tried?.turn && !tried.done) yaw += tried.turn;
         if ((state.field || state.fight) && !play) play = stage();

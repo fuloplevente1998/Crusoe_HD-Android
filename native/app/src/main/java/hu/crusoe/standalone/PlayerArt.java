@@ -26,6 +26,7 @@ final class PlayerArt {
     private final RectF target=new RectF();
     private final Paint spritePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Paint toolPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final SatchelArt satchel=new SatchelArt();
     private final Path curve=new Path();
     private final LightingColorFilter[] materials=new LightingColorFilter[GARMENT_COLORS.length];
 
@@ -54,6 +55,9 @@ final class PlayerArt {
             canvas.save();
             canvas.scale(-1,1,x,y);
         }
+        int load=Satchel.fullness(game.inventory);
+        float bagY=y+(pose==BEND?15:0);
+        satchel.behind(canvas,1,load,x,bagY,0);
         spritePaint.setColorFilter(null);
         drawCell(canvas,deeds,0,pose,deeds.getHeight());
         // Trousers, footwear, top, hat; the hide wrap stands on the fifth row.
@@ -65,6 +69,7 @@ final class PlayerArt {
             drawCell(canvas,deedClothing,item==104?4:layer,pose,size);
         }
         spritePaint.setColorFilter(null);
+        satchel.over(canvas,1,load,x,bagY,0);
         if(mirror)canvas.restore();
     }
 
@@ -97,6 +102,9 @@ final class PlayerArt {
             canvas.save();
             canvas.scale(-1,1,x,y);
         }
+        int load=Satchel.fullness(game.inventory);
+        float step=frame==IDLE?0:(float)Math.cos(frame*Math.PI/2)*1.1f;
+        satchel.behind(canvas,row,load,x,y,step);
         spritePaint.setColorFilter(null);
         drawCell(canvas,poses,row,frame,poses.getWidth()/COLUMNS);
         int sizeOfClothingCell=clothing.getWidth()/(2*COLUMNS);
@@ -112,6 +120,7 @@ final class PlayerArt {
         garment(canvas,game.wornItem(1),1,row,frame,sizeOfClothingCell);
         garment(canvas,game.wornItem(0),0,row,frame,sizeOfClothingCell);
         spritePaint.setColorFilter(null);
+        satchel.over(canvas,row,load,x,y,step);
         if(mirror)canvas.restore();
     }
 

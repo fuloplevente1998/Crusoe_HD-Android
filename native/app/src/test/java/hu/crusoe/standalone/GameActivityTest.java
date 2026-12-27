@@ -562,6 +562,39 @@ public class GameActivityTest {
         assertEquals(77,java.util.Base64.getDecoder().decode(reset.getString("objects"))[knife]);
     }
 
+    @Test public void satchelFullnessIsDerivedFromCarriedItems()throws Exception{
+        GameActivity activity=create();
+        GameEngine game=activity.engine;
+        java.util.Arrays.fill(game.inventory,0);
+        IslandFrame frame=new IslandFrame();
+        int at=0;
+        for(int[] probe:new int[][]{{0,0},{7,0},{8,1},{23,1},{24,2},{7,0}}){
+            game.inventory[3]=probe[0];
+            assertEquals(probe[1],new org.json.JSONObject(frame.update(game,at+=100,0,0,15)).getInt("satchel"));
+        }
+    }
+
+    @Test public void satchelLayerFollowsTheEightDirections()throws Exception{
+        GameActivity activity=create();
+        GameEngine game=activity.engine;
+        java.util.Arrays.fill(game.inventory,0);
+        Bitmap sheet=Bitmap.createBitmap(8*106,3*106,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(sheet);
+        int[] counts={0,8,24};
+        for(int fill=0;fill<counts.length;fill++){
+            game.inventory[3]=counts[fill];
+            for(int facing=0;facing<8;facing++){
+                double angle=facing*Math.PI/4;
+                game.face((float)Math.cos(angle),(float)Math.sin(angle));
+                activity.gameView.playerArt.walk(canvas,game,53+106*facing,106*(fill+1));
+            }
+        }
+        // From the back the pack gets wider as it fills. The panel and save use the same inventory.
+        int back=6*106+53,y=106-61;
+        assertNotEquals(sheet.getPixel(back-11,y),sheet.getPixel(back-11,y+2*106));
+        screenshot("satchel-directions",sheet);
+    }
+
     @Test public void joystickMarkerTracksScreenTravelDuringCameraRotation(){
         IslandHud hud=new IslandHud(null,null,null,null);
         Bitmap image=Bitmap.createBitmap(200,200,Bitmap.Config.ARGB_8888);
