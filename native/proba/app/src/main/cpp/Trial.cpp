@@ -287,7 +287,6 @@ void Trial::groves(Material* const* byKind, Material* cast) {
             const float below = l ? k.limits[l - 1] : 0, above = l + 1 < k.levels.size() ? k.limits[l] : 0;
             const float4 kind{ k.species, rangeOf(k), below, above };
             level.paint->setParameter("kind", kind);
-            level.paint->setParameter("order", mOrder, exact);
             level.paint->setParameter("places", mPlaces, exact);
             if (!stone) {
                 level.paint->setParameter("sheet", sheet, sheetOf);
@@ -300,7 +299,6 @@ void Trial::groves(Material* const* byKind, Material* cast) {
                 level.cast = cast->createInstance();
                 mInstances.push_back(level.cast);
                 level.cast->setParameter("kind", float4{ plant ? float(k.species) : -1.f, rangeOf(k), 0, 0 });
-                level.cast->setParameter("order", mCastOrder, exact);
                 level.cast->setParameter("places", mPlaces, exact);
                 level.cast->setParameter("sheet", sheet, sheetOf);
                 level.shade = renderable(b, level.cast, EVERYWHERE, false, 1, 4);
@@ -350,7 +348,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     int all = 0;
     for (auto& k : island.kinds) all += k.count;
     mPlaces = Texture::Builder().width(1536).height((all + 511) / 512).levels(1).format(Texture::InternalFormat::RGBA32F).build(engine);
-    for (Texture** t : { &mOrder, &mCastOrder }) *t = Texture::Builder().width(ORDER_WIDE).height(ORDER_HIGH).levels(1).format(Texture::InternalFormat::R32F).build(engine);
+    for (auto* turns : { mOrder, mCastOrder }) for (int i = 0; i < TURNS; i++) turns[i] = Texture::Builder().width(ORDER_WIDE).height(ORDER_HIGH).levels(1).format(Texture::InternalFormat::R32F).build(engine);
 
     Material* byKind[4] = { material("plant"), material("plant", "broadleaf"), material("stone"), nullptr };
     // What else grows in the lists of the game (logs, chests) is painted like a plant without leaves.
@@ -543,7 +541,8 @@ Trial::~Trial() {
     for (auto* s : { mScene, mShade, mCopyScene, mShaftScene }) mEngine.destroy(s);
     mEngine.destroy(mGrade);
     mEngine.destroy(mShadowTarget);
-    for (auto* t : { mShadow, mTable, mPlaces, mOrder, mCastOrder, mRidges, mShafts }) mEngine.destroy(t);
+    for (auto* t : { mShadow, mTable, mPlaces, mRidges, mShafts }) mEngine.destroy(t);
+    for (int i = 0; i < TURNS; i++) { mEngine.destroy(mOrder[i]); mEngine.destroy(mCastOrder[i]); }
     for (auto* t : mPictures) mEngine.destroy(t);
     for (auto e : mEyes) mEngine.destroyCameraComponent(e);
     EntityManager::get().destroy(2, mEyes);
@@ -577,6 +576,8 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
     auto& renderables = mEngine.getRenderableManager();
     Sides sides(clip);
     mDrawn = mCorners = 0;
+    Texture* table = mOrder[mOrderTurn = (mOrderTurn + 1) % TURNS];
+    const TextureSampler exact(MinFilter::NEAREST, MagFilter::NEAREST);
     for (auto& g : mGroves) {
         for (auto& l : list) l.clear();
         const Kind& k = *g.kind;
@@ -611,6 +612,7 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
             if (!n) continue;
             nearFirst(list[l], spare);
             level.paint->setParameter("first", int32_t(order.size()));
+            level.paint->setParameter("order", table, exact);
             for (size_t i = 0; i < n; i++) order.push_back(float(list[l][i].id));
             renderables.setInstanceCount(e, n);
             mDrawn += int(n);
@@ -620,11 +622,13 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
     if (order.empty()) return;
     uint32_t rows = uint32_t((order.size() + ORDER_WIDE - 1) / ORDER_WIDE);
     order.resize(size_t(rows) * ORDER_WIDE);
-    mOrder->setImage(mEngine, 0, 0, 0, ORDER_WIDE, rows, pixels(std::move(order), Texture::Format::R, Texture::Type::FLOAT));
+    table->setImage(mEngine, 0, 0, 0, ORDER_WIDE, rows, pixels(std::move(order), Texture::Format::R, Texture::Type::FLOAT));
 }
 
 void Trial::shade(float3 focus, float3 sun, float3 eye, float unit) {
     std::vector<float> order;
+    Texture* table = mCastOrder[mCastTurn = (mCastTurn + 1) % TURNS];
+    const TextureSampler exact(MinFilter::NEAREST, MagFilter::NEAREST);
     auto& renderables = mEngine.getRenderableManager();
     float3 across = normalize(cross(float3{ 0, 1, 0 }, sun)), along = cross(sun, across);
     for (auto& g : mGroves) for (auto& level : g.levels) {
@@ -647,12 +651,13 @@ void Trial::shade(float3 focus, float3 sun, float3 eye, float unit) {
         renderables.setLayerMask(e, 1, n ? 1 : 0);
         if (!n) continue;
         level.cast->setParameter("first", int32_t(from));
+        level.cast->setParameter("order", table, exact);
         renderables.setInstanceCount(e, n);
     }
     if (order.empty()) return;
     uint32_t rows = std::min<uint32_t>(ORDER_HIGH, uint32_t((order.size() + ORDER_WIDE - 1) / ORDER_WIDE));
     order.resize(size_t(rows) * ORDER_WIDE);
-    mCastOrder->setImage(mEngine, 0, 0, 0, ORDER_WIDE, rows, pixels(std::move(order), Texture::Format::R, Texture::Type::FLOAT));
+    table->setImage(mEngine, 0, 0, 0, ORDER_WIDE, rows, pixels(std::move(order), Texture::Format::R, Texture::Type::FLOAT));
 }
 
 void Trial::set(double at, double clock, const Settings& s) {

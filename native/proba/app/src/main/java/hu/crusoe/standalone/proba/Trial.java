@@ -1,6 +1,8 @@
 package hu.crusoe.standalone.proba;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -29,6 +31,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.io.InputStream;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 
@@ -62,7 +65,9 @@ public final class Trial extends Activity implements SurfaceHolder.Callback, Cho
         rain = kept.getBoolean("rain", false);
         rate = kept.getInt("rate", 60);
         // Vulkan that did not get as far as its first pictures is not tried again by itself.
-        if (kept.getBoolean("starting", false)) kept.edit().putBoolean("vulkan", false).apply();
+        // A new build gives it another chance.
+        if (kept.getInt("build", 0) != 3) kept.edit().putInt("build", 3).putBoolean("vulkan", true).putBoolean("starting", false).remove("why").commit();
+        if (kept.getBoolean("starting", false)) kept.edit().putBoolean("vulkan", false).putString("why", ending()).commit();
         vulkan = kept.getBoolean("vulkan", true);
         kept.edit().putBoolean("starting", vulkan).commit();
 
@@ -85,7 +90,7 @@ public final class Trial extends Activity implements SurfaceHolder.Callback, Cho
         LinearLayout row = new LinearLayout(this);
         weather = button(row, () -> { rain = !rain; keep(); });
         speed = button(row, () -> { rate = rate == 60 ? 120 : 60; keep(); });
-        engine = button(row, () -> { kept.edit().putBoolean("vulkan", !vulkan).putBoolean("starting", false).commit(); again(); });
+        engine = button(row, () -> { kept.edit().putBoolean("vulkan", !vulkan).putBoolean("starting", false).putString("why", "kézzel választva").commit(); again(); });
         begin = button(row, this::startOrStop);
         FrameLayout.LayoutParams low = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         low.bottomMargin = dp(26);
@@ -102,7 +107,7 @@ public final class Trial extends Activity implements SurfaceHolder.Callback, Cho
             if (wrong != null) {
                 main.post(() -> {
                     line.setText(wrong);
-                    if (wanted) { kept.edit().putBoolean("vulkan", false).putBoolean("starting", false).commit(); again(); }
+                    if (wanted) { kept.edit().putBoolean("vulkan", false).putBoolean("starting", false).putString("why", wrong).commit(); again(); }
                 });
                 return;
             }
@@ -110,6 +115,29 @@ public final class Trial extends Activity implements SurfaceHolder.Callback, Cho
             ready = true;
             main.post(() -> { line.setText(""); tell(); });
         });
+    }
+
+    // How the last run ended: what the phone kept of it, and of a crash the readable words of its trace.
+    private String ending() {
+        if (Build.VERSION.SDK_INT < 30) return "a Vulkan nem jutott el az első képekig";
+        try {
+            for (ApplicationExitInfo e : ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getHistoricalProcessExitReasons(null, 0, 1)) {
+                StringBuilder all = new StringBuilder("a Vulkan nem jutott el az első képekig, ok " + e.getReason() + ", jel " + e.getStatus() + ", " + e.getDescription());
+                InputStream in = e.getTraceInputStream();
+                if (in == null) return all.toString();
+                StringBuilder word = new StringBuilder();
+                int lines = 0;
+                for (int c, n = 0; (c = in.read()) >= 0 && n < 400000 && lines < 24; n++) {
+                    if (c >= 32 && c < 127) { word.append((char) c); continue; }
+                    String w = word.toString();
+                    word.setLength(0);
+                    if (w.length() > 7 && w.length() < 300 && w.matches("(?i).*(abort|sig[a-z]{3,}|filament|proba|vulkan|vk[A-Z]|precond|reason|assert|panic|xclipse|sgpu).*")) { all.append("\n  ").append(w); lines++; }
+                }
+                in.close();
+                return all.toString();
+            }
+        } catch (Exception e) { return "a Vulkan nem jutott el az első képekig, " + e; }
+        return "a Vulkan nem jutott el az első képekig";
     }
 
     private Display.Mode fastest() {
@@ -205,7 +233,7 @@ public final class Trial extends Activity implements SurfaceHolder.Callback, Cho
         names();
         close();
         final String all = "Crusoe motorpróba (Filament) · " + Build.MODEL + " · Android " + Build.VERSION.RELEASE + "\n" + done
-            + "Hőállapot előtte " + heatBefore + ", utána " + heat() + "\n";
+            + "Hőállapot előtte " + heatBefore + ", utána " + heat() + "\n" + (vulkan ? "" : "Miért OpenGL: " + kept.getString("why", "?") + "\n");
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(plate(0xf0301d0c));

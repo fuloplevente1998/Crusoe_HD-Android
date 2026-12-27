@@ -123,7 +123,7 @@ void note(int64_t now, double step) {
     clean();
     if (++app->round == int(std::size(ROUNDS))) {
         app->round = -1;
-        app->report = text("Motorpróba 2 · kijelző %.0f Hz, %u×%u, %s, %s\n", app->hertz, app->wide, app->high, app->wide > app->high ? "fekvő" : "álló",
+        app->report = text("Motorpróba 3 · kijelző %.0f Hz, %u×%u, %s, %s\n", app->hertz, app->wide, app->high, app->wide > app->high ? "fekvő" : "álló",
             app->engine->getBackend() == backend::Backend::VULKAN ? "Vulkan" : "OpenGL") + app->results;
     }
     app->at = -WARM + app->trial->lasts();

@@ -54,7 +54,11 @@ private:
     filament::View *mView, *mSun;
     filament::Camera *mCamera, *mLamp;
     utils::Entity mEyes[2];
-    filament::Texture *mShadow, *mTable, *mPlaces, *mOrder, *mCastOrder, *mRidges;
+    filament::Texture *mShadow, *mTable, *mPlaces, *mRidges;
+    // Which plants are drawn, in four turns: the chip may still read the one of an earlier picture.
+    static constexpr int TURNS = 4;
+    filament::Texture *mOrder[TURNS], *mCastOrder[TURNS];
+    int mOrderTurn = 0, mCastTurn = 0;
     std::vector<filament::Texture*> mPictures;
     filament::RenderTarget* mShadowTarget;
     std::vector<filament::Material*> mMaterials;

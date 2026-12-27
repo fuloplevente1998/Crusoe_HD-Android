@@ -21,5 +21,17 @@ A Filament 1.82.0 NDK 30-cal készült: a 27-es és a 29-es nem linkel hozzá. `
 ## Állapot
 
 - proba2: számítógépen négy álló és négy fekvő képpár (nap és eső) összevetve. Az átlagos fényerő színenként álló módban 5, fekvőben 7 egységen belül egyezik (255-ből); a felhők és a madarak órája a két képen eltér.
-- Telefonon még nincs mérés. A „Mérés” gomb négy kört jár: nap és eső 60, majd 120 FPS-sel, összesen kb. 2 perc.
+- Telefonon mérve (proba2, SM-A576B, álló, 120 Hz, OpenGL, hőállapot 2/6):
+
+  | Kör | FPS | 40 ms feletti kép | Lépték | Grafikus chip (közép / 95%) |
+  |---|---|---|---|---|
+  | Nap, 60 | 58,8 | 0 | 0,77 | 14,3 / 20,6 ms |
+  | Eső, 60 | 59,2 | 1 | 0,69 | 14,8 / 18,9 ms |
+  | Nap, 120 | 69,6 | 1 | 0,64 | 12,2 / 16,8 ms |
+  | Eső, 120 | 60,6 | 4 | 0,64 | 15,1 / 20,1 ms |
+
+  A játék ugyanezen az úton, 60-as ütemben (test184, hőállapot 0/6, 0,64–0,67-es lépték): 56,0 és 58,8 FPS, 41 és 12 akadás, 73 és 86% ütemre érkező kép. A próbában nincs felület és játéklogika. 120 FPS-hez a chip ideje kevés.
+- proba2-ben villogott a növényzet (OpenGL): a kirajzolt növények táblája felülíródott, amíg a chip az előző képhez olvasta. proba3: négy tábla váltja egymást. Telefonon még nincs visszaellenőrizve.
+- proba3 új esélyt ad a Vulkannak, és a jelentésbe írja, ha és miért nem indult.
+- A „Mérés” gomb négy kört jár: nap és eső 60, majd 120 FPS-sel, összesen kb. 2 perc.
 - Vulkannal indul. Ha az első képekig sem jut el, a következő indítás OpenGL-lel megy.
