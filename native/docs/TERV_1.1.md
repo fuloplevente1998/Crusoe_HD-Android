@@ -12,11 +12,7 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 - **3. Crusoe teste 3D-ben** – a Muse-figurák szerint formált mellkas, váll, hát és has, teltebb vádli, külön ujjak, takart derék (`robinson.js`, `outfit.test.mjs`). A csontváz, mozdulatok, ruhák és eszközök megmaradtak. A modell háromszögszáma Alacsonyon 18 078 → 18 255, Közepesen 26 675 → 26 744, Magason és Ultrán 30 336 → 30 260. Nézetek, mozdulatok, négy öltözet és 237 lapteszt ellenőrizve. A szűken fej mellé emelt két kéz a próbapózban a széles kalap karimájába érhet. A telefonos próba még hátravan.
 
 ## Hátravan
-1. **Betöltőkép apróságai** – `reloadIsland()`: ha már látta a 3D-t és az eltűnik (natív hiba, elveszett lap), a festett betöltőkép jöjjön (`curtain.raise(null)`); ha csak 2D-ből vált, függöny nélkül. `onRenderProcessGone` + `lost`: azonnal a festett kép, és `lost && owner.drawing()` a `!paused` helyett. `drawHUD`: `loading=island!=null&&!island.shows()&&!curtain.up()`. Tesztek a függönyre, újratöltésre, indulásra.
-2. **Séta és futás** – a kar végén (kb. a teljes kitérés közelében) Crusoe fut: gyorsabb a mostani legnagyobb tempónál, gyorsabban fogy az energia; az irányjelző nyíl/kar ekkor futásjelre vált. A mostani legnagyobb séta még szaladásnak látszik: legyen valódi, nyugodt séta (3D: `gait.js`, 2D: képkockák üteme). Koppintott út: séta. Energia nélkül nincs futás.
-4. **Tarisznya a hátán** – a `tarisznya-*.webp` képek szerint 3D-ben és 2D-ben; három teltségi állapot a tarisznya tartalma szerint. A játékban a tarisznya maga a készlet, ezért mindig nála van.
-5. **1.1** – `native/config/android-identity.json` verziónév, `native/docs/releases/1.1.md`, Play-újdonságok HU+EN, README, HANDOFF, CODEMAP, GAME_PANELS.
-6. **test198** – minden motor-, lap- és Android-teszt, natív képek, GitHub build `build_label=test198`, emulátoros képek megnézése, APK küldése.
+- **test198** – minden motor-, lap- és Android-teszt, natív képek, GitHub build `build_label=test198`, emulátoros képek megnézése, APK küldése.
 
 ## Ellenőrzés
 - Motor: `bash native/scripts/test_engine.sh native`-ból futtatva (minden `*Checks`). Lap: `cd art/island && ls *.test.mjs | xargs -P 3 -n 5 node --test`. Android: `cd native && ./gradlew --offline testDebugUnitTest --tests '*NévTest'`.
@@ -30,6 +26,8 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 
 - Tarisznya: három teltség a hordott tárgyak darabszámából (0–7, 8–23, 24-től), nyolc 2D irány és egy csontozott 3D háló WebGL-ben és Filamentben. Nincs új mentési mező. A 2D rajz és a natív háló átadása tesztelt.
 
-## A 3. pont eredeti méretei és a 4. pont
+- Verzió 1.1: beállítva az Android-verziónév, elkészült a magyar és angol Play-szöveg, a kiadási jegyzet és a fejlesztői dokumentáció.
+
+## A test eredeti méretei
 - Mérés az agyagfigurán (`test-2`, 1 px = 0,0029 modellegység; most → cél): váll félszélesség 0,45 → 0,41; mellkas mélység 0,32 → 0,40–0,43; derék mélység 0,28 → 0,35 (derék szélesség jó, 0,22); felkar 0,185 → 0,16; vádli 0,16 → 0,20.
 - Kiinduló terv (`robinson.js` `trunk`/`legs`): a külön gömbök helyett hosszú, nagy átmenetű formák (bordakosár, ferde széles hátizom, lapocka, gerinc melletti izom, mellizom a vállba futva), alig kiálló hasizom; a `body` festés mély barázdái halványak; az öv szűkebb.
