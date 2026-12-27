@@ -99,7 +99,10 @@ Trial::Look& Trial::look(size_t actor, int model) {
     if (m.alive) {
         l.paint = painted(mAlive, true);
         l.cast = painted(mAliveCast, false);
-    } else if (!mStill.count(m.above)) mStill[m.above] = painted(mThing, true);
+    } else if (!mStill.count(m.above)) {
+        if (m.above < 0) lit(mStill[m.above] = mFlame);
+        else mStill[m.above] = painted(mThing, true);
+    }
     l.seen = renderable(m.shape, m.alive ? l.paint : mStill[m.above], m.box, true, 1, 3);
     if (m.casts) l.shade = renderable(m.shape, m.alive ? l.cast : mStillCast, m.box, true, 1, 3);
     return mActors[actor][model] = l;
@@ -173,6 +176,11 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     for (int i = 0; i < 18; i++) wing[size_t(i)] = i;
     mButterflies = renderable(swarm(16, 29, { { 0, 0, .05f }, { 1, 0, .62f }, { .82f, 0, -.02f }, { 0, 0, .05f }, { .82f, 0, -.02f }, { .58f, 0, -.62f }, { 0, 0, .05f }, { .58f, 0, -.62f }, { 0, 0, -.22f },
         { 0, 0, .05f }, { -.82f, 0, -.02f }, { -1, 0, .62f }, { 0, 0, .05f }, { -.58f, 0, -.62f }, { -.82f, 0, -.02f }, { 0, 0, .05f }, { 0, 0, -.22f }, { -.58f, 0, -.62f } }, wing), mButterfly, EVERYWHERE, false, 1, 4);
+    mFlame = painted("flame");
+    mFlame->setParameter("strength", 1.f);
+    mGlow = painted("glow");
+    mHalo = renderable(cards({ { -.5f, -.5f, 0 }, { .5f, -.5f, 0 }, { -.5f, .5f, 0 }, { .5f, .5f, 0 } }, std::vector<float4>(4), { 0, 1, 2, 2, 1, 3 }), mGlow, EVERYWHERE, false, 1, 6);
+    mScene->addEntity(mHalo);
     mScene->addEntity(mMotes);
     mScene->addEntity(mButterflies);
 
@@ -276,6 +284,12 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
         m->setParameter("side", pose[0].xyz);
         m->setParameter("up", pose[1].xyz);
     }
+    mGlow->setParameter("seat", float3{ m.glow[0], m.glow[1], m.glow[2] });
+    mGlow->setParameter("size", m.glow[3]);
+    mGlow->setParameter("share", m.glow[4]);
+    mGlow->setParameter("side", pose[0].xyz);
+    mGlow->setParameter("up", pose[1].xyz);
+    renderables.setLayerMask(renderables.getInstance(mHalo), 1, m.glow[4] > 0 ? 1 : 0);
     for (auto e : { mMotes, mButterflies }) renderables.setLayerMask(renderables.getInstance(e), 1, (e == mMotes ? m.wet < .3f : m.wet < .05f && m.light[19] > .45f && m.light[21] < 1) ? 1 : 0);
     for (auto* list : { &mBodySeen, &mBodyShade }) for (auto e : *list) renderables.setLayerMask(renderables.getInstance(e), 1, m.seen ? 1 : 0);
 }

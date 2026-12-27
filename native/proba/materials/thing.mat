@@ -7,7 +7,7 @@ material {
         { type : float4[60], name : bones, precision : high }
     ],
     requires : [ tangents, custom0, custom1, custom2 ],
-    variables : [ { name : place, precision : high }, paintOf ],
+    variables : [ { name : place, precision : high }, paintOf, warm ],
     constants : [ { name : moves, type : bool, default : false }, { name : morphs, type : bool, default : false } ],
     shadingModel : lit, blending : opaque, doubleSided : true, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
@@ -46,6 +46,13 @@ vertex {
         material.worldPosition = there;
         vec4 color = getCustom0();
         material.paintOf = vec4(1.5*color.rgb*color.rgb,color.a);
+        // What he has built takes the light of the fire (world.js); finds, animals and he himself do not.
+        material.warm = vec4(0.);
+        if (!materialConstants_moves && !materialConstants_morphs && materialParams.above == 0. && materialParams.fire.z > 0.) {
+            highp vec2 off = place.xz-materialParams.fire.xy;
+            float d2 = dot(off,off)+world.y*world.y;
+            material.warm.x = materialParams.fire.z*max(0.,1.-d2/22.)/(1.+2.5*d2);
+        }
     }
 }
 fragment {
@@ -67,6 +74,7 @@ fragment {
             float rim = 1.-clamp(dot(n,view),0.,1.);
             c += (color*vec3(.24,.18,.13)+(vec3(.44,.49,.51)+.63*color)*rim*rim*(rough > .99 ? .16 : .42))*materialParams.tone;
         }
+        c += vec3(1.,.285,.036)*variable_warm.x*(.36+color);
         material.emissive = vec4(inAir(c,place,1.),0.);
 #endif
     }

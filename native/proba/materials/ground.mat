@@ -142,6 +142,12 @@ fragment {
         n = normalize(mix(n,filmNormal,.85*mirrorMask));
         vec3 view = normalize(materialParams.eye-ground), direct = materialParams.sunColor*sunAt(ground,flat_);
         vec3 c = color*(direct*clamp(dot(n,sun),0.,1.)+skyLight(n))+glow;
+        // The nearest fire, or the lamp in his hand: where it is and how bright.
+        if (materialParams.fire.z > 0.) {
+            highp vec2 off = ground.xz-materialParams.fire.xy;
+            float warmth = max(0.,1.-dot(off,off)/22.);
+            c += vec3(1.36,.38,.049)*warmth*warmth*warmth*materialParams.fire.z*(.24+color)*(.75+.48*detail);
+        }
         float shine = max(mirrorMask,.75*max(tideline,wash)*(1.-film));
         if (shine > .02) {
             vec3 flatNormal = normalize(mix(vec3(0.,1.,0.),filmNormal,.55)), ray = reflect(-view,flatNormal);

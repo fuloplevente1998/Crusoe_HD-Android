@@ -109,6 +109,7 @@ bool Moment::read(const void* data, size_t size) {
     afresh = r.number();
     if (auto p = r.take<float>(11)) { clock = p[0]; memcpy(view, p + 1, sizeof view); wet = p[10]; }
     light = r.take<float>(22);
+    if (auto p = r.take<float>(8)) { memcpy(fire, p, sizeof fire); memcpy(glow, p + 3, sizeof glow); }
     seen = r.number();
     dressed = r.number();
     if (dressed) {

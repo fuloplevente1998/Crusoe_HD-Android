@@ -12,7 +12,7 @@ import { callHelpers, waiting } from './ahead.js';
 import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
-import { fireClock, firePower, updateFirelight } from './fire.js';
+import { fireClock, updateFirelight } from './fire.js';
 import { heldLight } from './lamp.js';
 import { arms } from './arms.js';
 import { marks } from './marks.js';
@@ -517,7 +517,7 @@ let link, linked, yields = false, paint = false, why = '', strangeAt = -1e9;
 const own = [], drew = { native: 0, page: 0, whys: new Map() };
 function fits() {
     const odd = map?.area !== 'island' ? 'másik terület' : hut?.inside ? 'a kunyhó belseje' : scenePart?.field || scenePart?.fight ? 'minijáték'
-        : link.strange(world, firePower.value);
+        : link.strange(world);
     if (odd) { why = odd; strangeAt = time.value; }
     if (time.value - strangeAt < 1) return false;
     why = '';

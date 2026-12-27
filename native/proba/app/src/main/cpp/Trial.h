@@ -97,8 +97,8 @@ private:
     std::vector<std::map<int, Look>> mActors;  // by the model they take
     std::vector<Shown> mShown;
     std::vector<filament::math::float4> mPrinted;
-    filament::MaterialInstance *mRing[2], *mPrint, *mMote, *mButterfly, *mShaftPaint;
-    utils::Entity mRings[2], mPrints, mMotes, mButterflies, mAsker;
+    filament::MaterialInstance *mRing[2], *mPrint, *mMote, *mButterfly, *mShaftPaint, *mFlame, *mGlow;
+    utils::Entity mRings[2], mPrints, mMotes, mButterflies, mHalo, mAsker;
     filament::Texture* mShafts = nullptr;
     filament::RenderTarget* mShaftTarget = nullptr;
     filament::Scene* mShaftScene;

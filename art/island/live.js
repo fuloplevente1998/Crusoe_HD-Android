@@ -123,6 +123,7 @@ const selection = new T.Mesh(
     new T.MeshBasicMaterial({ color: 0xf6dfae, side: T.DoubleSide, transparent: true, opacity: .8, depthWrite: false }),
 );
 selection.geometry.rotateX(-Math.PI / 2);
+selection.name = 'Selection';
 
 // Every item of a kind shares its far shapes, on every island.
 const farShapes = new Map(), shapeKey = (id, level) => id * 4 + level;

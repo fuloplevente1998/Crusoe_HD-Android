@@ -769,6 +769,7 @@ void Trial::show(const Moment& m, const Settings& s) {
     const float day = l[18], noon = l[19];
     const float4 weather{ m.wet, l[20], day, noon };
     // daylight.js: what the sky, the sea and his rim take of the light.
+    const float3 fire{ m.fire[0], m.fire[1], m.fire[2] };
     const float3 tone = mix(mix(float3{ .28f, .49f, .87f }, float3{ 1.13f, .57f, .41f }, day), float3{ 1 }, noon);
 
     // The square of the sun moves by whole texels, or every edge of a shadow would crawl.
@@ -813,6 +814,7 @@ void Trial::show(const Moment& m, const Settings& s) {
         m->setParameter("earthColor", below);
         m->setParameter("weather", weather);
         m->setParameter("tone", tone);
+        m->setParameter("fire", fire);
         m->setParameter("fog", fog);
     }
     for (auto& g : mGroves) for (auto& level : g.levels) if (level.cast) {

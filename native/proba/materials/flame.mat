@@ -1,0 +1,52 @@
+// The flames, coals and sparks of a fire (fire.js), and what else shines in its own flat colour.
+// CUSTOM1: how far up its tongue a point is, its phase over 8, and 0 tongue, .25 coal, .5 spark, .75 flat.
+material {
+    name : flame,
+    parameters : [
+@PARAMS
+        { type : float, name : strength }
+    ],
+    requires : [ tangents, custom0, custom1 ],
+    variables : [ { name : place, precision : high }, paintOf ],
+    shadingModel : lit, blending : opaque, doubleSided : true, culling : none,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec3 position = getPosition().xyz, p = position, at = getWorldFromModelMatrix()[3].xyz+getUserWorldFromWorldMatrix()[3].xyz;
+        highp float seconds = materialParams.seconds, phase = seconds*6.7+dot(at.xz,vec2(.71,.47));
+        vec4 color = getCustom0(), motion = getCustom1();
+        vec3 paint = 1.5*color.rgb*color.rgb;
+        float t = motion.x, own = motion.y*8.;
+        if (motion.z < .1) {
+            float wave = phase+own*2.+t*4., lift = position.y-.19;
+            p.y += lift*(.37+.15*sin(wave)+.09*cos(phase*1.73+own));
+            p.xz *= 1.1+.12*sin(wave);
+            p.xz += lift*t*vec2(.13+.19*sin(wave),.12*cos(wave*.8));
+            paint = mix(paint,vec3(1.,.98,.61),.82*(1.-smoothstep(.0,.68,t)));
+        } else if (motion.z < .4) {
+            paint *= .83+.25*sin(phase+own*3.);
+        } else if (motion.z < .6) {
+            float a = own*2.4;
+            highp float age = fract(seconds*(.52+.09*sin(a))+own*.618+at.x*.1);
+            p = (position-vec3(0.,.2,0.))*smoothstep(0.,.16,age)*(1.-smoothstep(.52,1.,age));
+            p.y += .49+age*(1.4+.37*cos(a));
+            p.xz += (.21+.15*age)*vec2(cos(a),sin(a));
+            p.x += age*(.28+.13*sin(phase+a));
+        }
+        highp vec4 there = getWorldFromModelMatrix()*vec4(p,1.);
+        material.place = vec4((getUserWorldFromWorldMatrix()*there).xyz,1.);
+        material.worldPosition = there;
+        material.paintOf = vec4(paint*materialParams.strength,1.);
+    }
+}
+fragment {
+    #include "common.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4(0.,0.,0.,1.);
+#if !defined(VARIANT_DEPTH)
+        material.emissive = vec4(inAir(variable_paintOf.rgb,variable_place.xyz,1.),0.);
+#endif
+    }
+}

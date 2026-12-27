@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { firePower } from './fire.js';
 
 // What the native renderer (native/proba) needs of the running scene. The page works out where
 // everything is, as always, but draws nothing. After each step it answers with what has changed,
@@ -37,12 +38,12 @@ export function packet(size = 1 << 16) {
 
 /** Position, normal (4 bytes), colour (4), card (3 floats), foliage (4 bytes), index. */
 export function shape(geometry, tint = [1, 1, 1], matrix, rough = 0) {
-    const { position, normal, color, card, foliage } = geometry.attributes, n = position.count;
+    const { position, normal, color, card, foliage, motion } = geometry.attributes, n = position.count;
     const p = new Float32Array(3 * n), q = new Int8Array(4 * n), c = new Uint8Array(4 * n), k = new Float32Array(3 * n), f = new Uint8Array(4 * n);
     const v = new T.Vector3(), w = new T.Vector3(), turn = matrix && new T.Matrix3().getNormalMatrix(matrix), rest = clamp8(rough);
     for (let i = 0; i < n; i++) {
         v.fromBufferAttribute(position, i);
-        w.fromBufferAttribute(normal, i);
+        if (normal) w.fromBufferAttribute(normal, i); else w.set(0, 1, 0);
         if (matrix) { v.applyMatrix4(matrix); w.applyMatrix3(turn).normalize(); }
         p[3 * i] = v.x; p[3 * i + 1] = v.y; p[3 * i + 2] = v.z;
         q[4 * i] = Math.round(127 * w.x); q[4 * i + 1] = Math.round(127 * w.y); q[4 * i + 2] = Math.round(127 * w.z);
@@ -50,6 +51,9 @@ export function shape(geometry, tint = [1, 1, 1], matrix, rough = 0) {
         for (let e = 0; e < 3; e++) c[4 * i + e] = clamp8(Math.sqrt((color ? color.getComponent(i, e) : 1) * tint[e] / 1.5));
         c[4 * i + 3] = rest;
         if (card) { k[3 * i] = card.getX(i); k[3 * i + 1] = card.getY(i); k[3 * i + 2] = card.getZ(i); }
+        // What shines by itself (flame.mat): the fire, or one flat colour.
+        else if (motion) { const t = motion.getX(i); k[3 * i] = Math.max(0, t); k[3 * i + 1] = motion.getY(i) / 8; k[3 * i + 2] = Math.max(0, -t) / 4; }
+        else if (!normal || rough === -1) k[3 * i + 2] = .75;
         if (foliage) for (let e = 0; e < 4; e++) f[4 * i + e] = clamp8(foliage.getComponent(i, e));
     }
     const { index } = geometry, from = geometry.drawRange.start, count = Math.min(geometry.drawRange.count, (index ?? position).count - from);
@@ -139,22 +143,23 @@ export const lightOf = ({ light, sun, fill, scene }) => [...light.direction.valu
 export function nativeLink(stage) {
     const { scene, camera, hero } = stage, out = packet(), known = new Map(), things = new Map(), present = new Set(), m = new T.Matrix4();
     const now = new Float32Array(23);
-    let marks, contact, flat, body, worn, clearings, actors = 0, turn = 0, started = false;
+    let lamp, marks, contact, flat, body, worn, clearings, actors = 0, turn = 0, started = false;
     hero.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial && o.material.map) contact = o; });
 
     // What the native engine cannot draw yet. While any of it is in sight, the page draws the picture.
     const view = new T.Frustum(), ball = new T.Sphere();
-    const strange = (world, fire) => {
-        if (fire > .01) return 'tűzfény';
+    const shines = o => o.geometry.attributes.motion || o.name === 'Selection';
+    const strange = world => {
         view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         let found;
         const look = o => {
             if (found || !o.visible || o === world.ground || stage.own.includes(o)) return;
             const { material, geometry } = o;
-            if (o.isSprite) found = o.name || 'fény';
+            if (o === hero) lamp = undefined;
+            if (o.isSprite) { if (o.parent.parent === hero) lamp = o; else found = o.name || 'fény'; }
             else if (o.isMesh && o.count !== 0 && o !== contact && !world.plants.has(o) && o.renderOrder !== 4
                 && !(geometry.attributes.born || o.isInstancedMesh && geometry.attributes.spot)) {
-                const solid = geometry.attributes.normal && (material.isMeshLambertMaterial || material.isMeshStandardMaterial) && !material.transparent && !material.map;
+                const solid = geometry.attributes.normal && (material.isMeshLambertMaterial || material.isMeshStandardMaterial) && !material.transparent && !material.map || shines(o);
                 if (!solid) {
                     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
                     if (o.isInstancedMesh || view.intersectsSphere(ball.copy(geometry.boundingSphere).applyMatrix4(o.matrixWorld))) found = o.name || material.name || material.type;
@@ -167,7 +172,7 @@ export function nativeLink(stage) {
     };
     const fresh = [];
     const shapeOf = o => {
-        const { color, roughness = 0, polygonOffset, polygonOffsetUnits } = o.material;
+        const { color, polygonOffset, polygonOffsetUnits } = o.material, bright = shines(o), roughness = bright ? -1 : o.material.roughness ?? 0;
         const key = `${o.geometry.id},${color.r},${color.g},${color.b},${+o.castShadow},${roughness}`;
         let number = known.get(key);
         if (number !== undefined) return number;
@@ -177,7 +182,7 @@ export function nativeLink(stage) {
             deltas = new Float32Array(4 * made.n * morphs.length);
             morphs.forEach((a, t) => { for (let i = 0; i < made.n; i++) for (let e = 0; e < 3; e++) deltas[4 * (t * made.n + i) + e] = a.getComponent(i, e); });
         }
-        fresh.push({ made, deltas, morphs: morphs?.length ?? 0, above: polygonOffset ? -polygonOffsetUnits : 0, casts: +o.castShadow });
+        fresh.push({ made, deltas, morphs: morphs?.length ?? 0, above: bright ? -1 : polygonOffset ? -polygonOffsetUnits : 0, casts: +(o.castShadow && !bright) });
         known.set(key, number = known.size);
         return number;
     };
@@ -190,6 +195,7 @@ export function nativeLink(stage) {
             camera.updateMatrixWorld();
             const changes = [], rings = [], prints = [], skip = world.ground;
             const visit = o => {
+                if (o === hero && o.visible) hero.traverseVisible(part => { if (part.isMesh && shines(part)) note(part); });
                 if (!o.visible || o === hero || o === skip || o.isInstancedMesh && o.geometry.attributes.foliage) return;
                 for (const child of o.children) visit(child);
                 if (!o.isMesh) return;
@@ -205,8 +211,11 @@ export function nativeLink(stage) {
                         rings.push(ring);
                     }
                 }
-                if (!normal || !o.material.isMeshLambertMaterial && !o.material.isMeshStandardMaterial) return;
+                if (!shines(o) && (!normal || !o.material.isMeshLambertMaterial && !o.material.isMeshStandardMaterial)) return;
                 if (world.plants.has(o) || Math.min(o.geometry.drawRange.count, (o.geometry.index ?? position).count) > 120000) return;
+                note(o);
+            };
+            const note = o => {
                 let copies = things.get(o);
                 if (!copies) things.set(o, copies = []);
                 for (let k = 0, n = o.isInstancedMesh ? o.count : 1; k < n; k++) {
@@ -251,6 +260,11 @@ export function nativeLink(stage) {
             const { position: at, quaternion: q, projectionMatrix: { elements: e } } = camera;
             out.real(seconds, at.x, at.y, at.z, q.x, q.y, q.z, q.w, e[5], e[9]);
             out.real(wet, ...lightOf(stage));
+            out.real(world.hearth.x, world.hearth.y, firePower.value);
+            if (lamp && lamp.parent.visible && hero.visible) {
+                m.copy(lamp.matrixWorld);
+                out.real(m.elements[12], m.elements[13], m.elements[14], lamp.scale.x, lamp.material.opacity);
+            } else out.real(0, 0, 0, 0, 0);
             out.int(hero.visible ? 1 : 0);
             const wears = hero.visible ? wornBy(hero) : worn;
             out.int(wears === worn ? 0 : 1);

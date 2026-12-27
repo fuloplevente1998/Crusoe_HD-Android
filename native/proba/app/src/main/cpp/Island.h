@@ -50,6 +50,7 @@ struct Walk {
 };
 
 // Finds and animals: what of them changes at which picture of the walk.
+// `above` -1: it shines by itself (flame.mat).
 struct Model { Shape shape; int morphs = 0, above = 0, casts = 0; const float* deltas = nullptr; };
 struct Change { float picture, actor, model, rows[12], weights[10]; };
 struct Rings { int count = 0; const float* list = nullptr; };        // 16: three rows, phase, danger, strength, through plants
@@ -80,6 +81,8 @@ struct Moment {
     float view[9] = {};                  // place 3, turn 4, lens and how far it is shifted up
     float wet = 0;                       // how much it rains
     const float* light = nullptr;        // as in Sky
+    float fire[3] = {};                  // where the nearest one burns (x, z), how bright
+    float glow[5] = {};                  // of the lamp in his hand: place 3, size, strength
     bool seen = true;                    // he himself
     bool dressed = false;                // `body` is new
     std::vector<Body> body;

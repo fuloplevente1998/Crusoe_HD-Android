@@ -1,7 +1,7 @@
 // Writes the island of the game as one file for the native 3D trial (../README.md):
 //   node tools/export.cjs <out dir>
 // or, with `live <pictures>` behind it, what the running game says to the native renderer on that way (live.bin).
-// `pairs <x,z,face,hour,weather> ...` stands still at each, for the picture of the page and the packets of the same moment.
+// `pairs <x,z,face,hour,weather[,lamp[,fire[,selected]]]> ...` stands still at each, for the picture of the page and the packets of the same moment.
 // It bundles art/island with a few extra hooks, opens the page without drawing anything,
 // lets the walk of the test build go once around and copies what the page holds.
 const { chromium } = require('playwright'), { execFileSync } = require('child_process');
@@ -81,8 +81,10 @@ const server = http.createServer((q, r) => {
         keep(first);
         let sent = 0;
         for (const [i, shot] of pairs.entries()) {
-            const [x, z, face, hour, weather] = shot.split(',').map(Number);
-            Object.assign(state, { x, z, face, yaw: face, hour, weather, moving: false });
+            const [x, z, face, hour, weather, lamp = 0, fire = 0, selected = -1] = shot.split(',').map(Number), now = Uint8Array.from(objects);
+            // A campfire two tiles in front of him.
+            if (fire) now[Math.round(z + 2 * Math.cos(face)) * size + Math.round(x + 2 * Math.sin(face))] = 17;
+            Object.assign(state, { x, z, face, yaw: face, hour, weather, lamp, selected, objects: b64(now), moving: false });
             const [texts, picture, why] = await page.evaluate(([state, n]) => {
                 const texts = [];
                 for (let i = 0; i < n; i++) { window.tick(1000 / 60); const answer = window.drawIsland(state); if (typeof answer === 'string') texts.push(answer); }
