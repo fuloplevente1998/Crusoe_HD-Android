@@ -1,5 +1,4 @@
 // Draws pictures of the trial on a computer: host <island.bin> <materials> <out dir> <wide> <high> <at:rain ...>
-#include "../app/src/main/cpp/Blend.h"
 #include "../app/src/main/cpp/Trial.h"
 #include <backend/PixelBufferDescriptor.h>
 #include <chrono>
@@ -39,11 +38,7 @@ int main(int n, char** a) {
         size_t next = 0;
         int packet = -601;
         const int left = getenv("WITHOUT") ? atoi(getenv("WITHOUT")) : 0;  // pictures of a Trial::Part
-        proba::Moment moment, second;
-        // HALF: the last two answers as one, as if the page had left one out (Blend.h). 1 the picture between them, 2 the one it
-        // had left out, 3 the last one after the one between, 4 the last one as it was.
-        const int half = getenv("HALF") ? atoi(getenv("HALF")) : 0;
-        proba::Blend blend;
+        proba::Moment moment;
         for (int i = 6; i < n; i++) {
             proba::Settings s;
             float at = 0; int rain = 0;
@@ -53,35 +48,15 @@ int main(int n, char** a) {
             // EVERY=3: the large shadow map is up to so many pictures old. All of the last ones are drawn then.
             if (getenv("EVERY")) s.every = atoi(getenv("EVERY"));
             bool good = true;
-            for (; !live.empty() && next < live.size() && packet <= std::lround(at * 60) - (half ? 2 : 0); packet++) {
+            for (; !live.empty() && next < live.size() && packet <= std::lround(at * 60); packet++) {
                 int size;
                 memcpy(&size, &live[next], 4);
                 good &= moment.read(&live[next + 4], size_t(size), island);
                 next += 4 + size_t(size);
                 trial.mirrors(moment);
                 trial.show(moment, s);
-                if (half) blend.keep(moment);
                 if ((packet % (getenv("TIME") ? 240 : 60) == 0 || s.every > 1 && std::lround(at * 60) - packet < 7) && r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
                 if (packet % 12 == 0) e->flushAndWait();
-            }
-            if (half) {
-                int size;
-                for (auto* to : { &moment, &second }) {
-                    memcpy(&size, &live[next], 4);
-                    good &= to->read(&live[next + 4], size_t(size), island);
-                    next += 4 + size_t(size);
-                    packet++;
-                }
-                if (half == 2 || half == 4) {
-                    trial.show(moment, s);
-                    if (half == 4) { trial.show(second, s); moment = second; }
-                } else {
-                    auto join = [](auto& a, const auto& b) { a.insert(a.begin(), b.begin(), b.end()); };
-                    join(second.models, moment.models); join(second.changes, moment.changes); join(second.prints, moment.prints);
-                    const proba::Moment& between = blend.half(second);
-                    trial.show(between, s);
-                    moment = half == 1 ? between : proba::Blend::rest(second);
-                }
             }
             if (!live.empty()) printf("packet %d, %s, clock %.2f, %zu changes, %d rings, %d bones\n", packet - 1, good ? "good" : "BAD", moment.clock, moment.changes.size(), moment.rings.count, moment.bones);
             std::vector<uint8_t> px(size_t(wide) * high * 4);

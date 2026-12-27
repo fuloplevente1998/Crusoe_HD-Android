@@ -66,7 +66,7 @@ final class PerfReport {
         return meter.frames()==0?"":String.format(java.util.Locale.ROOT,"\n%s ms: átlag %.1f, p95 %.1f",name,meter.avgFrameMs(),meter.p95FrameMs());
     }
     private String waits(){
-        return span("3D kérés–válasz",answers)+span("Válasz–következő kérés (60-as ütemben minden 2. kép)",rests)+span("Android képkocka",system.get(0))
+        return span("3D kérés–válasz",answers)+span("Válasz–következő kérés",rests)+span("Android képkocka",system.get(0))
             +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2))+beat()+told;
     }
     /** How evenly the 3D pictures reached the screen, which the page itself cannot see. */
