@@ -1,6 +1,8 @@
 # Crusoe release R8 rules — deliberately narrow.
 # Audit summary (main, 2026-12-21): the code has NO @JavascriptInterface bridge,
-# NO Gson/Jackson, NO Java serialization and NO JNI. The WebGL view talks to
+# NO Gson/Jackson and NO Java serialization. JNI exists in test builds only
+# (NativeIsland.java); the default Android rules keep the names of native
+# methods and their classes. The WebGL view talks to
 # Java only through WebView.evaluateJavascript string calls (JS-side globals
 # live in the renderer.js asset, which R8 never touches), saves are numeric
 # CSV text (CSV1-CSV11), and Drive sync uses org.json + HttpURLConnection.

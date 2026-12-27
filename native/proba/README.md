@@ -20,6 +20,13 @@ ANDROID_HOME=… tools/build.sh <filament-android> <matc> <adatmappa>/island.bin
 
 A Filament 1.82.0 NDK 30-cal készült: a 27-es és a 29-es nem linkel hozzá. `tools/host.cpp` ugyanezt a magot számítógépen rajzolja képbe (Vulkan, SwiftShader is jó), összehasonlításhoz.
 
+A játékba kerülő motor eszközei:
+
+- `tools/export.cjs <mappa> pairs <x,z,irány,óra,időjárás[,lámpa[,tűz[,kijelölt mező]]]> …`: ugyanannak a pillanatnak a képe a játék rajzolójával és az adata a natívnak.
+- `tools/game.sh`: a motor könyvtárai, anyagai és a sziget adata egy mappába; a játék buildje a `CRUSOE_NATIVE=<mappa>` változóval teszi be, csak teszt címkénél.
+- `tools/ci.sh`: ugyanez a GitHubon, a letöltött Filament ellenőrző összegével.
+- `tools/emulator.sh`: új játék az új motorral emulátoron, képekkel.
+
 ## Állapot
 
 - proba2: számítógépen négy álló és négy fekvő képpár (nap és eső) összevetve. Az átlagos fényerő színenként álló módban 5, fekvőben 7 egységen belül egyezik (255-ből); a felhők és a madarak órája a két képen eltér.
