@@ -566,16 +566,16 @@ public class GameActivityTest {
         IslandHud hud=new IslandHud(null,null,null,null);
         Bitmap image=Bitmap.createBitmap(200,200,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(image);
-        hud.joystick(canvas,100,100,1,0,.04f,0,0);
+        hud.joystick(canvas,100,100,1,0,.04f,0,0,false);
         assertEquals(0xffffd182,image.getPixel(172,100));
         int thumb=image.getPixel(134,100);
         image.eraseColor(0);
-        hud.joystick(canvas,100,100,1,0,.04f,0,-(float)Math.PI/2);
+        hud.joystick(canvas,100,100,1,0,.04f,0,-(float)Math.PI/2,false);
         assertEquals(0xffffd182,image.getPixel(100,28));
         assertNotEquals(0xffffd182,image.getPixel(172,100));
         assertEquals(thumb,image.getPixel(134,100));
         image.eraseColor(0);
-        hud.joystick(canvas,100,100,1,0,0,0,0);
+        hud.joystick(canvas,100,100,1,0,0,0,0,false);
         assertNotEquals(0xffffd182,image.getPixel(172,100));
     }
 
