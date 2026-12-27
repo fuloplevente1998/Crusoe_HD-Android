@@ -7,6 +7,7 @@ material {
     ],
     requires : [ tangents, custom0 ],
     variables : [ { name : place, precision : high }, stood, paintOf, own, shown ],
+    constants : [ { name : light, type : bool, default : false } ],
     instanced : true, shadingModel : unlit, blending : masked, maskThreshold : 0.06, alphaToCoverage : true, culling : back,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
@@ -30,6 +31,7 @@ vertex {
     }
 }
 fragment {
+    #define LIGHT materialConstants_light
     #include "common.glsl"
     #include "stone.glsl"
     void material(inout MaterialInputs material) {

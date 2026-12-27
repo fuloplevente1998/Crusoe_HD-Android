@@ -57,6 +57,9 @@ final class GraphicsSettings {
     /** The tier as the 3D page reads it from its address. */
     String address(){return running()+(CUSTOM.equals(running())?"&parts="+parts():"");}
 
+    /** For weak chips: the native engine leaves out what they cannot carry (Trial::LIGHT). */
+    boolean light(){return LEVELS[0].equals(running())||CUSTOM.equals(running())&&parts().charAt(1)=='0';}
+
     void setLevel(String level){
         activity.easedGraphics=false;
         SharedPreferences.Editor edit=prefs.edit();

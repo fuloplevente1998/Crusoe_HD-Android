@@ -94,10 +94,12 @@ export function customTier(parts) {
 
 // The native engine (native.js) has the materials and the light of the ultra picture only. A tier keeps
 // its plants, reach, shadows and size there, and whether water and wet ground mirror what stands around them.
-// From this size it goes a little up and down with the time the chip has (Pace.h).
+// From this size it goes a little up and down with the time the chip has (Pace.h). Low is for weak chips: its
+// picture has two thirds of the points that medium has at the least, and simpler paints (Trial::LIGHT).
 const forNative = tier => {
     const size = tier.ultra && !tier.custom ? tiers.ultra : tier;
-    return { ...tier, ultra: true, mirrors: tier.ultra, pixelRatio: Math.max(1.5, size.pixelRatio), pixels: Math.max(1500000, size.pixels) };
+    const least = tier.name === 'low' && !tier.custom ? size : { pixelRatio: 1.5, pixels: 1500000 };
+    return { ...tier, ultra: true, mirrors: tier.ultra, pixelRatio: Math.max(least.pixelRatio, size.pixelRatio), pixels: Math.max(least.pixels, size.pixels) };
 };
 
 export function pickTier(search) {

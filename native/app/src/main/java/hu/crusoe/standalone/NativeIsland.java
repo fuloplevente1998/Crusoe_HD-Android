@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * Only in test builds that were packed with it, where a switch of the test menu turns it off.
  */
 final class NativeIsland implements SurfaceHolder.Callback {
-    private static native long start(AssetManager assets,boolean vulkan);
+    private static native long start(AssetManager assets,boolean vulkan,boolean light);
     private static native void surface(long link,Surface surface,int wide,int high,float density);
     private static native int packet(long link,byte[] bytes,boolean draw,long now,long due,float beat,float hertz,boolean calm);
     private static native String measure(long link,boolean begin);
@@ -97,8 +97,9 @@ final class NativeIsland implements SurfaceHolder.Callback {
         boolean vulkan=kept.getInt(STEP,0)==0;
         kept.edit().putBoolean(STARTING,true).commit();
         AssetManager assets=activity.getAssets();
+        boolean light=activity.graphics().light();
         draw.post(()->{
-            link=start(assets,vulkan);
+            link=start(assets,vulkan,light);
             if(link==0)activity.runOnUiThread(failed);
         });
     }

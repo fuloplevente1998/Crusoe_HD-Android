@@ -101,8 +101,11 @@ Link& of(jlong link) { return *reinterpret_cast<Link*>(link); }
 #define CALL(type, name) extern "C" JNIEXPORT type JNICALL Java_hu_crusoe_standalone_NativeIsland_##name
 
 // 0 when this phone cannot.
-CALL(jlong, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan) {
+// `light`: for a weak chip, as long as this link lives.
+CALL(jlong, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan, jboolean light) {
     auto* l = new Link;
+    l->pace.light(light);
+    proba::Trial::LIGHT = light;
     l->manager = env->NewGlobalRef(manager);
     l->assets = AAssetManager_fromJava(env, l->manager);
     l->data = AAssetManager_open(l->assets, "native/island.bin", AASSET_MODE_BUFFER);

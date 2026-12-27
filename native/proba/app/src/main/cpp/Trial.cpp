@@ -152,6 +152,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
         Material::Builder b;
         b.package(data.data(), data.size());
         for (auto* constant : constants) b.constant(constant, true);
+        if (LIGHT) for (const char* knows : { "ground", "stone", "plant", "plantform", "plantlook", "thing", "cut" }) if (!std::strcmp(name, knows)) b.constant("light", true);
         Material* m = b.build(mEngine);
         mMaterials.push_back(m);
         return m;
@@ -279,7 +280,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mView->setAntiAliasing(AntiAliasing::NONE);
     mView->setMultiSampleAntiAliasingOptions({ .enabled = true, .sampleCount = SAMPLES });
     BloomOptions glow;
-    glow.enabled = true;
+    glow.enabled = !LIGHT;
     glow.strength = .05f;
     glow.levels = 5;
     glow.resolution = 256;
@@ -466,7 +467,7 @@ void Trial::show(const Moment& m, const Settings& s) {
     size2.minScale = mBase * (s.steady ? s.mostScale : s.leastScale);
     size2.maxScale = mBase * s.mostScale;
     // MEDIUM left the edges in steps of the small picture, and more sharpness makes the grass noisy.
-    size2.quality = mWithout == UPSCALE ? QualityLevel::LOW : QualityLevel::HIGH;
+    size2.quality = mWithout == UPSCALE || LIGHT ? QualityLevel::LOW : QualityLevel::HIGH;
     size2.sharpness = .3f;
     mView->setDynamicResolutionOptions(size2);
     float share = s.steady || s.leastScale == s.mostScale ? mBase * s.mostScale : scale();
@@ -586,7 +587,7 @@ void Trial::without(int part) {
     corners();
     mView->setMultiSampleAntiAliasingOptions({ .enabled = part != SAMPLES_, .sampleCount = SAMPLES });
     BloomOptions glow = mView->getBloomOptions();
-    glow.enabled = part != GLOW;
+    glow.enabled = part != GLOW && !LIGHT;
     mView->setBloomOptions(glow);
     // `choose` shows them again.
     if (part == GROWTH) for (auto& g : mGroves) for (auto& l : g.levels) for (auto e : { l.seen, l.form })

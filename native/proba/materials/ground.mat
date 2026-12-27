@@ -16,6 +16,7 @@ material {
     ],
     requires : [ tangents, custom0, custom1 ],
     variables : [ { name : place, precision : high }, paintOf, stamps, far ],
+    constants : [ { name : light, type : bool, default : false } ],
     shadingModel : unlit, blending : opaque, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
@@ -33,6 +34,8 @@ vertex {
     }
 }
 fragment {
+    #define LIGHT materialConstants_light
+    #define PLAIN LIGHT
     #include "common.glsl"
 #if !defined(VARIANT_DEPTH) && !defined(VARIANT_HAS_SSR)
     #include "mirror.glsl"

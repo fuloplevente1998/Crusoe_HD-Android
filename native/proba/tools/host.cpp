@@ -29,6 +29,7 @@ int main(int n, char** a) {
     Renderer* r = e->createRenderer();
     {
         proba::Trial::SAMPLES = getenv("FEW") ? 1 : 4;  // SwiftShader knows only one or four, and so does the game on it
+        proba::Trial::LIGHT = getenv("LIGHT");
         // The running game numbers its models itself.
         if (getenv("LIVE")) { island.models.clear(); island.changes = island.actors = 0; }
         proba::Trial trial(*e, island, [&](const char* name) { return file(std::string(a[2]) + "/" + name + ".filamat"); });

@@ -107,10 +107,12 @@ test('the native engine draws every tier with the light of ultra', () => {
         const { ultra, mirrors, pixels, pixelRatio, ...rest } = pickTier(`?quality=${name}&native=123`), { ultra: had, pixels: few, pixelRatio: coarse, ...own } = tier;
         assert.ok(ultra);
         assert.equal(mirrors, had, name);
-        assert.ok(pixels >= few && pixelRatio >= Math.max(1.5, coarse));
+        assert.ok(pixels >= few && pixelRatio >= Math.max(name === 'low' ? 1.25 : 1.5, coarse), name);
         assert.deepEqual(rest, own);
     }
     assert.equal(pickTier('?quality=custom&parts=201020&native=1').mirrors, false);
+    // Low is for weak chips.
+    assert.equal(pickTier('?quality=low&native=1').pixelRatio, 1.25);
     // High differs from ultra in its plants, not in how sharp it is; his own tier has the size he chose.
     assert.equal(pickTier('?quality=high&native=1').pixelRatio, tiers.ultra.pixelRatio);
     assert.equal(pickTier('?quality=custom&parts=111111&native=1').pixelRatio, tiers.medium.pixelRatio);

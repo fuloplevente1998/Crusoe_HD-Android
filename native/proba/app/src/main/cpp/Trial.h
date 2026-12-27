@@ -33,6 +33,9 @@ public:
     Trial(filament::Engine& engine, const Island& island, const Loader& material);
     ~Trial();
     static inline uint8_t SAMPLES = 2;  // to a pixel, as in the game; set before the first Trial
+    // For weak chips, the low tier: cheaper shadows, no relief on ground and leaves, no glow and a plainer enlargement, so
+    // that the picture is graded where it is drawn and leaves the chip once. Set before a Trial, it holds as long as that one.
+    static inline bool LIGHT = false;
     // `base` is that largest picture, as a share of the screen (viewer.js: two pixels to a CSS pixel, 2.6 million at most).
     void size(uint32_t wide, uint32_t high, float base = 1);
     // `at` is the second of the walk, `clock` the one of wind and water.

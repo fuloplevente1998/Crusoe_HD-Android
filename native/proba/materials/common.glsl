@@ -1,6 +1,13 @@
 precision highp float;
 // `weather` (daylight.js): how much it rains, clouds, daylight (0 at night) and high sun; `tone` tints what has its own colours.
 // The shaders of the game (art/island) in the native engine. Shared by every surface.
+// LIGHT: for weak chips (Trial::LIGHT, the low tier). PLAIN: without the relief of a surface as well.
+#if !defined(LIGHT)
+#define LIGHT false
+#endif
+#if !defined(PLAIN)
+#define PLAIN false
+#endif
 // The four texels around a point where they meet, like textureGather.
 highp vec4 around4(highp sampler2D map, highp vec2 uv) {
 #if defined(TARGET_VULKAN_ENVIRONMENT)
@@ -12,7 +19,10 @@ highp vec4 around4(highp sampler2D map, highp vec2 uv) {
 #endif
 }
 #include "noise.glsl"
-float fbm(highp vec2 p) { return noise(p)*.54+noise(p*2.15)*.27+noise(p*4.4)*.13+noise(p*8.9)*.06; }
+float fbm(highp vec2 p) {
+    if (LIGHT) return noise(p)*.54+noise(p*2.15)*.27+.095;
+    return noise(p)*.54+noise(p*2.15)*.27+noise(p*4.4)*.13+noise(p*8.9)*.06;
+}
 float hash1(highp vec2 p) { return textureLod(materialParams_table, (floor(p)+.5)/256., 0.).r; }
 // Value noise with its slope: x is the height, yz the derivative.
 vec3 swell3(highp vec2 p) {
@@ -45,6 +55,7 @@ highp float ditherAt() { return fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.067
 
 // Bend a normal by a procedural height, like a bump map. `p` in the same space as the normal.
 vec3 embossed(vec3 n, highp vec3 p, float h) {
+    if (PLAIN) return n;
     highp vec3 dx = dFdx(p), dy = dFdy(p), a = cross(dy,n), b = cross(n,dx);
     highp float det = dot(dx,a);
     highp vec3 g = sign(det)*(dFdx(h)*a+dFdy(h)*b);
@@ -52,6 +63,13 @@ vec3 embossed(vec3 n, highp vec3 p, float h) {
 }
 // Sixteen texels in four reads, weighed like a box of three texels that slides.
 float openAt(highp sampler2D map, highp vec2 uv, highp float e, highp float ref) {
+    if (LIGHT) {
+        // The four nearest in one read, softly from one to the next.
+        highp vec2 to = uv/e-.5, k = floor(to);
+        vec2 s = to-k;
+        vec4 g = step(around4(map,(k+1.)*e),vec4(ref));
+        return mix(mix(g.w,g.z,s.x),mix(g.x,g.y,s.x),s.y);
+    }
     highp vec2 at = uv/e-.5, i = floor(at), f = at-i;
     vec4 a = step(around4(map,i*e),vec4(ref)), b = step(around4(map,(i+vec2(2.,0.))*e),vec4(ref));
     vec4 c = step(around4(map,(i+vec2(0.,2.))*e),vec4(ref)), d = step(around4(map,(i+2.)*e),vec4(ref));
@@ -90,6 +108,7 @@ vec3 skyMirror(vec3 r) {
 }
 // The sunlit air up to a distance: shafts.mat keeps the sum at four of them, softened by soft.mat.
 vec3 sunlitAir(highp float d) {
+    if (LIGHT) return vec3(0.);
     vec4 s = textureLod(materialParams_shafts,uvToRenderTargetUV(getNormalizedPhysicalViewportCoord().xy),0.);
     float sum = d < 6. ? s.x*d/6. : d < 16. ? mix(s.x,s.y,(d-6.)*.1) : d < 36. ? mix(s.y,s.z,(d-16.)*.05) : mix(s.z,s.w,min(1.,(d-36.)/36.));
     return materialParams.sunColor*.942*min(1.,sum);
@@ -100,7 +119,7 @@ vec3 inFar(vec3 c, vec4 far, highp float way, float shaded) {
     // A slope too steep for its pixel must not blaze.
     c = mix(clamp(c,vec3(0.),vec3(12.)),materialParams.fog.rgb,far.x);
 #if (defined(BLEND_MODE_OPAQUE) || defined(BLEND_MODE_MASKED)) && !defined(VARIANT_HAS_SSR) && !defined(VARIANT_DEPTH)
-    if (frameUniforms.aoSamplingQualityAndEdgeDistance >= 0.) {
+    if (!LIGHT && frameUniforms.aoSamplingQualityAndEdgeDistance >= 0.) {
         float free = textureLod(sampler0_ssao, vec3(uvToRenderTargetUV(getNormalizedPhysicalViewportCoord().xy),0.), 0.).r;
         c *= mix(vec3(1.),vec3(.20,.27,.40),(1.-free)*shaded);
     }

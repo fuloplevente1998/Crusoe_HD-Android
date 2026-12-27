@@ -9,7 +9,7 @@ material {
     ],
     requires : [ tangents, custom0, custom1, custom2 ],
     variables : [ { name : place, precision : high }, leaf, card, paintOf, far ],
-    constants : [ { name : broadleaf, type : bool, default : false } ],
+    constants : [ { name : broadleaf, type : bool, default : false }, { name : light, type : bool, default : false } ],
     instanced : true, shadingModel : unlit, blending : masked, maskThreshold : 0.06, alphaToCoverage : true, doubleSided : true, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
@@ -64,6 +64,8 @@ vertex {
 }
 fragment {
 @PASS
+    #define LIGHT materialConstants_light
+    #define PLAIN LIGHT
     #include "common.glsl"
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
