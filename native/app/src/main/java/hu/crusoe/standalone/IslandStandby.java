@@ -93,4 +93,5 @@ final class IslandStandby {
         spare=null;given=false;seen=null;
     }
     boolean loaded(){return spare!=null&&spare.loaded();}
+    void rest(){if(spare!=null)spare.rest();}
 }

@@ -276,7 +276,7 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
         m->setParameter("side", pose[0].xyz);
         m->setParameter("up", pose[1].xyz);
     }
-    for (auto e : { mMotes, mButterflies }) renderables.setLayerMask(renderables.getInstance(e), 1, m.wet < (e == mMotes ? .3f : .05f) ? 1 : 0);
+    for (auto e : { mMotes, mButterflies }) renderables.setLayerMask(renderables.getInstance(e), 1, (e == mMotes ? m.wet < .3f : m.wet < .05f && m.light[19] > .45f && m.light[21] < 1) ? 1 : 0);
     for (auto* list : { &mBodySeen, &mBodyShade }) for (auto e : *list) renderables.setLayerMask(renderables.getInstance(e), 1, m.seen ? 1 : 0);
 }
 

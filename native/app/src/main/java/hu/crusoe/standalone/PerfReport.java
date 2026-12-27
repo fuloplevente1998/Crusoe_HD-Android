@@ -41,8 +41,11 @@ final class PerfReport {
         system.get(1).record(metrics.getMetric(android.view.FrameMetrics.DRAW_DURATION));
         if(Build.VERSION.SDK_INT>=31)system.get(2).record(metrics.getMetric(android.view.FrameMetrics.GPU_DURATION));
     };
+    /** What the native engine found, where it draws. */
+    private String told="";
     private void watch(boolean on){
         answeredAt=0;
+        told=a.gameView.islandOpen()?a.gameView.island.measured(on):"";
         for(PerfMeter meter:system)if(on)meter.start("");else meter.stop();
         PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
         if(shown!=null)if(on)shown.start("");else shown.stop();
@@ -60,7 +63,7 @@ final class PerfReport {
     }
     private String waits(){
         return span("3D kérés–válasz",answers)+span("Válasz–következő kérés",rests)+span("Android képkocka",system.get(0))
-            +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2))+beat();
+            +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2))+beat()+told;
     }
     /** How evenly the 3D pictures reached the screen, which the page itself cannot see. */
     private String beat(){
@@ -92,12 +95,22 @@ final class PerfReport {
         a.gameView.invalidate();
     }
 
+    String engineButton(){return "Teszt: Új 3D-motor "+(NativeIsland.chosen(a)?"kikapcsolása":"bekapcsolása");}
+    void nextEngine(){
+        boolean on=!NativeIsland.chosen(a);
+        NativeIsland.choose(a,on);
+        a.engine.say(!on?"A régi 3D-motor rajzol.":GraphicsSettings.ULTRA.equals(a.graphics().running())
+            ?"Az új 3D-motor rajzol, a régi csak ott, ahol az új még nem tud mindent.":"Az új 3D-motor egyelőre csak Ultra grafikán indul.");
+        a.gameView.reloadIsland();
+    }
+
     private boolean trying;
     /** The page leaves out one thing after the other and measures each. */
     void tryParts(){
         GameView view=a.gameView;
         if(!a.measures()||trying||view.perf.running)return;
         if(!view.islandOpen()||!view.island.loaded()){a.engine.say("A grafikus próba 3D nézetben indítható.");return;}
+        if(view.island.handed()){a.engine.say("Ez a próba a régi motort méri. Előbb kapcsold ki az újat.");return;}
         begin(false,"window.startTrials()");
         a.engine.say("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
         awaitSoon(240,a.engine);

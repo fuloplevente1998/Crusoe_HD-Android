@@ -1,4 +1,5 @@
 precision highp float;
+// `weather` (daylight.js): how much it rains, clouds, daylight (0 at night) and high sun; `tone` tints what has its own colours.
 // The shaders of the game (art/island) in the native engine. Shared by every surface.
 // The four texels around a point where they meet, like textureGather.
 highp vec4 around4(highp sampler2D map, highp vec2 uv) {
@@ -72,13 +73,16 @@ float sunAt(highp vec3 p, vec3 n) {
 }
 vec3 skyLight(vec3 n) { return mix(materialParams.earthColor,materialParams.skyColor,.5+.5*n.y); }
 
-// The palette of the sky without its ridges and birds, for what mirrors it.
+// The palette of the sky without its ridges, birds and stars, for what mirrors it.
 vec3 skyMirror(vec3 r) {
-    float y = max(r.y,0.), over = materialParams.weather.y;
-    vec3 c = mix(mix(vec3(.86,.93,.9),vec3(.20,.62,.9),smoothstep(0.,.3,y)),vec3(.03,.28,.66),smoothstep(.2,.9,y));
+    float y = max(r.y,0.), over = materialParams.weather.y, day = materialParams.weather.z, high = materialParams.weather.w, dusk = day*(1.-high);
+    vec3 low = mix(vec3(.05,.11,.2),mix(vec3(1.,.55,.3),vec3(.86,.93,.9),high),day);
+    vec3 mid = mix(vec3(.025,.07,.16),mix(vec3(.46,.42,.6),vec3(.20,.62,.9),high),day);
+    vec3 top = mix(vec3(.008,.025,.075),mix(vec3(.07,.13,.38),vec3(.03,.28,.66),high),day);
+    vec3 c = mix(mix(low,mid,smoothstep(0.,.3+.12*dusk,y)),top,smoothstep(.2,.9,y));
     float cloud = smoothstep(.47,.7,noise(r.xz/(y+.16)*1.7+4.));
-    c = mix(c,vec3(.96,.98,1.),cloud*.62);
-    return mix(c,vec3(.36,.42,.47),.8*over);
+    c = mix(c,mix(vec3(.07,.1,.16),mix(vec3(1.,.68,.5),vec3(.96,.98,1.),high),day),cloud*.62);
+    return mix(c,vec3(.36,.42,.47)*mix(.15,1.,day),.8*over);
 }
 // The sunlit air up to a distance: shafts.mat keeps the sum at four of them.
 vec3 sunlitAir(highp float d) {
@@ -102,13 +106,13 @@ vec3 inAir(vec3 c, highp vec3 p, float shaded) {
         c *= mix(vec3(1.),vec3(.20,.27,.40),(1.-free)*shaded);
     }
 #endif
-    float over = materialParams.weather.y, wet = materialParams.weather.x;
+    float over = materialParams.weather.y, wet = materialParams.weather.x, day = materialParams.weather.z, high = materialParams.weather.w;
     vec3 sun = materialParams.sunDir;
     highp vec2 drift = (p.xz+sun.xz/max(sun.y,.3)*(30.-p.y))*.021+materialParams.seconds*vec2(.016,.007);
     float cloud = smoothstep(.50,.66,noise(drift)*.7+noise(drift*2.3+4.)*.3);
-    c *= mix(vec3(1.),vec3(.68,.76,.90),cloud*(1.-over)*.85);
+    c *= mix(vec3(1.),vec3(.68,.76,.90),cloud*high*(1.-over)*.85);
     float toSun = max(0.,.5+.5*dot(normalize(ray),sun));
     toSun *= toSun*toSun*toSun*toSun;
     float mist = (1.-exp(-max(0.,away-26.)*.011))*exp(-.10*max(p.y,0.));
-    return mix(c,mix(vec3(.44,.63,.70),vec3(1.,.80,.54),toSun),mist*(.16+.05*wet))+sunlitAir(length(ray));
+    return mix(c,mix(vec3(.44,.63,.70),vec3(1.,.80,.54),toSun)*mix(vec3(.10,.16,.27),vec3(1.),day)*materialParams.tone,mist*(.16+.12*(1.-high)+.05*wet))+sunlitAir(length(ray));
 }

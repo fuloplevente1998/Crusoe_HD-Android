@@ -39,7 +39,7 @@ vertex {
         if (blade > 0. && species > .5) {
             vec3 ray = normalize(world-materialParams.eye);
             float rim = 1.-abs(dot(n,ray)), glow = smoothstep(.1,.98,dot(materialParams.sunDir,ray))*rim*rim;
-            paint += vec3(.29,.19,.021)*glow*blade*(1.-materialParams.weather.y);
+            paint += vec3(.29,.19,.021)*glow*blade*materialParams.weather.z*(1.-materialParams.weather.y);
         }
         material.place = vec4(world,dot(world-materialParams.eye,materialParams.ahead));
         material.leaf = vec4(t,blade);

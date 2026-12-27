@@ -87,6 +87,42 @@ jobs:
           path: startup-apks/*.log
           if-no-files-found: ignore
 
+  # The native 3D engine of the test builds draws the first minutes of a new game. What it says is
+  # for the developer: the engine is off until a tester turns it on.
+  native_engine:
+    needs: update
+    if: startsWith(needs.update.outputs.label, 'test')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-engine-qa
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 6144M
+          disable-animations: true
+          script: bash native/proba/tools/emulator.sh app-qa.apk native-engine
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-engine-pictures
+          path: native-engine/
+          if-no-files-found: ignore
+
   release:
     needs: [update, admob_startup]
     if: >-

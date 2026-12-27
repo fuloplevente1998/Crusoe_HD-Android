@@ -110,7 +110,7 @@ fragment {
         // Sunflecks and the shade of the crowns.
         float gaps = 0.;
         if (grassMask > 0. || shelter > 0.) gaps = noise(ground.xz*.46+.42*detail+.046*sin(seconds*.68));
-        float fleck = smoothstep(.42,.69,gaps+.26*flecks)*(1.-over);
+        float fleck = smoothstep(.42,.69,gaps+.26*flecks)*(1.-over)*materialParams.weather.z;
         coast = mix(coast,coast*vec3(.54,.87,1.16),grassMask*(1.-fleck)*.66);
         coast += grassMask*fleck*vec3(.092,.105,.008)*smoothstep(.3,.69,tuft);
         float under = shelter*(.88-.56*fleck);

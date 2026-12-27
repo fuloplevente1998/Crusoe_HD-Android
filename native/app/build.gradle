@@ -142,6 +142,15 @@ if (rewardedAds) {
     }
 }
 
+// The native 3D engine (native/proba/tools/game.sh), for now only in test builds.
+def nativeEngine = providers.environmentVariable('CRUSOE_NATIVE').getOrElse('')
+if (nativeEngine) {
+    if (!buildLabel.startsWith('test')) throw new GradleException('CRUSOE_NATIVE is only for test builds.')
+    if (!file("$nativeEngine/jniLibs/arm64-v8a/libisland.so").isFile()) throw new GradleException('CRUSOE_NATIVE has no libisland.so.')
+    android.sourceSets.main.assets.srcDir("$nativeEngine/assets")
+    android.sourceSets.main.jniLibs.srcDir("$nativeEngine/jniLibs")
+}
+
 // The game supplies terrain at runtime. Only the local renderer and original model kit go in the APK.
 def island = rootProject.file('../art/island')
 def islandOutput = layout.buildDirectory.dir('generated/islandAssets')

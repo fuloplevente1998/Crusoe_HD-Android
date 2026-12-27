@@ -65,7 +65,7 @@ fragment {
         if (materialConstants_moves) {
             // dressCastaway() of refine.js: warm light from the sand and a soft rim of sky.
             float rim = 1.-clamp(dot(n,view),0.,1.);
-            c += color*vec3(.24,.18,.13)+(vec3(.44,.49,.51)+.63*color)*rim*rim*(rough > .99 ? .16 : .42);
+            c += (color*vec3(.24,.18,.13)+(vec3(.44,.49,.51)+.63*color)*rim*rim*(rough > .99 ? .16 : .42))*materialParams.tone;
         }
         material.emissive = vec4(inAir(c,place,1.),0.);
 #endif

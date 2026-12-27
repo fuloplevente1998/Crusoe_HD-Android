@@ -36,7 +36,11 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
 - Kész: a natív mag ugyanazzal a `show` hívással rajzol felvételt és élő csomagot (`Moment`, `Island.h`).
 - Kész: a böngészőben futó játék 1320 valódi csomagja számítógépen natívan kirajzolva; két napos, álló képen a tárgyak, a kamera, Crusoe és az árnyék egyezik a felvétellel (a szél és a felhők órája tér el). Újra: `node tools/export.cjs <adatmappa> live 720`, majd `LIVE=<adatmappa>/live.bin host …`.
 - Egy csomag séta közben jellemzően 3,6 KB (95%: 7,9 KB). Az első 11 MB, és egy-egy új alak 1 MB-ot is elérhet: ezeket előre, képen kívül kell átadni, különben akadnának. Egyetlen csomag sem veszhet el, mert csak a változást viszi.
-- Hátra: a natív felület a játékban, a fordítás a kiadási folyamatban, mérés telefonon.
+- Kész: az éjszaka, az alkony és a köd fényei a natív árnyalókban (a 2. lépcsőből előrehozva, mert a játék színei már délután eltérnek a délitől). Párok: `node tools/export.cjs <mappa> pairs <x,z,irány,óra,időjárás> …`, majd `LIVE=<mappa>/live.bin host …`.
+- Kész: natív felület a játékban (`NativeIsland.java`, `game/NativeIsland.cpp`), teszt-kapcsolóval, csak teszt buildben, Ultrán, Android 10-től. A lap képenként dönt: amit a natív motor még nem tud (tűzfény, lámpa, kunyhó belseje, másik terület, minijáték, kijelölő gyűrű), azt a régi rajzolja, és még egy másodpercig nála marad (`strange` a `native.js`-ben, `fits` a `viewer.js`-ben).
+- Kész: a kiadási folyamat teszt buildnél becsomagolja a motort (`tools/ci.sh`, `tools/game.sh`), és emulátoron elindít vele egy új játékot (`tools/emulator.sh`, képek a `native-engine-pictures` mellékletben).
+- Hátra: mérés telefonon; az új alakok előre, képen kívüli átadása.
+- Felhasználói kérés (5. lépcső): az Egyedi grafika „Felbontás” fokozata a natív motorban is hasson. Ma csak a régi rajzolóban állítható.
 
 ## Kockázatok
 

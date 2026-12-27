@@ -27,6 +27,9 @@ final class IslandRenderer {
     private boolean asleep;
     private long previousFrame;
     private int overheadAlpha=255;
+    /** The native engine of the test builds, and whether its picture is the one to be seen. */
+    private NativeIsland engine;
+    private boolean handed;
     private float shownYaw;
     private final FramePace pace=new FramePace();
     private int frames;
@@ -39,6 +42,7 @@ final class IslandRenderer {
     void sleep(){
         asleep=true;
         if(page!=null)page.setVisibility(View.INVISIBLE);
+        if(engine!=null)engine.view.setVisibility(View.INVISIBLE);
     }
 
     /** Start the way down behind him anew, from wherever he stands now. */
@@ -48,7 +52,34 @@ final class IslandRenderer {
         overheadAlpha=255;
         shownYaw=0;
         previousFrame=SystemClock.uptimeMillis();
-        if(page!=null)page.setVisibility(View.VISIBLE);
+        if(engine!=null)engine.view.setVisibility(View.VISIBLE);
+        if(page!=null&&!handed)page.setVisibility(View.VISIBLE);
+    }
+
+    /** An answer of the page: either it has drawn the picture itself, or it says what the native engine shall draw. */
+    private boolean drawn(String result,boolean seen,long began){
+        if("true".equals(result)){
+            handed=false;
+            if(!asleep&&page!=null&&page.getVisibility()!=View.VISIBLE)page.setVisibility(View.VISIBLE);
+            return true;
+        }
+        if(engine==null||result==null||result.length()<100)return false;
+        handed=true;
+        engine.take(result,seen,began,pace.beat(),owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate());
+        return true;
+    }
+    /** The native picture is there: only now may the page over it go. */
+    private void nativeDrawn(){
+        if(handed&&!asleep&&page!=null&&page.getVisibility()==View.VISIBLE)page.setVisibility(View.INVISIBLE);
+        owner.postInvalidateOnAnimation();
+    }
+    /** It does not run on this phone: the page draws again. */
+    private void nativeFailed(){
+        if(engine==null)return;
+        NativeIsland.choose(owner.activity,false);
+        owner.activity.engine.say("Az új 3D-motor ezen a telefonon nem indult el, marad a mostani.");
+        if(asleep){owner.standby.drop();owner.standby.prepare();}
+        else owner.reloadIsland();
     }
 
     /** Build the map and its textures ahead of time. False while the page still loads. */
@@ -66,7 +97,7 @@ final class IslandRenderer {
                 return;
             }
             sending=false;
-            if("true".equals(result))rendered=true;
+            if(drawn(result,false,0))rendered=true;
             else owner.post(()->{if(page==web)fail();});
         });
         return true;
@@ -105,14 +136,20 @@ final class IslandRenderer {
         web.setWebViewClient(new LocalClient(activity.getAssets()));
         if (asleep) web.setVisibility(View.INVISIBLE);
         activity.panels.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
-        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().address());
+        if (NativeIsland.wanted(activity)) {
+            engine = new NativeIsland(activity, this::nativeDrawn, this::nativeFailed);
+            if (asleep) engine.view.setVisibility(View.INVISIBLE);
+            // Under the page, which lies over it whenever it draws itself.
+            activity.panels.addView(engine.view, 0, new FrameLayout.LayoutParams(-1, -1));
+        }
+        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().address() + (engine != null ? "&native" : ""));
         owner.postDelayed(timeout, PATIENCE_MS);
     }
 
     /** Load the page again for another graphics tier, keeping the camera. */
     void reload() {
         close();
-        ready = sending = rendered = false;
+        ready = sending = rendered = handed = false;
         overheadAlpha = 255;
         snapshot = new IslandFrame();
         open();
@@ -225,7 +262,7 @@ final class IslandRenderer {
         if (frames++ % 60 == 0) pace.screen(owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate(), owner.activity.perfReport.frames());
         // Until it is rendered nothing has to be even, and the graphics trial wants every picture.
         boolean free = !rendered || owner.activity.perfReport.unpaced();
-        if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime()))) {
+        if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime())) && (engine == null || !engine.behind())) {
             // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
             if (!rendered) {
@@ -245,7 +282,7 @@ final class IslandRenderer {
             String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
             IslandPage web = page;
             IslandCamera filmed = camera;
-            long asked = System.nanoTime();
+            long asked = System.nanoTime(), began = owner.getDrawingTime() * 1_000_000;
             pace.sent(asked);
             web.sent(!free && pace.skips() && drives());
             owner.activity.perfReport.asked(asked);
@@ -262,8 +299,10 @@ final class IslandRenderer {
                     return;
                 }
                 sending = false;
+                // Even one that comes too late to be seen says what has changed.
+                boolean good = drawn(result, true, began);
                 if (camera != filmed || asleep) return;
-                if (!"true".equals(result)) {
+                if (!good) {
                     owner.post(() -> { if (page == web) fail(); });
                     return;
                 }
@@ -283,6 +322,11 @@ final class IslandRenderer {
 
     /** The time between two pictures on the screen, for PerfReport. */
     PerfMeter shown() { return page == null ? null : page.shown; }
+
+    /** The native engine measures its own pictures; empty while the page draws. */
+    String measured(boolean begin) { return engine == null ? "" : engine.measured(begin); }
+    void rest() { if (engine != null) engine.rest(); }
+    boolean handed() { return handed; }
 
     /** Only the speed measurement of the test apps asks (PerfReport). */
     void ask(String script, android.webkit.ValueCallback<String> answer) {
@@ -313,6 +357,11 @@ final class IslandRenderer {
         if (web != null) {
             owner.activity.panels.removeView(web);
             web.destroy();
+        }
+        if (engine != null) {
+            owner.activity.panels.removeView(engine.view);
+            engine.close();
+            engine = null;
         }
     }
 }

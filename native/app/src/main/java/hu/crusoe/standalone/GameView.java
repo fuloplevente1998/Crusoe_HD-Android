@@ -64,6 +64,8 @@ public final class GameView extends View {
     private float travelX,travelY;
 
     boolean islandOpen(){return island!=null;}
+    /** The app goes to the background. */
+    void rest(){if(island!=null)island.rest();standby.rest();}
     final IslandStandby standby=new IslandStandby(this);
     /** Rows of tiles in a usual picture, for the 3D view prepared ahead. */
     static final float VIEW_ROWS=15;

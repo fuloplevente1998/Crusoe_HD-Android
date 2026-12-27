@@ -1,7 +1,7 @@
 // Butterflies around him (air.js).
 material {
     name : butterfly,
-    parameters : [ { type : float, name : seconds, precision : high }, { type : float3, name : focus, precision : high }, { type : float3, name : eye, precision : high }, { type : float3, name : side, precision : high }, { type : float3, name : up, precision : high } ],
+    parameters : [ { type : float3, name : tone }, { type : float, name : seconds, precision : high }, { type : float3, name : focus, precision : high }, { type : float3, name : eye, precision : high }, { type : float3, name : side, precision : high }, { type : float3, name : up, precision : high } ],
     requires : [ custom0 ], variables : [ at, paint ],
     shadingModel : unlit, blending : opaque, culling : none, depthWrite : true,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
@@ -28,6 +28,6 @@ fragment {
         vec2 q = variable_at.xy;
         float edge = smoothstep(.62,.92,length(q*vec2(.86,1.1)));
         vec3 c = mix(variable_paint.rgb*1.25,vec3(.02,.015,.02),max(edge,1.-smoothstep(.02,.09,abs(q.x))));
-        material.baseColor = vec4(mix(c,vec3(.95),1.-smoothstep(.04,.08,distance(abs(q),vec2(.80,.42)))),1.);
+        material.baseColor = vec4(mix(c,vec3(.95),1.-smoothstep(.04,.08,distance(abs(q),vec2(.80,.42))))*materialParams.tone,1.);
     }
 }

@@ -12,7 +12,7 @@ import { callHelpers, waiting } from './ahead.js';
 import { atmosphere } from './air.js';
 import { resolutionControl } from './resolution.js';
 import { gradeRenderer } from './grade.js';
-import { fireClock, updateFirelight } from './fire.js';
+import { fireClock, firePower, updateFirelight } from './fire.js';
 import { heldLight } from './lamp.js';
 import { arms } from './arms.js';
 import { marks } from './marks.js';
@@ -348,7 +348,8 @@ function update3D(dt) {
     perf.lap('kamera');
     // A ground check can reuse the index buffer. Count only actual rewrites.
     const indexBefore = perf.on && world.ground.geometry.index.version;
-    if (link) {
+    yields = link && !paint && fits();
+    if (yields) {
         items?.detail(camera, renderer.domElement.height);
         air?.update(hero.position, time.value, dt, player.weather);
         linked = link.step(world, time.value, mirror.rain.value);
@@ -489,10 +490,13 @@ async function start() {
     });
     sun.shadow.normalBias = 0.014;
     sun.shadow.bias = -0.00015;
-    scene.add(sky(time, light), sun, sun.target, fill);
+    const dome = sky(time, light);
+    scene.add(dome, sun, sun.target, fill);
+    own.push(dome);
     if (quality.ultra) {
         air = atmosphere(light);
         scene.add(air.root);
+        own.push(air.root);
     }
     if (ANDROID_GAME) {
         connectGame();
@@ -506,8 +510,19 @@ async function start() {
     frame(performance.now());
     $('#error').hidden = true;
 }
-// Another engine draws (native.js): the page only says what there is to see.
-let link, linked;
+// Another engine draws (native.js): the page only says what there is to see. What that engine
+// does not know yet is drawn here as always, and for a second longer, so that it does not flicker.
+// `paint`: the game wants the picture from the page. `why` is for the measurements.
+let link, linked, yields = false, paint = false, why = '', strangeAt = -1e9;
+const own = [], drew = { native: 0, page: 0, whys: new Map() };
+function fits() {
+    const odd = map?.area !== 'island' ? 'másik terület' : hut?.inside ? 'a kunyhó belseje' : scenePart?.field || scenePart?.fight ? 'minijáték'
+        : link.strange(world, firePower.value);
+    if (odd) { why = odd; strangeAt = time.value; }
+    if (time.value - strangeAt < 1) return false;
+    why = '';
+    return true;
+}
 let tried;
 function variants() {
     const without = pick => () => {
@@ -541,13 +556,12 @@ function variants() {
 }
 // Everything that lies, stands or walks on the tiles (live.js).
 let items, built = {};
-const warmUp = model => link ? undefined : post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
+const warmUp = model => post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
 // The first thing of its kind can hold a phone up for a tenth of a second. Behind the title
 // screen, the 2D view or an open panel nobody sees that, so the rest is built there.
 // All shaders of the first picture, translated side by side where the phone can do that.
 let shaders;
 function translating() {
-    if (link) return false;
     if (!shaders) {
         shaders = 'busy';
         const done = () => { shaders = 'done'; };
@@ -567,7 +581,7 @@ function whileIdle() {
     }
 }
 function connectGame() {
-    if (new URLSearchParams(location.search).has('native')) link = nativeLink({ scene, camera, hero, sun, fill, light });
+    if (new URLSearchParams(location.search).has('native')) link = nativeLink({ scene, camera, hero, sun, fill, light, own });
     const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
     function dress([head, top, feet, legs]) {
@@ -587,8 +601,10 @@ function connectGame() {
         window.islandStatus = -1;
     });
     // Only the test app asks for these (PerfReport.java).
-    window.startPerf = () => perf.start(renderer.getContext());
-    window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.label ?? quality.name}`);
+    window.startPerf = () => { drew.native = drew.page = 0; drew.whys.clear(); return perf.start(renderer.getContext()); };
+    // Who drew the pictures of the measurement, and what the native engine could not.
+    const engines = () => !link ? '' : `, új motor: ${drew.native} kép` + (drew.page ? `, régi: ${drew.page} (${[...drew.whys].map(([k, n]) => `${k} ${n}`).join(', ')})` : '');
+    window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.label ?? quality.name}${engines()}`);
     window.startTrials = () => { tried = trials(variants()); };
     window.trialReport = () => tried?.report() ?? '';
     window.startWalk = path => {
@@ -597,9 +613,11 @@ function connectGame() {
     window.trialLeg = () => tried?.leg ?? '';
     window.trialSparing = () => !!tried?.sparing;
     window.endWalk = () => { if (tried?.lead) { window.stopPerf(); tried = undefined; } };
+    window.nativeWhy = () => why;
     window.pickIsland = (x, y) => tried?.lead && !tried.done ? -1 : hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
-    // `beat`: milliseconds from one picture to the next (FramePace.java).
-    window.drawIsland = (state, beat) => {
+    // `beat`: milliseconds from one picture to the next (FramePace.java). `own`: the page shall draw, whatever else could.
+    window.drawIsland = (state, beat, own = false) => {
+        paint = own;
         if (window.islandStatus !== 1) return false;
         if (tried?.lead && !tried.done) state = tried.lead(state);
         perf.begin(state.x, state.z);
@@ -655,7 +673,7 @@ function connectGame() {
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
         if (tried?.frame && !tried.done) tried.frame();
-        else if (resolution.sample(now-last, beat)) {
+        else if (!yields && resolution.sample(now-last, beat)) {
             perf.lap('Crusoe és minijáték');
             renderer.setPixelRatio(baseRatio * resolution.scale);
             perf.lap('felbontás váltása');
@@ -673,7 +691,11 @@ function connectGame() {
         update3D(dt);
         perf.end(renderer.info.render, resolution.scale);
         idler ??= setTimeout(whileIdle, 300);
-        return linked ?? true;
+        if (link) {
+            drew[yields ? 'native' : 'page']++;
+            if (!yields) drew.whys.set(why, (drew.whys.get(why) ?? 0) + 1);
+        }
+        return yields ? linked : true;
     };
     window.islandStatus = 1;
 }

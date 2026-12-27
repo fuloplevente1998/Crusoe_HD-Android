@@ -134,13 +134,37 @@ const rows = (e, to, at) => { for (let i = 0; i < 12; i++) to[at + i] = e[(i >> 
 export const lightOf = ({ light, sun, fill, scene }) => [...light.direction.value.toArray(), ...sun.color.toArray(), sun.intensity,
     ...fill.color.toArray(), ...fill.groundColor.toArray(), fill.intensity, ...scene.fog.color.toArray(), scene.fog.density, ...light.phase.value.toArray(), light.veil.value];
 
-/** One link to the native side. `stage` holds what stays: scene, camera, hero, sun, fill, light. */
+/** One link to the native side. `stage` holds what stays: scene, camera, hero, sun, fill, light, and
+ *  in `own` what the native engine draws by itself: the sky, rain and pollen. */
 export function nativeLink(stage) {
     const { scene, camera, hero } = stage, out = packet(), known = new Map(), things = new Map(), present = new Set(), m = new T.Matrix4();
     const now = new Float32Array(23);
     let marks, contact, flat, body, worn, clearings, actors = 0, turn = 0, started = false;
     hero.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial && o.material.map) contact = o; });
 
+    // What the native engine cannot draw yet. While any of it is in sight, the page draws the picture.
+    const view = new T.Frustum(), ball = new T.Sphere();
+    const strange = (world, fire) => {
+        if (fire > .01) return 'tűzfény';
+        view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+        let found;
+        const look = o => {
+            if (found || !o.visible || o === world.ground || stage.own.includes(o)) return;
+            const { material, geometry } = o;
+            if (o.isSprite) found = o.name || 'fény';
+            else if (o.isMesh && o.count !== 0 && o !== contact && !world.plants.has(o) && o.renderOrder !== 4
+                && !(geometry.attributes.born || o.isInstancedMesh && geometry.attributes.spot)) {
+                const solid = geometry.attributes.normal && (material.isMeshLambertMaterial || material.isMeshStandardMaterial) && !material.transparent && !material.map;
+                if (!solid) {
+                    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+                    if (o.isInstancedMesh || view.intersectsSphere(ball.copy(geometry.boundingSphere).applyMatrix4(o.matrixWorld))) found = o.name || material.name || material.type;
+                }
+            }
+            for (const child of o.children) look(child);
+        };
+        look(scene);
+        return found;
+    };
     const fresh = [];
     const shapeOf = o => {
         const { color, roughness = 0, polygonOffset, polygonOffsetUnits } = o.material;
@@ -158,6 +182,7 @@ export function nativeLink(stage) {
         return number;
     };
     return {
+        strange,
         /** What there is to draw after this step, as base64. */
         step(world, seconds, wet) {
             turn++;

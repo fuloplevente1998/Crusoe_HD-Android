@@ -2,6 +2,7 @@
 #include "../app/src/main/cpp/Trial.h"
 #include <backend/PixelBufferDescriptor.h>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -43,7 +44,7 @@ int main(int n, char** a) {
             s.rain = rain; s.lying = wide > high; s.steady = !getenv("SHARE");  // SHARE=.66: drawn small and enlarged, like on the phone
             if (!s.steady) s.leastScale = s.mostScale = float(atof(getenv("SHARE")));
             bool good = true;
-            for (; !live.empty() && next < live.size() && packet <= int(at * 60 + .5f); packet++) {
+            for (; !live.empty() && next < live.size() && packet <= std::lround(at * 60); packet++) {
                 int size;
                 memcpy(&size, &live[next], 4);
                 good &= moment.read(&live[next + 4], size_t(size));

@@ -766,7 +766,10 @@ void Trial::show(const Moment& m, const Settings& s) {
     float3 sun{ l[0], l[1], l[2] }, sunColor = float3{ l[3], l[4], l[5] } * l[6] / PI;
     float3 above = float3{ l[7], l[8], l[9] } * l[13] / PI, below = float3{ l[10], l[11], l[12] } * l[13] / PI;
     float4 fog{ l[14], l[15], l[16], l[17] };
-    float2 weather{ m.wet, l[20] };
+    const float day = l[18], noon = l[19];
+    const float4 weather{ m.wet, l[20], day, noon };
+    // daylight.js: what the sky, the sea and his rim take of the light.
+    const float3 tone = mix(mix(float3{ .28f, .49f, .87f }, float3{ 1.13f, .57f, .41f }, day), float3{ 1 }, noon);
 
     // The square of the sun moves by whole texels, or every edge of a shadow would crawl.
     float3 across = normalize(cross(float3{ 0, 1, 0 }, sun)), along = cross(sun, across);
@@ -809,6 +812,7 @@ void Trial::show(const Moment& m, const Settings& s) {
         m->setParameter("skyColor", above);
         m->setParameter("earthColor", below);
         m->setParameter("weather", weather);
+        m->setParameter("tone", tone);
         m->setParameter("fog", fog);
     }
     for (auto& g : mGroves) for (auto& level : g.levels) if (level.cast) {
@@ -824,6 +828,9 @@ void Trial::show(const Moment& m, const Settings& s) {
     mSkyPaint->setParameter("veil", l[21]);
     mRainPaint->setParameter("seconds", clock);
     mRainPaint->setParameter("amount", weather.x);
+    mRainPaint->setParameter("tone", tone);
+    mMote->setParameter("weather", weather);
+    mButterfly->setParameter("tone", tone);
     mRainPaint->setParameter("focus", hero);
     mRainPaint->setParameter("eye", eye);
     auto& renderables = mEngine.getRenderableManager();
@@ -835,7 +842,8 @@ void Trial::show(const Moment& m, const Settings& s) {
     mShaftPaint->setParameter("mid", ahead + pose[1].xyz * (high * lift));
     mShaftPaint->setParameter("right", pose[0].xyz * wide);
     mShaftPaint->setParameter("up", pose[1].xyz * high);
-    mShaftPaint->setParameter("haze", .10f * (1 - .8f * weather.y));
+    // Fog (weather 4) is what lies wholly over the sky.
+    mShaftPaint->setParameter("haze", (.13f - .03f * noon + .40f * day * (1 - noon)) * (1 - .8f * weather.y) + (l[21] == 1 ? .5f : 0));
 }
 
 void Trial::draw(Renderer& renderer) {

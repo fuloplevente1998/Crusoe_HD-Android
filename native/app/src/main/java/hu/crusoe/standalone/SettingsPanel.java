@@ -167,6 +167,7 @@ final class SettingsPanel {
         test(list,a.perfReport.walkButton(),a.perfReport::walk);
         test(list,"Teszt: Grafikus próba (90 mp)",a.perfReport::tryParts);
         test(list,a.perfReport.skyButton(),a.perfReport::nextSky);
+        if(NativeIsland.possible(a))test(list,a.perfReport.engineButton(),a.perfReport::nextEngine);
         if(a.perfReport.hasLast())test(list,"Teszt: Utolsó mérés eredménye",a.perfReport::showLast);
     }
 

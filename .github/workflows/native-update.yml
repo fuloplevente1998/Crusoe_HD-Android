@@ -68,6 +68,12 @@ jobs:
           python3 scripts/test_publish_release.py
           bash scripts/test_engine.sh
           ./gradlew --no-daemon --console=plain testDebugUnitTest
+      - name: Pack the native 3D engine (test builds)
+        if: startsWith(env.CRUSOE_BUILD_LABEL, 'test')
+        run: |
+          (cd art/island && npm ci --no-fund --no-audit)
+          bash native/proba/tools/ci.sh "$RUNNER_TEMP/filament" "$RUNNER_TEMP/native-engine"
+          echo "CRUSOE_NATIVE=$RUNNER_TEMP/native-engine" >> "$GITHUB_ENV"
       - name: Restore existing native signing key
         env:
           CRUSOE_FRESH_SIGNING_KEYSTORE_B64: ${{ secrets.CRUSOE_FRESH_SIGNING_KEYSTORE_B64 }}
@@ -104,6 +110,17 @@ jobs:
           cp app/build/outputs/bundle/release/app-release.aab artifacts/update/Crusoe-Native-Play.aab
           cd artifacts/update
           sha256sum Crusoe.apk Crusoe-Native-Play.aab > SHA256SUMS
+      - name: Build the debuggable copy that an emulator tries out
+        if: env.CRUSOE_NATIVE != ''
+        working-directory: native
+        run: ./gradlew --no-daemon --console=plain assembleQa
+      - uses: actions/upload-artifact@v4
+        if: env.CRUSOE_NATIVE != ''
+        with:
+          name: native-engine-qa
+          path: native/app/build/outputs/apk/qa/app-qa.apk
+          if-no-files-found: error
+          retention-days: 3
       - id: package
         run: |
           echo "name=crusoe-native-update-$CRUSOE_BUILD_LABEL-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"

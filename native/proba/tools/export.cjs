@@ -1,11 +1,12 @@
 // Writes the island of the game as one file for the native 3D trial (../README.md):
 //   node tools/export.cjs <out dir>
 // or, with `live <pictures>` behind it, what the running game says to the native renderer on that way (live.bin).
+// `pairs <x,z,face,hour,weather> ...` stands still at each, for the picture of the page and the packets of the same moment.
 // It bundles art/island with a few extra hooks, opens the page without drawing anything,
 // lets the walk of the test build go once around and copies what the page holds.
 const { chromium } = require('playwright'), { execFileSync } = require('child_process');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
-const island = path.resolve(__dirname, '../../../art/island'), out = path.resolve(process.argv[2]), live = process.argv[3] === 'live' && +process.argv[4];
+const island = path.resolve(__dirname, '../../../art/island'), out = path.resolve(process.argv[2]), live = process.argv[3] === 'live' && +process.argv[4], pairs = process.argv[3] === 'pairs' && process.argv.slice(4);
 // TestWalk.java, printed by TitleSettingsTest.
 const WAY = [[43,90],[44,91],[44,92],[44,93],[44,94],[44,95],[43,96],[43,97],[43,98],[43,99],[44,100],[45,100],[46,100],[47,100],[48,101],[49,102],[50,103],[51,104],[51,105],[51,106],[51,107],[51,108],[51,109],[52,110],[53,111],[54,112],[55,113],[56,114],[57,115],[58,116],[59,117],[60,118],[61,119]];
 
@@ -43,10 +44,11 @@ const server = http.createServer((q, r) => {
     fs.readFile(path.join(dir, name), (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': types[path.extname(name)] ?? 'application/octet-stream' }); r.end(d); });
 }).listen(0, async () => {
     const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+    const finish = async () => { await browser.close(); server.close(); fs.rmSync(copy, { recursive: true }); };
     const page = await (await browser.newContext({ viewport: { width: 491, height: 1064 } })).newPage();
     page.on('pageerror', e => console.error(String(e)));
     await page.addInitScript(() => { let now = 1000; performance.now = () => now; window.tick = ms => { now += ms; }; });
-    await page.goto(`http://127.0.0.1:${server.address().port}/?quality=ultra${live ? '&native' : ''}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/?quality=ultra${live || pairs ? '&native' : ''}`);
     await page.waitForFunction(() => window.islandStatus === 1 || window.islandStatus === -1, null, { timeout: 120000 });
     const state = { x: WAY[0][0], z: WAY[0][1], hour: 12, weather: 0, face: 0, stride: 0, moving: true, afloat: false, raftArt: 0, selected: -1, tilt: 1, viewRows: 15, lift: .3, zoom: 1, head: true, yaw: 0, wear: [-1, -1, -1, -1], area: 'island', passage: -1, terrain: b64(cells), objects: b64(objects), home: [] };
     let first;
@@ -69,9 +71,34 @@ const server = http.createServer((q, r) => {
         while (sent < 600 + live) sent += keep(await step(Math.min(60, 600 + live - sent)));
         fs.closeSync(file);
         console.log('live', sent, 'pictures', (fs.statSync(path.join(out, 'live.bin')).size / 1e6).toFixed(1) + ' MB');
-        await browser.close();
-        server.close();
-        fs.rmSync(copy, { recursive: true });
+        await finish();
+        return;
+    }
+    if (pairs) {
+        // The same moment for both: the packets into live.bin, the picture of the page beside it.
+        const file = fs.openSync(path.join(out, 'live.bin'), 'w');
+        const keep = text => { const raw = Buffer.from(text, 'base64'), size = Buffer.alloc(4); size.writeInt32LE(raw.length); fs.writeSync(file, size); fs.writeSync(file, raw); };
+        keep(first);
+        let sent = 0;
+        for (const [i, shot] of pairs.entries()) {
+            const [x, z, face, hour, weather] = shot.split(',').map(Number);
+            Object.assign(state, { x, z, face, yaw: face, hour, weather, moving: false });
+            const [texts, picture, why] = await page.evaluate(([state, n]) => {
+                const texts = [];
+                for (let i = 0; i < n; i++) { window.tick(1000 / 60); const answer = window.drawIsland(state); if (typeof answer === 'string') texts.push(answer); }
+                const why = window.nativeWhy();
+                // Twice, for what it mirrors of the picture before.
+                for (let i = 0; i < 2; i++) { window.tick(.01); window.drawIsland(state, undefined, true); }
+                return [texts, document.querySelector('canvas').toDataURL('image/png'), why];
+            }, [state, 240]);
+            texts.forEach(keep);
+            sent += texts.length;
+            fs.writeFileSync(path.join(out, `page${i}.png`), Buffer.from(picture.split(',')[1], 'base64'));
+            // host.cpp counts from the end of the ten seconds before the walk; the very first packet is -601.
+            console.log(shot, `${((sent - 601) / 60).toFixed(4)}:0`, why);
+        }
+        fs.closeSync(file);
+        await finish();
         return;
     }
     await page.evaluate(fs.readFileSync(path.join(__dirname, 'gather.js'), 'utf8'));
@@ -83,7 +110,5 @@ const server = http.createServer((q, r) => {
             fs.writeSync(file, Buffer.from(await page.evaluate(from => window.piece(from, from + 6e6), from), 'base64'));
     }
     fs.closeSync(file);
-    await browser.close();
-    server.close();
-    fs.rmSync(copy, { recursive: true });
+    await finish();
 });

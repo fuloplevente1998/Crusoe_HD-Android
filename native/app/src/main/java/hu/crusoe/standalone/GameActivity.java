@@ -1484,7 +1484,7 @@ public final class GameActivity extends Activity {
         else if(gameView.screen==GameView.WORLD)pauseMenu();
         else super.onBackPressed();
     }
-    @Override protected void onPause(){super.onPause();foreground=false;paused=true;sound.pause();gameView.resetInput();
+    @Override protected void onPause(){super.onPause();foreground=false;paused=true;sound.pause();gameView.rest();gameView.resetInput();
         if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null)night.clock.removeCallbacks(night.update);
         if(quickSaves()){if(night==null&&!gameView.saveFinishedHarvestOnPause())save();}
