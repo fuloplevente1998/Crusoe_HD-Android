@@ -82,7 +82,7 @@ final class IslandRenderer {
         }
         if(engine==null||result==null||result.length()<100)return false;
         if(!handed){handed=true;taken=0;}
-        engine.take(result,seen,began,pace.beat(),owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate());
+        engine.take(result,seen,began,pace.beat(),owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate(),calm);
         return true;
     }
     /** The page was hidden and still holds a picture of long ago: it stays unseen until its new one is ready. */
@@ -288,10 +288,7 @@ final class IslandRenderer {
             owner.reloadIsland();
             return overheadAlpha;
         }
-        if (frames++ % 60 == 0) {
-            float hertz = owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate();
-            pace.screen(hertz, wish(hertz, owner.activity.perfReport.frames()));
-        }
+        if (frames++ % 60 == 0) retune();
         // Until it is rendered nothing has to be even, and the graphics trial wants every picture.
         boolean free = !rendered || owner.activity.perfReport.unpaced();
         if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime())) && (engine == null || !engine.behind())) {
@@ -351,17 +348,33 @@ final class IslandRenderer {
         return overheadAlpha;
     }
 
+    private void retune() {
+        float hertz = owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate();
+        pace.screen(hertz, wish(hertz, owner.activity.perfReport.frames()));
+    }
+    /** Pictures a second while he only stands and looks: leaves and water need no more, and the chip has half the work. */
+    static final int CALM = 30;
+    private boolean calm;
+    /** Nothing has moved but the island itself for a while, or something does again. */
+    void calm(boolean now) {
+        if (now == calm) return;
+        calm = now;
+        retune();
+        if (now) return;
+        pace.hurry();
+        owner.nextPicture();
+    }
     private final Stamina stamina = new Stamina();
     private static boolean told;
     /** Fewer pictures than asked for while the phone cannot keep up. The measurements of the test build that hold the beat themselves keep it. */
     private int wish(float hertz, int asked) {
-        if (engine == null || owner.activity.perfReport.holds()) return asked;
-        int wish = stamina.wish(System.nanoTime(), asked, hertz, engine.load, owner.activity.perfReport.warmth());
+        if (engine == null || owner.activity.perfReport.holds()) return calm ? Math.min(asked, CALM) : asked;
+        int wish = stamina.wish(System.nanoTime(), asked, hertz, engine.load, owner.activity.perfReport.warmth(), calm);
         if (stamina.slowed() && !told) {
             told = true;
             owner.activity.engine.say("Melegszik a telefon: a kép egyenletesen, kevesebb FPS-sel megy. Ha lehűl, visszaáll.");
         }
-        return wish;
+        return calm ? Math.min(wish, CALM) : wish;
     }
     /** For the report: how often it slowed down by itself. */
     int slowed() { return stamina.lowered(); }

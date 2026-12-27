@@ -108,7 +108,7 @@ void Trial::dress(const std::vector<Body>& body) {
     auto gone = [](auto& list, auto what) { list.erase(std::remove(list.begin(), list.end(), what), list.end()); };
     for (auto* list : { &mBodySeen, &mBodyShade }) {
         for (auto e : *list) {
-            (list == &mBodySeen ? mScene : mShade)->remove(e);
+            (list == &mBodySeen ? mScene : mHisShade)->remove(e);
             mEngine.destroy(e);
             EntityManager::get().destroy(e);
             gone(mStay.entities, e);
@@ -125,18 +125,24 @@ void Trial::dress(const std::vector<Body>& body) {
         mBodySeen.push_back(renderable(mBody.back(), mHero, EVERYWHERE, false, 1, 2));
         mBodyShade.push_back(renderable(mBody.back(), mHeroCast, EVERYWHERE, false, 1, 2));
         mScene->addEntity(mBodySeen.back());
-        mShade->addEntity(mBodyShade.back());
+        mHisShade->addEntity(mBodyShade.back());
     }
 }
 
 Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine(engine), mIsland(island) {
     mScene = engine.createScene();
     mShade = engine.createScene();
+    mHisShade = engine.createScene();
     mView = engine.createView();
     mSun = engine.createView();
-    EntityManager::get().create(2, mEyes);
+    mHisSun = engine.createView();
+    EntityManager::get().create(3, mEyes);
     mCamera = engine.createCamera(mEyes[0]);
     mLamp = engine.createCamera(mEyes[1]);
+    mHisLamp = engine.createCamera(mEyes[2]);
+    mHisShadow = Texture::Builder().width(HIS).height(HIS).levels(1).format(Texture::InternalFormat::DEPTH16)
+        .usage(Texture::Usage::DEPTH_ATTACHMENT | Texture::Usage::SAMPLEABLE).build(engine);
+    mHisTarget = RenderTarget::Builder().texture(RenderTarget::AttachmentPoint::DEPTH, mHisShadow).build(engine);
     mCamera->setExposure(1.f);
 
     mMake = [this, load](const char* name, const std::vector<const char*>& constants) {
@@ -247,6 +253,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     for (auto* m : mStay.aired) {
         m->setParameter("limestone", mGrey);
         m->setParameter("shadow", mShadow, exact);
+        m->setParameter("shadowHis", mHisShadow, exact);
         m->setParameter("table", mTable, noise);
     }
 
@@ -254,6 +261,12 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mSun->setCamera(mLamp);
     mSun->setPostProcessingEnabled(false);
     mSun->setShadowingEnabled(false);
+    mHisSun->setScene(mHisShade);
+    mHisSun->setCamera(mHisLamp);
+    mHisSun->setPostProcessingEnabled(false);
+    mHisSun->setShadowingEnabled(false);
+    mHisSun->setRenderTarget(mHisTarget);
+    mHisSun->setViewport({ 0, 0, HIS, HIS });
 
     mTone = std::make_unique<Grade>();
     mGrade = ColorGrading::Builder().quality(ColorGrading::QualityLevel::HIGH).toneMapper(mTone.get()).build(engine);
@@ -314,6 +327,7 @@ void Trial::clear(Owned& own) {
     for (auto e : own.entities) {
         mScene->remove(e);
         mShade->remove(e);
+        mHisShade->remove(e);
         mEngine.destroy(e);
         EntityManager::get().destroy(e);
     }
@@ -328,6 +342,7 @@ void Trial::shadows(int size) {
     if (size == mShadowSize) return;
     if (mShadowSize) { mEngine.destroy(mShadowTarget); mEngine.destroy(mShadow); }
     mShadowSize = size;
+    mShadeWanted = true;
     mShadow = Texture::Builder().width(uint32_t(size)).height(uint32_t(size)).levels(1).format(Texture::InternalFormat::DEPTH16)
         .usage(Texture::Usage::DEPTH_ATTACHMENT | Texture::Usage::SAMPLEABLE).build(mEngine);
     mShadowTarget = RenderTarget::Builder().texture(RenderTarget::AttachmentPoint::DEPTH, mShadow).build(mEngine);
@@ -344,14 +359,15 @@ Trial::~Trial() {
     mEngine.destroy(mSoftTarget);
     for (auto* t : mFinishedTarget) mEngine.destroy(t);
     for (auto* t : mFinished) mEngine.destroy(t);
-    for (auto* v : { mView, mSun, mCopy, mShaftView, mSoftView }) mEngine.destroy(v);
-    for (auto* s : { mScene, mShade, mCopyScene, mShaftScene, mSoftScene }) mEngine.destroy(s);
+    for (auto* v : { mView, mSun, mHisSun, mCopy, mShaftView, mSoftView }) mEngine.destroy(v);
+    for (auto* s : { mScene, mShade, mHisShade, mCopyScene, mShaftScene, mSoftScene }) mEngine.destroy(s);
     mEngine.destroy(mGrade);
     mEngine.destroy(mShadowTarget);
-    for (auto* t : { mShadow, mTable, mRidges, mShaftSteps, mShafts, mNone }) mEngine.destroy(t);
+    mEngine.destroy(mHisTarget);
+    for (auto* t : { mShadow, mHisShadow, mTable, mRidges, mShaftSteps, mShafts, mNone }) mEngine.destroy(t);
     for (int i = 0; i < TURNS; i++) { mEngine.destroy(mOrder[i]); mEngine.destroy(mCastOrder[i]); }
     for (auto e : mEyes) mEngine.destroyCameraComponent(e);
-    EntityManager::get().destroy(2, mEyes);
+    EntityManager::get().destroy(3, mEyes);
 }
 
 void Trial::size(uint32_t wide, uint32_t high, float base) {
@@ -472,13 +488,29 @@ void Trial::show(const Moment& m, const Settings& s) {
     float3 middle = across * x + along * y + sun * dot(hero, sun);
     // A picture that the chip had no time for leaves its turn to the next one.
     if (mDone) { mNew ^= 1; mDone = false; }
-    // The shadows are drawn for every picture. At every other one his own would trail behind him.
-    {
+    // What stands throws the same shadow for a few pictures, only his own would trail behind him. A large map that was
+    // meant for a picture that never came is still due.
+    if (mWithout != SHADOWS && (mShadeDue || mShadeWanted || mInside || m.settled || m.cleared || m.afresh || ++mShadeAge >= s.every
+        || length(hero - mShadedAt) > .5f || dot(sun, mShadedSun) < .9998f)) {
+        mShadeDue = true;
+        mShadeWanted = false;
+        mShadeAge = 0;
+        mShadedAt = hero;
+        mShadedSun = sun;
+        mSunPose = mat4f{ float4{ across, 0 }, float4{ along, 0 }, float4{ sun, 0 }, float4{ middle + sun * 60.f, 1 } };
         mLamp->setProjection(Camera::Projection::ORTHO, -mReach, mReach, -mReach, mReach, 1, 110);
-        mLamp->setModelMatrix(mat4f{ float4{ across, 0 }, float4{ along, 0 }, float4{ sun, 0 }, float4{ middle + sun * 60.f, 1 } });
-        mat4f from = mat4f(mLamp->getProjectionMatrix() * mLamp->getViewMatrix());
-        aired([&](MaterialInstance* m) { m->setParameter("shadowFrom", from); });
+        mLamp->setModelMatrix(mSunPose);
+        mShadowFrom = mat4f(mLamp->getProjectionMatrix() * mLamp->getViewMatrix());
         shade(focus, sun, eye, unit);
+    }
+    {
+        // A window of whole texels of that map around him.
+        const float4 he = mShadowFrom * float4{ hero + float3{ 0, 1.1f, 0 }, 1 };
+        const float x0 = std::floor((he.x * .5f + .5f) * mShadowSize) - HIS / 2, y0 = std::floor((he.y * .5f + .5f) * mShadowSize) - HIS / 2;
+        mHisLamp->setProjection(Camera::Projection::ORTHO, -mReach + x0 * texel, -mReach + (x0 + HIS) * texel, -mReach + y0 * texel, -mReach + (y0 + HIS) * texel, 1, 110);
+        mHisLamp->setModelMatrix(mSunPose);
+        const float4 own{ x0, y0, float(mShadowSize), float(HIS) };
+        aired([&](MaterialInstance* m) { m->setParameter("shadowFrom", mShadowFrom); m->setParameter("shadowOwn", own); });
         mHeroCast->setParameter("bones", bones.data(), bones.size());
     }
     if (mWithout != GROWTH) choose(eye, ahead, focus, clip, unit);
@@ -565,7 +597,11 @@ void Trial::without(int part) {
 }
 
 void Trial::draw(Renderer& renderer) {
-    if (mWithout != SHADOWS) renderer.render(mSun);
+    if (mWithout != SHADOWS) {
+        if (mShadeDue) renderer.render(mSun);
+        renderer.render(mHisSun);
+        mShadeDue = false;
+    }
     if (mShades && mWithout != SHAFTS) for (auto* view : { mShaftView, mSoftView }) renderer.render(view);
     renderer.render(mView);
     if (mMirrors) renderer.render(mCopy);

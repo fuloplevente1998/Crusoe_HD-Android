@@ -22,6 +22,7 @@ struct Settings {
     float mostScale = 1.f;
     bool steady = false;       // no dynamic resolution (for pictures)
     int rate = 60;             // pictures a second
+    int every = 1;             // the shadows of all that stands are drawn at one picture of so many
     float hertz = 60;
 };
 
@@ -63,16 +64,24 @@ private:
 
     filament::Engine& mEngine;
     const Island& mIsland;
-    filament::Scene *mScene, *mShade;
-    filament::View *mView, *mSun;
-    filament::Camera *mCamera, *mLamp;
-    utils::Entity mEyes[2];
-    filament::Texture *mShadow, *mTable, *mPlaces, *mRidges;
+    // His shadow has a small map of its own (mHis…), as fine as the large one.
+    filament::Scene *mScene, *mShade, *mHisShade;
+    filament::View *mView, *mSun, *mHisSun;
+    filament::Camera *mCamera, *mLamp, *mHisLamp;
+    utils::Entity mEyes[3];
+    filament::Texture *mShadow, *mHisShadow, *mTable, *mPlaces, *mRidges;
     // Which plants are drawn, in four turns: the chip may still read the one of an earlier picture.
     static constexpr int TURNS = 4;
     filament::Texture *mOrder[TURNS], *mCastOrder[TURNS];
     int mOrderTurn = 0, mCastTurn = 0;
-    filament::RenderTarget* mShadowTarget;
+    filament::RenderTarget *mShadowTarget, *mHisTarget;
+    static constexpr int HIS = 192;             // texels
+    // How the sun looked at the large map when it was last drawn, how old that is, and whether it is drawn with this picture.
+    filament::math::mat4f mSunPose, mShadowFrom;
+    filament::math::float3 mShadedAt, mShadedSun;
+    int mShadeAge = 1000;
+    bool mShadeDue = true, mShadeWanted = true;
+    std::vector<size_t> mBeside;                // actors whose shadow is drawn with his: what he holds, who touches him
     std::vector<filament::Material*> mMaterials;
     // What was made and has to go again: all that stays, and what belongs to the island he is on.
     struct Owned {
@@ -102,7 +111,7 @@ private:
     int mNew = 0;
     // Life.cpp
     struct Look { utils::Entity seen, shade; filament::MaterialInstance *paint = nullptr, *cast = nullptr; };
-    struct Shown { int model = -1; };
+    struct Shown { int model = -1, beside = 0, still = 0; };  // beside: 1 with him, 2 about to leave
     struct Made { Buffers shape; filament::Box box; filament::Texture* deltas; int points, above, flags; bool alive; };
     std::vector<Made> mMade;                   // the models of finds and animals
     std::map<std::pair<int, int>, filament::MaterialInstance*> mStill;

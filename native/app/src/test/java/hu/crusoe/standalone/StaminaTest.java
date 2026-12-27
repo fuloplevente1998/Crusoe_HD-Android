@@ -7,8 +7,9 @@ public final class StaminaTest {
     private final Stamina stamina=new Stamina();
     private long now;
     private int wish;
+    private boolean resting;
     private void seconds(int count,int chosen,float hertz,float load,int heat){
-        for(int i=0;i<count;i++){now+=1_000_000_000L;wish=stamina.wish(now,chosen,hertz,load,heat);}
+        for(int i=0;i<count;i++){now+=1_000_000_000L;wish=stamina.wish(now,chosen,hertz,load,heat,resting);}
     }
 
     @Test public void itKeepsWhatWasAskedForWhileTheChipHasTime(){
@@ -81,5 +82,17 @@ public final class StaminaTest {
         assertEquals(2,FramePace.every(60,wish));
         seconds(60,60,60,60,4);
         assertEquals(1,stamina.lowered());
+    }
+    @Test public void whileHeOnlyLooksTheSlowClockOfTheChipSaysNothing(){
+        resting=true;
+        seconds(60,60,120,28,2);
+        assertEquals(60,wish);
+        resting=false;
+        seconds(6,60,120,23,2);
+        assertEquals(45,wish);
+        // It cools down meanwhile.
+        resting=true;
+        seconds(62,60,120,23,1);
+        assertEquals(60,wish);
     }
 }

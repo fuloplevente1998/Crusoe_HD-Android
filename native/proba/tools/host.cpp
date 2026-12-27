@@ -45,6 +45,8 @@ int main(int n, char** a) {
             sscanf(a[i], "%f:%d", &at, &rain);
             s.rain = rain; s.lying = wide > high; s.steady = !getenv("SHARE");  // SHARE=.66: drawn small and enlarged, like on the phone
             if (!s.steady) s.leastScale = s.mostScale = float(atof(getenv("SHARE")));
+            // EVERY=3: the large shadow map is up to so many pictures old. All of the last ones are drawn then.
+            if (getenv("EVERY")) s.every = atoi(getenv("EVERY"));
             bool good = true;
             for (; !live.empty() && next < live.size() && packet <= std::lround(at * 60); packet++) {
                 int size;
@@ -53,7 +55,7 @@ int main(int n, char** a) {
                 next += 4 + size_t(size);
                 trial.mirrors(moment);
                 trial.show(moment, s);
-                if (packet % (getenv("TIME") ? 240 : 60) == 0 && r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
+                if ((packet % (getenv("TIME") ? 240 : 60) == 0 || s.every > 1 && std::lround(at * 60) - packet < 7) && r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
                 if (packet % 12 == 0) e->flushAndWait();
             }
             if (!live.empty()) printf("packet %d, %s, clock %.2f, %zu changes, %d rings, %d bones\n", packet - 1, good ? "good" : "BAD", moment.clock, moment.changes.size(), moment.rings.count, moment.bones);

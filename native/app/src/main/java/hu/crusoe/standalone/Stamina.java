@@ -15,19 +15,20 @@ final class Stamina {
     private long hard=-1,calm=-1,raised=-1,patience=FIRST;
 
     /** The wish to go by now, to be asked about once a second. `load`: milliseconds the chip needs for
-     *  a picture at the smallest size it may have (Pace.h), 0 while it is not known. */
-    int wish(long now,int chosen,float hertz,float load,int heat){
+     *  a picture at the smallest size it may have (Pace.h), 0 while it is not known. `resting`: there are fewer
+     *  pictures anyway for the moment, and what the chip needs for them says nothing. */
+    int wish(long now,int chosen,float hertz,float load,int heat,boolean resting){
         if(chosen!=this.chosen){this.chosen=chosen;at=chosen>=60?0:chosen>=45?1:2;hard=calm=raised=-1;patience=FIRST;}
         if(!(hertz>20))return chosen;
         int slower=next(hertz,1),faster=chosen>WISHES[at]?next(hertz,-1):at;
         // Where the next slower beat is much slower, a little more has to be missing.
-        if(slower!=at&&load>beat(hertz,at)+.2f*(beat(hertz,slower)-beat(hertz,at))){if(hard<0)hard=now;}
+        if(!resting&&slower!=at&&load>beat(hertz,at)+.2f*(beat(hertz,slower)-beat(hertz,at))){if(hard<0)hard=now;}
         else hard=-1;
         if(slower!=at&&(hard>=0&&now-hard>=TIRED||heat>=SEVERE&&at==0||heat>=CRITICAL)){
             // A faster beat that did not last is not tried again so soon.
             patience=raised>=0&&now-raised<2*FIRST?Math.min(LONGEST,2*patience):FIRST;
             at=slower;lowered++;hard=calm=raised=-1;
-        }else if(faster!=at&&heat<SEVERE&&load>0&&load<1.05f*beat(hertz,faster)){
+        }else if(faster!=at&&heat<SEVERE&&(resting||load>0&&load<1.05f*beat(hertz,faster))){
             // A chip with time to spare slows its clock down: it can do a little more than it says.
             if(calm<0)calm=now;
             if(now-calm>=patience){at=faster;raised=now;hard=calm=-1;}

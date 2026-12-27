@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 final class NativeIsland implements SurfaceHolder.Callback {
     private static native long start(AssetManager assets,boolean vulkan);
     private static native void surface(long link,Surface surface,int wide,int high,float density);
-    private static native int packet(long link,byte[] bytes,boolean draw,long now,long due,float beat,float hertz);
+    private static native int packet(long link,byte[] bytes,boolean draw,long now,long due,float beat,float hertz,boolean calm);
     private static native String measure(long link,boolean begin);
     private static native String parts(long link,int what);
     private static native void stop(long link);
@@ -121,7 +121,7 @@ final class NativeIsland implements SurfaceHolder.Callback {
 
     /** An answer of the page, a string of JSON. All of them have to come here, in their order.
      *  `began` is the refresh it was asked for, in nanoseconds; it is to be seen two beats after it. */
-    void take(String answer,boolean shown,long began,float beat,float hertz){
+    void take(String answer,boolean shown,long began,float beat,float hertz,boolean calm){
         waiting.incrementAndGet();
         draw.post(()->{
             int done=0;
@@ -129,7 +129,7 @@ final class NativeIsland implements SurfaceHolder.Callback {
                 byte[] bytes=Base64.decode(answer.substring(1,answer.length()-1),Base64.DEFAULT);
                 // What waits behind it is newer: that one is drawn.
                 boolean last=waiting.get()==1;
-                int told=packet(link,bytes,shown&&last,began,began+(long)(2e6*beat-.5e9/hertz),beat,hertz);
+                int told=packet(link,bytes,shown&&last,began,began+(long)(2e6*beat-.5e9/hertz),beat,hertz,calm);
                 done=told&255;
                 if(done>0)load=(told>>8)/10f;
             }

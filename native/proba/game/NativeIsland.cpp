@@ -36,6 +36,7 @@ struct Link {
     int done = 0;
     uint32_t seen = 0;
     float beat = 0, hertz = 0;
+    bool calm = false;
     // The measurement: when the pictures reached the screen, and what the chip needed.
     bool measuring = false;
     std::vector<double> shown, chip;
@@ -70,7 +71,7 @@ void history(Link& l) {
         }
         if (f.frameId <= l.seen || f.gpuFrameDuration < 0 || f.displayPresent == Renderer::FrameInfo::PENDING) continue;
         l.seen = f.frameId;
-        l.pace.chip(f.gpuFrameDuration / 1e6, l.beat);
+        if (!l.calm) l.pace.chip(f.gpuFrameDuration / 1e6, l.beat);
         if (!l.measuring) continue;
         l.chip.push_back(f.gpuFrameDuration / 1e6);
         if (f.displayPresent > 0) l.shown.push_back(f.displayPresent / 1e6);
@@ -139,7 +140,7 @@ CALL(void, surface)(JNIEnv* env, jclass, jlong link, jobject surface, jint wide,
 // `draw`: this one is to be seen, `due` nanoseconds of the clock from now on the screen. 0 when it was not drawn, 2 when
 // earlier ones have surely come out of the chip as well: the first ones of a surface may take it seconds.
 // Above the lowest eight bits: what the chip needs at the least (Pace::load), in tenths of a millisecond, for Stamina.java.
-CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean draw, jlong now, jlong due, jfloat beat, jfloat hertz) {
+CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean draw, jlong now, jlong due, jfloat beat, jfloat hertz, jboolean calm) {
     Link& l = of(link);
     auto* data = static_cast<uint8_t*>(env->GetPrimitiveArrayCritical(bytes, nullptr));
     std::vector<uint8_t> all(data, data + env->GetArrayLength(bytes));
@@ -163,6 +164,10 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     l.settings.rain = l.moment.wet > .01f;
     l.settings.rate = int(std::round(1000 / beat));
     l.settings.hertz = hertz;
+    // The shadows of the plants are some fifty milliseconds old at the most.
+    l.settings.every = l.settings.rate > 50 ? 3 : 2;
+    // With fewer pictures for a while the chip has time: the size stays as it was, or it would jump when he sets off again.
+    l.calm = calm;
     // Never more than the screen has. The trial holds it still.
     l.settings.leastScale = l.settings.mostScale = std::min(l.parts.small() ? .6f / l.trial->largest() : l.parts.running() ? 1 : l.pace.size(), 1 / l.trial->largest());
     if (l.without != l.parts.part()) l.trial->without(l.without = l.parts.part());
@@ -180,7 +185,7 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     history(l);
     if (l.measuring) { l.drawn++; l.sizes += l.settings.mostScale * l.trial->largest(); }
     // After a pause the time between two pictures says nothing.
-    if (!l.parts.running() && l.last && now - l.last < 250000000) l.pace.step((now - l.last) / 1e6, beat);
+    if (!l.parts.running() && !calm && l.last && now - l.last < 250000000) l.pace.step((now - l.last) / 1e6, beat);
     l.last = now;
     // A chip that does not tell when it is done gets four seconds.
     if (!l.begun) l.begun = now;

@@ -48,6 +48,7 @@ void Trial::lit(MaterialInstance* paint) {
     mTo->aired.push_back(paint);
     paint->setParameter("limestone", mGrey);
     paint->setParameter("shadow", mShadow, TextureSampler(MinFilter::NEAREST, MagFilter::NEAREST));
+    paint->setParameter("shadowHis", mHisShadow, TextureSampler(MinFilter::NEAREST, MagFilter::NEAREST));
     paint->setParameter("table", mTable, TextureSampler(MinFilter::LINEAR, MagFilter::LINEAR, WrapMode::REPEAT));
     if (mShafts) paint->setParameter("shafts", mShades ? mShafts : mNone, TextureSampler(MinFilter::LINEAR, MagFilter::LINEAR));
 }
@@ -319,8 +320,9 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
         if (s.model < 0) return;
         Look& l = mActors[actor][s.model];
         if (l.seen) mScene->remove(l.seen);
-        if (l.shade) mShade->remove(l.shade);
+        if (l.shade) { mShade->remove(l.shade); mHisShade->remove(l.shade); }
         s.model = -1;
+        s.beside = 0;
     };
     if (m.afresh) {
         for (size_t i = 0; i < mShown.size(); i++) hide(mShown[i], i);
@@ -340,8 +342,18 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
             if (l.seen) mScene->addEntity(l.seen);
             if (l.shade) mShade->addEntity(l.shade);
             s.model = model;
+            mShadeWanted = true;
         }
         mat4f place = turned(c->rows);
+        // What moves right beside him, a tool in his hand above all, throws its shadow with him.
+        s.still = 0;
+        const float3 half = mMade[size_t(model)].box.halfExtent;
+        if (l.shade && !s.beside && length(place[3].xyz - hero) < 1.6f && std::max({ half.x, half.y, half.z }) * length(place[0].xyz) < 1.2f) {
+            mHisShade->addEntity(l.shade);
+            mShade->remove(l.shade);
+            s.beside = 1;
+            mBeside.push_back(actor);
+        }
         if (l.seen) moves.setTransform(moves.getInstance(l.seen), place);
         if (l.shade) moves.setTransform(moves.getInstance(l.shade), place);
         if (mMade[size_t(model)].above < -1) l.paint->setParameter("numbers", c->weights, 10);
@@ -352,6 +364,20 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
             l.paint->setParameter("weights", c->weights, 10);
             l.cast->setParameter("weights", c->weights, 10);
         } else if (mMade[size_t(model)].flags & 32768) mStill[{ mMade[size_t(model)].above, mMade[size_t(model)].flags & ~67 }]->setParameter("near", -c->weights[0]);
+    }
+    // Back into the large map when it rests or is left behind. It stays in the small one until the large one has it.
+    for (size_t i = mBeside.size(); i--;) {
+        Shown& s = mShown[mBeside[i]];
+        if (s.model >= 0 && s.beside) {
+            const Look& l = mActors[mBeside[i]][s.model];
+            if (s.beside == 2 && mShadeDue) { mHisShade->remove(l.shade); s.beside = 0; }
+            else if (s.beside == 1 && (++s.still > 30 || length(mat4f(moves.getTransform(moves.getInstance(l.shade)))[3].xyz - hero) > 1.9f)) {
+                mShade->addEntity(l.shade);
+                s.beside = 2;
+                mShadeWanted = true;
+            }
+        }
+        if (s.model < 0 || !s.beside) { mBeside[i] = mBeside.back(); mBeside.pop_back(); }
     }
     for (auto& p : m.poses) {
         const size_t actor = size_t(p.actor);

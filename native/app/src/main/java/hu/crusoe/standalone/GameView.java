@@ -345,8 +345,11 @@ public final class GameView extends View {
     private final Runnable going=this::goOn;
     private boolean stepped;
     private float hudSeconds;
-    private long hudAt,fingerAt;
+    private long hudAt,fingerAt,movedAt;
     private int hudMark;
+    private boolean hudStale;
+    /** After so long without a finger, a step or a turn he only looks around. */
+    private static final long CALM_NANOS=4_000_000_000L;
     private boolean apart(){return screen==WORLD&&!activity.paused&&island!=null&&island.alone()&&getWidth()>0;}
     /** The time has come for the next picture. */
     void nextPicture(){
@@ -357,11 +360,15 @@ public final class GameView extends View {
     private void goOn(){
         if(!apart()||activity.checkGameOver()){invalidate();return;}
         long now=System.nanoTime();
+        // Back from a panel, a pause or another view.
+        if(lastFrame==0||screen!=WORLD)movedAt=now;
         hudSeconds+=step();
+        if(hudMoves(now)){movedAt=now;hudStale=true;}
+        if(island!=null)island.calm(now-movedAt>CALM_NANOS&&!perf.running&&!activity.perfReport.holds());
         if(island!=null)island.draw(activity.engine,getHeight()/scale/TILE);
         measure();
         // What changes slowly, the clock or a meter, comes with the next of ten a second.
-        if(now-hudAt>=(activity.perfReport.unpaced()?5:1)*HUD_REST_NANOS||now-hudAt>=HUD_NANOS&&hudMoves(now)){hudAt=now;stepped=true;invalidate();}
+        if(now-hudAt>=(activity.perfReport.unpaced()?5:1)*HUD_REST_NANOS||now-hudAt>=HUD_NANOS&&hudStale){hudAt=now;hudStale=false;stepped=true;invalidate();}
         again();
     }
     private boolean hudMoves(long now){
@@ -1086,7 +1093,8 @@ public final class GameView extends View {
         int action=event.getActionMasked(),index=event.getActionIndex(),pointer=event.getPointerId(index);
         float x=touchX(event.getX(index)),y=(event.getY(index)-getPaddingTop())/scale;
         if(action==MotionEvent.ACTION_CANCEL){resetInput();return true;}
-        fingerAt=System.nanoTime();
+        fingerAt=movedAt=System.nanoTime();
+        if(island!=null)island.calm(false);
         if(activity.perfReport.walking()||!activity.perfReport.cover().isEmpty())return true;
         if(screen==DEAD){
             if(action==MotionEvent.ACTION_UP&&x>=40&&x<=680){float first=logicalHeight*.58f;

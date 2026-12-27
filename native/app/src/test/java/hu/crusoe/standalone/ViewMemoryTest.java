@@ -110,6 +110,33 @@ public class ViewMemoryTest {
     private static void set(Object owner,String name,Object value)throws Exception {field(owner,name).set(owner,value);}
     private static Object get(Object owner,String name)throws Exception {return field(owner,name).get(owner);}
 
+    @Test public void whileHeOnlyLooksAroundThereAreFewerPictures()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameView view=activity.gameView;
+        view.toggleIsland();
+        view.island.camera.settle();
+        show(activity);
+        draw(activity);
+        set(view.island,"handed",true);
+        page(activity).setVisibility(View.INVISIBLE);
+        Runnable step=()->{view.nextPicture();Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(20));};
+        step.run();
+        step.run();
+        assertEquals(1000f/60,view.island.beat(),.5f);
+        set(view,"movedAt",System.nanoTime()-10_000_000_000L);
+        step.run();
+        assertEquals(1000f/IslandRenderer.CALM,view.island.beat(),.5f);
+        long now=android.os.SystemClock.uptimeMillis();
+        view.onTouchEvent(android.view.MotionEvent.obtain(now,now,android.view.MotionEvent.ACTION_DOWN,400,300,0));
+        assertEquals("at once",1000f/60,view.island.beat(),.5f);
+        // A measurement tells what the phone can do.
+        set(view,"movedAt",System.nanoTime()-10_000_000_000L);
+        view.perf.start("");
+        step.run();
+        assertEquals(1000f/60,view.island.beat(),.5f);
+    }
+
     @Test public void theFirstAdventureStartsInThreeD(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit().remove("view3d").commit();
         GameActivity activity=create();

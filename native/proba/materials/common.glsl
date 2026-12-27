@@ -50,21 +50,30 @@ vec3 embossed(vec3 n, highp vec3 p, float h) {
     highp vec3 g = sign(det)*(dFdx(h)*a+dFdy(h)*b);
     return normalize(abs(det)*n-g+vec3(0.,1e-9,0.));
 }
+// Sixteen texels in four reads, weighed like a box of three texels that slides.
+float openAt(highp sampler2D map, highp vec2 uv, highp float e, highp float ref) {
+    highp vec2 at = uv/e-.5, i = floor(at), f = at-i;
+    vec4 a = step(around4(map,i*e),vec4(ref)), b = step(around4(map,(i+vec2(2.,0.))*e),vec4(ref));
+    vec4 c = step(around4(map,(i+vec2(0.,2.))*e),vec4(ref)), d = step(around4(map,(i+2.)*e),vec4(ref));
+    vec4 across = vec4(1.-f.x,1.,1.,f.x);
+    vec4 rows = vec4(dot(across,vec4(a.wz,b.wz)),dot(across,vec4(a.xy,b.xy)),dot(across,vec4(c.wz,d.wz)),dot(across,vec4(c.xy,d.xy)));
+    return dot(rows,vec4(1.-f.y,1.,1.,f.y))/9.;
+}
 // How much of the sun reaches the point: 0 in the shade.
 float sunAt(highp vec3 p, vec3 n) {
     highp vec4 s = materialParams.shadowFrom*vec4(p+n*.035,1.);
     vec2 inside = smoothstep(vec2(1.),vec2(.86),abs(s.xy));
     float zone = inside.x*inside.y;
     if (zone <= 0.) return 1.;
-    highp vec2 uv = uvToRenderTargetUV(s.xy*.5+.5);
+    highp vec2 there = s.xy*.5+.5;
     highp float ref = .5-.5*s.z+.0012, e = 1./2048.;
-    // Sixteen texels in four reads, weighed like a box of three texels that slides.
-    highp vec2 at = uv/e-.5, i = floor(at), f = at-i;
-    vec4 a = step(around4(materialParams_shadow,i*e),vec4(ref)), b = step(around4(materialParams_shadow,(i+vec2(2.,0.))*e),vec4(ref));
-    vec4 c = step(around4(materialParams_shadow,(i+vec2(0.,2.))*e),vec4(ref)), d = step(around4(materialParams_shadow,(i+2.)*e),vec4(ref));
-    vec4 across = vec4(1.-f.x,1.,1.,f.x);
-    vec4 rows = vec4(dot(across,vec4(a.wz,b.wz)),dot(across,vec4(a.xy,b.xy)),dot(across,vec4(c.wz,d.wz)),dot(across,vec4(c.xy,d.xy)));
-    return mix(1.,dot(rows,vec4(1.-f.y,1.,1.,f.y))/9.,zone);
+    float open = openAt(materialParams_shadow,uvToRenderTargetUV(there),e,ref);
+    // His own shadow lies in a small map of the same texels: a new one for every picture, the large one is older.
+    // shadowOwn: where it begins, the texels of the large one, and its own.
+    highp vec4 own = materialParams.shadowOwn;
+    highp vec2 his = (there*own.z-own.xy)/own.w;
+    if (abs(his.x-.5) < .485 && abs(his.y-.5) < .485) open = min(open,openAt(materialParams_shadowHis,uvToRenderTargetUV(his),e*own.z/own.w,ref));
+    return mix(1.,open,zone);
 }
 vec3 skyLight(vec3 n) { return mix(materialParams.earthColor,materialParams.skyColor,.5+.5*n.y); }
 
