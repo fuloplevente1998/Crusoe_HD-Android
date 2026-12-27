@@ -516,14 +516,14 @@ public final class GameView extends View {
                         px=ox+e.visibleX(i)*TILE;
                         py=oy+(e.visibleY(i)+.5f)*TILE;
                     }
-                    float size=sizeFor(id);
+                    float size=sizeFor(id)*(1+.09f*e.wary.alert(i)); // It stretches its neck.
                     if(e.selected==i){
                         float radius=Math.min(25,size*.48f);
                         float markerY=id==84?ItemArt.brokenRaftWaterline(py,size):py;
                         p.setColor(0x88fff0b7);c.drawOval(px-radius,markerY-radius*.68f,px+radius,markerY+4,p);
                     }
                     if(origin!=i&&id!=GameEngine.SHARK_ITEM){
-                        float t=1-e.wildlifeStepRemaining();
+                        float t=1-e.stepLeft(i);
                         float stride=(float)Math.sin(t*Math.PI*4);
                         boolean slithering=id==48||id==49;
                         c.save();

@@ -131,6 +131,7 @@ A kókuszdobálás, a horgászat és a hálózás ott zajlik, ahol állsz, 2D-be
 ## Vadászat és védekezés
 
 - **Íj.** Ha van íjad és nyilad, a nyolc mezőn belüli állatnál megjelenik a **Vadászat** gomb. Tartsd nyomva: az íj megfeszül, a kör az állatra szűkül. Engedd el, amikor a legkisebb. Egy köteg tíz lövésre elég, a gomb mellett látod, mennyi nyilad van. A kis állatokhoz egy jó lövés elég, a jaguárhoz három, az alligátorhoz négy.
+- **Az állatok észrevesznek.** Felkapják a fejüket, feléd fordulnak, és minél gyorsabban közelítesz, annál idegesebbek. Futva nagyjából három mezőről elmenekülnek, cikcakkban, néhány mezőnyire. Utána kifulladva megállnak, figyelnek, majd megnyugszanak és hazasétálnak. Félig döntött karral vagy fák, sziklák mögül közelebb jutsz. A kiválasztott (megkoppintott) állat megvár, és ha állva feszíted az íjat, alig vesznek észre. A támadó állatok csak a tartásukkal jelzik, hogy figyelnek: a jaguár lelapul, a kígyó felágaskodik.
 - **Ütés.** A melletted álló támadót bozótvágóval, fejszével, késsel vagy kalapáccsal elűzheted. A kígyó egy ütésre elszalad, a jaguár és az alligátor kettőre. Ha épp a támadás előtt ütsz, egy is elég.
 - **Figyelmeztetés.** Támadás előtt piros gyűrű szűkül az állatra, fölötte felkiáltójel áll. Ilyenkor üthetsz, vagy elléphetsz.
 

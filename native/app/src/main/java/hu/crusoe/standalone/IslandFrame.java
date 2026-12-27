@@ -88,10 +88,15 @@ final class IslandFrame {
             for(var step:glides.entrySet()){
                 if(!first)json.append(',');
                 first=false;
-                json.append('[').append(step.getKey()).append(',').append(step.getValue()).append(']');
+                json.append('[').append(step.getKey()).append(',').append(step.getValue());
+                // One that runs has a step of its own.
+                float own=game.wary.left(step.getKey());
+                if(own>=0)json.append(',').append(own);
+                json.append(']');
             }
             json.append(']');
         }
+        game.wary.write(json);
         int size = game.mapSize();
         boolean reset = source != game || areaId != game.areaId() || (cove && lowTide != game.coveLowTide())
                 || (game.inReef() && shortcut != game.reefShortcutOpen());

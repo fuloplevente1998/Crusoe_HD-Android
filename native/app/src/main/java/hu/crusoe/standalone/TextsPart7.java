@@ -227,5 +227,7 @@ final class TextsPart7 {
         map.put("Az út elrejtése","Hide the path");
         map.put("Megérkeztél.","You have arrived.");
         map.put("Előbb köss ki. Az utat a szárazföldön mutatom.","Dock first. I can show the way on dry land.");
+        // The animals notice him (Wary.java).
+        map.put("Az állat észrevett. Lassan vagy fák mögül közelebb jutsz hozzá.","The animal has seen you. Go slowly or stay behind trees to get closer.");
     }
 }

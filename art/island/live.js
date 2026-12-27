@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { animals, campIds, createMap, detailModels, finds, growing, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
-import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
+import { faceTravel, poseAnimal, startAnimal, watchHim, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
 import { quality } from './quality.js';
@@ -189,17 +189,26 @@ export function liveObjects(map, world, kit, ready) {
     const lights = groundLights(world), lit = id => !isLandmark(id) && !animals.has(finds[id]);
     let lastCenter, lastRadius, lastSector, waiting;
     const walking = new Set(), fall = falls(), dropped = new Set();
-    let poseFrame = 0;
+    let poseFrame = 0, posed = 0;
     // The lights on the ground breathe slowly and follow whatever moves.
     function glow({ x, z, hour }) {
         fall.step();
         lights.update(visible.values(), x, z, lit);
         lights.shine(performance.now() * .001 % 6283.2, hour < 6 || hour > 19 ? 1 : 0);
     }
-    function animate({ glide, glideLeft, selected }) {
-        const seconds = performance.now() * .001;
-        const left = T.MathUtils.clamp(glideLeft ?? 0, 0, 1);
+    function animate({ x, z, glide, glideLeft, selected, watch }) {
+        const seconds = performance.now() * .001, dt = Math.min(.1, seconds - posed);
+        posed = seconds;
         poseFrame++;
+        // Who has noticed him (Wary.java).
+        for (const model of walking) model.userData.motion.want = 0;
+        if (watch) for (let i=0; i<watch.length; i++) {
+            const model = visible.get(Math.floor(watch[i][0]/180)*map.size + watch[i][0]%180);
+            if (!model?.userData.motion) continue;
+            model.userData.motion.want = watch[i][1];
+            walking.add(model);
+        }
+        for (const model of walking) watchHim(model, x*TILE, z*TILE, dt);
         if (glide) for (let i=0; i<glide.length; i++) {
             const dest = glide[i][0], origin = glide[i][1];
             const dx = dest % 180, dz = Math.floor(dest / 180);
@@ -207,10 +216,13 @@ export function liveObjects(map, world, kit, ready) {
             const model = visible.get(dz * map.size + dx);
             const motion = model?.userData.motion;
             if (!motion || dest === origin) continue;
+            // One that runs has a step of its own.
+            const left = T.MathUtils.clamp(glide[i][2] ?? glideLeft ?? 0, 0, 1);
             const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
             const ground = world.height(gx, gz);
             model.position.set(gx*TILE, Math.max(.025,ground), gz*TILE);
             if (dest === selected) selection.position.set(gx*TILE, Math.max(0,ground) + .1, gz*TILE);
+            motion.runs = glide[i][2] !== undefined;
             faceTravel(model, origin, dx-ox, dz-oz, motion.frame >= 0);
             walking.add(model);
             motion.frame = poseFrame;
@@ -275,7 +287,7 @@ export function liveObjects(map, world, kit, ready) {
                 for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
             }
         } else if (center === lastCenter && radius === lastRadius && sector === lastSector) {
-            if (glide || walking.size) animate(state);
+            if (glide || state.watch || walking.size) animate(state);
             glow(state);
             return;
         }
