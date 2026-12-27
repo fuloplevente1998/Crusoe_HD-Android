@@ -483,7 +483,7 @@ async function start() {
         }),
     );
     hero.add(contact);
-    legs = gait(hero, groundAt);
+    legs = gait(hero, groundAt, true);
     living = presence(hero, legs);
     prints = footprints();
     scene.add(prints.mesh);

@@ -63,9 +63,9 @@ export function presence(hero, legs) {
             // Walking, the hip of the leg in the air sinks and swings forward.
             if (legs.weight > .01) {
                 const beat = 2 * Math.PI * legs.phase, soft = legs.weight * planted;
-                hips.position.x += .016 * soft * legs.legs[0].side * Math.sin(beat + .5);
-                turnBone(hero, hips, Z, .035 * soft * legs.legs[0].side * Math.sin(beat + .5));
-                turnBone(hero, hips, Y, -.07 * soft * legs.legs[0].side * Math.cos(beat));
+                hips.position.x += lerp(.034, .026, legs.run) * soft * legs.legs[0].side * Math.sin(beat + .5);
+                turnBone(hero, hips, Z, lerp(.050, .040, legs.run) * soft * legs.legs[0].side * Math.sin(beat + .5));
+                turnBone(hero, hips, Y, -lerp(.10, .13, legs.run) * soft * legs.legs[0].side * Math.cos(beat));
             }
         },
         // After the legs. `busy` hands leave the head where the game wants it.
