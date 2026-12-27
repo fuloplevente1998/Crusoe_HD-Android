@@ -9,7 +9,7 @@ material {
     requires : [ tangents, custom0, custom1, custom2 ],
     variables : [ { name : place, precision : high }, leaf, card, paintOf, { name : shown, precision : medium } ],
     constants : [ { name : broadleaf, type : bool, default : false } ],
-    instanced : true, shadingModel : lit, blending : masked, maskThreshold : 0.5, alphaToCoverage : true, doubleSided : true, culling : none,
+    instanced : true, shadingModel : lit, blending : masked, maskThreshold : 0.06, alphaToCoverage : true, doubleSided : true, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
@@ -65,16 +65,18 @@ fragment {
         float reach = clamp(deep/24.,.36,1.), gap = length(vec2(length(off.xz)*1.12,off.y*.64));
         float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(-.16,.33,deep-away);
         cover = max(cover,1.-smoothstep(1.4,4.6,away));
-        if (turn < cover-.02) discard;
-        float alpha = 1.;
+        // openUp of world.js: soft by multisample coverage, not by dots.
+        float alpha = clamp(1.04-cover+.3*(turn-.5)*step(.004,cover),0.,1.);
         vec4 painted = vec4(0.);
         if (card.z > .5) {
             painted = texture(materialParams_sheet,card.xy);
             vec2 texels = fwidth(card.xy)*2048.;
-            alpha = painted.a*(1.+.22*max(0.,log2(max(texels.x,texels.y))));
-            if (alpha < .3) discard;
+            float outline = painted.a*(1.+.22*max(0.,log2(max(texels.x,texels.y))));
+            alpha *= clamp((outline-.5)/max(fwidth(outline),.0001)+.5,0.,1.);
         }
-        material.baseColor = vec4(0.,0.,0.,alpha);
+        if (alpha < .06) discard;
+        // The engine sharpens alpha by its slope: this small, it comes out as it is.
+        material.baseColor = vec4(0.,0.,0.,.06+(alpha-.5)*.001);
 #if !defined(VARIANT_DEPTH)
         float depthFade = smoothstep(18.,61.,away);
         vec3 color;

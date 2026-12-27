@@ -47,7 +47,7 @@ struct Grade : ToneMapper {
         const mat3f in = transpose(mat3f{ 1.6604910f, -.5876411f, -.0728499f, -.1245505f, 1.1328999f, -.0083494f, -.0181508f, -.1005789f, 1.1187297f });
         const mat3f out = transpose(mat3f{ .6274039f, .3292830f, .0433131f, .0690973f, .9195404f, .0113623f, .0163914f, .0880133f, .8955953f });
         const float3 weigh{ .2126f, .7152f, .0722f };
-        float3 c = max(in * wide, 0.f) * 1.16f * 1.09f;  // the last a match by eye and mean to pictures of the game
+        float3 c = max(in * wide, 0.f) * 1.16f;
         const float knee = .72f;
         for (int i = 0; i < 3; i++) c[i] = std::min(c[i], knee) + (1 - knee) * (1 - std::exp(-std::max(c[i] - knee, 0.f) / (1 - knee)));
         float luma = dot(c, weigh), mid = smooth(0, .35f, luma) * (1 - smooth(.55f, .95f, luma));
@@ -182,6 +182,7 @@ void Trial::ground(Material* material) {
     MaterialInstance* paint = material->createInstance();
     mInstances.push_back(paint);
     mAired.push_back(paint);
+    mMirroring.push_back(paint);
     TextureSampler soft(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR, WrapMode::REPEAT), edge(MinFilter::LINEAR, MagFilter::LINEAR);
     soft.setAnisotropy(4);
     paint->setParameter("leaves", picture("leaves"), soft);
@@ -226,7 +227,7 @@ void Trial::ground(Material* material) {
     delete kept;
     for (auto& p : parts) {
         utils::Entity e = EntityManager::get().create();
-        RenderableManager::Builder(1).boundingBox(p.box).castShadows(false).receiveShadows(false).priority(5)
+        RenderableManager::Builder(1).boundingBox(p.box).castShadows(false).receiveShadows(false).screenSpaceContactShadows(true).priority(5)
             .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, b.points, b.corners, p.from, p.count).material(0, paint).build(mEngine, e);
         mEntities.push_back(e);
         mScene->addEntity(e);
@@ -288,7 +289,7 @@ void Trial::groves(Material* const* byKind, Material* cast) {
             level.paint->setParameter("kind", kind);
             level.paint->setParameter("order", mOrder, exact);
             level.paint->setParameter("places", mPlaces, exact);
-            if (plant) {
+            if (!stone) {
                 level.paint->setParameter("sheet", sheet, sheetOf);
                 level.paint->setParameter("leaves", k.material == 1 ? sprays : leaves, soft);
             } else if (stone) level.paint->setParameter("relief", relief, soft);
@@ -322,7 +323,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mLamp = engine.createCamera(mEyes[1]);
     mCamera->setExposure(1.f);
 
-    auto material = [&](const char* name, const char* constant = nullptr) {
+    std::function<Material*(const char*, const char*)> make = [&](const char* name, const char* constant) {
         auto data = load(name);
         Material::Builder b;
         b.package(data.data(), data.size());
@@ -331,6 +332,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
         mMaterials.push_back(m);
         return m;
     };
+    auto material = [&](const char* name, const char* constant = nullptr) { return make(name, constant); };
     // The noise of the game, one value to a texel.
     std::vector<uint8_t> table(256 * 256);
     for (int z = 0; z < 256; z++) for (int x = 0; x < 256; x++) {
@@ -350,26 +352,19 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mPlaces = Texture::Builder().width(1536).height((all + 511) / 512).levels(1).format(Texture::InternalFormat::RGBA32F).build(engine);
     for (Texture** t : { &mOrder, &mCastOrder }) *t = Texture::Builder().width(ORDER_WIDE).height(ORDER_HIGH).levels(1).format(Texture::InternalFormat::R32F).build(engine);
 
-    Material *thing = material("thing"), *thingCast = material("thingcaster");
     Material* byKind[4] = { material("plant"), material("plant", "broadleaf"), material("stone"), nullptr };
     // What else grows in the lists of the game (logs, chests) is painted like a plant without leaves.
     byKind[3] = byKind[0];
     groves(byKind, material("caster"));
     ground(material("ground"));
 
-    MaterialInstance* still = thing->createInstance();
-    MaterialInstance* stillCast = thingCast->createInstance();
-    for (auto* m : { still, stillCast }) mInstances.push_back(m);
-    mAired.push_back(still);
-    for (auto& t : island.things) {
-        Buffers b = buffers(t);
-        Box box = boxOf(t);
-        mScene->addEntity(renderable(b, still, box, true, 1, 3));
-        mShade->addEntity(renderable(b, stillCast, box, true, 1, 3));
-    }
     mHero = material("thing", "moves")->createInstance();
     mHeroCast = material("thingcaster", "moves")->createInstance();
-    for (auto* m : { mHero, mHeroCast }) mInstances.push_back(m);
+    for (auto* m : { mHero, mHeroCast }) {
+        mInstances.push_back(m);
+        m->setParameter("deltas", mTable, TextureSampler(MinFilter::NEAREST, MagFilter::NEAREST));  // never read, but must be there
+    }
+    life(make);
     mAired.push_back(mHero);
     for (auto& p : island.walk.parts) {
         Buffers b = buffers(p.shape, p.bones, p.weights);
@@ -382,6 +377,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
         MaterialInstance* sea = material("sea")->createInstance();
         mInstances.push_back(sea);
         mAired.push_back(sea);
+        mMirroring.push_back(sea);
         TextureSampler edge(MinFilter::LINEAR, MagFilter::LINEAR);
         sea->setParameter("surf", mPictures[size_t(mPictures.size() - 1)], edge);
         sea->setParameter("field", mPictures[size_t(mPictures.size() - 1)], edge);
@@ -412,15 +408,11 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     }
     // Sky: a dome with the painted sky of the game for both kinds of weather.
     {
-        for (int i = 0; i < 2; i++) {
-            const Sky& s = island.skies[i];
-            mCharts[i] = Texture::Builder().width(s.wide).height(s.high).levels(1).format(Texture::InternalFormat::RGBA8).build(engine);
-            mCharts[i]->setImage(engine, 0, Texture::PixelBufferDescriptor(s.chart, size_t(4) * s.wide * s.high, Texture::Format::RGBA, Texture::Type::UBYTE));
-        }
         mRidges = Texture::Builder().width(island.ridges.count).height(1).levels(1).format(Texture::InternalFormat::RG16F).build(engine);
         mRidges->setImage(engine, 0, Texture::PixelBufferDescriptor(island.ridges.rise, 8 * size_t(island.ridges.count), Texture::Format::RG, Texture::Type::FLOAT));
         mSkyPaint = material("sky")->createInstance();
         mInstances.push_back(mSkyPaint);
+        mAired.push_back(mSkyPaint);
         auto* place = new std::vector<float3>;
         auto* corners = new std::vector<uint16_t>;
         constexpr int AROUND = 48, UP = 14;
@@ -486,7 +478,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mView->setShadowingEnabled(false);
     mView->setColorGrading(mGrade);
     mView->setAntiAliasing(AntiAliasing::NONE);
-    mView->setMultiSampleAntiAliasingOptions({ .enabled = true, .sampleCount = 4 });
+    mView->setMultiSampleAntiAliasingOptions({ .enabled = true, .sampleCount = SAMPLES });
     AmbientOcclusionOptions shade;
     shade.enabled = true;
     shade.radius = .75f;
@@ -510,6 +502,32 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     RenderQuality quality;
     quality.hdrColorBuffer = QualityLevel::MEDIUM;
     mView->setRenderQuality(quality);
+
+    mCopyScene = engine.createScene();
+    mCopy = engine.createView();
+    {
+        auto* vb = VertexBuffer::Builder().vertexCount(3).bufferCount(1).attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT2).build(engine);
+        auto* ib = IndexBuffer::Builder().indexCount(3).bufferType(IndexBuffer::IndexType::USHORT).build(engine);
+        vb->setBufferAt(engine, 0, bytes(std::vector<float2>{ { -1, -1 }, { 3, -1 }, { -1, 3 } }));
+        ib->setBuffer(engine, bytes(std::vector<uint16_t>{ 0, 1, 2 }));
+        mVertices.push_back(vb);
+        mIndices.push_back(ib);
+        mCopyPaint = material("copy")->createInstance();
+        mInstances.push_back(mCopyPaint);
+        mCopyScene->addEntity(renderable({ vb, ib, 3 }, mCopyPaint, EVERYWHERE, false, 1, 4));
+    }
+    mCopy->setScene(mCopyScene);
+    mCopy->setCamera(mCamera);
+    mCopy->setPostProcessingEnabled(false);
+    mCopy->setShadowingEnabled(false);
+    size(1, 1);
+}
+
+void Trial::mirrors(bool on) {
+    if (on == mMirrors) return;
+    mReady = false;
+    if (on) mScene->addEntity(mAsker); else mScene->remove(mAsker);
+    mMirrors = on;
 }
 
 Trial::~Trial() {
@@ -518,20 +536,37 @@ Trial::~Trial() {
     for (auto* m : mMaterials) mEngine.destroy(m);
     for (auto* b : mVertices) mEngine.destroy(b);
     for (auto* b : mIndices) mEngine.destroy(b);
-    for (auto* v : { mView, mSun }) mEngine.destroy(v);
-    for (auto* s : { mScene, mShade }) mEngine.destroy(s);
+    mEngine.destroy(mShaftTarget);
+    for (auto* t : mFinishedTarget) mEngine.destroy(t);
+    for (auto* t : mFinished) mEngine.destroy(t);
+    for (auto* v : { mView, mSun, mCopy, mShaftView }) mEngine.destroy(v);
+    for (auto* s : { mScene, mShade, mCopyScene, mShaftScene }) mEngine.destroy(s);
     mEngine.destroy(mGrade);
     mEngine.destroy(mShadowTarget);
-    for (auto* t : { mShadow, mTable, mPlaces, mOrder, mCastOrder, mCharts[0], mCharts[1], mRidges }) mEngine.destroy(t);
+    for (auto* t : { mShadow, mTable, mPlaces, mOrder, mCastOrder, mRidges, mShafts }) mEngine.destroy(t);
     for (auto* t : mPictures) mEngine.destroy(t);
     for (auto e : mEyes) mEngine.destroyCameraComponent(e);
     EntityManager::get().destroy(2, mEyes);
 }
 
-void Trial::size(uint32_t wide, uint32_t high) {
+void Trial::size(uint32_t wide, uint32_t high, float base) {
+    mBase = base;
     mWide = std::max(1u, wide);
     mHigh = std::max(1u, high);
     mView->setViewport({ 0, 0, mWide, mHigh });
+    mCopy->setViewport({ 0, 0, mWide, mHigh });
+    mView->setRenderTarget(nullptr);
+    for (int i = 0; i < 2; i++) {
+        if (mFinished[i]) { mEngine.destroy(mFinishedTarget[i]); mEngine.destroy(mFinished[i]); }
+        mFinished[i] = Texture::Builder().width(mWide).height(mHigh).levels(1).format(Texture::InternalFormat::RGBA8)
+            .usage(Texture::Usage::COLOR_ATTACHMENT | Texture::Usage::SAMPLEABLE).build(mEngine);
+        mFinishedTarget[i] = RenderTarget::Builder().texture(RenderTarget::AttachmentPoint::COLOR, mFinished[i]).build(mEngine);
+    }
+    TextureSampler edge(MinFilter::LINEAR, MagFilter::LINEAR);
+    for (auto* m : mMirroring) m->setParameter("mirror", mFinished[0], edge);
+    mCopyPaint->setParameter("picture", mFinished[0], edge);
+    mReady = false;
+    airSize();
 }
 float Trial::scale() const { return mView->getLastDynamicResolutionScale().x; }
 
@@ -655,18 +690,18 @@ void Trial::set(double at, double clock, const Settings& s) {
     DynamicResolutionOptions size2;
     size2.enabled = true;
     size2.homogeneousScaling = true;
-    size2.minScale = s.steady ? s.mostScale : s.leastScale;
-    size2.maxScale = s.mostScale;
+    size2.minScale = mBase * (s.steady ? s.mostScale : s.leastScale);
+    size2.maxScale = mBase * s.mostScale;
     size2.quality = QualityLevel::MEDIUM;
     size2.sharpness = .5f;
     mView->setDynamicResolutionOptions(size2);
-    float share = s.steady ? s.mostScale : scale();
+    float share = s.steady ? mBase * s.mostScale : scale();
     float unit = float(mCamera->getProjectionMatrix()[1][1]) * mHigh * (share > 0 ? share : 1) / 2;
 
     const Sky& sky = mIsland.skies[s.rain];
     const float* l = sky.light;
     constexpr float PI = 3.14159265f;
-    float3 sun{ l[0], l[1], l[2] }, sunColor = float3{ l[3], l[4], l[5] } * l[6] / PI * 1.05f;
+    float3 sun{ l[0], l[1], l[2] }, sunColor = float3{ l[3], l[4], l[5] } * l[6] / PI;
     float3 above = float3{ l[7], l[8], l[9] } * l[13] / PI, below = float3{ l[10], l[11], l[12] } * l[13] / PI;
     float4 fog{ l[14], l[15], l[16], l[17] };
     float2 weather{ s.rain ? .62f : 0.f, l[20] };
@@ -687,6 +722,19 @@ void Trial::set(double at, double clock, const Settings& s) {
         mHeroCast->setParameter("bones", bones.data(), bones.size());
     }
     choose(eye, ahead, focus, clip, unit);
+
+    TextureSampler exactly(MinFilter::LINEAR, MagFilter::LINEAR);
+    mNew ^= 1;
+    mView->setRenderTarget(mMirrors ? mFinishedTarget[mNew] : nullptr);
+    for (auto* m : mMirroring) {
+        m->setParameter("mirrorReady", mMirrors && mReady ? 1.f : 0.f);
+        m->setParameter("mirrorNow", clip);
+        m->setParameter("mirrorLast", mLast);
+        m->setParameter("mirror", mFinished[mNew ^ 1], exactly);
+    }
+    mCopyPaint->setParameter("picture", mFinished[mNew], exactly);
+    mLast = clip;
+    mReady = mMirrors;
 
     for (auto* m : mAired) {
         m->setParameter("seconds", float(clock));
@@ -710,10 +758,7 @@ void Trial::set(double at, double clock, const Settings& s) {
     mHero->setParameter("bones", bones.data(), bones.size());
     TextureSampler edge(MinFilter::LINEAR, MagFilter::LINEAR);
     edge.setWrapModeS(WrapMode::REPEAT);
-    mSkyPaint->setParameter("chart", mCharts[s.rain], edge);
     mSkyPaint->setParameter("ridges", mRidges, edge);
-    mSkyPaint->setParameter("eye", eye);
-    mSkyPaint->setParameter("fog", fog);
     mSkyPaint->setParameter("veil", l[21]);
     mRainPaint->setParameter("seconds", float(clock));
     mRainPaint->setParameter("amount", weather.x);
@@ -721,11 +766,21 @@ void Trial::set(double at, double clock, const Settings& s) {
     mRainPaint->setParameter("eye", eye);
     auto& renderables = mEngine.getRenderableManager();
     renderables.setLayerMask(renderables.getInstance(mRainDrops), 1, s.rain ? 1 : 0);
+    live(at, float(clock), s.rain, eye, hero, pose);
+
+    // The rays through the middle and the edges of the picture, one unit deep.
+    const float high = float(tall / near), wide = float(broad / near);
+    mShaftPaint->setParameter("mid", ahead + pose[1].xyz * (high * lift));
+    mShaftPaint->setParameter("right", pose[0].xyz * wide);
+    mShaftPaint->setParameter("up", pose[1].xyz * high);
+    mShaftPaint->setParameter("haze", .10f * (1 - .8f * weather.y));
 }
 
 void Trial::draw(Renderer& renderer) {
     if (mShadeNow) renderer.render(mSun);
+    renderer.render(mShaftView);
     renderer.render(mView);
+    if (mMirrors) renderer.render(mCopy);
 }
 
 }  // namespace proba

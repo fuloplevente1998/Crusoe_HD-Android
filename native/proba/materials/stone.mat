@@ -7,7 +7,7 @@ material {
     ],
     requires : [ tangents, custom0 ],
     variables : [ { name : place, precision : high }, stood, paintOf, own, shown ],
-    instanced : true, shadingModel : lit, blending : opaque, culling : back,
+    instanced : true, shadingModel : lit, blending : masked, maskThreshold : 0.06, alphaToCoverage : true, culling : back,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
@@ -35,7 +35,15 @@ fragment {
         prepareMaterial(material);
         float turn = ditherAt();
         if (turn < variable_shown.x || turn >= variable_shown.y) discard;
-        material.baseColor = vec4(0.,0.,0.,1.);
+        // A boulder between the camera and Crusoe opens up around him (world.js).
+        highp vec3 hero = materialParams.focus-materialParams.eye, seen = variable_place.xyz-materialParams.eye;
+        highp float deep = max(.1,dot(hero,materialParams.ahead)), away = dot(seen,materialParams.ahead);
+        seen -= hero*(away/deep);
+        float gap = length(vec2(length(seen.xz)*1.12,seen.y*.72)), cover = (1.-smoothstep(.75,1.35,gap))*smoothstep(.35,.9,deep-away);
+        cover = max(cover,1.-smoothstep(1.2,2.8,away));
+        float alpha = clamp(1.04-cover+.3*(turn-.5)*step(.004,cover),0.,1.);
+        if (alpha < .06) discard;
+        material.baseColor = vec4(0.,0.,0.,.06+(alpha-.5)*.001);
 #if !defined(VARIANT_DEPTH)
         highp vec3 place = variable_place.xyz, q = variable_stood.xyz;
         float y = variable_place.w, kind = variable_stood.w;

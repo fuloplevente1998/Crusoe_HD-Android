@@ -12,3 +12,4 @@
         { type : mat4, name : shadowFrom, precision : high },
         { type : sampler2d, name : shadow, precision : high },
         { type : sampler2d, name : table },
+        { type : sampler2d, name : shafts },

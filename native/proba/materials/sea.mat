@@ -2,6 +2,10 @@ material {
     name : sea,
     parameters : [
 @PARAMS
+        { type : mat4, name : mirrorNow, precision : high },
+        { type : mat4, name : mirrorLast, precision : high },
+        { type : float, name : mirrorReady },
+        { type : sampler2d, name : mirror },
         { type : sampler2d, name : surf },
         { type : sampler2d, name : field, precision : high },
         { type : float, name : width },
@@ -24,6 +28,9 @@ vertex {
 }
 fragment {
     #include "common.glsl"
+#if !defined(VARIANT_DEPTH) && !defined(VARIANT_HAS_SSR)
+    #include "mirror.glsl"
+#endif
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         material.baseColor = vec4(0.,0.,0.,1.);
@@ -60,7 +67,8 @@ fragment {
         vec3 mirrorNormal = normalize(mix(vec3(0.,1.,0.),n,.46)), r = reflect(-v,mirrorNormal);
         r.y = abs(r.y);
         float rim = 1.-max(dot(mirrorNormal,v),0.);
-        color = mix(color,skyMirror(r),clamp(.03+.82*rim*rim*rim*rim,0.,.9)*smoothstep(-.02,.16,depth));
+        vec4 seen = mirrorTrace(point,r,.5);
+        color = mix(color,mix(skyMirror(r),seen.rgb,seen.a),clamp((.03+.82*rim*rim*rim*rim)*(1.+1.5*seen.a),0.,.9)*smoothstep(-.02,.16,depth));
         float spark = pow(max(dot(normalize(vec3(n.x*1.35,n.y,n.z*1.35)),normalize(v+sun)),0.),420.)*(1.-.92*cloudy);
         color += vec3(1.,.95,.84)*spark*2.9*mid;
         if (shore < 1.6) {

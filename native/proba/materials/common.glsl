@@ -80,8 +80,18 @@ vec3 skyMirror(vec3 r) {
     c = mix(c,vec3(.96,.98,1.),cloud*.62);
     return mix(c,vec3(.36,.42,.47),.8*over);
 }
+// The sunlit air up to a distance: shafts.mat keeps the sum at four of them.
+vec3 sunlitAir(highp float d) {
+    highp vec2 uv = uvToRenderTargetUV(getNormalizedPhysicalViewportCoord().xy), e = 1./vec2(textureSize(materialParams_shafts,0));
+    vec4 s = .25*(textureLod(materialParams_shafts,uv+e,0.)+textureLod(materialParams_shafts,uv-e,0.)
+        +textureLod(materialParams_shafts,uv+vec2(e.x,-e.y),0.)+textureLod(materialParams_shafts,uv+vec2(-e.x,e.y),0.));
+    float sum = d < 6. ? s.x*d/6. : d < 16. ? mix(s.x,s.y,(d-6.)*.1) : d < 36. ? mix(s.y,s.z,(d-16.)*.05) : mix(s.z,s.w,min(1.,(d-36.)/36.));
+    return materialParams.sunColor*.942*min(1.,sum);
+}
 // Haze, corner shade, cloud shadows and low mist, in the order of the game's post.js.
 vec3 inAir(vec3 c, highp vec3 p, float shaded) {
+    // A slope too steep for its pixel must not blaze.
+    c = clamp(c,vec3(0.),vec3(12.));
     highp vec3 ray = p-materialParams.eye;
     highp float away = dot(ray,materialParams.ahead), density = materialParams.fog.w;
     highp float thick = density*max(0.,away-max(0.,density-.0165)*1450.);
@@ -100,5 +110,5 @@ vec3 inAir(vec3 c, highp vec3 p, float shaded) {
     float toSun = max(0.,.5+.5*dot(normalize(ray),sun));
     toSun *= toSun*toSun*toSun*toSun;
     float mist = (1.-exp(-max(0.,away-26.)*.011))*exp(-.10*max(p.y,0.));
-    return mix(c,mix(vec3(.44,.63,.70),vec3(1.,.80,.54),toSun),mist*(.16+.05*wet));
+    return mix(c,mix(vec3(.44,.63,.70),vec3(1.,.80,.54),toSun),mist*(.16+.05*wet))+sunlitAir(length(ray));
 }

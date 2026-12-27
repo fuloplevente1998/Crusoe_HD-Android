@@ -44,6 +44,70 @@
         int(n, index.length);
         for (const part of [p, q, c, k, f, index]) put(part);
     }
+    // What is seen besides ground, plants and Robinson, with every change: finds and animals come and go,
+    // take their rougher shapes and breathe; the rings below them, his footprints, the soft shade at his feet.
+    let record;
+    function recorder() {
+        const { T, scene, world, hero } = window.probe(), skip = new Set([hero, world.ground, ...world.plants]), known = new Map(), last = new Map();
+        record = { shapes: [], actors: new Map(), events: [], rings: [], prints: [], contact: [] };
+        const m = new T.Matrix4(), rows = e => [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]];
+        let marks, flat, contact;
+        scene.traverse(o => { if (o.geometry?.attributes.born) marks = o; });
+        hero.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial && o.material.map) contact = o; });
+        const shapeOf = o => {
+            const { r, g, b } = o.material.color, key = [o.geometry.uuid, r, g, b, +o.castShadow, o.material.roughness ?? 0].join();
+            if (!known.has(key)) {
+                const made = shape(o.geometry, [r, g, b], undefined, o.material.roughness ?? 0), morphs = o.geometry.morphAttributes.position;
+                let deltas;
+                if (morphs?.length) {
+                    deltas = new Float32Array(4 * made.n * morphs.length);
+                    morphs.forEach((a, t) => { for (let i = 0; i < made.n; i++) deltas.set([a.getX(i), a.getY(i), a.getZ(i)], 4 * (t * made.n + i)); });
+                }
+                known.set(key, record.shapes.push({ made, deltas, above: o.material.polygonOffset ? -o.material.polygonOffsetUnits : 0, casts: +o.castShadow }) - 1);
+            }
+            return known.get(key);
+        };
+        return (frame, half) => {
+            const seen = new Set(), list = [];
+            const visit = o => {
+                if (!o.visible || skip.has(o)) return;
+                o.children.forEach(visit);
+                if (!o.isMesh) return;
+                if (o.isInstancedMesh && o.geometry.attributes.spot && !half) {
+                    const { spot } = o.geometry.attributes, warning = o.material.depthTest ? 0 : 1;
+                    for (let k = 0; k < o.count; k++) {
+                        o.getMatrixAt(k, m);
+                        list.push(...rows(m.premultiply(o.matrixWorld).elements), spot.getX(k), spot.getY(k), spot.getZ(k), warning);
+                    }
+                }
+                if (!o.geometry.attributes.normal || !o.material.isMeshLambertMaterial && !o.material.isMeshStandardMaterial) return;
+                const ring = o.geometry.index ?? o.geometry.attributes.position;
+                if (Math.min(o.geometry.drawRange.count, ring.count) > 120000) return;
+                for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
+                    const id = o.uuid + k;
+                    if (!record.actors.has(id)) record.actors.set(id, record.actors.size);
+                    if (o.isInstancedMesh) o.getMatrixAt(k, m); else m.identity();
+                    const now = [shapeOf(o), ...rows(m.premultiply(o.matrixWorld).elements), ...[...Array(10)].map((_, i) => o.morphTargetInfluences?.[i] ?? 0)];
+                    seen.add(id);
+                    const was = last.get(id);
+                    if (was && now.every((v, i) => Math.abs(v - was[i]) < 1e-4)) continue;
+                    last.set(id, now);
+                    record.events.push(frame, record.actors.get(id), ...now);
+                }
+            };
+            visit(scene);
+            for (const id of [...last.keys()]) if (!seen.has(id)) { last.delete(id); record.events.push(frame, record.actors.get(id), -1, ...Array(22).fill(0)); }
+            if (!half) { record.rings.push(list); hero.updateMatrixWorld(true); record.contact.push(...rows(contact.matrixWorld.elements)); }
+            const born = marks.geometry.attributes.born.array;
+            flat ??= Float32Array.from(born);
+            born.forEach((v, k) => {
+                if (v === flat[k]) return;
+                flat[k] = v;
+                marks.getMatrixAt(k, m);
+                record.prints.push(frame, k, ...rows(m.elements));
+            });
+        };
+    }
     const parts = {
         ground() {
             const { world } = window.probe(), { position, color, shade, roots, shelter, normal } = world.ground.geometry.attributes;
@@ -104,38 +168,23 @@
             }
             return `${world.meshes.size} fajta, ${count} példány`;
         },
-        // Whatever else stands along the way: finds, animals at rest, camps.
-        things(state, way) {
-            window.blind = true;
-            const { T, scene, world, hero } = window.probe(), known = new Set(), all = [];
-            const skip = new Set([hero, world.ground, ...world.plants]), here = new T.Vector3();
-            const nearest = (x, z) => way.reduce((best, [a, b], i) => Math.hypot(a - x, b - z) < best[1] ? [i, Math.hypot(a - x, b - z)] : best, [0, Infinity])[0];
-            for (let i = 0; i < way.length; i += 4) {
-                for (let n = 0; n < 6; n++) { window.tick(140); window.drawIsland({ ...state, x: way[i][0], z: way[i][1] }); }
-                const visit = o => {
-                    if (!o.visible || skip.has(o)) return;
-                    for (const child of o.children) visit(child);
-                    if (!o.isMesh || !o.geometry.attributes.normal || !o.material.isMeshLambertMaterial && !o.material.isMeshStandardMaterial) return;
-                    const range = Math.min(o.geometry.drawRange.count, (o.geometry.index ?? o.geometry.attributes.position).count);
-                    if (range > 120000) return;
-                    for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
-                        const m = new T.Matrix4();
-                        if (o.isInstancedMesh) o.getMatrixAt(k, m);
-                        m.premultiply(o.matrixWorld);
-                        here.setFromMatrixPosition(m).divideScalar(2.56);
-                        if (Math.abs(nearest(here.x, here.z) - i) > 2 && Math.hypot(here.x - way[i][0], here.z - way[i][1]) > 14) continue;
-                        const key = o.name + [...m.elements].map(e => e.toFixed(1)).join() + range;
-                        if (known.has(key)) continue;
-                        known.add(key);
-                        const { r, g, b } = o.material.color;
-                        all.push(shape(o.geometry, [r, g, b], m));
-                    }
-                };
-                visit(scene);
+        // Everything else on the way, as `recorder` has seen it during the walk.
+        scene() {
+            const { shapes, actors, events, rings, prints, contact } = record;
+            int(shapes.length);
+            for (const { made, deltas, above, casts } of shapes) {
+                putShape(made);
+                int(deltas ? deltas.length / 4 / made.n : 0, above, casts);
+                if (deltas) put(deltas);
             }
-            int(all.length);
-            all.forEach(putShape);
-            return `${all.length} tárgy, ${Math.round(all.reduce((s, a) => s + a.index.length / 3, 0) / 1000)} ezer háromszög`;
+            int(actors.size, events.length / 25);
+            put(Float32Array.from(events));
+            int(rings.length);
+            for (const list of rings) { int(list.length / 16); put(Float32Array.from(list)); }
+            int(prints.length / 14);
+            put(Float32Array.from(prints));
+            put(Float32Array.from(contact));
+            return `${shapes.length} alak, ${actors.size} tárgy és állat, ${events.length / 25} változás, ${prints.length / 14} lábnyom`;
         },
         // The sky of fair weather and of rain, seen from the start, and the light of both.
         skies(state) {
@@ -205,6 +254,9 @@
             int(meshes.length);
             for (const mesh of meshes) {
                 const { r, g, b } = mesh.material.color, made = shape(mesh.geometry, [r, g, b], mesh.isSkinnedMesh ? mesh.bindMatrix : undefined, mesh.material.roughness ?? 1);
+                // His hair (kind 12 of sculpt.js) takes less of the rim light: marked by a full roughness.
+                const { grain } = mesh.geometry.attributes;
+                for (let i = 0; i < made.n; i++) made.c[4 * i + 3] = grain?.getW(i) === 12 ? 255 : Math.min(made.c[4 * i + 3], 250);
                 putShape(made);
                 const which = new Uint16Array(4 * made.n), much = new Uint8Array(4 * made.n), { skinIndex, skinWeight } = mesh.geometry.attributes;
                 for (let i = 0; i < made.n; i++) {
@@ -232,11 +284,13 @@
                 window.startWalk(way);
                 // It settles for ten seconds before the first round.
                 for (let i = 0; i < 600; i++) { window.tick(step); window.drawIsland(state); }
+                const note = k ? null : recorder();
                 for (let i = 0; i < frames; i++) {
                     window.tick(step);
                     window.drawIsland(state);
                     const { x, y, z } = camera.position, q = camera.quaternion, e = camera.projectionMatrix.elements;
                     views[k].push(x, y, z, q.x, q.y, q.z, q.w, e[5], e[9]);
+                    note?.(i, i % 2);
                     if (k || i % 2) continue;
                     hero.updateMatrixWorld(true);
                     for (const { mesh, i } of bones) {

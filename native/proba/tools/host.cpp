@@ -25,8 +25,9 @@ int main(int n, char** a) {
     SwapChain* chain = e->createSwapChain(wide, high, SwapChain::CONFIG_READABLE);
     Renderer* r = e->createRenderer();
     {
+        proba::Trial::SAMPLES = 4;  // SwiftShader knows only one or four, and so does the game on it
         proba::Trial trial(*e, island, [&](const char* name) { return file(std::string(a[2]) + "/" + name + ".filamat"); });
-        trial.size(wide, high);
+        trial.size(wide, high, getenv("BASE") ? float(atof(getenv("BASE"))) : 1);
         for (int i = 6; i < n; i++) {
             proba::Settings s;
             float at = 0; int rain = 0;
@@ -36,6 +37,7 @@ int main(int n, char** a) {
             std::vector<uint8_t> px(size_t(wide) * high * 4);
             for (int k = 0; k < 2; k++) {
                 auto t0 = std::chrono::steady_clock::now();
+                trial.mirrors(rain);
                 trial.set(at, 20 + at, s);
                 double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
                 if (!r->beginFrame(chain)) { puts("skipped"); e->flushAndWait(); k--; continue; }

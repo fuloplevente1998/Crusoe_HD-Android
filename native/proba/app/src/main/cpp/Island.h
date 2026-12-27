@@ -48,11 +48,22 @@ struct Walk {
     const float* view[2] = {};       // upright, lying: place 3, turn 4, lens and how far it is shifted up
 };
 
+// Finds and animals: what of them changes at which picture of the walk.
+struct Model { Shape shape; int morphs = 0, above = 0, casts = 0; const float* deltas = nullptr; };
+struct Change { float picture, actor, model, rows[12], weights[10]; };
+struct Rings { int count = 0; const float* list = nullptr; };        // 16: three rows, phase, danger, strength, through plants
+struct Print { float picture, slot, rows[12]; };
+
 struct Island {
     Ground ground;
     std::vector<Picture> pictures;
     std::vector<Kind> kinds;
-    std::vector<Shape> things;
+    std::vector<Model> models;
+    int actors = 0, changes = 0, prints = 0;
+    const Change* change = nullptr;
+    std::vector<Rings> rings;            // for every other picture
+    const Print* print = nullptr;
+    const float* contact = nullptr;      // three rows for every other picture
     Sky skies[2];
     Ridges ridges;
     const float* sea = nullptr;  // sandbar 3, turquoise 3, deep 3, width, level

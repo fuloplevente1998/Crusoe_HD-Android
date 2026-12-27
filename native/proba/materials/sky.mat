@@ -1,6 +1,10 @@
+// sky() of landscape.js at noon: the clouds move, the ridges come as two lines, a flock banks over the water.
 material {
     name : sky,
-    parameters : [ { type : sampler2d, name : chart }, { type : sampler2d, name : ridges }, { type : float3, name : eye, precision : high }, { type : float4, name : fog }, { type : float, name : veil } ],
+    parameters : [
+@PARAMS
+        { type : sampler2d, name : ridges }, { type : float, name : veil }
+    ],
     variables : [ { name : ray, precision : high } ],
     shadingModel : unlit, blending : opaque, culling : none, depthWrite : false,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
@@ -12,18 +16,39 @@ vertex {
     }
 }
 fragment {
+    #include "common.glsl"
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         highp vec3 r = normalize(variable_ray.xyz);
-        highp vec2 uv = vec2(atan(r.z,r.x)/6.2831853+.5,sqrt(asin(clamp(r.y,0.,1.))/1.5707963));
-        vec3 c = textureLod(materialParams_chart,uv,0.).rgb;
-        c = 2.*c*c;
+        highp float time = materialParams.seconds;
+        float y = max(r.y,0.), overcast = materialParams.weather.y;
+        vec3 sunDir = materialParams.sunDir;
+        vec3 col = mix(vec3(1.,.904,.645),vec3(.095,.648,.908),smoothstep(0.,.21,y));
+        col = mix(col,vec3(.016,.273,.661),smoothstep(.15,.83,y));
+        float glow = max(dot(r,sunDir),0.);
+        highp vec2 drift = r.xz/(y+.035)*.84+vec2(time*.013,16.);
+        float n = fbm(drift), cover = mix(.54,.36,overcast);
+        float cloud = smoothstep(cover,cover+.11,n)*smoothstep(.019,.12,y);
+        float thick = smoothstep(cover+.04,cover+.3,n), lit = clamp(.5+2.2*(n-fbm(drift+sunDir.xz*.12)),0.,1.);
+        vec3 base = mix(vec3(.6,.72,.82),vec3(.5,.53,.6),overcast);
+        vec3 cloudColor = mix(mix(vec3(.754,.91,.98),base,thick),vec3(1.,.985,.864),lit*(1.-.6*overcast));
+        col = mix(col,mix(cloudColor,vec3(.62,.67,.72),overcast*.55),max(cloud,overcast*.35*smoothstep(.0,.2,y)));
+        col += (vec3(.71,.39,.135)*pow(glow,12.)+vec3(1.,.84,.5)*pow(glow,520.))*(1.-.8*overcast);
         // Two volcanic ridges, one behind the other.
-        float y = max(r.y,0.), haze = smoothstep(.0,.13,y);
-        vec2 ridge = textureLod(materialParams_ridges,vec2(uv.x,.5),0.).rg;
-        c = mix(c,mix(vec3(.58,.8,.82),vec3(.21,.49,.59),haze),smoothstep(y,y+.003,ridge.x));
-        c = mix(c,mix(vec3(.31,.66,.67),vec3(.06,.35,.4),haze),smoothstep(y,y+.002,ridge.y));
-        c = mix(c,materialParams.fog.rgb,materialParams.veil*mix(1.,.72,smoothstep(.05,.7,max(r.y,0.))));
-        material.baseColor = vec4(c,1.);
+        float haze = smoothstep(.0,.13,y);
+        highp float turn = atan(r.z,r.x);
+        vec2 ridge = textureLod(materialParams_ridges,vec2(turn/6.2831853+.5,.5),0.).rg;
+        col = mix(col,mix(vec3(.58,.8,.82),vec3(.21,.49,.59),haze),smoothstep(y,y+.003,ridge.x));
+        col = mix(col,mix(vec3(.31,.66,.67),vec3(.06,.35,.4),haze),smoothstep(y,y+.002,ridge.y));
+        if (abs(r.y-.148) < .1) for (int i = 0; i < 5; i++) {
+            float k = float(i);
+            highp float azimuth = mod(time*.039+3.01+.073*k,6.283)-3.1415;
+            highp vec2 q = vec2(turn,r.y)-vec2(azimuth+3.08,.148+.054*sin(1.7*k)+.017*sin(time*.95+k));
+            q.x = mod(q.x+3.1416,6.2832)-3.1416;
+            float wing = abs(q.x)*54., line = .007*sin(wing*2.7)+.009*wing*sin(3.2*time+k);
+            col = mix(col,vec3(.055,.175,.209),(1.-smoothstep(.00045,.0023,abs(q.y-line)))*(1.-smoothstep(.7,1.,wing)));
+        }
+        col = mix(col,materialParams.fog.rgb,materialParams.veil*mix(1.,.72,smoothstep(.05,.7,y)));
+        material.baseColor = vec4(col+sunlitAir(72.),1.);
     }
 }

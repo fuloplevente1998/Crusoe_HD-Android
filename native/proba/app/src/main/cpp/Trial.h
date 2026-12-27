@@ -5,6 +5,7 @@
 #include <filament/Engine.h>
 #include <filament/ToneMapper.h>
 #include <functional>
+#include <map>
 #include <math/mat4.h>
 #include <memory>
 #include <utils/Entity.h>
@@ -15,7 +16,7 @@ namespace proba {
 
 struct Settings {
     bool rain = false, lying = false;
-    float leastScale = .5f;    // resolution, a share of the screen
+    float leastScale = .64f;   // resolution, a share of the largest picture the game would draw
     float mostScale = 1.f;
     bool steady = false;       // no dynamic resolution (for pictures)
     int rate = 60;             // pictures a second
@@ -27,12 +28,16 @@ public:
     using Loader = std::function<std::vector<uint8_t>(const char* name)>;
     Trial(filament::Engine& engine, const Island& island, const Loader& material);
     ~Trial();
-    void size(uint32_t wide, uint32_t high);
+    static inline uint8_t SAMPLES = 2;  // to a pixel, as in the game; set before the first Trial
+    // `base` is that largest picture, as a share of the screen (viewer.js: two pixels to a CSS pixel, 2.6 million at most).
+    void size(uint32_t wide, uint32_t high, float base = 1);
     // `at` is the second of the walk, `clock` the one of wind and water.
     void set(double at, double clock, const Settings& settings);
     void draw(filament::Renderer& renderer);
     double lasts() const { return mIsland.walk.frames / 60.; }
-    float scale() const;
+    void mirrors(bool on);  // whether wet ground and water show what stands around them
+    float scale() const;  // of the screen
+    float largest() const { return mBase; }
     int drawn() const { return mDrawn; }       // plants and stones
     int corners() const { return mCorners; }   // triangles in the picture
     filament::View* view() { return mView; }
@@ -49,7 +54,7 @@ private:
     filament::View *mView, *mSun;
     filament::Camera *mCamera, *mLamp;
     utils::Entity mEyes[2];
-    filament::Texture *mShadow, *mTable, *mPlaces, *mOrder, *mCastOrder, *mCharts[2], *mRidges;
+    filament::Texture *mShadow, *mTable, *mPlaces, *mOrder, *mCastOrder, *mRidges;
     std::vector<filament::Texture*> mPictures;
     filament::RenderTarget* mShadowTarget;
     std::vector<filament::Material*> mMaterials;
@@ -63,6 +68,34 @@ private:
     filament::MaterialInstance *mSkyPaint, *mRainPaint, *mHero, *mHeroCast;
     utils::Entity mRainDrops;
     uint32_t mWide = 1, mHigh = 1;
+    // The last two finished pictures: wet ground mirrors the one before, the screen gets the new one.
+    filament::Texture* mFinished[2] = {};
+    filament::RenderTarget* mFinishedTarget[2] = {};
+    filament::Scene* mCopyScene = nullptr;
+    filament::View* mCopy = nullptr;
+    filament::MaterialInstance* mCopyPaint = nullptr;
+    std::vector<filament::MaterialInstance*> mMirroring;
+    filament::math::mat4f mLast;
+    bool mMirrors = false, mReady = false;
+    int mNew = 0;
+    // Life.cpp
+    struct Look { utils::Entity seen, shade; filament::MaterialInstance *paint = nullptr, *cast = nullptr; };
+    struct Shown { int model = -1; };
+    std::vector<std::map<int, Look>> mActors;  // by the model they take
+    std::vector<Shown> mShown;
+    std::vector<filament::math::float4> mPrinted;
+    filament::MaterialInstance *mRing[2], *mPrint, *mMote, *mButterfly, *mShaftPaint;
+    utils::Entity mRings[2], mPrints, mMotes, mButterflies, mAsker;
+    filament::Texture* mShafts = nullptr;
+    filament::RenderTarget* mShaftTarget = nullptr;
+    filament::Scene* mShaftScene;
+    filament::View* mShaftView;
+    int mPicture = -1, mChange = 0, mPrintAt = 0;
+    float mAhead = 0, mBase = 1;
+    void life(const std::function<filament::Material*(const char*, const char*)>& material);
+    void live(double at, float clock, bool rain, filament::math::float3 eye, filament::math::float3 hero, const filament::math::mat4f& pose);
+    void airSize();
+    Buffers cards(const std::vector<filament::math::float3>& place, const std::vector<filament::math::float4>& more, const std::vector<uint16_t>& corners);
     bool mShadeNow = false, mFirst = true;
     int mTurn = 0, mDrawn = 0, mCorners = 0;
     float mPlacesWide = 1536;

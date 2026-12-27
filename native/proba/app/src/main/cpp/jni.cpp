@@ -95,8 +95,8 @@ void finish() {
     double n = std::max<size_t>(1, app->begun.size()), part = app->scales / n;
     app->results += text("%s, %d FPS cél: %.1f FPS · képidő 95%%: %.1f ms, leghosszabb %.0f ms · akadás (40 ms felett): %d · késett kép: %d (%.1f%%)\n",
         app->settings.rain ? "Eső" : "Napsütés", app->settings.rate, all > 0 ? 1000 * gaps.size() / all : 0, share(gaps, .95), share(gaps, 1), slow, uneven, gaps.empty() ? 0 : 100. * uneven / gaps.size());
-    app->results += text("   képméret %.2f (%.0f×%.0f) · grafikus chip %.1f ms, 95%%: %.1f ms · növény %.0f · háromszög %.0f ezer · kihagyott %d · idő: %s\n",
-        part, app->wide * part, app->high * part, share(app->gpu, .5), share(app->gpu, .95), app->plants / n, app->triangles / n / 1000, app->skipped, real ? "kijelző" : "rajzolás");
+    app->results += text("   lépték %.2f (%.0f×%.0f) · grafikus chip %.1f ms, 95%%: %.1f ms · növény %.0f · háromszög %.0f ezer · kihagyott %d · idő: %s\n",
+        part / app->trial->largest(), app->wide * part, app->high * part, share(app->gpu, .5), share(app->gpu, .95), app->plants / n, app->triangles / n / 1000, app->skipped, real ? "kijelző" : "rajzolás");
 }
 void note(int64_t now, double step) {
     // What became known of earlier pictures.
@@ -123,7 +123,7 @@ void note(int64_t now, double step) {
     clean();
     if (++app->round == int(std::size(ROUNDS))) {
         app->round = -1;
-        app->report = text("Kijelző %.0f Hz, %u×%u, %s, %s\n", app->hertz, app->wide, app->high, app->wide > app->high ? "fekvő" : "álló",
+        app->report = text("Motorpróba 2 · kijelző %.0f Hz, %u×%u, %s, %s\n", app->hertz, app->wide, app->high, app->wide > app->high ? "fekvő" : "álló",
             app->engine->getBackend() == backend::Backend::VULKAN ? "Vulkan" : "OpenGL") + app->results;
     }
     app->at = -WARM + app->trial->lasts();
@@ -159,7 +159,7 @@ CALL(jstring, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan) {
     app->engine->flushAndWait();
     return nullptr;
 }
-CALL(void, surface)(JNIEnv* env, jclass, jobject surface, jint wide, jint high, jfloat hertz) {
+CALL(void, surface)(JNIEnv* env, jclass, jobject surface, jint wide, jint high, jfloat hertz, jfloat density) {
     if (!app || !app->trial) return;
     release();
     if (!surface) return;
@@ -169,7 +169,9 @@ CALL(void, surface)(JNIEnv* env, jclass, jobject surface, jint wide, jint high, 
     app->high = uint32_t(high);
     app->hertz = hertz;
     app->settings.lying = wide > high;
-    app->trial->size(app->wide, app->high);
+    // viewer.js on Ultra: two pixels to a CSS pixel at most, 2.6 million in all.
+    const double css = double(wide) * high / (density * density);
+    app->trial->size(app->wide, app->high, float(std::min({ double(density), 2., std::sqrt(2.6e6 / css) }) / density));
     app->last = 0;
     if (app->round >= 0) { app->round = -1; app->report = "A mérés megszakadt, mert a kép mérete megváltozott."; }
     clean();
@@ -210,6 +212,7 @@ CALL(jboolean, frame)(JNIEnv*, jclass, jlong now) {
         if (app->round >= 0) app->done += step;
         return false;
     }
+    app->trial->mirrors(app->settings.rain);
     app->trial->set(app->at, app->clock, app->settings);
     app->trial->draw(*app->renderer);
     app->renderer->endFrame();
@@ -225,7 +228,7 @@ CALL(jboolean, frame)(JNIEnv*, jclass, jlong now) {
 }
 CALL(jstring, status)(JNIEnv* env, jclass) {
     if (!app || !app->trial) return nullptr;
-    std::string line = text("%.0f FPS · kép %.2f · chip %.1f ms", app->fps, app->trial->scale(), app->chip);
+    std::string line = text("%.0f FPS · lépték %.2f · chip %.1f ms", app->fps, app->trial->scale() / app->trial->largest(), app->chip);
     if (app->round >= 0) line = text("Mérés %d/%d · %.0f mp · ", app->round + 1, int(std::size(ROUNDS)),
         (std::size(ROUNDS) - app->round) * (app->trial->lasts() + WARM) - app->done) + line;
     return env->NewStringUTF(line.c_str());

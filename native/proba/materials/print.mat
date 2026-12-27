@@ -1,0 +1,41 @@
+// His footprints (footprints.js) and, as the last one, the soft shade at his feet.
+material {
+    name : print,
+    parameters : [ { type : float4[148], name : list, precision : high }, { type : float, name : seconds, precision : high }, { type : float3, name : eye, precision : high } ],
+    requires : [ custom0 ], variables : [ at, look ],
+    shadingModel : unlit, blending : transparent, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        int k = int(getCustom0().x+.5), i = k*4;
+        highp vec4 p = vec4(getPosition().xyz,1.);
+        highp vec3 world = vec3(dot(materialParams.list[i],p),dot(materialParams.list[i+1],p),dot(materialParams.list[i+2],p));
+        material.at = vec4(getCustom0().yz,0.,0.);
+        material.look = vec4((materialParams.seconds-materialParams.list[i+3].x)/26.,k == 36 ? 1. : 0.,0.,0.);
+        highp vec3 back = materialParams.eye-world;
+        world += back*min(.1,length(back)*3.e-4);
+        material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec2 at = variable_at.xy;
+        float age = variable_look.x;
+        vec3 c;
+        float a;
+        if (variable_look.y > .5) {
+            float r = min(1.,length(at));
+            a = .733*(1.-r);
+            c = mix(vec3(.176,.086,.008),vec3(.216,.114,.020),r);
+        } else {
+            float sole = length((at-vec2(.02,.24))/vec2(.62,.50)), heel = length((at-vec2(-.04,-.52))/vec2(.46,.36));
+            float d = min(min(sole,heel),length((at-vec2(-.26,.82))/vec2(.22,.16)));
+            float inside = 1.-smoothstep(.72,1.,d), rim = smoothstep(.86,1.02,d)*(1.-smoothstep(1.02,1.34,d));
+            a = age > 1. ? 0. : (1.-smoothstep(.35,1.,age))*(.60*inside+.22*rim);
+            c = mix(vec3(.13,.075,.03),vec3(1.,.86,.62),rim);
+        }
+        material.baseColor = vec4(c*a,a);
+    }
+}

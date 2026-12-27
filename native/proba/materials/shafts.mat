@@ -1,0 +1,41 @@
+// What the air between the eye and four distances scatters of the sun, at a quarter of the size (post.js).
+material {
+    name : shafts,
+    parameters : [
+@PARAMS
+        { type : float3, name : mid, precision : high }, { type : float3, name : right, precision : high }, { type : float3, name : up, precision : high },
+        { type : float, name : haze }
+    ],
+    vertexDomain : device, depthCulling : false,
+    shadingModel : unlit, blending : opaque, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+fragment {
+    #include "common.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp vec2 q = getNormalizedPhysicalViewportCoord().xy*2.-1.;
+        highp vec3 eye = materialParams.eye, ray = normalize(materialParams.mid+materialParams.right*q.x+materialParams.up*q.y);
+        // Only the slab of moist air above the ground scatters light.
+        highp float enter = max(0.,(eye.y-9.)/max(.05,-ray.y)), from = 0., jitter = ditherAt();
+        vec4 sums = vec4(0.);
+        float sum = 0.;
+        vec4 ends = vec4(6.,16.,36.,72.);
+        for (int i = 0; i < 12; i++) {
+            int part = i/3;
+            highp float until = ends[part], start = part > 0 ? ends[part-1] : 0., span = (until-start)/3.;
+            highp float at = start+span*(float(i-3*part)+jitter);
+            if (at > enter) {
+                highp vec3 p = eye+ray*at;
+                highp vec4 s = materialParams.shadowFrom*vec4(p,1.);
+                vec2 inside = smoothstep(vec2(1.),vec2(.76),abs(s.xy));
+                float zone = inside.x*inside.y;
+                float lit = zone > 0. ? step(textureLod(materialParams_shadow,uvToRenderTargetUV(s.xy*.5+.5),0.).r,.5-.5*s.z) : 1.;
+                float mist = .55+.9*noise(p.xz*.33+p.y*.2+vec2(materialParams.seconds*.11,0.));
+                sum += span*mix(.30,lit,zone)*mist*exp(-.24*max(p.y,0.));
+            }
+            sums[part] = sum;
+        }
+        material.baseColor = sums*.05*materialParams.haze*(.55+1.5*pow(max(0.,.5+.5*dot(ray,materialParams.sunDir)),4.));
+    }
+}

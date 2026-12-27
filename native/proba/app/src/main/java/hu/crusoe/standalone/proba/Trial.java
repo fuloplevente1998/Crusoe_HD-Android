@@ -36,7 +36,7 @@ import java.util.concurrent.CountDownLatch;
 public final class Trial extends Activity implements SurfaceHolder.Callback, Choreographer.FrameCallback {
     static { System.loadLibrary("proba"); }
     static native String start(AssetManager assets, boolean vulkan);
-    static native void surface(Surface surface, int wide, int high, float hertz);
+    static native void surface(Surface surface, int wide, int high, float hertz, float density);
     static native void choose(boolean rain, int rate);
     static native void measure(boolean begin);
     static native boolean frame(long nanos);
@@ -244,13 +244,13 @@ public final class Trial extends Activity implements SurfaceHolder.Callback, Cho
         if (Build.VERSION.SDK_INT >= 30) surface.setFrameRate(hertz, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
         draw.post(() -> {
             if (!surface.isValid()) return;
-            surface(surface, wide, high, hertz);
+            surface(surface, wide, high, hertz, getResources().getDisplayMetrics().density);
             if (!running) { running = true; Choreographer.getInstance().postFrameCallback(this); }
         });
     }
     @Override public void surfaceDestroyed(SurfaceHolder holder) {
         CountDownLatch gone = new CountDownLatch(1);
-        draw.post(() -> { running = false; surface(null, 0, 0, 60); gone.countDown(); });
+        draw.post(() -> { running = false; surface(null, 0, 0, 60, 1); gone.countDown(); });
         // The window goes away when this returns.
         try { gone.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }

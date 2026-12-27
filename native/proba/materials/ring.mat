@@ -1,0 +1,35 @@
+// The lights on the ground below finds and animals (pickups.js). Four numbers of a ring come from `list`.
+material {
+    name : ring,
+    parameters : [ { type : float4[384], name : list, precision : high }, { type : float, name : seconds, precision : high }, { type : float3, name : eye, precision : high }, { type : float, name : share } ],
+    requires : [ custom0 ], variables : [ at, look ],
+    shadingModel : unlit, blending : transparent, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        int i = int(getCustom0().x+.5)*4;
+        highp vec4 p = vec4(getPosition().xyz,1.);
+        highp vec3 world = vec3(dot(materialParams.list[i],p),dot(materialParams.list[i+1],p),dot(materialParams.list[i+2],p));
+        material.at = vec4(getCustom0().yz,0.,0.);
+        material.look = materialParams.list[i+3];
+        // A little nearer than the blades of grass around it.
+        highp vec3 back = materialParams.eye-world;
+        world += back*min(.3,length(back)*5.e-4);
+        material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec2 at = variable_at.xy;
+        vec4 look = variable_look;
+        float r = length(at), pulse = .5+.5*sin(materialParams.seconds*2.2+look.x), w = fwidth(r)+.02;
+        float ring = smoothstep(.70-w,.70+w,r)*(1.-smoothstep(.88-w,.88+w,r)), edge = smoothstep(.62-w,.62+w,r)*(1.-smoothstep(.96-w,.96+w,r));
+        float pool = 1.-smoothstep(.1,.72,r), line = smoothstep(.75-w,.77+w,r)*(1.-smoothstep(.81-w,.84+w,r)), find = 1.-look.y;
+        vec3 colour = mix(vec3(1.,.74,.34),vec3(1.,.07,.03),look.y);
+        float a = mix(max(ring*(.86+.14*pulse),max(edge*.42,pool*(.24+.10*pulse))),max(line*(.62+.14*pulse),pool*(.16+.06*pulse)),find);
+        a *= look.z*materialParams.share;
+        material.baseColor = vec4(mix(mix(colour,vec3(.05,.03,.01),edge),colour,max(ring,find))*a,a);
+    }
+}

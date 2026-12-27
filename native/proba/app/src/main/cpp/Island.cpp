@@ -61,8 +61,6 @@ bool Island::read(const void* data, size_t size) {
         for (auto& level : k.levels) level = r.shape();
         k.spots = r.take<float>(12 * size_t(k.count));
     }
-    things.resize(r.count(99999));
-    for (auto& t : things) t = r.shape();
     for (auto& s : skies) {
         s.wide = r.count(8192); s.high = r.count(8192);
         s.chart = r.take<uint8_t>(4 * size_t(s.wide) * s.high);
@@ -82,6 +80,20 @@ bool Island::read(const void* data, size_t size) {
     walk.poses = r.count(1 << 20);
     walk.pose = r.take<float>(size_t(walk.poses) * (12 * walk.bones + 3));
     for (auto& v : walk.view) v = r.take<float>(9 * size_t(walk.frames));
+    models.resize(r.count(9999));
+    for (auto& m : models) {
+        m.shape = r.shape();
+        m.morphs = r.count(10); m.above = r.number(); m.casts = r.number();
+        if (m.morphs) m.deltas = r.take<float>(4 * size_t(m.shape.points) * m.morphs);
+    }
+    actors = r.count(99999);
+    changes = r.count(1 << 24);
+    change = r.take<Change>(changes);
+    rings.resize(r.count(1 << 20));
+    for (auto& list : rings) { list.count = r.count(999); list.list = r.take<float>(16 * size_t(list.count)); }
+    prints = r.count(1 << 20);
+    print = r.take<Print>(prints);
+    contact = r.take<float>(12 * size_t(walk.poses));
     return r.good && r.at == r.end;
 }
 

@@ -52,7 +52,7 @@ const server = http.createServer((q, r) => {
     await page.evaluate(fs.readFileSync(path.join(__dirname, 'gather.js'), 'utf8'));
     fs.mkdirSync(out, { recursive: true });
     const file = fs.openSync(path.join(out, 'island.bin'), 'w');
-    for (const part of ['ground', 'pictures', 'kinds', 'things', 'skies', 'walk']) {
+    for (const part of ['ground', 'pictures', 'kinds', 'skies', 'walk', 'scene']) {
         const [head, length] = await page.evaluate(([part, state, way]) => window.gather(part, state, way), [part, state, WAY]);
         console.log(part, head, (length / 1e6).toFixed(1) + ' MB');
         for (let from = 0; from < length; from += 6e6)

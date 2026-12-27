@@ -1,8 +1,10 @@
 material {
     name : thingcaster,
-    parameters : [ { type : float4[60], name : bones, precision : high } ],
+    parameters : [
+        { type : sampler2d, name : deltas, precision : high }, { type : float[10], name : weights }, { type : int, name : points },
+        { type : float4[60], name : bones, precision : high } ],
     requires : [ custom1, custom2 ],
-    constants : [ { name : moves, type : bool, default : false } ],
+    constants : [ { name : moves, type : bool, default : false }, { name : morphs, type : bool, default : false } ],
     shadingModel : unlit, blending : opaque, doubleSided : true, culling : none, colorWrite : false,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
@@ -16,6 +18,13 @@ vertex {
             for (int i = 0; i < 4; i++) {
                 int k = int(which[i])*3;
                 world += much[i]*vec3(dot(materialParams.bones[k],p),dot(materialParams.bones[k+1],p),dot(materialParams.bones[k+2],p));
+            }
+            material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
+        } else if (materialConstants_morphs) {
+            highp vec3 world = getPosition().xyz;
+            for (int t = 0; t < 10; t++) if (materialParams.weights[t] != 0.) {
+                int k = t*materialParams.points+getVertexIndex();
+                world += materialParams.weights[t]*texelFetch(materialParams_deltas,ivec2(k&1023,k>>10),0).xyz;
             }
             material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
         }

@@ -2,6 +2,10 @@ material {
     name : ground,
     parameters : [
 @PARAMS
+        { type : mat4, name : mirrorNow, precision : high },
+        { type : mat4, name : mirrorLast, precision : high },
+        { type : float, name : mirrorReady },
+        { type : sampler2d, name : mirror },
         { type : sampler2d, name : leaves },
         { type : sampler2d, name : soil },
         { type : sampler2d, name : surf },
@@ -24,6 +28,9 @@ vertex {
 }
 fragment {
     #include "common.glsl"
+#if !defined(VARIANT_DEPTH) && !defined(VARIANT_HAS_SSR)
+    #include "mirror.glsl"
+#endif
     float lumaOf(vec3 c) { return dot(c,vec3(.2126,.7152,.0722)); }
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
@@ -137,10 +144,12 @@ fragment {
         vec3 c = color*(direct*clamp(dot(n,sun),0.,1.)+skyLight(n))+glow;
         float shine = max(mirrorMask,.75*max(tideline,wash)*(1.-film));
         if (shine > .02) {
-            vec3 ray = reflect(-view,normalize(mix(vec3(0.,1.,0.),filmNormal,.55)));
+            vec3 flatNormal = normalize(mix(vec3(0.,1.,0.),filmNormal,.55)), ray = reflect(-view,flatNormal);
             ray.y = abs(ray.y);
-            float rim = 1.-max(view.y,0.);
-            c = mix(c,skyMirror(ray)*.8,(.035+.80*rim*rim*rim*rim)*shine);
+            float rim = 1.-max(dot(flatNormal,view),0.), bend = (.035+.80*rim*rim*rim*rim)*shine;
+            // Too faint to see what it mirrors: the sky will do.
+            vec4 seen = bend > .004 ? mirrorTrace(ground,ray,.5) : vec4(0.);
+            c = mix(c,mix(skyMirror(ray)*.8,seen.rgb,seen.a),min(bend*(1.+1.4*seen.a),.85));
             c += direct*3.14*pow(clamp(dot(n,normalize(sun+view)),0.,1.),220.)*.9*mirrorMask*near;
         }
         material.emissive = vec4(inAir(c,ground,1.),0.);
