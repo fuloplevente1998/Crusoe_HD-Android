@@ -3,9 +3,11 @@ set -euo pipefail
 
 apk_dir=$1
 shift
-package=hu.crusoe.standalone.fresh
+aapt=$(ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/aapt2 | tail -n 1)
 
 for label in "$@"; do
+  # A test build has a package name of its own.
+  package=$("$aapt" dump packagename "$apk_dir/$label.apk")
   adb install -r "$apk_dir/$label.apk"
   adb shell am force-stop "$package"
   adb logcat -c

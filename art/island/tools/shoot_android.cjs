@@ -17,7 +17,7 @@ const extra = process.env.AT ? process.env.AT.split(';').map(s => s.split(':').m
 const stops = extra || [['Kezdopart', 7, 147, 1.27], ['Tabor', 24, 129, 2], ['Hid', 13, 90, 1.35], ['Tutaj', 94, 94, -.4],
   ['Dzsungel', 36, 22, 1.3], ['Roncs', 152, 30, .24]].filter(([name]) => !only || only.includes(name));
 
-const quality = process.env.QUALITY ? `?quality=${process.env.QUALITY}` : '';
+const quality = `?check=1&quality=${process.env.QUALITY || ''}`;
 const weather = +(process.env.WEATHER || 0);
 const [width, tallness] = (process.env.VIEW || '412x915').split('x').map(Number);
 
@@ -81,7 +81,7 @@ const server = http.createServer((req, res) => {
         yaw: yaw - Math.PI, tilt: 1, viewRows, lift: +(process.env.LIFT || .3), zoom: +(process.env.ZOOM || 1), head: process.env.LIFT !== '1', wear: name === 'Tabor' ? [0, 0, 107, 103] : wear };
       if (first) Object.assign(state, { area: region, passage: -1, terrain: b64(cells), objects: b64(objects) });
       first = false;
-      await page.evaluate(s => { window.tick(50); window.drawIsland(s); }, state);
+      while (await page.evaluate(s => { window.tick(50); return window.drawIsland(s); }, state) === 'wait') await new Promise(done => setTimeout(done, 40));
       for (let k = 0; k < 8; k++) { await page.evaluate(s => { window.tick(50); window.drawIsland(s); }, { ...state, terrain: undefined, objects: undefined }); }
       const zoom = viewRows === 15 ? '' : `-r${viewRows}`;
       await page.screenshot({ path: `${outDir}/a${String(hour).replace('.', '_')}-${name}${zoom}.png`, timeout: 180000 });

@@ -182,6 +182,11 @@ public class TitleSettingsTest {
             assertEquals(tab==1,settings.findViewWithTag("graphics:ultra").isShown());
             assertEquals(tab==2,button(settings,"Fájl választása").isShown());
             // Upright on an ordinary phone nothing has to be scrolled.
+            if(tab==1){
+                settings.findViewWithTag("graphics:custom").performClick();
+                shot("settings-look-custom-wide",render(a,915,412));
+                shot("settings-look-custom",render(a,412,915));
+            }
             render(a,412,915);
             ScrollView scroll=settings.findViewWithTag("panel-scroll");
             assertTrue(names[tab],scroll.getChildAt(0).getHeight()<=scroll.getHeight());
@@ -213,10 +218,85 @@ public class TitleSettingsTest {
         assertFalse(button(a.panels.top(),"Teszt: Ködsziget").isShown());
     }
 
+    @Test public void theTestAppMeasuresSpeedAndHasNoShortcuts()throws Exception {
+        assertFalse(PerfReport.offered("hu.crusoe.standalone.fresh"));
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.test";
+        GameActivity a=saved("hu");
+        a.start(false);
+        a.settings(SettingsPanel.TESTS);
+        shot("settings-measure",render(a,412,915));
+        assertNull(button(a.panels.top(),"Teszt: Ködsziget"));
+        button(a.panels.top(),"Teszt: FPS-mérés indítása").performClick();
+        assertTrue(a.gameView.perf.running);
+        for(int i=0;i<6000;i++)a.gameView.perf.record(16_000_000L);
+        a.perfReport.finish();
+        if(a.gameView.islandOpen()){
+            android.webkit.WebView page=null;
+            for(int i=0;i<a.panels.getChildCount();i++)if(a.panels.getChildAt(i) instanceof android.webkit.WebView web)page=web;
+            var shadow=org.robolectric.Shadows.shadowOf(page);
+            assertEquals("window.stopPerf()",shadow.getLastEvaluatedJavascript());
+            shadow.getLastEvaluatedJavascriptCallback().onReceiveValue("\"3D: 58.0 FPS\\nR\u00e9szek\"");
+        }
+        assertFalse(a.gameView.perf.running);
+        List<TextView> texts=new ArrayList<>();
+        render(a,412,915);
+        shownTexts(a.panels.top(),texts);
+        assertTrue(texts.stream().anyMatch(t->t.getText().toString().contains("62.5 FPS")));
+        assertNotNull(button(a.panels.top(),"Eredmény másolása"));
+        shot("settings-measured",render(a,412,915));
+        // Only its own button closes it, and it can be opened again.
+        a.panels.top().performClick();
+        a.panels.top().cancel();
+        assertEquals("FPS-mérés eredménye",a.panels.top().title);
+        button(a.panels.top(),"Bezárás").performClick();
+        assertNull(a.panels.top());
+        a.settings(SettingsPanel.TESTS);
+        button(a.panels.top(),"Teszt: Utolsó mérés eredménye").performClick();
+        texts.clear();
+        render(a,412,915);
+        shownTexts(a.panels.top(),texts);
+        assertTrue(texts.stream().anyMatch(t->t.getText().toString().contains("62.5 FPS")));
+        assertEquals("a\nb",PerfReport.plain("\"a\\nb\""));
+        assertEquals("",PerfReport.plain("null").replace("null",""));
+    }
+
+    @Test public void theMeasuredWalkHasAWayOverFreeGroundAndStaysTheSame(){
+        GameActivity a=create("hu");
+        a.start(false);
+        GameEngine game=a.engine;
+        float x=game.x,y=game.y,hour=game.hour;
+        int[] way=TestWalk.way(game);
+        assertNotNull(way);
+        assertTrue(way.length>TestWalk.LEAST&&way.length<=TestWalk.WALKED+1);
+        assertEquals("the same start wherever he stands",TestWalk.FROM,way[0]);
+        for(int i=1;i<way.length;i++){
+            assertTrue(game.passable(way[i]%180,way[i]/180));
+            assertFalse(game.waterTile(way[i]%180,way[i]/180));
+            assertTrue(Math.abs(way[i]%180-way[i-1]%180)<=1&&Math.abs(way[i]/180-way[i-1]/180)<=1);
+        }
+        assertArrayEquals(way,TestWalk.way(game));
+        assertTrue(game.x==x&&game.y==y&&game.hour==hour);
+        assertEquals("window.startWalk([[3,1],[4,1]])",TestWalk.script(new int[]{183,184}));
+        System.out.println("WALK "+TestWalk.script(way));
+    }
+
+    @Test public void everyRoundOfTheWalkIsMeasuredByItself(){
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.test";
+        GameActivity a=create("hu");
+        a.start(false);
+        a.perfReport.leg("");
+        a.perfReport.leg("Eső");
+        a.perfReport.leg("Eső");
+        assertEquals("",a.perfReport.screens);
+        a.perfReport.leg("");
+        assertTrue(a.perfReport.screens,a.perfReport.screens.contains("Eső · kijelző"));
+    }
+
     @Test public void settingsWordsFitTheirPlaces(){
         for(String language:new String[]{"hu","en"}){
             GameActivity a=saved(language);
             for(int tab=0;tab<3;tab++)for(int[] size:SCREENS){
+                if(tab==1)a.graphics().setLevel("custom");
                 a.settings(tab);
                 render(a,size[0],size[1]);
                 List<TextView> texts=new ArrayList<>();

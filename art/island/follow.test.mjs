@@ -106,7 +106,7 @@ test('trees keep their place, material and shape as the visible rows change', as
         sun.shadow.camera.right = 14;
         camera.position.set(2*TILE, 3, 7*TILE);
         camera.updateMatrixWorld();
-        // Shade falls at the far end only: a caster keeps the full mesh.
+        // Shade falls at the far end only.
         sun.target.position.set(38*TILE, 0, 20*TILE);
         sun.position.add(sun.target.position);
         world.center(2, 7, camera, sun, height);
@@ -115,7 +115,7 @@ test('trees keep their place, material and shape as the visible rows change', as
         for (const direction of [0, Math.PI, 0]) {
             camera.rotation.y = direction;
             camera.updateMatrixWorld();
-            world.center(2, 19, camera, sun, height);
+            world.center(2, 19, camera, sun, 2 * height);
             assert.deepEqual([total(near), total(far)], [0, 1], 'a small tree uses the reduced mesh');
             assert.equal(rowOf(far.find(m => m.count)), direction ? 38 : 1);
         }
@@ -123,7 +123,7 @@ test('trees keep their place, material and shape as the visible rows change', as
         camera.position.z = TILE;
         camera.rotation.y = Math.PI;
         camera.updateMatrixWorld();
-        world.center(2, 1, camera, sun, height);
+        world.center(2, 1, camera, sun, 4 * height);
         assert.equal(total(far), 1);
         assert.equal(rowOf(far.find(m => m.count)), 38);
         world.dispose();

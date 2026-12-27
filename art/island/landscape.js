@@ -348,7 +348,6 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         0x508781, 0x508781, 0x508781, 0x796256,
     ].map(rgb => new T.Color(rgb));
     const sand = soil[0], grass = soil[1], mud = soil[8], jungle = soil[9];
-    const tint = new T.Color();
     const index = (x, z) => clamp(z, 0, size - 1) * size + clamp(x, 0, size - 1);
     const level = cells.map(([t]) => (isWater(t) ? -1.32 : t === 4 ? 0.12 : t === 8 ? 0.26 : 0.5));
     // The native map stores boulders in two layers. Classify them once, before
@@ -364,6 +363,15 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
     const shelf = shelfDistance(size, level);
     // Hills and cliffs, on top of the shore profile that the water relies on.
     const hills = relief(map), crag = new T.Color(0x9c8f7c).lerp(soil[7], .25 + .5 * region.stone);
+    // The tiles that reach a sample, by its place inside its own tile.
+    const around = Array.from({ length: step * step }, (_, at) => {
+        const u = at % step, v = Math.floor(at / step), near = [];
+        for (let b = -1; b <= 2; b++) for (let a = -1; a <= 2; a++) {
+            const w = weights[(u - a * step) ** 2 + (v - b * step) ** 2];
+            if (!(w < 0.001)) near.push([a, b, w]);
+        }
+        return near;
+    });
     for (let j = 0; j < samples; j++)
         for (let i = 0; i < samples; i++) {
             const x = (i - 1) / step,
@@ -375,14 +383,10 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                 leafWeight = 0, stoneWeight = 0,
                 waterWeight = 0, flatWeight = 0,
                 weight = 0;
-            vertex.set(0);
-            for (let b = iz - 1; b <= iz + 2; b++)
-                for (let a = ix - 1; a <= ix + 2; a++) {
-                    const k = index(a, b),
+            let red = 0, green = 0, blue = 0;
+            for (const [da, db, w] of around[(j - 1 - iz * step) * step + i - 1 - ix * step]) {
+                    const k = index(ix + da, iz + db),
                         t = cells[k][0];
-                    const dx = i-1-a*step, dz = j-1-b*step;
-                    const w = weights[dx*dx + dz*dz];
-                    if (w < 0.001) continue;
                     const wet = isWater(t);
                     h += level[k] * w;
                     hill += hills[k] * w;
@@ -393,9 +397,13 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                     if (wet) waterWeight += w;
                     else if (stones[k]) stoneWeight += w;
                     else if (cells[k][1]) leafWeight += w;
-                    vertex.add(tint.copy(soils[k]).multiplyScalar(w));
+                    const own = soils[k];
+                    red += own.r * w;
+                    green += own.g * w;
+                    blue += own.b * w;
                     weight += w;
-                }
+            }
+            vertex.setRGB(red, green, blue);
             h /= weight;
             const grain =
                 Math.sin(x * 0.72 + z * 0.18) * Math.cos(0.64 * z) + 0.27 * Math.sin(x * 3.1 + z * 0.85);
@@ -571,6 +579,22 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             diffuseColor.rgb *= .65+.5*detail+.195*grit-.27*grains;
             float sandMask=smoothstep(.04,.31,diffuseColor.r-diffuseColor.g);
             ${readGround()}
+            // Where lawn and sand meet the map colours run into one another. Break
+            // that haze up: tongues of grass, loose tufts, and clean sand between.
+            {
+                float lush=1.-diffuseColor.r/max(.01,diffuseColor.g);
+                float dry=smoothstep(.40,.22,diffuseColor.b/max(.01,diffuseColor.g)-.35);
+                float ragged=1.1*(wideCoat.r-.52)+.55*(coat.g-.40)+1.3*closeUp*(coat.b-.30);
+                float lawn=smoothstep(-.05,.07,lush-.05+.30*ragged);
+                vec3 bareSoil=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*vec3(1.24,.97,.46);
+                // Bare ground in the open is pale, not mustard.
+                diffuseColor.b=mix(diffuseColor.b,max(diffuseColor.b,.38*diffuseColor.r),smoothstep(-.60,-.30,lush)*(1.-smoothstep(-.06,.06,lush)));
+                float between=smoothstep(-.24,-.11,lush)*(1.-smoothstep(.16,.30,lush))*dry
+                    // The dark ground under a tree is no lawn and no sand.
+                    *smoothstep(.12,.26,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+                vec3 turf=vec3(.86,1.,.90)*diffuseColor.rgb;
+                diffuseColor.rgb=mix(diffuseColor.rgb,mix(bareSoil,turf,lawn),between);
+            }
             // Irregular tide lines and fine blades break up the terrain between the tufts.
             float strand=ground.y+.044*(detail-.5);
             float wet=1.-smoothstep(.09,.31,strand);

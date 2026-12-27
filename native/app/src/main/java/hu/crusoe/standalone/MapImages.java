@@ -13,6 +13,9 @@ import android.graphics.Bitmap;
 final class MapImages {
     static final int[] PALETTE={0xffe6d798,0xff6e9d41,0xffb77d4a,0xff777b3b,0xff78d8c2,0xff33bcd3,0xff1789bf,0xff73715a,0xffb5a26c,0xff3e732b,0xff8a603b,0xff2c502a,0xff237b85,0xff1a607a,0xff10436c,0xff4b4030};
     private static final int[] MAP_LANDMARKS={17,18,84,89,78,77,79,80,22,23,92,96,GameEngine.RAFT_ITEM};
+    static final int BOULDER=21, ANCHOR_BOULDER=23*180+105;
+    /** How far the mark of the boulder beside the anchor stands from the anchor's flag. */
+    static final int ASIDE=24;
     private static final int[] COVE_LANDMARKS={12,GameEngine.RAFT_ITEM};
     private static final int[] REEF_LANDMARKS={9,16,50,11};
     private static final int[] FOG_LANDMARKS={9,16,18,ExpansionCatalog.TREASURE,ExpansionCatalog.LIGHTHOUSE_LENS};
@@ -59,8 +62,25 @@ final class MapImages {
         return engine.coveLowTide()?coveLowTide:cove;
     }
 
+    /**
+     * The tiles to mark on this area's map: its landmarks, then the boulders that still
+     * bar the way to the anchor and to the compass. The latter are far from the compass
+     * itself, so nobody would look for them there.
+     */
+    static int[] marks(GameEngine engine){
+        int[] ids=landmarks(engine),tiles=new int[ids.length+2];
+        for(int i=0;i<ids.length;i++)tiles[i]=engine.findObject(ids[i]);
+        boolean island=onIsland(engine);
+        tiles[ids.length]=island&&engine.findObject(79)>=0?boulder(engine,ANCHOR_BOULDER):-1;
+        int south=boulder(engine,19*180+156);
+        tiles[ids.length+1]=!island||engine.findObject(80)<0?-1:south>=0?south:boulder(engine,18*180+156);
+        return tiles;
+    }
+    static boolean onIsland(GameEngine engine){return landmarks(engine)==MAP_LANDMARKS;}
+    private static int boulder(GameEngine engine,int tile){return engine.objectAt(tile)==BOULDER?tile:-1;}
+
     /** Az aktualis teruleten jelolendo targyak azonositoi. */
-    int[] landmarks(GameEngine engine){
+    private static int[] landmarks(GameEngine engine){
         return engine.inFog()?FOG_LANDMARKS:engine.inReef()?REEF_LANDMARKS:engine.inCove()?COVE_LANDMARKS:MAP_LANDMARKS;
     }
 }

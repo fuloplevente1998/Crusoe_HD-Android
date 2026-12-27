@@ -150,6 +150,7 @@ final class HomesteadPanel {
         HomesteadPanel panel=new HomesteadPanel(activity);
         panel.button(content,Texts.t("Eredmények és társak")+" · "+panel.home.medals.count()+"/"+Achievements.COUNT,false).setOnClickListener(v->panel.page());
     }
+    static void medals(GameActivity activity){new HomesteadPanel(activity).page();}
     private void page(){
         LinearLayout content=activity.list();
         content.addView(activity.label(Texts.t("Eredmények")+" · "+home.medals.count()+"/"+Achievements.COUNT,18,GOLD));
@@ -165,6 +166,7 @@ final class HomesteadPanel {
                 :seen?"Naponta egy gyümölcsöt fogad el. Három után megszelídül."
                 :"Mesélik, hogy a dzsungelben él egy barátságos papagáj. Keresd meg, és vigyél neki gyümölcsöt."));
         if(!home.tame()&&game.inIsland())content.addView(activity.label(Texts.t("A papagáj helye")+": "+game.finds.way(Homestead.PERCH_TILE)+".",15,SKY));
+        FridayPanel.journal(activity,content);SeaPanel.companions(activity,content);
         content.addView(entry(2,0,home.pen()<0?"Karám":Texts.t("Kecskék a karámban")+": "+home.goats()+"/"+Homestead.MOST_GOATS,
             home.pen()<0||home.goats()==0?"Három kecske fér el benne. Naponta egyszer fejhetsz: a tej ételt és vizet is ad."
                 :home.milked()?"Ma már fejtél, holnap reggel lesz új tej.":"Ma még fejhetsz."));
@@ -182,7 +184,7 @@ final class HomesteadPanel {
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setTag("medal:"+index);
         cell.addView(new Picture(58){
-            @Override void paint(Canvas c,float width,float height){art.badge(c,index,earned,width/2,height/2,height*.94f);}
+            @Override void paint(Canvas c,float width,float height){if(index<16)art.badge(c,index,earned,width/2,height/2,height*.94f);else activity.gameView.seaArt.badge(c,index,earned,width/2,height/2,height*.94f);}
         });
         TextView name=centred(activity.label(Achievements.NAMES[index],12,earned?GOLD:0xffa3b3ad));
         name.setPadding(activity.dp(2),activity.dp(2),activity.dp(2),activity.dp(8));

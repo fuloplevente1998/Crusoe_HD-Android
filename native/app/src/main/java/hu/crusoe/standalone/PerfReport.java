@@ -1,0 +1,250 @@
+package hu.crusoe.standalone;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Color;
+import android.os.Build;
+import android.webkit.WebView;
+import android.widget.LinearLayout;
+import org.json.JSONArray;
+import org.json.JSONException;
+
+/**
+ * Sebességmérés a teszt alkalmazásokban (.test és .qatest). 90 másodperc játék után
+ * magától leáll. A 2D réteg képkockáit a PerfMeter, a 3D nézetét és az akadások
+ * okát a lap mérője (art/island/perf.js) adja. Mentést és játékmenetet nem érint.
+ */
+final class PerfReport {
+    static final int SECONDS=90;
+    private final GameActivity a;
+    PerfReport(GameActivity activity){a=activity;}
+
+    static boolean offered(String packageName){
+        return packageName!=null&&(packageName.endsWith(".test")||GameActivity.isQaPackage(packageName));
+    }
+
+    private final PerfMeter answers=new PerfMeter(),rests=new PerfMeter();
+    private long answeredAt;
+    /** From the request of a 3D frame to its answer, and from there to the next request. */
+    void asked(long now){if(rests.running&&answeredAt!=0)rests.record(now-answeredAt);}
+    void answered(long asked){
+        if(!answers.running)return;
+        answeredAt=System.nanoTime();
+        answers.record(answeredAt-asked);
+    }
+
+    /** What Android's own drawing thread and the graphics chip spent on the whole screen. */
+    private final java.util.List<PerfMeter> system=java.util.List.of(new PerfMeter(),new PerfMeter(),new PerfMeter());
+    private final android.view.Window.OnFrameMetricsAvailableListener listener=(window,metrics,dropped)->{
+        system.get(0).record(metrics.getMetric(android.view.FrameMetrics.TOTAL_DURATION));
+        system.get(1).record(metrics.getMetric(android.view.FrameMetrics.DRAW_DURATION));
+        if(Build.VERSION.SDK_INT>=31)system.get(2).record(metrics.getMetric(android.view.FrameMetrics.GPU_DURATION));
+    };
+    private void watch(boolean on){
+        answeredAt=0;
+        for(PerfMeter meter:system)if(on)meter.start("");else meter.stop();
+        PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
+        if(shown!=null)if(on)shown.start("");else shown.stop();
+        if(on){
+            answers.start("");rests.start("");
+            a.getWindow().addOnFrameMetricsAvailableListener(listener,new android.os.Handler(android.os.Looper.getMainLooper()));
+        }else{
+            answers.stop();rests.stop();
+            try{a.getWindow().removeOnFrameMetricsAvailableListener(listener);}
+            catch(IllegalArgumentException ignored){/* It never got to listen. */}
+        }
+    }
+    private static String span(String name,PerfMeter meter){
+        return meter.frames()==0?"":String.format(java.util.Locale.ROOT,"\n%s ms: átlag %.1f, p95 %.1f",name,meter.avgFrameMs(),meter.p95FrameMs());
+    }
+    private String waits(){
+        return span("3D kérés–válasz",answers)+span("Válasz–következő kérés",rests)+span("Android képkocka",system.get(0))
+            +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2))+beat();
+    }
+    /** How evenly the 3D pictures reached the screen, which the page itself cannot see. */
+    private String beat(){
+        PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
+        if(shown==null||shown.frames()==0)return "";
+        double due=a.gameView.island.beat(),early=due-4.2,late=due+4.2;
+        return String.format(java.util.Locale.ROOT,
+            "\n3D-kép a kijelzőn: %.0f/mp, ütem %.1f ms, ütemre %.0f%%, korán %.0f%%, legfeljebb 12 ms-ot késik %.1f%%, többet %.1f%%",
+            shown.avgFps(),due,shown.share(early,late),shown.share(0,early),shown.share(late,due+12.5),shown.share(due+12.5,1000));
+    }
+    /** Fewer pictures: his choice, or what the round of the walk asks for. */
+    private boolean fewer;
+    int frames(){return !walking?a.graphics().frames():fewer?45:60;}
+
+    /** Test app only: the same way can be measured in the sun and in the rain. The choice is
+     *  the saved weatherOverride of ExpansionState; -1 follows the schedule again. */
+    private int nextWeather(){
+        int now=a.engine.expansion.weatherOverride;
+        return now==WeatherSystem.SUNNY?WeatherSystem.RAIN:now<0?WeatherSystem.SUNNY:-1;
+    }
+    String skyButton(){
+        int next=nextWeather();
+        return next<0?"Teszt: Időjárás magától változzon":next==WeatherSystem.SUNNY?"Teszt: Legyen napsütés":"Teszt: Legyen eső";
+    }
+    void nextSky(){
+        if(!a.measures())return;
+        a.engine.expansion.weatherOverride=nextWeather();
+        a.engine.say(a.engine.expansion.weatherOverride<0?"Az időjárás újra magától változik.":"Így marad az idő, amíg vissza nem állítod.");
+        a.gameView.invalidate();
+    }
+
+    private boolean trying;
+    /** The page leaves out one thing after the other and measures each. */
+    void tryParts(){
+        GameView view=a.gameView;
+        if(!a.measures()||trying||view.perf.running)return;
+        if(!view.islandOpen()||!view.island.loaded()){a.engine.say("A grafikus próba 3D nézetben indítható.");return;}
+        begin(false,"window.startTrials()");
+        a.engine.say("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
+        awaitSoon(240,a.engine);
+    }
+
+    /** The picture walks by itself, the game stands still: neither hunger nor time goes on. */
+    private boolean walking;
+    boolean walking(){return walking;}
+    /** The graphics trial wants every picture as soon as it can be had. */
+    boolean unpaced(){return trying&&!walking;}
+    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (2,5 perc)";}
+    void walk(){
+        GameView view=a.gameView;
+        if(walking){end();a.engine.say("Bejárás leállítva.");return;}
+        if(!a.measures()||trying||view.perf.running)return;
+        if(!view.islandOpen()||!view.island.loaded()||!a.engine.inIsland()||a.engine.afloat()||a.engine.homestead.room.inside()){
+            a.engine.say("A bejárás 3D nézetben, a szabadban indítható.");return;
+        }
+        int[] way=TestWalk.way(a.engine);
+        if(way==null){a.engine.say("Innen nincs hová sétálni. Állj nyíltabb helyre.");return;}
+        view.resetInput();
+        begin(true,TestWalk.script(way));
+        a.engine.say("Bejárás, kb. 2,5 perc, a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.");
+        awaitSoon(300,a.engine);
+    }
+    /** What Android did with the pictures in each round. */
+    String screens="";
+    private String round="";
+    private long roundFrom;
+    /** The round that is being measured now, empty between two and after the last. */
+    void leg(String name){
+        if(name.equals(round))return;
+        if(!round.isEmpty()){
+            double seconds=(System.nanoTime()-roundFrom)/1e9;
+            watch(false);
+            screens+=String.format(java.util.Locale.ROOT,"\n\n%s · kijelző %d Hz, összerakva %.0f/mp",round,
+                Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate()),system.get(0).frames()/seconds)+heat()+waits();
+        }
+        round=name;
+        if(!name.isEmpty()){roundFrom=System.nanoTime();watch(true);}
+    }
+    private void begin(boolean walk,String script){
+        screens="";
+        trying=true;walking=walk;fewer=false;
+        // Nobody touches the phone meanwhile.
+        a.gameView.setKeepScreenOn(true);
+        a.gameView.island.ask(script,value->{});
+    }
+    private void end(){
+        GameView view=a.gameView;
+        if(walking)leg("");
+        if(walking&&view.islandOpen())view.island.ask("window.endWalk()",value->{});
+        trying=walking=false;
+        view.setKeepScreenOn(false);
+    }
+    private void awaitSoon(int left,GameEngine game){a.gameView.postDelayed(()->awaitParts(left,game),1000);}
+    private void awaitParts(int left,GameEngine game){
+        GameView view=a.gameView;
+        if(left==0||a.isFinishing()||!view.islandOpen()||game!=a.engine||view.screen!=GameView.WORLD&&!a.paused){end();return;}
+        // An open panel holds the picture up, and with it the measurement.
+        if(a.paused){awaitSoon(left,game);return;}
+        if(walking){
+            view.island.ask("window.trialLeg()",value->{if(walking)leg(plain(value));});
+            view.island.ask("window.trialSparing()",value->fewer="true".equals(value));
+        }
+        view.island.ask("window.trialReport()",value->{
+            String report=plain(value);
+            if(report.isEmpty()){awaitSoon(left-1,game);return;}
+            end();
+            show(phone()+"\n"+report+screens);
+            screens="";
+        });
+    }
+
+    void toggle(){
+        if(!a.measures()||trying)return;
+        if(a.gameView.perf.running){finish();return;}
+        GameView view=a.gameView;
+        view.perf.start(view.islandOpen()?"3D":"2D");
+        if(view.islandOpen())view.island.ask("window.startPerf()",value->{});
+        watch(true);
+        a.engine.say("FPS-mérés fut. Játssz úgy, ahogy akadni szokott, 90 másodperc múlva jön az eredmény.");
+        view.invalidate();
+    }
+
+    void finish(){
+        GameView view=a.gameView;
+        if(!view.perf.running)return;
+        view.perf.stop();
+        watch(false);
+        String phone=phone()+"\n"+view.perf.summary()+waits();
+        kept().edit().putString("last",phone).apply();
+        if(view.islandOpen())view.island.ask("window.stopPerf()",value->show(phone+"\n"+plain(value)));
+        else show(phone);
+    }
+
+    /** evaluateJavascript gives a string back as JSON. */
+    static String plain(String value){
+        try{return new JSONArray("["+value+"]").optString(0,"");}
+        catch(JSONException e){return "";}
+    }
+
+    private String phone(){
+        android.content.pm.PackageInfo web=Build.VERSION.SDK_INT>=26?WebView.getCurrentWebViewPackage():null;
+        String version="";
+        try{version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
+        return "Crusoe "+version+" · "+Build.MANUFACTURER+" "+Build.MODEL+" · Android "+Build.VERSION.RELEASE
+            +" · WebView "+(web==null?"?":web.versionName)+" · "
+            +Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate())+" Hz"+heat();
+    }
+
+    /** Finer than the seven steps: at 1.00 Android slows the phone down hard. */
+    private static String headroom(float load){return load>=0?String.format(java.util.Locale.ROOT,", hőterhelés %.2f",load):"";}
+
+    /** 0 is cool. From 2 on Android slows the phone down to cool it. */
+    private String heat(){
+        if(Build.VERSION.SDK_INT<29)return "";
+        return " · melegedés "+((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getCurrentThermalStatus()+"/6"
+            +(Build.VERSION.SDK_INT<30?"":headroom(((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getThermalHeadroom(0)));
+    }
+
+    /** The last result outlives its window and the app; it is no part of the saved game. */
+    private android.content.SharedPreferences kept(){return a.getSharedPreferences("crusoe-perf",Context.MODE_PRIVATE);}
+    boolean hasLast(){return kept().contains("last");}
+    void showLast(){window(kept().getString("last",""));}
+
+    private void show(String result){
+        kept().edit().putString("last",result).apply();
+        window(result);
+    }
+
+    private void window(String result){
+        if(a.isFinishing())return;
+        LinearLayout content=a.list();
+        a.settingButton(content,"Eredmény másolása",()->{
+            ClipboardManager clipboard=(ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE);
+            if(clipboard!=null)clipboard.setPrimaryClip(ClipData.newPlainText("Crusoe FPS",result));
+            a.engine.say("FPS-eredmény a vágólapra másolva.");
+        });
+        content.addView(a.label(result,14,Color.WHITE));
+        GamePanels.Panel[] shown=new GamePanels.Panel[1];
+        a.settingButton(content,"Bezárás",()->shown[0].dismiss());
+        a.engine.stop();
+        a.gameView.resetInput();
+        // It opens in the middle of play: a touch beside it or the back key must not close it.
+        shown[0]=a.panels.show("FPS-mérés eredménye",content,false,null);
+        a.gameView.invalidate();
+    }
+}

@@ -132,7 +132,7 @@ function cabin(s) {
     row(6, i => { const n = i < 3 ? i : i - 3, y = i < 3 ? .06 : .165; log(s, [-1.0 + n * .125 + (i < 3 ? 0 : .06), y, 1.02], [-1.0 + n * .125 + (i < 3 ? 0 : .06), y, 1.27], .058, 0x8a5a36, { sides: 8, steps: 1 }); });
 }
 
-const bed = width => s => {
+export const bed = width => s => {
     const w = width, double = w > 1.5, m = w - .12;
     both(e => {
         for (const [z, h] of [[-.90, .82], [.90, .56]]) {

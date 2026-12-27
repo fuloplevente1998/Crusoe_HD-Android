@@ -1,0 +1,106 @@
+Crusoe 1.02-test175 · samsung SM-A576B · Android 17 · WebView 159.0.8154.107 · 120 Hz · melegedés 2/6
+Bejárás: 64 mező oda és vissza, innen: 68,102
+  Napsütés: 56.8 FPS, p95 36.7 ms, akadás 105, lépték 0.73
+  Eső: 56.1 FPS, p95 37.0 ms, akadás 98, lépték 0.70
+  Éjszaka: 54.7 FPS, p95 39.2 ms, akadás 121, lépték 0.69
+
+Napsütés
+3D: 56.8 FPS, 2581 képkocka
+Képkocka ms: közép 16.1, p95 36.7, p99 49.3, leghosszabb 79
+Saját munka ms: közép 4.0, p95 8.2
+Kész kép a kirajzolás után ms: átlag 32.8, p95 54.0
+Felbontás: 491×1064, ultra, lépték átlag 0.73, legkisebb 0.64
+Rajzolási hívás: átlag 127, legtöbb 160; háromszög: átlag 429e, legtöbb 609e
+Részek ms (átlag / p99 / leghosszabb):
+  felbontás váltása: 14.8 / 20.6 / 21
+  kirajzolás: 3.0 / 6.8 / 27
+  növények és talaj: 0.8 / 5.1 / 11
+  tárgyak és állatok: 0.3 / 1.5 / 9
+  tárgyak finomítása: 0.2 / 0.5 / 5
+  Crusoe és minijáték: 0.2 / 0.4 / 5
+  társak és tábor: 0.1 / 0.3 / 1
+  kamera: 0.0 / 0.2 / 2
+  új terület: 0.0 / 0.1 / 0
+Akadás (40 ms felett): 105
+  grafikus chip / rendszer: 104 db, 4758 ms
+  kirajzolás: 1 db, 43 ms
+  79 ms itt: 50,90 (grafikus chip / rendszer)
+  63 ms itt: 33,77 (grafikus chip / rendszer)
+  62 ms itt: 45,86 (grafikus chip / rendszer)
+  61 ms itt: 41,81 (grafikus chip / rendszer)
+  56 ms itt: 47,88 (grafikus chip / rendszer)
+  53 ms itt: 32,77 (grafikus chip / rendszer)
+
+Eső
+3D: 56.1 FPS, 2552 képkocka
+Képkocka ms: közép 16.2, p95 37.0, p99 50.3, leghosszabb 67
+Saját munka ms: közép 4.0, p95 7.6
+Kész kép a kirajzolás után ms: átlag 36.8, p95 56.2
+Felbontás: 491×1064, ultra, lépték átlag 0.70, legkisebb 0.64
+Rajzolási hívás: átlag 127, legtöbb 159; háromszög: átlag 424e, legtöbb 549e
+Részek ms (átlag / p99 / leghosszabb):
+  felbontás váltása: 19.6 / 30.1 / 30
+  kirajzolás: 3.0 / 5.7 / 11
+  növények és talaj: 0.7 / 4.1 / 6
+  tárgyak és állatok: 0.3 / 1.3 / 3
+  tárgyak finomítása: 0.2 / 0.4 / 2
+  Crusoe és minijáték: 0.1 / 0.4 / 1
+  társak és tábor: 0.0 / 0.2 / 1
+  kamera: 0.0 / 0.1 / 1
+  új terület: 0.0 / 0.1 / 0
+Akadás (40 ms felett): 98
+  grafikus chip / rendszer: 96 db, 4534 ms
+  felbontás váltása: 2 db, 83 ms
+  67 ms itt: 45,85 (grafikus chip / rendszer)
+  62 ms itt: 62,99 (grafikus chip / rendszer)
+  61 ms itt: 56,95 (grafikus chip / rendszer)
+  61 ms itt: 65,101 (grafikus chip / rendszer)
+  59 ms itt: 59,98 (grafikus chip / rendszer)
+  59 ms itt: 53,92 (grafikus chip / rendszer)
+
+Éjszaka
+3D: 54.7 FPS, 2489 képkocka
+Képkocka ms: közép 16.3, p95 39.2, p99 52.5, leghosszabb 85
+Saját munka ms: közép 4.5, p95 8.9
+Kész kép a kirajzolás után ms: átlag 32.6, p95 47.3
+Felbontás: 491×1064, ultra, lépték átlag 0.69, legkisebb 0.64
+Rajzolási hívás: átlag 124, legtöbb 160; háromszög: átlag 400e, legtöbb 509e
+Részek ms (átlag / p99 / leghosszabb):
+  felbontás váltása: 15.7 / 18.5 / 19
+  kirajzolás: 3.3 / 6.0 / 9
+  növények és talaj: 0.8 / 4.5 / 6
+  tárgyak és állatok: 0.4 / 1.5 / 2
+  tárgyak finomítása: 0.2 / 0.4 / 2
+  Crusoe és minijáték: 0.1 / 0.2 / 1
+  társak és tábor: 0.1 / 0.3 / 1
+  kamera: 0.0 / 0.2 / 7
+  új terület: 0.0 / 0.1 / 0
+Akadás (40 ms felett): 121
+  grafikus chip / rendszer: 121 db, 5907 ms
+  85 ms itt: 62,99 (grafikus chip / rendszer)
+  83 ms itt: 59,98 (grafikus chip / rendszer)
+  76 ms itt: 61,99 (grafikus chip / rendszer)
+  76 ms itt: 62,99 (grafikus chip / rendszer)
+  75 ms itt: 58,97 (grafikus chip / rendszer)
+  73 ms itt: 63,99 (grafikus chip / rendszer)
+
+Napsütés · kijelző 120 Hz, összerakva 76/mp
+3D kérés–válasz ms: átlag 13.4, p95 33.2
+Válasz–következő kérés ms: átlag 4.2, p95 8.5
+Android képkocka ms: átlag 34.5, p95 58.0
+Kijelzők rajzolása ms: átlag 1.1, p95 1.8
+Teljes képernyő a grafikus chipen ms: átlag 17.4, p95 35.9
+
+Eső · kijelző 120 Hz, összerakva 75/mp
+3D kérés–válasz ms: átlag 13.8, p95 34.1
+Válasz–következő kérés ms: átlag 4.0, p95 8.3
+Android képkocka ms: átlag 35.8, p95 59.3
+Kijelzők rajzolása ms: átlag 1.0, p95 1.7
+Teljes képernyő a grafikus chipen ms: átlag 18.3, p95 37.3
+
+Éjszaka · kijelző 120 Hz, összerakva 75/mp
+3D kérés–válasz ms: átlag 14.0, p95 36.3
+Válasz–következő kérés ms: átlag 4.4, p95 8.4
+Android képkocka ms: átlag 34.6, p95 60.4
+Kijelzők rajzolása ms: átlag 1.1, p95 1.8
+Teljes képernyő a grafikus chipen ms: átlag 17.2, p95 39.3

@@ -27,7 +27,9 @@ def inspect(apk, identity, *, require_release=False):
     if require_release and (not target_sdk or int(target_sdk[1]) < identity['target_sdk']):
         raise ValueError('APK target SDK is below the Play release requirement')
     package = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging, re.M)
-    if not package or package[1] != identity['application_id']:
+    # A test build is a separate app, so that it never replaces the one from the Play Store.
+    suffix = '.test' if package and re.search(r'-test\d+$', package[3]) else ''
+    if not package or package[1] != identity['application_id'] + suffix:
         raise ValueError('APK package differs from the existing native Crusoe app')
     if int(package[2]) < identity['minimum_version_code']:
         raise ValueError('APK versionCode predates the update baseline')
@@ -83,6 +85,8 @@ def main():
         if result['version_code'] <= previous['version_code']:
             raise ValueError('New APK versionCode must be greater than the previous APK')
         result['previous_version_code'] = previous['version_code']
+        if result['application_id'] != previous['application_id']:
+            raise ValueError('The previous APK is a different app')
         result['same_package_and_signer'] = True
     serialized = json.dumps(result, indent=2) + '\n'
     if args.output:

@@ -41,7 +41,7 @@ void main() {
     vec2 slope = a.yz*vec2(.34,.62)*.16+b.yz*vec2(.95,1.9)*.075*mid
         +c.yz*vec2(2.7,4.6)*.030*mid+d.yz*vec2(7.4,10.2)*.0085*fine;
     slope = slope*mat2(.94,-.34,.34,.94)*gale;
-    if (rain > .01) slope += dropRings(p,time)*.30*rain*mid;
+    if (rain*mid > .01) slope += dropRings(p,time)*.30*rain*mid;
     float depth = columnAt(p,point.y);
     // Calm the surface where it thins out over the sand.
     slope *= .35+.65*smoothstep(.0,.22,depth);
@@ -57,8 +57,8 @@ void main() {
     // Sea grass and stones darken the floor in drifting patches.
     float weed = smoothstep(.53,.69,noise(bedPoint*.27+3.7)+.22*(dunes-.5))*smoothstep(.35,1.1,under);
     bed = mix(bed,vec3(.035,.12,.075)*(.6+.9*grit),.74*weed);
-    float net = caustic(bedPoint*.92,time);
-    float sunlit = day*(1.-.85*cloudy);
+    float sunlit = day*(1.-.85*cloudy), net = 0.;
+    if (sunlit*fine > 0.) net = caustic(bedPoint*.92,time);
     bed *= 1.+net*2.1*sunlit*fine*smoothstep(.02,.4,under)*exp(-under*.5);
     vec3 through = exp(-under*vec3(1.75,.36,.30));
     vec3 body = mix(turquoise*vec3(1.6,.86,.96),deep*vec3(1.2,1.45,1.25),smoothstep(.5,2.45,under));
@@ -97,11 +97,13 @@ void main() {
     // No front reaches this far out: open water skips the foam.
     float foam = 0.;
     vec3 white = mix(vec3(.20,.31,.48),mix(vec3(1.,.80,.68),vec3(.94,.99,1.),high),day);
-    if (shore < 1.6 || rain > 0.) {
-    float bank = noise(p*.31)-.5, curl = noise(p*3.7+c.x*.8-time*.3);
+    if (shore < 1.6 || rain*mid > 0.) {
     float lace = 1.-smoothstep(.0,.34,abs(noise(p*2.6+b.yz*.35+time*vec2(.1,-.14))-.5)*2.);
     lace *= .45+.55*(1.-smoothstep(.0,.5,abs(noise(p*6.1-c.yz*.2-time*.12)-.5)*2.));
     float grain = mix(.55,smoothstep(.22,.75,noise(p*13.+c.x*3.)),fine);
+    // Out at sea the rain leaves nothing but its lace.
+    if (shore < 1.6) {
+    float bank = noise(p*.31)-.5, curl = noise(p*3.7+c.x*.8-time*.3);
     float reach = .11+.06*sin(time*1.1+bank*7.+.23*p.x);
     float lap = 1.-smoothstep(reach-.04,reach+.16,shore+.2*(curl-.5));
     lap *= smoothstep(.3,.7,curl+.35*lace);
@@ -112,6 +114,7 @@ void main() {
     foam = lap*(.28+.5*curl)*(.55+.45*grain);
     foam += crest*(.22+.68*smoothstep(.32,.66,curl))*(.5+.5*grain);
     foam += trail*lace*.55*mid*(.35+.65*grain);
+    }
     foam += rain*mid*.10*lace;
     white *= .80+.25*grain;
     }

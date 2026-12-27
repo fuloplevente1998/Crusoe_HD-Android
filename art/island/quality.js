@@ -1,4 +1,4 @@
-// The player's graphics tier. All three share the same plants and rocks.
+// The player's graphics tier. All four share the same plants and rocks.
 // `medium` keeps the light and water of 0.14-test143. The native
 // settings panel passes the tier in the page address, so one page holds one.
 const medium = {
@@ -18,13 +18,17 @@ const medium = {
     // World units from the camera drawn with the fine ground.
     fineGround: 105,
     // Screen pixels to a world unit where the second and the third model of a
-    // plant or a boulder take over (levels.js).
-    detail: { tree: [27, 12], bamboo: [32, 12], low: [36, 11], rock: [54, 22] },
+    // plant or a boulder take over (levels.js). The second has the same leaves, but the third
+    // only one in two or three: from nearer than this one sees a tree change its shape.
+    detail: { tree: [68, 13], bamboo: [76, 13], low: [92, 16], rock: [112, 34] },
     // Side of the painted leaf sheet (leaf-paint.js) in pixels.
     leafSheet: 2048,
     // Item ranges, as a share of the full distance.
     objects: 1,
+    // The water, light, materials and weather of the ultra picture (post.js, surface.js).
     ultra: false,
+    // On top of those: the undergrowth of lush.js, and corner shade with sun shafts (post.js).
+    lush: false, shades: false,
 };
 
 export const tiers = {
@@ -39,26 +43,54 @@ export const tiers = {
             tree: 82, southPalm: 82, strandGrass: 25, bamboo: 58, meadow: 30,
             wrack: 22, bridge: 64, southChest: 30, log: 26, giantLog: 34 },
         fineGround: 70,
-        detail: { tree: [30, 13], bamboo: [36, 13], low: [40, 12], rock: [58, 24] },
+        detail: { tree: [72, 15], bamboo: [80, 15], low: [98, 18], rock: [118, 38] },
         leafSheet: 1024,
         objects: .8,
     },
     medium,
+    // The ultra picture without what costs a phone most: no shades, no extra undergrowth, the
+    // shadows of medium at every other frame, and the plants of medium in number and reach.
+    high: { ...medium, name: 'high', scales: [1, .88, .76, .64], shadowEvery: 2, ultra: true },
     ultra: {
         ...medium,
         name: 'ultra',
         pixelRatio: 2, pixels: 2600000, scales: [1, .88, .76, .64],
-        shadowMap: 2048, shadowReach: 25, shadowDistance: 40,
+        shadowMap: 2048, shadowReach: 25, shadowDistance: 40, shadowEvery: 2,
         casterTiles: 11,
         fairFog: .44,
         ranges: { ...medium.ranges, tuft: 50, flower: 74, groundcover: 36, fronds: 80, fern: 66, rock: 114,
             tree: 126, southPalm: 126, strandGrass: 60, bamboo: 98, meadow: 68, wrack: 50,
             turf: 36, monstera: 46, creeper: 44, strew: 28 },
         fineGround: 140,
-        detail: { tree: [23, 10], bamboo: [28, 10], low: [32, 10], rock: [48, 20] },
-        ultra: true,
+        detail: { tree: [66, 12], bamboo: [74, 12], low: [90, 15], rock: [110, 32] },
+        ultra: true, lush: true, shades: true,
     },
 };
 
-export const pickTier = search => tiers[new URLSearchParams(search ?? '').get('quality')] ?? medium;
+// The custom tier of the settings: a digit for each part, 0 to 2 (GraphicsSettings.java).
+// Every part comes from one of the four tiers, so 000000 is low, 101111 medium, 111111 high
+// and 222222 ultra. `label` is for the measurements.
+const take = (tier, ...keys) => Object.fromEntries(keys.map(key => [key, tier[key]]));
+const TALL = ['rock', 'tree', 'southPalm', 'bamboo', 'bridge', 'southChest', 'log', 'giantLog'];
+export function customTier(parts) {
+    if (!/^[012]{6}$/.test(parts ?? '')) return medium;
+    const [size, light, shadow, plants, reach, detail] = [...parts].map(Number);
+    const { low, high, ultra } = tiers, steps = [low, light ? high : medium, ultra];
+    const ranges = { ...steps[plants].ranges };
+    for (const name of TALL) ranges[name] = steps[reach].ranges[name];
+    return {
+        ...take(steps[size], 'pixelRatio', 'pixels', 'scales'),
+        ultra: light > 0, shades: light > 1,
+        ...take(steps[shadow], 'shadowMap', 'shadowReach', 'shadowDistance', 'shadowEvery', 'casterTiles'),
+        lush: plants > 1, ranges,
+        ...take(steps[reach], 'fairFog', 'fineGround', 'objects'),
+        ...take(steps[detail], 'name', 'detail', 'leafSheet'),
+        custom: true, label: `custom ${parts}`,
+    };
+}
+
+export function pickTier(search) {
+    const asked = new URLSearchParams(search ?? '');
+    return asked.get('quality') === 'custom' ? customTier(asked.get('parts')) : tiers[asked.get('quality')] ?? medium;
+}
 export const quality = pickTier(globalThis.location?.search);

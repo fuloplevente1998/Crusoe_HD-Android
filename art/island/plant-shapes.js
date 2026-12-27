@@ -1,3 +1,4 @@
+import { prepared, shapeOf } from './ahead.js';
 import * as T from 'three';
 import { sheetUV } from './leaf-paint.js';
 import { thinned } from './far-shapes.js';
@@ -280,14 +281,19 @@ export function addTrees(trees) {
     farPlants.push(...Object.keys(trees));
 }
 const built = new Map();
+export function drawPlant(name, far) {
+    horizon = far === 2;
+    const shape = shapes[name](!!far);
+    horizon = false;
+    return (far === 2 ? thinned(shape, sparse[name]) : shape).geometry();
+}
 // `far`: 0 near, 1 the same leaves on fewer triangles, 2 the one of the horizon.
 export function plantShape(name, far = 0) {
     const key = `${name}-${+far}`;
     if (!built.has(key)) {
-        horizon = far === 2;
-        const shape = shapes[name](!!far);
-        horizon = false;
-        built.set(key, far === 2 ? thinned(shape, sparse[name]).geometry() : shape.geometry());
+        const made = prepared('plant-' + key), shape = made ? shapeOf(made) : drawPlant(name, +far);
+        if (made) shape.computeBoundingSphere();
+        built.set(key, shape);
     }
     return built.get(key);
 }

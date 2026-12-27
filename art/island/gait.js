@@ -32,6 +32,17 @@ export function footAt(phase, speed) {
     };
 }
 
+const turn = new T.Quaternion(), parent = new T.Quaternion(), local = new T.Quaternion();
+// Turn a bone about an axis of the hero, on top of the clip.
+export function turnBone(hero, object, axis, angle) {
+    parent.identity();
+    for (let o = object.parent; o && o !== hero; o = o.parent) parent.premultiply(o.quaternion);
+    turn.setFromAxisAngle(axis, angle);
+    // parent * local' = turn * parent * local
+    local.copy(parent).invert().multiply(turn).multiply(parent);
+    object.quaternion.premultiply(local);
+}
+
 export function gait(hero, ground) {
     const bone = name => hero.getObjectByName(name);
     const hips = bone('Hips'), chest = bone('Chest'), head = bone('Head');
@@ -69,18 +80,10 @@ export function gait(hero, ground) {
     // The ball of the foot lies this far before the ankle.
     const ball = .13;
     const state = { phase: 0, speed: 0, weight: 0, lean: 0, bank: 0, drop: 0, legs, landed: null };
-    const hipTurn = new T.Quaternion(), hipPlace = new T.Vector3(), turn = new T.Quaternion(), parent = new T.Quaternion(), local = new T.Quaternion();
+    const hipTurn = new T.Quaternion(), hipPlace = new T.Vector3();
     let lastX, lastZ, lastHeading = 0;
 
-    // Turn a bone about an axis of the hero, on top of the clip.
-    function twist(object, axis, angle) {
-        parent.identity();
-        for (let o = object.parent; o && o !== hero; o = o.parent) parent.premultiply(o.quaternion);
-        turn.setFromAxisAngle(axis, angle);
-        // parent * local' = turn * parent * local
-        local.copy(parent).invert().multiply(turn).multiply(parent);
-        object.quaternion.premultiply(local);
-    }
+    const twist = (object, axis, angle) => turnBone(hero, object, axis, angle);
 
     // After the clips. `moving` is what the game says, the way comes from the position.
     state.update = (dt, moving, planted = true) => {

@@ -30,10 +30,14 @@ final class FindPanel {
         if(find.piece())content.addView(treasureMap(activity,art,game.finds.pieces()));
         else {
             int kind=find.kind()==Discoveries.NOTHING?Discoveries.STASH:find.kind();
-            content.addView(new Picture(activity,112){
+            // What he finds in a cave and under the cross has a painting of its own.
+            boolean painting=find.anything()&&(kind==Discoveries.CAVE||kind==Discoveries.CROSS);
+            content.addView(new Picture(activity,painting?150:112){
                 @Override void paint(Canvas c,float width,float height){
-                    if(kind==Discoveries.CROSS&&find.anything())activity.gameView.itemArt.draw(c,ExpansionCatalog.TREASURE,width/2,height,height,height);
-                    else art.draw(c,kind,kind!=Discoveries.CAVE&&find.anything(),width/2,height,height);
+                    if(painting){
+                        float wide=Math.min(width,height*2.2f);
+                        c.save();c.translate((width-wide)/2,0);Painted.scene(c,kind==Discoveries.CAVE?"cave":"treasure",wide,height);c.restore();
+                    }else art.draw(c,kind,kind!=Discoveries.CAVE&&find.anything(),width/2,height,height);
                 }
             });
         }

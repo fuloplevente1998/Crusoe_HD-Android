@@ -66,6 +66,53 @@ public class IslandStandbyTest {
         assertNull(page(activity));
     }
 
+    @Test public void aPageStillAtItsModelsIsAskedAgainWithTheWholeState(){
+        GameActivity activity=BarePhone.launch();
+        pass(IslandStandby.LOAD_DELAY_MS+50);
+        WebView web=page(activity);
+        Shadows.shadowOf(web).getWebViewClient().onPageFinished(web,"");
+        answer(web,"1");
+        answer(web,"\"wait\"");
+        assertFalse(activity.gameView.standby.loaded());
+        pass(150);
+        assertTrue(answer(web,"\"wait\"").contains("\"terrain\""));
+        // The button does not wait for the background preparation.
+        activity.start(false);
+        if(!activity.gameView.islandOpen())activity.gameView.toggleIsland();
+        assertSame(web,page(activity));
+        pass(150);
+        activity.gameView.island.draw(activity.engine,15);
+        assertTrue(answer(web,"\"wait\"").contains("\"terrain\""));
+        assertTrue(activity.gameView.islandOpen());
+        assertFalse(activity.gameView.island.loaded());
+        pass(150);
+        activity.gameView.island.draw(activity.engine,15);
+        assertTrue(answer(web,"true").contains("\"objects\""));
+        assertTrue(activity.gameView.island.loaded());
+    }
+
+    @Test public void theHudRestsWhileThePageDraws(){
+        GameActivity activity=BarePhone.launch();
+        pass(IslandStandby.LOAD_DELAY_MS+50);
+        WebView web=page(activity);
+        Shadows.shadowOf(web).getWebViewClient().onPageFinished(web,"");
+        answer(web,"1");answer(web,"true");
+        activity.start(false);
+        GameView view=activity.gameView;
+        if(!view.islandOpen())view.toggleIsland();
+        for(int i=0;i<80&&view.island.overheadAlpha()>0;i++){
+            view.island.draw(activity.engine,15);
+            assertFalse(view.island.pacing()&&view.island.overheadAlpha()>0);
+            answer(web,"true");
+            pass(50);
+        }
+        assertEquals(0,view.island.overheadAlpha());
+        view.island.draw(activity.engine,15);
+        assertTrue(view.island.pacing());
+        answer(web,"true");
+        assertFalse(view.island.pacing());
+    }
+
     @Test public void aPageThatFailsInTheBackgroundStaysQuietAndTheButtonStillTries(){
         GameActivity activity=BarePhone.launch();
         activity.cameraSettings().keepView3d(false);

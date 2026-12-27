@@ -1,0 +1,139 @@
+Crusoe 1.02-test176 · samsung SM-A576B · Android 17 · WebView 159.0.8154.107 · 120 Hz · melegedés 2/6
+Bejárás: 63 mező oda és vissza, innen: 71,138
+  Napsütés: 59.4 FPS, p95 35.2 ms, akadás 93, lépték 0.65
+  Eső: 53.3 FPS, p95 41.3 ms, akadás 141, lépték 0.66
+  Éjszaka: 55.1 FPS, p95 41.7 ms, akadás 152, lépték 0.64
+
+Napsütés
+3D: 59.4 FPS, 2683 képkocka
+Képkocka ms: közép 15.0, p95 35.2, p99 50.7, leghosszabb 97
+Saját munka ms: közép 4.0, p95 8.9
+Kész kép a kirajzolás után ms: átlag 27.6, p95 42.3
+Felbontás: 491×1064, ultra, lépték átlag 0.65, legkisebb 0.64
+Rajzolási hívás: átlag 129, legtöbb 164; háromszög: átlag 396e, legtöbb 590e
+Részek ms (átlag / p99 / leghosszabb):
+  felbontás váltása: 18.8 / 46.1 / 46
+  kirajzolás: 3.1 / 10.1 / 28
+  növények és talaj: 0.8 / 5.1 / 24
+  tárgyak és állatok: 0.3 / 1.3 / 6
+  tárgyak finomítása: 0.2 / 0.4 / 9
+  Crusoe és minijáték: 0.1 / 0.5 / 2
+  társak és tábor: 0.1 / 0.3 / 3
+  kamera: 0.0 / 0.2 / 1
+  új terület: 0.0 / 0.1 / 0
+Akadás (40 ms felett): 93
+  grafikus chip / rendszer: 88 db, 4227 ms
+  kirajzolás: 3 db, 123 ms
+  felbontás váltása: 1 db, 67 ms
+  növények és talaj: 1 db, 46 ms
+Kamerafordulás (°/s), akadás/kép. Listafrissítés: nincs, csak talaj, csak növény, mindkettő
+  <5: 23/1057 (2.2%) | most: 14/462, 2/119, 7/471, 0/5
+    utolsó 3 kép: 6/48, 4/81, 10/639, 3/289
+  5–<45: 68/1552 (4.4%) | most: 24/494, 9/220, 26/674, 9/164
+    utolsó 3 kép: 6/85, 8/85, 17/431, 37/950; hiányos: 0/1
+  ≥45: 2/73 (2.7%) | most: 0/8, 1/7, 0/4, 1/54
+    utolsó 3 kép: –, –, –, 2/73
+  ismeretlen: 0/1 (0.0%) | most: 0/1, –, –, –
+    utolsó 3 kép: –, –, –, –; hiányos: 0/1
+  97 ms itt: 61,112 (grafikus chip / rendszer) · 0.0°/s, talaj nem, növénycsoport 0, utolsó 3 kép: nincs
+  79 ms itt: 45,93 (grafikus chip / rendszer) · 26.6°/s, talaj nem, növénycsoport 0, utolsó 3 kép: növény
+  67 ms itt: 62,115 (felbontás váltása) · 16.8°/s, talaj igen, növénycsoport 4, utolsó 3 kép: mindkettő
+  66 ms itt: 62,113 (grafikus chip / rendszer) · 26.5°/s, talaj nem, növénycsoport 0, utolsó 3 kép: mindkettő
+  60 ms itt: 52,103 (grafikus chip / rendszer) · 0.5°/s, talaj nem, növénycsoport 0, utolsó 3 kép: talaj
+  60 ms itt: 63,118 (grafikus chip / rendszer) · 38.7°/s, talaj nem, növénycsoport 3, utolsó 3 kép: mindkettő
+
+Eső
+3D: 53.3 FPS, 2409 képkocka
+Képkocka ms: közép 16.1, p95 41.3, p99 55.1, leghosszabb 91
+Saját munka ms: közép 4.4, p95 10.2
+Kész kép a kirajzolás után ms: átlag 33.2, p95 50.6
+Felbontás: 583×1264, ultra, lépték átlag 0.66, legkisebb 0.64
+Rajzolási hívás: átlag 131, legtöbb 204; háromszög: átlag 414e, legtöbb 770e
+Részek ms (átlag / p99 / leghosszabb):
+  felbontás váltása: 27.4 / 27.4 / 27
+  kirajzolás: 3.3 / 8.1 / 42
+  növények és talaj: 1.0 / 8.3 / 23
+  tárgyak és állatok: 0.3 / 1.3 / 4
+  tárgyak finomítása: 0.2 / 0.4 / 3
+  Crusoe és minijáték: 0.2 / 0.4 / 3
+  társak és tábor: 0.1 / 0.2 / 4
+  kamera: 0.1 / 0.2 / 2
+  új terület: 0.0 / 0.1 / 1
+Akadás (40 ms felett): 141
+  grafikus chip / rendszer: 137 db, 6695 ms
+  kirajzolás: 2 db, 98 ms
+  növények és talaj: 1 db, 41 ms
+  felbontás váltása: 1 db, 41 ms
+Kamerafordulás (°/s), akadás/kép. Listafrissítés: nincs, csak talaj, csak növény, mindkettő
+  <5: 43/963 (4.5%) | most: 28/379, 3/112, 11/461, 1/11
+    utolsó 3 kép: 7/38, 2/53, 25/556, 9/316
+  5–<45: 94/1382 (6.8%) | most: 34/411, 14/232, 43/606, 3/133
+    utolsó 3 kép: 11/63, 8/85, 23/331, 52/902; hiányos: 0/1
+  ≥45: 3/63 (4.8%) | most: 0/2, 1/8, 0/7, 2/46
+    utolsó 3 kép: –, –, –, 3/63
+  ismeretlen: 1/1 (100.0%) | most: 1/1, –, –, –
+    utolsó 3 kép: –, –, –, –; hiányos: 1/1
+  91 ms itt: 47,96 (grafikus chip / rendszer) · 19.5°/s, talaj nem, növénycsoport 0, utolsó 3 kép: mindkettő
+  86 ms itt: 49,100 (grafikus chip / rendszer) · 5.4°/s, talaj nem, növénycsoport 0, utolsó 3 kép: nincs
+  82 ms itt: 46,95 (grafikus chip / rendszer) · 25.6°/s, talaj nem, növénycsoport 4, utolsó 3 kép: mindkettő
+  81 ms itt: 45,93 (grafikus chip / rendszer) · 46.8°/s, talaj igen, növénycsoport 3, utolsó 3 kép: mindkettő
+  74 ms itt: 46,95 (grafikus chip / rendszer) · 33.7°/s, talaj nem, növénycsoport 4, utolsó 3 kép: mindkettő
+  74 ms itt: 44,91 (grafikus chip / rendszer) · 22.7°/s, talaj nem, növénycsoport 3, utolsó 3 kép: mindkettő
+
+Éjszaka
+3D: 55.1 FPS, 2489 képkocka
+Képkocka ms: közép 16.1, p95 41.7, p99 52.0, leghosszabb 92
+Saját munka ms: közép 4.5, p95 9.7
+Kész kép a kirajzolás után ms: átlag 34.8, p95 53.6
+Felbontás: 583×1264, ultra, lépték átlag 0.64, legkisebb 0.64
+Rajzolási hívás: átlag 147, legtöbb 182; háromszög: átlag 514e, legtöbb 672e
+Részek ms (átlag / p99 / leghosszabb):
+  felbontás váltása: 17.8 / 17.8 / 18
+  kirajzolás: 3.2 / 6.7 / 28
+  növények és talaj: 1.1 / 6.9 / 21
+  tárgyak és állatok: 0.3 / 1.3 / 6
+  tárgyak finomítása: 0.2 / 0.4 / 2
+  Crusoe és minijáték: 0.1 / 0.4 / 4
+  társak és tábor: 0.1 / 0.2 / 1
+  kamera: 0.0 / 0.2 / 1
+  új terület: 0.0 / 0.1 / 0
+Akadás (40 ms felett): 152
+  grafikus chip / rendszer: 150 db, 7091 ms
+  kirajzolás: 1 db, 64 ms
+  növények és talaj: 1 db, 43 ms
+Kamerafordulás (°/s), akadás/kép. Listafrissítés: nincs, csak talaj, csak növény, mindkettő
+  <5: 53/966 (5.5%) | most: 22/411, 10/113, 20/429, 1/13
+    utolsó 3 kép: 6/62, 9/84, 22/541, 16/278; hiányos: 0/1
+  5–<45: 96/1446 (6.6%) | most: 35/446, 15/240, 42/623, 4/137
+    utolsó 3 kép: 6/53, 11/84, 25/364, 54/945
+  ≥45: 3/76 (3.9%) | most: 2/6, 0/10, 1/12, 0/48
+    utolsó 3 kép: –, –, 1/1, 2/75
+  ismeretlen: 0/1 (0.0%) | most: 0/1, –, –, –
+    utolsó 3 kép: –, –, –, –; hiányos: 0/1
+  92 ms itt: 55,106 (grafikus chip / rendszer) · 0.0°/s, talaj nem, növénycsoport 1, utolsó 3 kép: mindkettő
+  76 ms itt: 56,107 (grafikus chip / rendszer) · 0.0°/s, talaj nem, növénycsoport 1, utolsó 3 kép: mindkettő
+  76 ms itt: 61,112 (grafikus chip / rendszer) · 23.5°/s, talaj nem, növénycsoport 4, utolsó 3 kép: mindkettő
+  72 ms itt: 62,115 (grafikus chip / rendszer) · 11.8°/s, talaj nem, növénycsoport 1, utolsó 3 kép: növény
+  68 ms itt: 59,110 (grafikus chip / rendszer) · 3.1°/s, talaj nem, növénycsoport 0, utolsó 3 kép: nincs
+  66 ms itt: 60,111 (grafikus chip / rendszer) · 10.0°/s, talaj nem, növénycsoport 0, utolsó 3 kép: nincs
+
+Napsütés · kijelző 120 Hz, összerakva 78/mp
+3D kérés–válasz ms: átlag 12.6, p95 32.7
+Válasz–következő kérés ms: átlag 4.3, p95 8.4
+Android képkocka ms: átlag 31.5, p95 55.5
+Kijelzők rajzolása ms: átlag 1.1, p95 1.8
+Teljes képernyő a grafikus chipen ms: átlag 15.5, p95 35.9
+
+Eső · kijelző 120 Hz, összerakva 73/mp
+3D kérés–válasz ms: átlag 14.3, p95 37.2
+Válasz–következő kérés ms: átlag 4.4, p95 8.6
+Android képkocka ms: átlag 35.5, p95 61.2
+Kijelzők rajzolása ms: átlag 1.0, p95 1.7
+Teljes képernyő a grafikus chipen ms: átlag 17.7, p95 38.2
+
+Éjszaka · kijelző 120 Hz, összerakva 74/mp
+3D kérés–válasz ms: átlag 13.8, p95 36.9
+Válasz–következő kérés ms: átlag 4.4, p95 8.6
+Android képkocka ms: átlag 34.9, p95 59.8
+Kijelzők rajzolása ms: átlag 1.0, p95 1.7
+Teljes képernyő a grafikus chipen ms: átlag 17.8, p95 38.2

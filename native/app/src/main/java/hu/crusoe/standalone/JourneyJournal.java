@@ -81,7 +81,7 @@ final class JourneyJournal {
         }
         if(needsBlast||!has(game,SEXTANT)||!has(game,ISLAND_MAP)){
             return new Entry("Gyűjtsd be a kalózhajó eszközeit",
-                "A horgonyhoz és az iránytűhöz puskapor kell. Az északnyugati óriásrönköt fűrésszel bontsd el a térképért. A szextáns a keleti parton van.",
+                "A horgonyhoz és az iránytűhöz puskapor kell: az odavezető sziklatömböket a térkép jelöli az északi parton és az északkeleti öbölnél. Köss ki mellettük tutajjal. Az északnyugati óriásrönköt fűrésszel bontsd el a térképért. A szextáns a keleti parton van.",
                 null,recipe,true);
         }
         if(!has(game,GameEngine.LARGE_SAIL_ITEM))return sailPlan(game);

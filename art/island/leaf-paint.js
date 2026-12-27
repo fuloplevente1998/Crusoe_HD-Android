@@ -1,3 +1,4 @@
+import { prepared } from './ahead.js';
 import * as T from 'three';
 import { quality } from './quality.js';
 
@@ -22,12 +23,13 @@ export function sheetUV(cell, u, v) {
 const { clamp, lerp } = T.MathUtils, TAU = Math.PI * 2;
 const byte = v => Math.round(255 * clamp(v, 0, 1));
 
-function paint(size) {
+export function paintLeaves(size) {
     const scale = size / SHEET;
     let seed = 4242;
     const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
     const [tint, mask] = [0, 1].map(() => {
-        const canvas = document.createElement('canvas');
+        // A helper thread has no document.
+        const canvas = typeof document === 'undefined' ? new OffscreenCanvas(size, size) : document.createElement('canvas');
         canvas.width = canvas.height = size;
         const context = canvas.getContext('2d', { willReadFrequently: true });
         context.scale(scale, scale);
@@ -202,7 +204,7 @@ function paint(size) {
 
 // Painted once per page. Every island uses its own texture object.
 let sheet;
-export const leafPicture = () => sheet ??= paint(quality.leafSheet);
+export const leafPicture = () => sheet ??= prepared('leaves') ?? paintLeaves(quality.leafSheet);
 export function leafSheet() {
     const size = quality.leafSheet;
     const texture = new T.DataTexture(leafPicture(), size, size, T.RGBAFormat);

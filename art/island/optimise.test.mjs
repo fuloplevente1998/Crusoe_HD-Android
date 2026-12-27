@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as T from 'three';
 import { roughAt } from './detail.js';
-import { castFirst, castersFirst, lightTravel, shadowZone, withShade } from './draw-order.js';
+import { castFirst, nearOrder, lightTravel, shadowZone, withShade } from './draw-order.js';
 import { camp, items, itemShape } from './items.js';
 import { beastShape } from './beasts.js';
 import { animals, finds } from './world.js';
@@ -55,9 +55,9 @@ test('far models fill the same space with fewer triangles', () => {
 test('only plants that can reach the shadow map cast into it', () => {
     const zone = shadowZone(), centre = new T.Vector3();
     const sun = { position: new T.Vector3(12, 15, 9), target: { position: new T.Vector3() }, shadow: { camera: { right: 14 } } };
-    assert.ok(zone.moved(sun));
+    assert.ok(zone.used(sun) >= 1);
     zone.aim(sun);
-    assert.ok(!zone.moved(sun));
+    assert.ok(zone.used(sun) < 1);
     // Everything the light's own square view would show has to stay, also at
     // the largest movement that does not select the casters again.
     const camera = new T.OrthographicCamera(-14, 14, 14, -14, 1, 80), frustum = new T.Frustum(), ball = new T.Sphere();
@@ -65,7 +65,7 @@ test('only plants that can reach the shadow map cast into it', () => {
     for (const shift of [0, .99 * lightTravel]) {
         sun.target.position.set(shift, 0, 0);
         sun.position.set(12 + shift, 15, 9);
-        assert.ok(!zone.moved(sun));
+        assert.ok(zone.used(sun) < 1);
         camera.position.set(12 + shift, 15, 9).normalize().multiplyScalar(40).add(sun.target.position);
         camera.lookAt(sun.target.position);
         camera.updateMatrixWorld();
@@ -80,7 +80,7 @@ test('only plants that can reach the shadow map cast into it', () => {
     assert.ok(held < .3 * all);
     sun.target.position.x = 1.2;
     sun.position.x = 13.2;
-    assert.ok(zone.moved(sun));
+    assert.ok(zone.used(sun) >= 1);
 });
 
 test('the shadow pass draws the casters with the simple stone and restores the rest', () => {
@@ -93,7 +93,8 @@ test('the shadow pass draws the casters with the simple stone and restores the r
     assert.deepEqual([mesh.count, geometry.drawRange.start, geometry.drawRange.count], [2, full.index.count, simple.index.count]);
     mesh.onAfterShadow();
     assert.deepEqual([mesh.count, geometry.drawRange.start, geometry.drawRange.count], [5, 0, full.index.count]);
-    const list = [{ casts: false, depth: 1 }, { casts: true, depth: 9 }, { casts: true, depth: 2 }].sort(castersFirst);
+    const list = [{ casts: false, depth: 1 }, { casts: true, depth: 9 }, { casts: true, depth: 2 }];
+    nearOrder(list);
     assert.deepEqual(list.map(v => v.depth), [2, 9, 1]);
 });
 

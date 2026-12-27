@@ -510,14 +510,14 @@ public final class GameEngine {
         int currentWeather=weather();
         food=Math.max(0,food-dt*SurvivalRules.FOOD_PER_SECOND);
         water=Math.max(0,water-dt*SurvivalRules.WATER_PER_SECOND*WeatherSystem.waterFactor(currentWeather));
-        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor():SurvivalRules.IDLE_ENERGY_PER_SECOND));
+        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor()*homestead.ease():SurvivalRules.IDLE_ENERGY_PER_SECOND));
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}
         exposure.update(dt);firstDay.update(dt);finds.update(dt);homestead.update(dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
         combat.update(dt);
-        if(!afloat&&(area==Area.ISLAND||area==Area.FOG)){
+        if(!afloat&&!homestead.room.inside()&&(area==Area.ISLAND||area==Area.FOG)){
             if(harvest==null)updateWildlife(dt);
             if(area==Area.ISLAND)visit();
             if(harvest==null)updateAnimalAttacks(dt);
@@ -751,7 +751,7 @@ public final class GameEngine {
         if(inCove())return "Innen nincs szabad gyalogút oda. Dagálykor a felső ösvény járható, "
             +"a gázló apálykor (06:00–12:00 és 18:00–00:00) nyílik meg.";
         int item=objectAt(target);
-        if(item==ANCHOR_ITEM||item==COMPASS_ITEM){
+        if(item==ANCHOR_ITEM||item==COMPASS_ITEM||item==21){
             if(inventory[GUNPOWDER_ITEM]==0&&campStorage[GUNPOWDER_ITEM]>0)
                 return "Innen nincs szabad gyalogút oda: a sziklatömbhöz Puskapor kell, "
                     +"és a puskaporod a tábori tárolóban van. Vedd ki, majd bontsd el a sziklatömböt.";
@@ -1022,7 +1022,10 @@ public final class GameEngine {
     private boolean hasBedOrShelter(int tile){
         return contextAvailable(SINGLE_BED_ITEM)||contextAvailable(DOUBLE_BED_ITEM)
             ||objectAt(tile)==ExpansionCatalog.HAMMOCK
-            ||objectAt(tile)==ExpansionCatalog.SHELTER;
+            ||objectAt(tile)==ExpansionCatalog.SHELTER
+            // The bed made inside the hut, also when he goes to sleep from outside.
+            ||objectAt(tile)==Exposure.HUT&&inIsland()&&homestead.hut.has(HutRoom.BED)
+            ||objectAt(tile)==TENT_ITEM&&inIsland()&&homestead.tent.has(HutRoom.BED);
     }
     private float restHours(int tile){
         return objectAt(tile)==17?LONG_REST_HOURS:(hour<6?6-hour:30-hour);
@@ -1566,10 +1569,10 @@ public final class GameEngine {
     public String startHarvest(int tool,int target,long seed){
         String missing=harvestRequirement(tool,target);if(!missing.isEmpty())return missing;
         if(tool==HarvestGame.BOW)return "Az íjat a gomb nyomva tartásával feszítsd meg.";
-        inventory[harvestConsumable(tool)]--; // Reserve once, also on cancellation/restart.
+        if(tool!=HarvestGame.COCONUT)inventory[harvestConsumable(tool)]--; // Reserve once, also on cancellation/restart.
         stop();combat.letGo();
         harvest=new HarvestGame(tool,target,seed,tool==14?fishingSpotQuality():1);
-        if(tool==HarvestGame.COCONUT)face(target%180+.5f-x,target/180+.5f-y);
+        if(tool==HarvestGame.COCONUT){harvest.bag=inventory;face(target%180+.5f-x,target/180+.5f-y);}
         else{
             harvest.pool=Pool.find(this,tool==HarvestGame.NET?4:5);
             face(harvest.pool.x()-x,harvest.pool.y()-y);
@@ -1578,7 +1581,7 @@ public final class GameEngine {
     }
     /** The caller can undo a reservation if it could not save the start. */
     void rollbackHarvestStart(){
-        inventory[harvestConsumable(harvest.tool)]++;
+        if(harvest.tool!=HarvestGame.COCONUT)inventory[harvestConsumable(harvest.tool)]++;
         harvest=null;
     }
     public String finishHarvest(){
@@ -1590,7 +1593,8 @@ public final class GameEngine {
             int reward=game.reward;
             if(inventory[reward]>=MAX_ITEM_AMOUNT)
                 return "Siker! A tarisznyád tele van, a jutalom nem fért el: "+data.items[reward].name;
-            inventory[reward]++;
+            int amount=Math.min(game.amount(),MAX_ITEM_AMOUNT-inventory[reward]);
+            inventory[reward]+=amount;
             boolean rodBroke=false;
             if(game.tool==HarvestGame.ROD){
                 recordDailyEvent(DAILY_FISHING);
@@ -1601,12 +1605,12 @@ public final class GameEngine {
             }
             if(game.tool==HarvestGame.COCONUT)recordDailyEvent(DAILY_COCONUT);
             recordQuestEvent(QuestManager.EV_MINIGAME,game.tool);
-            return "Siker! +1 "+data.items[reward].name+(rodBroke?" · A horgászbot eltört.":"");
+            return "Siker! +"+amount+" "+data.items[reward].name+(rodBroke?" · A horgászbot eltört.":"");
         }
         if(game.snapped)return "Elszakadt a zsinór. Engedj rajta, amikor a mutató pirosba ér.";
         if(game.rodTimeExpired())
             return "Lejárt a horgászat 45 másodperce. A giliszta elfogyott, hal nem került a tarisznyába.";
-        return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most "+game.total+" kókuszt vertél le; a cél 5. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
+        return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most nem esett le kókusz. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
     }
     @FunctionalInterface
     interface SaveCommit {
@@ -1684,6 +1688,7 @@ public final class GameEngine {
             case QuestManager.EV_MINIGAME->expansion.countMinigame();
             default->{}
         }
+        homestead.challenge.event(event,item);
         int completed=quests.record(event,item);
         if(completed>0)say("Küldetés teljesítve! A Naplóban veheted át a jutalmat.");
         switch(event){
@@ -2107,8 +2112,7 @@ public final class GameEngine {
             case Discoveries.CAVE_ACTION->"Barlang";
             case Discoveries.STASH_ACTION->"Átkutatás";
             case Discoveries.DIG_ACTION->"Ásás";
-            case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->homestead.label();
-            default->"";
+            default->homestead.label();
         };
     }
 
@@ -2461,7 +2465,7 @@ public final class GameEngine {
                 }
             }
             int expansionLength=in.readInt();
-            if(expansionLength<1||expansionLength>64)
+            if(expansionLength<1||expansionLength>128)
                 throw new IOException("Invalid expansion state");
             int[] expansionData=new int[expansionLength];
             for(int i=0;i<expansionLength;i++)expansionData[i]=in.readInt();

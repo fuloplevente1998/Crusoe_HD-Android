@@ -13,6 +13,9 @@ await build({
     minify: true,
     legalComments: 'inline',
 });
+await build({
+    entryPoints: ['helper.js'], outfile: join(out, 'helper.js'), target: 'chrome105', bundle: true, minify: true, legalComments: 'inline',
+});
 await copyFile('Crusoe.glb', join(out, 'Crusoe.glb'));
 await writeFile(
     join(out, 'index.html'),

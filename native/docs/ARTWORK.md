@@ -15,6 +15,7 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | [gear.png](../app/src/main/assets/art/gear.png) | 16 szerszám- és felszerelésikon | 1254 × 1254 |
 | [supplies.png](../app/src/main/assets/art/supplies.png) | 16 alapanyag- és eszközikon | 1254 × 1254 |
 | `camp.webp`, `expansion1.webp`, `expansion2.webp`, `worn1.webp`, `worn2.webp` | Tábori és bővítési tárgyak, ruhák, madarak, óriáskígyó, sima tutaj, vitorla, kövek, óriásrönk; előállítás: [art/items](../../art/items/README.md) | 1254 × 1254 |
+| `painted/*.webp` (102 fájl) | Az újabb 2D-dolgok festett képei: barlang, kőrakás, Péntek és tábora, kecskék, papagáj, veteményes, teknős, kenuk, delfin, a 20 érem és a 16 történetkép. Betöltő: `Painted.java`, forráslapok: [art/items/painted](../../art/items/painted), vágás: `scripts/build_painted_art.py` | darabonként, legfeljebb 768 × 512 |
 
 A fájlok SHA-256 ellenőrzőösszege: [artwork-manifest.json](artwork-manifest.json).
 

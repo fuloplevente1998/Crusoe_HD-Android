@@ -20,3 +20,7 @@
 | `toucan.webp` | John Gould: *A Monograph of the Ramphastidae*, 1834, *Ramphastos carinatus* | Közkincs |
 
 A `plates` mappában a körbevágott, 560 képpontra kicsinyített madarak vannak. A többi kép a projekt saját festett lapjaiból készült.
+
+## Az újabb 2D-dolgok lapjai (`painted/`)
+
+Tíz ChatGPT-vel generált lap, az alapjáték festett stílusában, tiszta bíbor háttérrel: 1–5. lap 4×4 tárgy, 6. lap 5×4 érem (sorrendjük az `Achievements` sorrendje), 7–10. lap 2×2 történetkép. A `native/scripts/build_painted_art.py` (Pillow, numpy, scipy) ezekből írja az `assets/art/painted` mappát: leveszi a hátteret és a bíbor derengést, különválasztja a darabokat, és elkészíti a változatokat (fiatal növény, legelő világos kecske, törött evező, papagáj ág nélkül, a kunyhó képe szőnyeggel és agancsdísszel). A lapok neveit és celláit a script eleje sorolja, a `-` a játékban nem használt cella.

@@ -39,7 +39,7 @@ final class SoundScene {
     private int attempts,total,hits;
     private boolean flying,hooked,missed,dropping,finished,bite;
     private Combat combat;
-    private int squawks;
+    private int squawks, leaps, cheers;
     private int shots,struckBeasts,lost,blows;
 
     SoundScene(Out out,Random random){this.out=out;this.random=random;}
@@ -60,7 +60,7 @@ final class SoundScene {
             // Loading a save or landing on another map is not a sound of its own.
             if(engine!=e)e.quests.heard.clear();
             engine=e;area=e.areaId();lastX=e.x;lastY=e.y;lastHealth=e.health;dead=e.isDead();
-            wasAfloat=e.afloat();squawks=e.homestead.alarms;look=0;speed=0;
+            wasAfloat=e.afloat();squawks=e.homestead.alarms;leaps=e.homestead.sea.splashes;cheers=e.homestead.challenge.cheers;look=0;speed=0;
         }
         look-=dt;
         if(look<=0){look=.25f;around(e,yaw);}
@@ -214,6 +214,14 @@ final class SoundScene {
             // His own parrot sits right beside him.
             if(squawks<e.homestead.alarms){out.play("parrot",1,.2f,1.05f,0);call=Math.max(call,3);}
             squawks=e.homestead.alarms;
+        }
+        if(leaps!=e.homestead.sea.splashes){
+            if(leaps<e.homestead.sea.splashes)out.play("splash",.6f,.3f,1.1f,0);
+            leaps=e.homestead.sea.splashes;
+        }
+        if(cheers!=e.homestead.challenge.cheers){
+            if(cheers<e.homestead.challenge.cheers&&!"jingle_story".equals(jingle))jingle="jingle_quest";
+            cheers=e.homestead.challenge.cheers;
         }
         int chosen=-1;float weight=0,threat=9;int hunter=-1;
         boolean speak=call<=0;

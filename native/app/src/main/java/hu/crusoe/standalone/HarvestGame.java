@@ -25,6 +25,8 @@ public final class HarvestGame {
     boolean held;
     float heldFor,dragX,dragY;
     private final Random random;
+    /** His own things: every throw at the coconuts takes a stone out of them. */
+    int[] bag;
 
     /** Spot quality 0 = poor, 1 = average, 2 = rich; only the rod uses it. */
     public HarvestGame(int tool,int tile,long seed,int spotQuality){
@@ -71,14 +73,20 @@ public final class HarvestGame {
         held=false;
     }
     private void let(){
-        if(tool==COCONUT&&aiming()&&!flying&&attempts<THROWS&&total<NUTS){
-            attempts++;flying=true;flight=0;
+        if(tool==COCONUT&&aiming()&&!flying&&throwsLeft()>0&&total<NUTS){
+            attempts++;if(bag!=null)bag[COCONUT]--;flying=true;flight=0;
             stoneU=aimU();stoneV=aimV();
         }else if(tool==NET&&!dropping&&attempts<CASTS){
             attempts++;dropping=true;flight=0;
             castU=netU();castV=netV();castR=netR();caughtNow=0;
         }
     }
+    /** As many throws as he has stones, ten at most. */
+    int throwsLeft(){return bag==null?THROWS-attempts:Math.min(THROWS-attempts,bag[COCONUT]);}
+    /** He stops before the end: what he has already knocked down is his. */
+    void leave(){if(tool==COCONUT&&total>0)finished=won=true;}
+    /** How many pieces a success brings. */
+    int amount(){return tool==COCONUT?Math.max(1,total):1;}
     /** Another finger, a call or a panel took the button away: nothing is thrown. */
     void letGo(){held=false;dragX=dragY=0;}
 
@@ -127,7 +135,7 @@ public final class HarvestGame {
             if(flight>=PAST)flying=false;
         }
         if(total>=NUTS){if(!falling&&!flying)finished=won=true;}
-        else if(attempts>=THROWS&&!flying&&!falling)finished=true;
+        else if(throwsLeft()<=0&&!flying&&!falling){finished=true;won=total>0;}
     }
 
     // ---- the rod: u and v are shares of the pool, as Pool.worldX and worldY take them

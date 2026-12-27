@@ -37,7 +37,7 @@ final class SettingsPanel {
         page=new Page();
         FrameLayout holder=new FrameLayout(a);
         page.scroll.addView(holder);
-        Columns[] columns=new Columns[a.qaBuild()?4:3];
+        Columns[] columns=new Columns[a.measures()?4:3];
         for(int i=0;i<columns.length;i++){
             columns[i]=new Columns();
             holder.addView(columns[i],new FrameLayout.LayoutParams(-1,-2));
@@ -48,7 +48,7 @@ final class SettingsPanel {
         game(columns[GAME]);
         a.graphics().build(this,columns[LOOK]);
         saves(columns[SAVES],sync,drive);
-        if(a.qaBuild())tests(columns[TESTS]);
+        if(a.measures())tests(columns[TESTS]);
         select(Math.min(tab,columns.length-1));
     }
 
@@ -86,12 +86,12 @@ final class SettingsPanel {
         TextView volumes=toggle(sound,MenuIcons.SOUND,"Hang","Hangerők: zene, környezet, hatások ›","sound");
         volumes.setTag("volumes");
         volumes.setTextColor(GamePanels.GOLD);
-        volumes.setMinHeight(dp(40));
+        volumes.setMinHeight(dp(36));
         volumes.setGravity(Gravity.TOP);
         volumes.setBackground(new RippleDrawable(ColorStateList.valueOf(0x447f6e4a),null,a.panels.surface(Color.WHITE,10,Color.TRANSPARENT)));
         volumes.setOnClickListener(v->{a.feedback();new SoundSettings(a,prefs,this).show();});
         toggle(sound,MenuIcons.BUZZ,"Rezgés","Rövid rezgés érintéskor","vibration");
-        LinearLayout language=page.card("Nyelv · Language",0);
+        LinearLayout language=page.card(null,0);
         Button hungarian=segment("Magyar"),english=segment("English");
         hungarian.setSelected(!Texts.english);
         english.setSelected(Texts.english);
@@ -100,7 +100,7 @@ final class SettingsPanel {
             a.feedback();
             a.setLanguage(v==english);
         });
-        segments(language,hungarian,english);
+        choice(language,"Nyelv · Language",hungarian,english);
         a.cameraSettings().build(page.card(null,1));
     }
 
@@ -139,6 +139,12 @@ final class SettingsPanel {
     }
 
     private void tests(Columns page){
+        if(!a.qaBuild()){
+            LinearLayout speed=page.card("Mérés",0);
+            speed.addView(text("Indítsd el, és játssz 90 másodpercig ott, ahol akadni szokott. Az eredmény magától megjelenik, másold ki és küldd el.",15,SOFT));
+            measure(speed);
+            return;
+        }
         LinearLayout list=page.card("Teszt",0);
         test(list,"Teszt: Csendes-zátony",a::openQaReefTest);
         test(list,"Teszt: Világító ösvény",a::openQaGlowingPathTest);
@@ -146,7 +152,7 @@ final class SettingsPanel {
         test(list,"Teszt: Időjárás és végjáték",a::openQaWeatherTest);
         test(list,"Teszt: Küldetések",a::openQaQuestTest);
         LinearLayout tools=page.card("Mérés és mentés",1);
-        test(tools,a.gameView.perf.running?"Teszt: FPS-mérés leállítása":"Teszt: FPS-mérés indítása",a::togglePerfMeter);
+        measure(tools);
         test(tools,a.quickSaves()?"Teszt: Csak alvás-mentés":"Teszt: Gyorsmentés",()->{
             prefs.edit().putBoolean("qaSleepOnly",a.quickSaves()).apply();
             a.settings();
@@ -154,6 +160,14 @@ final class SettingsPanel {
         if(a.gameView.screen!=GameView.WORLD)return;
         a.settingButton(tools,"Teszt: Halál",()->{a.engine.health=0;a.checkGameOver();});
         a.settingButton(tools,"Teszt: Horgászbotkopás",a::wearOutRod);
+    }
+
+    private void measure(LinearLayout list){
+        test(list,a.gameView.perf.running?"Teszt: FPS-mérés leállítása":"Teszt: FPS-mérés indítása",a.perfReport::toggle);
+        test(list,a.perfReport.walkButton(),a.perfReport::walk);
+        test(list,"Teszt: Grafikus próba (90 mp)",a.perfReport::tryParts);
+        test(list,a.perfReport.skyButton(),a.perfReport::nextSky);
+        if(a.perfReport.hasLast())test(list,"Teszt: Utolsó mérés eredménye",a.perfReport::showLast);
     }
 
     private void test(LinearLayout list,String name,Runnable run){
@@ -311,19 +325,41 @@ final class SettingsPanel {
 
     Button segment(String name){
         Button button=new Button(a);
-        plain(button,name,16);
+        plain(button,name,15);
+        button.setMaxLines(1);
+        button.setPadding(dp(3),0,dp(3),0);
+        button.setMinHeight(dp(40));
+        button.setMinimumHeight(dp(40));
+        button.setAutoSizeTextTypeUniformWithConfiguration(10,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         return button;
     }
 
     /** A dark well with the choices side by side, the chosen one in gold. */
     void segments(LinearLayout card,Button... choices){
         LinearLayout well=new LinearLayout(a);
-        well.setPadding(dp(4),dp(4),dp(4),dp(4));
+        well.setPadding(dp(3),dp(3),dp(3),dp(3));
+        // Smaller words must not push their button down.
+        well.setBaselineAligned(false);
         well.setBackground(a.panels.surface(WELL,16,Color.TRANSPARENT));
-        for(Button choice:choices)well.addView(choice,new LinearLayout.LayoutParams(0,-1,1));
+        for(Button choice:choices)well.addView(choice,new LinearLayout.LayoutParams(0,dp(40),1));
         LinearLayout.LayoutParams at=new LinearLayout.LayoutParams(-1,-2);
         at.topMargin=dp(4);
         card.addView(well,at);
+    }
+
+    /** One line: the name at the left, the choices beside it. */
+    void choice(LinearLayout card,String name,Button... choices){
+        LinearLayout row=new LinearLayout(a),well=new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        // Three in a row all get the size that the longest needs.
+        if(choices.length>2)for(Button choice:choices)
+            choice.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        TextView caption=text(name,choices.length>2?14:15,GamePanels.IVORY);
+        caption.setPadding(0,0,dp(6),0);
+        row.addView(caption,new LinearLayout.LayoutParams(0,-2,.34f));
+        segments(well,choices);
+        row.addView(well,new LinearLayout.LayoutParams(0,-2,.66f));
+        card.addView(row,new LinearLayout.LayoutParams(-1,-2));
     }
 
     /** A thick track and a large knob, easier to grab than the system's. */
@@ -365,7 +401,7 @@ final class SettingsPanel {
         LinearLayout card(String title,int column){
             LinearLayout card=new LinearLayout(a);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(14),dp(10),dp(14),dp(14));
+            card.setPadding(dp(14),dp(8),dp(14),dp(10));
             card.setBackground(a.panels.shaded(0xff204b45,0xff113331,18,0xff537266));
             if(title!=null)card.addView(heading(title));
             put(card,column);
@@ -383,10 +419,11 @@ final class SettingsPanel {
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b){place(r-l,true);}
 
         private int place(int width,boolean layout){
-            int gap=dp(12),column=width>=dp(560)?(width-gap)/2:width;
+            int gap=dp(10),column=width>=dp(560)?(width-gap)/2:width;
             int[] y={0,0};
             for(int i=0;i<getChildCount();i++){
                 View child=getChildAt(i);
+                if(child.getVisibility()==GONE)continue;
                 boolean both=side.get(i)==BOTH||column==width;
                 int at=both?0:side.get(i),wide=both?width:column;
                 if(both)y[0]=y[1]=Math.max(y[0],y[1]);

@@ -144,7 +144,7 @@ function collector(s) {
 }
 
 // An iron-bound chest; `lid` 0..1 opens it.
-const chest = ({ w, d, h, colour, metal = IRON, kind = 'iron', open = 0, arch = .24, wide = 1 }) => s => {
+export const chest = ({ w, d, h, colour, metal = IRON, kind = 'iron', open = 0, arch = .24, wide = 1 }) => s => {
     const n = 4;
     row(n, i => { for (const z of [-1, 1]) board(s, [0, .05 + (h - .05) * (i + .5) / n, z * (d / 2 - .025)], [w - .02, (h - .05) / n * .97, .05], tone(colour, .95 + .08 * (i % 2)), [0, 0, 0]); both(e => board(s, [e * (w / 2 - .035), .05 + (h - .05) * (i + .5) / n, 0], [.05, (h - .05) / n * .97, d - .10], tone(colour, .86), [0, 0, 0])); });
     s.box([0, .045, 0], [w + .05, .09, d + .05], tone(colour, .68), 'wood');

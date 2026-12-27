@@ -18,7 +18,7 @@ final class IslandRenderer {
     private static final String ORIGIN = "https://appassets.androidplatform.net/island/";
     private final GameView owner;
     private IslandFrame snapshot = new IslandFrame();
-    private WebView page;
+    private IslandPage page;
     private boolean ready, sending, rendered;
     /** Android took the page's memory while the game was in the background. */
     private boolean lost;
@@ -28,6 +28,8 @@ final class IslandRenderer {
     private long previousFrame;
     private int overheadAlpha=255;
     private float shownYaw;
+    private final FramePace pace=new FramePace();
+    private int frames;
     // The native overhead view stands in while a page loads, and it faces north.
     float yaw(){return rendered?shownYaw:0;}
     boolean loaded(){return rendered;}
@@ -59,10 +61,29 @@ final class IslandRenderer {
         WebView web=page;
         web.evaluateJavascript("window.drawIsland("+state+")",result->{
             if(page!=web)return;
+            if(waits(result)){
+                owner.postDelayed(()->{sending=false;if(page==web&&asleep)warm(game);},WAIT_MS);
+                return;
+            }
             sending=false;
             if("true".equals(result))rendered=true;
             else owner.post(()->{if(page==web)fail();});
         });
+        return true;
+    }
+
+    /** The page builds its models on helper threads (art/island/ahead.js) and is not ready to draw. */
+    private static final int WAIT_MS=100;
+    /** While the page draws, the HUD over it rests: the next frame starts when this one is done. */
+    boolean pacing(){return rendered&&sending&&overheadAlpha==0;}
+
+    /** Every answer of the page asks for the next picture by itself. */
+    boolean drives(){return page!=null&&rendered&&!asleep&&!lost&&overheadAlpha==0;}
+
+    private boolean waits(String result){
+        if(!"\"wait\"".equals(result))return false;
+        // That state was not used. Send all of it again.
+        snapshot=new IslandFrame();
         return true;
     }
 
@@ -74,7 +95,7 @@ final class IslandRenderer {
     @SuppressLint("SetJavaScriptEnabled")
     void open() {
         GameActivity activity = owner.activity;
-        WebView web = new WebView(activity);
+        IslandPage web = new IslandPage(activity);
         page = web;
         web.setFocusable(false);
         web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -84,8 +105,8 @@ final class IslandRenderer {
         web.setWebViewClient(new LocalClient(activity.getAssets()));
         if (asleep) web.setVisibility(View.INVISIBLE);
         activity.panels.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
-        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().level());
-        owner.postDelayed(timeout, 20000);
+        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().address());
+        owner.postDelayed(timeout, PATIENCE_MS);
     }
 
     /** Load the page again for another graphics tier, keeping the camera. */
@@ -97,8 +118,15 @@ final class IslandRenderer {
         open();
     }
 
-    private final Runnable timeout = () -> {
-        if (!rendered && page != null) fail();
+    /** The first ultra island takes a slower phone well over twenty seconds. */
+    static final int PATIENCE_MS = 45000;
+    private final Runnable timeout = new Runnable() {
+        @Override public void run() {
+            if (rendered || page == null) return;
+            // Android holds the page back while the game is in the background: that is no failure.
+            if (!owner.activity.foreground()) owner.postDelayed(this, PATIENCE_MS);
+            else fail();
+        }
     };
 
     private void fail() {
@@ -109,10 +137,11 @@ final class IslandRenderer {
             return;
         }
         GraphicsSettings graphics = owner.activity.graphics();
-        if (!rendered && GraphicsSettings.ULTRA.equals(graphics.level())) {
+        if (!rendered && GraphicsSettings.heavy(graphics.running())) {
             // Too much for this phone's GPU or memory: the usual tier may still run.
-            graphics.setLevel(GraphicsSettings.MEDIUM);
-            owner.activity.engine.say("Az ultra grafika itt nem indult el. Közepesre váltottam.");
+            // His choice is not touched.
+            owner.activity.easedGraphics = true;
+            owner.activity.engine.say("A választott grafika most nem indult el, addig közepesen fut. A beállításod megmarad.");
             owner.reloadIsland();
             return;
         }
@@ -137,7 +166,7 @@ final class IslandRenderer {
             if (query > 0) url = url.substring(0, query);
             String mime = switch (url) {
                 case ORIGIN + "index.html" -> "text/html";
-                case ORIGIN + "renderer.js" -> "application/javascript";
+                case ORIGIN + "renderer.js", ORIGIN + "helper.js" -> "application/javascript";
                 case ORIGIN + "Crusoe.glb" -> "model/gltf-binary";
                 default -> null;
             };
@@ -193,10 +222,16 @@ final class IslandRenderer {
             owner.reloadIsland();
             return overheadAlpha;
         }
-        if (ready && !sending && !owner.activity.paused) {
+        if (frames++ % 60 == 0) pace.screen(owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate(), owner.activity.perfReport.frames());
+        // Until it is rendered nothing has to be even, and the graphics trial wants every picture.
+        boolean free = !rendered || owner.activity.perfReport.unpaced();
+        if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime()))) {
             // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
-            if (!rendered) owner.postDelayed(timeout, 20000);
+            if (!rendered) {
+                owner.removeCallbacks(timeout);
+                owner.postDelayed(timeout, PATIENCE_MS);
+            }
             if(rendered)camera.advance(now-previousFrame);
             previousFrame=now;
             float yaw=camera.yaw();
@@ -208,11 +243,24 @@ final class IslandRenderer {
             snapshot.zoom = camera.zoom();
             snapshot.head = owner.activity.twoHanded();
             String state = snapshot.update(game, now, yaw, camera.tilt(), viewRows);
-            WebView web = page;
+            IslandPage web = page;
             IslandCamera filmed = camera;
-            web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
+            long asked = System.nanoTime();
+            pace.sent(asked);
+            web.sent(!free && pace.skips() && drives());
+            owner.activity.perfReport.asked(asked);
+            web.evaluateJavascript("window.drawIsland(" + state + "," + pace.beat() + ")", result -> {
                 // A reload may have replaced the page since the call.
                 if (page != web) return;
+                owner.activity.perfReport.answered(asked);
+                long rest = free ? 0 : pace.rest(System.nanoTime());
+                Runnable next = () -> { web.open(); owner.postInvalidateOnAnimation(); };
+                if (rest > 0) owner.postDelayed(next, rest);
+                else next.run();
+                if (waits(result)) {
+                    owner.postDelayed(() -> { if (page == web) { sending = false; owner.invalidate(); } }, WAIT_MS);
+                    return;
+                }
                 sending = false;
                 if (camera != filmed || asleep) return;
                 if (!"true".equals(result)) {
@@ -228,6 +276,18 @@ final class IslandRenderer {
             });
         }
         return overheadAlpha;
+    }
+
+    /** Milliseconds from one picture to the next when nothing is late. */
+    float beat() { return pace.beat(); }
+
+    /** The time between two pictures on the screen, for PerfReport. */
+    PerfMeter shown() { return page == null ? null : page.shown; }
+
+    /** Only the speed measurement of the test apps asks (PerfReport). */
+    void ask(String script, android.webkit.ValueCallback<String> answer) {
+        if (page != null) page.evaluateJavascript(script, answer);
+        else answer.onReceiveValue("\"\"");
     }
 
     void pick(float x, float y, IntConsumer select) {

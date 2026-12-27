@@ -1,4 +1,4 @@
-# Play áruház és weboldal frissítése · 1.01
+# Play áruház és weboldal frissítése · 1.03
 
 Ez az útmutató annak szól, aki a feltöltést végzi (Muse vagy a tulajdonos). Minden szöveg és kép kész, csak a helyére kell tenni. A csomag neve `hu.crusoe.standalone.fresh`, a fejlesztő FulTechStudios.
 
@@ -17,7 +17,7 @@ A magyar (hu-HU) és az angol (en-US) adatlapot is ki kell tölteni.
 | Kiemelt grafika, 1024 × 500 | `kiemelt-grafika.png` | ugyanaz |
 | Telefonos képek | `hu-HU/telefon-allo/` 1–8. | `en-US/telefon-allo/` 1–8. |
 | 7 és 10 hüvelykes táblagép | `hu-HU/telefon-fekvo/` 1–8. | `en-US/telefon-fekvo/` 1–8. |
-| Kiadási megjegyzések (500) | `hu-HU/ujdonsagok-1.01.txt` | `en-US/ujdonsagok-1.01.txt` |
+| Kiadási megjegyzések (500) | `hu-HU/ujdonsagok-1.03.txt` | `en-US/ujdonsagok-1.03.txt` |
 
 - A Play készüléktípusonként legfeljebb 8 képet enged. Ezért az álló sorozat megy a telefonhoz, a fekvő a táblagéphez. A fekvő képek a telefonhoz is jók, ha a tulajdonos vegyesen szeretné: 5 álló és 3 fekvő.
 - A számozás a sorrend: 1–5. 3D, 6–8. 2D. A régi képeket előbb törölni kell.
@@ -73,6 +73,6 @@ A `web/` mappa három fájlja a `gh-pages` ág `docs/` mappájában lévő, azon
 
 - [ ] Mindkét nyelven az új név, a rövid és a teljes leírás látszik
 - [ ] Mindkét nyelven 8 új telefonos és 8 új táblagépes kép van, régi nem maradt
-- [ ] A feltöltött csomag verziója 1.01, és nyilvános kiadásnál `play` címkével készült
+- [ ] A feltöltött csomag verziója 1.03, és nyilvános kiadásnál `play` címkével készült
 - [ ] A weboldalon sehol nincs „Új kaland” vagy „2,5D”
 - [ ] Az adatvédelmi link a Play-adatlapról megnyílik

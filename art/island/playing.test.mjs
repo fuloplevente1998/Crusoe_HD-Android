@@ -136,6 +136,35 @@ test('the arms take a pose and give it back', () => {
     assert.ok(arm.quaternion.angleTo(rest) < 1e-6);
 });
 
+// As Palm.behind and `crown` in world.js have it: he stands up to three and a half tiles
+// from the trunk, and the crown leans away from it.
+test('the whole crown is on an upright screen from wherever he throws', async () => {
+    const { PerspectiveCamera, Vector3 } = await import('three');
+    const { fitBoth, followCamera } = await import('./follow.js');
+    const NUTS = 1.3;
+    let cut = 0;
+    for (const aspect of [.42, .46, .56, .75, 1.78, 2.17]) for (let r = 0; r < 1; r += .13) for (const seed of [-.5, 0, .5]) for (let way = 0; way < 6.28; way += .4) for (const away of [.6, 1.2, 2.2, 3.5]) for (const lift of [.06, .8, 1.7]) {
+        const angle = r * 2 * Math.PI, scale = .74 + .28 * r, dx = (1.48 + 3.2 * seed) * scale, dz = (.166 + 1.2 * seed) * scale;
+        const crown = new Vector3(dx * Math.cos(angle) + dz * Math.sin(angle), .4 + (5.02 + 2.1 * seed) * scale, dz * Math.cos(angle) - dx * Math.sin(angle));
+        const feet = new Vector3(Math.sin(way) * away * TILE, .4, Math.cos(way) * away * TILE);
+        let x = (feet.x - crown.x) / TILE, z = (feet.z - crown.z) / TILE;
+        const off = Math.hypot(x, z), trunk = Math.max(.01, away), near = Math.max(0, 1 - off / 1.2);
+        x += feet.x / TILE / trunk * near * 1.5; z += feet.z / TILE / trunk * near * 1.5;
+        const yaw = Math.atan2(x, z) - Math.min(.42, .7 / Math.max(.6, off)), camera = new PerspectiveCamera(40, aspect, .1, 300);
+        followCamera(camera, feet, yaw, 1, 15, lift, .8, true);
+        const free = crown.clone().project(camera).x;
+        fitBoth(camera, feet, crown.clone().setY(crown.y + 1.1), 1);
+        const right = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+        for (const side of [-1, 1]) {
+            const nut = crown.clone().addScaledVector(right, side * NUTS).project(camera), foot = feet.clone().addScaledVector(right, side * .9).project(camera);
+            assert.ok(Math.abs(nut.x) <= 1 && nut.y < .8 && nut.y > -.9, `coconut ${nut.x} ${nut.y}: ${[aspect, r, seed, way, away, lift]}`);
+            assert.ok(Math.abs(foot.x) <= 1, `Robinson ${foot.x}: ${[aspect, r, seed, way, away, lift]}`);
+        }
+        cut += Math.abs(free) > .8;
+    }
+    assert.ok(cut > 0, 'he throws from places where it takes this');
+});
+
 test('the crown he throws at and his feet are on the screen together', async () => {
     const { PerspectiveCamera, Vector3 } = await import('three');
     const { FOOT, TOP, fitBoth, followCamera } = await import('./follow.js');

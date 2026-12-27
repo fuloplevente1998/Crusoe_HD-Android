@@ -42,7 +42,7 @@ final class TextsPart2 {
         map.put("Ez nem használható ebben a minijátékban.","This cannot be used in this minigame.");
         map.put("Ez tökéletes lesz deszkák készítéséhez.","This will be perfect for making planks.");
         map.put("Ezek a finom osztrigák sok energiát adnak, de kés kell a felnyitásukhoz.","These tasty oysters give lots of energy, but a knife is needed to open them.");
-        map.put("Ezeknek a pálmafáknak a tetején kókuszok vannak. Talán le tudok dobni néhányat.\nÁllj a kókuszos pálma elé, és válaszd a Kókusz gombot. Húzd lefelé a nagy gombot, mint egy csúzlit: a pontsor mutatja, hová repül a kő. Engedd el, és már száll is. Egy kókuszhoz két találat kell.","There are coconuts atop these palms. Maybe I can knock some down.\nStand before the coconut palm and choose Coconut. Pull the big button down like a slingshot: the dots show where the stone will fly. Let go and off it goes. A coconut takes two hits.");
+        map.put("Ezeknek a pálmafáknak a tetején kókuszok vannak. Talán le tudok dobni néhányat.\nÁllj a kókuszos pálma elé, és válaszd a Kókusz gombot. Húzd lefelé a nagy gombot, mint egy csúzlit: a pontsor mutatja, hová repül a kő. Engedd el, és már száll is. Egy kókuszhoz két találat kell. Minden dobás egy követ visz el, és annyi kókuszt kapsz, amennyi leesik.","There are coconuts atop these palms. Maybe I can knock some down.\nStand before the coconut palm and choose Coconut. Pull the big button down like a slingshot: the dots show where the stone will fly. Let go and off it goes. A coconut takes two hits. Every throw costs a stone, and you get as many coconuts as come down.");
         map.put("Ezen az eszközön: ","On this device: ");
         map.put("Ezt az ételt itt nem kell elkészíteni.","This food does not need cooking here.");
         map.put("Ezzel a remek horgászbottal a halaknak esélyük sincs.","With this fine rod, the fish stand no chance.");
@@ -77,10 +77,8 @@ final class TextsPart2 {
             "Surroundings: sea, forest, weather. Effects: footsteps, animals, actions. If music is already playing on the phone, the game does not start its own.");
         map.put("Rövid rezgés érintéskor","A short buzz on touch");
         map.put("Nyelv · Language","Language · Nyelv");
-        map.put("A 3D nézet részletessége. A 2D nézetet nem érinti.","How detailed the 3D view is. The 2D view stays the same.");
-        map.put("Alapbeállítás","Default");
-        map.put("Erős telefonra","For powerful phones");
-        map.put("Kiegyensúlyozott látvány és sebesség.","A balance of looks and speed.");
+        map.put("Alapbeállítás: kiegyensúlyozott látvány és sebesség.","Default: a balance of looks and speed.");
+        map.put("Az Ultra vize, fényei és esője, ritkább aljnövényzettel. Könnyebb, mint az Ultra.","The water, light and rain of Ultra, with thinner undergrowth. Lighter than Ultra.");
         map.put("Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít.","Reflecting water, sun rays, richer plants and rain. Runs warmer.");
         map.put("Még nincs mentett kaland.","No saved adventure yet.");
         map.put("A mentés adatai nem olvashatók.","The save cannot be read.");

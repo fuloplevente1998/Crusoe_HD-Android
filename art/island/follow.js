@@ -56,28 +56,41 @@ export function followCamera(camera, feet, yaw, tilt, viewRows, lift = 1, zoom =
 }
 
 // Moves the camera back or closer until both his feet and a point above him are on the screen,
-// at the heights FOOT and TOP of it (-1 below, 1 above). `share` leads in and out.
-export const FOOT = -.80, TOP = .66;
-const behind = new Vector3(), upright = new Vector3(), back = new Vector3();
+// at the heights FOOT and TOP of it (-1 below, 1 above), and the whole crown around that
+// point between the sides: an upright screen is narrow, and the crown is not straight above
+// him. `share` leads in and out.
+export const FOOT = -.80, TOP = .66, SIDE = .95, CROWN = 2.2, BODY = 1;
+const behind = new Vector3(), upright = new Vector3(), back = new Vector3(), across = new Vector3();
 export function fitBoth(camera, feet, high, share) {
     if (share <= 0) return;
     const m = camera.matrixWorld.elements, P = camera.projectionMatrix.elements;
     upright.set(m[4], m[5], m[6]);
     back.set(m[8], m[9], m[10]);
+    across.set(m[0], m[1], m[2]);
     const seen = (point, away) => {
         behind.copy(point).sub(camera.position).addScaledVector(back, -away);
         return P[5] * behind.dot(upright) / Math.max(.5, -behind.dot(back));
     };
+    const beside = (point, away, more) => {
+        behind.copy(point).sub(camera.position).addScaledVector(back, -away);
+        return P[0] * (behind.dot(across) + more) / Math.max(.5, -behind.dot(back));
+    };
+    const left = away => Math.min(beside(high, away, -CROWN), beside(feet, away, -BODY));
+    const right = away => Math.max(beside(high, away, CROWN), beside(feet, away, BODY));
+    const fits = away => seen(high, away) - seen(feet, away) <= TOP - FOOT && right(away) - left(away) <= 2 * SIDE;
     // No nearer than this, so that he does not fill the screen himself.
     let near = Math.min(0, 6.4 + behind.copy(feet).sub(camera.position).dot(back)), far = 40;
-    if (seen(high, near) - seen(feet, near) <= TOP - FOOT) far = near;
+    if (fits(near)) far = near;
     for (let i = 0; i < 18 && far > near; i++) {
         const middle = (near + far) / 2;
-        if (seen(high, middle) - seen(feet, middle) > TOP - FOOT) near = middle; else far = middle;
+        if (fits(middle)) far = middle; else near = middle;
     }
     const shift = seen(feet, far) - FOOT;
+    // To the side only as far as it takes.
+    const aside = Math.max(0, right(far) - SIDE) + Math.min(0, left(far) + SIDE);
     camera.position.addScaledVector(back, far * share);
     P[9] = MathUtils.lerp(P[9], shift, share);
+    P[8] += aside * share;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
 }

@@ -7,6 +7,26 @@ import java.util.*;
 /** The parrot, the goat pen, the garden and the medals: their rules, their save, and that old saves stay as they were. */
 public final class HomesteadChecks {
     private static int checks;
+    /** Everything a recipe asks for has a hint, in both languages, and the nearest is the nearest. */
+    private static void hints()throws Exception{
+        GameEngine e=new GameEngine(data);boolean before=Texts.english;
+        for(boolean english:new boolean[]{false,true}){
+            Texts.english=english;
+            for(GameData.Recipe r:data.recipes){
+                for(int[][] part:new int[][][]{r.ingredients,r.tools})for(int[] pair:part)
+                    check(Hints.of(e,pair[0]).length()>8,"no hint for "+data.items[pair[0]].name);
+                if(r.context>=0)check(Hints.of(e,r.context).length()>8,"no hint for the place "+data.items[r.context].name);
+            }
+            for(int[] page:Hints.PAGES)for(int item:page)check(Hints.of(e,item).length()>8,"no hint for "+data.items[item].name);
+        }
+        Texts.english=false;
+        int rock=(int)e.y*180+(int)e.x+2;byte was=e.objects[rock];e.objects[rock]=22;
+        check(Hints.nearest(e,21)==rock&&Hints.of(e,21).contains("Puskaporral"),"the nearest boulder");
+        e.objects[rock]=was;
+        for(int i=0;i<e.objects.length;i++)if(e.objects[i]==14)e.objects[i]=0;
+        check(Hints.nearest(e,13)<0&&Hints.of(e,13).contains("hajnalban"),"none left "+Hints.of(e,13));
+        Texts.english=before;
+    }
     private static void check(boolean ok,String what){checks++;if(!ok)throw new AssertionError(what);}
     private static GameData data;
     private static final Set<String> told=new LinkedHashSet<>();
@@ -56,7 +76,7 @@ public final class HomesteadChecks {
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
-        parrot();pen();garden();medals();saves();texts();
+        hints();parrot();pen();garden();medals();saves();texts();
         System.out.println("HomesteadChecks OK "+checks);
     }
 
@@ -188,6 +208,11 @@ public final class HomesteadChecks {
         check(e.inventory[26]==0&&e.inventory[27]==1&&h.thirsty(),"sown");
         night(e,0);
         check(h.stage(0)==0,"nothing grows without water");
+        for(int dry:new int[]{WeatherSystem.CLOUDY,WeatherSystem.FOG,WeatherSystem.HEAT}){
+            e.expansion.weatherOverride=dry;e.hour=10;run(e,.6f);
+            night(e,dry);
+            check(h.stage(0)==0&&!h.wet(0)&&h.thirsty(),"no rain, no water: "+WeatherSystem.NAMES[dry]);
+        }
         idle(e,h::water);
         e.inventory[Homestead.RAINWATER]=1;
         both(e,h::water);
@@ -222,11 +247,11 @@ public final class HomesteadChecks {
         old.day=31;old.objects[(int)old.y*180+(int)old.x+1]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
         old.expansion.distanceHundredths=600_000;old.expansion.caves=255;old.expansion.areasVisited=15;
         old.expansion.craftedUnique[0]=0x3ffffffL<<30;
-        old.say("");run(old,16);
+        old.say("");run(old,45);
         Achievements m=old.homestead.medals;
         for(int medal:new int[]{1,3,5,8,9,10,11,15})check(m.earned(medal),"earned "+Achievements.NAMES[medal]);
         check(!m.earned(12)&&!m.earned(13)&&!m.earned(14)&&!m.earned(7),"not these");
-        check(told.contains("Eddigi eredményeid a naplóban: "+m.count()+"/16"),"one message");
+        check(told.contains("Eddigi eredményeid a naplóban: "+m.count()+"/"+Achievements.COUNT),"one message");
         int before=m.count();
         old.expansion.home[Homestead.TRUST]=3;old.expansion.endgameFlags|=ExpansionState.END_LIGHTHOUSE|ExpansionState.SAILING_RAFT;old.expansion.findFlags|=Discoveries.DUG;
         old.expansion.home[Homestead.FLAGS]|=Homestead.HARVESTED;old.expansion.home[Homestead.PEN_TILE]=20*180+21;old.expansion.home[Homestead.GOATS]=1;
@@ -247,7 +272,7 @@ public final class HomesteadChecks {
         check(Arrays.equals(back.encode(),block)&&back.arrows==2,"read back");
         back.decode(plain.encode());
         check(back.home[Homestead.TRUST]==0,"an older save clears it");
-        for(int[] bad:new int[][]{{40,4},{41,-1},{42,179},{43,1},{43,4},{45,0},{46,64},{46,5},{46,8},{49,1<<16},{50,4},{51,1},{55,1},{36,1}}){
+        for(int[] bad:new int[][]{{40,4},{41,-1},{42,179},{43,1},{43,4},{45,0},{46,64},{46,5},{46,8},{49,1<<Achievements.COUNT},{50,4},{51,1},{55,1},{36,1}}){
             int[] broken=block.clone();broken[bad[0]]=bad[1];
             boolean refused=false;
             try{new ExpansionState().decode(broken);}catch(IllegalArgumentException x){refused=true;}

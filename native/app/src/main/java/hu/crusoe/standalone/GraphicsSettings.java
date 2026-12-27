@@ -8,6 +8,8 @@ import android.view.*;
 import android.widget.*;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * A 3D nézet grafikai fokozata ("graphicsQuality"). Az érték a WebGL-oldal
@@ -15,14 +17,23 @@ import java.io.InputStream;
  * a 2D nézetet nem érinti. A közepes fokozat a 0.14-test143 fényeit őrzi.
  */
 final class GraphicsSettings {
-    static final String MEDIUM="medium",ULTRA="ultra";
-    static final String[] LEVELS={"low",MEDIUM,ULTRA};
-    private static final String[] NAMES={"Alacsony","Közepes","Ultra"};
-    private static final String[] NOTES={"","Alapbeállítás","Erős telefonra"};
+    static final String MEDIUM="medium",HIGH="high",ULTRA="ultra",CUSTOM="custom";
+    static final String[] LEVELS={"low",MEDIUM,HIGH,ULTRA,CUSTOM};
+    private static final String[] NAMES={"Alacsony","Közepes","Magas","Ultra","Egyedi"};
     private static final String[] HINTS={
         "Folyamatosabb játék régebbi telefonon, kevesebb részlettel.",
-        "Kiegyensúlyozott látvány és sebesség.",
-        "Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít."};
+        "Alapbeállítás: kiegyensúlyozott látvány és sebesség.",
+        "Az Ultra vize, fényei és esője, ritkább aljnövényzettel. Könnyebb, mint az Ultra.",
+        "Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít.",
+        "Magadnak állítod össze. A legtöbbet a fények, az árnyékok és a felbontás számít."};
+    /** The parts of the custom tier in the order of quality.js, and what each can be: 0, 1 or 2. */
+    static final String[] PARTS={"Felbontás","Fények és víz","Árnyékok","Növényzet","Látótávolság","Kidolgozás"};
+    private static final String[][] STEPS={{"Alacsony","Közepes","Magas"},{"Egyszerű","Szép","Teljes"},
+        {"Alacsony","Közepes","Magas"},{"Ritka","Közepes","Dús"},{"Közeli","Közepes","Távoli"},{"Alacsony","Közepes","Magas"}};
+    /** The four tiers in the same words: the custom one starts from the tier used before it. */
+    private static final String[] SAME={"000000","101111","111111","222222"};
+    private static final int[] FRAMES={30,45,60};
+    private static final long REBUILD_MS=900;
     private final GameActivity activity;
     private final SharedPreferences prefs;
 
@@ -38,25 +49,125 @@ final class GraphicsSettings {
         return MEDIUM;
     }
 
-    void setLevel(String level){prefs.edit().putString("graphicsQuality",level).apply();}
+    /** What the 3D page is asked for: his choice, unless a heavy tier did not start since the game was opened. */
+    String running(){return activity.easedGraphics&&heavy(level())?MEDIUM:level();}
+    /** Too much for some phones: these give way to medium when they do not start. */
+    static boolean heavy(String level){return HIGH.equals(level)||ULTRA.equals(level)||CUSTOM.equals(level);}
 
-    /** One card for each tier, with a picture of the same shore in that tier. */
+    /** The tier as the 3D page reads it from its address. */
+    String address(){return running()+(CUSTOM.equals(running())?"&parts="+parts():"");}
+
+    void setLevel(String level){
+        activity.easedGraphics=false;
+        SharedPreferences.Editor edit=prefs.edit();
+        if(CUSTOM.equals(level)&&!prefs.contains("graphicsParts"))edit.putString("graphicsParts",parts());
+        edit.putString("graphicsQuality",level).commit();
+    }
+
+    /** One digit for each part ("graphicsParts"); until he sets any, those of his tier. */
+    String parts(){
+        String saved=prefs.getString("graphicsParts","");
+        if(saved.matches("[012]{"+PARTS.length+"}"))return saved;
+        int tier=Arrays.asList(LEVELS).indexOf(level());
+        return SAME[tier<SAME.length?tier:1];
+    }
+
+    private void setPart(int part,int step){
+        StringBuilder parts=new StringBuilder(parts());
+        parts.setCharAt(part,(char)('0'+step));
+        activity.easedGraphics=false;
+        prefs.edit().putString("graphicsParts",parts.toString()).commit();
+    }
+
+    /** The pictures a second he wishes for ("frameRate"). The screen makes it an even number. */
+    int frames(){
+        int saved=prefs.getInt("frameRate",60);
+        return saved==30||saved==45?saved:60;
+    }
+
+    /** The tiers in one row, the custom one under them with its parts; the pictures a second apart. */
     void build(SettingsPanel settings,SettingsPanel.Columns page){
-        page.across(settings.text("A 3D nézet részletessége. A 2D nézetet nem érinti.",14,SettingsPanel.SOFT));
+        LinearLayout tiers=page.card("3D grafika",0),row=new LinearLayout(activity);
+        TextView hint=settings.text("",14,SettingsPanel.SOFT);
+        hint.setMinLines(2);
+        pictures(settings,page.card(null,1));
+        LinearLayout own=page.card("Egyedi grafika",1);
+        for(int part=0;part<PARTS.length;part++)part(settings,own,part);
         View[] cards=new View[LEVELS.length];
+        Runnable refresh=()->{
+            int chosen=Arrays.asList(LEVELS).indexOf(level());
+            for(int i=0;i<cards.length;i++)cards[i].setSelected(i==chosen);
+            hint.setText(Texts.t(HINTS[chosen]));
+            own.setVisibility(CUSTOM.equals(level())?View.VISIBLE:View.GONE);
+            for(int part=0;part<PARTS.length;part++)for(int step=0;step<3;step++)
+                own.findViewWithTag("part:"+part+step).setSelected(parts().charAt(part)-'0'==step);
+        };
         for(int i=0;i<LEVELS.length;i++){
             String level=LEVELS[i];
-            cards[i]=card(settings,i);
-            cards[i].setSelected(level.equals(level()));
+            boolean custom=CUSTOM.equals(level);
+            cards[i]=custom?settings.segment(NAMES[i]):card(settings,i);
+            cards[i].setTag("graphics:"+level);
             cards[i].setOnClickListener(v->{
-                if(v.isSelected())return;
+                if(v.isSelected()&&!activity.easedGraphics)return;
                 setLevel(level);
-                for(View card:cards)card.setSelected(card==v);
+                refresh.run();
                 activity.feedback();
                 activity.gameView.reloadIsland();
             });
-            page.put(cards[i],i%2);
+            LinearLayout.LayoutParams at=new LinearLayout.LayoutParams(0,-1,1);
+            if(custom){
+                settings.segments(tiers,(Button)cards[i]);
+            }else{
+                if(i>0)at.setMarginStart(activity.dp(6));
+                row.addView(cards[i],at);
+            }
         }
+        tiers.addView(row,1,new LinearLayout.LayoutParams(-1,-2));
+        tiers.addView(hint);
+        refresh.run();
+    }
+
+    private void part(SettingsPanel settings,LinearLayout card,int part){
+        Button[] steps=new Button[3];
+        for(int i=0;i<3;i++){
+            int step=i;
+            steps[i]=settings.segment(STEPS[part][i]);
+            steps[i].setTag("part:"+part+i);
+            steps[i].setContentDescription(Texts.t(PARTS[part])+": "+Texts.t(STEPS[part][i]));
+            steps[i].setOnClickListener(v->{
+                if(v.isSelected())return;
+                setPart(part,step);
+                for(Button other:steps)other.setSelected(other==v);
+                activity.feedback();
+                // He often sets more than one: the 3D view is built again once he has stopped.
+                View panel=v.getRootView();
+                Object now=new Object();
+                panel.setTag(now);
+                activity.gameView.postDelayed(()->{if(panel.getTag()==now)activity.gameView.reloadIsland();},REBUILD_MS);
+            });
+        }
+        settings.choice(card,PARTS[part],steps);
+    }
+
+    private void pictures(SettingsPanel settings,LinearLayout card){
+        float hertz=activity.getWindowManager().getDefaultDisplay().getRefreshRate();
+        ArrayList<Button> choices=new ArrayList<>();
+        for(int wish:FRAMES){
+            // On 60 Hz the middle one is the same as the most.
+            if(wish==45&&FramePace.most(hertz,45)==FramePace.most(hertz,60))continue;
+            Button choice=settings.segment(String.valueOf(FramePace.most(hertz,wish)));
+            choice.setTag("frames:"+wish);
+            choice.setSelected(FramePace.most(hertz,wish)==FramePace.most(hertz,frames()));
+            choice.setOnClickListener(v->{
+                if(v.isSelected())return;
+                prefs.edit().putInt("frameRate",wish).commit();
+                for(Button other:choices)other.setSelected(other==v);
+                activity.feedback();
+            });
+            choices.add(choice);
+        }
+        settings.choice(card,"FPS",choices.toArray(new Button[0]));
+        card.addView(settings.text("Kevesebb képpel kevésbé melegszik a telefon, de a mozgás kevésbé folyamatos.",14,SettingsPanel.SOFT));
     }
 
     private View card(SettingsPanel settings,int tier){
@@ -64,7 +175,7 @@ final class GraphicsSettings {
             private final Path corners=new Path();
             @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
                 corners.rewind();
-                corners.addRoundRect(0,0,w,h,activity.dp(18),activity.dp(18),Path.Direction.CW);
+                corners.addRoundRect(0,0,w,h,activity.dp(13),activity.dp(13),Path.Direction.CW);
             }
             @Override protected void dispatchDraw(Canvas canvas){
                 canvas.save();
@@ -73,19 +184,18 @@ final class GraphicsSettings {
                 canvas.restore();
             }
         };
-        card.setTag("graphics:"+LEVELS[tier]);
+        card.setOrientation(LinearLayout.VERTICAL);
         card.setFocusable(true);
-        card.setMinimumHeight(activity.dp(148));
         StateListDrawable background=new StateListDrawable();
-        background.addState(new int[]{android.R.attr.state_selected},activity.panels.shaded(0xff2b5a50,0xff173f3b,18,0xff537266));
-        background.addState(new int[]{},activity.panels.shaded(0xff204b45,0xff113331,18,0xff537266));
+        background.addState(new int[]{android.R.attr.state_selected},activity.panels.shaded(0xff2b5a50,0xff173f3b,13,0xff537266));
+        background.addState(new int[]{},activity.panels.shaded(0xff204b45,0xff113331,13,0xff537266));
         card.setBackground(background);
         StateListDrawable frame=new StateListDrawable();
-        GradientDrawable gold=activity.panels.surface(Color.TRANSPARENT,18,Color.TRANSPARENT);
+        GradientDrawable gold=activity.panels.surface(Color.TRANSPARENT,13,Color.TRANSPARENT);
         gold.setStroke(activity.dp(3),GamePanels.GOLD);
         frame.addState(new int[]{android.R.attr.state_selected},gold);
         card.setForeground(new RippleDrawable(ColorStateList.valueOf(0x44edc37e),frame,
-            activity.panels.surface(Color.WHITE,18,Color.TRANSPARENT)));
+            activity.panels.surface(Color.WHITE,13,Color.TRANSPARENT)));
         ImageView picture=new ImageView(activity);
         picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
         try(InputStream in=activity.getAssets().open("art/graphics-"+LEVELS[tier]+".jpg")){
@@ -93,34 +203,19 @@ final class GraphicsSettings {
         }catch(IOException ignored){
             // The names alone are enough to choose.
         }
-        // The picture follows the height of the words beside it.
-        FrameLayout window=new FrameLayout(activity){
-            @Override protected void onMeasure(int w,int h){
-                boolean known=MeasureSpec.getMode(h)==MeasureSpec.EXACTLY;
-                super.onMeasure(w,known?h:MeasureSpec.makeMeasureSpec(activity.dp(148),MeasureSpec.EXACTLY));
-            }
-        };
-        window.addView(picture,new FrameLayout.LayoutParams(-1,-1));
-        card.addView(window,new LinearLayout.LayoutParams(0,-1,.46f));
-        LinearLayout words=new LinearLayout(activity);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.setGravity(Gravity.CENTER_VERTICAL);
-        words.setPadding(activity.dp(14),activity.dp(10),activity.dp(12),activity.dp(10));
-        TextView name=settings.text(NAMES[tier],19,GamePanels.IVORY);
-        name.setTypeface(GamePanels.HEADING);
-        StateListDrawable check=new StateListDrawable();
-        check.addState(new int[]{android.R.attr.state_selected},
-            new MenuIcons.Icon(MenuIcons.CHECK,activity.dp(24),GamePanels.GOLD,GamePanels.GOLD,2.8f));
-        check.setBounds(0,0,activity.dp(24),activity.dp(24));
-        name.setCompoundDrawablesRelative(null,null,check,null);
-        words.addView(name,new LinearLayout.LayoutParams(-1,-2));
-        if(!NOTES[tier].isEmpty()){
-            TextView note=settings.text(NOTES[tier],13,GamePanels.GOLD);
-            note.setTypeface(GamePanels.HEADING);
-            words.addView(note);
-        }
-        words.addView(settings.text(HINTS[tier],14,SettingsPanel.SOFT));
-        card.addView(words,new LinearLayout.LayoutParams(0,-2,.54f){{gravity=Gravity.CENTER_VERTICAL;}});
+        card.addView(picture,new LinearLayout.LayoutParams(-1,activity.dp(58)));
+        Button name=settings.segment(NAMES[tier]);
+        name.setBackground(null);
+        name.setTextColor(GamePanels.IVORY);
+        // The card takes the touch.
+        name.setClickable(false);
+        name.setFocusable(false);
+        name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        card.setContentDescription(Texts.t(NAMES[tier]));
+        name.setPadding(activity.dp(3),0,activity.dp(3),0);
+        name.setMinHeight(activity.dp(34));
+        name.setMinimumHeight(activity.dp(34));
+        card.addView(name,new LinearLayout.LayoutParams(-1,activity.dp(34)));
         return card;
     }
 }

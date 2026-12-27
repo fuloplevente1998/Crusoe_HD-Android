@@ -14,8 +14,11 @@ import java.util.concurrent.*;
 
 /** Network-constrained, coalesced uploads. A background job never launches consent. */
 public final class DriveBackupJob extends JobService {
+    /** The game's own hidden folder; nothing else on the Drive is asked for. */
+    static final String FOLDER="https://www.googleapis.com/auth/drive.appdata";
     private static final int JOB=4071;
-    private static final ExecutorService uploads=Executors.newSingleThreadExecutor();
+    /** One at a time, so that two uploads can never make two files of one slot. */
+    static final ExecutorService uploads=Executors.newSingleThreadExecutor();
     private Future<?> current;
     private JobParameters running;
 
@@ -26,7 +29,7 @@ public final class DriveBackupJob extends JobService {
     static AuthorizationRequest request(String email){
         AuthorizationRequest.Builder builder=AuthorizationRequest.builder().setRequestedScopes(Arrays.asList(
             new Scope("openid"),new Scope("https://www.googleapis.com/auth/userinfo.email"),
-            new Scope("https://www.googleapis.com/auth/drive.appdata")));
+            new Scope(FOLDER)));
         if(!email.isEmpty())builder.setAccount(new Account(email,"com.google"));
         return builder.build();
     }
@@ -70,32 +73,40 @@ public final class DriveBackupJob extends JobService {
             boolean retry=false,success=false;
             try{
                 DriveStore store=authorize(p);
-                String slot=p.getString("slot","");
-                DriveStore.Copy own=DriveStore.ownCopy(store.copies(),slot);
-                SaveBackup.Snapshot save;
-                try(InputStream pack=getAssets().open("world.pack")){
-                    GameData data=new GameData(pack);
-                    synchronized(SaveBackup.class){
-                        save=SaveBackup.readLocal(SaveBackup.activeDirectory(getFilesDir()),data);
-                    }
-                }
-                if(save!=null&&!Thread.currentThread().isInterrupted()&&session.equals(p.getString("session",null))){
-                    store.upload(own,slot,save);
-                    success=true;
-                }
+                success=upload(this,store,session);
             }catch(Exception e){retry=e instanceof java.io.IOException;}
             boolean done=success,reschedule=retry;
             if(Thread.currentThread().isInterrupted())return;
             new android.os.Handler(getMainLooper()).post(()->{
                 if(running!=params||!session.equals(p.getString("session",null)))return;
                 running=null;
-                SharedPreferences.Editor edit=p.edit().putBoolean("failed",!done);
-                if(done)edit.putLong("last",System.currentTimeMillis());
-                edit.apply();
+                report(this,done);
                 jobFinished(params,reschedule);
             });
         });
         return true;
+    }
+
+    /** Sends the local save to the linked account. False when there is nothing to send. */
+    static boolean upload(Context c,DriveStore store,String session)throws Exception{
+        SharedPreferences p=prefs(c);
+        String slot=p.getString("slot","");
+        DriveStore.Copy own=DriveStore.ownCopy(store.copies(),slot);
+        SaveBackup.Snapshot save;
+        try(InputStream pack=c.getAssets().open("world.pack")){
+            GameData data=new GameData(pack);
+            synchronized(SaveBackup.class){
+                save=SaveBackup.readLocal(SaveBackup.activeDirectory(c.getFilesDir()),data);
+            }
+        }
+        if(save==null||Thread.currentThread().isInterrupted()||!session.equals(p.getString("session",null)))return false;
+        store.upload(own,slot,save);
+        return true;
+    }
+    static void report(Context c,boolean done){
+        SharedPreferences.Editor edit=prefs(c).edit().putBoolean("failed",!done);
+        if(done)edit.putLong("last",System.currentTimeMillis());
+        edit.apply();
     }
 
     private DriveStore authorize(SharedPreferences p)throws Exception{

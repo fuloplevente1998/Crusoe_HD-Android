@@ -1,0 +1,30 @@
+Crusoe 1.02-test168 · samsung SM-A576B · Android 17 · WebView 159.0.8154.107 · 120 Hz · melegedés 0/6
+Crusoe FPS-mérés (3D): 16.0 mp, 1686 képkocka, átlag 105.5 FPS (9.48 ms), p95 19.64 ms, legrosszabb 34.02 ms, 1% low 35.0 FPS
+3D kérés–válasz ms: átlag 15.7, p95 33.3
+Válasz–következő kérés ms: átlag 4.2, p95 6.7
+Android képkocka ms: átlag 22.2, p95 36.9
+Kijelzők rajzolása ms: átlag 2.9, p95 3.9
+Teljes képernyő a grafikus chipen ms: átlag 9.9, p95 24.5
+3D: 50.4 FPS, 805 képkocka
+Képkocka ms: közép 17.1, p95 35.3, p99 40.6, leghosszabb 44
+Saját munka ms: közép 7.1, p95 8.9
+Kész kép a kirajzolás után ms: átlag 21.7, p95 32.2
+Felbontás: 491×1064, ultra, lépték átlag 0.65, legkisebb 0.64
+Rajzolási hívás: átlag 132, legtöbb 148; háromszög: átlag 471e, legtöbb 572e
+Részek ms (átlag / p99 / leghosszabb):
+  növények és talaj: 3.3 / 4.6 / 7
+  kirajzolás: 3.2 / 5.3 / 16
+  tárgyak és állatok: 0.3 / 1.5 / 3
+  Crusoe és minijáték: 0.2 / 0.4 / 10
+  tárgyak finomítása: 0.2 / 0.7 / 3
+  társak és tábor: 0.1 / 0.3 / 0
+  kamera: 0.1 / 0.2 / 0
+  új terület: 0.0 / 0.1 / 0
+Akadás (40 ms felett): 16
+  grafikus chip / rendszer: 16 db, 659 ms
+  44 ms itt: 50,93 (grafikus chip / rendszer)
+  43 ms itt: 40,98 (grafikus chip / rendszer)
+  42 ms itt: 42,96 (grafikus chip / rendszer)
+  42 ms itt: 41,97 (grafikus chip / rendszer)
+  42 ms itt: 42,96 (grafikus chip / rendszer)
+  42 ms itt: 47,94 (grafikus chip / rendszer)
