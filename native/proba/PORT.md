@@ -75,7 +75,7 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
   4. *Árnyékok széle* Alacsony, Közepes és Magas fokozaton: a mintavétel lépése fixen 2048-as térképhez volt írva, ezért a kisebb térképek árnyéka lépcsős volt. Most a térkép méretéből jön.
   5. 16 bites indexek, ahol elférnek; az egymenetes növényanyag csak akkor készül el, ha a próba kéri.
   6. A Grafikus próba új sorai: tükröződés esőben és víznél; a dombok mögötti növényekkel is.
-- A Codex többi pontja: 5.4 (élsimítás memóriája) RDNA-n nincs csempememória, telefonos chip-elemző nélkül nem dönthető el; 5.5 és 5.6 a próba új sorai után; 5.7 a 16 bites indexekkel nagyrészt megvan; 5.8 (félpontosság) a szemcsézettség kockázata miatt vár.
+- A Codex többi pontja: 5.4 (élsimítás memóriája) RDNA-n nincs csempememória, telefonos chip-elemző nélkül nem dönthető el; 5.6 (esős képmásolás) a próba új „tükröződés” sora után dől el; 5.5 (árnyékszűrés) nincs mérve, saját sora nincs; 5.7 a 16 bites indexekkel nagyrészt megvan; 5.8 (félpontosság) a szemcsézettség kockázata miatt vár.
 - Hátra: a test193 mérése telefonon (Grafikus próba esőben, sűrű helyen; 90 mp-es mérés). **A felhasználó tartalékterve, ha a telefonján nem lesz elég a javulás:** az Ultra megszűnik, marad az Alacsony, Közepes és Magas, és azok lesznek szebbek és stabilabbak a mostaninál.
 
 ## Kockázatok
