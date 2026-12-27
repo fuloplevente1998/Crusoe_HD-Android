@@ -67,19 +67,22 @@ export const tiers = {
     },
 };
 
-// The custom tier of the settings: a digit for each part, 0 to 2 (GraphicsSettings.java).
+// Every pixel of the screen, for who gives pictures a second for it. Only the custom tier asks for this.
+const WHOLE = { pixelRatio: 4, pixels: 6000000, scales: [1, .92, .84, .76, .64] };
+
+// The custom tier of the settings: a digit for each part, 0 to 2, and 3 for the whole screen (GraphicsSettings.java).
 // Every part comes from one of the four tiers, so 000000 is low, 101111 medium, 111111 high
 // and 222222 ultra. `label` is for the measurements.
 const take = (tier, ...keys) => Object.fromEntries(keys.map(key => [key, tier[key]]));
 const TALL = ['rock', 'tree', 'southPalm', 'bamboo', 'bridge', 'southChest', 'log', 'giantLog'];
 export function customTier(parts) {
-    if (!/^[012]{6}$/.test(parts ?? '')) return medium;
+    if (!/^[0-3][012]{5}$/.test(parts ?? '')) return medium;
     const [size, light, shadow, plants, reach, detail] = [...parts].map(Number);
     const { low, high, ultra } = tiers, steps = [low, light ? high : medium, ultra];
     const ranges = { ...steps[plants].ranges };
     for (const name of TALL) ranges[name] = steps[reach].ranges[name];
     return {
-        ...take(steps[size], 'pixelRatio', 'pixels', 'scales'),
+        ...take(steps[size] ?? WHOLE, 'pixelRatio', 'pixels', 'scales'),
         ultra: light > 0, shades: light > 1,
         ...take(steps[shadow], 'shadowMap', 'shadowReach', 'shadowDistance', 'shadowEvery', 'casterTiles'),
         lush: plants > 1, ranges,
@@ -91,7 +94,11 @@ export function customTier(parts) {
 
 // The native engine (native.js) has the materials and the light of the ultra picture only. A tier keeps
 // its plants, reach, shadows and size there, and whether water and wet ground mirror what stands around them.
-const forNative = tier => ({ ...tier, ultra: true, mirrors: tier.ultra, pixelRatio: Math.max(1.5, tier.pixelRatio), pixels: Math.max(1500000, tier.pixels) });
+// From this size it goes a little up and down with the time the chip has (Pace.h).
+const forNative = tier => {
+    const size = tier.ultra && !tier.custom ? tiers.ultra : tier;
+    return { ...tier, ultra: true, mirrors: tier.ultra, pixelRatio: Math.max(1.5, size.pixelRatio), pixels: Math.max(1500000, size.pixels) };
+};
 
 export function pickTier(search) {
     const asked = new URLSearchParams(search ?? '');

@@ -27,7 +27,7 @@ int main(int n, char** a) {
     SwapChain* chain = e->createSwapChain(wide, high, SwapChain::CONFIG_READABLE);
     Renderer* r = e->createRenderer();
     {
-        proba::Trial::SAMPLES = 4;  // SwiftShader knows only one or four, and so does the game on it
+        proba::Trial::SAMPLES = getenv("FEW") ? 1 : 4;  // SwiftShader knows only one or four, and so does the game on it
         // The running game numbers its models itself.
         if (getenv("LIVE")) { island.models.clear(); island.changes = island.actors = 0; }
         proba::Trial trial(*e, island, [&](const char* name) { return file(std::string(a[2]) + "/" + name + ".filamat"); });
@@ -52,7 +52,7 @@ int main(int n, char** a) {
                 next += 4 + size_t(size);
                 trial.mirrors(moment);
                 trial.show(moment, s);
-                if (packet % 60 == 0 && r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
+                if (packet % (getenv("TIME") ? 240 : 60) == 0 && r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
                 if (packet % 12 == 0) e->flushAndWait();
             }
             if (!live.empty()) printf("packet %d, %s, clock %.2f, %zu changes, %d rings, %d bones\n", packet - 1, good ? "good" : "BAD", moment.clock, moment.changes.size(), moment.rings.count, moment.bones);
@@ -73,6 +73,27 @@ int main(int n, char** a) {
                 }
                 r->endFrame();
                 e->flushAndWait();
+            }
+            // TIME=0123 (:; after 9): how long a picture takes without one part after the other (Trial::Part). The software chip works
+            // for every point it paints, so this tells what is painted for nothing, though not what a phone needs.
+            if (getenv("TIME")) {
+                moment.models.clear(); moment.dressed = moment.afresh = false;
+                for (const char* c = getenv("TIME"); *c; c++) {
+                    const int part = *c - '0';
+                    double sum = 0;
+                    trial.without(part);
+                    for (int k = 0; k < 3; k++) {
+                        trial.show(moment, s);
+                        auto from = std::chrono::steady_clock::now();
+                        if (r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
+                        e->flushAndWait();
+                        if (k) sum += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count() / 2;
+                    }
+                    static const char* names[] = { "all", "shadows", "corners", "shafts", "samples", "upscale", "glow", "growth", "water", "ground", "bare", "depth" };
+                    printf("%s %.0f ", names[part], sum);
+                }
+                puts("");
+                trial.without(0);
             }
             std::string name = std::string(a[3]) + "/p" + std::to_string(i - 6) + ".ppm";
             FILE* f = fopen(name.c_str(), "wb");

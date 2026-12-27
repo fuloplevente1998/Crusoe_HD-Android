@@ -1,0 +1,17 @@
+// The sunlit air without the grain of its few steps (shafts.mat), once for all that is seen through it.
+material {
+    name : soft,
+    parameters : [ { type : sampler2d, name : air } ],
+    vertexDomain : device, depthCulling : false,
+    shadingModel : unlit, blending : opaque, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp ivec2 at = ivec2(gl_FragCoord.xy), end = textureSize(materialParams_air,0)-1;
+        vec4 sum = vec4(0.);
+        for (int i = 0; i < 4; i++) sum += texelFetch(materialParams_air,clamp(at+ivec2(i%2*2-1,i/2*2-1),ivec2(0),end),0);
+        material.baseColor = .25*sum;
+    }
+}

@@ -145,7 +145,7 @@ final class TextsPart6 {
         map.put("3D grafika","3D graphics");
         map.put("Egyedi","Custom");
         map.put("Egyedi grafika","Custom graphics");
-        map.put("Magadnak állítod össze. A legtöbbet a fények, az árnyékok és a felbontás számít.","You put it together yourself. Lights, shadows and resolution matter most.");
+        map.put("Magadnak állítod össze. A legtöbbet a felbontás, a növényzet és a fények számítanak. A teljes felbontás erős telefonra való.","You put it together yourself. Resolution, plants and lights matter most. Full resolution is for strong phones.");
         map.put("Felbontás","Resolution");
         map.put("Fények és víz","Lights, water");
         map.put("Árnyékok","Shadows");
@@ -154,6 +154,8 @@ final class TextsPart6 {
         map.put("Kidolgozás","Detail");
         map.put("Egyszerű","Simple");
         map.put("Szép","Fine");
+        map.put("Kicsi","Low");
+        map.put("Nagy","High");
         map.put("Teljes","Full");
         map.put("Ritka","Sparse");
         map.put("Dús","Lush");

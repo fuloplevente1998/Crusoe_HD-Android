@@ -7,6 +7,7 @@
 #include <filament/ToneMapper.h>
 #include <functional>
 #include <map>
+#include <tuple>
 #include <math/mat4.h>
 #include <memory>
 #include <utils/Entity.h>
@@ -51,7 +52,7 @@ public:
     int triangles() const { return mCorners; }   // triangles in the picture
     filament::View* view() { return mView; }
     // Test builds: draws without one of these, to find what costs a phone the most (Trial.cpp).
-    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, PARTS };
+    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, BARE, DEPTH, PARTS };
     void without(int part);
 
 private:
@@ -79,7 +80,7 @@ private:
         std::vector<filament::VertexBuffer*> vertices;
         std::vector<filament::IndexBuffer*> indices;
         std::vector<filament::Texture*> pictures;
-        std::vector<utils::Entity> entities;
+        std::vector<utils::Entity> entities, ground;
     } mStay, mHere, *mTo = &mStay;
     void clear(Owned& own);
     template <class F> void aired(F&& f) { for (auto* own : { &mStay, &mHere }) for (auto* m : own->aired) f(m); }
@@ -114,10 +115,12 @@ private:
     filament::MaterialInstance *mRing[2], *mPrint, *mMote, *mButterfly, *mShaftPaint, *mFlame, *mGlow;
     struct Flock { utils::Entity seen; filament::MaterialInstance* paint; std::vector<filament::math::float4> list; } mFlocks[FLOCKS];
     utils::Entity mRings[2], mPrints, mMotes, mButterflies, mHalo, mAsker;
-    filament::Texture* mShafts = nullptr;
-    filament::RenderTarget* mShaftTarget = nullptr;
-    filament::Scene* mShaftScene;
-    filament::View* mShaftView;
+    // As its steps come out, and softened: that one the surfaces read.
+    filament::Texture *mShaftSteps = nullptr, *mShafts = nullptr;
+    filament::RenderTarget *mShaftTarget = nullptr, *mSoftTarget = nullptr;
+    filament::Scene *mShaftScene, *mSoftScene;
+    filament::View *mShaftView, *mSoftView;
+    filament::MaterialInstance* mSoftPaint;
     int mPicture = -1, mChange = 0, mPrintAt = 0;
     float mAhead = 0, mBase = 1;
     filament::Texture* mRelief = nullptr;  // chips of stone

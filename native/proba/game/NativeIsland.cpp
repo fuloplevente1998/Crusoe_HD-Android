@@ -57,17 +57,17 @@ void history(Link& l) {
         auto& f = known[i];
         if (f.frameId <= l.seen || f.gpuFrameDuration < 0 || f.displayPresent == Renderer::FrameInfo::PENDING) continue;
         l.seen = f.frameId;
-        l.pace.chip(f.gpuFrameDuration / 1e6);
+        l.pace.chip(f.gpuFrameDuration / 1e6, l.beat);
         if (l.part >= 0 && l.last - l.partFrom > 600000000) l.partChip.push_back(f.gpuFrameDuration / 1e6);
         if (!l.measuring) continue;
         l.chip.push_back(f.gpuFrameDuration / 1e6);
         if (f.displayPresent > 0) l.shown.push_back(f.displayPresent / 1e6);
     }
 }
-// Each part of the trial takes two seconds, the first of them to settle.
+// Each part of the trial takes two seconds, the first of them to settle; the first part begins after a pause.
 void next(Link& l, int64_t now) {
-    static const char* names[] = { "teljes kép", "árnyékok frissítése nélkül", "sarkok árnyéka nélkül", "napsugarak nélkül", "élsimítás nélkül", "élesítés nélkül", "ragyogás nélkül", "növények és sziklák nélkül", "víz nélkül", "teljes kép újra" };
-    if (now - l.partFrom < 2200000000) return;
+    static const char* names[] = { "teljes kép", "árnyékok frissítése nélkül", "sarkok árnyéka nélkül", "napsugarak nélkül", "élsimítás nélkül", "élesítés nélkül", "ragyogás nélkül", "növények és sziklák nélkül", "víz nélkül", "talaj nélkül", "növények és talaj nélkül", "kisebb színmélységgel", "teljes kép újra" };
+    if (now - l.partFrom < 2200000000 || l.partChip.size() < 30 && now - l.partFrom < 9000000000) return;
     char line[120];
     snprintf(line, sizeof line, "\n  %s: %.1f ms", names[l.part], part(l.partChip, .5));
     l.parts += line;
@@ -175,8 +175,9 @@ CALL(jboolean, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboole
     }
     l.trial->draw(*l.renderer);
     l.renderer->endFrame();
+    if (!l.partFrom) l.partFrom = now;
     history(l);
-    if (l.measuring) { l.drawn++; l.sizes += l.pace.size(); }
+    if (l.measuring) { l.drawn++; l.sizes += l.settings.mostScale * l.trial->largest(); }
     // After a pause the time between two pictures says nothing.
     if (l.part < 0 && l.last && now - l.last < 250000000) l.pace.step((now - l.last) / 1e6, beat);
     l.last = now;
@@ -194,9 +195,9 @@ CALL(jstring, measure)(JNIEnv* env, jclass, jlong link, jboolean begin) {
         int slow = 0, late = 0;
         for (double g : gaps) { all += g; slow += g > 40; late += g > l.beat * 1.6; }
         snprintf(line, sizeof line, "\nNatív motor (%s): %.1f FPS a kijelzőn, 95%%: %.1f ms, leghosszabb %.0f ms, akadás (40 ms felett) %d, késett %.1f%%\n"
-            "Natív grafikus chip %.1f ms, 95%%: %.1f ms, lépték %.2f, méretváltás %d, kihagyott %d, növény %d, háromszög %d ezer",
+            "Natív grafikus chip %.1f ms, 95%%: %.1f ms, felbontás soronként a kijelző %.0f%%-a, méretváltás %d, kihagyott %d, növény %d, háromszög %d ezer",
             l.engine->getBackend() == backend::Backend::VULKAN ? "Vulkan" : "OpenGL", all > 0 ? 1000 * gaps.size() / all : 0, part(gaps, .95), part(gaps, 1), slow,
-            gaps.empty() ? 0 : 100. * late / gaps.size(), part(l.chip, .5), part(l.chip, .95), l.sizes / l.drawn, l.pace.changed, l.skipped, l.trial->drawn(), l.trial->triangles() / 1000);
+            gaps.empty() ? 0 : 100. * late / gaps.size(), part(l.chip, .5), part(l.chip, .95), 100 * l.sizes / l.drawn, l.pace.changed, l.skipped, l.trial->drawn(), l.trial->triangles() / 1000);
     }
     l.measuring = begin;
     l.shown.clear();
@@ -212,7 +213,7 @@ CALL(jstring, parts)(JNIEnv* env, jclass, jlong link, jboolean begin) {
         l.parts.clear();
         l.partChip.clear();
         l.part = 0;
-        l.partFrom = l.last;
+        l.partFrom = 0;
         l.trial->without(0);
     }
     return env->NewStringUTF(l.part < 0 ? l.parts.c_str() : "");

@@ -1066,6 +1066,7 @@ public class GameActivityTest {
         settings.findViewWithTag("part:30").performClick();
         assertTrue(settings.findViewWithTag("part:12").isSelected());
         assertFalse(settings.findViewWithTag("part:11").isSelected());
+        assertNull("Only the resolution has a fourth step",settings.findViewWithTag("part:13"));
         assertEquals("custom&parts=121011",create().graphics().address());
         // Another tier for a while: his own is still there.
         settings.findViewWithTag("graphics:ultra").performClick();
@@ -1083,11 +1084,11 @@ public class GameActivityTest {
         // Two changes in a row build the 3D view once, after he has stopped.
         a.settings(SettingsPanel.LOOK);
         android.webkit.WebView first=page(a.panels);
-        a.panels.top().findViewWithTag("part:00").performClick();
+        a.panels.top().findViewWithTag("part:03").performClick();
         a.panels.top().findViewWithTag("part:20").performClick();
         assertSame(first,page(a.panels));
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-        assertTrue(Shadows.shadowOf(page(a.panels)).getLastLoadedUrl().endsWith("parts=020011"));
+        assertTrue(Shadows.shadowOf(page(a.panels)).getLastLoadedUrl().endsWith("parts=320011"));
     }
 
     @Test public void unknownGraphicsTierMeansMedium(){

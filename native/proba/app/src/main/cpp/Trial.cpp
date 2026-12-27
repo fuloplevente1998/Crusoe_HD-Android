@@ -341,13 +341,14 @@ Trial::~Trial() {
     clear(mStay);
     for (auto* m : mMaterials) mEngine.destroy(m);
     mEngine.destroy(mShaftTarget);
+    mEngine.destroy(mSoftTarget);
     for (auto* t : mFinishedTarget) mEngine.destroy(t);
     for (auto* t : mFinished) mEngine.destroy(t);
-    for (auto* v : { mView, mSun, mCopy, mShaftView }) mEngine.destroy(v);
-    for (auto* s : { mScene, mShade, mCopyScene, mShaftScene }) mEngine.destroy(s);
+    for (auto* v : { mView, mSun, mCopy, mShaftView, mSoftView }) mEngine.destroy(v);
+    for (auto* s : { mScene, mShade, mCopyScene, mShaftScene, mSoftScene }) mEngine.destroy(s);
     mEngine.destroy(mGrade);
     mEngine.destroy(mShadowTarget);
-    for (auto* t : { mShadow, mTable, mRidges, mShafts, mNone }) mEngine.destroy(t);
+    for (auto* t : { mShadow, mTable, mRidges, mShaftSteps, mShafts, mNone }) mEngine.destroy(t);
     for (int i = 0; i < TURNS; i++) { mEngine.destroy(mOrder[i]); mEngine.destroy(mCastOrder[i]); }
     for (auto e : mEyes) mEngine.destroyCameraComponent(e);
     EntityManager::get().destroy(2, mEyes);
@@ -551,13 +552,17 @@ void Trial::without(int part) {
     glow.enabled = part != GLOW;
     mView->setBloomOptions(glow);
     // `choose` shows them again.
-    if (part == GROWTH) for (auto& g : mGroves) for (auto& l : g.levels) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(l.seen), 1, 0);
+    if (part == GROWTH || part == BARE) for (auto& g : mGroves) for (auto& l : g.levels) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(l.seen), 1, 0);
     mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(mSeaSeen), 1, part == WATER ? 0 : 1);
+    for (auto* own : { &mStay, &mHere }) for (auto e : own->ground) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(e), 1, part == GROUND || part == BARE ? 0 : 1);
+    View::RenderQuality colours;
+    if (part == DEPTH) colours.hdrColorBuffer = QualityLevel::MEDIUM;
+    mView->setRenderQuality(colours);
 }
 
 void Trial::draw(Renderer& renderer) {
     if (mWithout != SHADOWS) renderer.render(mSun);
-    if (mShades && mWithout != SHAFTS) renderer.render(mShaftView);
+    if (mShades && mWithout != SHAFTS) for (auto* view : { mShaftView, mSoftView }) renderer.render(view);
     renderer.render(mView);
     if (mMirrors) renderer.render(mCopy);
     mLast = mClip;

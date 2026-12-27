@@ -15,7 +15,7 @@ material {
     ],
     requires : [ tangents ],
     variables : [ { name : place, precision : high } ],
-    shadingModel : lit, blending : transparent, depthWrite : true, culling : none,
+    shadingModel : unlit, blending : transparent, depthWrite : true, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {

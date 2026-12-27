@@ -11,12 +11,7 @@ highp vec4 around4(highp sampler2D map, highp vec2 uv) {
     return vec4(texelFetch(map,ivec2(a.x,b.y),0).r,texelFetch(map,b,0).r,texelFetch(map,ivec2(b.x,a.y),0).r,texelFetch(map,a,0).r);
 #endif
 }
-// A value of the noise is one texel of a table: four hashes a call were a third of the ground's cost.
-float noise(highp vec2 p) {
-    highp vec2 i = floor(p), f = fract(p);
-    f = f*f*(3.-2.*f);
-    return textureLod(materialParams_table, (i+f+.5)/256., 0.).r;
-}
+#include "noise.glsl"
 float fbm(highp vec2 p) { return noise(p)*.54+noise(p*2.15)*.27+noise(p*4.4)*.13+noise(p*8.9)*.06; }
 float hash1(highp vec2 p) { return textureLod(materialParams_table, (floor(p)+.5)/256., 0.).r; }
 // Value noise with its slope: x is the height, yz the derivative.
@@ -84,37 +79,27 @@ vec3 skyMirror(vec3 r) {
     c = mix(c,mix(vec3(.07,.1,.16),mix(vec3(1.,.68,.5),vec3(.96,.98,1.),high),day),cloud*.62);
     return mix(c,vec3(.36,.42,.47)*mix(.15,1.,day),.8*over);
 }
-// The sunlit air up to a distance: shafts.mat keeps the sum at four of them.
+// The sunlit air up to a distance: shafts.mat keeps the sum at four of them, softened by soft.mat.
 vec3 sunlitAir(highp float d) {
-    highp vec2 uv = uvToRenderTargetUV(getNormalizedPhysicalViewportCoord().xy), e = 1./vec2(textureSize(materialParams_shafts,0));
-    vec4 s = .25*(textureLod(materialParams_shafts,uv+e,0.)+textureLod(materialParams_shafts,uv-e,0.)
-        +textureLod(materialParams_shafts,uv+vec2(e.x,-e.y),0.)+textureLod(materialParams_shafts,uv+vec2(-e.x,e.y),0.));
+    vec4 s = textureLod(materialParams_shafts,uvToRenderTargetUV(getNormalizedPhysicalViewportCoord().xy),0.);
     float sum = d < 6. ? s.x*d/6. : d < 16. ? mix(s.x,s.y,(d-6.)*.1) : d < 36. ? mix(s.y,s.z,(d-16.)*.05) : mix(s.z,s.w,min(1.,(d-36.)/36.));
     return materialParams.sunColor*.942*min(1.,sum);
 }
-// Haze, corner shade, cloud shadows and low mist, in the order of the game's post.js.
-// `haze`: how much of the weather lies over it; the open water has none on a clear day.
-vec3 inHaze(vec3 c, highp vec3 p, float shaded, float haze) {
+#include "far.glsl"
+// Haze, corner shade, cloud shadows and low mist, in the order of the game's post.js. `far` is farOf of that place.
+vec3 inFar(vec3 c, vec4 far, highp float way, float shaded) {
     // A slope too steep for its pixel must not blaze.
-    c = clamp(c,vec3(0.),vec3(12.));
-    highp vec3 ray = p-materialParams.eye;
-    highp float away = dot(ray,materialParams.ahead), density = materialParams.fog.w;
-    highp float thick = density*max(0.,away-max(0.,density-.0165)*1450.);
-    c = mix(c,materialParams.fog.rgb,haze*(1.-exp(-thick*thick)));
+    c = mix(clamp(c,vec3(0.),vec3(12.)),materialParams.fog.rgb,far.x);
 #if (defined(BLEND_MODE_OPAQUE) || defined(BLEND_MODE_MASKED)) && !defined(VARIANT_HAS_SSR) && !defined(VARIANT_DEPTH)
     if (frameUniforms.aoSamplingQualityAndEdgeDistance >= 0.) {
         float free = textureLod(sampler0_ssao, vec3(uvToRenderTargetUV(getNormalizedPhysicalViewportCoord().xy),0.), 0.).r;
         c *= mix(vec3(1.),vec3(.20,.27,.40),(1.-free)*shaded);
     }
 #endif
-    float over = materialParams.weather.y, wet = materialParams.weather.x, day = materialParams.weather.z, high = materialParams.weather.w;
-    vec3 sun = materialParams.sunDir;
-    highp vec2 drift = (p.xz+sun.xz/max(sun.y,.3)*(30.-p.y))*.021+materialParams.seconds*vec2(.016,.007);
-    float cloud = smoothstep(.50,.66,noise(drift)*.7+noise(drift*2.3+4.)*.3);
-    c *= mix(vec3(1.),vec3(.68,.76,.90),cloud*high*(1.-over)*.85);
-    float toSun = max(0.,.5+.5*dot(normalize(ray),sun));
-    toSun *= toSun*toSun*toSun*toSun;
-    float mist = (1.-exp(-max(0.,away-26.)*.011))*exp(-.10*max(p.y,0.));
-    return mix(c,mix(vec3(.44,.63,.70),vec3(1.,.80,.54),toSun)*mix(vec3(.10,.16,.27),vec3(1.),day)*materialParams.tone,mist*(.16+.12*(1.-high)+.05*wet))+sunlitAir(length(ray));
+    c *= mix(vec3(1.),vec3(.68,.76,.90),far.y);
+    vec3 mist = mix(vec3(.44,.63,.70),vec3(1.,.80,.54),far.w)*mix(vec3(.10,.16,.27),vec3(1.),materialParams.weather.z)*materialParams.tone;
+    return mix(c,mist,far.z)+sunlitAir(way);
 }
+// `haze`: how much of the weather lies over it; the open water has none on a clear day.
+vec3 inHaze(vec3 c, highp vec3 p, float shaded, float haze) { return inFar(c,farOf(p,haze),distance(p,materialParams.eye),shaded); }
 vec3 inAir(vec3 c, highp vec3 p, float shaded) { return inHaze(c,p,shaded,1.); }

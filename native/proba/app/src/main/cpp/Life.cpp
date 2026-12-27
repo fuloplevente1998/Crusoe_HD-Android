@@ -229,13 +229,18 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     // The sunlit air, at a quarter of the size of the picture.
     mShaftPaint = painted("shafts");
     mTo->aired.push_back(mShaftPaint);
-    mShaftScene = mEngine.createScene();
-    mShaftView = mEngine.createView();
-    mShaftScene->addEntity(renderable(cards({ { -1, -1, 0 }, { 3, -1, 0 }, { -1, 3, 0 } }, { float4{ 0 }, float4{ 0 }, float4{ 0 } }, { 0, 1, 2 }), mShaftPaint, EVERYWHERE, false, 1, 4));
-    mShaftView->setScene(mShaftScene);
-    mShaftView->setCamera(mCamera);
-    mShaftView->setPostProcessingEnabled(false);
-    mShaftView->setShadowingEnabled(false);
+    mSoftPaint = mMake("soft", {})->createInstance();
+    mTo->instances.push_back(mSoftPaint);
+    auto whole = cards({ { -1, -1, 0 }, { 3, -1, 0 }, { -1, 3, 0 } }, { float4{ 0 }, float4{ 0 }, float4{ 0 } }, { 0, 1, 2 });
+    for (auto [scene, view, paint] : { std::tuple{ &mShaftScene, &mShaftView, mShaftPaint }, { &mSoftScene, &mSoftView, mSoftPaint } }) {
+        *scene = mEngine.createScene();
+        *view = mEngine.createView();
+        (*scene)->addEntity(renderable(whole, paint, EVERYWHERE, false, 1, 4));
+        (*view)->setScene(*scene);
+        (*view)->setCamera(mCamera);
+        (*view)->setPostProcessingEnabled(false);
+        (*view)->setShadowingEnabled(false);
+    }
 
     // The engine hands its depth picture to the surfaces only for contact shadows. A small lamp deep
     // below asks for them and the ground takes them; it is culled, so no surface is lit by it.
@@ -292,15 +297,18 @@ void Trial::flocks() {
 
 void Trial::airSize() {
     uint32_t wide = std::max(1u, uint32_t(std::ceil(mWide * mBase / 4))), high = std::max(1u, uint32_t(std::ceil(mHigh * mBase / 4)));
-    mShaftView->setRenderTarget(nullptr);
-    if (mShafts) { mEngine.destroy(mShaftTarget); mEngine.destroy(mShafts); }
-    mShafts = Texture::Builder().width(wide).height(high).levels(1).format(Texture::InternalFormat::RGBA16F)
-        .usage(Texture::Usage::COLOR_ATTACHMENT | Texture::Usage::SAMPLEABLE).build(mEngine);
-    mShaftTarget = RenderTarget::Builder().texture(RenderTarget::AttachmentPoint::COLOR, mShafts).build(mEngine);
-    mShaftView->setRenderTarget(mShaftTarget);
-    mShaftView->setViewport({ 0, 0, wide, high });
+    for (auto [view, picture, target] : { std::tuple{ mShaftView, &mShaftSteps, &mShaftTarget }, { mSoftView, &mShafts, &mSoftTarget } }) {
+        view->setRenderTarget(nullptr);
+        if (*picture) { mEngine.destroy(*target); mEngine.destroy(*picture); }
+        *picture = Texture::Builder().width(wide).height(high).levels(1).format(Texture::InternalFormat::RGBA16F)
+            .usage(Texture::Usage::COLOR_ATTACHMENT | Texture::Usage::SAMPLEABLE).build(mEngine);
+        *target = RenderTarget::Builder().texture(RenderTarget::AttachmentPoint::COLOR, *picture).build(mEngine);
+        view->setRenderTarget(*target);
+        view->setViewport({ 0, 0, wide, high });
+    }
+    mSoftPaint->setParameter("air", mShaftSteps, TextureSampler(TextureSampler::MinFilter::NEAREST, TextureSampler::MagFilter::NEAREST));
     TextureSampler edge(TextureSampler::MinFilter::LINEAR, TextureSampler::MagFilter::LINEAR);
-    // The air is drawn into its own picture and cannot read it meanwhile.
+    // The air is not drawn through itself.
     aired([&](MaterialInstance* m) { m->setParameter("shafts", m == mShaftPaint ? mTable : mShades ? mShafts : mNone, edge); });
 }
 

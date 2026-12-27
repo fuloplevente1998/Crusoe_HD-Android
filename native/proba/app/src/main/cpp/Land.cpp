@@ -105,6 +105,7 @@ void Trial::ground(const Land& land) {
         RenderableManager::Builder(1).boundingBox(p.box).castShadows(false).receiveShadows(false).screenSpaceContactShadows(true).priority(5)
             .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, b.points, b.corners, p.from, p.count).material(0, paint).build(mEngine, e);
         mTo->entities.push_back(e);
+        mTo->ground.push_back(e);
         mScene->addEntity(e);
     }
 }

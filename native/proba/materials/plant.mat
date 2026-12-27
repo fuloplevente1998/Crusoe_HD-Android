@@ -8,13 +8,15 @@ material {
         { type : sampler2d, name : leaves }
     ],
     requires : [ tangents, custom0, custom1, custom2 ],
-    variables : [ { name : place, precision : high }, leaf, card, paintOf, { name : shown, precision : medium } ],
+    variables : [ { name : place, precision : high }, leaf, card, paintOf, far ],
     constants : [ { name : broadleaf, type : bool, default : false } ],
-    instanced : true, shadingModel : lit, blending : masked, maskThreshold : 0.06, alphaToCoverage : true, doubleSided : true, culling : none,
+    instanced : true, shadingModel : unlit, blending : masked, maskThreshold : 0.06, alphaToCoverage : true, doubleSided : true, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
     #include "plant.vert.glsl"
+    #include "noise.glsl"
+    #include "far.glsl"
     void materialVertex(inout MaterialVertexInputs material) {
         Plant p = plantOf(materialParams.first+getInstanceIndex());
         vec4 color = getCustom0(), card = getCustom1(), foliage = getCustom2();
@@ -42,11 +44,13 @@ vertex {
             float rim = 1.-abs(dot(n,ray)), glow = smoothstep(.1,.98,dot(materialParams.sunDir,ray))*rim*rim;
             paint += vec3(.29,.19,.021)*glow*blade*materialParams.weather.z*(1.-materialParams.weather.y);
         }
+        // Right before the lens nothing shows (`cover` below), and there one leaf fills the picture: a corner that is no place drops it.
+        if (blade > .5 && dot(world-materialParams.eye,materialParams.ahead) < 1.4) material.worldPosition = vec4(uintBitsToFloat(0x7fc00000u));
         material.place = vec4(world,dot(world-materialParams.eye,materialParams.ahead));
         material.leaf = vec4(t,blade);
-        material.card = vec4(card.xyz,0.);
-        material.paintOf = vec4(paint,1.);
-        material.shown = vec4(shown,0.,0.);
+        material.card = vec4(card.xyz,shown.x);
+        material.paintOf = vec4(paint,shown.y);
+        material.far = farOf(world,1.);
     }
 }
 fragment {
@@ -54,20 +58,24 @@ fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         float turn = ditherAt();
-        if (turn < variable_shown.x || turn >= variable_shown.y) discard;
+        if (turn < variable_card.w || turn >= variable_paintOf.w) discard;
         highp vec3 place = variable_place.xyz;
         float away = variable_place.w, blade = variable_leaf.w;
         vec3 leaf = variable_leaf.xyz, card = variable_card.xyz, plain = variable_paintOf.rgb;
         // The opening around Crusoe, and nothing right before the lens.
         vec3 hero = materialParams.focus-materialParams.eye;
-        float deep = max(.1,dot(hero,materialParams.ahead)), t = clamp(away/deep,0.,1.);
-        highp vec3 off = (place-materialParams.eye)-hero*t;
-        off -= materialParams.ahead*dot(off,materialParams.ahead);
-        float reach = clamp(deep/24.,.36,1.), gap = length(vec2(length(off.xz)*1.12,off.y*.64));
-        float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(-.16,.33,deep-away);
-        cover = max(cover,1.-smoothstep(1.4,4.6,away));
-        // While he looks for a place to build (placing.js).
-        cover = max(cover,.84*materialParams.fire.w*(1.-smoothstep(3.4,5.2,gap))*smoothstep(-4.2,-2.4,deep-away));
+        float deep = max(.1,dot(hero,materialParams.ahead)), cover = 0.;
+        // Most of what is seen stands behind him, where none of this counts.
+        if (away < max(deep+(materialParams.fire.w > 0. ? 4.2 : .16),4.6)) {
+            float t = clamp(away/deep,0.,1.);
+            highp vec3 off = (place-materialParams.eye)-hero*t;
+            off -= materialParams.ahead*dot(off,materialParams.ahead);
+            float reach = clamp(deep/24.,.36,1.), gap = length(vec2(length(off.xz)*1.12,off.y*.64));
+            cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(-.16,.33,deep-away);
+            cover = max(cover,1.-smoothstep(1.4,4.6,away));
+            // While he looks for a place to build (placing.js).
+            cover = max(cover,.84*materialParams.fire.w*(1.-smoothstep(3.4,5.2,gap))*smoothstep(-4.2,-2.4,deep-away));
+        }
         // The crown he throws at (field.js): trees well before it.
         if (materialParams.sight.w > 0.) {
             highp vec3 aim = materialParams.sight.xyz-materialParams.eye;
@@ -76,12 +84,13 @@ fragment {
             past -= materialParams.ahead*dot(past,materialParams.ahead);
             cover = max(cover,.94*materialParams.sight.w*(1.-smoothstep(1.7,3.1,length(past)))*smoothstep(3.2,4.4,far-away));
         }
+        if (cover > .97) discard;
         // openUp of world.js: soft by multisample coverage, not by dots.
         float alpha = clamp(1.04-cover+.3*(turn-.5)*step(.004,cover),0.,1.);
         vec4 painted = vec4(0.);
+        vec2 texels = fwidth(card.xy)*2048.;
         if (card.z > .5) {
             painted = texture(materialParams_sheet,card.xy);
-            vec2 texels = fwidth(card.xy)*2048.;
             float outline = painted.a*(1.+.22*max(0.,log2(max(texels.x,texels.y))));
             alpha *= clamp((outline-.5)/max(fwidth(outline),.0001)+.5,0.,1.);
         }
@@ -111,8 +120,7 @@ fragment {
             color = plain*ramp+vec3(.05,.065,.01)*painted.g;
             paint = vec2(.5*painted.r,0.);
         }
-        vec2 grainOf = fwidth(card.xy)*2048.;
-        if (card.z > .5) veiny = 1.-smoothstep(.3,.8,max(grainOf.x,grainOf.y));
+        if (card.z > .5) veiny = 1.-smoothstep(.3,.8,max(texels.x,texels.y));
         // Card normals already face out of the plant on both sides of a leaf.
         vec3 n = normalize(vertex_worldNormal);
         if (card.z < .5 && !gl_FrontFacing) n = -n;
@@ -126,7 +134,7 @@ fragment {
         vec3 through = direct*3.14159;
         c += through*blade*color*vec3(1.25,1.22,.35)*(.75*behind+.16*wrap);
         c += through*pow(clamp(dot(n,normalize(sun+view)),0.,1.),26.)*.085*blade*(.45+.9*paint.r);
-        material.emissive = vec4(inAir(c,place,1.),0.);
+        material.emissive = vec4(inFar(c,variable_far,distance(place,materialParams.eye),1.),0.);
 #endif
     }
 }

@@ -15,7 +15,7 @@ material {
     requires : [ tangents, custom0, custom1, custom2, custom3 ],
     variables : [ { name : place, precision : high }, paintOf, { name : warm, precision : high }, { name : part, precision : high }, stood ],
     constants : [ { name : moves, type : bool, default : false }, { name : morphs, type : bool, default : false }, { name : opens, type : bool, default : false }, { name : fades, type : bool, default : false } ],
-    shadingModel : lit, blending : opaque, doubleSided : true, culling : none,
+    shadingModel : unlit, blending : opaque, doubleSided : true, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {

@@ -112,7 +112,7 @@ void note(int64_t now, double step) {
         auto& f = history[i];
         if (f.frameId <= app->lastSeen || f.gpuFrameDuration < 0 || f.displayPresent == Renderer::FrameInfo::PENDING) continue;
         app->lastSeen = f.frameId;
-        app->pace.chip(f.gpuFrameDuration / 1e6);
+        app->pace.chip(f.gpuFrameDuration / 1e6, 1000. / app->settings.rate);
         app->chip += (f.gpuFrameDuration / 1e6f - app->chip) * .1f;
         if (app->round < 0 || app->done < WARM) continue;
         app->gpu.push_back(f.gpuFrameDuration / 1e6);

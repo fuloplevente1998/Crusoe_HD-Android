@@ -25,10 +25,10 @@ final class GraphicsSettings {
         "Alapbeállítás: kiegyensúlyozott látvány és sebesség.",
         "Az Ultra vize, fényei és esője, ritkább aljnövényzettel. Könnyebb, mint az Ultra.",
         "Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít.",
-        "Magadnak állítod össze. A legtöbbet a fények, az árnyékok és a felbontás számít."};
-    /** The parts of the custom tier in the order of quality.js, and what each can be: 0, 1 or 2. */
+        "Magadnak állítod össze. A legtöbbet a felbontás, a növényzet és a fények számítanak. A teljes felbontás erős telefonra való."};
+    /** The parts of the custom tier in the order of quality.js, and what each can be: 0, 1 or 2, the size also 3. */
     static final String[] PARTS={"Felbontás","Fények és víz","Árnyékok","Növényzet","Látótávolság","Kidolgozás"};
-    private static final String[][] STEPS={{"Alacsony","Közepes","Magas"},{"Egyszerű","Szép","Teljes"},
+    private static final String[][] STEPS={{"Kicsi","Közepes","Nagy","Teljes"},{"Egyszerű","Szép","Teljes"},
         {"Alacsony","Közepes","Magas"},{"Ritka","Közepes","Dús"},{"Közeli","Közepes","Távoli"},{"Alacsony","Közepes","Magas"}};
     /** The four tiers in the same words: the custom one starts from the tier used before it. */
     private static final String[] SAME={"000000","101111","111111","222222"};
@@ -67,7 +67,7 @@ final class GraphicsSettings {
     /** One digit for each part ("graphicsParts"); until he sets any, those of his tier. */
     String parts(){
         String saved=prefs.getString("graphicsParts","");
-        if(saved.matches("[012]{"+PARTS.length+"}"))return saved;
+        if(saved.matches("[0-3][012]{"+(PARTS.length-1)+"}"))return saved;
         int tier=Arrays.asList(LEVELS).indexOf(level());
         return SAME[tier<SAME.length?tier:1];
     }
@@ -99,7 +99,7 @@ final class GraphicsSettings {
             for(int i=0;i<cards.length;i++)cards[i].setSelected(i==chosen);
             hint.setText(Texts.t(HINTS[chosen]));
             own.setVisibility(CUSTOM.equals(level())?View.VISIBLE:View.GONE);
-            for(int part=0;part<PARTS.length;part++)for(int step=0;step<3;step++)
+            for(int part=0;part<PARTS.length;part++)for(int step=0;step<STEPS[part].length;step++)
                 own.findViewWithTag("part:"+part+step).setSelected(parts().charAt(part)-'0'==step);
         };
         for(int i=0;i<LEVELS.length;i++){
@@ -128,8 +128,8 @@ final class GraphicsSettings {
     }
 
     private void part(SettingsPanel settings,LinearLayout card,int part){
-        Button[] steps=new Button[3];
-        for(int i=0;i<3;i++){
+        Button[] steps=new Button[STEPS[part].length];
+        for(int i=0;i<steps.length;i++){
             int step=i;
             steps[i]=settings.segment(STEPS[part][i]);
             steps[i].setTag("part:"+part+i);

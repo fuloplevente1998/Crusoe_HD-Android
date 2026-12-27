@@ -7,7 +7,7 @@ material {
     ],
     requires : [ tangents, custom0 ],
     variables : [ { name : place, precision : high }, stood, paintOf, own, shown ],
-    instanced : true, shadingModel : lit, blending : masked, maskThreshold : 0.06, alphaToCoverage : true, culling : back,
+    instanced : true, shadingModel : unlit, blending : masked, maskThreshold : 0.06, alphaToCoverage : true, culling : back,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
