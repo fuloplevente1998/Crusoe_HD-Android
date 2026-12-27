@@ -175,13 +175,15 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     l.trial->show(l.moment, l.settings);
     if (!draw || !l.chain) { l.engine->flush(); return 0; }
     l.renderer->setPresentationTime(due);
+    // The renderer gives a number to those it leaves out as well.
+    l.count++;
     if (!l.renderer->beginFrame(l.chain, uint64_t(now))) {
         if (l.measuring) l.skipped++;
         return 0;
     }
     l.trial->draw(*l.renderer);
     l.renderer->endFrame();
-    l.parts.drawn(++l.count, now);
+    l.parts.drawn(l.count, now);
     history(l);
     if (l.measuring) { l.drawn++; l.sizes += l.settings.mostScale * l.trial->largest(); }
     // After a pause the time between two pictures says nothing.

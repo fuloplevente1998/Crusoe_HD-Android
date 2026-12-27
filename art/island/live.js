@@ -216,17 +216,18 @@ export function liveObjects(map, world, kit, ready) {
             const model = visible.get(dz * map.size + dx);
             const motion = model?.userData.motion;
             if (!motion || dest === origin) continue;
-            // One that runs has a step of its own.
+            // Each has a step of its own: how much of it is ahead, and how it goes (IslandFrame.java).
+            const how = glide[i][3] ?? 0;
             const left = T.MathUtils.clamp(glide[i][2] ?? glideLeft ?? 0, 0, 1);
             const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
             const ground = world.height(gx, gz);
             model.position.set(gx*TILE, Math.max(.025,ground), gz*TILE);
             if (dest === selected) selection.position.set(gx*TILE, Math.max(0,ground) + .1, gz*TILE);
-            motion.runs = glide[i][2] !== undefined;
-            faceTravel(model, origin, dx-ox, dz-oz, motion.frame >= 0);
+            motion.runs = (how & 4) > 0;
+            faceTravel(model, origin, dx-ox, dz-oz, motion.frame >= 0, (how & 1) > 0);
             walking.add(model);
             motion.frame = poseFrame;
-            poseAnimal(model, seconds, 1-left);
+            poseAnimal(model, seconds, 1-left, how & 3);
             layOn(model, slopeAt(world.height, gx, gz, TILE));
         }
         // A dropped end frame, a new turn or a paused view must settle at
@@ -270,6 +271,8 @@ export function liveObjects(map, world, kit, ready) {
         const small = Math.round((portrait ? 48 : 40) * quality.objects);
         const radius = Math.round((portrait ? 70 : 64) * quality.objects);
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
+        const rests = center === lastCenter && radius === lastRadius && sector === lastSector;
+        let settled = !objects;
         if (objects) {
             if (!state.objectDelta) waiting = null;
             const raw = atob(objects);
@@ -283,10 +286,20 @@ export function liveObjects(map, world, kit, ready) {
                     if (id >= 0 && !animals.has(finds[id]) && !growing.has(id) && !isLandmark(id) && !campIds.has(id)
                         && Math.hypot(index % map.size - x, Math.floor(index / map.size) - z) < 2.5) dropped.add(index);
                 }
+                // At almost any time some animal sets out. Its mesh goes along, and nothing else has changed.
+                if (rests && glide) {
+                    moveAnimals(glide);
+                    settled = true;
+                    for (let i = 0; i < raw.length && settled; i += 3) {
+                        const index = raw.charCodeAt(i)*256 + raw.charCodeAt(i+1), id = map.cells[index][3];
+                        settled = (visible.get(index)?.userData.id ?? -1) === id;
+                    }
+                }
             } else {
                 for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
             }
-        } else if (center === lastCenter && radius === lastRadius && sector === lastSector) {
+        }
+        if (rests && settled) {
             if (glide || state.watch || walking.size) animate(state);
             glow(state);
             return;

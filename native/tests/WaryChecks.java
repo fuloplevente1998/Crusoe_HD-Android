@@ -46,9 +46,15 @@ public final class WaryChecks {
         boolean approach(float speed,float reach,float limit){
             float stick=speed>=2.8f?1:.12f+.88f*speed/2.8f;
             ArrayDeque<Integer> way=new ArrayDeque<>();
+            int meant=-1;
             for(int i=0;seconds<limit;i++){
                 if(game.combat.distance(tile)<=reach)return true;
-                if(i%8==0){way.clear();if(!Gaps.route(game,game.arrivals(tile,false),way))return false;}
+                // A new way when the animal has gone on, but not in the middle of a gap: that would lead him back to its beginning.
+                if(way.isEmpty()||!Gaps.knot(way.peek())&&(meant!=tile||i%60==0)){
+                    way.clear();meant=tile;
+                    // Another animal can stand in the only way for a moment.
+                    if(!Gaps.route(game,game.arrivals(tile,false),way)){frame(0,0);continue;}
+                }
                 while(!way.isEmpty()&&Math.hypot(Gaps.x(way.peek())-game.x,Gaps.y(way.peek())-game.y)<.12)way.remove();
                 float dx=0,dy=0;
                 if(!way.isEmpty()){dx=Gaps.x(way.peek())-game.x;dy=Gaps.y(way.peek())-game.y;}

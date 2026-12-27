@@ -929,8 +929,10 @@ public final class GameView extends View {
         mapRope.draw(c,left-11,cardTop+3,cardRight-3,cardBottom-3,29);
         float titleX=wide?right+34:left+14,titleY=wide?top+90:top-59;
         if(relief)hud.compass(c,titleX+22,titleY-10);
-        text(c,e.inFog()?"KÖDSZIGET":e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET",
-                titleX+(relief?58:0),titleY,wide&&relief?25:29,GOLD);
+        String title=Texts.t(e.inFog()?"KÖDSZIGET":e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET");
+        text(c,title,titleX+(relief?58:0),titleY,wide&&relief?25:29,GOLD);
+        p.setTextSize(29);
+        text(c,IslandHud.place(e),wide?titleX:titleX+(relief?76:18)+p.measureText(title),wide?titleY+64:titleY,19,0xffffedc4);
         text(c,e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.weatherName():e.weatherName(),titleX,titleY+34,19,e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
         if(wide)mapBack.set(titleX,bottom-110,cardRight-34,bottom-30);
         else mapBack.set(right-165,top-86,right,top-14);
@@ -947,6 +949,7 @@ public final class GameView extends View {
         Bitmap classic=maps.current(e);
         c.drawBitmap(relief?reliefMap.terrain(e,classic,objects):classic,null,dest,p);
         p.setFilterBitmap(true);
+        hud.grid(c,left,top,side,size);
         c.restore();
         if(e.inIsland()){
             p.setStrokeCap(Paint.Cap.ROUND);

@@ -42,9 +42,7 @@ public final class GameEngine {
     static final int LARGE_SAIL_ITEM = 54;
     static final int SAILCLOTH_SITE = 159 * 180 + 20;
     private static final int[] STEP_X={0,-1,1,0},STEP_Y={1,0,0,-1};
-    private static final int WILDLIFE_RANGE=2, WILDLIFE_VIEW=8;
     static final int SHARK_ITEM=55;
-    private static final float WILDLIFE_INTERVAL=1.5f, WILDLIFE_GLIDE=1.15f;
     private static final float ANIMAL_ATTACK_INTERVAL=1f;
     private static final int HEADWEAR=0, TOP=1, FOOTWEAR=2, TROUSERS=3;
 
@@ -79,6 +77,7 @@ public final class GameEngine {
     final Combat combat=new Combat(this);
     final Trail trail=new Trail(this);
     final Wary wary=new Wary(this);
+    final Roam roam=new Roam(this);
     private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
     public final ArrayDeque<Integer> route=new ArrayDeque<>();
@@ -94,11 +93,7 @@ public final class GameEngine {
     private int lastStoneRecoveryDay;
     private Area area=Area.ISLAND;
     private boolean visitedCove;
-    private final Map<Integer,Integer> wildlifeSteps=new HashMap<>();
-    private final Map<Integer,Integer> activeGlides=Collections.unmodifiableMap(wildlifeSteps);
     private final Map<Integer,Float> animalContact=new HashMap<>();
-    private float wildlifeTimer;
-    private int wildlifeTurn;
     private String animalDeathNotice="";
     public HarvestGame harvest;
     public String notice="A hullámok partra sodortak. Keresd meg a roncsból szétszóródott felszerelést.";
@@ -310,7 +305,7 @@ public final class GameEngine {
             x=previousX;y=previousY;selected=previousSelection;
             throw e;
         }
-        animalContact.clear();combat.reset();wary.reset();
+        animalContact.clear();combat.reset();wary.reset();roam.reset();
         String message=wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
             :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
         if(firstCoveLanding)message+=" Apálykor valami megcsillant a gázlón túl.";
@@ -532,85 +527,28 @@ public final class GameEngine {
         expansion.visitArea(area.saveId);
         combat.update(dt);trail.update();
         if(!afloat&&!homestead.room.inside()&&(area==Area.ISLAND||area==Area.FOG)){
-            if(harvest==null)updateWildlife(dt);
+            if(harvest==null){wary.update(dt);roam.update(dt);}
             if(area==Area.ISLAND)visit();
             if(harvest==null)updateAnimalAttacks(dt);
         }else animalContact.clear();
     }
 
-    private void updateWildlife(float dt){
-        wary.update(dt);
-        wildlifeTimer+=dt;
-        if(wildlifeTimer<WILDLIFE_INTERVAL)return;
-        wildlifeTimer-=WILDLIFE_INTERVAL;
-        wildlifeSteps.clear();
-        wildlifeTurn++;
-        int playerX=(int)x,playerY=(int)y;
-        byte[] world=currentObjects();
-        for(int row=Math.max(0,playerY-WILDLIFE_VIEW);row<=Math.min(area.size-1,playerY+WILDLIFE_VIEW);row++){
-            for(int col=Math.max(0,playerX-WILDLIFE_VIEW);col<=Math.min(area.size-1,playerX+WILDLIFE_VIEW);col++){
-                int tile=row*180+col,item=objectAt(tile);
-                boolean swimming=item==SHARK_ITEM&&area==Area.ISLAND&&waterTile(col,row);
-                if((!swimming&&!isRoamingSpecies(item))||tile==selected
-                    ||wildlifeSteps.containsKey(tile))continue;
-                int home=wildlifeHome(col,row,item,WILDLIFE_RANGE);
-                // One that bolted (Wary) walks back to where it lives.
-                boolean astray=home<0;
-                if(astray)home=wildlifeHome(col,row,item,Wary.FAR+1);
-                boolean flees=!astray&&combat.scared(tile);
-                if(home<0||!flees&&((home^wildlifeTurn)&1)==0)continue;
-                int dx=Math.abs(col-playerX),dy=Math.abs(row-playerY);
-                // Snakes remain local ambush hazards, not pursuing predators.
-                boolean predator=!flees&&(item==AnimalThreat.JAGUAR.item||item==AnimalThreat.ALLIGATOR.item);
-                boolean alert=flees||!astray&&!swimming&&!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
-                // Hold contact for the existing damage timer. Other animals
-                // can retreat, but never leave their home range or cross a route.
-                if(alert&&predator&&dx<=1&&dy<=1||wary.bolts(tile)||!alert&&wary.holds(tile))continue;
-                int firstDirection=(home+wildlifeTurn/2)&3;
-                for(int offset=0;offset<4;offset++){
-                    int direction=(firstDirection+offset)&3;
-                    int nextX=col+STEP_X[direction],nextY=row+STEP_Y[direction];
-                    if(nextX==playerX&&nextY==playerY)continue;
-                    boolean suitable=swimming?openSeaForShark(nextX,nextY)
-                        :passable(nextX,nextY)&&!waterTile(nextX,nextY);
-                    if(!suitable||predator&&exposure.guarded(nextX,nextY)&&!exposure.guarded(col,row))continue;
-                    if(alert){
-                        int distance=Math.abs(nextX-playerX)+Math.abs(nextY-playerY);
-                        if(predator?distance>=dx+dy:distance<=dx+dy)continue;
-                    }
-                    int next=nextY*180+nextX;
-                    if(world[next]!=0||next==selected||route.contains(next)||wildlifeSteps.containsValue(next)
-                        ||area==Area.ISLAND&&next!=home&&data.layers[GameData.OBJECTS][next]!=0
-                        ||(astray?away(next,home)>=away(tile,home):wildlifeHome(nextX,nextY,item,WILDLIFE_RANGE)!=home))continue;
-                    wildlifeSteps.put(next,tile);
-                    moveAnimal(tile,next);
-                    wary.moved(tile,next);
-                    break;
-                }
-            }
-        }
-    }
-
-    private static int away(int a,int b){return Math.abs(a%180-b%180)+Math.abs(a/180-b/180);}
     void moveAnimal(int from,int to){
         byte[] world=currentObjects();
         world[to]=world[from];world[from]=0;
         if(animalContact.containsKey(from))animalContact.put(to,animalContact.remove(from));
-        combat.moved(from,to);
+        combat.moved(from,to);wary.moved(from,to);roam.moved(from,to);
     }
-    /** A tile a running animal may enter. It never crosses a planned way or takes the place of a find. */
+    /** A tile a running animal may enter. */
     boolean wildFree(int tx,int ty,int home){
-        int tile=ty*180+tx;
-        return passable(tx,ty)&&!waterTile(tx,ty)&&currentObjects()[tile]==0&&(tx!=(int)x||ty!=(int)y)
-            &&!route.contains(tile)&&!wildlifeSteps.containsValue(tile)&&!wary.steps().containsValue(tile)
+        return passable(tx,ty)&&!waterTile(tx,ty)&&(tx!=(int)x||ty!=(int)y)&&unclaimed(ty*180+tx,home);
+    }
+    /** No animal crosses a planned way, takes the place of a find, or goes where another is just leaving. */
+    boolean unclaimed(int tile,int home){
+        return currentObjects()[tile]==0&&tile!=selected&&!route.contains(tile)
+            &&!roam.steps().containsValue(tile)&&!wary.steps().containsValue(tile)
             &&(area!=Area.ISLAND||tile==home||data.layers[GameData.OBJECTS][tile]==0);
     }
-    /** Ends an ordinary step for one that starts to run: where it came from; and how far that step was. */
-    int takeStep(int tile){
-        Integer from=wildlifeSteps.remove(tile);
-        return from==null||wildlifeTimer>=WILDLIFE_GLIDE?tile:from;
-    }
-    float stepDone(){return Math.min(1,wildlifeTimer/WILDLIFE_GLIDE);}
 
     private void updateAnimalAttacks(float dt){
         int playerX=(int)x,playerY=(int)y;
@@ -683,7 +621,7 @@ public final class GameEngine {
     String animalDeathNotice(){return animalDeathNotice;}
 
     // Sharks stay offshore, away from embarkation tiles, the passage and bridge decks.
-    private boolean openSeaForShark(int x,int y){
+    boolean openSeaForShark(int x,int y){
         if(!waterTile(x,y)||IslandTrail.hasFootbridge(x,y)
             ||Math.abs(x-area.passageX)+Math.abs(y-area.passageY)<=2)return false;
         for(int i=0;i<STEP_X.length;i++)
@@ -711,27 +649,15 @@ public final class GameEngine {
         return home;
     }
 
-    int wildlifeStepOrigin(int tile){
-        return wary.left(tile)>=0?wary.steps().get(tile):area==Area.COVE||area==Area.REEF||wildlifeTimer>=WILDLIFE_GLIDE?tile:wildlifeSteps.getOrDefault(tile,tile);
-    }
-    int wildlifeTurn(){return wildlifeTurn+wary.turns;}
-    float stepLeft(int tile){float left=wary.left(tile);return left>=0?left:wildlifeStepRemaining();}
-    float wildlifeStepRemaining(){
-        float t=Math.min(1,wildlifeTimer/WILDLIFE_GLIDE);
-        return 1-t*t*(3-2*t);
-    }
+    int wildlifeStepOrigin(int tile){return (wary.left(tile)>=0?wary.steps():roam.steps()).getOrDefault(tile,tile);}
+    int wildlifeTurn(){return roam.turns+wary.turns;}
+    /** The part of its step an animal still has ahead, 1 to 0. */
+    float stepLeft(int tile){float left=wary.left(tile);return left>=0?left:roam.left(tile);}
     // Destination tile -> origin tile for animals still gliding between
     // tiles, so every view can draw the same continuous movement.
-    Map<Integer,Integer> wildlifeGlides(){
-        Map<Integer,Integer> walks=area==Area.COVE||area==Area.REEF||wildlifeTimer>=WILDLIFE_GLIDE?Collections.emptyMap():activeGlides;
-        return wary.with(walks);
-    }
+    Map<Integer,Integer> wildlifeGlides(){return wary.with(roam.steps());}
     int wildlifeTapTarget(int tile){
-        for(var step:wary.steps().entrySet())if(step.getValue()==tile&&wary.left(step.getKey())>=.5f)return step.getKey();
-        if(area==Area.COVE||area==Area.REEF||wildlifeTimer>=WILDLIFE_GLIDE)return tile;
-        if(wildlifeStepRemaining()>=.5f){
-            for(var step:wildlifeSteps.entrySet())if(step.getValue()==tile)return step.getKey();
-        }
+        for(var step:wildlifeGlides().entrySet())if(step.getValue()==tile&&stepLeft(step.getKey())>=.5f)return step.getKey();
         return tile;
     }
 
@@ -2586,8 +2512,7 @@ public final class GameEngine {
         ensureDailyTasks();
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
-        wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;
-        animalContact.clear();animalDeathNotice="";combat.reset();wary.reset();trail.hide();
+        animalContact.clear();animalDeathNotice="";combat.reset();wary.reset();roam.reset();trail.hide();
         // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations. At most
         // one rescue per game day; in the cove or on the raft it is

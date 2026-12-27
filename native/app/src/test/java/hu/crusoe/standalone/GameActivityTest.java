@@ -1452,7 +1452,15 @@ public class GameActivityTest {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
-        int px=(int)game.x,py=(int)game.y;
+        // Free ground without a gap between two trees beside it: those stay open whatever lies around.
+        int spot=0,px,py;
+        while(true){
+            px=spot%180;py=spot/180;
+            if(px>1&&py>1&&px<178&&py<178&&game.passable(px,py)&&Gaps.beside(game,spot,new int[8])==4
+                    &&game.passable(px-1,py)&&game.passable(px+1,py)&&game.passable(px,py-1)&&game.passable(px,py+1))break;
+            spot++;
+        }
+        game.x=px+.5f;game.y=py+.5f;
         for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)
             if(dx!=0||dy!=0)game.objects[(py+dy)*180+px+dx]=22; // Rock ring.
         activity.journal();
@@ -3147,6 +3155,11 @@ public class GameActivityTest {
         assertEquals(8,g.objectAt(branch));
     }
 
+    /** An animal with this luck goes one tile to the south, at a middling pace. */
+    private static final java.util.Random SOUTH=new java.util.Random(){
+        @Override public int nextInt(int bound){return 0;}
+        @Override public float nextFloat(){return .4f;}
+    };
     @Test public void visibleAnimalAllSpeciesFollowTheSpriteOnBothApproaches(){
         GameActivity a=create();
         a.start(false);
@@ -3161,6 +3174,7 @@ public class GameActivityTest {
                 int dest=GOAT_HOME+180;
                 for(boolean manual:new boolean[]{false,true}){
                     GameEngine g=a.engine=new GameEngine(a.data);
+                    g.roam.luck=SOUTH;
                     g.x=40.5f;g.y=16.5f;
                     g.inventory[81]=1;g.inventory[45]=1;
                     int far=g.findObject(76);
@@ -3171,7 +3185,7 @@ public class GameActivityTest {
                         if(phase>0)for(int i=0;i<6;i++)g.update(.1f,0,0);
                         a.gameView.centerCamera();
                         render(a,360,640);
-                        float remaining=phase==2?0:g.wildlifeStepRemaining();
+                        float remaining=phase==2?0:g.stepLeft(dest);
                         float spriteY=640*.49f+12-24*remaining-GameView.sizeFor(id)/4;
                         tap(a,252,spriteY);
                         assertEquals(a.data.items[id].name+" phase "+phase,dest,g.selected);
@@ -3216,14 +3230,21 @@ public class GameActivityTest {
             objects[index]=edits[i+2];
         }
         assertEquals(5,objects[target]);assertEquals(0,objects[home]);
-        assertTrue(start.getDouble("glideLeft")>.9);
+        assertTrue(ahead(start,target)>.9);
         for(int i=0;i<5;i++)game.update(.1f,0,0);
         org.json.JSONObject mid=new org.json.JSONObject(frame.update(game,66,0,1,15));
-        assertTrue(mid.getDouble("glideLeft")>.4&&mid.getDouble("glideLeft")<.7);
+        assertTrue(ahead(mid,target)>.4&&ahead(mid,target)<.7);
         assertFalse(mid.has("objects"));
         assertEquals(home,game.wildlifeStepOrigin(target));
         for(int i=0;i<7;i++)game.update(.1f,0,0);
         assertEquals(target,game.wildlifeStepOrigin(target));
+    }
+
+    /** What the 3D view hears about the step that leads to this tile. */
+    private static double ahead(org.json.JSONObject frame,int tile)throws Exception {
+        org.json.JSONArray glides=frame.getJSONArray("glide");
+        for(int i=0;i<glides.length();i++)if(glides.getJSONArray(i).getInt(0)==tile)return glides.getJSONArray(i).getDouble(2);
+        throw new AssertionError("no step to "+tile);
     }
 
     @Test public void tappingARoamingAnimalStartsTheHuntAtItsNewTile(){

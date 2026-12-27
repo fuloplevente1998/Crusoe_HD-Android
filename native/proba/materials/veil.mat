@@ -40,13 +40,8 @@ vertex {
             material.worldPosition = there;
             return;
         }
-        if (kind != 6) there.xyz += back*min(.1,length(back)*(kind == 7 ? 8.e-4 : 3.e-4));
+        there.xyz += back*min(.1,length(back)*(kind == 7 ? 8.e-4 : 3.e-4));
         material.worldPosition = there;
-        if (kind == 6) {
-            // The dark of a cave is seen from its front only.
-            if (dot(model[2].xyz,back) < 0.) material.worldPosition = vec4(model[3].xyz,1.);
-            material.at.xy = p.xy;
-        }
         if (kind == 9) material.sun.xy = getCustom0().xy*2.;
         // A sheet of dusk before each opening: not where its wall is left out.
         if (kind == 10 && materialParams.numbers[1+int(material.at.x+.5)] < .5) material.worldPosition = vec4(getWorldFromViewMatrix()[3].xyz,1.);
@@ -124,10 +119,6 @@ fragment {
             vec2 p = abs(mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*at);
             float star = max(0.,1.-length(at))*(.016/(p.x*p.y*3.+.012)*.55+.8*exp(-dot(at,at)*42.));
             c = mix(vec3(1.,.97,.82),vec3(.55,.70,1.),two)*min(1.6,star)*beat*mix(1.,.55,two);
-        } else if (kind == 6) {
-            float rim = smoothstep(.45,1.05,length(vec2(at.x/.84,(at.y-.8)/1.12))), ground = 1.-smoothstep(-.05,.42,at.y);
-            c = mix(vec3(.006,.007,.010),vec3(.060,.052,.044),max(rim*.55,ground*.8));
-            a = 1.;
         } else if (kind == 7) {
             vec2 q = abs(at-.5)-.34;
             float d = length(max(q,0.))+min(max(q.x,q.y),0.)-.11, w = fwidth(d);

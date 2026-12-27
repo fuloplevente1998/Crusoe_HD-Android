@@ -189,8 +189,8 @@ public class FightViewTest {
         JSONArray step=null,steps=seen.getJSONArray("glide");
         for(int i=0;i<steps.length();i++)if(steps.getJSONArray(i).getInt(1)==goat)step=steps.getJSONArray(i);
         assertNotNull(step);
-        assertEquals(3,step.length());
         assertEquals(1,step.getDouble(2),.2);
+        assertEquals("it runs",4,step.getInt(3)&4);
         // The new tile comes in the same frame.
         assertTrue(seen.has("objects"));
         JSONArray watch=seen.getJSONArray("watch").getJSONArray(0);

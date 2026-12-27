@@ -159,6 +159,8 @@ export function startAnimal(model, name) {
     model.userData.motion = {
         name, seed: 0, from: -1, heading: model.rotation.y,
         turn: 0, direction: 1, frame: -1,
+        // How far it has come since it set out, for its legs, and whether this step follows another.
+        went: 0, on: false,
         // How uneasy he makes it (Wary.java; below 0 it attacks), and what is seen of that.
         want: 0, eye: 0, head: 0, spin: 0,
         // Its step is one of a flight.
@@ -168,14 +170,17 @@ export function startAnimal(model, name) {
 
 // Start each turn from the previous pose. A fresh view opened mid-glide
 // already has a direction and must not replay a turn from an arbitrary yaw.
-export function faceTravel(model, origin, dx, dz, retained) {
+export function faceTravel(model, origin, dx, dz, retained, on = false) {
     const motion = model.userData.motion;
     if (origin === motion.from) return;
     motion.from = origin;
     // The native step survives a view change, the mesh may not. Pick the
     // same lead foot on both paths without ever advancing a local counter.
     const seed = Math.sin((origin+1)*12.9898 + model.userData.id*78.233)*43758.5453;
-    motion.seed = seed - Math.floor(seed);
+    motion.on = on && retained;
+    motion.went = motion.on ? motion.went + (motion.far ?? 1)*TILE/model.scale.x : 0;
+    motion.far = Math.hypot(dx,dz);
+    if (!motion.on) motion.seed = seed - Math.floor(seed);
     let yaw = Math.atan2(dx,dz);
     motion.direction = 1;
     if (motion.name === 'crab') {
@@ -204,11 +209,12 @@ export function watchHim(model, hx, hz, dt) {
     model.rotation.y += motion.spin * dt;
 }
 
-export function poseAnimal(model, seconds, progress=1) {
+// `joined`: 1 it comes from another step, 2 it goes on after this one, so the legs keep going (Roam.java).
+export function poseAnimal(model, seconds, progress=1, joined=0) {
     const motion = model.userData.motion;
     const {name, seed, head, spin} = motion, eye = Math.max(0, motion.eye), threat = Math.max(0, -motion.eye);
     if (motion.from !== -1) {
-        model.rotation.y = motion.heading + motion.turn*(1-smooth(progress,0,.19));
+        model.rotation.y = motion.heading + motion.turn*(1-smooth(progress,0,motion.on ? .4 : .19));
         if (progress === 1) motion.from = -1;
     }
     const weights = model.morphTargetInfluences;
@@ -217,8 +223,8 @@ export function poseAnimal(model, seconds, progress=1) {
     // recreation. Keep breathing independent of the footfall seed.
     const {x,z} = model.position;
     const clock = seconds + .9*Math.sin(.28*seconds + .31*x - .25*z + model.userData.id);
-    const amount = smooth(progress,0,.085)*(1-smooth(progress,.915,1));
-    const distance = progress*TILE/model.scale.x;
+    const amount = (joined & 1 ? 1 : smooth(progress,0,.085))*(joined & 2 ? 1 : 1-smooth(progress,.915,1));
+    const distance = motion.went + progress*(motion.far ?? 1)*TILE/model.scale.x;
     const profile = gait[name];
     if (profile) {
         // Fleeing it leaps: longer strides, the fore feet nearly together.
@@ -270,7 +276,7 @@ export function poseAnimal(model, seconds, progress=1) {
         const amplitude = .09+.91*amount;
         weights[0] = amplitude*Math.cos(phase);
         weights[1] = amplitude*Math.sin(phase);
-        weights[2] = .94*smooth(progress,0,.16)*(1-smooth(progress,.84,1));
+        weights[2] = .94*(joined & 1 ? 1 : smooth(progress,0,.16))*(joined & 2 ? 1 : 1-smooth(progress,.84,1));
         // Before it strikes it draws itself up.
         weights[3] = Math.sin(2.2*clock) + 5*threat;
     }

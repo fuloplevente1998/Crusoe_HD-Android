@@ -105,6 +105,14 @@ Trial::Look& Trial::look(size_t actor, int model) {
         l.seen = renderable(m.shape, l.paint, m.above == -15 ? EVERYWHERE : m.box, m.above != -15, 1, m.above == -12 ? 6 : 7);
         return mActors[actor][model] = l;
     }
+    if (m.above == -7) {
+        l.paint = mHollow->createInstance();
+        mTo->instances.push_back(l.paint);
+        lit(l.paint);
+        l.paint->setParameter("near", m.flags & 128 ? 1.f : 0.f);
+        l.seen = renderable(m.shape, l.paint, m.box, true, 1, 3);
+        return mActors[actor][model] = l;
+    }
     if (m.above < -1) {
         // What is blended: its box is that of a flat thing, and those that turn to the camera are larger.
         l.paint = mVeil->createInstance();
@@ -153,6 +161,7 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     mCut = material("cut", "opens");
     mVeil = material("veil", nullptr);
     mGhost = material("ghost", nullptr);
+    mHollow = material("hollow", nullptr);
     mSwimmer = material("swimmer", nullptr);
     mStillCast = material("thingcaster", nullptr)->createInstance();
     mTo->instances.push_back(mStillCast);
@@ -356,6 +365,7 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
         }
         if (l.seen) moves.setTransform(moves.getInstance(l.seen), place);
         if (l.shade) moves.setTransform(moves.getInstance(l.shade), place);
+        if (mMade[size_t(model)].above == -7) continue;
         if (mMade[size_t(model)].above < -1) l.paint->setParameter("numbers", c->weights, 10);
         else if (mMade[size_t(model)].flags & 2) {
             l.paint->setParameter("own", float4{ c->weights[0], c->weights[1], c->weights[2], 0 });

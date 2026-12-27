@@ -29,7 +29,7 @@ final class Wary {
         // The step it is taking: from this tile, below 0 for none.
         int from=-1,last=-1;
         float gone,time;
-        boolean eased;
+        boolean on;
     }
     private final GameEngine game;
     private final Eye[] eyes=new Eye[MOST];
@@ -67,19 +67,20 @@ final class Wary {
         all.putAll(steps);
         return all;
     }
+    /** As Roam.joined: 1 when it comes from another step, 2 when it goes on after this one. */
+    int joined(int tile){Eye eye=eye(tile);return eye==null||eye.from<0?0:(eye.on?1:0)+(eye.run>0?2:0);}
     /** The part of the step still ahead, 1 to 0; below 0 when the animal is not running. */
     float left(int tile){
         if(steps().isEmpty())return -1;
         Eye eye=eye(tile);
         if(eye==null||eye.from<0)return -1;
-        float t=Math.min(1,eye.gone/eye.time);
-        return 1-(eye.eased?t*t*(3-2*t):t);
+        return 1-Math.min(1,eye.gone/eye.time);
     }
 
     /** From how far he is noticed at a speed in tiles a second. */
     static float notice(float speed){return Math.min(SEES,1.2f+1.75f*speed);}
     /** Seconds for a tile, and how many it runs. */
-    private static float pace(int item){
+    static float pace(int item){
         return switch(item){case 47->1f;case 41->.42f;case 46->.62f;case 61->.36f;default->.30f;};
     }
     private static int length(int item){return switch(item){case 47->1;case 41,46->3;default->5;};}
@@ -101,7 +102,7 @@ final class Wary {
         eye.zig=(tile*7+tile/WIDE)%2==0?1:-1;
         return eye;
     }
-    /** The ordinary walk of the animals moved it on. */
+    /** It went to another tile, walking or running. */
     void moved(int from,int to){Eye eye=count==0?null:eye(from);if(eye!=null)eye.tile=to;}
 
     void update(float dt){
@@ -172,15 +173,17 @@ final class Wary {
             steps.remove(eye.tile);
             eye.from=-1;
             float rest=eye.gone-eye.time;
-            if(eye.run>0&&bolt(eye))eye.gone=Math.min(rest,eye.time*.5f);
-        }else if(eye.run>0)bolt(eye);
+            if(eye.run>0&&bolt(eye,true))eye.gone=Math.min(rest,eye.time*.5f);
+        }else if(eye.run>0)bolt(eye,false);
     }
     /** The next tile of its flight. False when it stays where it is. */
-    private boolean bolt(Eye eye){
-        int tile=eye.tile,origin=game.takeStep(tile);
+    private boolean bolt(Eye eye,boolean on){
+        int tile=eye.tile;
+        float left=game.roam.left(tile);
+        int origin=game.roam.stop(tile);
         if(origin!=tile){
             // It was just walking: that step ends first, quicker.
-            eye.from=origin;eye.eased=true;eye.time=.3f;eye.gone=.3f*game.stepDone();
+            eye.on=false;eye.from=origin;eye.time=.3f;eye.gone=.3f*(1-left);
             steps.put(tile,origin);
             return true;
         }
@@ -203,7 +206,7 @@ final class Wary {
             return false;
         }
         game.moveAnimal(tile,best);
-        eye.tile=best;eye.from=eye.last=tile;eye.eased=false;eye.gone=0;
+        eye.from=eye.last=tile;eye.on=on;eye.gone=0;
         eye.time=pace(eye.item)*(Math.abs(best-tile)==1||Math.abs(best-tile)==WIDE?1:1.4142f);
         steps.put(best,tile);
         turns++;

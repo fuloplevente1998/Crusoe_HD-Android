@@ -3,12 +3,12 @@
 // which of these lines are wide enough is measured here on the models as they stand on the island.
 // Only tools/gaps.mjs and the test use this file, never the page.
 import * as T from 'three';
-import { scenery, createMap } from './world.js';
+import { scenery, createMap, finds } from './world.js';
 import { TILE } from './landscape.js';
 
 const WIDE = 180, water = new Set([5, 6, 12, 13, 14]);
-// Half of his width with hanging arms, in world units.
-export const body = .5;
+// Half of his width in world units: with hanging arms it is .5, and a hand may brush a trunk.
+export const body = .45;
 // A slit: the corner where four tiles meet, or the side of a tile to the east or to the south.
 export const CORNER = 0, EAST = 1, SOUTH = 2;
 const hard = name => /^tree|^southPalm$|^bamboo$|^rock$|^log$|^giantLog$|^southChest$/.test(name);
@@ -34,7 +34,8 @@ export function measure(area, cells, kit) {
 
     const inside = (x, z) => x >= 0 && z >= 0 && x < size && z < size, at = (x, z) => inside(x, z) ? cells[z * size + x] : undefined;
     const free = (x, z) => !!at(x, z)?.walk;
-    const drawn = (x, z) => { const c = at(x, z); return !!c && !c.walk && !water.has(c.ground) && c.object < 0 && !!(c.plant || c.rock); };
+    // What lies or stands at the foot of a tree does not make it wider; a log does.
+    const drawn = (x, z) => { const c = at(x, z); return !!c && !c.walk && !water.has(c.ground) && !(c.object >= 0 && hard(finds[c.object])) && !!(c.plant || c.rock); };
     // The room beside a line from one corner to another, in world units.
     const room = (x0, z0, x1, z1) => {
         let least = 9;
@@ -47,17 +48,16 @@ export function measure(area, cells, kit) {
         }
         return least;
     };
-    // Every slit between two things, one tile deep, with free ground at both ends.
+    // Every slit between two things. Several in a row make a deeper one; see blind() for those that lead nowhere.
     const around = (x, z) => [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]].filter(([a, b]) => free(a, b)).map(([a, b]) => b * size + a);
     const slits = [];
     for (let z = 0; z < size - 1; z++) for (let x = 0; x < size - 1; x++) {
         if (free(x, z) && free(x + 1, z + 1) && drawn(x + 1, z) && drawn(x, z + 1)
             || free(x + 1, z) && free(x, z + 1) && drawn(x, z) && drawn(x + 1, z + 1)) slits.push({ x, z, kind: CORNER, ends: [[x, z]] });
         // The corner (x, z) lies between the tiles x and x + 1, z and z + 1.
-        if (z && drawn(x, z) && drawn(x + 1, z) && around(x, z - 1).length && around(x, z).length) slits.push({ x, z, kind: EAST, ends: [[x, z - 1], [x, z]] });
-        if (x && drawn(x, z) && drawn(x, z + 1) && around(x - 1, z).length && around(x, z).length) slits.push({ x, z, kind: SOUTH, ends: [[x - 1, z], [x, z]] });
+        if (z && drawn(x, z) && drawn(x + 1, z)) slits.push({ x, z, kind: EAST, ends: [[x, z - 1], [x, z]] });
+        if (x && drawn(x, z) && drawn(x, z + 1)) slits.push({ x, z, kind: SOUTH, ends: [[x - 1, z], [x, z]] });
     }
-    // An end is only free ground that was not one of the two walls: both ends have some, see above.
     for (const slit of slits) {
         const [[a, b], [c, d] = [a, b]] = slit.ends;
         slit.room = room(a, b, c, d);
@@ -68,6 +68,16 @@ export function measure(area, cells, kit) {
         slit.fits = slit.room >= body && slit.steep < .8;
     }
     world.dispose();
+    // A slit goes on at both ends: to free ground, or into another one. `good` is the mark of those that count.
+    const blind = good => {
+        for (let again = true; again;) {
+            again = false;
+            const meet = new Map();
+            for (const s of slits) if (s[good]) for (const [x, z] of s.ends) meet.set(z * size + x, (meet.get(z * size + x) ?? 0) + 1);
+            for (const s of slits) if (s[good] && s.ends.some(([x, z]) => !around(x, z).length && meet.get(z * size + x) < 2)) { s[good] = false; again = true; }
+        }
+    };
+    blind('fits');
 
     // What the game keeps apart stays apart: boulders to blast, logs to saw, water to cross. A slit
     // opens within one region, or into a small pocket of ground with nothing to find in it.
@@ -90,14 +100,16 @@ export function measure(area, cells, kit) {
     }
     const facts = r => region.get('facts' + r) ?? { size: 0, thing: false };
     for (const slit of slits.filter(s => s.fits)) {
-        const sides = new Set(slit.ends.flatMap(([x, z]) => [...around(x, z).map(t => root(region.get(t))), ...parent.has(lattice(x, z)) ? [root(lattice(x, z))] : []]));
+        for (const [x, z] of slit.ends) if (!parent.has(lattice(x, z))) parent.set(lattice(x, z), lattice(x, z));
+        const sides = new Set(slit.ends.flatMap(([x, z]) => [root(lattice(x, z)), ...around(x, z).map(t => root(region.get(t)))]));
         const large = [...sides].filter(r => facts(r).size >= 40 || facts(r).thing);
         slit.open = large.length < 2;
         if (!slit.open) continue;
-        const [first, ...rest] = large.length ? [large[0], ...[...sides].filter(r => r !== large[0])] : sides;
+        // Pockets first: a knot has no facts to add to.
+        const [first, ...rest] = [...sides].sort((a, b) => facts(b).size - facts(a).size + 1e6 * (large.includes(b) - large.includes(a)));
         for (const r of rest) { facts(first).size += facts(r).size; parent.set(r, first); }
-        for (const [x, z] of slit.ends) if (!parent.has(lattice(x, z))) parent.set(lattice(x, z), first);
     }
+    blind('open');
     return slits;
 }
 export const codeOf = ({ x, z, kind }) => (z * WIDE + x) * 4 + kind;

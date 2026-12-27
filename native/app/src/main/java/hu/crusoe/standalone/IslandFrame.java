@@ -26,6 +26,8 @@ final class IslandFrame {
     private long nextScan;
     private int wildlifeTurn;
     private static final long OBJECT_INTERVAL_MS = 100;
+    /** Farther from him than this no animal moves (Roam, Wary). */
+    private static final int ANIMALS = 14;
 
     private static String terrain(GameEngine game) {
         int size = game.mapSize();
@@ -82,17 +84,16 @@ final class IslandFrame {
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();
         if(!glides.isEmpty()){
-            json.append(",\"glideLeft\":").append(game.wildlifeStepRemaining())
-                .append(",\"glide\":[");
+            json.append(",\"glide\":[");
             boolean first=true;
             for(var step:glides.entrySet()){
                 if(!first)json.append(',');
                 first=false;
-                json.append('[').append(step.getKey()).append(',').append(step.getValue());
-                // One that runs has a step of its own.
-                float own=game.wary.left(step.getKey());
-                if(own>=0)json.append(',').append(own);
-                json.append(']');
+                // How much of it is ahead, and how it goes: 1 it comes from another step, 2 it goes on, 4 it runs.
+                int tile=step.getKey();
+                boolean runs=game.wary.left(tile)>=0;
+                json.append('[').append(tile).append(',').append(step.getValue()).append(',').append(game.stepLeft(tile))
+                    .append(',').append(runs?4+game.wary.joined(tile):game.roam.joined(tile)).append(']');
             }
             json.append(']');
         }
@@ -117,16 +118,20 @@ final class IslandFrame {
         String trail = game.trail.told();
         if (!trail.equals(way)) json.append(",\"way\":").append(way = trail);
         // Deliver the destination object in the same frame as the first step.
-        if (reset || now >= nextScan || wildlifeTurn != game.wildlifeTurn()) {
+        boolean all = reset || now >= nextScan;
+        if (all || wildlifeTurn != game.wildlifeTurn()) {
             wildlifeTurn = game.wildlifeTurn();
-            nextScan = now + OBJECT_INTERVAL_MS;
+            if (all) nextScan = now + OBJECT_INTERVAL_MS;
+            // Every animal has a rhythm of its own, so one of them sets out at almost any time: only around him, then.
+            int left = all ? 0 : Math.max(0, (int) game.x - ANIMALS), right = all ? size : Math.min(size, (int) game.x + ANIMALS + 1);
+            int top = all ? 0 : Math.max(0, (int) game.y - ANIMALS), bottom = all ? size : Math.min(size, (int) game.y + ANIMALS + 1);
             String places = game.finds.places();
             if (!places.equals(finds)) json.append(",\"finds\":").append(finds = places);
             String homestead = game.homestead.places();
             if (!homestead.equals(home)) json.append(",\"home\":").append(home = homestead);
             int used = 0;
-            for (int y = 0, i = 0; y < size; y++) {
-                for (int x = 0; x < size; x++, i++) {
+            for (int y = top; y < bottom; y++) {
+                for (int x = left, i = y * size + x; x < right; x++, i++) {
                     byte value = (byte) (game.objectAt(y * 180 + x) + 1);
                     if (objects[i] != value) {
                         objects[i] = value;

@@ -255,10 +255,48 @@ final class IslandHud {
         shape(c,fill(GOLD),0,-19,12,13,0,7,-12,13);
         shape(c,line(INK,2.6f),0,-19,12,13,0,7,-12,13,0,-19);
         c.restore();
+        // Where he stands, in the numbers along the edge of the big map.
+        int here=(int)game.y*180+(int)game.x;
+        if(here!=placeTile){placeTile=here;place=place(game);}
+        pen.setTypeface(null);pen.setTextSize(15);
+        float half=pen.measureText(place)/2+9;
+        area.set(-14-half,MAP-13,-14+half,MAP+10);
+        c.drawRoundRect(area,11,11,fill(INK));
+        c.drawRoundRect(area,11,11,line(GOLD,1.6f));
+        fill(0xffffedc4).setTextAlign(Paint.Align.CENTER);
+        c.drawText(place,-14,MAP+4,pen);
+        pen.setTextAlign(Paint.Align.LEFT);
         c.translate(54,54);disc(c,19);
         shape(c,line(GOLD,2.5f),-7,7,7,-7,7,3);
         c.drawLine(-3,-7,7,-7,pen);
         c.restore();
+    }
+    private int placeTile=-1;
+    private String place="";
+    /** His coordinates: tiles from the western and from the northern edge of the map. */
+    static String place(GameEngine game){return (int)game.x+" · "+(int)game.y;}
+
+    /** Lines over the big map with their numbers at the edge, every so many tiles. */
+    void grid(Canvas c,float left,float top,float side,int size){
+        int every=size>=100?20:size>=40?10:5;
+        float unit=side/size;
+        for(int i=every;i<size;i+=every){
+            float at=i*unit;
+            line(0x3d102f30,2.4f);
+            c.drawLine(left+at,top,left+at,top+side,pen);c.drawLine(left,top+at,left+side,top+at,pen);
+            line(0x52fff3d0,1);
+            c.drawLine(left+at,top,left+at,top+side,pen);c.drawLine(left,top+at,left+side,top+at,pen);
+        }
+        pen.setTypeface(null);pen.setTextSize(15);
+        for(int i=every;i<size;i+=every){
+            String number=Integer.toString(i);
+            float at=i*unit,wide=pen.measureText(number);
+            for(int pass=0;pass<2;pass++){
+                if(pass==0)line(0xd0102f30,3.4f);else fill(0xffffedc4);
+                c.drawText(number,left+at-wide/2,top+17,pen);
+                c.drawText(number,left+6,top+at+5,pen);
+            }
+        }
     }
 
     void action(Canvas c,float x,float y,float width,float height,String name){

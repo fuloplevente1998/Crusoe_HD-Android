@@ -24,7 +24,22 @@ public final class GapChecks {
         float[][] line=line(slit);
         for(int a:round(game,line[0]))for(int b:round(game,line[1]))
             if((slit&3)!=0||Math.abs(a%180-b%180)==1&&Math.abs(a/180-b/180)==1)return new int[]{a,b};
-        return null;
+        if((slit&3)==0)return null;
+        // One of a row: on through the others.
+        int a=outlet(game,line[0],line[1]),b=outlet(game,line[1],line[0]);
+        return a<0||b<0||a==b?null:new int[]{a,b};
+    }
+    private static int knot(float[] end){return Gaps.TILES+((int)end[1]-1)*180+(int)end[0]-1;}
+    private static int outlet(GameEngine game,float[] end,float[] not){
+        ArrayDeque<Integer> queue=new ArrayDeque<>(List.of(knot(end)));
+        Set<Integer> seen=new HashSet<>(List.of(knot(end),knot(not)));
+        int[] next=new int[8];
+        while(!queue.isEmpty()){
+            int at=queue.remove();
+            if(!Gaps.knot(at))return at;
+            for(int n=0,count=Gaps.beside(game,at,next);n<count;n++)if(seen.add(next[n]))queue.add(next[n]);
+        }
+        return -1;
     }
     private static int[] regions(GameEngine game){
         int[] region=new int[32400],queue=new int[32400];
@@ -66,6 +81,8 @@ public final class GapChecks {
 
             // By the stick, straight on, and with the gap .3 tile beside his course.
             float dx=line[1][0]-line[0][0],dy=line[1][1]-line[0][1];
+            // Around a bend he has to be steered.
+            if((slit&3)!=0&&round(game,line[1]).isEmpty()&&Arrays.binarySearch(slits,slit+((slit&3)==1?720:4))<0)continue;
             if((slit&3)==0){dx=(sides[1]%180-sides[0]%180)*.70711f;dy=(sides[1]/180-sides[0]/180)*.70711f;}
             for(float aside:new float[]{0,.3f,-.3f})for(float dt:new float[]{1/60f,1/30f,.1f}){
                 fit(game);game.route.clear();game.update(.001f,0,0);

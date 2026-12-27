@@ -1295,10 +1295,10 @@ public final class EngineChecks {
         // step interval, so the animal never jumps a whole tile at once.
         check(game.wildlifeGlides().getOrDefault(moved,-1)==home,
             "The 3D view receives the animal's glide origin");
-        float remainingAtStep=game.wildlifeStepRemaining();
+        float remainingAtStep=game.stepLeft(moved);
         game.update(.3f,0,0);
-        check(game.wildlifeStepRemaining()<remainingAtStep
-                &&game.wildlifeStepRemaining()>0
+        check(game.stepLeft(moved)<remainingAtStep
+                &&game.stepLeft(moved)>0
                 &&game.wildlifeGlides().containsKey(moved),
             "The animal is still mid-glide a third of a second after stepping");
 
