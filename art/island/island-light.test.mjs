@@ -208,6 +208,14 @@ test('moving animals keep the selectable mesh and gold ring together throughout 
     }
 });
 
+test('what is painted on the ground is as bright as at a clear noon only then, and never glows at night', () => {
+    const light = daylight(), sun = new T.DirectionalLight(), fill = new T.HemisphereLight(), fog = new T.FogExp2();
+    const at = (hour, weather) => { light.update(hour, sun, fill, fog, weather); return light.ground.value.toArray(); };
+    for (const part of at(12, 0)) assert.ok(part > .99 && part <= 1);
+    for (const [hour, weather] of [[22, 0], [22, 3], [18.5, 0], [12, 3]]) assert.ok(at(hour, weather)[0] < .62, `${hour} ${weather}`);
+    assert.ok(at(22, 3)[0] < .4);
+});
+
 test('daylight separates warm sunlight from sky fill and returns to clear light after a storm', () => {
     const light = daylight(), sun = new T.DirectionalLight(), fill = new T.HemisphereLight();
     const fog = new T.FogExp2();

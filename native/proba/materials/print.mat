@@ -2,6 +2,8 @@
 material {
     name : print,
     parameters : [ { type : float4[148], name : list, precision : high }, { type : float, name : seconds, precision : high }, { type : float3, name : eye, precision : high },
+        // How bright the ground is (daylight.js): none of these may shine at night.
+        { type : float3, name : light },
         // In a room: the colour of the shade at his feet, and one behind it.
         { type : float4, name : indoors } ],
     requires : [ custom0 ], variables : [ at, look ],
@@ -32,14 +34,14 @@ fragment {
         float a;
         if (variable_look.y > .5) {
             float r = min(1.,length(at));
-            a = .733*(1.-r);
-            c = mix(vec3(.176,.086,.008),vec3(.216,.114,.020),r)*mix(vec3(1.),materialParams.indoors.rgb,materialParams.indoors.w);
+            a = .60*(1.-r);
+            c = vec3(.050,.022,.003)*mix(materialParams.light,materialParams.indoors.rgb,materialParams.indoors.w);
         } else {
             float sole = length((at-vec2(.02,.24))/vec2(.62,.50)), heel = length((at-vec2(-.04,-.52))/vec2(.46,.36));
             float d = min(min(sole,heel),length((at-vec2(-.26,.82))/vec2(.22,.16)));
             float inside = 1.-smoothstep(.72,1.,d), rim = smoothstep(.86,1.02,d)*(1.-smoothstep(1.02,1.34,d));
             a = age > 1. ? 0. : (1.-smoothstep(.35,1.,age))*(.60*inside+.22*rim);
-            c = mix(vec3(.13,.075,.03),vec3(1.,.86,.62),rim);
+            c = mix(vec3(.13,.075,.03),vec3(1.,.86,.62),rim)*materialParams.light;
         }
         material.baseColor = vec4(c*a,a);
     }

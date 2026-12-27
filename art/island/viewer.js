@@ -47,7 +47,7 @@ const canvas = $('#sea'),
 const key = new Set();
 const stick = new T.Vector2();
 const time = { value: 0 };
-const light = daylight();
+const light = daylight(), indoors = new T.Color(1, 1, 1);
 // A bluer sky and warmer bounce than before, with more of the light coming
 // from the sun: shadows read as cool shade instead of a grey wash.
 const fill = new T.HemisphereLight(0xd3e9ff, 0xe8bf94, 1.47);
@@ -282,7 +282,7 @@ function update3D(dt) {
     home?.animate(dt);
     perf.lap('társak és tábor');
     settleShadow(contact, hero, groundAt, player.afloat);
-    prints.shine(time.value);
+    prints.shine(time.value, hut?.inside ? indoors : light.ground.value, hut?.inside ? 0 : mirror.rain.value, contact);
     aim.copy(hero.position);
     aim.y += first ? 1.96 : atWreck ? 2.26 : 1.18;
     offset.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
@@ -460,8 +460,8 @@ async function start() {
     shade.width = shade.height = 64;
     const ctx = shade.getContext('2d');
     const shadow = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
-    shadow.addColorStop(0, '#2d1602bb');
-    shadow.addColorStop(1, '#371d0500');
+    shadow.addColorStop(0, '#3f290a99');
+    shadow.addColorStop(1, '#3f290a00');
     ctx.fillStyle = shadow;
     ctx.fillRect(0, 0, 64, 64);
     contact = new T.Mesh(

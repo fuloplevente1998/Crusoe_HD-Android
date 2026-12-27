@@ -533,6 +533,7 @@ void Trial::show(const Moment& m, const Settings& s) {
     mRainPaint->setParameter("eye", eye);
     auto& renderables = mEngine.getRenderableManager();
     renderables.setLayerMask(renderables.getInstance(mRainDrops), 1, m.wet > .01f ? 1 : 0);
+    mPrint->setParameter("light", min(float3{ 1 }, (above + sunColor * sun.y) / float3{ 1.003f, .978f, .880f }) * (1 - .6f * m.wet));
     live(m, eye, hero, pose);
 
     // The rays through the middle and the edges of the picture, one unit deep.
