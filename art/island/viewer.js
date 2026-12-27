@@ -614,7 +614,7 @@ function connectGame() {
     }
     // Built when the first minigame or fight begins.
     function stage() {
-        const tools = { hero, mark: signsOf(), strand: strands(), arms: armsOf() };
+        const tools = { hero, mark: signsOf(), strand: strands(), arms: armsOf(), make: id => makeObject(id, kit, world) };
         scene.add(tools.strand.mesh);
         return { ...tools, game: minigames(scene, tools), war: fights(scene, tools) };
     }

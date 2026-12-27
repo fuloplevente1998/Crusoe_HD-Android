@@ -32,12 +32,12 @@ final class Palm {
 
     /** The way from the crown to him, for the camera behind his back. Under the very
      *  crown the trunk shows the way. */
-    static float behind(int tile,float px,float py){
+    static float behind(int tile,float px,float py,int side){
         double[] heart=heart(tile);
         double x=px-heart[0],y=py-heart[1],away=Math.hypot(x,y),tx=px-tile%180-.5,ty=py-tile/180-.5,trunk=Math.max(.01,Math.hypot(tx,ty));
         double near=Math.max(0,1-away/1.2);
         x+=tx/trunk*near*1.5;y+=ty/trunk*near*1.5;
-        // A step aside, so that he does not stand before it.
-        return (float)(Math.atan2(x,y)-Math.min(.42,.7/Math.max(.6,away)));
+        // A step aside, to the one or the other side, so that he does not stand before it.
+        return (float)(Math.atan2(x,y)+side*Math.min(.42,.7/Math.max(.6,away)));
     }
 }

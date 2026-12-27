@@ -88,7 +88,7 @@ final class FightView {
             float angle=(float)Math.toDegrees(Math.atan2(ay-y,ax-x)),strain=fight.strain();
             view.playerArt.bow(c,x,y,angle,strain);
             view.playerArt.arrow(c,x+arm(angle)*(24-13*strain),y+rise(angle)*(24-13*strain),angle);
-            ring(c,ax,ay,13+fight.ring()*TILE*.8f,strain);
+            ring(c,ax,ay,13+fight.ring()*TILE*.8f,strain,fight.unaware(fight.target));
         }
         if(fight.flight>=0){
             float t=fight.flight,fx=ox+fight.fromX*TILE,fy=oy+fight.fromY*TILE-46,tx=ox+fight.toX*TILE,ty=oy+fight.toY*TILE-14;
@@ -96,6 +96,7 @@ final class FightView {
             float slope=ty-fy-4*lift*(1-2*t);
             view.playerArt.arrow(c,fx+(tx-fx)*t,fy+(ty-fy)*t-4*lift*t*(1-t),(float)Math.toDegrees(Math.atan2(slope,tx-fx)));
         }
+        for(Combat.Lost arrow:fight.lost)view.playerArt.arrow(c,ox+arrow.x()*TILE,oy+arrow.y()*TILE-12,arrow.x()<arrow.fromX()?118:62);
         if(fight.stuck>0){
             c.saveLayerAlpha(ox+fight.toX*TILE-40,oy+fight.toY*TILE-50,ox+fight.toX*TILE+40,oy+fight.toY*TILE+20,(int)(255*Math.min(1,fight.stuck*2)));
             view.playerArt.arrow(c,ox+fight.toX*TILE,oy+fight.toY*TILE-12,fight.toX<fight.fromX?118:62);
@@ -111,8 +112,9 @@ final class FightView {
     private static float arm(float degrees){return (float)Math.cos(Math.toRadians(degrees));}
     private static float rise(float degrees){return (float)Math.sin(Math.toRadians(degrees));}
 
-    private void ring(Canvas c,float x,float y,float r,float strain){
-        int color=strain>=1?0xffffd27a:FOAM;
+    /** Green while the animal has not noticed him: a full draw hits twice as hard then. */
+    private void ring(Canvas c,float x,float y,float r,float strain,boolean unaware){
+        int color=unaware?0xffa6e07a:strain>=1?0xffffd27a:FOAM;
         for(int pass=0;pass<2;pass++){
             Paint paint=pass==0?line(0x99102e2e,5.5f):line(color,3);
             c.drawCircle(x,y,r,paint);

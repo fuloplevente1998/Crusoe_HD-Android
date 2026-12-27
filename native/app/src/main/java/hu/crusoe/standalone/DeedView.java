@@ -4,13 +4,16 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.os.SystemClock;
 
-/** What his hands do (Deed.java) over the 2D map: the pictures of the things themselves move, he bends a little. */
+/** What his hands do (Deed.java) over the 2D map: he takes the pose, and the picture of the thing itself is in his hand. */
 final class DeedView {
     private static final float TILE=48;
+    /** Where a hand holds the tools' pictures, whether they lean to the left in it. */
+    private record Grip(float x,float y,boolean left){}
     private final GameView view;
     private final ItemArt art;
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private float age=-1;
+    private float age=-1,side=1;
+    private int pose=-1;
     private Deed deed;
 
     DeedView(GameView view,ItemArt art){this.view=view;this.art=art;}
@@ -19,31 +22,50 @@ final class DeedView {
         float s=Math.max(0,Math.min(1,(t-from)/(to-from)));
         return s*s*(3-2*s);
     }
-    private static float there(float t,float from,float to,float back,float end){return smooth(t,from,to)*(1-smooth(t,back,end));}
 
-    /** Before he is drawn; answers how tall he stands, 1 upright. */
-    float begin(Canvas c,GameEngine e,float ox,float oy){
+    /** Draws him at his work with his feet at (x,y). False: he only stands or walks. */
+    boolean begin(Canvas c,GameEngine e,float ox,float oy,float x,float y){
         deed=e.deed;
         // The first step ends it. Only food goes with him.
         if(e.walking&&deed.kind!=Deed.EAT&&deed.kind!=Deed.DRINK)deed.undo();
         age=deed.age(SystemClock.uptimeMillis(),view.screen==GameView.WORLD&&!view.activity.paused);
-        if(age<0)return 1;
-        if(heavy()&&deed.tile>=0&&(deed.tile/180+1)*TILE<=e.y*TILE+4)log(c,ox,oy);
+        pose=-1;
+        if(age<0)return false;
+        int facing=e.playerFacing();
+        side=facing>=3&&facing<=5?-1:1;
+        if(deed.tile>=0){
+            float to=ox+(deed.tile%180+.5f)*TILE-x;
+            if(Math.abs(to)>4)side=Math.signum(to);
+            if(heavy()&&behind(e))log(c,ox,oy);
+        }
+        pose=e.walking||e.afloat()?-1:posed();
+        if(pose<0)return false;
+        view.playerArt.work(c,e,pose,x,y,side<0);
+        return true;
+    }
+    private int posed(){
+        float late=deed.kind==Deed.CUT?.18f:0;
         return switch(deed.kind){
-            case Deed.TAKE,Deed.GET,Deed.PUT->1-.17f*there(age,0,.26f,.36f,.70f);
-            case Deed.CUT->1-.17f*there(age,0,.26f,.54f,.90f);
-            case Deed.MAKE->1-.13f*there(age,0,.26f,1.2f,1.5f);
-            case Deed.CHOP,Deed.SAW->1-.06f*beat();
-            default->1;
+            case Deed.TAKE,Deed.CUT->age<.10f?-1:age<.46f+late?PlayerArt.BEND:age<.86f+late?PlayerArt.HOLD:-1;
+            case Deed.GET->age>.12f&&age<.86f?PlayerArt.HOLD:-1;
+            case Deed.PUT->age<.10f||age>.62f?-1:PlayerArt.BEND;
+            case Deed.CHOP->age<1.78f?beat()>.45f?PlayerArt.HIT:PlayerArt.RAISE:-1;
+            case Deed.SAW->age<1.78f?PlayerArt.HIT:-1;
+            case Deed.EAT->age<.10f||age>1.35f?-1:age<.36f?PlayerArt.HOLD:PlayerArt.BITE;
+            case Deed.DRINK->age<.10f||age>1.45f?-1:age<.40f?PlayerArt.HOLD:PlayerArt.SIP;
+            case Deed.MAKE->age<1.24f?beat()>.5f?PlayerArt.KNOCK:PlayerArt.LIFT:deed.tile<0&&age<2.1f?PlayerArt.HOLD:-1;
+            default->-1;
         };
     }
     private boolean heavy(){return deed.kind==Deed.CHOP||deed.kind==Deed.SAW;}
+    /** In his own row it must not hide him, however big it is. */
+    private boolean behind(GameEngine e){return deed.tile/180<=(int)e.y;}
     /** 1 at a stroke, 0 between two. */
     private float beat(){
-        float gap=deed.kind==Deed.CHOP?.43f:.8f,since=age-deed.touch(),last=deed.kind==Deed.CHOP?.86f:.8f;
+        float gap=deed.kind==Deed.CHOP?.43f:.40f,first=deed.touch(),since=age-first,last=deed.kind==Deed.CHOP?.86f:.8f;
         if(since>last+.3f)return 0;
-        float part=since<0?1+since/deed.touch():since%gap/gap;
-        return part>.6f?smooth(part,.6f,1):1-smooth(part,.1f,.4f);
+        float part=since<0?1+since/first:since%gap/gap;
+        return part>.6f?smooth(part,.6f,1):1-smooth(part,.15f,.45f);
     }
     /** The timber he works at: gone for the game, but it still lies there until the last stroke. */
     private void log(Canvas c,float ox,float oy){
@@ -51,65 +73,82 @@ final class DeedView {
         if(gone>=1)return;
         float x=ox+(deed.tile%180+.5f)*TILE,y=oy+(deed.tile/180+1)*TILE,size=GameView.sizeFor(deed.item)*(1-gone),hit=beat();
         art.draw(c,deed.item,x+(hit>.7f?(float)Math.sin(age*70)*2:0),y,size,size);
-        if(hit<=.02f||age<deed.touch())return;
-        float since=(age-deed.touch())%(deed.kind==Deed.CHOP?.43f:.8f);
+        if(age<deed.touch()||age>1.75f)return;
+        float gap=deed.kind==Deed.CHOP?.43f:.8f,since=(age-deed.touch())%gap,left=1-since/gap;
         pen.setColor(0xffe0b878);
         for(int i=0;i<7;i++){
             double way=-Math.PI/2+(i-3)*.34;
-            float far=since*(70+17*(i*5%7)),px=x+(float)Math.cos(way)*far,py=y-size*.34f+(float)Math.sin(way)*far+since*since*230;
-            c.drawRect(px-2.4f,py-1.2f,px+2.4f,py+1.2f,pen);
+            float far=since*(70+17*(i*5%7)),px=x+(float)Math.cos(way)*far,py=y-size*.34f+(float)Math.sin(way)*far+since*since*230,r=3*left;
+            c.drawRect(px-r,py-r*.5f,px+r,py+r*.5f,pen);
         }
     }
+
+    private float handX(float x,int of){return x+side*(PlayerArt.HANDS[of][0]-.5f)*PlayerArt.SIZE;}
+    private static float handY(float y,int of){return y-(1-PlayerArt.HANDS[of][1])*PlayerArt.SIZE;}
 
     /** After him: what he holds. (x,y) are his feet. */
     void end(Canvas c,GameEngine e,float ox,float oy,float x,float y){
         if(age<0)return;
-        int facing=e.playerFacing();
-        float side=facing>=3&&facing<=5?-1:1;
-        float bagX=x-side*9,bagY=y-34;
+        // His belt pouch.
+        float bagX=x+side*4,bagY=y-46,hx=pose<0?x+side*13:handX(x,pose),hy=pose<0?y-38:handY(y,pose);
         switch(deed.kind){
             case Deed.TAKE,Deed.CUT,Deed.GET->{
-                float late=deed.kind==Deed.CUT?.18f:0,reach=.30f+late,way=smooth(age,reach,.62f+late),in=smooth(age,.62f+late,.88f+late);
+                float late=deed.kind==Deed.CUT?.18f:0,reach=.30f+late,way=smooth(age,reach,.58f+late),in=smooth(age,.64f+late,.88f+late);
                 boolean far=deed.tile>=0;
-                float fromX=far?ox+(deed.tile%180+.5f)*TILE:x+side*18,fromY=far?oy+(deed.tile/180+1)*TILE:y;
-                if(far)side=fromX<x-4?-1:fromX>x+4?1:side;
-                if(deed.kind==Deed.CUT&&age<reach)tool(c,deed.tool,x+side*16,y-30,side,60+75*there(age,.18f,.40f,.42f,.5f),40);
-                if(deed.kind==Deed.GET&&age<reach||in>=1)return;
-                float full=GameView.sizeFor(deed.item),small=Math.min(full,30),size=(full+(small-full)*way)*(1-.85f*in);
-                float hx=x+side*12,hy=y-46,tx=fromX+(hx-fromX)*way,ty=fromY+(hy-fromY)*way-26*(float)Math.sin(Math.PI*way);
+                if(deed.kind==Deed.GET&&age<.12f||in>=1)return;
+                float fromX=far?ox+(deed.tile%180+.5f)*TILE:handX(x,PlayerArt.HOLD),fromY=far?oy+(deed.tile/180+1)*TILE:handY(y,PlayerArt.HOLD)+10;
+                float full=far?GameView.sizeFor(deed.item):23,small=Math.min(full,23),size=(full+(small-full)*way)*(1-.85f*in);
+                float toX=handX(x,PlayerArt.HOLD),toY=handY(y,PlayerArt.HOLD)+3;
+                float tx=fromX+(toX-fromX)*way,ty=fromY+(toY-fromY)*way;
                 art.draw(c,deed.item,tx+(bagX-tx)*in,ty+(bagY+10-ty)*in,size,size);
+                if(deed.kind==Deed.CUT&&pose==PlayerArt.BEND)tool(c,deed.tool,hx,hy,38+42*smooth(age,.18f,.40f)-30*smooth(age,.42f,.5f),36);
             }
             case Deed.CHOP,Deed.SAW->{
-                float tx=deed.tile<0?x:ox+(deed.tile%180+.5f)*TILE;
-                side=tx<x-4?-1:tx>x+4?1:side;
-                if((deed.tile/180+1)*TILE>e.y*TILE+4)log(c,ox,oy);
-                if(age>1.7f)return;
-                float hit=beat();
-                if(deed.kind==Deed.CHOP)tool(c,deed.tool,x+side*(12+7*hit),y-46+16*hit,side,18+112*hit,52);
-                else tool(c,deed.tool,x+side*(20+7*(float)Math.sin(age*15)),y-26,side,48,56);
+                if(!behind(e))log(c,ox,oy);
+                if(pose<0)return;
+                if(deed.kind==Deed.CHOP)tool(c,deed.tool,hx,hy,pose==PlayerArt.RAISE?-70+25*beat():62,54);
+                else tool(c,deed.tool,hx+side*5*(float)Math.sin(age*15),hy+2*(float)Math.sin(age*15),52,50);
             }
             case Deed.EAT,Deed.DRINK->{
-                float up=there(age,.10f,.44f,1.2f,1.5f),left=deed.kind==Deed.DRINK?1:age<.52f?1:age<.80f?.74f:age<1.08f?.46f:0;
-                if(age<.08f||left==0||age>1.5f)return;
-                float size=30*left*Math.min(1,(age-.08f)*8),bob=deed.kind==Deed.EAT?2.5f*(float)Math.sin(age*22):0;
-                float hx=x+side*(13-3*up),hy=y-34-27*up+bob;
+                float left=deed.kind==Deed.DRINK?1:age<.52f?1:age<.80f?.74f:age<1.08f?.46f:0;
+                if(age<.10f||left==0||age>1.4f)return;
+                float size=26*left*Math.min(1,(age-.10f)*8);
+                if(pose<0){hy=y-34-27*smooth(age,.10f,.44f);} // On the way: he walks on with it.
                 c.save();
-                if(deed.kind==Deed.DRINK)c.rotate(-side*48*there(age,.44f,.66f,1.12f,1.36f),hx,hy-size/2);
-                art.draw(c,deed.item,hx,hy+size*.3f,size,size);
+                if(deed.kind==Deed.DRINK&&pose!=PlayerArt.HOLD){
+                    hx-=side*7;hy+=1;
+                    c.rotate(-side*70*smooth(age,.40f,.62f)*(1-smooth(age,1.12f,1.36f)),hx,hy);
+                }else if(pose==PlayerArt.BITE)hy+=(float)Math.sin(age*22);
+                art.draw(c,deed.item,hx+side*2,hy+size*(pose==PlayerArt.HOLD?.2f:.42f),size,size);
                 c.restore();
             }
             case Deed.MAKE->{
-                if(age<1.24f)tool(c,77,x+side*17,y-26,side,20+90*Math.abs((float)Math.sin((age-.34f)*Math.PI/.8f+Math.PI/2)),40);
-                else if(deed.tile<0){
-                    float rise=smooth(age,1.24f,1.5f),in=smooth(age,1.86f,2.14f),size=38*rise*(1-.85f*in);
-                    art.draw(c,deed.item,x+side*10*(1-in)+(bagX-x)*in,y-44-22*rise+46*in,size,size);
+                if(age<1.24f&&pose>=0)tool(c,77,hx,hy,pose==PlayerArt.LIFT?-52+20*beat():58,38);
+                else if(pose==PlayerArt.HOLD){
+                    float rise=smooth(age,1.24f,1.5f),in=smooth(age,1.84f,2.1f),size=30*rise*(1-.85f*in);
+                    art.draw(c,deed.item,hx+(bagX-hx)*in,hy+4+(bagY+10-hy)*in,size,size);
                 }
             }
             default->{}
         }
     }
-    /** The tools are painted leaning to the left; `angle` turns them forward, to the `side` he works at. */
-    private void tool(Canvas c,int item,float x,float y,float side,float angle,float size){
-        c.save();c.scale(side,1,x,y);c.rotate(angle,x,y);art.draw(c,item,x,y+size*.32f,size,size);c.restore();
+
+    private static Grip grip(int item){
+        return switch(item){
+            case 5->new Grip(.80f,.78f,true);
+            case 77->new Grip(.72f,.78f,true);
+            case 78->new Grip(.22f,.70f,false);
+            case 76->new Grip(.76f,.76f,true);
+            default->new Grip(.80f,.74f,true);
+        };
+    }
+    /** In his fist, turned forward by `angle` from the way it is painted. */
+    private void tool(Canvas c,int item,float x,float y,float angle,float size){
+        Grip grip=grip(item);
+        c.save();
+        c.translate(x,y);c.scale(side,1);c.rotate(angle);
+        if(grip.left)c.scale(-1,1);
+        art.draw(c,item,(.5f-grip.x)*size,(1-grip.y)*size,size,size);
+        c.restore();
     }
 }

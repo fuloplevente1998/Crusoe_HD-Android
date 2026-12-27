@@ -10,7 +10,7 @@ import { bend } from './strands.js';
 const COCONUT = 3, ROD = 14, NET = 83;
 const FOAM = 0xfff3cf, GOLD = 0xffc85e, ROPE = 0xe6d3a5, WOOD = 0xa8713f, CANE = 0xc9924f;
 // The heart of a crown to the edge of the coconuts, and one coconut.
-const REACH = .98, NUT = .235;
+const REACH = .98, NUT = .235, FISH = .95;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
 function painted(geometry, paint) {
@@ -78,6 +78,17 @@ export function minigames(scene, kit) {
     const stone = add(painted(new T.IcosahedronGeometry(.085, 1), y => 0x8b9088), matte);
     nuts.castShadow = true;
     const flat = (colour, opacity) => new T.MeshBasicMaterial({ name: 'flat', color: colour, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+    // The fish on his line, when it is out of the water: the same as it lies in the backpack (items.js).
+    const catches = new Map();
+    let shown;
+    function creature(id) {
+        if (!catches.has(id)) {
+            const made = kit.make?.(id) ?? null;
+            if (made) { made.visible = false; root.add(made); }
+            catches.set(id, made);
+        }
+        return catches.get(id);
+    }
     const shoal = add(fish(), flat(0x08324a, .74), 12);
     const ripples = Array.from({ length: 3 }, () => add(new T.RingGeometry(.93, 1, 40).rotateX(-Math.PI / 2), flat(0xffffff, .5)));
     const web = add(new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2), flat(0xffffff, .16));
@@ -151,8 +162,9 @@ export function minigames(scene, kit) {
     // ---- the rod
 
     function rod(game) {
-        const [bx, bz, cast, dip] = game.bob, [fx, fz, swimming] = game.fish, [reeled, tension] = game.line, reeling = game.phase === 3;
-        const strain = reeling ? .3 + .7 * tension : game.phase === 2 ? .35 : .08;
+        const [bx, bz, cast, dip] = game.bob, [fx, fz, swimming] = game.fish, [reeled, tension] = game.line, landing = game.phase === 4, reeling = game.phase === 3 || landing, side = game.side ?? -1;
+        const leap = game.jump === undefined ? 0 : 4 * game.jump * (1 - game.jump), up = landing ? T.MathUtils.smoothstep(game.lift ?? 0, 0, .8) : 0;
+        const strain = landing ? .55 - .35 * up : reeling ? .3 + .7 * tension : game.phase === 2 ? .35 : .08;
         hand.copy(kit.arms.left).lerp(kit.arms.right, .5);
         const near = kit.hero.position;
         let x = bx, z = bz;
@@ -164,12 +176,26 @@ export function minigames(scene, kit) {
         }
         const y = water(x, z);
         over(x, z, y, end);
-        // The rod leans aside, out of the way of the view.
-        tip.copy(hand).addScaledVector(ahead, 1.35 + .25 * strain).addScaledVector(right, -.95).setY(hand.y + 1.62 - .95 * strain);
+        // The rod leans aside, to the side of the water, out of the way of the view.
+        tip.copy(hand).addScaledVector(ahead, 1.35 + .25 * strain).addScaledVector(right, .95 * side).setY(hand.y + 1.62 - .95 * strain);
         knee.copy(hand).lerp(tip, .5).setY(hand.y + .72 + .30 * strain);
         a.copy(hand).addScaledVector(ahead, -.30).setY(hand.y - .22);
         strand.add(a, hand, .040, 0x5d3a1e);
         strand.curve((t, out) => bend(hand, knee, tip, t, out), 11, t => .036 - .024 * t, CANE);
+        // Out of the water it swings to him on the short line; a leap goes high and falls back.
+        if (landing) end.lerp(at.copy(tip).addScaledVector(ahead, -.35).setY(tip.y - 1.15), up).addScaledVector(right, .12 * up * Math.sin(game.seconds * 5));
+        else end.y += 1.25 * leap;
+        const body = leap > 0 || landing ? creature(game.catch) : null;
+        if (shown && shown !== body) shown.visible = false;
+        shown = body;
+        if (body) {
+            body.visible = true;
+            const head = Math.atan2(near.x - end.x, near.z - end.z);
+            // Head first out of the water and head first back; on the line it hangs by the mouth and beats its tail.
+            body.rotation.set(1, head - Math.PI / 2 + .35 * Math.sin(game.seconds * 21) * (landing ? up : 1), landing ? 1.35 * up : 1.1 * (1 - 2 * game.jump), 'YZX');
+            body.position.copy(end);
+            body.scale.setScalar(FISH * (1 + .3 * (game.puff ?? 0)));
+        }
         bob.visible = !reeling;
         bob.position.copy(end);
         if (cast < 1) {
@@ -184,13 +210,13 @@ export function minigames(scene, kit) {
         const busy = dip > .3;
         for (let i = 0; i < 3; i++) {
             const t = (game.seconds * (busy ? 1.5 : .5) + i / 3) % 1;
-            ripple(i, end.x, y, end.z, .18 + .75 * t, cast < 1 ? 0 : (busy ? .85 : .4) * (1 - t));
+            ripple(i, x * TILE, y, z * TILE, .18 + .75 * t, cast < 1 || landing && up > .7 ? 0 : (busy ? .85 : .4) * (1 - t));
         }
         shoal.count = 0;
-        if (game.phase === 1 || reeling) {
+        if (game.phase === 1 || reeling && !landing) {
             shoal.count = 1;
             const toward = Math.atan2(z - near.z / TILE, x - near.x / TILE);
-            if (reeling) swim(0, x, z, toward + .5 * Math.sin(game.seconds * 9), 1.05, y + .01);
+            if (reeling) swim(0, x, z, toward + .5 * Math.sin(game.seconds * 9), (1.05 + .45 * (game.puff ?? 0)) * (1 - .45 * leap), y + .01);
             else swim(0, fx, fz, swimming + Math.PI / 2, .85);
             shoal.instanceMatrix.needsUpdate = true;
         }
@@ -257,6 +283,7 @@ export function minigames(scene, kit) {
             ahead.set(-Math.sin(game.look), 0, -Math.cos(game.look));
             nuts.visible = game.tool === COCONUT;
             stone.visible = false;
+            if (shown) shown.visible = false;
             bob.visible = game.tool === ROD;
             shoal.visible = game.tool !== COCONUT;
             web.visible = false;

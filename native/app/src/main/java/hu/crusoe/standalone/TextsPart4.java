@@ -124,6 +124,12 @@ final class TextsPart4 {
         map.put("Várd a kapást","Wait for a bite");
         map.put("Kapás! Nyomd meg a gombot","A bite! Press the button");
         map.put("Húzd be a halat","Pull the fish in");
+        map.put("Megvan!","Got it!");
+        map.put("Kifogtad","Caught");
+        map.put("Ugrik a hal! Most könnyebb","It leaps! Pull now");
+        map.put("Oldalra húz! Tarts ellen a nyíl felé","It runs! Pull toward the arrows");
+        map.put("Észre sem vett. Kétszeres találat!","It never saw you. Double hit!");
+        map.put("Megtaláltad a nyilad.","You found your arrow.");
         map.put("Engedj a zsinóron!","Ease off the line!");
         map.put("Még ne! Várj, amíg elmerül az úszó","Not yet! Wait until the float goes under");
         map.put("Elment. Várd a következő kapást","It got away. Wait for the next bite");

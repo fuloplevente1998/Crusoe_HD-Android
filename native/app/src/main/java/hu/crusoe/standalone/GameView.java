@@ -227,7 +227,7 @@ public final class GameView extends View {
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
         Painted.open(activity);
         Bitmap terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
-        playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));
+        playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));playerArt.deeds(load("robinson-deeds.png"),load("robinson-deeds-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
         thumbs=new ThumbControls(this,hud);
@@ -609,10 +609,7 @@ public final class GameView extends View {
         boolean away=e.playerFacing()>=5&&e.playerFacing()<=7;
         if(away)night.held(c,e,itemArt,px,py,sceneryTime);
         if(deeds==null)deeds=new DeedView(this,itemArt);
-        float tall=deeds.begin(c,e,ox,oy);
-        if(tall<1){c.save();c.scale(1.5f-.5f*tall,tall,px,py+4);}
-        playerArt.walk(c,e,px,py+4);
-        if(tall<1)c.restore();
+        if(!deeds.begin(c,e,ox,oy,px,py+4))playerArt.walk(c,e,px,py+4);
         if(!away)night.held(c,e,itemArt,px,py,sceneryTime);
         deeds.end(c,e,ox,oy,px,py+4);
         if(e.homestead.tame()&&!e.isDead())homestead.parrot(c,px,py+4,sceneryTime,e.homestead.alarmed(),(float)e.homestead.alarm());

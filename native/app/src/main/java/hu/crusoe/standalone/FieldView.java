@@ -18,7 +18,7 @@ import java.io.IOException;
  */
 final class FieldView {
     private static final int INK=0xff102e2e,GOLD=0xffedc37e,WHITE=0xfff6efd9,FOAM=0xfffff3cf;
-    static final float CLOSER=1.75f, BUTTON=62;
+    static final float CLOSER=1.45f, BUTTON=62;
     /** How far the finger goes for a full pull. */
     private static final float PULL=112;
     private static final float TILE=48, CROWN=2.42f;
@@ -54,7 +54,7 @@ final class FieldView {
     /** The scale of the 2D map: close to him in a minigame, back again after it. */
     float closer(boolean flat,float dt){
         if(!flat)return closer=1;
-        float wanted=view.screen!=GameView.HARVEST?1:shown!=null&&shown.tool==HarvestGame.COCONUT?wide()?2:2.25f:CLOSER;
+        float wanted=view.screen!=GameView.HARVEST?1:shown!=null&&shown.tool==HarvestGame.COCONUT?wide()?1.75f:1.95f:CLOSER;
         closer+=(wanted-closer)*(1-(float)Math.exp(-dt*6));
         if(Math.abs(closer-wanted)<.004f)closer=wanted;
         return closer;
@@ -84,13 +84,9 @@ final class FieldView {
         GameEngine e=engine();
         float x=targetX(game),y=targetY(game);
         if(view.island!=null){
-            boolean palm=game.tool==HarvestGame.COCONUT,net=game.tool==HarvestGame.NET;
-            // A little from the side, so that he does not stand before his target.
-            look=palm?Palm.behind(game.targetTile,e.x,e.y):(float)Math.atan2(e.x-x,e.y-y)-.40f;
-            // A palm farther off is low enough for a closer look.
-            float off=palm?Math.max(0,Math.min(1,((float)Math.hypot(e.x-x,e.y-y)-1.5f)/2)):0;
-            view.island.camera.field(look,palm?.06f:net?wide()?.95f:.55f:wide()?.42f:.30f,
-                palm?(wide()?1.02f:.88f)-(wide()?.24f:.12f)*off:net?wide()?.85f:.95f:wide()?.68f:.80f);
+            FieldShot shot=FieldShot.of(game,e.x,e.y,wide());
+            look=shot.look();
+            view.island.camera.field(look,shot.lift(),shot.zoom());
         }
         // Between him and the target; the crown is high above the foot of the palm.
         if(game.tool==HarvestGame.COCONUT)view.lookAt((e.x+x)/2,(e.y-1.1f+y+.5f-CROWN)/2,dt);
@@ -133,7 +129,7 @@ final class FieldView {
         for(int i=0;i<game.nutHits.length;i++){
             if(game.nutHits[i]==2&&game.nutFall[i]>=1){lying(c,crownX+game.nutU[i]*SPREAD*1.25f,ground+(i%3-1)*6);continue;}
             float shake=game.nutHits[i]==1?(float)Math.sin(game.nutAge[i]*26)*4*Math.max(.12f,1-game.nutAge[i]*1.4f):0;
-            float nx=crownX+game.nutU[i]*SPREAD+shake,top=crownY-game.nutV[i]*SPREAD;
+            float nx=crownX+game.hangsAt(i)*SPREAD+shake,top=crownY-game.nutV[i]*SPREAD;
             float fall=game.nutFall[i];
             float ny=top+(ground+(i%3-1)*6-top)*fall;
             if(fall>0)c.drawLine(nx,ny-26,nx,ny-13,line(0x99ffffff,1.6f));
@@ -179,18 +175,33 @@ final class FieldView {
     private void rod(Canvas c,HarvestGame game,float x,float y,float ox,float oy){
         Pool pool=game.pool;
         boolean left=pool.x()<engine().x;
-        float side=left?-1:1,bend=game.phase==HarvestGame.REEL?.35f+.65f*game.tension:game.phase==HarvestGame.BITE?.3f:0;
+        float side=left?-1:1,bend=game.phase==HarvestGame.REEL?.35f+.65f*game.tension:game.phase==HarvestGame.LAND?.45f:game.phase==HarvestGame.BITE?.3f:0;
         float handX=x+side*13,handY=y-48;
         float bx=ox+pool.worldX(game.bobU)*TILE,by=oy+pool.worldY(game.bobV)*TILE;
         // The fish is drawn to the shore, right to his feet.
         float in=game.phase==HarvestGame.REEL?Math.min(1,game.reeled):0;
         float shoreX=x+(bx-x)*.22f,shoreY=y+(by-y)*.22f;
         float fx=ox+pool.worldX(game.fishU)*TILE,fy=oy+pool.worldY(game.fishV)*TILE;
-        if(game.phase==HarvestGame.REEL){bx=fx+(shoreX-fx)*in;by=fy+(shoreY-fy)*in;}
+        boolean landing=game.phase==HarvestGame.LAND;
+        if(landing)in=1;
+        if(game.phase==HarvestGame.REEL||landing){bx=fx+(shoreX-fx)*in;by=fy+(shoreY-fy)*in;}
+        // In the air it is the fish itself, not its shadow.
+        float leap=game.jump>=0?4*game.jump*(1-game.jump):0,lift=game.lifted();
+        if(landing){float up=lift*lift*(3-2*lift);bx+=(handX+side*20-bx)*up;by+=(handY+16-by)*up-26*(float)Math.sin(Math.PI*up);}
         double toward=Math.atan2(by-y,bx-x);
         float tipX=handX+side*(46-10*bend)+(float)Math.cos(toward)*bend*10,tipY=handY-40+30*bend+(float)Math.sin(toward)*bend*8;
         if(game.phase==HarvestGame.WAIT)fish(c,fx,fy,.85f,game.fishTurn+(float)Math.PI/2,.42f);
-        else if(game.phase==HarvestGame.REEL)fish(c,bx,by,1.05f,(float)toward+.5f*(float)Math.sin(game.elapsed*9),.75f);
+        else if(landing||game.jump>=0){
+            float top=by-34*leap;
+            if(game.jump>=0){
+                for(int i=0;i<2;i++){float r=9+26*((game.jump+i*.5f)%1);c.drawOval(bx-r,by-r*.55f,bx+r,by+r*.55f,line(Color.argb((int)(190*(1-(game.jump+i*.5f)%1)),255,255,255),2));}
+                fish(c,bx,by,.8f,(float)toward,.3f);
+            }
+            c.save();c.rotate(landing?-side*70+9*(float)Math.sin(game.elapsed*23):side*(90*game.jump-45),bx,top);
+            view.itemArt.draw(c,game.reward,bx,top+17,34,34);
+            c.restore();
+            by=top;
+        }else if(game.phase==HarvestGame.REEL)fish(c,bx,by,1.05f+.35f*game.puffed(),(float)toward+.9f*game.run()+.5f*(float)Math.sin(game.elapsed*9),.75f);
         float flight=game.castFlight();
         if(flight<1){
             float sx=tipX+(bx-tipX)*flight,sy=tipY+(by-tipY)*flight-120*flight*(1-flight);
@@ -198,12 +209,12 @@ final class FieldView {
             return;
         }
         float dip=game.dip();
-        for(int i=0;i<3;i++){
+        if(!landing&&game.jump<0)for(int i=0;i<3;i++){
             float t=(game.elapsed*(dip>.3f?1.5f:.5f)+i/3f)%1,r=6+30*t;
             c.drawOval(bx-r,by-r*.62f,bx+r,by+r*.62f,line(Color.argb((int)((dip>.3f?190:95)*(1-t)),255,255,255),1.6f));
         }
-        lineTo(c,handX,handY,tipX,tipY,side,Math.max(.12f,bend),bx,by-4,game.phase==HarvestGame.REEL?0:18);
-        if(game.phase!=HarvestGame.REEL)bob(c,bx,by+dip*5,dip);
+        lineTo(c,handX,handY,tipX,tipY,side,Math.max(.12f,bend),bx,by-4,game.phase>=HarvestGame.REEL?0:18);
+        if(game.phase<HarvestGame.REEL)bob(c,bx,by+dip*5,dip);
         if(game.phase==HarvestGame.BITE)mark(c,bx,by-24,1+.12f*(float)Math.sin(game.elapsed*14));
     }
     private void lineTo(Canvas c,float handX,float handY,float tipX,float tipY,float side,float bend,float x,float y,float slack){
@@ -287,15 +298,18 @@ final class FieldView {
         if(game.tool==HarvestGame.COCONUT)return "Kókusz "+game.total+"/"+HarvestGame.NUTS+" · dobás "+game.attempts+"/"+(game.attempts+game.throwsLeft());
         if(game.tool==HarvestGame.NET)return "Hal "+game.total+"/"+HarvestGame.FISH+" · dobás "+game.attempts+"/"+HarvestGame.CASTS;
         if(game.phase==HarvestGame.BITE)return "Kapás! Nyomd meg a gombot";
-        if(game.phase==HarvestGame.REEL)return game.tension>=HarvestGame.RED?"Engedj a zsinóron!":"Húzd be a halat";
+        if(game.phase==HarvestGame.LAND)return "Megvan!";
+        if(game.phase==HarvestGame.REEL)return game.tension>=HarvestGame.RED?"Engedj a zsinóron!":game.jump>=0?"Ugrik a hal! Most könnyebb"
+            :runs(game)?"Oldalra húz! Tarts ellen a nyíl felé":"Húzd be a halat";
         if(game.tooEarly)return "Még ne! Várj, amíg elmerül az úszó";
         if(game.missedHook)return "Elment. Várd a következő kapást";
         return "Várd a kapást";
     }
+    private static boolean runs(HarvestGame game){return game.phase==HarvestGame.REEL&&game.jump<0&&Math.abs(game.run())>.45f;}
     private String button(HarvestGame game){
         if(game.tool==HarvestGame.COCONUT)return game.flying?"Repül a kő":"Húzd és engedd";
         if(game.tool==HarvestGame.NET)return game.dropping?"Húzod a hálót":"Tartsd, majd engedd";
-        return game.phase==HarvestGame.REEL?"Tartsd nyomva":game.phase==HarvestGame.BITE?"Nyomd meg":"Várj";
+        return game.phase==HarvestGame.LAND?"Kifogtad":game.phase==HarvestGame.REEL?"Tartsd nyomva":game.phase==HarvestGame.BITE?"Nyomd meg":"Várj";
     }
     private String icon(HarvestGame game){return game.tool==HarvestGame.COCONUT?"Kókusz":game.tool==HarvestGame.NET?"Hálózás":"Horgászat";}
     float buttonX(){return view.width()-(wide()?170:123);}
@@ -329,10 +343,10 @@ final class FieldView {
         if(game.finished){card(c,game);return;}
         boolean urgent=game.tool==HarvestGame.ROD&&(game.phase==HarvestGame.BITE||game.phase==HarvestGame.REEL&&game.tension>=HarvestGame.RED);
         pill(c,plate(game),plateX(),plateTop(),24,urgent?GOLD:WHITE);
-        if(game.tool==HarvestGame.ROD&&game.phase!=HarvestGame.REEL){
+        if(game.tool==HarvestGame.ROD&&game.phase<HarvestGame.REEL){
             String spot=Texts.t(engine().fishingSpotName());
             pill(c,(spot.isEmpty()?"":Character.toUpperCase(spot.charAt(0))+spot.substring(1)+" · ")+seconds(game),plateX(),plateTop()+50,18,0xffb9cdbb);
-        }else if(game.tool==HarvestGame.ROD)pill(c,seconds(game),plateX(),plateTop()+50,18,0xffb9cdbb);
+        }else if(game.tool==HarvestGame.ROD&&game.phase!=HarvestGame.LAND)pill(c,seconds(game),plateX(),plateTop()+50,18,0xffb9cdbb);
         float x=buttonX(),y=buttonY();
         if(game.tool==HarvestGame.COCONUT&&game.held){
             float px=x+game.dragX*PULL,py=y+game.dragY*PULL;
@@ -350,6 +364,21 @@ final class FieldView {
             c.drawCircle(px,py,22,fill(0x55ffffff));c.drawCircle(px,py,22,line(0xe6ffffff,2.6f));
         }
         if(game.phase==HarvestGame.REEL)gauge(c,game,x-BUTTON-168,y-10);
+        if(runs(game)&&game.pool!=null)against(c,game,x,y);
+    }
+    /** Three arrow heads beside the button: this way he pulls against the run of the fish. */
+    private void against(Canvas c,HarvestGame game,float x,float y){
+        float[] right=rightward(game);
+        float way=-Math.signum(game.run()),dx=right[0]*way,dy=right[1]*way,length=(float)Math.hypot(dx,dy);
+        if(length<.01f)return;
+        dx/=length;dy/=length;
+        boolean good=game.steer()>.25f;
+        for(int i=0;i<3;i++){
+            float at=game.held?14+i*17:BUTTON*.35f+i*17,px=x+dx*at,py=y+dy*at,beat=.45f+.55f*Math.max(0,(float)Math.sin(game.elapsed*7-i*.9f));
+            path.rewind();path.moveTo(px-dx*8-dy*11,py-dy*8+dx*11);path.lineTo(px+dx*4,py+dy*4);path.lineTo(px-dx*8+dy*11,py-dy*8-dx*11);
+            c.drawPath(path,line(Color.argb((int)(200*beat),16,46,46),9));
+            c.drawPath(path,line(good?Color.argb((int)(255*beat),143,214,122):Color.argb((int)(255*beat),255,243,207),4.6f));
+        }
     }
     private void gauge(Canvas c,HarvestGame game,float x,float y){
         pill(c,"Zsinór",x+66,y-46,18,WHITE);
@@ -450,12 +479,21 @@ final class FieldView {
         view.touched();
         return true;
     }
+    /** What is to his right when he looks at the water, as a direction on the screen. */
+    private float[] rightward(HarvestGame game){
+        float yaw=view.island==null?0:view.island.yaw(),sin=(float)Math.sin(yaw),cos=(float)Math.cos(yaw),x=-game.pool.aheadY(),y=game.pool.aheadX();
+        return new float[]{x*cos-y*sin,x*sin+y*cos};
+    }
     private void pull(HarvestGame game){
         float dx=(fingerX-startX)/PULL,dy=(fingerY-startY)/PULL;
         if(game.tool==HarvestGame.NET){
             // Thrown where the finger points on the screen, however the island is turned.
             float yaw=view.island==null?0:view.island.yaw(),sin=(float)Math.sin(yaw),cos=(float)Math.cos(yaw);
             game.drag(dx*cos+dy*sin,dy*cos-dx*sin);
+        }else if(game.tool==HarvestGame.ROD&&game.pool!=null){
+            // Left and right as he sees the water.
+            float[] right=rightward(game);
+            game.drag(dx*right[0]+dy*right[1],0);
         }else game.drag(dx,dy);
     }
 

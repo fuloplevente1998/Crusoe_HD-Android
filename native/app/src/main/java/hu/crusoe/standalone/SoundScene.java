@@ -37,7 +37,8 @@ final class SoundScene {
     private boolean home;
     private HarvestGame harvest;
     private int attempts,total,hits;
-    private boolean flying,hooked,missed,dropping,finished,bite;
+    private boolean flying,hooked,missed,dropping,finished,bite,landing;
+    private int jumps,foundArrows;
     private Combat combat;
     private int squawks, leaps, cheers;
     private int shots,struckBeasts,lost,blows;
@@ -369,7 +370,7 @@ final class SoundScene {
         if(game==null)return;
         if(game!=harvest){
             harvest=game;attempts=game.attempts;total=game.total;hits=0;
-            flying=game.flying;hooked=game.hooked;missed=game.missedHook;dropping=false;finished=game.finished;bite=false;
+            flying=game.flying;hooked=game.hooked;missed=game.missedHook;dropping=false;finished=game.finished;bite=false;jumps=game.jumps;landing=false;
             if(game.tool==HarvestGame.ROD)out.play("cast",1,.1f,1,.15f);
             return;
         }
@@ -386,26 +387,29 @@ final class SoundScene {
             if(scored)out.play("fish_catch",.9f,0,between(.95f,1.1f),.1f);
         }
         if(biting&&!bite)out.play("fish_bite",1,0,1,0);
+        if(game.jumps>jumps)out.play("fish_bite",.9f,.2f*game.run(),1.15f,0);
+        if(game.phase==HarvestGame.LAND&&!landing)out.play("fish_catch",1,0,1,0);
         if(game.hooked&&!hooked)out.play("fish_catch",.6f,0,1.2f,0);
         if(game.missedHook&&!missed)out.play("fish_bite",.5f,0,.8f,0);
         if(game.finished&&!finished){
             if(game.won){
-                if(game.tool==HarvestGame.ROD)out.play("fish_catch",1,0,1,0);
                 out.play("jingle_craft",.9f,0,1,.5f);
             }else out.play("ui_no",1,0,.8f,.3f);
         }
-        attempts=game.attempts;total=game.total;hits=struck;bite=biting;
+        attempts=game.attempts;total=game.total;hits=struck;bite=biting;jumps=game.jumps;landing=game.phase==HarvestGame.LAND;
         flying=game.flying;hooked=game.hooked;missed=game.missedHook;dropping=game.landed();finished=game.finished;
     }
 
     /** Bow, arrow and blows of a fight in the world (Combat). */
     private void fight(GameEngine e,float yaw){
         Combat fight=e.combat;
-        if(fight!=combat){combat=fight;shots=fight.shots;struckBeasts=fight.hits;lost=fight.misses;blows=fight.blows;return;}
+        if(fight!=combat){combat=fight;shots=fight.shots;struckBeasts=fight.hits;lost=fight.misses;blows=fight.blows;foundArrows=fight.found;return;}
         float side=fight.shots+fight.hits+fight.misses==0?0:side(e,fight.toX,fight.toY,yaw);
         if(fight.shots>shots)out.play("bow",1,0,between(.96f,1.05f),0);
         if(fight.hits>struckBeasts)out.play("hit_target",1,side,between(.95f,1.05f),0);
         if(fight.misses>lost)out.play("hit_ground",.9f,side,.95f,0);
+        if(fight.found>foundArrows)out.play("pick_wood",.8f,0,1.2f,0);
+        foundArrows=fight.found;
         if(fight.blows>blows){
             out.play("throw",1,0,between(.8f,.9f),0);
             out.play("hit_target",.8f,side(e,e.x+fight.swingX,e.y+fight.swingY,yaw),between(1.05f,1.15f),.09f);

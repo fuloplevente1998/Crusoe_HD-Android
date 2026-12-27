@@ -35,6 +35,12 @@ final class Combat {
     /** One arrow in the air: from, to and how far it is, below 0 for none. */
     float fromX,fromY,toX,toY,flight=-1;
     private int shotAt=-1,force;
+    /** It had not noticed him when the arrow left the string. */
+    private boolean unseen;
+    /** The arrows that went wide and stand in the ground, until he walks up to them. Not saved. */
+    record Lost(float x,float y,float fromX,float fromY){}
+    final java.util.List<Lost> lost=new java.util.ArrayList<>();
+    static final int KEPT=6;
     /** An arrow that found nothing stays in the ground for a moment. */
     float stuck;
     /** Seconds since the last blow, while its trace is in the air. */
@@ -43,12 +49,12 @@ final class Combat {
     /** The animal the last arrow brought down, until the prize is saved (settle). */
     int downed=-1;
     // What there was to hear, for SoundScene.
-    int shots,hits,misses,blows;
+    int shots,hits,misses,blows,found;
 
     Combat(GameEngine game){this.game=game;}
 
     void reset(){
-        foes.clear();letGo();
+        foes.clear();lost.clear();letGo();
         flight=-1;stuck=0;swing=9;downed=shotAt=-1;
     }
 
@@ -152,13 +158,16 @@ final class Combat {
     /** Slower while the bow is drawn. */
     float pace(){return drawing?.5f:1;}
 
+    /** Whoever steals up on an animal that has not noticed him yet hits twice as hard, with a full draw. */
+    boolean unaware(int tile){return game.huntable(tile)&&vigour(tile)==1&&game.windup(tile)==0&&game.wary.alert(tile)<Wary.LOOKS;}
+
     /** Lets the arrow go. False when the bow was hardly drawn: nothing is shot then. */
     boolean release(float angle,float share){
         if(!drawing)return false;
         int tile=target;
         float radius=ring()*(float)Math.sqrt(Math.max(0,Math.min(1,share)));
         boolean ready=drawn>=LEAST&&game.huntable(tile)&&arrows()>0;
-        force=drawn>=FULL*.95f?2:1;
+        force=drawn>=FULL*.95f?2:1;unseen=force==2&&unaware(tile);
         letGo();
         if(!ready)return false;
         if(game.expansion.arrows==0){game.inventory[ARROWS]--;game.expansion.arrows=SHOTS;}
@@ -177,13 +186,19 @@ final class Combat {
         shotAt=-1;
         if(tile<0){
             misses++;stuck=1.6f;
+            int x=(int)toX,y=(int)toY;
+            if(x>=0&&y>=0&&x<game.mapSize()&&y<game.mapSize()&&!game.waterTile(x,y)){
+                if(lost.size()==KEPT)lost.remove(0);
+                lost.add(new Lost(toX,toY,fromX,fromY));stuck=0;
+            }
             for(int near:around(RANGE+2))
                 if(GameEngine.animalThreat(game.objectAt(near))==null&&Math.hypot(game.visibleX(near)-toX,game.visibleY(near)-toY)<2.5)scare(near,SHY);
             return;
         }
         hits++;
         Foe foe=foe(tile);
-        foe.wounds+=force;foe.flash=1;foe.quiet=0;
+        foe.wounds+=unseen&&foe.wounds==0?2*force:force;foe.flash=1;foe.quiet=0;
+        if(unseen&&strength(foe.item)>2)game.say("Észre sem vett. Kétszeres találat!");
         if(foe.wounds>=strength(foe.item))downed=tile;
         else if(GameEngine.animalThreat(foe.item)==null)scare(tile,SHY);
     }
@@ -208,6 +223,17 @@ final class Combat {
         }
         foes.remove(tile);
         return "Sikeres vadászat! +1 "+name;
+    }
+
+    /** Back into the opened bundle, and ten of them are a whole one. */
+    private boolean pick(Lost arrow){
+        if(Math.hypot(arrow.x-game.x,arrow.y-game.y)>.95)return false;
+        if(game.expansion.arrows+1<SHOTS)game.expansion.arrows++;
+        else if(game.inventory[ARROWS]<GameEngine.MAX_ITEM_AMOUNT){game.expansion.arrows=0;game.inventory[ARROWS]++;}
+        else return false;
+        found++;
+        game.say("Megtaláltad a nyilad.");
+        return true;
     }
 
     // ---- a tool in the hand
@@ -253,6 +279,7 @@ final class Combat {
         }
         swing=Math.min(9,swing+dt);
         stuck=Math.max(0,stuck-dt);
+        if(!drawing&&!lost.isEmpty()&&!game.isDead())lost.removeIf(this::pick);
         if(drawing){
             drawn+=dt;
             if(!armed())letGo();

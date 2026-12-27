@@ -38,6 +38,41 @@ final class PlayerArt {
         toolPaint.setStrokeJoin(Paint.Join.ROUND);
     }
 
+    // The eight poses of his work (robinson-deeds.png, build_deed_atlas.py): bending down, a thing in the
+    // palm, the hand at the mouth, drinking, the axe up and down, the hammer up and down.
+    static final int BEND=0, HOLD=1, BITE=2, SIP=3, RAISE=4, HIT=5, LIFT=6, KNOCK=7;
+    /** The hand of every pose in shares of its cell. */
+    static final float[][] HANDS={{.591f,.823f},{.719f,.388f},{.591f,.291f},{.573f,.149f},{.606f,.176f},{.711f,.742f},{.433f,.364f},{.574f,.837f}};
+    static final int SIZE=106;
+    private Bitmap deeds,deedClothing;
+    void deeds(Bitmap poses,Bitmap clothing){deeds=poses;deedClothing=clothing;}
+    boolean works(){return deeds!=null;}
+
+    /** One of them in his saved wardrobe, turned to the right or mirrored. */
+    void work(Canvas canvas,GameEngine game,int pose,float x,float y,boolean mirror){
+        target.set(x-SIZE*.5f,y-SIZE,x+SIZE*.5f,y);
+        if(mirror){
+            canvas.save();
+            canvas.scale(-1,1,x,y);
+        }
+        spritePaint.setColorFilter(null);
+        drawCell(canvas,deeds,0,pose,deeds.getHeight());
+        // Trousers, footwear, top, hat; the short wrap stands on the fifth row.
+        int size=deedClothing.getWidth()/8,legs=game.wornItem(3);
+        if(legs<0){
+            spritePaint.setColorFilter(wrap);
+            drawCell(canvas,deedClothing,4,pose,size);
+        }
+        for(int layer=3;layer>=0;layer--){
+            int item=game.wornItem(layer);
+            if(item<99||item>=99+materials.length)continue;
+            spritePaint.setColorFilter(materials[item-99]);
+            drawCell(canvas,deedClothing,item==104?4:layer,pose,size);
+        }
+        spritePaint.setColorFilter(null);
+        if(mirror)canvas.restore();
+    }
+
     void walk(Canvas canvas,GameEngine game,float x,float y){
         int facing=game.playerFacing();
         boolean mirror=facing>=3&&facing<=5;

@@ -49,7 +49,7 @@ public class DeedViewTest {
         int at=0;
         for(int i=0;i<times.length;i++){
             wait(times[i]-at);at=times[i];
-            sheet.drawBitmap(render(),new Rect(220,600,500,860),new Rect(i*280,row*260,i*280+280,row*260+260),null);
+            sheet.drawBitmap(render(),new Rect(220,600,500,860),new Rect(i*280,row*260,i*280+280,row*260+260),new Paint(Paint.FILTER_BITMAP_FLAG));
         }
     }
 

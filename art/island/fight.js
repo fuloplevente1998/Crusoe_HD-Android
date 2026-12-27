@@ -33,6 +33,11 @@ export function fights(scene, kit) {
         scene.add(mesh);
     }
     trace.renderOrder = 7;
+    // The ones that went wide stand in the ground until he finds them (Combat.java).
+    const lost = new T.InstancedMesh(arrow.geometry, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 6), matrix = new T.Matrix4(), turn = new T.Quaternion(), big = V(1.35, 1.35, 1.35);
+    lost.frustumCulled = false;
+    lost.count = 0;
+    scene.add(lost);
     const from = V(), to = V(), hold = V(), way = V(), side = V(), a = V(), b = V(), k = V(), up = V(), Z = V(0, 0, 1);
     let world;
     const ground = (x, z) => Math.max(0, world.height(x, z));
@@ -42,7 +47,7 @@ export function fights(scene, kit) {
         arrow.quaternion.setFromUnitVectors(Z, way.copy(direction).normalize());
     }
     // The bow stands upright in the stretched hand, its string goes back to the other one.
-    function bow([x, z, size, ring, strain]) {
+    function bow([x, z, size, ring, strain, unaware]) {
         to.set(x * TILE, ground(x, z) + Math.min(1.1, .34 * size * TILE * .5), z * TILE);
         hold.copy(arms.left);
         way.subVectors(to, hold).normalize();
@@ -63,7 +68,7 @@ export function fights(scene, kit) {
         matte.opacity = 1;
         arrow.scale.setScalar(1);
         pointing(a.copy(notch).addScaledVector(way, .92), k.copy(way));
-        mark.add(SIGHT, to, .34 + ring * TILE * .5, strain >= 1 ? 0xffd27a : 0xfff3cf, strain);
+        mark.add(SIGHT, to, .34 + ring * TILE * .5, unaware ? 0xa6e07a : strain >= 1 ? 0xffd27a : 0xfff3cf, strain);
     }
     function shot([x0, z0, x1, z1, t, alpha]) {
         from.set(x0 * TILE, ground(x0, z0) + 1.55, z0 * TILE);
@@ -100,8 +105,16 @@ export function fights(scene, kit) {
         update(fight, map) {
             arrow.visible = trace.visible = false;
             tools.hide();
+            lost.count = 0;
+            lost.visible = false;
             if (!fight) return;
             world = map;
+            for (const [x, z, x0, z0] of fight.lost ?? []) {
+                turn.setFromUnitVectors(Z, k.set(x - x0, -1.15 * Math.hypot(x - x0, z - z0), z - z0).normalize());
+                lost.setMatrixAt(lost.count++, matrix.compose(a.set(x * TILE, ground(x, z) + .05, z * TILE), turn, big));
+            }
+            lost.visible = lost.count > 0;
+            lost.instanceMatrix.needsUpdate = true;
             for (const [x, z, size, windup, flash, left] of fight.beasts) {
                 const y = ground(x, z), high = size * TILE * .5;
                 if (windup > 0) {
