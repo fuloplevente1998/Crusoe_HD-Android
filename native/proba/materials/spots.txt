@@ -1,0 +1,4 @@
+        { type : float4, name : kind },
+        { type : int, name : first, precision : high },
+        { type : sampler2d, name : order, precision : high },
+        { type : sampler2d, name : places, precision : high },

@@ -1,0 +1,31 @@
+material {
+    name : caster,
+    parameters : [
+        { type : float, name : seconds, precision : high },
+        { type : float, name : unit, precision : high },
+        { type : float3, name : focus, precision : high },
+        { type : float3, name : eye, precision : high },
+@SPOTS
+        { type : sampler2d, name : sheet }
+    ],
+    requires : [ custom1, custom2 ],
+    variables : [ card ],
+    instanced : true, shadingModel : unlit, blending : opaque, doubleSided : true, culling : none, colorWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    #include "plant.vert.glsl"
+    void materialVertex(inout MaterialVertexInputs material) {
+        Plant p = plantOf(materialParams.first+getInstanceIndex());
+        highp vec3 t = materialParams.kind.x < 0. ? getPosition().xyz : grown(p,getPosition().xyz,getCustom2());
+        material.worldPosition = getWorldFromModelMatrix()*vec4(p.at+p.x*t.x+p.y*t.y+p.z*t.z,1.);
+        material.card = vec4(getCustom1().xyz,0.);
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        if (variable_card.z > .5 && texture(materialParams_sheet,variable_card.xy).a < .45) discard;
+        material.baseColor = vec4(0.);
+    }
+}

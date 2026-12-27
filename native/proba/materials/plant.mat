@@ -1,0 +1,119 @@
+material {
+    name : plant,
+    parameters : [
+@PARAMS
+@SPOTS
+        { type : sampler2d, name : sheet },
+        { type : sampler2d, name : leaves }
+    ],
+    requires : [ tangents, custom0, custom1, custom2 ],
+    variables : [ { name : place, precision : high }, leaf, card, paintOf, { name : shown, precision : medium } ],
+    constants : [ { name : broadleaf, type : bool, default : false } ],
+    instanced : true, shadingModel : lit, blending : masked, maskThreshold : 0.5, alphaToCoverage : true, doubleSided : true, culling : none,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    #include "plant.vert.glsl"
+    void materialVertex(inout MaterialVertexInputs material) {
+        Plant p = plantOf(materialParams.first+getInstanceIndex());
+        vec4 color = getCustom0(), card = getCustom1(), foliage = getCustom2();
+        highp vec3 rest = getPosition().xyz, t = grown(p,rest,foliage);
+        vec2 shown = shownOf(p);
+        if (shown.x >= shown.y) t = vec3(0.);
+        highp vec3 world = p.at+p.x*t.x+p.y*t.y+p.z*t.z;
+        vec3 own = material.worldNormal;
+        vec3 n = normalize(p.x*own.x/dot(p.x,p.x)+p.y*own.y/dot(p.y,p.y)+p.z*own.z/dot(p.z,p.z));
+        material.worldNormal = n;
+        material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
+        float blade = foliage.w, species = materialParams.kind.x;
+        vec3 paint = 1.5*color.rgb*color.rgb;
+        float hue = sin(dot(p.at.xz,vec2(3.21,1.27)));
+        vec3 tint;
+        if (materialConstants_broadleaf) {
+            tint = mix(vec3(.48,.79,1.34),vec3(.87,1.08,1.02),foliage.z)*(1.+vec3(.38,.17,-.28)*hue);
+        } else {
+            tint = mix(vec3(.14,.46,.88),vec3(1.52,1.48,.93),foliage.z)*(1.+vec3(.64,.22,-.38)*hue);
+            tint *= mix(vec3(.66,.93,1.32),vec3(1.09,1.02,.92),foliage.z);
+        }
+        paint *= mix(vec3(.87,.86,.84),tint,blade);
+        if (blade > 0. && species > .5) {
+            vec3 ray = normalize(world-materialParams.eye);
+            float rim = 1.-abs(dot(n,ray)), glow = smoothstep(.1,.98,dot(materialParams.sunDir,ray))*rim*rim;
+            paint += vec3(.29,.19,.021)*glow*blade*(1.-materialParams.weather.y);
+        }
+        material.place = vec4(world,dot(world-materialParams.eye,materialParams.ahead));
+        material.leaf = vec4(t,blade);
+        material.card = vec4(card.xyz,0.);
+        material.paintOf = vec4(paint,1.);
+        material.shown = vec4(shown,0.,0.);
+    }
+}
+fragment {
+    #include "common.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float turn = ditherAt();
+        if (turn < variable_shown.x || turn >= variable_shown.y) discard;
+        highp vec3 place = variable_place.xyz;
+        float away = variable_place.w, blade = variable_leaf.w;
+        vec3 leaf = variable_leaf.xyz, card = variable_card.xyz, plain = variable_paintOf.rgb;
+        // The opening around Crusoe, and nothing right before the lens.
+        vec3 hero = materialParams.focus-materialParams.eye;
+        float deep = max(.1,dot(hero,materialParams.ahead)), t = clamp(away/deep,0.,1.);
+        highp vec3 off = (place-materialParams.eye)-hero*t;
+        off -= materialParams.ahead*dot(off,materialParams.ahead);
+        float reach = clamp(deep/24.,.36,1.), gap = length(vec2(length(off.xz)*1.12,off.y*.64));
+        float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(-.16,.33,deep-away);
+        cover = max(cover,1.-smoothstep(1.4,4.6,away));
+        if (turn < cover-.02) discard;
+        float alpha = 1.;
+        vec4 painted = vec4(0.);
+        if (card.z > .5) {
+            painted = texture(materialParams_sheet,card.xy);
+            vec2 texels = fwidth(card.xy)*2048.;
+            alpha = painted.a*(1.+.22*max(0.,log2(max(texels.x,texels.y))));
+            if (alpha < .3) discard;
+        }
+        material.baseColor = vec4(0.,0.,0.,alpha);
+#if !defined(VARIANT_DEPTH)
+        float depthFade = smoothstep(18.,61.,away);
+        vec3 color;
+        vec2 paint;
+        if (materialConstants_broadleaf) {
+            float ridge = leaf.x+.73*leaf.z+.033*sin(leaf.y*4.+leaf.z*7.);
+            paint = texture(materialParams_leaves,vec2(ridge*1.76,leaf.y*.21)).rg;
+            float furrow = sin(39.*ridge+4.*paint.r), ridges = smoothstep(.34,.95,furrow)-smoothstep(.51,.91,-furrow);
+            vec3 bark = plain*(.68+.86*paint.r+.27*paint.g+.31*ridges*(1.-smoothstep(.02,.08,fwidth(ridge))));
+            float moss = (1.-smoothstep(.0,1.1,leaf.y))*smoothstep(.32,.68,paint.r);
+            color = mix(mix(bark,vec3(.057,.134,.043),.78*moss),plain,depthFade);
+        } else {
+            paint = texture(materialParams_leaves,(leaf.xz+leaf.y*vec2(.48,-.64))*.46).rg;
+            float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
+            color = plain*(.96+(.16*grain+.31*(paint.r-.22))*(1.-depthFade));
+        }
+        float veiny = 1.;
+        if (card.z > .5) {
+            vec3 ramp = mix(vec3(.26,.40,.62),vec3(1.62,1.52,1.05),smoothstep(.12,.92,painted.r));
+            ramp *= 1.+(painted.b-.5)*vec3(.62,.12,-.4);
+            color = plain*ramp+vec3(.05,.065,.01)*painted.g;
+            paint = vec2(.5*painted.r,0.);
+        }
+        vec2 grainOf = fwidth(card.xy)*2048.;
+        if (card.z > .5) veiny = 1.-smoothstep(.3,.8,max(grainOf.x,grainOf.y));
+        // Card normals already face out of the plant on both sides of a leaf.
+        vec3 n = normalize(vertex_worldNormal);
+        if (card.z < .5 && !gl_FrontFacing) n = -n;
+        float veins = (1.-depthFade)*blade*veiny;
+        n = embossed(n,place,.022*veins*paint.r+.03*(1.-blade)*(1.-depthFade)*paint.r);
+        vec3 sun = materialParams.sunDir, view = normalize(materialParams.eye-place), direct = materialParams.sunColor*sunAt(place,sun);
+        float toward = clamp(dot(n,sun),0.,1.);
+        vec3 c = color*(direct*toward+skyLight(n));
+        float behind = pow(clamp(dot(view,-normalize(sun+.45*n)),0.,1.),2.5), wrap = clamp(.45-.55*dot(n,sun),0.,1.);
+        // The game adds these after its division by pi.
+        vec3 through = direct*3.14159;
+        c += through*blade*color*vec3(1.25,1.22,.35)*(.75*behind+.16*wrap);
+        c += through*pow(clamp(dot(n,normalize(sun+view)),0.,1.),26.)*.085*blade*(.45+.9*paint.r);
+        material.emissive = vec4(inAir(c,place,1.),0.);
+#endif
+    }
+}

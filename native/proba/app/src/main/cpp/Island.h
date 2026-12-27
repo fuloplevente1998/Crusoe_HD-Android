@@ -1,0 +1,64 @@
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+// What tools/export.cjs has written: the island of the game, one round of its walk
+// and the light of both kinds of weather. Everything points into the mapped file.
+namespace proba {
+
+struct Shape {
+    int points = 0, corners = 0;
+    const float* place = nullptr;      // 3
+    const int8_t* normal = nullptr;    // 4
+    const uint8_t* color = nullptr;    // 4, the square root of the paint
+    const float* card = nullptr;       // 3
+    const uint8_t* foliage = nullptr;  // 4
+    const uint32_t* index = nullptr;
+};
+struct Ground {
+    int side = 0;
+    float west = 0, north = 0, step = 0;
+    const float* height = nullptr;
+    const uint8_t* color = nullptr;
+    const int8_t* normal = nullptr;
+    const uint8_t* stamps = nullptr;
+};
+struct Picture { std::string name; int wide = 0, high = 0, parts = 0; const uint8_t* data = nullptr; };
+struct Kind {
+    std::string name;
+    int material = 0, species = 0, range = 0, casts = 0;  // material: 0 plant, 1 broadleaf, 2 stone, 3 thing
+    float limits[2] = {};
+    std::vector<Shape> levels;
+    int count = 0;
+    const float* spots = nullptr;  // 12 each: three axes and the place
+};
+struct Sky {
+    int wide = 0, high = 0;
+    const uint8_t* chart = nullptr;
+    // sun direction 3, sun colour 3, strength, sky 3, earth 3, strength, haze 3, density, daylight 3, veil
+    const float* light = nullptr;
+};
+struct Ridges { int count = 0; const float* rise = nullptr; };  // the far and the near one, by bearing
+struct Body { Shape shape; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; };
+struct Walk {
+    std::vector<Body> parts;
+    int bones = 0, frames = 0, poses = 0;
+    const float* pose = nullptr;     // bones * 12 + 3 for every other picture
+    const float* view[2] = {};       // upright, lying: place 3, turn 4, lens and how far it is shifted up
+};
+
+struct Island {
+    Ground ground;
+    std::vector<Picture> pictures;
+    std::vector<Kind> kinds;
+    std::vector<Shape> things;
+    Sky skies[2];
+    Ridges ridges;
+    const float* sea = nullptr;  // sandbar 3, turquoise 3, deep 3, width, level
+    Walk walk;
+    bool read(const void* data, size_t size);
+    const Picture* picture(const char* name) const;
+};
+
+}  // namespace proba

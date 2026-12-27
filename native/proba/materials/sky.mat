@@ -1,0 +1,29 @@
+material {
+    name : sky,
+    parameters : [ { type : sampler2d, name : chart }, { type : sampler2d, name : ridges }, { type : float3, name : eye, precision : high }, { type : float4, name : fog }, { type : float, name : veil } ],
+    variables : [ { name : ray, precision : high } ],
+    shadingModel : unlit, blending : opaque, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        material.ray = vec4(getPosition().xyz,1.);
+        material.worldPosition = getWorldFromModelMatrix()*vec4(getPosition().xyz+materialParams.eye,1.);
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp vec3 r = normalize(variable_ray.xyz);
+        highp vec2 uv = vec2(atan(r.z,r.x)/6.2831853+.5,sqrt(asin(clamp(r.y,0.,1.))/1.5707963));
+        vec3 c = textureLod(materialParams_chart,uv,0.).rgb;
+        c = 2.*c*c;
+        // Two volcanic ridges, one behind the other.
+        float y = max(r.y,0.), haze = smoothstep(.0,.13,y);
+        vec2 ridge = textureLod(materialParams_ridges,vec2(uv.x,.5),0.).rg;
+        c = mix(c,mix(vec3(.58,.8,.82),vec3(.21,.49,.59),haze),smoothstep(y,y+.003,ridge.x));
+        c = mix(c,mix(vec3(.31,.66,.67),vec3(.06,.35,.4),haze),smoothstep(y,y+.002,ridge.y));
+        c = mix(c,materialParams.fog.rgb,materialParams.veil*mix(1.,.72,smoothstep(.05,.7,max(r.y,0.))));
+        material.baseColor = vec4(c,1.);
+    }
+}

@@ -1,0 +1,88 @@
+#include "Island.h"
+#include <cstring>
+
+namespace proba {
+namespace {
+struct Reader {
+    const uint8_t *at, *end;
+    bool good = true;
+    template <class T> const T* take(size_t n) {
+        size_t bytes = n * sizeof(T), padded = (bytes + 3) & ~size_t(3);
+        if (!good || size_t(end - at) < padded) { good = false; return nullptr; }
+        auto p = reinterpret_cast<const T*>(at);
+        at += padded;
+        return p;
+    }
+    int number() { auto p = take<int32_t>(1); return p ? *p : 0; }
+    int count(int most) { int n = number(); if (n < 0 || n > most) good = false; return good ? n : 0; }
+    std::string word() { int n = count(99); auto p = take<char>(n); return p ? std::string(p, n) : ""; }
+    Shape shape() {
+        Shape s;
+        s.points = count(1 << 24);
+        s.corners = count(1 << 26);
+        s.place = take<float>(3 * s.points);
+        s.normal = take<int8_t>(4 * s.points);
+        s.color = take<uint8_t>(4 * s.points);
+        s.card = take<float>(3 * s.points);
+        s.foliage = take<uint8_t>(4 * s.points);
+        s.index = take<uint32_t>(s.corners);
+        return s;
+    }
+};
+}  // namespace
+
+const Picture* Island::picture(const char* name) const {
+    for (auto& p : pictures) if (p.name == name) return &p;
+    return nullptr;
+}
+
+bool Island::read(const void* data, size_t size) {
+    Reader r{ static_cast<const uint8_t*>(data), static_cast<const uint8_t*>(data) + size };
+    ground.side = r.count(4096);
+    if (auto p = r.take<float>(3)) { ground.west = p[0]; ground.north = p[1]; ground.step = p[2]; }
+    size_t n = size_t(ground.side) * ground.side;
+    ground.height = r.take<float>(n);
+    ground.color = r.take<uint8_t>(4 * n);
+    ground.normal = r.take<int8_t>(4 * n);
+    ground.stamps = r.take<uint8_t>(4 * n);
+    pictures.resize(r.count(99));
+    for (auto& p : pictures) {
+        p.name = r.word();
+        p.wide = r.count(8192); p.high = r.count(8192); p.parts = r.count(4);
+        p.data = r.take<uint8_t>(size_t(p.wide) * p.high * p.parts);
+    }
+    kinds.resize(r.count(999));
+    for (auto& k : kinds) {
+        k.name = r.word();
+        k.material = r.number(); k.species = r.number(); k.range = r.number(); k.casts = r.number();
+        k.levels.resize(r.count(3));
+        k.count = r.count(1 << 22);
+        if (auto p = r.take<float>(2)) memcpy(k.limits, p, sizeof k.limits);
+        for (auto& level : k.levels) level = r.shape();
+        k.spots = r.take<float>(12 * size_t(k.count));
+    }
+    things.resize(r.count(99999));
+    for (auto& t : things) t = r.shape();
+    for (auto& s : skies) {
+        s.wide = r.count(8192); s.high = r.count(8192);
+        s.chart = r.take<uint8_t>(4 * size_t(s.wide) * s.high);
+        s.light = r.take<float>(22);
+    }
+    ridges.count = r.count(8192);
+    ridges.rise = r.take<float>(2 * size_t(ridges.count));
+    sea = r.take<float>(11);
+    walk.parts.resize(r.count(99));
+    for (auto& b : walk.parts) {
+        b.shape = r.shape();
+        b.bones = r.take<uint16_t>(4 * size_t(b.shape.points));
+        b.weights = r.take<uint8_t>(4 * size_t(b.shape.points));
+    }
+    walk.bones = r.count(20);
+    walk.frames = r.count(1 << 20);
+    walk.poses = r.count(1 << 20);
+    walk.pose = r.take<float>(size_t(walk.poses) * (12 * walk.bones + 3));
+    for (auto& v : walk.view) v = r.take<float>(9 * size_t(walk.frames));
+    return r.good && r.at == r.end;
+}
+
+}  // namespace proba

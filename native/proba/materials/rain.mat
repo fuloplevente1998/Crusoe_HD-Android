@@ -1,0 +1,30 @@
+material {
+    name : rain,
+    parameters : [ { type : float, name : seconds, precision : high }, { type : float, name : amount }, { type : float3, name : focus, precision : high }, { type : float3, name : eye, precision : high } ],
+    requires : [ custom0 ],
+    variables : [ drop ],
+    shadingModel : unlit, blending : transparent, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec4 seed = getCustom0();
+        highp vec3 corner = getPosition().xyz, box = vec3(34.,17.,34.), around = materialParams.focus+vec3(0.,6.,0.);
+        highp vec3 wind = vec3(1.9,-19.-5.*seed.w,.8), p = seed.xyz*box+wind*materialParams.seconds;
+        p = around+mod(p-around+.5*box,box)-.5*box;
+        vec3 along = normalize(wind), eye = normalize(materialParams.eye-p), side = normalize(cross(along,eye));
+        float range = distance(materialParams.eye,p), amount = materialParams.amount;
+        p += side*corner.x*(.010+.0011*range)+along*corner.y*(.7+.5*seed.w);
+        float fade = amount*smoothstep(1.5,5.,range)*step(seed.w,.45+.55*amount)*step(0.,p.y);
+        if (fade <= 0.) p = vec3(0.,-900.,0.);
+        material.drop = vec4(corner.y*2.,fade,0.,0.);
+        material.worldPosition = getWorldFromModelMatrix()*vec4(p,1.);
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float a = variable_drop.y*(1.-abs(variable_drop.x))*.42;
+        material.baseColor = vec4(vec3(.74,.85,.95)*a,a);
+    }
+}
