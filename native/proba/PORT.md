@@ -54,7 +54,7 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
 - Nem vált be: a levelek két lépésben (előbb mélység, aztán szín) lassabb; árnyékösszehasonlító mintavevőt a Filament anyagban nem enged.
 - Mennyit dolgozna egy telefonhoz hasonló AMD-chip: a Mesa `radv` fordítója chip nélkül is kiírja az árnyalók lépésszámát (`RADV_FORCE_FAMILY=navi23 RADV_DEBUG=shaderstats`), ha egy kis Vulkan-réteg elnyeli a rajzolást. Ez mutatta meg a fölösleges fényszámítást.
 - A „Grafikus próba” a test188-ban a talajt, a talajt és a növényeket együtt, meg a kisebb színmélységet is kihagyja vagy cseréli, és az első sora már nem 0.
-- A test187 emulátoron az első natív képig fekete hátteret mutatott; a `blank` (`IslandRenderer`) a felülnézetet öt natív képig megtartja.
+- Emulátoron a test187 és a test188 is fekete hátteret mutatott a 3D megnyitásakor: a motor akkor is rajzoltnak mond egy képet, amikor a chip még dolgozik rajta. A test188 után a `packet` 2-t ad, ha a chip már be is fejezett legalább két képet, és a felülnézet csak ezután tűnik el (`blank` az `IslandRenderer`-ben). A következő build emulátoros képén ellenőrizendő.
 - Hátra: a test188 mérése telefonon; utána a növények és a talaj további egyszerűsítése, és ha a chip bírja, a 80%-os felső határ emelése.
 
 ## Kockázatok

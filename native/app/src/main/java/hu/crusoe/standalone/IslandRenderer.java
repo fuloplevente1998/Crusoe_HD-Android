@@ -32,9 +32,9 @@ final class IslandRenderer {
     private boolean handed;
     /** Nothing of the island is on the screen yet: the overhead view stays until then, or it would open on black. */
     private boolean blank=true;
-    /** Native pictures since they were last taken over, and how many it takes until one of them is surely on the screen. */
+    /** Finished native pictures since they were last taken over, and how many it takes until one of them is surely on the screen. */
     private int taken;
-    private static final int SEEN = 5;
+    private static final int SEEN = 3;
     private static final long STALE_MS = 250;
     private float shownYaw;
     private final FramePace pace=new FramePace();

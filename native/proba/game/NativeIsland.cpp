@@ -26,6 +26,10 @@ struct Link {
     SwapChain* chain = nullptr;
     ANativeWindow* window = nullptr;
     int64_t last = 0;
+    // When the first picture went to this surface, and how many the chip is known to be done with.
+    int64_t begun = 0;
+    uint32_t finished = 0;
+    int done = 0;
     uint32_t seen = 0;
     float beat = 0, hertz = 0;
     // The measurement: when the pictures reached the screen, and what the chip needed.
@@ -55,6 +59,7 @@ void history(Link& l) {
     auto known = l.renderer->getFrameInfoHistory(std::min<size_t>(8, l.renderer->getMaxFrameHistorySize()));
     for (size_t i = known.size(); i--;) {
         auto& f = known[i];
+        if (f.frameId > l.finished && f.gpuFrameDuration >= 0) { l.finished = f.frameId; l.done++; }
         if (f.frameId <= l.seen || f.gpuFrameDuration < 0 || f.displayPresent == Renderer::FrameInfo::PENDING) continue;
         l.seen = f.frameId;
         l.pace.chip(f.gpuFrameDuration / 1e6, l.beat);
@@ -135,16 +140,18 @@ CALL(void, surface)(JNIEnv* env, jclass, jlong link, jobject surface, jint wide,
     l.settings.lying = wide > high;
     l.wide = wide; l.high = high; l.density = density;
     l.size();
-    l.last = 0;
+    l.last = l.begun = 0;
+    l.done = 0;
 }
 // One answer of the page (art/island/native.js): each has to come, for it only tells what has changed.
-// `draw`: this one is to be seen, `due` nanoseconds of the clock from now on the screen. True when it was drawn.
-CALL(jboolean, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean draw, jlong now, jlong due, jfloat beat, jfloat hertz) {
+// `draw`: this one is to be seen, `due` nanoseconds of the clock from now on the screen. 0 when it was not drawn, 2 when
+// earlier ones have surely come out of the chip as well: the first ones of a surface may take it seconds.
+CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean draw, jlong now, jlong due, jfloat beat, jfloat hertz) {
     Link& l = of(link);
     auto* data = static_cast<uint8_t*>(env->GetPrimitiveArrayCritical(bytes, nullptr));
     std::vector<uint8_t> all(data, data + env->GetArrayLength(bytes));
     env->ReleasePrimitiveArrayCritical(bytes, data, JNI_ABORT);
-    if (!l.moment.read(all.data(), all.size(), l.island)) return false;
+    if (!l.moment.read(all.data(), all.size(), l.island)) return 0;
     if (l.moment.settled && (l.ratio != l.moment.land.ratio || l.pixels != l.moment.land.pixels)) {
         l.ratio = l.moment.land.ratio; l.pixels = l.moment.land.pixels;
         if (l.chain) l.size();
@@ -167,11 +174,11 @@ CALL(jboolean, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboole
     l.settings.leastScale = l.settings.mostScale = std::min(l.part >= 0 ? 1 : l.pace.size(), 1 / l.trial->largest());
     l.trial->mirrors(l.moment);
     l.trial->show(l.moment, l.settings);
-    if (!draw || !l.chain) { l.engine->flush(); return false; }
+    if (!draw || !l.chain) { l.engine->flush(); return 0; }
     l.renderer->setPresentationTime(due);
     if (!l.renderer->beginFrame(l.chain, uint64_t(now))) {
         if (l.measuring) l.skipped++;
-        return false;
+        return 0;
     }
     l.trial->draw(*l.renderer);
     l.renderer->endFrame();
@@ -182,7 +189,9 @@ CALL(jboolean, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboole
     if (l.part < 0 && l.last && now - l.last < 250000000) l.pace.step((now - l.last) / 1e6, beat);
     l.last = now;
     if (l.part >= 0) next(l, now);
-    return true;
+    // A chip that does not tell when it is done gets four seconds.
+    if (!l.begun) l.begun = now;
+    return l.done >= 2 || now - l.begun > 4000000000 ? 2 : 1;
 }
 // Starts a measurement, or ends it and tells.
 CALL(jstring, measure)(JNIEnv* env, jclass, jlong link, jboolean begin) {

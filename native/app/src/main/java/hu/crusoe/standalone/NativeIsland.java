@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 final class NativeIsland implements SurfaceHolder.Callback {
     private static native long start(AssetManager assets,boolean vulkan);
     private static native void surface(long link,Surface surface,int wide,int high,float density);
-    private static native boolean packet(long link,byte[] bytes,boolean draw,long now,long due,float beat,float hertz);
+    private static native int packet(long link,byte[] bytes,boolean draw,long now,long due,float beat,float hertz);
     private static native String measure(long link,boolean begin);
     private static native String parts(long link,boolean begin);
     private static native void stop(long link);
@@ -39,7 +39,7 @@ final class NativeIsland implements SurfaceHolder.Callback {
     private final Handler draw;
     private final AtomicInteger waiting=new AtomicInteger();
     final SurfaceView view;
-    /** Told on the main thread after a picture is drawn (true) or left out while the game waited, and once when the engine cannot start. */
+    /** Told on the main thread after a picture is drawn (true once the chip has finished earlier ones) or left out while the game waited, and once when the engine cannot start. */
     private final Consumer<Boolean> drawn;
     private final Runnable failed;
     private volatile boolean asked;
@@ -122,7 +122,7 @@ final class NativeIsland implements SurfaceHolder.Callback {
     void take(String answer,boolean shown,long began,float beat,float hertz){
         waiting.incrementAndGet();
         draw.post(()->{
-            boolean done=false;
+            int done=0;
             if(link!=0){
                 byte[] bytes=Base64.decode(answer.substring(1,answer.length()-1),Base64.DEFAULT);
                 // What waits behind it is newer: that one is drawn.
@@ -130,11 +130,11 @@ final class NativeIsland implements SurfaceHolder.Callback {
                 done=packet(link,bytes,shown&&last,began,began+(long)(2e6*beat-.5e9/hertz),beat,hertz);
             }
             waiting.decrementAndGet();
-            if(done&&++pictures==SETTLED)kept.edit().putBoolean(STARTING,false).apply();
+            if(done>0&&++pictures==SETTLED)kept.edit().putBoolean(STARTING,false).apply();
             boolean waited=asked;
             asked=false;
-            boolean picture=done;
-            if(done||waited)activity.runOnUiThread(()->drawn.accept(picture));
+            boolean picture=done>1;
+            if(done>0||waited)activity.runOnUiThread(()->drawn.accept(picture));
         });
     }
 
