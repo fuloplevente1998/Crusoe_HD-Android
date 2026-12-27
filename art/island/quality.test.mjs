@@ -97,3 +97,14 @@ test('a tree keeps its leaves until it is small on the screen', () => {
     // their shape a dozen tiles away (test165 to test181).
     for (const { name, detail } of Object.values(tiers)) for (const kind of ['tree', 'bamboo']) assert.ok(detail[kind][1] <= 15, `${name} ${kind}`);
 });
+
+test('the native engine draws every tier with the light of ultra', () => {
+    for (const [name, tier] of Object.entries(tiers)) {
+        const { ultra, mirrors, pixels, pixelRatio, ...rest } = pickTier(`?quality=${name}&native=123`), { ultra: had, pixels: few, pixelRatio: coarse, ...own } = tier;
+        assert.ok(ultra);
+        assert.equal(mirrors, had, name);
+        assert.ok(pixels >= few && pixelRatio >= Math.max(1.5, coarse));
+        assert.deepEqual(rest, own);
+    }
+    assert.equal(pickTier('?quality=custom&parts=201020&native=1').mirrors, false);
+});

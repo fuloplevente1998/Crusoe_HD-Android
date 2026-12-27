@@ -339,6 +339,7 @@ final class IslandRenderer {
 
     /** The native engine measures its own pictures; empty while the page draws. */
     String measured(boolean begin) { return engine == null ? "" : engine.measured(begin); }
+    String tried(boolean begin) { return engine == null ? "" : engine.tried(begin); }
     void rest() { if (engine != null) engine.rest(); }
     boolean handed() { return handed; }
 

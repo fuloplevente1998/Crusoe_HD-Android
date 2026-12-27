@@ -222,13 +222,13 @@ void Trial::sea(const Land& land) {
     plane.points = N * N; plane.corners = int(corners.size());
     plane.place = place.data(); plane.normal = up.data(); plane.color = plane.foliage = none.data(); plane.card = card.data(); plane.index = corners.data();
     Buffers b = buffers(plane);
-    mScene->addEntity(renderable(b, paint, EVERYWHERE, false, 1, 6));
+    mScene->addEntity(mSeaSeen = renderable(b, paint, EVERYWHERE, false, 1, 6));
 }
 
 // Shade where things meet.
 void Trial::corners() {
     AmbientOcclusionOptions shade;
-    shade.enabled = mShades;
+    shade.enabled = mShades && mWithout != CORNERS;
     shade.radius = .75f;
     shade.power = 1;
     shade.intensity = .9f;

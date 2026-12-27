@@ -18,13 +18,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * The 3D view drawn by a native engine (native/proba). The page still works out the scene and
  * answers each step with what has changed; this draws it on a surface under the HUD and the page.
- * Only in test builds that were packed with it, on Ultra, behind a switch of the test menu.
+ * Only in test builds that were packed with it, where a switch of the test menu turns it off.
  */
 final class NativeIsland implements SurfaceHolder.Callback {
     private static native long start(AssetManager assets,boolean vulkan);
     private static native void surface(long link,Surface surface,int wide,int high,float density);
     private static native boolean packet(long link,byte[] bytes,boolean draw,long now,long due,float beat,float hertz);
     private static native String measure(long link,boolean begin);
+    private static native String parts(long link,boolean begin);
     private static native void stop(long link);
 
     /** 0 Vulkan, 1 OpenGL, 2 not on this phone. A start that never reached its first pictures moves on by one. */
@@ -60,13 +61,12 @@ final class NativeIsland implements SurfaceHolder.Callback {
         }
         return packed;
     }
-    static boolean chosen(GameActivity activity){return possible(activity)&&kept(activity).getBoolean(ON,false);}
+    static boolean chosen(GameActivity activity){return possible(activity)&&kept(activity).getBoolean(ON,true);}
     static void choose(GameActivity activity,boolean on){
         kept(activity).edit().putBoolean(ON,on).putInt(STEP,0).putBoolean(STARTING,false).commit();
     }
-    /** The engine only knows the plants, the reach and the light of Ultra so far. */
     static boolean wanted(GameActivity activity){
-        if(!chosen(activity)||!GraphicsSettings.ULTRA.equals(activity.graphics().running()))return false;
+        if(!chosen(activity))return false;
         SharedPreferences kept=kept(activity);
         int step=kept.getInt(STEP,0),build=installed(activity);
         // A new build gets another chance.
@@ -139,6 +139,13 @@ final class NativeIsland implements SurfaceHolder.Callback {
     String measured(boolean begin){
         String[] told={""};
         await(()->{if(link!=0)told[0]=measure(link,begin);});
+        return told[0];
+    }
+
+    /** The graphics trial: what the chip needs with one thing left out after the other. Empty while it runs. */
+    String tried(boolean begin){
+        String[] told={""};
+        await(()->{if(link!=0)told[0]=parts(link,begin);});
         return told[0];
     }
 

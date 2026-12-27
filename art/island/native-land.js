@@ -65,9 +65,9 @@ function putGround(out, world, area, size) {
 /** `whole`: with every model too, for the file of the native engine. */
 export function putLand(out, world, area, terrain, whole = false) {
     const same = !whole && area === 'island' && digest(terrain) === ready;
-    const { shadowMap, casterTiles, shades, mirrors = true, shadowReach } = quality;
+    const { shadowMap, casterTiles, shades, mirrors = true, shadowReach, pixelRatio, pixels } = quality;
     out.int(shadowMap, casterTiles, +shades, +mirrors);
-    out.real(shadowReach);
+    out.real(shadowReach, pixelRatio, pixels);
     out.int(same ? 0 : 1);
     if (!same) putGround(out, world, area, world.size);
     const kinds = [...world.meshes].filter(([, kind]) => grows(kind));

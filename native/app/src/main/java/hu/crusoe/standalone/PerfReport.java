@@ -99,20 +99,20 @@ final class PerfReport {
     void nextEngine(){
         boolean on=!NativeIsland.chosen(a);
         NativeIsland.choose(a,on);
-        a.engine.say(!on?"A régi 3D-motor rajzol.":GraphicsSettings.ULTRA.equals(a.graphics().running())
-            ?"Az új 3D-motor rajzol, a régi csak ott, ahol az új még nem tud mindent.":"Az új 3D-motor egyelőre csak Ultra grafikán indul.");
+        a.engine.say(on?"Az új 3D-motor rajzol.":"A régi 3D-motor rajzol.");
         a.gameView.reloadIsland();
     }
 
-    private boolean trying;
+    private boolean trying,tryingNew;
     /** The page leaves out one thing after the other and measures each. */
     void tryParts(){
         GameView view=a.gameView;
         if(!a.measures()||trying||view.perf.running)return;
         if(!view.islandOpen()||!view.island.loaded()){a.engine.say("A grafikus próba 3D nézetben indítható.");return;}
-        if(view.island.handed()){a.engine.say("Ez a próba a régi motort méri. Előbb kapcsold ki az újat.");return;}
-        begin(false,"window.startTrials()");
-        a.engine.say("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
+        tryingNew=view.island.handed();
+        begin(false,tryingNew?"0":"window.startTrials()");
+        if(tryingNew)view.island.tried(true);
+        a.engine.say(tryingNew?"Grafikus próba, kb. fél perc. Tedd le a telefont.":"Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
         awaitSoon(240,a.engine);
     }
 
@@ -176,13 +176,14 @@ final class PerfReport {
             view.island.ask("window.trialLeg()",value->{if(walking)leg(plain(value));});
             view.island.ask("window.trialSparing()",value->fewer="true".equals(value));
         }
-        view.island.ask("window.trialReport()",value->{
-            String report=plain(value);
-            if(report.isEmpty()){awaitSoon(left-1,game);return;}
-            end();
-            show(phone()+"\n"+report+screens);
-            screens="";
-        });
+        if(!walking&&tryingNew){tried(view.island.tried(false),left,game);return;}
+        view.island.ask("window.trialReport()",value->tried(plain(value),left,game));
+    }
+    private void tried(String report,int left,GameEngine game){
+        if(report.isEmpty()){awaitSoon(left-1,game);return;}
+        end();
+        show(phone()+"\n"+report+screens);
+        screens="";
     }
 
     void toggle(){

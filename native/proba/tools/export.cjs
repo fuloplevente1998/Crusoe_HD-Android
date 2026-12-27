@@ -2,6 +2,7 @@
 //   node tools/export.cjs <out dir>
 // or, with `live <pictures>` behind it, what the running game says to the native renderer on that way (live.bin).
 // `pairs <x,z,face,hour,weather[,lamp[,fire[,selected]]]> ...` stands still at each, for the picture of the page and the packets of the same moment.
+// QUALITY: another graphics tier than ultra, such as low or custom&parts=201020.
 // It bundles art/island with a few extra hooks, opens the page without drawing anything,
 // lets the walk of the test build go once around and copies what the page holds.
 const { chromium } = require('playwright'), { execFileSync } = require('child_process');
@@ -40,7 +41,7 @@ const server = http.createServer((q, r) => {
     const page = await (await browser.newContext({ viewport: { width: 491, height: 1064 } })).newPage();
     page.on('pageerror', e => console.error(String(e)));
     await page.addInitScript(() => { let now = 1000; performance.now = () => now; window.tick = ms => { now += ms; }; });
-    await page.goto(`http://127.0.0.1:${server.address().port}/?quality=ultra${live || pairs ? '&native=' + signOf(landOf('island').terrain) : ''}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/?quality=${process.env.QUALITY ?? 'ultra'}${live || pairs ? '&native=' + signOf(landOf('island').terrain) : ''}`);
     await page.waitForFunction(() => window.islandStatus === 1 || window.islandStatus === -1, null, { timeout: 120000 });
     const state = { x: WAY[0][0], z: WAY[0][1], hour: 12, weather: 0, face: 0, stride: 0, moving: true, afloat: false, raftArt: 0, selected: -1, tilt: 1, viewRows: 15, lift: .3, zoom: 1, head: true, yaw: 0, wear: [-1, -1, -1, -1], home: [] };
     // `area` on its own hands the whole island over again.

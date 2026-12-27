@@ -445,7 +445,7 @@ void Trial::show(const Moment& m, const Settings& s) {
     size2.minScale = mBase * (s.steady ? s.mostScale : s.leastScale);
     size2.maxScale = mBase * s.mostScale;
     // MEDIUM left the edges in steps of the small picture, and more sharpness makes the grass noisy.
-    size2.quality = QualityLevel::HIGH;
+    size2.quality = mWithout == UPSCALE ? QualityLevel::LOW : QualityLevel::HIGH;
     size2.sharpness = .3f;
     mView->setDynamicResolutionOptions(size2);
     float share = s.steady || s.leastScale == s.mostScale ? mBase * s.mostScale : scale();
@@ -478,7 +478,7 @@ void Trial::show(const Moment& m, const Settings& s) {
         shade(focus, sun, eye, unit);
         mHeroCast->setParameter("bones", bones.data(), bones.size());
     }
-    choose(eye, ahead, focus, clip, unit);
+    if (mWithout != GROWTH) choose(eye, ahead, focus, clip, unit);
 
     TextureSampler exactly(MinFilter::LINEAR, MagFilter::LINEAR);
     mView->setRenderTarget(mMirrors ? mFinishedTarget[mNew] : nullptr);
@@ -541,9 +541,21 @@ void Trial::show(const Moment& m, const Settings& s) {
     mShaftPaint->setParameter("haze", (.13f - .03f * noon + .40f * day * (1 - noon)) * (1 - .8f * weather.y) + (l[21] == 1 ? .5f : 0));
 }
 
+void Trial::without(int part) {
+    mWithout = part;
+    corners();
+    mView->setMultiSampleAntiAliasingOptions({ .enabled = part != SAMPLES_, .sampleCount = SAMPLES });
+    BloomOptions glow = mView->getBloomOptions();
+    glow.enabled = part != GLOW;
+    mView->setBloomOptions(glow);
+    // `choose` shows them again.
+    if (part == GROWTH) for (auto& g : mGroves) for (auto& l : g.levels) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(l.seen), 1, 0);
+    mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(mSeaSeen), 1, part == WATER ? 0 : 1);
+}
+
 void Trial::draw(Renderer& renderer) {
-    renderer.render(mSun);
-    if (mShades) renderer.render(mShaftView);
+    if (mWithout != SHADOWS) renderer.render(mSun);
+    if (mShades && mWithout != SHAFTS) renderer.render(mShaftView);
     renderer.render(mView);
     if (mMirrors) renderer.render(mCopy);
     mLast = mClip;

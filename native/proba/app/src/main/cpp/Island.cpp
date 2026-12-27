@@ -53,7 +53,7 @@ struct Reader {
         Land l;
         l.own = ready;
         l.shadow = count(8192); l.casters = count(99); l.shades = number(); l.mirrors = number();
-        if (auto p = take<float>(1)) l.reach = *p;
+        if (auto p = take<float>(3)) { l.reach = p[0]; l.ratio = p[1]; l.pixels = p[2]; }
         if (number()) {
             Ground& g = l.ground;
             g.side = count(4096);

@@ -50,6 +50,9 @@ public:
     int drawn() const { return mDrawn; }       // plants and stones
     int triangles() const { return mCorners; }   // triangles in the picture
     filament::View* view() { return mView; }
+    // Test builds: draws without one of these, to find what costs a phone the most (Trial.cpp).
+    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, PARTS };
+    void without(int part);
 
 private:
     struct Level { utils::Entity seen, shade; filament::MaterialInstance *paint = nullptr, *cast = nullptr; int corners = 0; };
@@ -154,12 +157,14 @@ private:
     filament::MaterialInstance *mHeroOut, *mHeroIn;
     std::function<filament::Material*(const char*, const std::vector<const char*>&)> mMake;
     filament::MaterialInstance* mSea;
+    utils::Entity mSeaSeen;
     filament::Material *mPlant, *mBroad, *mStony, *mCaster, *mSoil, *mWater;
     filament::Texture *mSheet, *mSprays, *mLeaves, *mGrain;
     filament::Texture* mNone = nullptr;        // black, for the sunlit air where there is none
     float mReach = 25, mCasters = 0, mGrey = 0;  // of the shadows, in world units; how grey the stones are
     int mShadowSize = 0;                          // texels of the shadow map
     bool mShades = true, mMayMirror = true;
+    int mWithout = ALL;
     bool mDone = true;
     int mDrawn = 0, mCorners = 0;
     float mPlacesWide = 1536;

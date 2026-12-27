@@ -33,6 +33,17 @@ struct Link {
     std::vector<double> shown, chip;
     double sizes = 0;
     int drawn = 0, skipped = 0;
+    // The surface, and the largest picture on it that the graphics tier asks for.
+    double wide = 1, high = 1, density = 1, ratio = 2, pixels = 2.6e6;
+    // The trial in the test menu: one thing left out after the other. -1: none runs.
+    int part = -1;
+    int64_t partFrom = 0;
+    std::vector<double> partChip;
+    std::string parts;
+    void size() {
+        const double css = wide * high / (density * density);
+        trial->size(uint32_t(wide), uint32_t(high), float(std::min({ density, ratio, std::sqrt(pixels / css) }) / density));
+    }
 };
 
 double part(std::vector<double>& v, double share) {
@@ -47,9 +58,27 @@ void history(Link& l) {
         if (f.frameId <= l.seen || f.gpuFrameDuration < 0 || f.displayPresent == Renderer::FrameInfo::PENDING) continue;
         l.seen = f.frameId;
         l.pace.chip(f.gpuFrameDuration / 1e6);
+        if (l.part >= 0 && l.last - l.partFrom > 600000000) l.partChip.push_back(f.gpuFrameDuration / 1e6);
         if (!l.measuring) continue;
         l.chip.push_back(f.gpuFrameDuration / 1e6);
         if (f.displayPresent > 0) l.shown.push_back(f.displayPresent / 1e6);
+    }
+}
+// Each part of the trial takes two seconds, the first of them to settle.
+void next(Link& l, int64_t now) {
+    static const char* names[] = { "teljes kép", "árnyékok frissítése nélkül", "sarkok árnyéka nélkül", "napsugarak nélkül", "élsimítás nélkül", "élesítés nélkül", "ragyogás nélkül", "növények és sziklák nélkül", "víz nélkül", "teljes kép újra" };
+    if (now - l.partFrom < 2200000000) return;
+    char line[120];
+    snprintf(line, sizeof line, "\n  %s: %.1f ms", names[l.part], part(l.partChip, .5));
+    l.parts += line;
+    l.partChip.clear();
+    l.partFrom = now;
+    l.part++;
+    l.trial->without(l.part < proba::Trial::PARTS ? l.part : 0);
+    if (l.part > proba::Trial::PARTS) {
+        l.part = -1;
+        snprintf(line, sizeof line, "Az új motor próbája, a grafikus chip ideje %.0f×%.0f képponton:", l.wide * l.trial->largest(), l.high * l.trial->largest());
+        l.parts = line + l.parts;
     }
 }
 void release(Link& l) {
@@ -104,9 +133,8 @@ CALL(void, surface)(JNIEnv* env, jclass, jlong link, jobject surface, jint wide,
     l.window = ANativeWindow_fromSurface(env, surface);
     l.chain = l.engine->createSwapChain(l.window);
     l.settings.lying = wide > high;
-    // viewer.js on Ultra: two pixels to a CSS pixel at most, 2.6 million in all.
-    const double css = double(wide) * high / (density * density);
-    l.trial->size(uint32_t(wide), uint32_t(high), float(std::min({ double(density), 2., std::sqrt(2.6e6 / css) }) / density));
+    l.wide = wide; l.high = high; l.density = density;
+    l.size();
     l.last = 0;
 }
 // One answer of the page (art/island/native.js): each has to come, for it only tells what has changed.
@@ -117,6 +145,10 @@ CALL(jboolean, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboole
     std::vector<uint8_t> all(data, data + env->GetArrayLength(bytes));
     env->ReleasePrimitiveArrayCritical(bytes, data, JNI_ABORT);
     if (!l.moment.read(all.data(), all.size(), l.island)) return false;
+    if (l.moment.settled && (l.ratio != l.moment.land.ratio || l.pixels != l.moment.land.pixels)) {
+        l.ratio = l.moment.land.ratio; l.pixels = l.moment.land.pixels;
+        if (l.chain) l.size();
+    }
     if (beat != l.beat || hertz != l.hertz) {
         l.beat = beat;
         l.hertz = hertz;
@@ -131,7 +163,8 @@ CALL(jboolean, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboole
     l.settings.rain = l.moment.wet > .01f;
     l.settings.rate = int(std::round(1000 / beat));
     l.settings.hertz = hertz;
-    l.settings.leastScale = l.settings.mostScale = l.pace.size();
+    // Never more than the screen has. The trial holds it still.
+    l.settings.leastScale = l.settings.mostScale = std::min(l.part >= 0 ? 1 : l.pace.size(), 1 / l.trial->largest());
     l.trial->mirrors(l.moment);
     l.trial->show(l.moment, l.settings);
     if (!draw || !l.chain) { l.engine->flush(); return false; }
@@ -145,8 +178,9 @@ CALL(jboolean, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboole
     history(l);
     if (l.measuring) { l.drawn++; l.sizes += l.pace.size(); }
     // After a pause the time between two pictures says nothing.
-    if (l.last && now - l.last < 250000000) l.pace.step((now - l.last) / 1e6, beat);
+    if (l.part < 0 && l.last && now - l.last < 250000000) l.pace.step((now - l.last) / 1e6, beat);
     l.last = now;
+    if (l.part >= 0) next(l, now);
     return true;
 }
 // Starts a measurement, or ends it and tells.
@@ -170,5 +204,17 @@ CALL(jstring, measure)(JNIEnv* env, jclass, jlong link, jboolean begin) {
     l.sizes = 0;
     l.drawn = l.skipped = l.pace.changed = 0;
     return env->NewStringUTF(line);
+}
+// The trial: begins it, or tells how it went, empty while it runs.
+CALL(jstring, parts)(JNIEnv* env, jclass, jlong link, jboolean begin) {
+    Link& l = of(link);
+    if (begin) {
+        l.parts.clear();
+        l.partChip.clear();
+        l.part = 0;
+        l.partFrom = l.last;
+        l.trial->without(0);
+    }
+    return env->NewStringUTF(l.part < 0 ? l.parts.c_str() : "");
 }
 CALL(void, stop)(JNIEnv*, jclass, jlong link) { end(&of(link)); }

@@ -89,8 +89,13 @@ export function customTier(parts) {
     };
 }
 
+// The native engine (native.js) has the materials and the light of the ultra picture only. A tier keeps
+// its plants, reach, shadows and size there, and whether water and wet ground mirror what stands around them.
+const forNative = tier => ({ ...tier, ultra: true, mirrors: tier.ultra, pixelRatio: Math.max(1.5, tier.pixelRatio), pixels: Math.max(1500000, tier.pixels) });
+
 export function pickTier(search) {
     const asked = new URLSearchParams(search ?? '');
-    return asked.get('quality') === 'custom' ? customTier(asked.get('parts')) : tiers[asked.get('quality')] ?? medium;
+    const tier = asked.get('quality') === 'custom' ? customTier(asked.get('parts')) : tiers[asked.get('quality')] ?? medium;
+    return asked.has('native') ? forNative(tier) : tier;
 }
 export const quality = pickTier(globalThis.location?.search);
