@@ -41,6 +41,9 @@ export function field(parts) {
     };
 }
 
+// The grain of his own body and hair on each graphics setting.
+export const fine = size => size * ({ low: 1.3, medium: 1.12, ultra: 1 }[quality.name] ?? 1);
+
 // Surface nets, then one step onto the true surface. colour(x, y, z, normal).
 export function skin(sculpt, parts, colour, kind = 'fur', cell = .042) {
     if (quality.name === 'low') cell *= 1.18;

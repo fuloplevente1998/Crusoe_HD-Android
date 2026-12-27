@@ -326,7 +326,8 @@ export function trimCastaway(hero) {
     hero.traverse(part => {
         if (part.isSkinnedMesh) paintFinish(part.geometry, part.name);
     });
-    return addTrims(hero);
+    // robinson.js makes all of him; there is nothing left to pin on.
+    return hero.getObjectByName('Beach').geometry.userData.sculpted ? null : addTrims(hero);
 }
 
 // The skin of the face, by its place in the bind pose (robinson.js): pores,

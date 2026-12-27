@@ -21,7 +21,6 @@ final class PlayerArt {
 
     // The base atlas has blue knee-length cloth baked into every pose.
     private final LightingColorFilter bareLegs=new LightingColorFilter(0xffff9955,0xff361b0b);
-    private final LightingColorFilter wrap=new LightingColorFilter(0xff71472e,0xff120800);
     private final Bitmap poses, clothing;
     private final Rect source=new Rect();
     private final RectF target=new RectF();
@@ -57,12 +56,8 @@ final class PlayerArt {
         }
         spritePaint.setColorFilter(null);
         drawCell(canvas,deeds,0,pose,deeds.getHeight());
-        // Trousers, footwear, top, hat; the short wrap stands on the fifth row.
-        int size=deedClothing.getWidth()/8,legs=game.wornItem(3);
-        if(legs<0){
-            spritePaint.setColorFilter(wrap);
-            drawCell(canvas,deedClothing,4,pose,size);
-        }
+        // Trousers, footwear, top, hat; the hide wrap stands on the fifth row.
+        int size=deedClothing.getWidth()/8;
         for(int layer=3;layer>=0;layer--){
             int item=game.wornItem(layer);
             if(item<99||item>=99+materials.length)continue;
@@ -105,14 +100,10 @@ final class PlayerArt {
         int sizeOfClothingCell=clothing.getWidth()/(2*COLUMNS);
         // Trousers first, so the shoe edge is visible on the ankle.
         int legs=game.wornItem(3);
-        if(legs<0||legs==104){
-            // Mask the old shorts, then restore a short wrap above the knees.
+        if(legs==104){
+            // Bare legs in place of the torn blue shorts, for the short hide wrap.
             spritePaint.setColorFilter(bareLegs);
             drawCell(canvas,clothing,ROWS+row,COLUMNS+frame,sizeOfClothingCell);
-            if(legs<0){
-                spritePaint.setColorFilter(wrap);
-                drawCell(canvas,clothing,2*ROWS+row,frame,sizeOfClothingCell);
-            }
         }
         garment(canvas,legs,3,row,frame,sizeOfClothingCell);
         garment(canvas,game.wornItem(2),2,row,frame,sizeOfClothingCell);

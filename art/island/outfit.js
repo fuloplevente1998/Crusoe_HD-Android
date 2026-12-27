@@ -7,6 +7,7 @@ import { Sculpt, mix, smooth, tone } from './sculpt.js';
 // seams, patches, fringes, fleece and thongs, bound to the same skeleton.
 const TAU = Math.PI * 2, { sin, cos, abs, max, min, PI, hypot } = Math;
 
+const denim = (x, y) => mix(0x26364c, 0x455d7c, .42 + .22 * sin(x * 31 + y * 17) + .20 * sin(y * 47 - x * 13) + .16 * sin(x * 83));
 export const cuts = {
     tops: [
         // Two lengths of cotton that do not match, and one odd sleeve.
@@ -22,7 +23,8 @@ export const cuts = {
         { kind: 'fur', dye: (x, y) => y < (x > 0 ? .66 : .56) ? 0x5e3d24 : 0x7d5532 },
         { kind: 'straw', dye: (x, y) => y < (x > 0 ? .70 : .58) ? 0x6f6a60 : 0x8a8476 },
     ],
-    rags: { kind: 'cloth', short: true, dye: () => 0x71472e },
+    // The blue trousers he was wrecked in, torn off above the knee.
+    rags: { kind: 'cloth', short: true, hem: .605, wide: .038, dye: denim },
     shoes: [
         { kind: 'leather', soleKind: 'leather', sole: 0x4a2c1a, dye: y => y > .30 ? 0x7a4a2a : 0x955a34 },
         { kind: 'cloth', soleKind: 'straw', sole: 0xb08a48, dye: y => y > .28 ? 0xb99a68 : 0xcfbb92 },
@@ -76,10 +78,12 @@ function fitting(hero, names, below = Infinity, skip) {
                 if (ray.intersectTriangle(p, q, r, false, hit)) { const d = hit.distanceTo(from); if (d <= limit && d > far) far = d; }
             return far < 0 ? fallback : far;
         },
-        carry(x, y, z) {
+        // With `half`, only the bones of his right (1) or left (-1) half.
+        carry(x, y, z, half = 0) {
             let best = Infinity, bones;
             const k = Math.floor(y / SLAB);
             for (let ring = 0; ring < 9 && (!bones || ring < 2); ring++) for (const s of ring ? [k - ring, k + ring] : [k]) for (const v of near.get(s) ?? []) {
+                if (v[0] * half < 0) continue;
                 const d = (v[0] - x) ** 2 + (v[1] - y) ** 2 + (v[2] - z) ** 2;
                 if (d < best) { best = d; bones = v; }
             }
@@ -241,11 +245,17 @@ const legs = [
 // Strips of hide tied below bare knees.
 const kneeWraps = (s, leg) => { for (const e of sides) { for (const [q, t] of [[.385, .008], [.405, -.010]]) bound(s, leg[e], leg[e].girth, q, .0085, CORD, { tilt: t, steps: 24 }); bow(s, leg[e](.02 * e, .395, .012), CORD); } };
 // Before he owns anything: ship's trousers, torn off above the knee.
-const rags = ({ leg }) => s => {
-    for (const e of sides) hang(s, leg[e], 0, leg[e].girth * .96, .185, 20, .050, .0052, i => [0x71472e, 0x8a5a3c, 0x5e3a26][i % 3], 'straw', .5);
-    scrap(s, leg[1], [.03, .12], [.085, .075], .2, 0x9c7a4a, 'cloth', { r: .0046, thick: .007 });
-    seam(s, leg[-1], [[-.05, .07], [-.02, .11], [-.045, .16]], { n: 5, w: .015, r: .0046 });
-    kneeWraps(s, leg);
+const rags = ({ leg, half }) => s => {
+    // The torn edge: long points all round, no two of them alike.
+    for (const e of sides) {
+        const points = 9, tooth = u => { const t = u % 1 * points, i = Math.floor(t), k = .5 + .5 * sin(i * 4.7 + e); return (.40 + .60 * k) * (1 - abs(2 * (t - i) - 1)); };
+        half(e, () => s.sheet((u, v) => {
+            // On the cloth down to its hem; below it the points hang free.
+            const p = (u % 1) * leg[e].girth, q = .15 + v * (.125 + .135 * tooth(u)), low = max(0, q - .262), [x, y, z] = leg[e](p, min(q, .262), .006 + .008 * v + .10 * low + .004 * v * sin(u * 40));
+            return [x + e * .125 * low, y - .99 * low, z + .037 * low];
+        }, 54, 5, (x, y, z, u, v) => mix(denim(x, y), v > .9 ? 0x5d7894 : 0x1f2e42, v > .9 ? .35 : .22 * v), 'cloth', { flip: true, grain: (u, v) => [v * .2, u * .6, 0] }));
+    }
+    scrap(s, leg[1], [.035, .10], [.075, .070], .2, 0x4c6a86, 'cloth', { r: .0040, thick: .006, thread: 0xb8c4c8 });
 };
 
 // ---- feet ---------------------------------------------------------------
@@ -334,9 +344,10 @@ export function outfits(hero) {
         }),
     };
     function sew(fit, draw) {
-        const s = new Sculpt(5), swings = [];
+        const s = new Sculpt(5), swings = [], halves = [];
         // Loose cloth follows the hips, and the thigh on its side further down.
         fit.soft = part => { const from = s.position.length / 3; part(); swings.push([from, s.position.length / 3]); };
+        fit.half = (e, part) => { const from = s.position.length / 3; part(); halves.push([from, s.position.length / 3, e]); };
         draw(fit)(s);
         const geometry = s.geometry(), count = s.position.length / 3, joint = new Uint16Array(count * 4), weight = new Float32Array(count * 4);
         for (let i = 0; i < count; i++) {
@@ -344,7 +355,7 @@ export function outfits(hero) {
             if (swings.some(([a, b]) => i >= a && i < b)) {
                 const t = T.MathUtils.smoothstep(.93 - y, 0, .30) * .72, r = T.MathUtils.smoothstep(x, -.13, .13);
                 joint.set([hipsBone, right, left, 0], 4 * i); weight.set([1 - t, t * r, t * (1 - r), 0], 4 * i);
-            } else { const [j, w] = fit.on.carry(x, y, z); joint.set(j, 4 * i); weight.set(w, 4 * i); }
+            } else { const [j, w] = fit.on.carry(x, y, z, halves.find(([a, b]) => i >= a && i < b)?.[2]); joint.set(j, 4 * i); weight.set(w, 4 * i); }
         }
         geometry.setAttribute('skinIndex', new T.BufferAttribute(joint, 4));
         geometry.setAttribute('skinWeight', new T.BufferAttribute(weight, 4));

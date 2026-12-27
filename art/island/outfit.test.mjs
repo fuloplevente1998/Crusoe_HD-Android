@@ -108,6 +108,7 @@ test('the sculpted castaway keeps the rig, stands on the ground and fits the war
         assert.ok(Math.abs(sole - .012) < .03, `frame ${frame} height ${sole}`);
     }
     // Every garment hangs loose on the thigh; only long ones cover the knee.
+    dress(-1, 104);
     const { position } = hero.getObjectByName('Trousers_and_limbs').geometry.attributes, bare = position.array.slice(), looser = () => {
         let thigh = 0, knee = 0;
         for (let i = 0; i < position.count; i++) {
@@ -121,8 +122,14 @@ test('the sculpted castaway keeps the rig, stands on the ground and fits the war
     assert.ok(thigh < .001 && below > .015 && below < .045, `${thigh} ${below}`);
     dress(-1, 104);
     assert.deepEqual(looser(), [0, 0]);
+    // The torn blue shorts reach to just above the knee and stop there.
     dress(-1, -1);
-    assert.deepEqual(looser(), [0, 0]);
+    let hem = 0;
+    for (let i = 0; i < position.count; i++) {
+        const y = bare[3 * i + 1], move = Math.hypot(...[0, 1, 2].map(k => position.array[3 * i + k] - bare[3 * i + k]));
+        if (y < .60) assert.equal(move, 0); else if (y < .69) hem = Math.max(hem, move);
+    }
+    assert.ok(hem > .02 && hem < .10, `hem ${hem}`);
     // The shirt and the boots hide only what they cover.
     for (const [shirt, shoes] of [[true, false], [true, true], [false, true], [false, false]]) {
         dress(shoes ? 107 : -1, -1, shirt ? 99 : -1);
