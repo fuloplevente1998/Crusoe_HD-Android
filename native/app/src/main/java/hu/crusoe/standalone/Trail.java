@@ -30,7 +30,7 @@ final class Trail {
     /** The k-th node ahead of him; 0 is his own. */
     int node(int k){return way[length-1-k];}
     /** On the raft or under a roof there is nothing to follow. */
-    private boolean hidden(){return game.afloat()||game.homestead.room.inside();}
+    private boolean hidden(){return game.afloat()||game.indoors();}
 
     /** Shows the way to a tile, or says why there is none. */
     boolean show(int tile){

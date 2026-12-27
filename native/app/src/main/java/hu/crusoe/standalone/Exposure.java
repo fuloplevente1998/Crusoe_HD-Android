@@ -59,7 +59,7 @@ final class Exposure {
     /** Whether the last notice has been there long enough to be read. */
     boolean quiet(){return quiet>=PATIENCE;}
     boolean byFire(){see();return !game.afloat()&&fire<=WARM;}
-    boolean sheltered(){see();return !game.afloat()&&covered;}
+    boolean sheltered(){see();return !game.afloat()&&(covered||game.finds.cave.inside());}
     boolean firelit(){see();return fire<=LIT;}
 
     static final int NO_LIGHT=0, LANTERN=1, TORCH=2;
@@ -67,7 +67,7 @@ final class Exposure {
     int lamp(){
         if(game.isDead())return NO_LIGHT;
         if(game.expansion.torch>0)return TORCH;
-        if(darkness(game.hour)<=0)return NO_LIGHT;
+        if(darkness(game.hour)<=0&&!game.finds.cave.inside())return NO_LIGHT;
         return game.inventory[ExpansionCatalog.LANTERN]>0||game.inventory[ExpansionCatalog.NAV_KIT]>0
             ||game.inventory[ExpansionCatalog.EXPEDITION_PACK]>0?LANTERN:NO_LIGHT;
     }
@@ -91,7 +91,7 @@ final class Exposure {
     /** Change of wetness per second. Every piece of clothing keeps some of the rain off. */
     private float soak(int weather){
         boolean rain=raining(weather);
-        if(byFire())return rain&&!covered?-3:-6;
+        if(byFire())return rain&&!sheltered()?-3:-6;
         if(sheltered())return -1.7f;
         if(rain){
             int worn=0;

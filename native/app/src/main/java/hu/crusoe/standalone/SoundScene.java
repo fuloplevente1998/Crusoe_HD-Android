@@ -159,7 +159,8 @@ final class SoundScene {
     }
 
     private void travel(GameEngine e,float dt){
-        float way=(float)Math.hypot(e.x-lastX,e.y-lastY);
+        CaveRoom cave=e.finds.cave;
+        float way=cave.inside()?cave.walked():(float)Math.hypot(e.x-lastX,e.y-lastY);
         if(way>1.2f)way=0; // Placed by a save, a landing or a tide, not walked.
         speed+=(way/dt-speed)*Math.min(1,dt*9);
         if(e.afloat()!=wasAfloat){
@@ -177,11 +178,11 @@ final class SoundScene {
         stride+=way/(flat?1.3f:cycle(speed))*2;
         if(stride<1)return;
         stride%=1;step=-step;
-        String ground=ground(e,(int)e.x,(int)e.y);
+        String ground=cave.inside()?"sand":ground(e,(int)e.x,(int)e.y);
         float gain=(.55f+.45f*Math.min(1,speed/2.8f))*between(.82f,1.05f);
         out.play("step_"+ground,gain,step*.16f,between(.92f,1.07f),0);
         int weather=e.weather();
-        if((weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM)&&!ground.equals("water")&&random.nextFloat()<.5f)
+        if(!cave.inside()&&(weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM)&&!ground.equals("water")&&random.nextFloat()<.5f)
             out.play("step_water",gain*.35f,step*.16f,between(1,1.2f),0);
     }
 

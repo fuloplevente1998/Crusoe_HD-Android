@@ -65,6 +65,8 @@ final class TextsPart4 {
         map.put("Rejtekhely","Stash");
         map.put("Kincs","Treasure");
         map.put("Átkutatás","Search");
+        map.put("Előbb nézz szét az előző teremben.","Look around the chamber before this one first.");
+        map.put("A láda be van szorulva. Előbb nézz szét az előző teremben.","The chest is stuck. Look around the chamber before this one first.");
         map.put("Ásás","Dig");
         map.put("A kapitány kincse","The captain's treasure");
         map.put("Sötét nyílás a sziklafalban: egy barlang! Bejelöltem a térképen.",

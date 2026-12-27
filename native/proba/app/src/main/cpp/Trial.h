@@ -170,8 +170,8 @@ private:
     std::vector<filament::math::float3> mPlanes;
     std::vector<uint64_t> mBlocked;            // sorted, see `placed`
     std::vector<filament::MaterialInstance*> mRooms;
-    filament::Material *mGhost, *mHollow, *mRoomy[2][2][2][2] = {};
-    filament::Texture* mRug;
+    filament::Material *mGhost, *mHollow, *mRoomy[2][2][2][2] = {}, *mCave[2][2] = {};
+    filament::Texture *mRug, *mRock = nullptr, *mSand = nullptr;
     filament::MaterialInstance *mHeroOut, *mHeroIn;
     std::function<filament::Material*(const char*, const std::vector<const char*>&)> mMake;
     filament::MaterialInstance* mSea;

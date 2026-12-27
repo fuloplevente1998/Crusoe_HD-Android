@@ -320,14 +320,13 @@ public final class GameView extends View {
             float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
             // Only this simulation step counts as travel. Loading, landing and
             // changing maps between frames must not steer the camera.
-            HutRoom hut=activity.engine.homestead.room;
-            boolean inside=hut.inside(),still=inside||hut.busy();
-            float startX=inside?hut.x:activity.engine.x,startY=inside?hut.y:activity.engine.y;
+            boolean inside=room.inside(),still=inside||room.busy();
+            float startX=room.atX(),startY=room.atY();
             float wayX=joyX*cos+joyY*sin,wayY=joyY*cos-joyX*sin;
             activity.engine.update(dt,still?0:wayX,still?0:wayY);
             boolean stays=room.tick(dt,wayX,wayY)==inside;
-            travelX=stays?(inside?hut.x*HutRoom.CELL-startX*HutRoom.CELL:activity.engine.x-startX):0;
-            travelY=stays?(inside?hut.y*HutRoom.CELL-startY*HutRoom.CELL:activity.engine.y-startY):0;
+            travelX=stays?room.atX()-startX:0;
+            travelY=stays?room.atY()-startY:0;
             if(island!=null&&activity.engine.combat.drawing)fight.look(island.camera,dt);
             else if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,joyPointer>=0);
             else if(island!=null)island.camera.follow(travelX,travelY,dt);
@@ -381,7 +380,7 @@ public final class GameView extends View {
         boolean moved=mark!=hudMark;
         hudMark=mark;
         return moved||joyPointer>=0||now-fingerAt<TOUCH_NANOS||activity.daySave.shown()>0||e.combat.drawing
-            ||e.homestead.room.busy()||e.deed.kind!=Deed.NONE||e.combat.threat(3.2f)>=0;
+            ||room.busy()||e.deed.kind!=Deed.NONE||e.combat.threat(3.2f)>=0;
     }
     private void again(){
         removeCallbacks(redraw);
@@ -1058,7 +1057,7 @@ public final class GameView extends View {
             return;
         }
         if(engine.navigate(tx,ty)){
-            if(room.inside())engine.homestead.room.out();
+            room.out();
             if(marker>=0)engine.selected=marker;
             closeMap();
         }else{

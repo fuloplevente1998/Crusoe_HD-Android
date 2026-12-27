@@ -53,12 +53,18 @@ void Trial::lit(MaterialInstance* paint) {
     if (mShafts) paint->setParameter("shafts", mShades ? mShafts : mNone, TextureSampler(MinFilter::LINEAR, MagFilter::LINEAR));
 }
 
-// The hut or the tent from the inside, made when he first goes in.
+// The hut, the tent or a cave from the inside, made when he first goes in.
 MaterialInstance* Trial::room(int flags) {
-    const bool tent = flags & 512, through = flags & 1024, dark = flags & 2048, single = flags & 4096;
-    Material*& material = mRoomy[tent][through][dark][single];
+    const bool cave = flags & 65536, tent = flags & 512, through = flags & 1024, dark = flags & 2048, single = flags & 4096;
+    Material*& material = cave ? mCave[tent][single] : mRoomy[tent][through][dark][single];
+    std::vector<const char*> constants;
+    if (!material && cave) {
+        if (tent) constants.push_back("things");
+        if (single) constants.push_back("single");
+        material = mMake("cave", constants);
+        if (!mRock) { mRock = picture("rock"); mSand = picture("sand"); }
+    }
     if (!material) {
-        std::vector<const char*> constants;
         if (tent) constants.push_back("tent");
         if (through) constants.push_back("through");
         if (dark) constants.push_back("dark");
@@ -68,7 +74,8 @@ MaterialInstance* Trial::room(int flags) {
     MaterialInstance* p = material->createInstance();
     mTo->instances.push_back(p);
     mRooms.push_back(p);
-    p->setParameter("picture", tent ? mGrain : mRug, tent ? mSoft : TextureSampler(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR));
+    if (cave) { p->setParameter("rock", mRock, mSoft); p->setParameter("sand", mSand, mSoft); }
+    p->setParameter("picture", tent && !cave ? mGrain : mRug, tent && !cave ? mSoft : TextureSampler(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR));
     lit(p);
     return p;
 }

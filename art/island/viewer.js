@@ -22,7 +22,9 @@ import { minigames } from './field.js';
 import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
 import { homestead } from './homestead.js';
+import { caveRoom } from './cave-room.js';
 import { hutRoom } from './hut-room.js';
+import { TILES } from './cave-plan.js';
 import { shadowTrail } from './shadow-trail.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
 import { outfits } from './outfit.js';
@@ -253,8 +255,8 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, living, prints, contact, lamp, places, home, hut, deck = 0;
-const groundAt = (x, z) => hut?.inside ? hut.floor : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
+let legs, living, prints, contact, lamp, places, home, hut, rooms, caves, deck = 0;
+const groundAt = (x, z) => hut?.inside ? hut.floorAt(x, z) : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 const here = new T.Vector3(), aim = new T.Vector3(),
     offset = new T.Vector3();
@@ -671,7 +673,20 @@ function connectGame() {
         fireClock.value = time.value;
         perf.lap('új terület');
         // In or out of his hut the picture changes at once: no gliding from one to the other.
-        if (state.room) hut ??= hutRoom(scene, hero, renderer.getContext());
+        if (state.room || state.cave) {
+            const next = state.cave ? caves ??= caveRoom(scene, hero, renderer.getContext()) : rooms ??= hutRoom(scene, hero, renderer.getContext());
+            if (hut !== next) hut?.leave();
+            hut = next;
+        }
+        // The rock and all that is in it take a while: made in small steps on his way to a cave.
+        else if (built.area === 'island' && !hut?.inside && !tried) {
+            const near = TILES.findIndex(([x, z]) => Math.hypot(x - state.x, z - state.z) < 26);
+            if (near >= 0) {
+                caves ??= caveRoom(scene, hero, renderer.getContext());
+                const flip = near & 1;
+                if (!caves.made?.[flip] && caves.prepare(flip, 4)) { (caves.made ??= [])[flip] = true; warmUp(caves.root); }
+            }
+        }
         if (hut?.update(state, world)) {
             focus.set(Infinity, Infinity, Infinity);
             sudden = true;

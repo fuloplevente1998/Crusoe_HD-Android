@@ -74,7 +74,7 @@
             land.putLand(out, world, state.area, '', true);
             return `${world.size}, ${names.length} fajta`;
         },
-        pictures() {
+        async pictures() {
             const { world, renderer, scene } = window.probe(), seen = {};
             // The pictures sit in the uniforms of the programs that have been compiled.
             const uniforms = m => renderer.properties.get(m).uniforms ?? {};
@@ -88,7 +88,14 @@
                 }
             });
             seen.rug = window.probe().rug;
-            const names = ['sheet', 'sprays', 'leaves', 'soil', 'relief', 'rug'];
+            // Stone and sand of the cave: photographs, as points.
+            for (const [name, size] of [['rock', 1024], ['sand', 512]]) {
+                const image = await createImageBitmap(await (await fetch(`cave-${name}.jpg`)).blob(), { resizeWidth: size, resizeHeight: size, resizeQuality: 'high', colorSpaceConversion: 'none' });
+                const paper = new OffscreenCanvas(size, size).getContext('2d');
+                paper.drawImage(image, 0, 0);
+                seen[name] = { image: { data: new Uint8Array(paper.getImageData(0, 0, size, size).data), width: size, height: size } };
+            }
+            const names = ['sheet', 'sprays', 'leaves', 'soil', 'relief', 'rug', 'rock', 'sand'];
             int(names.length);
             for (const name of names) {
                 const { data, width, height } = seen[name].image;
@@ -202,5 +209,5 @@
             return `${body.parts} rész, ${body.bones} csont, ${frames} kép`;
         },
     };
-    window.gather = (part, state, way) => { out.clear(); return [parts[part](state, way), out.length]; };
+    window.gather = async (part, state, way) => { out.clear(); return [await parts[part](state, way), out.length]; };
 })();

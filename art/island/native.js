@@ -246,13 +246,13 @@ export function nativeLink(stage) {
     const fresh = [], lit = new Set([11, 13, 14]);  // veils with light on them
     const flagsOf = (o, { weathered, lying, standing, deck }) => (o.castShadow ? 1 : 0) + (o.isSkinnedMesh ? 2 : 0)
         + (o.material === standing ? 4 : o.material === deck ? 8 : 0) + ([weathered, lying, standing, deck].includes(o.material) ? 16 : 0)
-        + (o.material.userData.breathes ? 32 : 0) + (o.material.userData.paint || o.material.userData.inside ? 64 : 0) + (o.material.userData.free ? FREE : 0) + (o.material.userData.nearer ? NEARER : 0) + roomBits(o.material);
+        + (o.material.userData.breathes ? 32 : 0) + (o.material.userData.paint || o.material.userData.inside || o.material.userData.cave ? 64 : 0) + (o.material.userData.free ? FREE : 0) + (o.material.userData.nearer ? NEARER : 0) + roomBits(o.material);
     // What belongs to a room is drawn in front of all the island (hut-hide.js).
     const nearOf = o => o.onBeforeRender.room ? 128 : 0;
     // Made while nobody waits for them (`prepare`): one goes with each picture that needs no other.
     const stock = new Map();
     const shapeOf = (o, world, only = 0, early = false) => {
-        const { polygonOffset, polygonOffsetUnits, userData: { inside, bare } } = o.material, color = bare ?? o.material.color ?? white, veil = veilOf(o), bright = !veil && shines(o);
+        const { polygonOffset, polygonOffsetUnits, userData: { inside, bare, cave } } = o.material, color = bare ?? o.material.color ?? white, veil = veilOf(o), bright = !veil && shines(o);
         const flags = (veil || bright ? 0 : only ? 1 + SHADE : flagsOf(o, world)) + nearOf(o), { geometry } = o, { spot, wall } = geometry.attributes, roughness = bright ? -1 : o.material.roughness ?? 0;
         const key = `${geometry.id},${geometry.drawRange.start},${inside ? geometry.drawRange.count : 0},${o.geometry.attributes.position.version},${color.r},${color.g},${color.b},${flags},${o.material.userData.paint},${roughness}`;
         let number = known.get(key);
@@ -271,6 +271,7 @@ export function nativeLink(stage) {
             morphs.forEach((a, t) => { for (let i = 0; i < made.n; i++) for (let e = 0; e < 3; e++) deltas[4 * (t * made.n + i) + e] = a.getComponent(i, e); });
         }
         if (inside) for (let i = 0; i < made.n; i++) made.k[3 * i] = skySeen(inside.plan, ...[made.p, made.q].flatMap((a, k) => [0, 1, 2].map(e => k ? a[4 * i + e] / 127 : a[3 * i + e]))) / 8;
+        if (cave) { const { light } = geometry.attributes; for (let i = 0; i < 3 * made.n; i++) made.k[i] = light.array[i] / 8; }
         // Where in the dark spot below a thing a point is and how large that is; which wall a sheet of dusk hangs at.
         if (veil?.[0] === 9) for (let i = 0; i < made.n; i++) {
             made.k[3 * i] = spot.getX(i) / 16 + .5; made.k[3 * i + 1] = spot.getY(i) / 16 + .5;

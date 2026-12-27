@@ -53,7 +53,9 @@ final class Discoveries {
     private final GameEngine game;
     private float wait;
     private String news;
-    Discoveries(GameEngine game){this.game=game;}
+    /** The cave he has walked into, in the 3D view. */
+    final CaveRoom cave;
+    Discoveries(GameEngine game){this.game=game;cave=new CaveRoom(game);}
     private ExpansionState state(){return game.expansion;}
 
     // What there is, for the pictures.
@@ -181,11 +183,12 @@ final class Discoveries {
         for(int i=0;i<STASHES;i++)if(!stashDone(i)&&game.near(STASH_TILES[i],REACH))return STASH_ACTION;
         return mapComplete()&&!dug()&&game.near(CROSS_TILE,REACH)?DIG_ACTION:0;
     }
-    private int nearCave(){
+    static int caveTile(int cave){return CAVE_TILES[cave];}
+    int nearCave(){
         for(int i=0;i<CAVES;i++)if(game.near(CAVE_TILES[i],REACH))return i;
         return -1;
     }
-    private boolean refilled(int cave){return caveDepth(cave)==DEPTH&&game.day-state().caveDays[cave]>=REFILL_DAYS;}
+    boolean refilled(int cave){return caveDepth(cave)==DEPTH&&game.day-state().caveDays[cave]>=REFILL_DAYS;}
     boolean hasLight(){
         return state().torch>0||game.inventory[ExpansionCatalog.LANTERN]>0
             ||game.inventory[ExpansionCatalog.NAV_KIT]>0||game.inventory[ExpansionCatalog.EXPEDITION_PACK]>0;

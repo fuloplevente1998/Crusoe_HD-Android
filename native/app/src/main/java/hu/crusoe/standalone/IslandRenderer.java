@@ -234,11 +234,12 @@ final class IslandRenderer {
                 case ORIGIN + "index.html" -> "text/html";
                 case ORIGIN + "renderer.js", ORIGIN + "helper.js" -> "application/javascript";
                 case ORIGIN + "Crusoe.glb" -> "model/gltf-binary";
+                case ORIGIN + "cave-rock.jpg", ORIGIN + "cave-sand.jpg" -> "image/jpeg";
                 default -> null;
             };
             if (mime != null) {
                 try {
-                    return new WebResourceResponse(mime, url.endsWith(".glb") ? null : "UTF-8",
+                    return new WebResourceResponse(mime, url.endsWith(".glb") || url.endsWith(".jpg") ? null : "UTF-8",
                             assets.open("island/" + url.substring(ORIGIN.length())));
                 } catch (IOException ignored) {
                     owner.post(IslandRenderer.this::fail);

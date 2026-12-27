@@ -2,7 +2,7 @@
 # Starts a new game with the native engine on an emulator: tools/emulator.sh <qa.apk> <out dir> [part]
 #   opening  pictures of the first seconds and of the island
 #   trial    the graphics trial
-#   rooms    the hut and the tent, for which the engine loads materials later on
+#   rooms    the hut, the tent and a cave, for which the engine loads materials later on
 # Without a part all of them, one after the other.
 set -e
 apk=$1; out=$2; part=${3:-all}; mkdir -p "$out"; app=hu.crusoe.standalone.fresh.qatest; tools=$(dirname "$0")
@@ -78,7 +78,7 @@ if does trial; then
     else bad=1; fi
 fi
 if does rooms; then
-    for home in Hut Tent; do
+    for home in Hut Tent Cave; do
         if tests "Test: $home"; then sleep 25; picture $home; alive $home || break; else bad=1; fi
     done
 fi

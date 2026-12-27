@@ -136,7 +136,7 @@ final class PerfReport {
         GameView view=a.gameView;
         if(walking){end();a.engine.say("Bejárás leállítva.");return;}
         if(!a.measures()||trying||view.perf.running)return;
-        if(!view.islandOpen()||!view.island.loaded()||!a.engine.inIsland()||a.engine.afloat()||a.engine.homestead.room.inside()){
+        if(!view.islandOpen()||!view.island.loaded()||!a.engine.inIsland()||a.engine.afloat()||a.engine.indoors()){
             a.engine.say("A bejárás 3D nézetben, a szabadban indítható.");return;
         }
         int[] way=TestWalk.way(a.engine);

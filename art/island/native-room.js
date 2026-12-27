@@ -41,7 +41,8 @@ export function trimmed(geometry) {
 }
 
 /** What it is made of, as bits of a model (Island.h): 256 painted as a room, 512 the tent, 1024 cloth that lets the sun through, 2048 without the sun, 4096 seen from one side. */
-export const roomBits = ({ userData: { inside }, side }) => inside
+// 65536 a cave (cave-room.js), and with 512 what lies in it.
+export const roomBits = ({ userData: { inside, cave }, side }) => cave ? 256 + 65536 + (cave === 2 ? 512 : 0) + (side === T.FrontSide ? 4096 : 0) : inside
     ? 256 + (inside.plan.tent ? 512 : 0) + (inside.plan.tent && inside.canvas ? 1024 : 0) + (inside.canvas === 'more' ? 2048 : 0) + (side === T.FrontSide ? 4096 : 0) : 0;
 
 const zero = [0, 0, 0];

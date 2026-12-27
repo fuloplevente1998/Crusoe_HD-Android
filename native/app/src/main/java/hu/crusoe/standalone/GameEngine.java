@@ -526,13 +526,15 @@ public final class GameEngine {
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
         combat.update(dt);trail.update();
-        if(!afloat&&!homestead.room.inside()&&(area==Area.ISLAND||area==Area.FOG)){
+        if(!afloat&&!indoors()&&(area==Area.ISLAND||area==Area.FOG)){
             if(harvest==null){wary.update(dt);roam.update(dt);}
             if(area==Area.ISLAND)visit();
             if(harvest==null)updateAnimalAttacks(dt);
         }else animalContact.clear();
     }
 
+    /** In the hut, the tent or a cave: he stands at the door of it for the rest of the game. */
+    boolean indoors(){return homestead.room.inside()||finds.cave.inside();}
     void moveAnimal(int from,int to){
         byte[] world=currentObjects();
         world[to]=world[from];world[from]=0;

@@ -179,6 +179,7 @@ final class TextsPart6 {
         map.put("Melegszik a telefon: a kép egyenletesen, kevesebb FPS-sel megy. Ha lehűl, visszaáll.","The phone is getting warm: the picture runs evenly at fewer FPS. It goes back once it has cooled.");
         map.put("Teszt: Kunyhó","Test: Hut");
         map.put("Teszt: Sátor","Test: Tent");
+        map.put("Teszt: Barlang","Test: Cave");
         map.put("Teszt: Bejárás magától (2,5 perc)","Test: Walk by itself (2.5 min)");
         map.put("Teszt: Bejárás leállítása","Test: Stop the walk");
         map.put("Teszt: Új 3D-motor bekapcsolása","Test: Turn the new 3D engine on");

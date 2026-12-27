@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { wornPaint } from '../../../art/island/attire.js';
 import { pattern, surface } from '../../../art/island/coat.js';
+import { cavePaint } from '../../../art/island/cave-paint.js';
 import { barkPaint, contactPaint, craftPaint } from '../../../art/island/craft.js';
 import { fridayPaint } from '../../../art/island/friday.js';
 import { paintHead, roomPaint } from '../../../art/island/hut-paint.js';
@@ -85,5 +86,9 @@ struct Inside { vec3 color; vec2 shine; float rise, edge; int made; };
 vec3 linear(vec3 c) { return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c)); }
 ${roomy(paintHead(false).replace(/^uniform.*\n/, ''))}
 ${inside('hutOf', false)}${inside('tentOf', true)}`;
-export const files = [['paint', paint], ['soil', soil], ['water', water], ['room', room]].map(([name, text]) => [fileURLToPath(new URL(`../materials/${name}.glsl`, import.meta.url)), text]);
+export const cave = () => `// Written by tools/paint.mjs from the paint and the light of the cave (cave-paint.js). Do not change it here.
+#define ROCK(uv) texture(materialParams_rock,uv).rgb
+#define SAND(uv) texture(materialParams_sand,uv).rgb
+${cavePaint}`;
+export const files = [['paint', paint], ['soil', soil], ['water', water], ['room', room], ['cave', cave]].map(([name, text]) => [fileURLToPath(new URL(`../materials/${name}.glsl`, import.meta.url)), text]);
 if (process.argv[1] === fileURLToPath(import.meta.url)) for (const [file, text] of files) writeFileSync(file, text());

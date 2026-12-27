@@ -1,0 +1,70 @@
+// The cave from the inside: caveMaterial() of cave-material.js.
+material {
+    name : cave,
+    parameters : [
+@PARAMS
+        // The rug of the hut is asked for by the paint of the rooms, nothing here has it. Stone and sand of the cave.
+        { type : sampler2d, name : picture }, { type : sampler2d, name : rock }, { type : sampler2d, name : sand },
+        // In world space; the last number is how bright. `lampAt` is where the beam from the roof falls.
+        { type : float4, name : lampAt, precision : high }, { type : float4, name : handAt, precision : high }, { type : float3, name : sky }
+    ],
+    requires : [ tangents, custom0, custom1, custom3 ],
+    variables : [ { name : place, precision : high }, paintOf, light, { name : part, precision : high } ],
+    // What lies and stands there; seen from one side.
+    constants : [ { name : things, type : bool, default : false }, { name : single, type : bool, default : false } ],
+    shadingModel : unlit, blending : opaque, doubleSided : true, culling : none,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    #include "near.glsl"
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec4 there = getWorldFromModelMatrix()*vec4(getPosition().xyz,1.);
+        material.place = vec4((getUserWorldFromWorldMatrix()*there).xyz,1.);
+        bringNear(there);
+        material.worldPosition = there;
+        vec4 color = getCustom0();
+        material.paintOf = vec4(1.5*color.rgb*color.rgb,1.);
+        // Day, mushrooms, flames (cave-light.js).
+        material.light = vec4(getCustom1().xyz*8.,0.);
+        material.part = getCustom3();
+    }
+}
+fragment {
+    #include "common.glsl"
+    #include "room.glsl"
+    #include "cave.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4(0.,0.,0.,1.);
+        if (materialConstants_single && !gl_FrontFacing) discard;
+        highp vec3 place = variable_place.xyz, part = variable_part.xyz;
+        highp float seconds = materialParams.seconds;
+        vec3 color = variable_paintOf.rgb, sky = materialParams.sky, c;
+        int what = materialConstants_things ? int(variable_part.w+.5) : 30;
+        // The thread of water is torn.
+        float run = what == 33 ? noise(vec2(part.x*31.,part.y*2.2+seconds*4.3)) : 1.;
+        if (run < .36) discard;
+#if !defined(VARIANT_DEPTH)
+        highp vec4 hand = materialParams.handAt;
+        vec3 n = normalize(vertex_worldNormal), view = normalize(materialParams.eye-place);
+        if (!gl_FrontFacing) n = -n;
+        if (what == 32) {
+            vec3 wave;
+            c = poolOf(color,part,seconds,view,wave)+vec3(1.,.6,.28)*hand.w*.5*pow(clamp(dot(wave,normalize(normalize(hand.xyz-place)+view)),0.,1.),60.);
+        } else if (what == 33) c = vec3(.30,.62,.66)*(.35+.75*run);
+        else if (what == 34) c = color*sky*1.5;
+        else {
+            Cave p;
+            if (what == 30) p = rockOf(color,part,n);
+            else {
+                Inside q = hutOf(color,part,variable_part.w);
+                p = Cave(q.color,q.shine*.5,q.rise);
+            }
+            n = embossed(n,place,(what == 30 ? .0125 : .0075)*p.rise);
+            c = caveLit(p,place,n,materialParams.eye,variable_light.rgb,sky,materialParams.lampAt,hand,materialParams.sunDir,materialParams.sunColor);
+            if (what == 31) c += color*(.55+.45*clamp(dot(n,view),0.,1.));
+        }
+        material.emissive = vec4(inHaze(c,place,1.,0.),0.);
+#endif
+    }
+}

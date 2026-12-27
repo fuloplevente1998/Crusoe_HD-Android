@@ -834,7 +834,8 @@ public final class GameActivity extends Activity {
                 case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->HomesteadPanel.act(this,engine.storyAction());
                 case Friday.LOOK,Friday.HEARTH,Friday.TALK,Friday.LIGHT->FridayPanel.open(this,engine.storyAction());
                 case SeaLife.WATCH,SeaLife.READ,Canoe.LOOK,Canoe.BOAT,Hut.ENTER->SeaPanel.open(this,engine.storyAction());
-                case Discoveries.CAVE_ACTION,Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
+                case Discoveries.CAVE_ACTION->{if(!gameView.room.enterCave())FindPanel.search(this);}
+                case Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
                 case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
                 case 10->{String result=engine.repairLighthouse(()->saveCurrent(engine));engine.say(result);message(result);}

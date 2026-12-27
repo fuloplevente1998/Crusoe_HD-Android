@@ -82,7 +82,7 @@ export function hiding(world, plan) {
     // The plants are chosen again only after some movement, single things in every frame.
     const plants = views(plan), things = views(plan), hidden = new Map(), p = new Vector3(), centre = new Vector3(), crown = new Vector3();
     let x = 0, y = 0, z = 0;
-    const away = (px, pz) => Math.hypot(Math.max(0, Math.abs(px - x) - plan.reachX - .3), Math.max(0, Math.abs(pz - z) - plan.reachZ - .3));
+    const away = (px, pz) => Math.hypot(Math.max(0, Math.abs(px - x) - plan.reachX - .3), Math.max(0, Math.abs(pz - z - (plan.midZ ?? 0)) - plan.reachZ - .3));
     const room = {
         // From above, on the way to the map view, everything is seen.
         travel: .3, above: false,

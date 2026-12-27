@@ -54,9 +54,10 @@ final class IslandFrame {
     }
 
     String update(GameEngine game, long now, float yaw, float tilt, float viewRows) {
-        boolean inside = game.homestead.room.inside();
+        CaveRoom cave = game.finds.cave;
+        boolean inside = game.indoors();
         StringBuilder json = new StringBuilder(192);
-        json.append("{\"x\":").append(inside ? game.homestead.room.islandX() : game.x - .5f).append(",\"z\":").append(inside ? game.homestead.room.islandZ() : game.y - .5f)
+        json.append("{\"x\":").append(cave.inside() ? cave.islandX() : inside ? game.homestead.room.islandX() : game.x - .5f).append(",\"z\":").append(cave.inside() ? cave.islandZ() : inside ? game.homestead.room.islandZ() : game.y - .5f)
                 .append(",\"hour\":").append(game.hour)
                 .append(",\"weather\":").append(game.weather())
                 .append(",\"forecast\":").append(game.forecastWeather())
@@ -87,6 +88,7 @@ final class IslandFrame {
         game.homestead.parrot(json);
         game.homestead.company(json);
         game.homestead.room.write(json);
+        cave.write(json);
         // Animals glide between tiles; without this the 3D view could only
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();

@@ -16,7 +16,7 @@ await build({
 await build({
     entryPoints: ['helper.js'], outfile: join(out, 'helper.js'), target: 'chrome105', bundle: true, minify: true, legalComments: 'inline',
 });
-await copyFile('Crusoe.glb', join(out, 'Crusoe.glb'));
+for (const file of ['Crusoe.glb', 'cave-rock.jpg', 'cave-sand.jpg']) await copyFile(file, join(out, file));
 await writeFile(
     join(out, 'index.html'),
     `<!doctype html>

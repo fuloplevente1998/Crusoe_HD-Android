@@ -153,6 +153,7 @@ final class SettingsPanel {
         test(list,"Teszt: Küldetések",a::openQaQuestTest);
         test(list,"Teszt: Kunyhó",()->goInside(Exposure.HUT));
         test(list,"Teszt: Sátor",()->goInside(GameEngine.TENT_ITEM));
+        test(list,"Teszt: Barlang",this::goIntoCave);
         LinearLayout tools=page.card("Mérés és mentés",1);
         measure(tools);
         test(tools,a.quickSaves()?"Teszt: Csak alvás-mentés":"Teszt: Gyorsmentés",()->{
@@ -172,6 +173,17 @@ final class SettingsPanel {
         e.objects[((int)e.y-1)*180+(int)e.x]=(byte)(home+1);
         (home==Exposure.HUT?e.homestead.hut:e.homestead.tent).update();
         e.homestead.room.go();
+    }
+
+    /** QA-only: he stands before the first cave with a lantern, and goes in. */
+    private void goIntoCave(){
+        GameEngine e=a.engine;
+        if(!e.inIsland()||e.afloat())return;
+        a.gameView.room.out();
+        int door=Discoveries.doorstep(Discoveries.caveTile(0));
+        e.x=door%180+.5f;e.y=door/180+.5f;
+        e.inventory[ExpansionCatalog.LANTERN]=Math.max(1,e.inventory[ExpansionCatalog.LANTERN]);
+        e.finds.cave.go();
     }
 
     private void measure(LinearLayout list){
