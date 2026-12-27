@@ -46,7 +46,8 @@ if tests "Test: Graphics trial"; then
     done
     picture result; cat "$out/trial.xml"
     grep -q "képponton" "$out/trial.xml" || { echo "no result of the trial"; bad=1; }
-    adb shell input keyevent KEYCODE_BACK; sleep 3
+    # The back key leaves the result open.
+    touch_text Close || bad=1
 else bad=1; fi
 for home in Hut Tent; do
     if tests "Test: $home"; then sleep 25; picture $home; alive $home || break; else bad=1; fi

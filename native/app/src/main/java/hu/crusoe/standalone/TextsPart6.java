@@ -174,6 +174,8 @@ final class TextsPart6 {
         map.put("Így marad az idő, amíg vissza nem állítod.","The weather stays like this until you change it back.");
         map.put("Teszt: Grafikus próba","Test: Graphics trial");
         map.put("Grafikus próba","Graphics trial");
+        map.put("FPS-mérés eredménye","FPS measurement result");
+        map.put("Eredmény másolása","Copy the result");
         map.put("Melegszik a telefon: a kép egyenletesen, kevesebb FPS-sel megy. Ha lehűl, visszaáll.","The phone is getting warm: the picture runs evenly at fewer FPS. It goes back once it has cooled.");
         map.put("Teszt: Kunyhó","Test: Hut");
         map.put("Teszt: Sátor","Test: Tent");
