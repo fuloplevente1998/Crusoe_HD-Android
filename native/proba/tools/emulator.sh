@@ -34,6 +34,16 @@ drawn() { grep -q '"starting" value="false"' "$out/native.xml" && grep -q '"step
 echo '<map><string name="graphicsQuality">ultra</string></map>' | put game-settings
 echo '<map><boolean name="on" value="true" /></map>' | put crusoe-native
 adb logcat -c
+# Written as it comes: when the emulator itself ends, nothing can be asked from it any more.
+adb logcat > "$out/live.txt" 2> /dev/null &
+fell() {
+    adb get-state > /dev/null 2>&1 && return
+    echo "the emulator itself has ended"; free -m
+    sudo dmesg 2> /dev/null | tail -n 25 | cut -c1-220
+    ls -t /tmp/android-*/emu-crash*/* "$HOME"/.android/*crash* 2> /dev/null | head
+    tail -n 60 "$out/live.txt" | cut -c1-240
+}
+trap fell EXIT
 adb shell am start -W -n "$app/hu.crusoe.standalone.GameActivity"
 sleep 60
 picture title
