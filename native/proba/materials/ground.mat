@@ -15,11 +15,13 @@ material {
         { type : float, name : width }
     ],
     requires : [ tangents, custom0, custom1 ],
-    variables : [ { name : place, precision : high }, paintOf, stamps ],
+    variables : [ { name : place, precision : high }, paintOf, stamps, far ],
     shadingModel : unlit, blending : opaque, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
+    #include "noise.glsl"
+    #include "far.glsl"
     void materialVertex(inout MaterialVertexInputs material) {
         highp vec3 world = getPosition().xyz;
         material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
@@ -27,6 +29,7 @@ vertex {
         vec4 color = getCustom0();
         material.paintOf = vec4(1.5*color.rgb*color.rgb,1.);
         material.stamps = getCustom1();
+        material.far = farOf(world,1.);
     }
 }
 fragment {
@@ -62,7 +65,7 @@ fragment {
             c = mix(c,mix(skyMirror(ray)*materialParams.tone,seen.rgb,seen.a),min(bend*(1.+1.4*seen.a),.85));
             c += direct*3.14*pow(clamp(dot(s.normal,normalize(sun+view)),0.,1.),220.)*.9*s.mirrorMask*s.near;
         }
-        material.emissive = vec4(inAir(c,ground,1.),0.);
+        material.emissive = vec4(inFar(c,variable_far,distance(ground,materialParams.eye),1.),0.);
 #endif
     }
 }

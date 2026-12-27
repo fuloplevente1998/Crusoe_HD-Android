@@ -41,11 +41,14 @@ fragment {
         highp vec2 drift = r.xz/(y+.035)*.84+vec2(time*.013,16.);
         float n = fbm(drift), cover = mix(.54,.36,overcast);
         float cloud = smoothstep(cover,cover+.11,n)*smoothstep(.019,.12,y);
-        float thick = smoothstep(cover+.04,cover+.3,n), lit = clamp(.5+2.2*(n-fbm(drift+sunDir.xz*.12)),0.,1.);
-        vec3 base = mix(vec3(.6,.72,.82),vec3(.5,.53,.6),overcast);
-        vec3 cloudColor = mix(mix(vec3(.754,.91,.98),base,thick),mix(vec3(1.,.985,.864),vec3(1.,.62,.42),dusk),lit*(1.-.6*overcast));
-        cloudColor = mix(vec3(.05,.08,.14),cloudColor,smoothstep(0.,.35,day));
-        col = mix(col,mix(cloudColor,vec3(.62,.67,.72)*mix(.15,1.,day),overcast*.55),max(cloud,overcast*.35*smoothstep(.0,.2,y)));
+        float clouded = max(cloud,overcast*.35*smoothstep(.0,.2,y));
+        if (clouded > 0.) {
+            float thick = smoothstep(cover+.04,cover+.3,n), lit = clamp(.5+2.2*(n-fbm(drift+sunDir.xz*.12)),0.,1.);
+            vec3 base = mix(vec3(.6,.72,.82),vec3(.5,.53,.6),overcast);
+            vec3 cloudColor = mix(mix(vec3(.754,.91,.98),base,thick),mix(vec3(1.,.985,.864),vec3(1.,.62,.42),dusk),lit*(1.-.6*overcast));
+            cloudColor = mix(vec3(.05,.08,.14),cloudColor,smoothstep(0.,.35,day));
+            col = mix(col,mix(cloudColor,vec3(.62,.67,.72)*mix(.15,1.,day),overcast*.55),clouded);
+        }
         col += mix(vec3(.71,.39,.135)*pow(glow,12.)+vec3(1.,.84,.5)*pow(glow,520.),vec3(.12,.16,.22)*pow(glow,40.),night)*(1.-.8*overcast);
         // The moon: a pale disc with a few darker seas.
         if (night > 0.) col = mix(col,vec3(.95,.97,1.)*(.82+.18*noise(r.xy*900.))*2.2,smoothstep(.9988,.9993,glow)*night*(1.-cloud)*(1.-overcast));
