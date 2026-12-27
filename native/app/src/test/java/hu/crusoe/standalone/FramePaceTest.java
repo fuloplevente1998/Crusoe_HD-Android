@@ -14,7 +14,7 @@ public final class FramePaceTest {
     }
 
     @Test public void aSparedPhoneGetsFewerButEvenPictures(){
-        int[][] most={{120,60,40,30},{90,90,45,30},{60,60,60,30},{144,72,48,29}};
+        int[][] most={{120,60,40,30},{90,90,45,30},{60,60,30,30},{144,72,48,29}};
         for(int[] row:most)for(int i=0;i<3;i++)assertEquals(row[0]+" Hz",row[i+1],FramePace.most(row[0],new int[]{60,45,30}[i]));
         for(double work:new double[]{2,8,14,19})for(int gap:gaps(120,work,work,1,45))assertEquals("work "+work,3,gap);
         for(double work:new double[]{2,14,27})for(int gap:gaps(120,work,work,1,30))assertEquals("work "+work,4,gap);

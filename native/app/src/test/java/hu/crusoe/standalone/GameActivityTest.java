@@ -1018,6 +1018,24 @@ public class GameActivityTest {
         assertEquals("high",c.graphics().level());
     }
 
+    @Test public void aScreenThatRestsOverTheSettingsStillOffersEveryRate(){
+        android.view.Display.Mode now=create().getWindowManager().getDefaultDisplay().getMode();
+        // 60 Hz at this moment, 120 Hz over the 3D view, as on the phone of test183.
+        org.robolectric.shadows.ShadowDisplayManager.setSupportedModes(android.view.Display.DEFAULT_DISPLAY,mode(now,1,60),mode(now,2,120));
+        GameActivity a=create();
+        assertEquals(60,Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate()));
+        a.settings(SettingsPanel.LOOK);
+        GamePanels.Panel settings=a.panels.top();
+        android.widget.TextView middle=settings.findViewWithTag("frames:45");
+        assertEquals("40",middle.getText().toString());
+        middle.performClick();
+        assertTrue(middle.isSelected());
+        assertEquals(45,a.graphics().frames());
+    }
+    private static android.view.Display.Mode mode(android.view.Display.Mode like,int id,float hertz){
+        return org.robolectric.shadows.ShadowDisplayManager.ModeBuilder.modeBuilder(id).setWidth(like.getPhysicalWidth()).setHeight(like.getPhysicalHeight()).setRefreshRate(hertz).build();
+    }
+
     @Test public void framesAreChosenAndKeptApartFromTheTier(){
         GameActivity a=create();
         assertEquals(60,a.graphics().frames());

@@ -29,6 +29,15 @@ test('fewer pictures are not taken for a slow phone, and leave it time to cool',
     assert.equal(control.scale, .64);
     run(25, 25, 3000);
     assert.equal(control.scale, .76);
+    // Test183: on average in time, but at the finer size a picture missed its turn every two seconds.
+    for (let i = 0; i < 600; i++) control.sample(i % 75 ? 25 : 50, 25);
+    assert.equal(control.scale, .64);
+    run(25, 25, 6000);
+    assert.equal(control.scale, .64);
+    // One slow moment is no reason.
+    const calm = resolutionControl([1, .88, .76, .64]);
+    for (let i = 0; i < 3000; i++) calm.sample(i % 900 ? 25 : 60, 25);
+    assert.equal(calm.scale, .76);
     // His own resolution stays his.
     const own = resolutionControl([1, .88, .76, .64], true);
     for (let i = 0; i < 6000; i++) own.sample(25, 25);

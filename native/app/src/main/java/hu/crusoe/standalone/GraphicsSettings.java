@@ -150,11 +150,11 @@ final class GraphicsSettings {
     }
 
     private void pictures(SettingsPanel settings,LinearLayout card){
-        float hertz=activity.getWindowManager().getDefaultDisplay().getRefreshRate();
+        float hertz=FramePace.fastest(activity.getWindowManager().getDefaultDisplay());
         ArrayList<Button> choices=new ArrayList<>();
         for(int wish:FRAMES){
-            // On 60 Hz the middle one is the same as the most.
-            if(wish==45&&FramePace.most(hertz,45)==FramePace.most(hertz,60))continue;
+            // On 60 Hz the middle one is the same as the fewest.
+            if(wish==45&&FramePace.most(hertz,45)==FramePace.most(hertz,30))continue;
             Button choice=settings.segment(String.valueOf(FramePace.most(hertz,wish)));
             choice.setTag("frames:"+wish);
             choice.setSelected(FramePace.most(hertz,wish)==FramePace.most(hertz,frames()));
