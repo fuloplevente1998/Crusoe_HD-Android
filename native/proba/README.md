@@ -9,6 +9,8 @@ Külön telepíthető próbaalkalmazás (`hu.crusoe.standalone.proba`), amely a 
 - Eltér a játéktól: nincs felület és 2D-réteg a kép fölött, nincs éjszaka; Crusoe, a tárgyak és az állatok apró felületi mintája (varrás, szőr, faerezet) hiányzik; a környezeti árnyék és a derengés a Filament saját lépése, a játékéhoz hangolva.
 - A mélységképet a motor csak kontaktárnyékhoz adja oda az anyagoknak. Ezért kér ilyet esőben egy messzi, kiválogatott pontfény (`mAsker`); árnyékot nem rajzol.
 
+Az átvitel terve: [PORT.md](PORT.md).
+
 ## Előállítás
 
 ```
