@@ -28,6 +28,8 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 
 - Verzió 1.1: beállítva az Android-verziónév, elkészült a magyar és angol Play-szöveg, a kiadási jegyzet és a fejlesztői dokumentáció.
 
+- Az Android-próbák a tényleges hídon áthaladást, az átkelés befejezését és az állat sétával elért közelségét ellenőrzik. A három érintett próba sikeres a célzott újrafuttatáson.
+
 ## A test eredeti méretei
 - Mérés az agyagfigurán (`test-2`, 1 px = 0,0029 modellegység; most → cél): váll félszélesség 0,45 → 0,41; mellkas mélység 0,32 → 0,40–0,43; derék mélység 0,28 → 0,35 (derék szélesség jó, 0,22); felkar 0,185 → 0,16; vádli 0,16 → 0,20.
 - Kiinduló terv (`robinson.js` `trunk`/`legs`): a külön gömbök helyett hosszú, nagy átmenetű formák (bordakosár, ferde széles hátizom, lapocka, gerinc melletti izom, mellizom a vállba futva), alig kiálló hasizom; a `body` festés mély barázdái halványak; az öv szűkebb.

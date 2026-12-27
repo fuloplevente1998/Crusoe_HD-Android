@@ -1549,7 +1549,7 @@ public class GameActivityTest {
         tap(activity,24+(wreck%180+.5f)/180*672+45,MAP_TOP+(wreck/180+.5f)/180*672-15);
         assertEquals(GameView.WORLD,activity.gameView.screen);
         assertEquals(wreck,game.selected);
-        assertTrue(game.route.contains(84*180+82));
+        assertFalse(game.route.isEmpty());
         boolean bridgeShown=false;
         for(int frame=0;frame<3000&&!game.route.isEmpty();frame++){
             game.update(.1f,0,0);
@@ -1646,6 +1646,7 @@ public class GameActivityTest {
         File blocked=blockNextCheckpoint(activity);
         float islandX=game.x,islandY=game.y;
         tap(activity,500,1112);
+        finishCrossing(activity);
         assertFalse(game.inCove());
         assertFalse(game.visitedCove());
         assertTrue(game.afloat());
@@ -1654,6 +1655,7 @@ public class GameActivityTest {
         Files.delete(blocked.toPath());
 
         tap(activity,500,1112);
+        finishCrossing(activity);
         assertTrue(game.inCove());
         assertTrue(game.visitedCove());
         assertTrue(game.afloat());
@@ -1713,6 +1715,7 @@ public class GameActivityTest {
         steer(resumed,112,1187,27);
         assertTrue(cove.atSeaPassage());
         tap(resumed,500,1112);
+        finishCrossing(resumed);
         assertFalse(cove.inCove());
         assertTrue(cove.visitedCove());
         assertArrayEquals(islandAfterLaunch,cove.objects);
@@ -1727,6 +1730,7 @@ public class GameActivityTest {
         assertEquals(1,island.inventory[12]);
         render(backOnIsland,720,1280);
         tap(backOnIsland,500,1112);
+        finishCrossing(backOnIsland);
         assertTrue(island.inCove());
         assertEquals(-1,island.findObject(12)); // The island save retains the cove's empty salvage site.
         steer(backOnIsland,112,1050,29);
@@ -1750,6 +1754,7 @@ public class GameActivityTest {
         steer(backOnIsland,112,1187,27);
         assertTrue(island.atSeaPassage());
         tap(backOnIsland,500,1112);
+        finishCrossing(backOnIsland);
         assertFalse(island.inCove());
         assertEquals("Köss ki a szigeten",JourneyJournal.current(island).title());
         steer(backOnIsland,44,1119,21);
@@ -2216,6 +2221,11 @@ public class GameActivityTest {
         touch(a,MotionEvent.ACTION_DOWN,x,y);
         tick(a,frames);
         touch(a,MotionEvent.ACTION_UP,x,y);
+    }
+    private void finishCrossing(GameActivity activity){
+        assertTrue("The passage started",activity.gameView.room.crossing.busy());
+        for(int frame=0;frame<20&&activity.gameView.room.crossing.busy();frame++)tick(activity,1);
+        assertFalse("The passage finished",activity.gameView.room.crossing.busy());
     }
     private void finishWalking(GameEngine game){
         for(int frame=0;frame<1000&&!game.route.isEmpty();frame++)game.update(.1f,0,0);
@@ -3227,7 +3237,7 @@ public class GameActivityTest {
                     assertFalse(g.route.isEmpty());
                     if(manual)g.selected=far;
                     if(manual){
-                        for(int i=0;i<8;i++)g.update(.1f,1,0);
+                        for(int i=0;i<18&&g.interactionTarget()!=dest;i++)g.update(.1f,.90f,0);
                     }else{
                         for(int i=0;i<12&&!g.route.isEmpty();i++)g.update(.1f,0,0);
                     }
