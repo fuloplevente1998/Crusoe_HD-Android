@@ -21,6 +21,7 @@ struct Reader {
         b.shape = shape();
         b.bones = take<uint16_t>(4 * size_t(b.shape.points));
         b.weights = take<uint8_t>(4 * size_t(b.shape.points));
+        b.part = take<float>(4 * size_t(b.shape.points));
         return b;
     }
     Model model() {
@@ -32,6 +33,7 @@ struct Reader {
             m.bones = take<uint16_t>(4 * size_t(m.shape.points));
             m.weights = take<uint8_t>(4 * size_t(m.shape.points));
         }
+        if (m.casts & 64) m.part = take<float>(4 * size_t(m.shape.points));
         return m;
     }
     Shape shape() {

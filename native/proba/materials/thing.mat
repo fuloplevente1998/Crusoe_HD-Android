@@ -6,10 +6,12 @@ material {
         { type : float, name : above },
         // How much rim of sky, light of his fire, light of the ground fire, and how it opens up around Crusoe (1 a hut, 2 a raft).
         { type : float4, name : own }, { type : float3, name : fireAt, precision : high },
-        { type : float4[60], name : bones, precision : high }
+        { type : float4[60], name : bones, precision : high },
+        { type : sampler2d, name : relief }
     ],
-    requires : [ tangents, custom0, custom1, custom2 ],
-    variables : [ { name : place, precision : high }, paintOf, warm ],
+    // custom3: where on its part a point is, and 32 times its group of patterns with its material (native.js).
+    requires : [ tangents, custom0, custom1, custom2, custom3 ],
+    variables : [ { name : place, precision : high }, paintOf, { name : warm, precision : high }, { name : part, precision : high }, stood ],
     constants : [ { name : moves, type : bool, default : false }, { name : morphs, type : bool, default : false }, { name : opens, type : bool, default : false } ],
     shadingModel : lit, blending : opaque, doubleSided : true, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
@@ -24,6 +26,13 @@ vertex {
                 int k = t*materialParams.points+getVertexIndex();
                 world += materialParams.weights[t]*texelFetch(materialParams_deltas,ivec2(k&1023,k>>10),0).xyz;
             }
+        }
+        else if (!materialConstants_moves && materialParams.own.x > 0.) {
+            // An animal that stands still breathes (world.js).
+            highp float cycle = materialParams.seconds*2.71;
+            float angle = .18*sin(.6*cycle)*smoothstep(.15,.43,world.z);
+            world.y += sin(cycle)*.029*max(world.y,0.);
+            world.xz = mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*world.xz;
         }
         if (materialConstants_moves) {
             uvec4 which = uvec4(getCustom1()+.5);
@@ -51,6 +60,18 @@ vertex {
         // What he has built or finds takes the light of the fire (world.js); animals and he himself do not.
         material.warm = vec4(0.);
         material.warm.y = getPosition().y;
+        highp vec4 part = getCustom3();
+        float group = floor(part.w/32.);
+        material.stood = vec4(0.);
+        if (!materialConstants_moves && group == 4.) {
+            highp mat4 stand = getWorldFromModelMatrix();
+            highp vec2 spot = (getUserWorldFromWorldMatrix()*stand[3]).xz;
+            vec3 wide = vec3(length(stand[0].xyz),length(stand[1].xyz),length(stand[2].xyz));
+            part.xyz = part.xyz*wide*.36+fract(spot.x*.37+spot.y*.61);
+            material.warm.zw = normalize(stand[0].xz);
+            material.stood = vec4(normalize(transpose(mat3(stand))*n),fract(sin(dot(spot,vec2(12.99,78.23)))*437.58));
+        }
+        material.part = part;
         if (materialParams.own.z*materialParams.fire.z > 0.) {
             highp vec2 off = place.xz-materialParams.fire.xy;
             float d2 = dot(off,off)+world.y*world.y;
@@ -60,6 +81,8 @@ vertex {
 }
 fragment {
     #include "common.glsl"
+    #include "paint.glsl"
+    #include "stone.glsl"
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         material.baseColor = vec4(0.,0.,0.,1.);
@@ -80,10 +103,50 @@ fragment {
         vec3 n = normalize(vertex_worldNormal), color = variable_paintOf.rgb, sun = materialParams.sunDir;
         if (!gl_FrontFacing) n = -n;
         float rough = variable_paintOf.a;
-        color *= 1.-.22*materialParams.weather.x;
-        vec3 view = normalize(materialParams.eye-place), direct = materialParams.sunColor*sunAt(place,n);
-        vec3 c = color*(direct*clamp(dot(n,sun),0.,1.)+skyLight(n));
-        c += direct*3.*pow(clamp(dot(n,normalize(sun+view)),0.,1.),20.)*(rough > 0. ? .10*(1.-rough) : .02);
+        // The painted pattern of its surface: what the page's shaders do (paint.glsl, stone.glsl).
+        highp vec3 part = variable_part.xyz;
+        int code = int(variable_part.w+.5), group = code/32, sort = code-32*group;
+        vec3 own = n, view = normalize(materialParams.eye-place), sunlight = materialParams.sunColor, c = vec3(0.);
+        float gloss = 0.;
+        vec2 shine = vec2(0.,20.);
+        float edge = 0.;
+        if (group > 0 && group < 4) {
+            Painted p = craftOf(color,part,float(sort),group,variable_warm.y);
+            color = p.color;
+            n = embossed(n,place,.0075*p.rise);
+            // On skin and clothes the shine makes the surface smoother instead.
+            if (group > 1) rough = mix(rough,.26,.7*min(1.,p.shine.x));
+            else { shine = p.shine; edge = p.edge; }
+        } else if (group == 5) color = barkOf(color,part);
+        else if (group == 4) {
+            float chip, moss;
+            vec3 slope;
+            color = stoneOf(color,part,normalize(variable_stood.xyz),variable_warm.zw,variable_warm.y,variable_stood.w,slope,chip,moss);
+            n = normalize(n-slope*(.95-.35*moss));
+            gloss = 3.*(.03+.05*chip+.12*materialParams.weather.x)*(1.-moss);
+        } else if (group > 7) {
+            int kind = group-8;
+            float detail = 1.-smoothstep(.012,.05,length(fwidth(part))), height;
+            color = paintCoat(color,vec4(part,float(sort)),float(kind),detail,height);
+            n = coatNormal(n,place,height,coatBump[kind]*detail,1.);
+            // Fur and feathers keep a rim of light, scales and shells a wet glint.
+            float facing = clamp(dot(n,view),0.,1.), lit = clamp(dot(n,sun)+.35,0.,1.);
+            c += color*sunlight*PI*coatRim[kind]*pow(1.-facing,2.6)*lit;
+            vec3 sheen = normalize(mix(own,n,.3));
+            c += sunlight*PI*(sort == 11 ? .9 : coatGlint[kind])*pow(clamp(dot(sheen,normalize(sun+view)),0.,1.),24.)*clamp(dot(sheen,sun)*4.,0.,1.);
+        }
+        color *= 1.-(group == 4 ? .25 : .22)*materialParams.weather.x;
+        vec3 direct = sunlight*sunAt(place,own);
+        float glance = clamp(dot(n,normalize(sun+view)),0.,1.);
+        c += color*(direct*clamp(dot(n,sun),0.,1.)+skyLight(n));
+        if (group == 4) c += direct*gloss*pow(glance,18.);
+        else c += direct*3.*pow(glance,20.)*(rough > 0. ? .10*(1.-rough) : .02);
+        if (group == 1) {
+            // craftLight() of craft.js: a highlight of the sun and a rim of sky.
+            float side = 1.-clamp(dot(n,view),0.,1.);
+            c += direct*PI*mix(vec3(1.),color*2.4,sort == 3 ? .8 : .25)*shine.x*.42*pow(glance,shine.y);
+            c += edge*side*side*side*(.35+.9*color)*vec3(.80,.94,1.08);
+        }
         if (materialConstants_moves) {
             // dressCastaway() of refine.js: warm light from the sand and a soft rim of sky.
             float rim = 1.-clamp(dot(n,view),0.,1.);

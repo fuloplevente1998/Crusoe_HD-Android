@@ -1,6 +1,6 @@
 // Runs in the page (export.cjs). Everything is little endian, in the order Island.cpp reads it.
 (() => {
-    const { packet, shape, putShape, bodyOf, lightOf } = window.probe().native, out = packet(64e6), { put, int, real, word } = out;
+    const { packet, shape, putShape, partOf, bodyOf, lightOf } = window.probe().native, out = packet(64e6), { put, int, real, word } = out;
     const clamp8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
     window.piece = (from, to) => out.text(from, to);
     // What is seen besides ground, plants and Robinson, with every change: finds and animals come and go,
@@ -22,7 +22,7 @@
                     deltas = new Float32Array(4 * made.n * morphs.length);
                     morphs.forEach((a, t) => { for (let i = 0; i < made.n; i++) deltas.set([a.getX(i), a.getY(i), a.getZ(i)], 4 * (t * made.n + i)); });
                 }
-                known.set(key, record.shapes.push({ made, deltas, above: o.material.polygonOffset ? -o.material.polygonOffsetUnits : 0, casts: +o.castShadow }) - 1);
+                known.set(key, record.shapes.push({ made, deltas, above: o.material.polygonOffset ? -o.material.polygonOffsetUnits : 0, casts: +o.castShadow + (o.material.userData.paint ? 64 : 0), part: o.material.userData.paint && partOf(o.geometry, o.material.userData.paint) }) - 1);
             }
             return known.get(key);
         };
@@ -131,10 +131,11 @@
         scene() {
             const { shapes, actors, events, rings, prints, contact } = record;
             int(shapes.length);
-            for (const { made, deltas, above, casts } of shapes) {
+            for (const { made, deltas, above, casts, part } of shapes) {
                 putShape(out, made);
                 int(deltas ? deltas.length / 4 / made.n : 0, above, casts);
                 if (deltas) put(deltas);
+                if (part) put(part);
             }
             int(actors.size, events.length / 25);
             put(Float32Array.from(events));

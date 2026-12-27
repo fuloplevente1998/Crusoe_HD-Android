@@ -112,6 +112,8 @@ Box boxOf(const Shape& s) {
     }
     return Box().set(low - .05f, high + .05f);
 }
+// Pixels to a world unit under which a stone is left out (world.js): it would only sparkle.
+constexpr float SPECKLED = 4;
 const Box EVERYWHERE{ { 230, 5, 230 }, { 400, 40, 400 } };
 }  // namespace
 
@@ -128,7 +130,7 @@ Texture* Trial::picture(const char* name) {
     return t;
 }
 
-Trial::Buffers Trial::buffers(const Shape& s, const uint16_t* bones, const uint8_t* weights) {
+Trial::Buffers Trial::buffers(const Shape& s, const uint16_t* bones, const uint8_t* weights, const float* part, bool thing) {
     struct Point { float3 place; short4 frame; uint8_t color[4]; union { uint16_t card[4]; uint8_t bone[8]; }; uint8_t foliage[4]; };
     static_assert(sizeof(Point) == 36);
     std::vector<Point> points(s.points);
@@ -153,14 +155,21 @@ Trial::Buffers Trial::buffers(const Shape& s, const uint16_t* bones, const uint8
         }
     }
     using A = VertexBuffer::AttributeType;
-    auto* vb = VertexBuffer::Builder().vertexCount(s.points).bufferCount(1)
+    VertexBuffer::Builder builder;
+    builder.vertexCount(s.points).bufferCount(thing ? 2 : 1)
         .attribute(VertexAttribute::POSITION, 0, A::FLOAT3, 0, 36)
         .attribute(VertexAttribute::TANGENTS, 0, A::SHORT4, 12, 36).normalized(VertexAttribute::TANGENTS)
         .attribute(VertexAttribute::CUSTOM0, 0, A::UBYTE4, 20, 36).normalized(VertexAttribute::CUSTOM0)
         .attribute(VertexAttribute::CUSTOM1, 0, bones ? A::UBYTE4 : A::USHORT4, 24, 36).normalized(VertexAttribute::CUSTOM1, !bones)
-        .attribute(VertexAttribute::CUSTOM2, 0, A::UBYTE4, 32, 36).normalized(VertexAttribute::CUSTOM2)
-        .build(mEngine);
+        .attribute(VertexAttribute::CUSTOM2, 0, A::UBYTE4, 32, 36).normalized(VertexAttribute::CUSTOM2);
+    if (thing) builder.attribute(VertexAttribute::CUSTOM3, 1, A::FLOAT4, 0, 16);
+    auto* vb = builder.build(mEngine);
     vb->setBufferAt(mEngine, 0, bytes(std::move(points)));
+    if (thing) {
+        std::vector<float> own(4 * size_t(s.points));
+        if (part) memcpy(own.data(), part, 16 * size_t(s.points));
+        vb->setBufferAt(mEngine, 1, bytes(std::move(own)));
+    }
     auto* ib = IndexBuffer::Builder().indexCount(s.corners).bufferType(IndexBuffer::IndexType::UINT).build(mEngine);
     ib->setBuffer(mEngine, bytes(std::vector<uint32_t>(s.index, s.index + s.corners)));
     mVertices.push_back(vb);
@@ -194,7 +203,7 @@ void Trial::dress(const std::vector<Body>& body) {
     }
     mBody.clear();
     for (auto& p : body) {
-        mBody.push_back(buffers(p.shape, p.bones, p.weights));
+        mBody.push_back(buffers(p.shape, p.bones, p.weights, p.part, true));
         mBodySeen.push_back(renderable(mBody.back(), mHero, EVERYWHERE, false, 1, 2));
         mBodyShade.push_back(renderable(mBody.back(), mHeroCast, EVERYWHERE, false, 1, 2));
         mScene->addEntity(mBodySeen.back());
@@ -267,7 +276,7 @@ void Trial::ground(Material* material) {
 void Trial::groves(Material* const* byKind, Material* cast) {
     TextureSampler soft(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR, WrapMode::REPEAT), sheetOf(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR), exact(MinFilter::NEAREST, MagFilter::NEAREST);
     sheetOf.setAnisotropy(4);
-    Texture *sheet = picture("sheet"), *leaves = picture("leaves"), *sprays = picture("sprays"), *relief = picture("relief");
+    Texture *sheet = picture("sheet"), *leaves = picture("leaves"), *sprays = picture("sprays"), *relief = mRelief = picture("relief");
     int all = 0;
     for (auto& k : mIsland.kinds) all += k.count;
     const int wide = 512, high = (all + wide - 1) / wide;
@@ -314,7 +323,7 @@ void Trial::groves(Material* const* byKind, Material* cast) {
             level.paint = byKind[k.material]->createInstance();
             mInstances.push_back(level.paint);
             mAired.push_back(level.paint);
-            const float below = l ? k.limits[l - 1] : 0, above = l + 1 < k.levels.size() ? k.limits[l] : 0;
+            const float below = l ? k.limits[l - 1] : 0, above = l + 1 < k.levels.size() ? k.limits[l] : k.material == 2 ? SPECKLED : 0;
             const float4 kind{ k.species, rangeOf(k), below, above };
             level.paint->setParameter("kind", kind);
             level.paint->setParameter("places", mPlaces, exact);
@@ -393,6 +402,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
         m->setParameter("deltas", mTable, TextureSampler(MinFilter::NEAREST, MagFilter::NEAREST));  // never read, but must be there
     }
     mHero->setParameter("own", float4{ 1, 0, 0, 0 });
+    mHero->setParameter("relief", mRelief, mSoft);
     life(make);
     mAired.push_back(mHero);
     dress(island.walk.parts);
@@ -622,6 +632,7 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
                 c = at + float3{ m[0], m[1], m[2] } * middle.x + y * middle.y + float3{ m[6], m[7], m[8] } * middle.z;
                 if (!sides.holds(c, g.radius[i] + .35f)) continue;
                 float seen = unit * length(y) / distance(at, eye);
+                if (k.material == 2 && seen < SPECKLED) continue;
                 Item item{ uint32_t(g.first + i), dot(c - eye, ahead) };
                 // Around a limit two models share the pixels (levels.js).
                 for (size_t l = 0; l < g.levels.size(); l++) {

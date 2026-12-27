@@ -52,7 +52,7 @@ Trial::Buffers Trial::cards(const std::vector<float3>& place, const std::vector<
 
 // Each model once.
 void Trial::learn(const Model& m) {
-    Made made{ buffers(m.shape, m.bones, m.weights), {}, nullptr, m.shape.points, m.above, m.casts, m.morphs > 0 };
+    Made made{ buffers(m.shape, m.bones, m.weights, m.part, m.above > -2), {}, nullptr, m.shape.points, m.above, m.casts, m.morphs > 0 };
     float3 low{ 1e9f }, high{ -1e9f };
     for (int i = 0; i < m.shape.points; i++) {
         float3 p{ m.shape.place[3 * i], m.shape.place[3 * i + 1], m.shape.place[3 * i + 2] };
@@ -94,7 +94,8 @@ Trial::Look& Trial::look(size_t actor, int model) {
         // Steps of the game's depth buffer: near .05, 24 bits.
         if (seen) {
             p->setParameter("above", m.above / 16777216.f / .05f);
-            p->setParameter("own", float4{ 0, 0, m.flags & 16 ? 1 : 0, m.flags & 8 ? 2 : 1 });
+            p->setParameter("own", float4{ m.flags & 32 ? 1 : 0, 0, m.flags & 16 ? 1 : 0, m.flags & 8 ? 2 : 1 });
+            p->setParameter("relief", mRelief, mSoft);
             lit(p);
         }
         return p;
@@ -117,7 +118,7 @@ Trial::Look& Trial::look(size_t actor, int model) {
         if (m.flags & 1) l.shade = renderable(m.shape, l.cast, EVERYWHERE, false, 1, 3);
         return mActors[actor][model] = l;
     }
-    const std::pair<int, int> kind{ m.above, m.flags & ~3 };
+    const std::pair<int, int> kind{ m.above, m.flags & ~67 };
     if (m.alive) {
         l.paint = painted(mAlive, true);
         l.cast = painted(mAliveCast, false);

@@ -90,14 +90,16 @@ const server = http.createServer((q, r) => {
                 const texts = [];
                 for (let i = 0; i < n; i++) { window.tick(1000 / 60); const answer = window.drawIsland(state); if (typeof answer === 'string') texts.push(answer); }
                 const why = window.nativeWhy();
-                // Twice, for what it mirrors of the picture before.
-                for (let i = 0; i < 2; i++) { window.tick(.01); window.drawIsland(state, undefined, true); }
+                // Eight times: for what it mirrors of the picture before, and its lists of plants are renewed in turns.
+                for (let i = 0; i < 8; i++) { window.tick(.01); window.drawIsland(state, undefined, true); }
                 return [texts, document.querySelector('canvas').toDataURL('image/png'), why];
             }, [state, 240]);
             texts.forEach(keep);
             sent += texts.length;
             fs.writeFileSync(path.join(out, `page${i}.png`), Buffer.from(picture.split(',')[1], 'base64'));
             // host.cpp counts from the end of the ten seconds before the walk; the very first packet is -601.
+            // ASK: what else to look up in the page at that moment.
+            if (process.env.ASK) console.log(await page.evaluate(process.env.ASK));
             console.log(shot, `${((sent - 601) / 60).toFixed(4)}:0`, why);
         }
         fs.closeSync(file);

@@ -304,6 +304,7 @@ export function dressCastaway(hero, tone, trail) {
         part.customDepthMaterial = inset;
         if (!skin) {
             skin = part.material.clone();
+            skin.userData = { ...skin.userData, paint: 2 };
             skin.onBeforeCompile = shader => {
                 finishShader(shader);
                 shader.uniforms.dayTone = tone;

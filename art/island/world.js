@@ -12,7 +12,7 @@ import { isTree } from './trees.js';
 import { biomeAt, treeIn } from './biomes.js';
 import { boulder, stoneSurface } from './boulder.js';
 import { stoneRelief } from './stone-paint.js';
-import { crafted, craftLight, craftPaint, craftVertex } from './craft.js';
+import { barkPaint, contactPaint, crafted, craftLight, craftPaint, craftVertex } from './craft.js';
 import { wrack } from './structures.js';
 import { quality } from './quality.js';
 import { plantLush } from './lush.js';
@@ -256,6 +256,8 @@ export function scenery(map, kit, time, tone, sky) {
     const plantMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
     const stillMat = plantMat.clone();
     const weathered = stillMat.clone();
+    // `paint` tells the native engine which pattern it is (native.js); copies keep it.
+    weathered.userData = { paint: 1 };
     weathered.onBeforeCompile = shader => {
         shader.uniforms.hearth = { value: hearth };
         shader.uniforms.firePower = firePower;
@@ -274,8 +276,7 @@ export function scenery(map, kit, time, tone, sky) {
             noise + shader.fragmentShader.replace(
             '#include <color_fragment>', `#include <color_fragment>
             ${craftPaint}
-            // Contact with the ground.
-            diffuseColor.rgb*=mix(vec3(.62,.57,.54),vec3(1.05,1.03,1.),smoothstep(-.04,.26,grainPoint.y+.08*(broad-.5)));
+            ${contactPaint}
             totalEmissiveRadiance += vec3(1.,.285,.036)*firelight*firePower*(.36+diffuseColor.rgb);
             `);
         craftLight(shader);
@@ -318,6 +319,7 @@ export function scenery(map, kit, time, tone, sky) {
     const prowling = aboveGrass(stillMat.clone());
     prowling.onBeforeCompile = stillMat.onBeforeCompile;
     const breathing = stillMat.clone();
+    breathing.userData = { breathes: true };
     breathing.onBeforeCompile = (shader) => {
         shader.uniforms.seconds = time;
         shader.vertexShader =
@@ -334,25 +336,16 @@ export function scenery(map, kit, time, tone, sky) {
     };
     const coat = coats();
     const bark = stillMat.clone();
+    bark.userData = { paint: 5 };
     bark.onBeforeCompile = (shader) => {
         shader.vertexShader = 'varying vec3 woodPos;\n' + shader.vertexShader.replace(
             '#include <begin_vertex>', '#include <begin_vertex>\nwoodPos=position;');
         shader.fragmentShader = 'varying vec3 woodPos;\n' + noise + shader.fragmentShader.replace(
             '#include <color_fragment>', `#include <color_fragment>
-            // Object space keeps the split fibres attached to each rotated trunk.
-            vec2 grain = vec2(woodPos.x,woodPos.y+.74*woodPos.z);
-            float drift = noise(grain * vec2(4.,8.));
-            vec2 uv = vec2(grain.x,grain.y+.079*drift);
-            float ridge = noise(uv * vec2(7.,46.));
-            float fibre = noise(uv * vec2(13.,115.));
-            float detail = 1.-smoothstep(.013,.056,length(fwidth(grain)));
-            float split = smoothstep(.57,.76,ridge+.19*(fibre-.5));
-            float shell = 1.-smoothstep(.64,.68,abs(woodPos.x));
-            diffuseColor.rgb *= mix(1.,.75+.46*drift+.49*(fibre-.5)-.55*split,detail*shell);
-            diffuseColor.rgb *= mix(.72,1.08,smoothstep(.0,.44,woodPos.y));
-            `);
+${barkPaint}`);
     };
     const stone = stillMat.clone();
+    stone.userData = { paint: 4 };
     // Boulders are closed: let the far side cast the shadow, or the round
     // face toward the sun shadows itself in thin stripes.
     stone.side = T.FrontSide;

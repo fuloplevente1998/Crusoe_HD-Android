@@ -164,6 +164,24 @@ export const craftPaint = `
     }
 `;
 
+// Contact with the ground. `grainPoint` is the place in the model.
+export const contactPaint = 'diffuseColor.rgb*=mix(vec3(.62,.57,.54),vec3(1.05,1.03,1.),smoothstep(-.04,.26,grainPoint.y+.08*(broad-.5)));';
+
+// The bark of felled trunks. `woodPos` is the place in the model.
+export const barkPaint = `
+    // Object space keeps the split fibres attached to each rotated trunk.
+    vec2 grain = vec2(woodPos.x,woodPos.y+.74*woodPos.z);
+    float drift = noise(grain * vec2(4.,8.));
+    vec2 uv = vec2(grain.x,grain.y+.079*drift);
+    float ridge = noise(uv * vec2(7.,46.));
+    float fibre = noise(uv * vec2(13.,115.));
+    float detail = 1.-smoothstep(.013,.056,length(fwidth(grain)));
+    float split = smoothstep(.57,.76,ridge+.19*(fibre-.5));
+    float shell = 1.-smoothstep(.64,.68,abs(woodPos.x));
+    diffuseColor.rgb *= mix(1.,.75+.46*drift+.49*(fibre-.5)-.55*split,detail*shell);
+    diffuseColor.rgb *= mix(.72,1.08,smoothstep(.0,.44,woodPos.y));
+`;
+
 // `shadeless` parts of the light: a highlight from the sun and a sky rim.
 export function craftLight(shader) {
     const raised = quality.name !== 'low';

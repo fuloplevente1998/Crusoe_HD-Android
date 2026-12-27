@@ -360,6 +360,14 @@ const facePaint = `
             float stubble=beard*(.35+.65*smoothstep(.42,.72,noise(part.xy*vec2(260.,170.))));
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.055,.030),.48*stubble);`;
 
+// After craftPaint: his skin and face, and the hair. `bare` is the paint before it.
+export const wornPaint = `
+        if (made==21) {
+            diffuseColor.rgb = bare; rise = 0.; shine = vec2(.03,18.); edge = .05;
+            ${facePaint}
+        } else if (made==0) { diffuseColor.rgb = bare; rise = 0.; shine = vec2(0.,20.); }
+        else if (made==12) rise *= .45;`;
+
 // Shared character shader: per-vertex gloss and metal from the finish attribute.
 // Clothes also carry the weave, hide or fur of craft.js; skin stays as painted.
 export function finishShader(shader) {
@@ -371,11 +379,7 @@ export function finishShader(shader) {
         .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 bare = diffuseColor.rgb;
         ${craftPaint}
-        if (made==21) {
-            diffuseColor.rgb = bare; rise = 0.; shine = vec2(.03,18.); edge = .05;
-            ${facePaint}
-        } else if (made==0) { diffuseColor.rgb = bare; rise = 0.; shine = vec2(0.,20.); }
-        else if (made==12) rise *= .45;`)
+        ${wornPaint}`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (raised ? '\nnormal = embossed(normal,.0075*rise);' : ''))
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, .26, max(vFinish.x, .7*min(1.,shine.x)));`)

@@ -41,7 +41,7 @@ struct Sky {
 };
 struct Ridges { int count = 0; const float* rise = nullptr; };  // the far and the near one, by bearing
 constexpr int BONES = 20;
-struct Body { Shape shape; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; };
+struct Body { Shape shape; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; const float* part = nullptr; };
 struct Walk {
     std::vector<Body> parts;
     int bones = 0, frames = 0, poses = 0;
@@ -52,8 +52,8 @@ struct Walk {
 // Finds and animals: what of them changes at which picture of the walk.
 // `above` -1: it shines by itself (flame.mat).
 // -2 and below: a veil (veil.mat). `casts` is a set of bits: 1 throws a shadow, 2 has bones, 4 opens up as a hut,
-// 8 as a raft, 16 takes the light of a fire.
-struct Model { Shape shape; int morphs = 0, above = 0, casts = 0; const float* deltas = nullptr; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; };
+// 8 as a raft, 16 takes the light of a fire, 32 breathes, 64 has a pattern: where on its part each point is.
+struct Model { Shape shape; int morphs = 0, above = 0, casts = 0; const float* deltas = nullptr; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; const float* part = nullptr; };
 struct Pose { int actor = 0, bones = 0; const float* rows = nullptr; };  // 12 to a bone
 struct Change { float picture, actor, model, rows[12], weights[10]; };
 struct Rings { int count = 0; const float* list = nullptr; };        // 16: three rows, phase, danger, strength, through plants

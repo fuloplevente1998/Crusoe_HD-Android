@@ -78,6 +78,19 @@ export function putShape(out, { p, q, c, k, f, index, n }) {
     for (const part of [p, q, c, k, f, index]) out.put(part);
 }
 
+/** Where on its part each point is and what it is made of, for the painted patterns (paint.glsl): 32 times the
+ *  group of the material (`userData.paint`: 1 made or found, 2 Robinson, 3 Friday, 4 stone, 5 bark, 8 and on the animals of coat.js) and the kind. */
+export function partOf({ attributes: { position, grain } }, group = 0) {
+    const n = position.count, part = new Float32Array(4 * n), whole = group > 3 && group < 16;
+    for (let i = 0; i < n; i++) {
+        const from = grain && !whole ? grain : position;
+        part[4 * i] = from.getX(i); part[4 * i + 1] = from.getY(i); part[4 * i + 2] = from.getZ(i);
+        part[4 * i + 3] = 32 * group + (grain ? Math.round(grain.getW(i)) : 1);
+        if (!grain && !whole) part.fill(0, 4 * i, 4 * i + 3);
+    }
+    return part;
+}
+
 /** His body as it is dressed now: the pieces in sight, and every bone and rigid piece with a number. */
 export function bodyOf(hero) {
     const meshes = [], bones = [], known = new Map();
@@ -131,6 +144,7 @@ export function bodyOf(hero) {
                 putShape(out, made);
                 out.put(which);
                 out.put(much);
+                out.put(partOf(mesh.geometry, mesh.material.userData.paint));
             }
         },
     };
@@ -209,10 +223,11 @@ export function nativeLink(stage) {
     };
     const fresh = [];
     const flagsOf = (o, { weathered, lying, standing, deck }) => (o.castShadow ? 1 : 0) + (o.isSkinnedMesh ? 2 : 0)
-        + (o.material === standing ? 4 : o.material === deck ? 8 : 0) + ([weathered, lying, standing, deck].includes(o.material) ? 16 : 0);
+        + (o.material === standing ? 4 : o.material === deck ? 8 : 0) + ([weathered, lying, standing, deck].includes(o.material) ? 16 : 0)
+        + (o.material.userData.breathes ? 32 : 0) + (o.material.userData.paint ? 64 : 0);
     const shapeOf = (o, world) => {
         const { color = white, polygonOffset, polygonOffsetUnits } = o.material, veil = veilOf(o), bright = !veil && shines(o), flags = veil || bright ? 0 : flagsOf(o, world), roughness = bright ? -1 : o.material.roughness ?? 0;
-        const key = `${o.geometry.id},${o.geometry.drawRange.start},${o.geometry.attributes.position.version},${color.r},${color.g},${color.b},${flags},${roughness}`;
+        const key = `${o.geometry.id},${o.geometry.drawRange.start},${o.geometry.attributes.position.version},${color.r},${color.g},${color.b},${flags},${o.material.userData.paint},${roughness}`;
         let number = known.get(key);
         if (number !== undefined) return number;
         const made = shape(o.geometry, color.toArray(), o.isSkinnedMesh ? o.bindMatrix : undefined, roughness, !!veil), morphs = o.geometry.morphAttributes.position;
@@ -221,7 +236,7 @@ export function nativeLink(stage) {
             deltas = new Float32Array(4 * made.n * morphs.length);
             morphs.forEach((a, t) => { for (let i = 0; i < made.n; i++) for (let e = 0; e < 3; e++) deltas[4 * (t * made.n + i) + e] = a.getComponent(i, e); });
         }
-        fresh.push({ made, deltas, morphs: morphs?.length ?? 0, above: veil ? -1 - veil[0] : bright ? -1 : polygonOffset ? -polygonOffsetUnits : 0, casts: flags, skin: o.isSkinnedMesh && bonesOf(o.geometry) });
+        fresh.push({ made, deltas, morphs: morphs?.length ?? 0, above: veil ? -1 - veil[0] : bright ? -1 : polygonOffset ? -polygonOffsetUnits : 0, casts: flags, skin: o.isSkinnedMesh && bonesOf(o.geometry), part: flags & 64 && partOf(o.geometry, o.material.userData.paint) });
         known.set(key, number = known.size);
         return number;
     };
@@ -318,11 +333,12 @@ export function nativeLink(stage) {
             out.int(body?.bones ?? 0);
             out.put(body?.pose() ?? new Float32Array(3));
             out.int(fresh.length);
-            for (const { made, deltas, morphs, above, casts, skin } of fresh) {
+            for (const { made, deltas, morphs, above, casts, skin, part } of fresh) {
                 putShape(out, made);
                 out.int(morphs, above, casts);
                 if (deltas) out.put(deltas);
                 if (skin) skin.forEach(out.put);
+                if (part) out.put(part);
             }
             fresh.length = 0;
             out.int(actors, changes.length);

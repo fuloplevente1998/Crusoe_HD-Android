@@ -1,5 +1,6 @@
 #pragma once
 #include "Island.h"
+#include <filament/TextureSampler.h>
 #include <filament/Box.h>
 #include <filament/ColorGrading.h>
 #include <filament/Engine.h>
@@ -106,6 +107,8 @@ private:
     filament::View* mShaftView;
     int mPicture = -1, mChange = 0, mPrintAt = 0;
     float mAhead = 0, mBase = 1;
+    filament::Texture* mRelief = nullptr;  // chips of stone
+    filament::TextureSampler mSoft{ filament::TextureSampler::MinFilter::LINEAR_MIPMAP_LINEAR, filament::TextureSampler::MagFilter::LINEAR, filament::TextureSampler::WrapMode::REPEAT };
     Moment mMoment;                            // the one of the recorded walk
     std::vector<float> mPose;
     std::vector<Buffers> mBody;
@@ -126,7 +129,8 @@ private:
     float mPlacesWide = 1536;
 
     filament::Texture* picture(const char* name);
-    Buffers buffers(const Shape& shape, const uint16_t* bones = nullptr, const uint8_t* weights = nullptr);
+    // `part` is only for things: where on its part a point is, for the painted patterns.
+    Buffers buffers(const Shape& shape, const uint16_t* bones = nullptr, const uint8_t* weights = nullptr, const float* part = nullptr, bool thing = false);
     utils::Entity renderable(const Buffers& b, filament::MaterialInstance* paint, const filament::Box& box, bool culled, int instances, int priority);
     void ground(filament::Material* material);
     void groves(filament::Material* const* byKind, filament::Material* cast);

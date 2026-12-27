@@ -13,7 +13,7 @@ const kinds = {
 };
 export const coatKind = name => kinds[name] ?? -1;
 
-const pattern = /* glsl */ `
+export const pattern = /* glsl */ `
 vec2 cellPoint(vec2 cell) {
     return vec2(hash(cell), hash(cell + 17.3));
 }
@@ -132,7 +132,7 @@ vec3 coatNormal(vec3 normal, vec3 surface, float height, float amount, float fac
 
 // Strength of the bump, the rim (fur and feathers) and the wet glint per kind:
 // goat, jaguar, bristles, scales, turtle, feathers, crab, shark, snakes.
-const surface = /* glsl */ `
+export const surface = /* glsl */ `
 const float coatBump[9] = float[9](.0030, .0026, .0034, .0045, .0040, .0016, .0040, .0, .0040);
 const float coatRim[9] = float[9](.42, .42, .3, 0., 0., .3, 0., 0., 0.);
 const float coatGlint[9] = float[9](0., 0., 0., .16, .12, 0., .35, .3, .22);
@@ -147,6 +147,7 @@ export function coats() {
         const key = base.uuid + name;
         if (made.has(key)) return made.get(key);
         const material = base.clone();
+        material.userData = { ...base.userData, paint: 8 + kind };
         const inner = base.onBeforeCompile;
         material.onBeforeCompile = (shader, renderer) => {
             inner.call(material, shader, renderer);
