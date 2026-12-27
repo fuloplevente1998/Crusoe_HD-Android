@@ -77,6 +77,7 @@ public final class GameEngine {
     final Discoveries finds=new Discoveries(this);
     final Homestead homestead=new Homestead(this);
     final Combat combat=new Combat(this);
+    final Trail trail=new Trail(this);
     private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
     public final ArrayDeque<Integer> route=new ArrayDeque<>();
@@ -516,7 +517,7 @@ public final class GameEngine {
         exposure.update(dt);firstDay.update(dt);finds.update(dt);homestead.update(dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
-        combat.update(dt);
+        combat.update(dt);trail.update();
         if(!afloat&&!homestead.room.inside()&&(area==Area.ISLAND||area==Area.FOG)){
             if(harvest==null)updateWildlife(dt);
             if(area==Area.ISLAND)visit();
@@ -713,14 +714,7 @@ public final class GameEngine {
             return false;
         }
         boolean[] goals=new boolean[32400];
-        if(!mooredRaft&&(selected!=target||objectAt(target)<0)&&passable(tx,ty))goals[target]=true;
-        else{
-            for(int side=0;side<4;side++){
-                int nx=tx+STEP_X[side],ny=ty+STEP_Y[side];
-                // A bridge deck above a moored raft is walkable but cannot be used to board it.
-                if(passable(nx,ny)&&(!mooredRaft||!waterTile(nx,ny)))goals[ny*180+nx]=true;
-            }
-        }
+        for(int end:arrivals(target,selected!=target||objectAt(target)<0))if(end>=0)goals[end]=true;
         int start=(int)y*180+(int)x;
         int[] previous=new int[32400],queue=new int[32400];Arrays.fill(previous,-1);
         int head=0,tail=0,found=-1;queue[tail++]=start;previous[start]=start;
@@ -737,6 +731,19 @@ public final class GameEngine {
         for(int i=found;i!=start;i=previous[i])route.addFirst(i);
         return true;
     }
+    /** Where a way to a tile may end: on it (`onto`) if it is free, else on the free tiles beside it. -1 is none. */
+    int[] arrivals(int target,boolean onto){
+        int tx=target%180,ty=target/180;
+        int[] ends={-1,-1,-1,-1};
+        boolean mooredRaft=objectAt(target)==RAFT_ITEM&&waterTile(tx,ty);
+        if(!mooredRaft&&onto&&passable(tx,ty))ends[0]=target;
+        else for(int side=0;side<4;side++){
+            int nx=tx+STEP_X[side],ny=ty+STEP_Y[side];
+            // A bridge deck above a moored raft is walkable but cannot be used to board it.
+            if(passable(nx,ny)&&(!mooredRaft||!waterTile(nx,ny)))ends[side]=ny*180+nx;
+        }
+        return ends;
+    }
     /**
      * Why a walking route failed, in player terms. The map and the journal
      * show this verbatim, so an unreachable landmark names the missing
@@ -744,7 +751,7 @@ public final class GameEngine {
      * Native feedback only; it changes no original rule (gunpowder and
      * the saw are still retained when clearing, as audited).
      */
-    private String navigationFailure(int target){
+    String navigationFailure(int target){
         if(inReef())return reefShortcutOpen
             ?"Innen nincs szabad gyalogút oda. A rönkös rövidítés a szirt és a kikötő között járható."
             :"Innen nincs szabad gyalogút oda. A szirtre a nyugati hosszú ösvény vezet; a csatornán fekvő rönk még nem járható.";
@@ -2556,7 +2563,7 @@ public final class GameEngine {
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
         wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;
-        animalContact.clear();animalDeathNotice="";combat.reset();
+        animalContact.clear();animalDeathNotice="";combat.reset();trail.hide();
         // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations. At most
         // one rescue per game day; in the cove or on the raft it is

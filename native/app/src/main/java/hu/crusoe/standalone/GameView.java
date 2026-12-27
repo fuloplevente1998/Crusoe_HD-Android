@@ -51,6 +51,7 @@ public final class GameView extends View {
     final FightView fight;
     private final Paint[] terrainPaints;
     private final FootbridgeArt bridges=new FootbridgeArt(TILE);
+    private final TrailArt trail=new TrailArt();
     private float logicalWidth=720,logicalHeight=1280,scale=1,contentLeft;
     float joyX,joyY;
     private float cameraX,cameraY,joyOriginX,joyOriginY;
@@ -484,6 +485,7 @@ public final class GameView extends View {
         if(e.inIsland())bridges.draw(c);
         c.restore();
         if(placement!=null)placement.drawSites(c,p,ox,oy,TILE,sceneryTime);
+        trail.world(c,e,ox,oy,TILE,sceneryTime);
         // A single Y-ordered pass draws only visible tiles and the player.
         boolean playerDrawn=false;
         int foe=screen==HARVEST||e.isDead()?-1:fight.focus();
@@ -988,6 +990,7 @@ public final class GameView extends View {
             p.clearShadowLayer();
         }
         finds.marks(c,e,left,top,side);
+        trail.map(c,e.trail,left,top,side/size,2.2f,Integer.MAX_VALUE);
         if(!e.inReef()&&!e.inFog()){
             int passage=e.passageTile();
             float buoyX=mapPosition(passage%180,left,side,size),buoyY=mapPosition(passage/180,top,side,size);

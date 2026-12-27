@@ -1461,6 +1461,7 @@ public class GameActivityTest {
         assertTrue(journal.isShowing());
         assertTrue(game.notice,game.notice.contains("akadály"));
         assertTrue(game.route.isEmpty());
+        assertFalse(game.trail.shown());
     }
 
     @Test public void mapFocusSurvivesTheFocusedObjectDisappearing(){
@@ -2178,6 +2179,13 @@ public class GameActivityTest {
     private void finishWalking(GameEngine game){
         for(int frame=0;frame<1000&&!game.route.isEmpty();frame++)game.update(.1f,0,0);
         assertTrue(game.route.isEmpty());
+        // The Journal only shows the way: the player walks along the dots.
+        for(int frame=0;frame<4000&&game.trail.shown();frame++){
+            int next=game.trail.tile(Math.min(1,game.trail.left()));
+            float dx=next%180+.5f-game.x,dy=next/180+.5f-game.y,length=Math.max(.01f,(float)Math.hypot(dx,dy));
+            game.update(.05f,dx/length,dy/length);
+        }
+        assertFalse(game.trail.shown());
     }
     private void multi(GameActivity a,int action,int[] ids,float[] xs,float[] ys){
         MotionEvent.PointerProperties[] properties=new MotionEvent.PointerProperties[ids.length];MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[ids.length];
@@ -2466,8 +2474,8 @@ public class GameActivityTest {
         assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255);
         a.journal();GamePanels.Panel dialog=a.panels.top();
         android.widget.Button find=button(dialog,"Út a késhez");assertNotNull(find);find.performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertFalse(a.paused);assertFalse(e.route.isEmpty());assertEquals(knife,e.selected);
-        int limit=20000;while(!e.route.isEmpty()&&limit-->0)e.update(.05f,0,0);assertTrue(limit>0);assertTrue(e.near(knife,1.8f));
+        assertFalse(a.paused);assertTrue(e.route.isEmpty());assertEquals(knife,e.trail.goal());
+        finishWalking(e);assertEquals(knife,e.selected);assertTrue(e.near(knife,1.8f));
         a.gameView.centerCamera();screenshot("native-knife-crate",render(a,720,1280));
         e.interact();assertEquals(1,e.inventory[76]);assertEquals(-1,e.objectAt(knife));
         assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255); // Picking up the knife leaves its neighboring crate.
