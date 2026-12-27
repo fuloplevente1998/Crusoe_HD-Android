@@ -142,6 +142,15 @@ bool Moment::read(const void* data, size_t size, const Island& island) {
     if (auto p = r.take<float>(11)) { clock = p[0]; memcpy(view, p + 1, sizeof view); wet = p[10]; }
     light = r.take<float>(22);
     if (auto p = r.take<float>(9)) { memcpy(fire, p, sizeof fire); memcpy(glow, p + 4, sizeof glow); }
+    room.inside = r.number();
+    if (room.inside) {
+        room.light = r.take<float>(18);
+        room.openings = r.count(16);
+        room.planes = r.take<float>(12 * size_t(room.openings));
+        room.blocked = r.number();
+        if (room.blocked > 1 << 20) r.good = false;
+        else if (room.blocked >= 0) room.plants = r.take<float>(2 * size_t(room.blocked));
+    }
     seen = r.number();
     dressed = r.number();
     if (dressed) {

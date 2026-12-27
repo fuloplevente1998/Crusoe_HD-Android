@@ -2,13 +2,14 @@
 // building. `kind` and its `numbers` come from native.js; what is drawn is taken from the page.
 material {
     name : veil,
-    parameters : [ { type : int, name : kind }, { type : float[10], name : numbers, precision : high }, { type : float3, name : eye, precision : high } ],
-    requires : [ custom1 ],
+    parameters : [ { type : int, name : kind }, { type : float[10], name : numbers, precision : high }, { type : float3, name : eye, precision : high }, { type : float, name : near } ],
+    requires : [ custom0, custom1 ],
     variables : [ { name : at, precision : high }, sun ],
     shadingModel : unlit, blending : transparent, culling : none, depthWrite : false,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
+    #include "near.glsl"
     void materialVertex(inout MaterialVertexInputs material) {
         int kind = materialParams.kind;
         highp vec3 p = getPosition().xyz;
@@ -23,7 +24,9 @@ vertex {
             if (kind == 5) size = .24+.012*length(middle.xyz);
             middle.xy += p.xy*size;
             material.at.xy = p.xy;
-            material.worldPosition = getWorldFromViewMatrix()*middle;
+            highp vec4 seen = getWorldFromViewMatrix()*middle;
+            if (materialParams.near > .5) bringNear(seen);
+            material.worldPosition = seen;
             return;
         }
         highp vec4 there = model*vec4(p,1.);
@@ -35,6 +38,10 @@ vertex {
             if (dot(model[2].xyz,back) < 0.) material.worldPosition = vec4(model[3].xyz,1.);
             material.at.xy = p.xy;
         }
+        if (kind == 9) material.sun.xy = getCustom0().xy*2.;
+        // A sheet of dusk before each opening: not where its wall is left out.
+        if (kind == 10 && materialParams.numbers[1+int(material.at.x+.5)] < .5) material.worldPosition = vec4(getWorldFromViewMatrix()[3].xyz,1.);
+        if (materialParams.near > .5) bringNear(material.worldPosition);
         if (kind == 4) material.at.xy = material.at.xy*2.-1.;
         if (kind == 3) {
             material.at.xy = (material.at.xy*2.-1.)*vec2(.72,1.12);
@@ -118,6 +125,14 @@ fragment {
             float fill = mix(.26+.14*pulse,.58+.14*pulse,two);
             a = max(.72*line*(1.-inside),mix(fill,1.,rim)*inside);
             c = mix(vec3(.05,.03,.01),colour,inside)*a;
+        } else if (kind == 9) {
+            // Below what stands on the floor of a room.
+            vec2 q = max(abs(at)-sun,0.);
+            a = .62*max(0.,exp(-dot(q,q)*26.)-.06);
+            c = vec3(.055,.028,.012)*a;
+        } else if (kind == 10) {
+            a = 1.-pow(1.-.46*one,1.8);
+            c = vec3(.0040,.0176,.0976)*a;
         } else {
             const float e = .022;
             vec2 rise = vec2(lie(at+vec2(e,0.),two)-lie(at-vec2(e,0.),two),lie(at+vec2(0.,e),two)-lie(at-vec2(0.,e),two))/(2.*e);

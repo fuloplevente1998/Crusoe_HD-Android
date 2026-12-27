@@ -52,6 +52,26 @@ void Trial::lit(MaterialInstance* paint) {
     if (mShafts) paint->setParameter("shafts", mShades ? mShafts : mNone, TextureSampler(MinFilter::LINEAR, MagFilter::LINEAR));
 }
 
+// The hut or the tent from the inside, made when he first goes in.
+MaterialInstance* Trial::room(int flags) {
+    const bool tent = flags & 512, through = flags & 1024, dark = flags & 2048, single = flags & 4096;
+    Material*& material = mRoomy[tent][through][dark][single];
+    if (!material) {
+        std::vector<const char*> constants;
+        if (tent) constants.push_back("tent");
+        if (through) constants.push_back("through");
+        if (dark) constants.push_back("dark");
+        if (single) constants.push_back("single");
+        material = mMake("inside", constants);
+    }
+    MaterialInstance* p = material->createInstance();
+    mTo->instances.push_back(p);
+    mRooms.push_back(p);
+    p->setParameter("picture", tent ? mGrain : mRug, tent ? mSoft : TextureSampler(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR));
+    lit(p);
+    return p;
+}
+
 // Each find or animal once for every model it takes.
 Trial::Look& Trial::look(size_t actor, int model) {
     if (mActors.size() <= actor) mActors.resize(actor + 1);
@@ -69,19 +89,30 @@ Trial::Look& Trial::look(size_t actor, int model) {
             p->setParameter("above", m.above / 16777216.f / .05f);
             p->setParameter("own", float4{ m.flags & 32 ? 1 : 0, 0, m.flags & 16 ? 1 : 0, m.flags & 8 ? 2 : 1 });
             p->setParameter("relief", mRelief, mSoft);
+            p->setParameter("near", m.flags & 128 ? 1.f : 0.f);
             lit(p);
         }
         return p;
     };
     Look l;
+    if (m.above == -12) {
+        l.paint = mGhost->createInstance();
+        mTo->instances.push_back(l.paint);
+        lit(l.paint);
+        l.seen = renderable(m.shape, l.paint, m.box, true, 1, 6);
+        return mActors[actor][model] = l;
+    }
     if (m.above < -1) {
         // What is blended: its box is that of a flat thing, and those that turn to the camera are larger.
         l.paint = mVeil->createInstance();
         mTo->instances.push_back(l.paint);
         mVeils.push_back(l.paint);
         l.paint->setParameter("kind", int32_t(-1 - m.above));
+        l.paint->setParameter("near", m.flags & 128 ? 1.f : 0.f);
         const bool turns = m.above == -3 || m.above == -6;
-        l.seen = renderable(m.shape, l.paint, turns ? EVERYWHERE : m.box, !turns, 1, m.above == -3 || m.above == -6 ? 7 : 6);
+        l.seen = renderable(m.shape, l.paint, turns ? EVERYWHERE : m.box, !turns, 1, turns ? 7 : 6);
+        // The dusk before the openings lies over all of the island, the light of the lantern over that.
+        if (m.above == -11 || (m.flags & 128 && m.above == -3)) mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(l.seen), 3);
         return mActors[actor][model] = l;
     }
     if (m.flags & 2) {
@@ -91,15 +122,20 @@ Trial::Look& Trial::look(size_t actor, int model) {
         if (m.flags & 1) l.shade = renderable(m.shape, l.cast, EVERYWHERE, false, 1, 3);
         return mActors[actor][model] = l;
     }
+    if (m.flags & 8192) {
+        l.shade = renderable(m.shape, mStillCast, m.box, true, 1, 3);
+        return mActors[actor][model] = l;
+    }
     const std::pair<int, int> kind{ m.above, m.flags & ~67 };
     if (m.alive) {
         l.paint = painted(mAlive, true);
         l.cast = painted(mAliveCast, false);
     } else if (!mStill.count(kind)) {
         if (m.above < 0) lit(mStill[kind] = mFlame);
+        else if (m.flags & 256) mStill[kind] = room(m.flags);
         else mStill[kind] = painted(m.flags & 12 ? mCut : mThing, true);
     }
-    l.seen = renderable(m.shape, m.alive ? l.paint : mStill[kind], m.box, true, 1, 3);
+    l.seen = renderable(m.shape, m.alive ? l.paint : mStill[kind], m.box, true, 1, m.flags & 256 ? 0 : 3);
     if (m.flags & 1) l.shade = renderable(m.shape, m.alive ? l.cast : mStillCast, m.box, true, 1, 3);
     return mActors[actor][model] = l;
 }
@@ -113,6 +149,7 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     mBonedCast = material("thingcaster", "moves");
     mCut = material("cut", "opens");
     mVeil = material("veil", nullptr);
+    mGhost = material("ghost", nullptr);
     mStillCast = material("thingcaster", nullptr)->createInstance();
     mTo->instances.push_back(mStillCast);
     mStillCast->setParameter("deltas", mTable, exact);
@@ -224,7 +261,7 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
     auto hide = [&](Shown& s, size_t actor) {
         if (s.model < 0) return;
         Look& l = mActors[actor][s.model];
-        mScene->remove(l.seen);
+        if (l.seen) mScene->remove(l.seen);
         if (l.shade) mShade->remove(l.shade);
         s.model = -1;
     };
@@ -243,12 +280,12 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
         if (model < 0 || size_t(model) >= mMade.size()) continue;
         Look& l = look(actor, model);
         if (s.model < 0) {
-            mScene->addEntity(l.seen);
+            if (l.seen) mScene->addEntity(l.seen);
             if (l.shade) mShade->addEntity(l.shade);
             s.model = model;
         }
         mat4f place = turned(c->rows);
-        moves.setTransform(moves.getInstance(l.seen), place);
+        if (l.seen) moves.setTransform(moves.getInstance(l.seen), place);
         if (l.shade) moves.setTransform(moves.getInstance(l.shade), place);
         if (mMade[size_t(model)].above < -1) l.paint->setParameter("numbers", c->weights, 10);
         else if (mMade[size_t(model)].flags & 2) {

@@ -87,7 +87,8 @@
                     if (u.relief) seen.relief ??= u.relief.value;
                 }
             });
-            const names = ['sheet', 'sprays', 'leaves', 'soil', 'relief'];
+            seen.rug = window.probe().rug;
+            const names = ['sheet', 'sprays', 'leaves', 'soil', 'relief', 'rug'];
             int(names.length);
             for (const name of names) {
                 const { data, width, height } = seen[name].image;

@@ -32,6 +32,7 @@ export function insideMaterial(plan = hut, canvas = '') {
     };
     const material = new T.MeshLambertMaterial({ vertexColors: true, side: canvas === 'cloth' ? T.FrontSide : T.DoubleSide, shadowSide: T.DoubleSide, fog: false });
     materials.set(key, material);
+    material.userData.inside = { plan, canvas };
     material.customProgramCacheKey = () => 'inside ' + key;
     material.onBeforeCompile = shader => {
         Object.assign(shader.uniforms, uniforms);
@@ -73,7 +74,7 @@ export function insideMaterial(plan = hut, canvas = '') {
 const tint = { value: new T.Color() };
 let ghost;
 export function ghostMaterial() {
-    ghost ??= Object.assign(new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .62, fog: false }), {
+    ghost ??= Object.assign(new T.MeshLambertMaterial({ name: 'ghost', userData: { tint }, vertexColors: true, transparent: true, opacity: .62, fog: false }), {
         onBeforeCompile: shader => {
             shader.uniforms.tint = tint;
             shader.fragmentShader = 'uniform vec3 tint;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -90,6 +91,7 @@ export const fitting = fits => tint.value.setHex(fits ? 0x2fd05a : 0xf0402a);
 let dark;
 export function shadeMaterial() {
     return dark ??= new T.ShaderMaterial({
+        name: 'room shade',
         vertexShader: 'attribute vec4 spot; varying vec2 at; varying vec2 size; void main(){ at=spot.xy; size=spot.zw; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
         fragmentShader: `varying vec2 at, size;
             void main(){ vec2 q=max(abs(at)-size,0.); float a=exp(-dot(q,q)*26.); gl_FragColor=vec4(.055,.028,.012,.62*max(0.,a-.06)); }`,
@@ -117,6 +119,7 @@ export function veilShape({ openings, wallX, wallZ, tent }) {
 }
 // `there` says which walls are in the picture. Ultra adds it up before the colours are graded.
 export const veilMaterial = () => new T.ShaderMaterial({
+    name: 'dusk',
     uniforms: { night: { value: 0 }, there: { value: new T.Vector4(1, 1, 1, 1) } },
     vertexShader: 'attribute float wall; uniform vec4 there; void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.)*there[int(wall+.5)]; }',
     fragmentShader: `uniform float night; void main(){ gl_FragColor=vec4(${quality.ultra ? '.0040,.0176,.0976' : '.051,.141,.345'},${quality.ultra ? '1.-pow(1.-.46*night,1.8)' : '.46*night'}); }`,

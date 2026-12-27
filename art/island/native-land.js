@@ -28,12 +28,12 @@ const grows = ({ mesh }) => !mesh.material.userData.paint || mesh.name === 'rock
 /** Each of them with the model that shows from here, or none. */
 export function standing(world) {
     const all = [...world.meshes].filter(([, kind]) => !grows(kind)).flatMap(([name, { mesh, far }]) =>
-        world.instances.get(name).map(({ matrix, x, z }) => ({ mesh, far, matrix, x, z, range: world.rangeOf(name), size: matrix.elements[5] })));
+        world.instances.get(name).map(({ matrix, x, z }) => ({ name, mesh, far, matrix, x, z, range: world.rangeOf(name), size: matrix.elements[5] })));
     const at = new T.Vector3();
-    return (camera, focus, show) => {
+    return (camera, focus, show, room) => {
         for (const one of all) {
             const dx = one.x - focus.x / TILE, dz = one.z - focus.z / TILE;
-            if (dx * dx + dz * dz > one.range ** 2) continue;
+            if (dx * dx + dz * dz > one.range ** 2 || room?.blocked(one.name, one, one.size)) continue;
             const seen = world.unit.value * one.size / at.setFromMatrixPosition(one.matrix).distanceTo(camera.position);
             show(one, one.far && roughAt(seen) ? one.far : one.mesh, one.matrix);
         }

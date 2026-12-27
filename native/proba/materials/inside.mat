@@ -1,0 +1,72 @@
+// What the hut and the tent look like from the inside: insideMaterial() of hut-light.js.
+material {
+    name : inside,
+    parameters : [
+@PARAMS
+        // The rug of the hut or the sand of the tent.
+        { type : sampler2d, name : picture },
+        // In world space; the last number is how bright.
+        { type : float4, name : lampAt, precision : high }, { type : float4, name : handAt, precision : high }, { type : float3, name : sky }
+    ],
+    requires : [ tangents, custom0, custom1, custom3 ],
+    variables : [ { name : place, precision : high }, paintOf, { name : part, precision : high } ],
+    // The tent, cloth that lets the sun through, what no sun gets to, seen from one side.
+    constants : [ { name : tent, type : bool, default : false }, { name : through, type : bool, default : false }, { name : dark, type : bool, default : false }, { name : single, type : bool, default : false } ],
+    shadingModel : lit, blending : opaque, doubleSided : true, culling : none,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    #include "near.glsl"
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec4 there = getWorldFromModelMatrix()*vec4(getPosition().xyz,1.);
+        material.place = vec4((getUserWorldFromWorldMatrix()*there).xyz,1.);
+        bringNear(there);
+        material.worldPosition = there;
+        vec4 color = getCustom0();
+        // How much of the sky it sees (native-room.js).
+        material.paintOf = vec4(1.5*color.rgb*color.rgb,getCustom1().x*8.);
+        material.part = getCustom3();
+    }
+}
+fragment {
+    #include "common.glsl"
+    #include "room.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4(0.,0.,0.,1.);
+        if (materialConstants_single && !gl_FrontFacing) discard;
+#if !defined(VARIANT_DEPTH)
+        highp vec3 place = variable_place.xyz;
+        vec3 n = normalize(vertex_worldNormal), sun = materialParams.sunDir, sky = materialParams.sky, view = normalize(materialParams.eye-place);
+        if (!gl_FrontFacing) n = -n;
+        Inside p;
+        if (materialConstants_tent) p = tentOf(variable_paintOf.rgb,variable_part.xyz,variable_part.w);
+        else p = hutOf(variable_paintOf.rgb,variable_part.xyz,variable_part.w);
+        vec3 own = n, color = p.color, c = vec3(0.);
+        n = embossed(n,place,.0075*p.rise);
+        if (!materialConstants_dark) {
+            vec3 direct = materialParams.sunColor*sunAt(place,own);
+            c += color*direct*clamp(dot(n,sun),0.,1.);
+            c += direct*PI*mix(vec3(1.),color*2.4,p.made == 3 ? .8 : .25)*p.shine.x*.42*pow(clamp(dot(n,normalize(sun+view)),0.,1.),p.shine.y);
+        }
+        if (materialConstants_through && (p.made == 4 || p.made == 16)) {
+            // The sun or the moon on the other side of the cloth, without any shadow.
+            vec3 sunny = materialParams.sunColor;
+            sunny = mix(vec3(dot(sunny,vec3(.4,.4,.2))),sunny,.45);
+            c += sunny*(.10+.62*max(0.,-dot(n,sun)))*mix(vec3(1.),sky,.6)*vec3(1.,.92,.74)*color;
+        }
+        // Light that has been about the room, among all the wood or below the canvas.
+        float open = variable_paintOf.a, side = 1.-clamp(dot(n,view),0.,1.);
+        vec3 about = (materialConstants_tent ? vec3(1.,.89,.78)*1.34 : mix(vec3(1.,.87,.74),vec3(1.,.94,.86),clamp(open-.9,0.,1.))*2.75)*(.80+.20*n.y);
+        c += (p.edge*side*side*side*(.35+.9*color)*vec3(.80,.94,1.08)+about*color/PI)*open*sky;
+        highp vec3 toLamp = materialParams.lampAt.xyz-place, toHand = materialParams.handAt.xyz-place;
+        float a = dot(toLamp,toLamp), b = dot(toHand,toHand);
+        float shine1 = materialParams.lampAt.w*(.30+.70*clamp(dot(n,toLamp*inversesqrt(a)),0.,1.))/(1.+(materialConstants_tent ? .16 : .10)*a);
+        float shine2 = materialParams.handAt.w*(.30+.70*clamp(dot(n,toHand*inversesqrt(b)),0.,1.))/(1.+.55*b);
+        c += color*vec3(1.,.59,.27)*(shine1+shine2);
+        // The glass around the flame.
+        if (p.made == 11) c += vec3(1.15,.62,.20)*min(1.,materialParams.lampAt.w)*(1.-smoothstep(.03,.05,a));
+        material.emissive = vec4(inHaze(c,place,1.,0.),0.);
+#endif
+    }
+}

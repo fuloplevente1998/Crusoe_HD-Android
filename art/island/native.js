@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { firePower } from './fire.js';
 import { putLand, standing } from './native-land.js';
+import { roomBits, roomWriter, skySeen, trimmed } from './native-room.js';
 
 // What is blended over the island, by the name of its material: its kind in veil.mat, and the numbers it needs.
 const of = (...names) => o => names.map(name => o.material.uniforms[name].value);
@@ -9,12 +10,15 @@ const veils = {
     sole: [3, (o, k) => [o.material.uniforms.night.value, o.geometry.attributes.faint.getX(k)]],
     blob: [4, () => []], star: [5, of('seconds', 'night')], hollow: [6, () => []], tile: [7, of('seconds', 'chosen')],
     nest: [8, o => [...of('night', 'dug')(o), o.material.userData.long]],
+    'room shade': [9, () => []], dusk: [10, o => [...of('night')(o), ...o.material.uniforms.there.value.toArray()]],
+    ghost: [11, o => o.material.userData.tint.value.toArray()],
 };
 const veilOf = o => veils[o.material.name];
 
 // What the native renderer (native/proba) needs of the running scene. The page works out where
 // everything is, as always, but draws nothing. After each step it answers with what has changed,
 // little endian, in the order Live.cpp reads it.
+const SHADE = 8192;  // of a model: only for the sun
 const clamp8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
 
 export function packet(size = 1 << 16) {
@@ -138,7 +142,8 @@ export function bodyOf(hero) {
         write(out) {
             out.int(pieces.length);
             for (const { mesh, which, much } of pieces) {
-                const { r, g, b } = mesh.material.color, made = shape(mesh.geometry, [r, g, b], mesh.isSkinnedMesh ? mesh.bindMatrix : undefined, mesh.material.roughness ?? 1);
+                // In a room the light there is on it (hut-room.js): the engine does that by itself.
+                const { r, g, b } = mesh.material.userData.bare ?? mesh.material.color, made = shape(mesh.geometry, [r, g, b], mesh.isSkinnedMesh ? mesh.bindMatrix : undefined, mesh.material.roughness ?? 1);
                 // His hair (kind 12 of sculpt.js) takes less of the rim light: marked by a full roughness.
                 const { grain } = mesh.geometry.attributes;
                 for (let i = 0; i < made.n; i++) made.c[4 * i + 3] = grain?.getW(i) === 12 ? 255 : Math.min(made.c[4 * i + 3], 250);
@@ -195,6 +200,7 @@ export const lightOf = ({ light, sun, fill, scene }) => [...light.direction.valu
 export function nativeLink(stage) {
     const { scene, camera, hero } = stage, out = packet(), known = new Map(), things = new Map(), present = new Set(), m = new T.Matrix4();
     const now = new Float32Array(23);
+    const putRoom = roomWriter();
     let lamp, marks, contact, flat, body, worn, clearings, land, still, actors = 0, turn = 0, started = false;
     hero.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial && o.material.map) contact = o; });
 
@@ -225,26 +231,36 @@ export function nativeLink(stage) {
     const fresh = [];
     const flagsOf = (o, { weathered, lying, standing, deck }) => (o.castShadow ? 1 : 0) + (o.isSkinnedMesh ? 2 : 0)
         + (o.material === standing ? 4 : o.material === deck ? 8 : 0) + ([weathered, lying, standing, deck].includes(o.material) ? 16 : 0)
-        + (o.material.userData.breathes ? 32 : 0) + (o.material.userData.paint ? 64 : 0);
-    const shapeOf = (o, world) => {
-        const { color = white, polygonOffset, polygonOffsetUnits } = o.material, veil = veilOf(o), bright = !veil && shines(o), flags = veil || bright ? 0 : flagsOf(o, world), roughness = bright ? -1 : o.material.roughness ?? 0;
-        const key = `${o.geometry.id},${o.geometry.drawRange.start},${o.geometry.attributes.position.version},${color.r},${color.g},${color.b},${flags},${o.material.userData.paint},${roughness}`;
+        + (o.material.userData.breathes ? 32 : 0) + (o.material.userData.paint || o.material.userData.inside ? 64 : 0) + roomBits(o.material);
+    // What belongs to a room is drawn in front of all the island (hut-hide.js).
+    const nearOf = o => o.onBeforeRender.room ? 128 : 0;
+    const shapeOf = (o, world, only = 0) => {
+        const { polygonOffset, polygonOffsetUnits, userData: { inside, bare } } = o.material, color = bare ?? o.material.color ?? white, veil = veilOf(o), bright = !veil && shines(o);
+        const flags = (veil || bright ? 0 : only ? 1 + SHADE : flagsOf(o, world)) + nearOf(o), { geometry } = o, { spot, wall } = geometry.attributes, roughness = bright ? -1 : o.material.roughness ?? 0;
+        const key = `${geometry.id},${geometry.drawRange.start},${inside ? geometry.drawRange.count : 0},${o.geometry.attributes.position.version},${color.r},${color.g},${color.b},${flags},${o.material.userData.paint},${roughness}`;
         let number = known.get(key);
         if (number !== undefined) return number;
-        const made = shape(o.geometry, color.toArray(), o.isSkinnedMesh ? o.bindMatrix : undefined, roughness, !!veil), morphs = o.geometry.morphAttributes.position;
+        const source = inside && geometry.index ? trimmed(geometry) : geometry, made = shape(source, color.toArray(), o.isSkinnedMesh ? o.bindMatrix : undefined, roughness, veil?.[0] < 11), morphs = o.geometry.morphAttributes.position;
         let deltas;
         if (morphs?.length) {
             deltas = new Float32Array(4 * made.n * morphs.length);
             morphs.forEach((a, t) => { for (let i = 0; i < made.n; i++) for (let e = 0; e < 3; e++) deltas[4 * (t * made.n + i) + e] = a.getComponent(i, e); });
         }
-        fresh.push({ made, deltas, morphs: morphs?.length ?? 0, above: veil ? -1 - veil[0] : bright ? -1 : polygonOffset ? -polygonOffsetUnits : 0, casts: flags, skin: o.isSkinnedMesh && bonesOf(o.geometry), part: flags & 64 && partOf(o.geometry, o.material.userData.paint) });
+        if (inside) for (let i = 0; i < made.n; i++) made.k[3 * i] = skySeen(inside.plan, ...[made.p, made.q].flatMap((a, k) => [0, 1, 2].map(e => k ? a[4 * i + e] / 127 : a[3 * i + e]))) / 8;
+        // Where in the dark spot below a thing a point is and how large that is; which wall a sheet of dusk hangs at.
+        if (veil?.[0] === 9) for (let i = 0; i < made.n; i++) {
+            made.k[3 * i] = spot.getX(i) / 16 + .5; made.k[3 * i + 1] = spot.getY(i) / 16 + .5;
+            made.c[4 * i] = clamp8(spot.getZ(i) / 2); made.c[4 * i + 1] = clamp8(spot.getW(i) / 2);
+        }
+        if (veil?.[0] === 10) for (let i = 0; i < made.n; i++) made.k[3 * i] = wall.getX(i) / 16 + .5;
+        fresh.push({ made, deltas, morphs: morphs?.length ?? 0, above: veil ? -1 - veil[0] : bright ? -1 : polygonOffset ? -polygonOffsetUnits : 0, casts: flags, skin: o.isSkinnedMesh && bonesOf(o.geometry), part: flags & 64 && partOf(source, o.material.userData.paint) });
         known.set(key, number = known.size);
         return number;
     };
     return {
         strange,
         /** What there is to draw after this step, as base64. */
-        step(world, { area, terrain }, seconds, wet) {
+        step(world, { area, terrain }, seconds, wet, room) {
             turn++;
             scene.updateMatrixWorld();
             camera.updateMatrixWorld();
@@ -253,7 +269,8 @@ export function nativeLink(stage) {
                 if (o === hero && o.visible) hero.traverseVisible(part => { if (part.isMesh && shines(part)) note(part); });
                 if (!o.visible || o === hero || o === skip || o.isInstancedMesh && o.geometry.attributes.foliage) return;
                 for (const child of o.children) visit(child);
-                if (!o.isMesh) return;
+                // Left out while he is in his hut (hut-hide.js).
+                if (!o.isMesh || !o.layers.mask) return;
                 const { spot, born, normal, position } = o.geometry.attributes;
                 if (born) marks = o;
                 if (o.isInstancedMesh && spot) {
@@ -269,17 +286,20 @@ export function nativeLink(stage) {
                 if (!shines(o) && !veilOf(o) && (!normal || !o.material.isMeshLambertMaterial && !o.material.isMeshStandardMaterial)) return;
                 if (world.plants.has(o) || Math.min(o.geometry.drawRange.count, (o.geometry.index ?? position).count) > 120000) return;
                 note(o);
+                // The sun sees a simpler room behind the full one (hut-room.js).
+                if (o.material.userData.inside && o.castShadow && o.geometry.userData.shade) { o.onBeforeShadow(); note(o, o, undefined, o.userData); o.onAfterShadow(); }
             };
             // `place`: something that stands by itself, shown with this model (native-land.js).
-            const note = (o, model = o, place) => {
-                let copies = things.get(o);
+            // `shade`: only its shadow, kept under a name of its own.
+            const note = (o, model = o, place, shade) => {
+                let copies = things.get(shade ?? o);
                 const veil = !place && veilOf(o);
-                if (!copies) things.set(o, copies = []);
+                if (!copies) things.set(shade ?? o, copies = []);
                 for (let k = 0, n = o.isInstancedMesh ? o.count : 1; k < n; k++) {
                     const thing = copies[k] ??= { id: actors++, last: new Float32Array(23), shown: false, seen: 0 };
                     if (place) m.copy(place);
                     else if (o.isInstancedMesh) { o.getMatrixAt(k, m); m.premultiply(o.matrixWorld); } else m.copy(o.matrixWorld);
-                    now[0] = shapeOf(model, world);
+                    now[0] = shapeOf(model, world, !!shade);
                     // Bones carry it to its place by themselves.
                     if (o.isSkinnedMesh) { poses.push(poseOf(thing.id, o)); m.identity(); }
                     rows(m.elements, now, 1);
@@ -297,7 +317,7 @@ export function nativeLink(stage) {
             };
             visit(scene);
             if (land !== world) still = standing(world);
-            still(camera, hero.position, note);
+            still(camera, hero.position, note, room?.hide.room);
             // Of an island he has left nothing is kept.
             if (land !== world) for (const [o, copies] of things) if (!copies.some(copy => copy.seen === turn)) things.delete(o);
             for (const thing of present) if (thing.seen !== turn) {
@@ -333,6 +353,7 @@ export function nativeLink(stage) {
                 m.copy(lamp.matrixWorld);
                 out.real(m.elements[12], m.elements[13], m.elements[14], lamp.scale.x, lamp.material.opacity);
             } else out.real(0, 0, 0, 0, 0);
+            putRoom(out, room, world);
             out.int(hero.visible ? 1 : 0);
             const wears = hero.visible ? wornBy(hero) : worn;
             out.int(wears === worn ? 0 : 1);

@@ -14,7 +14,8 @@ export const nearShare = { value: 0 };
 const nothing = () => {};
 
 export function nearBuffer(gl) {
-    const near = () => gl.depthRange(0, SHARE), far = () => gl.depthRange(SHARE, 1), touched = new Map();
+    // `room` is for the native engine (native.js), which has no such ranges.
+    const near = Object.assign(() => gl.depthRange(0, SHARE), { room: true }), far = () => gl.depthRange(SHARE, 1), touched = new Map();
     return {
         // Everything drawable below `root` belongs to the room from now on.
         take(root) {
@@ -61,6 +62,8 @@ function views({ openings, placeOf, beyond }) {
                 planes[i * 12 + k * 3] = n.x; planes[i * 12 + k * 3 + 1] = n.y; planes[i * 12 + k * 3 + 2] = n.z;
             }
         },
+        /** Of the openings that show something: twelve numbers each. */
+        open: () => openings.flatMap((_, i) => shut[i] ? [] : [...planes.subarray(i * 12, i * 12 + 12)]),
         unseen(x, y, z, r) {
             x -= eye.x; y -= eye.y; z -= eye.z;
             next: for (let i = 0; i < planes.length; i += 12) {
@@ -126,6 +129,6 @@ export function hiding(world, plan) {
             hidden.clear();
             world.indoors?.(null);
         },
-        hidden,
+        hidden, room, planes: things.open,
     };
 }

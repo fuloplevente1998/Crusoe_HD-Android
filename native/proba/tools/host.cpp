@@ -53,7 +53,7 @@ int main(int n, char** a) {
                 trial.mirrors(moment);
                 trial.show(moment, s);
                 if (packet % 60 == 0 && r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
-                e->flushAndWait();
+                if (packet % 12 == 0) e->flushAndWait();
             }
             if (!live.empty()) printf("packet %d, %s, clock %.2f, %zu changes, %d rings, %d bones\n", packet - 1, good ? "good" : "BAD", moment.clock, moment.changes.size(), moment.rings.count, moment.bones);
             std::vector<uint8_t> px(size_t(wide) * high * 4);
@@ -69,7 +69,7 @@ int main(int n, char** a) {
                 trial.draw(*r);
                 if (k == 1) {
                     r->readPixels(0, 0, wide, high, backend::PixelBufferDescriptor(px.data(), px.size(), backend::PixelDataFormat::RGBA, backend::PixelDataType::UBYTE));
-                    printf("%s: %d plants, %dk triangles, chosen in %.2f ms\n", a[i], trial.drawn(), trial.corners() / 1000, ms);
+                    printf("%s: %d plants, %dk triangles, chosen in %.2f ms\n", a[i], trial.drawn(), trial.triangles() / 1000, ms);
                 }
                 r->endFrame();
                 e->flushAndWait();

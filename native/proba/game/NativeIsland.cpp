@@ -162,7 +162,7 @@ CALL(jstring, measure)(JNIEnv* env, jclass, jlong link, jboolean begin) {
         snprintf(line, sizeof line, "\nNatív motor (%s): %.1f FPS a kijelzőn, 95%%: %.1f ms, leghosszabb %.0f ms, akadás (40 ms felett) %d, késett %.1f%%\n"
             "Natív grafikus chip %.1f ms, 95%%: %.1f ms, lépték %.2f, méretváltás %d, kihagyott %d, növény %d, háromszög %d ezer",
             l.engine->getBackend() == backend::Backend::VULKAN ? "Vulkan" : "OpenGL", all > 0 ? 1000 * gaps.size() / all : 0, part(gaps, .95), part(gaps, 1), slow,
-            gaps.empty() ? 0 : 100. * late / gaps.size(), part(l.chip, .5), part(l.chip, .95), l.sizes / l.drawn, l.pace.changed, l.skipped, l.trial->drawn(), l.trial->corners() / 1000);
+            gaps.empty() ? 0 : 100. * late / gaps.size(), part(l.chip, .5), part(l.chip, .95), l.sizes / l.drawn, l.pace.changed, l.skipped, l.trial->drawn(), l.trial->triangles() / 1000);
     }
     l.measuring = begin;
     l.shown.clear();

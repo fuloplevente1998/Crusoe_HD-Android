@@ -103,6 +103,7 @@ export function hutRoom(scene, hero, gl) {
             opaque.push([material, material.color?.clone(), material.opacity, material.alphaHash]);
             material.alphaHash = true;
             material.needsUpdate = true;
+            material.userData.bare = opaque.at(-1)[1];
         });
         world?.root.traverse(o => { if (o.userData.company) depths.take(o); });
     }
@@ -113,6 +114,7 @@ export function hutRoom(scene, hero, gl) {
         depths.end();
         for (const [material, color, opacity, hashed] of opaque) {
             if (color) material.color.copy(color);
+            delete material.userData.bare;
             material.opacity = opacity;
             material.alphaHash = hashed;
             material.needsUpdate = true;
@@ -136,11 +138,13 @@ export function hutRoom(scene, hero, gl) {
     }
     const gold = new T.Color(.85, .74, .66), rain = new T.Color(.70, .76, .80), late = new T.Color(.23, .30, .44);
     const tinted = new T.Color(), lantern = new T.Color(1.62, 1.12, .74), skin = new T.Color(1.52, 1.33, 1.06), plain = new T.Color();
-    let dim = 0;
+    let dim = 0, seen = 1, above = false;
     return {
         root, view,
         get inside() { return !!room; },
         get floor() { return root.position.y; },
+        // For the native engine (native-room.js).
+        get told() { return room && { at: root.position, tint: tinted, seen, spot: spot?.[0].color, above, hide }; },
         // Says whether he has just gone in or out. `now` is the world the state belongs to.
         update(state, now) {
             const was = !!room;
@@ -213,7 +217,8 @@ export function hutRoom(scene, hero, gl) {
         camera(camera, focus, state, moving, dt) {
             view.update(camera, root.position, feet, focus, state, { moving, held: room.held >= 0, blocks, lamp: hanging, plan }, dt);
             leaveOut(walls.geometry, view.out);
-            const { x, y, z } = camera.position, above = state.tilt < 1;
+            const { x, y, z } = camera.position;
+            above = state.tilt < 1;
             const rest = above ? null : goesOn.of(view.out);
             more.visible = !!rest;
             if (rest) more.geometry = rest;
@@ -222,7 +227,7 @@ export function hutRoom(scene, hero, gl) {
             for (let i = 0; i < 4; i++) veil.material.uniforms.there.value.setComponent(i, view.out[i] ? 0 : 1);
             shell.userData.open = above && y - root.position.y > plan.top;
             shell.geometry.setDrawRange(0, shell.userData.open ? shell.geometry.userData.open : shell.geometry.userData.full);
-            const seen = above ? 1 : smoothstep(hypot(x - hero.position.x, z - hero.position.z), .50, 1.05) * lerp(1, 0, smoothstep(view.peek, .25, .7));
+            seen = above ? 1 : smoothstep(hypot(x - hero.position.x, z - hero.position.z), .50, 1.05) * lerp(1, 0, smoothstep(view.peek, .25, .7));
             hero.visible = seen > .04;
             for (const [material] of opaque) material.opacity = seen;
             hide.update(camera.position, above);

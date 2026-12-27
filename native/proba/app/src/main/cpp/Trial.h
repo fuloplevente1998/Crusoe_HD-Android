@@ -48,7 +48,7 @@ public:
     float scale() const;  // of the screen
     float largest() const { return mBase; }
     int drawn() const { return mDrawn; }       // plants and stones
-    int corners() const { return mCorners; }   // triangles in the picture
+    int triangles() const { return mCorners; }   // triangles in the picture
     filament::View* view() { return mView; }
 
 private:
@@ -128,13 +128,29 @@ private:
     const Moment& recorded(double at, double clock, const Settings& settings);
     void learn(const Model& model);
     Look& look(size_t actor, int model);
+    filament::MaterialInstance* room(int flags);
     void lit(filament::MaterialInstance* paint);
     void dress(const std::vector<Body>& body);
     bool bare(const float* spot) const;
+    void enter(const Moment& moment);
+    void corners();
+    // While he is in a room: whether no opening shows a round thing, and whether a plant is left out.
+    bool unseen(filament::math::float3 middle, float radius) const;
+    bool shut(const float* spot, filament::math::float3 middle, float radius) const;
     void life(const std::function<filament::Material*(const char*, const char*)>& material);
     void live(const Moment& moment, filament::math::float3 eye, filament::math::float3 hero, const filament::math::mat4f& pose);
     void airSize();
     Buffers cards(const std::vector<filament::math::float3>& place, const std::vector<filament::math::float4>& more, const std::vector<uint16_t>& corners);
+    // The room he is in.
+    int mInside = 0;
+    filament::math::float3 mEye;
+    std::vector<filament::math::float3> mPlanes;
+    std::vector<uint64_t> mBlocked;            // sorted, see `placed`
+    std::vector<filament::MaterialInstance*> mRooms;
+    filament::Material *mGhost, *mRoomy[2][2][2][2] = {};
+    filament::Texture* mRug;
+    filament::MaterialInstance *mHeroOut, *mHeroIn;
+    std::function<filament::Material*(const char*, const std::vector<const char*>&)> mMake;
     filament::MaterialInstance* mSea;
     filament::Material *mPlant, *mBroad, *mStony, *mCaster, *mSoil, *mWater;
     filament::Texture *mSheet, *mSprays, *mLeaves, *mGrain;

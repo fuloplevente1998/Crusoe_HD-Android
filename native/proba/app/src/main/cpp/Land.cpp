@@ -225,6 +225,20 @@ void Trial::sea(const Land& land) {
     mScene->addEntity(renderable(b, paint, EVERYWHERE, false, 1, 6));
 }
 
+// Shade where things meet.
+void Trial::corners() {
+    AmbientOcclusionOptions shade;
+    shade.enabled = mShades;
+    shade.radius = .75f;
+    shade.power = 1;
+    shade.intensity = .9f;
+    // With less slack a slope shades itself, and that is grain. Walls close by need more care, and have few plants before them.
+    shade.bias = mInside ? .04f : .03f;
+    shade.quality = mInside ? QualityLevel::MEDIUM : QualityLevel::LOW;
+    if (mInside) shade.lowPassFilter = QualityLevel::HIGH;
+    mView->setAmbientOcclusionOptions(shade);
+}
+
 void Trial::settle(const Land& land) {
     clear(mHere);
     mGroves.clear();
@@ -234,13 +248,7 @@ void Trial::settle(const Land& land) {
     mShades = land.shades;
     mMayMirror = land.mirrors;
     shadows(land.shadow);
-    AmbientOcclusionOptions shade;
-    shade.enabled = mShades;
-    shade.radius = .75f;
-    shade.power = 1;
-    shade.intensity = .9f;
-    shade.quality = QualityLevel::LOW;
-    mView->setAmbientOcclusionOptions(shade);
+    corners();
     mTo = &mHere;
     ground(land);
     sea(land);
@@ -264,6 +272,56 @@ void Trial::mirrors(const Moment& m) {
     mirrors(near);
 }
 
+namespace {
+uint64_t placed(const float* xz) { uint64_t key; memcpy(&key, xz, 8); return key; }
+}
+bool Trial::unseen(float3 middle, float radius) const {
+    if (mInside != 1) return false;
+    const float3 off = middle - mEye;
+    for (size_t i = 0; i < mPlanes.size(); i += 4) {
+        size_t k = 0;
+        while (k < 4 && dot(mPlanes[i + k], off) >= -radius) k++;
+        if (k == 4) return false;
+    }
+    return true;
+}
+bool Trial::shut(const float* spot, float3 middle, float radius) const {
+    if (!mInside) return false;
+    if (unseen(middle, radius)) return true;
+    const float at[2] = { spot[9], spot[11] };
+    return std::binary_search(mBlocked.begin(), mBlocked.end(), placed(at));
+}
+
+void Trial::enter(const Moment& m) {
+    const Room& r = m.room;
+    const bool now = r.inside, changed = now != bool(mInside);
+    if (changed) {
+        mHero = now ? mHeroIn : mHeroOut;
+        auto& renderables = mEngine.getRenderableManager();
+        for (auto e : mBodySeen) renderables.setMaterialInstanceAt(renderables.getInstance(e), 0, mHero);
+        mGlow->setParameter("near", now ? 1.f : 0.f);
+        if (!now) { mBlocked.clear(); mPrint->setParameter("indoors", float4{ 0 }); }
+    }
+    mInside = r.inside;
+    if (changed) corners();
+    if (!now) return;
+    mEye = { m.view[0], m.view[1], m.view[2] };
+    mPlanes.assign(reinterpret_cast<const float3*>(r.planes), reinterpret_cast<const float3*>(r.planes) + 4 * r.openings);
+    if (r.blocked >= 0) {
+        mBlocked.clear();
+        for (int i = 0; i < r.blocked; i++) mBlocked.push_back(placed(r.plants + 2 * i));
+        std::sort(mBlocked.begin(), mBlocked.end());
+    }
+    const float* l = r.light;
+    for (auto* room : mRooms) {
+        room->setParameter("sky", float3{ l[0], l[1], l[2] });
+        room->setParameter("lampAt", float4{ l[4], l[5], l[6], l[3] });
+        room->setParameter("handAt", float4{ l[8], l[9], l[10], l[7] });
+    }
+    mHeroIn->setParameter("lamplit", float4{ l[11], l[12], l[13], l[14] });
+    mPrint->setParameter("indoors", float4{ l[15], l[16], l[17], 1 });
+}
+
 void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, float unit) {
     static thread_local std::vector<Item> list[3], spare;
     std::vector<float> order;
@@ -282,7 +340,7 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
             float dx = std::max({ 0.f, b.x0 - focus.x, focus.x - b.x1 }), dz = std::max({ 0.f, b.z0 - focus.z, focus.z - b.z1 });
             if (dx * dx + dz * dz > far * far) continue;
             float3 low{ b.x0, b.y0, b.z0 }, high{ b.x1, b.y1, b.z1 }, c = (low + high) * .5f;
-            if (!sides.holds(c, length(high - c) + .5f)) continue;
+            if (!sides.holds(c, length(high - c) + .5f) || unseen(c, length(high - c) + 1)) continue;
             for (int i = b.from; i < b.to; i++) {
                 const float* m = k.spots + 12 * i;
                 if (!mBare.empty() && bare(m)) continue;
@@ -290,7 +348,7 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
                 if (dx * dx + dz * dz >= g.reach[i] * g.reach[i]) continue;
                 float3 at{ m[9], m[10], m[11] }, y{ m[3], m[4], m[5] };
                 c = at + float3{ m[0], m[1], m[2] } * middle.x + y * middle.y + float3{ m[6], m[7], m[8] } * middle.z;
-                if (!sides.holds(c, g.radius[i] + .35f)) continue;
+                if (!sides.holds(c, g.radius[i] + .35f) || shut(m, c, g.radius[i] + .65f)) continue;
                 float seen = unit * length(y) / distance(at, eye);
                 if (k.material == 2 && seen < SPECKLED) continue;
                 Item item{ uint32_t(g.first + i), dot(c - eye, ahead) };
@@ -339,6 +397,7 @@ void Trial::shade(float3 focus, float3 sun, float3 eye, float unit) {
                 const float* m = k.spots + 12 * i;
                 if (!mBare.empty() && bare(m)) continue;
                 float3 d = float3{ m[9], m[10], m[11] } - focus;
+                if (mInside && shut(m, float3{ m[9], m[10], m[11] } + float3{ m[0], m[1], m[2] } * g.middle[0] + float3{ m[3], m[4], m[5] } * g.middle[1] + float3{ m[6], m[7], m[8] } * g.middle[2], g.radius[i] + 3)) continue;
                 float reach = std::min(mCasters + 3, g.reach[i]), room = mReach + g.radius[i] + .6f;
                 if (d.x * d.x + d.z * d.z >= reach * reach || std::abs(dot(d, across)) > room || std::abs(dot(d, along)) > room) continue;
                 order.push_back(float(g.first + i));

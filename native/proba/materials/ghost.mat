@@ -1,0 +1,35 @@
+// What he carries about in his hut (ghostMaterial() of hut-light.js): green where it can stand, red where it cannot.
+material {
+    name : ghost,
+    parameters : [
+@PARAMS
+        { type : float[10], name : numbers }
+    ],
+    requires : [ tangents, custom0 ],
+    variables : [ { name : place, precision : high }, paintOf ],
+    shadingModel : unlit, blending : transparent, culling : back, depthWrite : true,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    #include "near.glsl"
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec4 there = getWorldFromModelMatrix()*vec4(getPosition().xyz,1.);
+        material.place = vec4((getUserWorldFromWorldMatrix()*there).xyz,1.);
+        bringNear(there);
+        material.worldPosition = there;
+        vec4 color = getCustom0();
+        material.paintOf = vec4(1.5*color.rgb*color.rgb,1.);
+    }
+}
+fragment {
+    #include "common.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec3 tint = vec3(materialParams.numbers[0],materialParams.numbers[1],materialParams.numbers[2]), color = variable_paintOf.rgb;
+        vec3 n = normalize(vertex_worldNormal), view = normalize(materialParams.eye-variable_place.xyz);
+        color = mix(color,tint*(.35+1.1*dot(color,vec3(.3,.6,.1))),.72);
+        float edge = 1.-abs(dot(n,view));
+        vec3 c = color*(materialParams.sunColor*clamp(dot(n,materialParams.sunDir),0.,1.)+skyLight(n))+tint*(.16+.75*edge*edge);
+        material.baseColor = vec4(c*.62,.62);
+    }
+}

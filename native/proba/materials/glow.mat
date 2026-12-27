@@ -1,16 +1,19 @@
 // The glow around the lamp or the torch in his hand (lamp.js).
 material {
     name : glow,
-    parameters : [ { type : float3, name : seat, precision : high }, { type : float, name : size }, { type : float, name : share }, { type : float3, name : side, precision : high }, { type : float3, name : up, precision : high } ],
+    parameters : [ { type : float3, name : seat, precision : high }, { type : float, name : size }, { type : float, name : share }, { type : float3, name : side, precision : high }, { type : float3, name : up, precision : high }, { type : float, name : near } ],
     requires : [ custom0 ], variables : [ at ],
     shadingModel : unlit, blending : add, culling : none, depthWrite : false,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
+    #include "near.glsl"
     void materialVertex(inout MaterialVertexInputs material) {
         vec2 corner = getPosition().xy;
         material.at = vec4(corner*2.,0.,0.);
-        material.worldPosition = getWorldFromModelMatrix()*vec4(materialParams.seat+(materialParams.side*corner.x+materialParams.up*corner.y)*materialParams.size,1.);
+        highp vec4 there = getWorldFromModelMatrix()*vec4(materialParams.seat+(materialParams.side*corner.x+materialParams.up*corner.y)*materialParams.size,1.);
+        if (materialParams.near > .5) bringNear(there);
+        material.worldPosition = there;
     }
 }
 fragment {

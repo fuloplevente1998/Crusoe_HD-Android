@@ -124,7 +124,7 @@ void note(int64_t now, double step) {
         app->begun.push_back(now / 1e6);
         app->scales += app->trial->scale();
         app->plants += app->trial->drawn();
-        app->triangles += app->trial->corners();
+        app->triangles += app->trial->triangles();
     }
     if (app->done < WARM + app->trial->lasts()) return;
     finish();

@@ -67,6 +67,8 @@ struct Walk {
 // -2 and below: a veil (veil.mat). `casts` is a set of bits: 1 throws a shadow, 2 has bones, 4 opens up as a hut,
 // 8 as a raft, 16 takes the light of a fire, 32 breathes, 64 has a pattern: where on its part each point is.
 struct Model { Shape shape; int morphs = 0, above = 0, casts = 0; const float* deltas = nullptr; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; const float* part = nullptr; };
+// 128 belongs to the room he is in, 256 is that room itself: 512 the tent, 1024 cloth that lets the sun through, 2048 what no sun gets to,
+// 4096 seen from one side; 8192 is only there for the sun.
 struct Pose { int actor = 0, bones = 0; const float* rows = nullptr; };  // 12 to a bone
 struct Change { float picture, actor, model, rows[12], weights[10]; };
 struct Rings { int count = 0; const float* list = nullptr; };        // 16: three rows, phase, danger, strength, through plants
@@ -88,6 +90,15 @@ struct Island {
     const Picture* picture(const char* name) const;
 };
 
+// He is in his hut or his tent (art/island/native-room.js).
+struct Room {
+    int inside = 0;                      // 1, or 2 with the camera on its way up to the map
+    const float* light = nullptr;        // sky 3, lamp and where 3, hand and where 3, light on him 3, how much of him is seen, shade at his feet 3
+    int openings = 0, blocked = -1;      // -1: as before
+    const float* planes = nullptr;       // four through the eye for each: what is outside of one of them is not seen through it
+    const float* plants = nullptr;       // x and z of those that stand in its way
+};
+
 // What there is to see in one picture, from the recorded walk or from the running game (art/island/native.js).
 struct Moment {
     bool afresh = false;                 // everything shown before is gone
@@ -99,6 +110,7 @@ struct Moment {
     const float* light = nullptr;        // as in Sky
     float fire[4] = {};                  // where the nearest one burns (x, z), how bright; how far plants step aside
     float glow[5] = {};                  // of the lamp in his hand: place 3, size, strength
+    Room room;
     bool seen = true;                    // he himself
     bool dressed = false;                // `body` is new
     std::vector<Body> body;

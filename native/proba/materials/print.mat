@@ -1,12 +1,15 @@
 // His footprints (footprints.js) and, as the last one, the soft shade at his feet.
 material {
     name : print,
-    parameters : [ { type : float4[148], name : list, precision : high }, { type : float, name : seconds, precision : high }, { type : float3, name : eye, precision : high } ],
+    parameters : [ { type : float4[148], name : list, precision : high }, { type : float, name : seconds, precision : high }, { type : float3, name : eye, precision : high },
+        // In a room: the colour of the shade at his feet, and one behind it.
+        { type : float4, name : indoors } ],
     requires : [ custom0 ], variables : [ at, look ],
     shadingModel : unlit, blending : transparent, culling : none, depthWrite : false,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
+    #include "near.glsl"
     void materialVertex(inout MaterialVertexInputs material) {
         int k = int(getCustom0().x+.5), i = k*4;
         highp vec4 p = vec4(getPosition().xyz,1.);
@@ -15,7 +18,9 @@ vertex {
         material.look = vec4((materialParams.seconds-materialParams.list[i+3].x)/26.,k == 36 ? 1. : 0.,0.,0.);
         highp vec3 back = materialParams.eye-world;
         world += back*min(.1,length(back)*3.e-4);
-        material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
+        highp vec4 there = getWorldFromModelMatrix()*vec4(world,1.);
+        if (k == 36 && materialParams.indoors.w > .5) bringNear(there);
+        material.worldPosition = there;
     }
 }
 fragment {
@@ -28,7 +33,7 @@ fragment {
         if (variable_look.y > .5) {
             float r = min(1.,length(at));
             a = .733*(1.-r);
-            c = mix(vec3(.176,.086,.008),vec3(.216,.114,.020),r);
+            c = mix(vec3(.176,.086,.008),vec3(.216,.114,.020),r)*mix(vec3(1.),materialParams.indoors.rgb,materialParams.indoors.w);
         } else {
             float sole = length((at-vec2(.02,.24))/vec2(.62,.50)), heel = length((at-vec2(-.04,-.52))/vec2(.46,.36));
             float d = min(min(sole,heel),length((at-vec2(-.26,.82))/vec2(.22,.16)));

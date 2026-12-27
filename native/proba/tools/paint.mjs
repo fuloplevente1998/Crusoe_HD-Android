@@ -6,6 +6,7 @@ import { wornPaint } from '../../../art/island/attire.js';
 import { pattern, surface } from '../../../art/island/coat.js';
 import { barkPaint, contactPaint, craftPaint } from '../../../art/island/craft.js';
 import { fridayPaint } from '../../../art/island/friday.js';
+import { paintHead, roomPaint } from '../../../art/island/hut-paint.js';
 import { groundPaint } from '../../../art/island/landscape.js';
 import { groundFinish, paleRim } from '../../../art/island/surface.js';
 import { cliffNormal } from '../../../art/island/cliffs.js';
@@ -70,5 +71,19 @@ ${wet(between('    vec2 p = point.xz;', '    gl_FragColor'))}
     return vec4(color*tone,shown);
 }
 `;
-export const files = [['paint', paint], ['soil', soil], ['water', water]].map(([name, text]) => [fileURLToPath(new URL(`../materials/${name}.glsl`, import.meta.url)), text]);
+// The rooms (hut-paint.js). The picture is the rug or the sand, the rug in the colours of the screen.
+const roomy = text => text.replace(/\bhash\(/g, 'hash1(').replace(/textureGrad\(rugPicture,((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*)\)\.rgb/g, 'linear(textureGrad(materialParams_picture,$1).rgb)')
+    .replace(/textureGrad\(soilPicture,/g, 'textureGrad(materialParams_picture,');
+const inside = (name, tent) => `Inside ${name}(vec3 color, highp vec3 part, float kind) {
+    vec4 diffuseColor=vec4(color,1.);
+    ${roomy(roomPaint(tent))}
+    return Inside(diffuseColor.rgb,shine,rise,edge,made);
+}
+`;
+export const room = () => `// Written by tools/paint.mjs from the paint of the rooms (hut-paint.js). Do not change it here.
+struct Inside { vec3 color; vec2 shine; float rise, edge; int made; };
+vec3 linear(vec3 c) { return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c)); }
+${roomy(paintHead(false).replace(/^uniform.*\n/, ''))}
+${inside('hutOf', false)}${inside('tentOf', true)}`;
+export const files = [['paint', paint], ['soil', soil], ['water', water], ['room', room]].map(([name, text]) => [fileURLToPath(new URL(`../materials/${name}.glsl`, import.meta.url)), text]);
 if (process.argv[1] === fileURLToPath(import.meta.url)) for (const [file, text] of files) writeFileSync(file, text());

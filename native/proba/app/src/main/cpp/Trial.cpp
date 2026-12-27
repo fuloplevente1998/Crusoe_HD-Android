@@ -139,15 +139,16 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mLamp = engine.createCamera(mEyes[1]);
     mCamera->setExposure(1.f);
 
-    std::function<Material*(const char*, const char*)> make = [&](const char* name, const char* constant) {
+    mMake = [this, load](const char* name, const std::vector<const char*>& constants) {
         auto data = load(name);
         Material::Builder b;
         b.package(data.data(), data.size());
-        if (constant) b.constant(constant, true);
-        Material* m = b.build(engine);
+        for (auto* constant : constants) b.constant(constant, true);
+        Material* m = b.build(mEngine);
         mMaterials.push_back(m);
         return m;
     };
+    std::function<Material*(const char*, const char*)> make = [&](const char* name, const char* constant) { return mMake(name, constant ? std::vector<const char*>{ constant } : std::vector<const char*>()); };
     auto material = [&](const char* name, const char* constant = nullptr) { return make(name, constant); };
     // The noise of the game, one value to a texel.
     std::vector<uint8_t> table(256 * 256);
@@ -168,21 +169,26 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mCaster = material("caster");
     mSoil = material("ground");
     mWater = material("sea");
-    mSheet = picture("sheet"); mSprays = picture("sprays"); mLeaves = picture("leaves"); mGrain = picture("soil"); mRelief = picture("relief");
+    mSheet = picture("sheet"); mSprays = picture("sprays"); mLeaves = picture("leaves"); mGrain = picture("soil"); mRelief = picture("relief"); mRug = picture("rug");
     mNone = Texture::Builder().width(1).height(1).levels(1).format(Texture::InternalFormat::RGBA8).build(engine);
     mNone->setImage(engine, 0, pixels(std::vector<uint8_t>(4), Texture::Format::RGBA, Texture::Type::UBYTE));
     shadows(2048);
 
-    mHero = material("thing", "moves")->createInstance();
+    mHero = mHeroOut = material("thing", "moves")->createInstance();
+    mHeroIn = mMake("thing", { "moves", "fades" })->createInstance();
     mHeroCast = material("thingcaster", "moves")->createInstance();
-    for (auto* m : { mHero, mHeroCast }) {
+    for (auto* m : { mHeroOut, mHeroIn, mHeroCast }) {
         mTo->instances.push_back(m);
         m->setParameter("deltas", mTable, TextureSampler(MinFilter::NEAREST, MagFilter::NEAREST));  // never read, but must be there
     }
-    mHero->setParameter("own", float4{ 1, 0, 0, 0 });
-    mHero->setParameter("relief", mRelief, mSoft);
+    for (auto* m : { mHeroOut, mHeroIn }) {
+        m->setParameter("own", float4{ 1, 0, 0, 0 });
+        m->setParameter("relief", mRelief, mSoft);
+    }
+    mHeroIn->setParameter("near", 1.f);
     life(make);
-    mTo->aired.push_back(mHero);
+    mTo->aired.push_back(mHeroOut);
+    mTo->aired.push_back(mHeroIn);
     dress(island.walk.parts);
 
     // Sky: a dome with the painted sky of the game for both kinds of weather.
@@ -426,7 +432,9 @@ void Trial::show(const Moment& m, const Settings& s) {
     const float* own = m.pose + 12 * m.bones;
     const float3 hero{ own[0], own[1], own[2] }, focus = hero + float3{ 0, .9f, 0 };
 
-    const double near = .1, tall = near / lens, broad = tall * mWide / mHigh;
+    enter(m);
+    // A room is drawn close to the eye (near.glsl).
+    const double near = mInside ? .05 / 512 : .1, tall = near / lens, broad = tall * mWide / mHigh;
     mCamera->setProjection(Camera::Projection::PERSPECTIVE, -broad, broad, (lift - 1) * tall, (lift + 1) * tall, near, 460);
     mCamera->setModelMatrix(mat4(pose));
     mat4f clip = mat4f(mCamera->getProjectionMatrix() * inverse(mat4(pose)));

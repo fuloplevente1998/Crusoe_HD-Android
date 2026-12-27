@@ -7,16 +7,19 @@ material {
         // How much rim of sky, light of his fire, light of the ground fire, and how it opens up around Crusoe (1 a hut, 2 a raft).
         { type : float4, name : own }, { type : float3, name : fireAt, precision : high },
         { type : float4[60], name : bones, precision : high },
-        { type : sampler2d, name : relief }
+        { type : sampler2d, name : relief },
+        // In a room: whether it belongs there, how much of him is seen, and the light on him less one.
+        { type : float, name : near }, { type : float4, name : lamplit }
     ],
     // custom3: where on its part a point is, and 32 times its group of patterns with its material (native.js).
     requires : [ tangents, custom0, custom1, custom2, custom3 ],
     variables : [ { name : place, precision : high }, paintOf, { name : warm, precision : high }, { name : part, precision : high }, stood ],
-    constants : [ { name : moves, type : bool, default : false }, { name : morphs, type : bool, default : false }, { name : opens, type : bool, default : false } ],
+    constants : [ { name : moves, type : bool, default : false }, { name : morphs, type : bool, default : false }, { name : opens, type : bool, default : false }, { name : fades, type : bool, default : false } ],
     shadingModel : lit, blending : opaque, doubleSided : true, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
+    #include "near.glsl"
     void materialVertex(inout MaterialVertexInputs material) {
         highp vec3 world = getPosition().xyz;
         vec3 n = material.worldNormal;
@@ -54,6 +57,7 @@ vertex {
         material.place = vec4(place,1.);
         // A find lies in front of the blades of grass around it (pickups.js).
         there.xyz += back*min(.3,length(back)*materialParams.above);
+        if (materialParams.near > .5) bringNear(there);
         material.worldPosition = there;
         vec4 color = getCustom0();
         material.paintOf = vec4(1.5*color.rgb*color.rgb,color.a);
@@ -99,6 +103,8 @@ fragment {
             if (alpha < .06) discard;
             material.baseColor.a = .06+(alpha-.5)*.001;
         }
+        // Too close to the eye he gives way (hut-room.js).
+        if (materialConstants_fades && materialParams.lamplit.w < ditherAt()) discard;
 #if !defined(VARIANT_DEPTH)
         vec3 n = normalize(vertex_worldNormal), color = variable_paintOf.rgb, sun = materialParams.sunDir;
         if (!gl_FrontFacing) n = -n;
@@ -136,6 +142,7 @@ fragment {
             c += sunlight*PI*(sort == 11 ? .9 : coatGlint[kind])*pow(clamp(dot(sheen,normalize(sun+view)),0.,1.),24.)*clamp(dot(sheen,sun)*4.,0.,1.);
         }
         color *= 1.-(group == 4 ? .25 : .22)*materialParams.weather.x;
+        if (materialConstants_fades) color *= materialParams.lamplit.rgb;
         vec3 direct = sunlight*sunAt(place,own);
         float glance = clamp(dot(n,normalize(sun+view)),0.,1.);
         c += color*(direct*clamp(dot(n,sun),0.,1.)+skyLight(n));
