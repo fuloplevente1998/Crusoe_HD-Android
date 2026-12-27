@@ -104,11 +104,12 @@ private:
     std::map<std::pair<int, int>, filament::MaterialInstance*> mStill;
     std::vector<filament::MaterialInstance*> mVeils;
     filament::MaterialInstance* mStillCast;
-    filament::Material *mThing, *mAlive, *mAliveCast, *mBoned, *mBonedCast, *mCut, *mVeil;
+    filament::Material *mThing, *mAlive, *mAliveCast, *mBoned, *mBonedCast, *mCut, *mVeil, *mSwimmer;
     std::vector<std::map<int, Look>> mActors;  // by the model they take
     std::vector<Shown> mShown;
     std::vector<filament::math::float4> mPrinted;
     filament::MaterialInstance *mRing[2], *mPrint, *mMote, *mButterfly, *mShaftPaint, *mFlame, *mGlow;
+    struct Flock { utils::Entity seen; filament::MaterialInstance* paint; std::vector<filament::math::float4> list; } mFlocks[FLOCKS];
     utils::Entity mRings[2], mPrints, mMotes, mButterflies, mHalo, mAsker;
     filament::Texture* mShafts = nullptr;
     filament::RenderTarget* mShaftTarget = nullptr;
@@ -138,6 +139,7 @@ private:
     bool unseen(filament::math::float3 middle, float radius) const;
     bool shut(const float* spot, filament::math::float3 middle, float radius) const;
     void life(const std::function<filament::Material*(const char*, const char*)>& material);
+    void flocks();
     void live(const Moment& moment, filament::math::float3 eye, filament::math::float3 hero, const filament::math::mat4f& pose);
     void airSize();
     Buffers cards(const std::vector<filament::math::float3>& place, const std::vector<filament::math::float4>& more, const std::vector<uint16_t>& corners);

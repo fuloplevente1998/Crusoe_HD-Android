@@ -1,0 +1,38 @@
+// Rods, lines, strings and ropes (strands.js): sticks between two points, three rows of `list` each.
+material {
+    name : strand,
+    parameters : [
+@PARAMS
+        { type : float4[510], name : list, precision : high }
+    ],
+    requires : [ tangents, custom0 ],
+    variables : [ { name : place, precision : high }, paintOf ],
+    shadingModel : lit, blending : opaque, culling : none,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        int i = int(getCustom0().r*255.+.5)*3;
+        highp vec4 from = materialParams.list[i];
+        highp vec3 p = getPosition().xyz, way = materialParams.list[i+1].xyz-from.xyz;
+        vec3 along = normalize(way+vec3(0.,1e-6,0.)), side = normalize(cross(along,abs(along.y) < .9 ? vec3(0.,1.,0.) : vec3(1.,0.,0.))), other = cross(side,along);
+        highp vec3 world = from.xyz+way*p.y+(side*p.x+other*p.z)*from.w;
+        vec3 n = material.worldNormal;
+        material.worldNormal = side*n.x+along*n.y+other*n.z;
+        material.place = vec4(world,1.);
+        material.paintOf = materialParams.list[i+2];
+        material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
+    }
+}
+fragment {
+    #include "common.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4(0.,0.,0.,1.);
+#if !defined(VARIANT_DEPTH)
+        vec3 n = normalize(vertex_worldNormal);
+        vec3 c = variable_paintOf.rgb*(materialParams.sunColor*clamp(dot(n,materialParams.sunDir),0.,1.)+skyLight(n));
+        material.emissive = vec4(inAir(c,variable_place.xyz,1.),0.);
+#endif
+    }
+}

@@ -7,6 +7,7 @@ export const DOT = 0, RING = 1, SIGHT = 2, ALERT = 3, BAR = 4;
 const MOST = 72, EDGE = 1.5;
 
 const material = () => new T.ShaderMaterial({
+    name: 'sign',
     vertexShader: `
         attribute vec4 spot, tint;
         attribute vec2 kind;

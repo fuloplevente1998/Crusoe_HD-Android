@@ -58,6 +58,12 @@ vertex {
         // A find lies in front of the blades of grass around it (pickups.js).
         there.xyz += back*min(.3,length(back)*materialParams.above);
         if (materialParams.near > .5) bringNear(there);
+        else if (materialParams.near < 0.) {
+            // The coconuts he throws at show through the leaves (field.js).
+            highp vec4 seen = getViewFromWorldMatrix()*there;
+            seen.xyz *= max(.1,1.-materialParams.near/seen.z);
+            there = getWorldFromViewMatrix()*seen;
+        }
         material.worldPosition = there;
         vec4 color = getCustom0();
         material.paintOf = vec4(1.5*color.rgb*color.rgb,color.a);
@@ -143,7 +149,7 @@ fragment {
         }
         color *= 1.-(group == 4 ? .25 : .22)*materialParams.weather.x;
         if (materialConstants_fades) color *= materialParams.lamplit.rgb;
-        vec3 direct = sunlight*sunAt(place,own);
+        vec3 direct = sunlight*(materialParams.own.w < 0. ? 1. : sunAt(place,own));
         float glance = clamp(dot(n,normalize(sun+view)),0.,1.);
         c += color*(direct*clamp(dot(n,sun),0.,1.)+skyLight(n));
         if (group == 4) c += direct*gloss*pow(glance,18.);

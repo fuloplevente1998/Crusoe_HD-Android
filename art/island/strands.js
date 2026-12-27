@@ -6,7 +6,7 @@ const MOST = 170;
 const up = new T.Vector3(0, 1, 0), way = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3(), matrix = new T.Matrix4();
 
 export function strands() {
-    const mesh = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6, 1).translate(0, .5, 0), new T.MeshLambertMaterial(), MOST);
+    const mesh = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6, 1).translate(0, .5, 0), new T.MeshLambertMaterial({ name: 'strand' }), MOST);
     const colour = new T.Color(), a = new T.Vector3(), b = new T.Vector3();
     mesh.frustumCulled = false;
     mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3);

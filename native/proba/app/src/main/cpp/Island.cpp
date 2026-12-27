@@ -139,9 +139,9 @@ bool Moment::read(const void* data, size_t size, const Island& island) {
     afresh = r.number();
     settled = r.number();
     if (settled) land = r.land(&island.land);
-    if (auto p = r.take<float>(11)) { clock = p[0]; memcpy(view, p + 1, sizeof view); wet = p[10]; }
+    if (auto p = r.take<float>(12)) { clock = p[0]; memcpy(view, p + 1, sizeof view); wet = p[10]; aside = p[11]; }
     light = r.take<float>(22);
-    if (auto p = r.take<float>(9)) { memcpy(fire, p, sizeof fire); memcpy(glow, p + 4, sizeof glow); }
+    if (auto p = r.take<float>(13)) { memcpy(fire, p, sizeof fire); memcpy(sight, p + 4, sizeof sight); memcpy(glow, p + 8, sizeof glow); }
     room.inside = r.number();
     if (room.inside) {
         room.light = r.take<float>(18);
@@ -175,6 +175,7 @@ bool Moment::read(const void* data, size_t size, const Island& island) {
     if (cleared) tiles = r.take<int32_t>(bare = n);
     poses.resize(r.count(999));
     for (auto& p : poses) { p.actor = r.number(); p.bones = r.count(BONES); p.rows = r.take<float>(12 * size_t(p.bones)); }
+    for (auto& f : flocks) { f.count = r.count(999); f.list = r.take<float>(12 * size_t(f.count)); }
     return r.good && r.at == r.end;
 }
 

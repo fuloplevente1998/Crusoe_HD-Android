@@ -52,6 +52,8 @@ function fish() {
 
 export function minigames(scene, kit) {
     const { mark, strand } = kit, matte = new T.MeshLambertMaterial({ vertexColors: true });
+    // For native.js: no shadow falls on them.
+    matte.userData.free = true;
     const root = new T.Group();
     root.visible = false;
     scene.add(root);
@@ -65,6 +67,7 @@ export function minigames(scene, kit) {
     // are drawn as if they were `nearer` metres closer. That is behind Robinson, or
     // well above him.
     const nearer = { value: 0 }, hanging = matte.clone();
+    hanging.userData.nearer = nearer;
     hanging.onBeforeCompile = shader => {
         shader.uniforms.nearer = nearer;
         shader.vertexShader = 'uniform float nearer;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -74,7 +77,7 @@ export function minigames(scene, kit) {
     const nuts = add(coconut(), hanging, 7), bob = add(bobber(), matte);
     const stone = add(painted(new T.IcosahedronGeometry(.085, 1), y => 0x8b9088), matte);
     nuts.castShadow = true;
-    const flat = (colour, opacity) => new T.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+    const flat = (colour, opacity) => new T.MeshBasicMaterial({ name: 'flat', color: colour, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
     const shoal = add(fish(), flat(0x08324a, .74), 12);
     const ripples = Array.from({ length: 3 }, () => add(new T.RingGeometry(.93, 1, 40).rotateX(-Math.PI / 2), flat(0xffffff, .5)));
     const web = add(new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2), flat(0xffffff, .16));

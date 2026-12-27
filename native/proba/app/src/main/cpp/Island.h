@@ -53,7 +53,7 @@ struct Sky {
     const float* light = nullptr;
 };
 struct Ridges { int count = 0; const float* rise = nullptr; };  // the far and the near one, by bearing
-constexpr int BONES = 20;
+constexpr int BONES = 20, FLOCKS = 3;
 struct Body { Shape shape; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; const float* part = nullptr; };
 struct Walk {
     std::vector<Body> parts;
@@ -68,7 +68,7 @@ struct Walk {
 // 8 as a raft, 16 takes the light of a fire, 32 breathes, 64 has a pattern: where on its part each point is.
 struct Model { Shape shape; int morphs = 0, above = 0, casts = 0; const float* deltas = nullptr; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; const float* part = nullptr; };
 // 128 belongs to the room he is in, 256 is that room itself: 512 the tent, 1024 cloth that lets the sun through, 2048 what no sun gets to,
-// 4096 seen from one side; 8192 is only there for the sun.
+// 4096 seen from one side; 8192 is only there for the sun. 16384: no shadow falls on it, 32768: drawn as if it were closer, by its first weight.
 struct Pose { int actor = 0, bones = 0; const float* rows = nullptr; };  // 12 to a bone
 struct Change { float picture, actor, model, rows[12], weights[10]; };
 struct Rings { int count = 0; const float* list = nullptr; };        // 16: three rows, phase, danger, strength, through plants
@@ -107,8 +107,10 @@ struct Moment {
     double clock = 0;                    // of wind, water and footprints
     float view[9] = {};                  // place 3, turn 4, lens and how far it is shifted up
     float wet = 0;                       // how much it rains
+    float aside = 0;                     // how far the lens is shifted to the right
     const float* light = nullptr;        // as in Sky
     float fire[4] = {};                  // where the nearest one burns (x, z), how bright; how far plants step aside
+    float sight[4] = {};                 // what he plays at, and how far the trees before it open up
     float glow[5] = {};                  // of the lamp in his hand: place 3, size, strength
     Room room;
     bool seen = true;                    // he himself
@@ -126,6 +128,7 @@ struct Moment {
     int bare = 0;
     const int32_t* tiles = nullptr;
     std::vector<Pose> poses;             // of the others with bones
+    struct Flock { int count = 0; const float* list = nullptr; } flocks[FLOCKS];  // twelve to a stick, a sign, a patch of foam
     // Points into the data, which has to stay as long as the moment. `island` lies ready for the lands that take from it.
     bool read(const void* data, size_t size, const Island& island);
 };

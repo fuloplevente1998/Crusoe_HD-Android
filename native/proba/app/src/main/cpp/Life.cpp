@@ -87,7 +87,7 @@ Trial::Look& Trial::look(size_t actor, int model) {
         // Steps of the game's depth buffer: near .05, 24 bits.
         if (seen) {
             p->setParameter("above", m.above / 16777216.f / .05f);
-            p->setParameter("own", float4{ m.flags & 32 ? 1 : 0, 0, m.flags & 16 ? 1 : 0, m.flags & 8 ? 2 : 1 });
+            p->setParameter("own", float4{ m.flags & 32 ? 1 : 0, 0, m.flags & 16 ? 1 : 0, m.flags & 8 ? 2 : m.flags & 16384 ? -1 : 1 });
             p->setParameter("relief", mRelief, mSoft);
             p->setParameter("near", m.flags & 128 ? 1.f : 0.f);
             lit(p);
@@ -95,11 +95,13 @@ Trial::Look& Trial::look(size_t actor, int model) {
         return p;
     };
     Look l;
-    if (m.above == -12) {
-        l.paint = mGhost->createInstance();
+    if (m.above == -12 || m.above == -14 || m.above == -15) {
+        // Blended, with light on it: the ghost, an arrow in the ground, what swims in the sea (over the sea, which is a 6).
+        l.paint = (m.above == -15 ? mSwimmer : mGhost)->createInstance();
         mTo->instances.push_back(l.paint);
         lit(l.paint);
-        l.seen = renderable(m.shape, l.paint, m.box, true, 1, 6);
+        if (m.above == -14) l.paint->setCullingMode(MaterialInstance::CullingMode::NONE);
+        l.seen = renderable(m.shape, l.paint, m.above == -15 ? EVERYWHERE : m.box, m.above != -15, 1, m.above == -12 ? 6 : 7);
         return mActors[actor][model] = l;
     }
     if (m.above < -1) {
@@ -110,7 +112,7 @@ Trial::Look& Trial::look(size_t actor, int model) {
         l.paint->setParameter("kind", int32_t(-1 - m.above));
         l.paint->setParameter("near", m.flags & 128 ? 1.f : 0.f);
         const bool turns = m.above == -3 || m.above == -6;
-        l.seen = renderable(m.shape, l.paint, turns ? EVERYWHERE : m.box, !turns, 1, turns ? 7 : 6);
+        l.seen = renderable(m.shape, l.paint, turns ? EVERYWHERE : m.box, !turns, 1, turns || m.above == -13 ? 7 : 6);
         // The dusk before the openings lies over all of the island, the light of the lantern over that.
         if (m.above == -11 || (m.flags & 128 && m.above == -3)) mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(l.seen), 3);
         return mActors[actor][model] = l;
@@ -150,6 +152,7 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     mCut = material("cut", "opens");
     mVeil = material("veil", nullptr);
     mGhost = material("ghost", nullptr);
+    mSwimmer = material("swimmer", nullptr);
     mStillCast = material("thingcaster", nullptr)->createInstance();
     mTo->instances.push_back(mStillCast);
     mStillCast->setParameter("deltas", mTable, exact);
@@ -221,6 +224,8 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     mScene->addEntity(mMotes);
     mScene->addEntity(mButterflies);
 
+    flocks();
+
     // The sunlit air, at a quarter of the size of the picture.
     mShaftPaint = painted("shafts");
     mTo->aired.push_back(mShaftPaint);
@@ -239,6 +244,50 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     ask.screenSpaceContactShadows = true;
     LightManager::Builder(LightManager::Type::POINT).position({ 0, -4000, 0 }).falloff(.1f).intensity(1).castShadows(true).shadowOptions(ask).build(mEngine, mAsker);
     mTo->entities.push_back(mAsker);
+}
+
+// Sticks between two points, signs over everything, foam: each of them is one draw, and its places come with every picture.
+void Trial::flocks() {
+    const char* names[FLOCKS] = { "strand", "sign", "spray" };
+    const int most[FLOCKS] = { 170, 72, 44 };
+    for (int f = 0; f < FLOCKS; f++) {
+        std::vector<float> place;
+        std::vector<int8_t> normal;
+        std::vector<uint8_t> color;
+        std::vector<uint32_t> corners;
+        for (int i = 0; i < most[f]; i++) {
+            const uint32_t from = uint32_t(place.size() / 3);
+            auto point = [&](float x, float y, float z, float nx, float ny, float nz) {
+                for (float v : { x, y, z }) place.push_back(v);
+                for (float v : { nx, ny, nz, 0.f }) normal.push_back(int8_t(std::lround(127 * v)));
+                for (int v : { i, 0, 0, 0 }) color.push_back(uint8_t(v));
+            };
+            if (f) {
+                for (int k = 0; k < 4; k++) point(k & 1 ? 1.f : -1.f, k & 2 ? 1.f : -1.f, 0, 0, 0, 1);
+                for (uint32_t k : { 0, 1, 2, 2, 1, 3 }) corners.push_back(from + k);
+                continue;
+            }
+            for (int cap = 0; cap < 2; cap++) for (int side = 0; side < 6; side++) for (int k = 0; k < 2; k++) {
+                const float a = side * 1.0471976f, x = std::sin(a), z = std::cos(a);
+                if (cap) point(x, float(k), z, 0, k ? 1.f : -1.f, 0); else point(x, float(k), z, x, 0, z);
+            }
+            for (uint32_t s = 0; s < 6; s++) for (uint32_t k : { 2 * s, 2 * s + 1, (2 * s + 2) % 12, (2 * s + 2) % 12, 2 * s + 1, (2 * s + 3) % 12 }) corners.push_back(from + k);
+            for (uint32_t s = 1; s < 5; s++) for (uint32_t k = 0; k < 2; k++) for (uint32_t c : { 0u, 2 * s, 2 * s + 2 }) corners.push_back(from + 12 + c + k);
+        }
+        std::vector<float> card(place.size());
+        std::vector<uint8_t> foliage(color.size());
+        Shape shape;
+        shape.points = int(place.size() / 3); shape.corners = int(corners.size());
+        shape.place = place.data(); shape.normal = normal.data(); shape.color = color.data(); shape.card = card.data(); shape.foliage = foliage.data(); shape.index = corners.data();
+        Flock& to = mFlocks[f];
+        to.list.assign(size_t(3 * most[f]), float4{ 0 });
+        to.paint = mMake(names[f], {})->createInstance();
+        mTo->instances.push_back(to.paint);
+        if (!f) lit(to.paint);
+        to.seen = renderable(buffers(shape), to.paint, EVERYWHERE, false, 1, f ? 7 : 3);
+        if (f == 1) mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(to.seen), 3);
+        mScene->addEntity(to.seen);
+    }
 }
 
 void Trial::airSize() {
@@ -294,7 +343,7 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
         } else if (l.paint) {
             l.paint->setParameter("weights", c->weights, 10);
             l.cast->setParameter("weights", c->weights, 10);
-        }
+        } else if (mMade[size_t(model)].flags & 32768) mStill[{ mMade[size_t(model)].above, mMade[size_t(model)].flags & ~67 }]->setParameter("near", -c->weights[0]);
     }
     for (auto& p : m.poses) {
         const size_t actor = size_t(p.actor);
@@ -317,6 +366,16 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
 
     const Rings& rings = m.rings;
     auto& renderables = mEngine.getRenderableManager();
+    for (int f = 0; f < FLOCKS; f++) {
+        Flock& to = mFlocks[f];
+        const size_t n = std::min(size_t(3 * m.flocks[f].count), to.list.size());
+        renderables.setLayerMask(renderables.getInstance(to.seen), 1, n ? 1 : 0);
+        if (!n) continue;
+        std::fill(to.list.begin(), to.list.end(), float4{ 0 });
+        memcpy(to.list.data(), m.flocks[f].list, 16 * n);
+        to.paint->setParameter("list", to.list.data(), to.list.size());
+        if (f) to.paint->setParameter("eye", eye);
+    }
     for (int i = 0; i < 2; i++) {
         std::vector<float4> list(384);
         int n = 0;

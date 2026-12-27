@@ -12,13 +12,27 @@ const veils = {
     nest: [8, o => [...of('night', 'dug')(o), o.material.userData.long]],
     'room shade': [9, () => []], dusk: [10, o => [...of('night')(o), ...o.material.uniforms.there.value.toArray()]],
     ghost: [11, o => o.material.userData.tint.value.toArray()],
+    flat: [12, ({ material }) => [material.opacity, material.polygonOffset ? 1 : 0]], fading: [13, ({ material }) => [0, 0, 0, material.opacity]],
+    swimmer: [14, (o, k) => [...[0, 1, 2, 3].map(e => o.geometry.attributes.pose.getComponent(k, e)), ...o.material.userData.of.map(({ value }) => value)]],
 };
 const veilOf = o => veils[o.material.name];
+// Many small ones in one go, twelve numbers each: strand.mat, sign.mat, spray.mat.
+const crowds = {
+    strand: ({ count, instanceMatrix: { array: m }, instanceColor: { array: c } }) => many(count, k => {
+        const e = 16 * k, r = Math.hypot(m[e], m[e + 1], m[e + 2]);
+        return [m[e + 12], m[e + 13], m[e + 14], r, m[e + 12] + m[e + 4], m[e + 13] + m[e + 5], m[e + 14] + m[e + 6], 0, c[3 * k], c[3 * k + 1], c[3 * k + 2], 0];
+    }),
+    sign: ({ geometry: { instanceCount, attributes: { spot, tint, kind } } }) => many(instanceCount, k => [...four(spot, k), ...four(tint, k), kind.getX(k), kind.getY(k), 0, 0]),
+    spray: ({ geometry: { instanceCount, attributes: { origin, way } }, material: { uniforms: { seconds, night } } }) =>
+        many(instanceCount, k => seconds.value - way.getW(k) < 2 && [...four(origin, k), ...four(way, k), seconds.value, night.value, 0, 0]),
+};
+const four = (a, k) => [a.getX(k), a.getY(k), a.getZ(k), a.getW(k)];
+const many = (n, of) => Float32Array.from(Array.from({ length: n }, (_, k) => of(k)).filter(Boolean).flat());
 
 // What the native renderer (native/proba) needs of the running scene. The page works out where
 // everything is, as always, but draws nothing. After each step it answers with what has changed,
 // little endian, in the order Live.cpp reads it.
-const SHADE = 8192;  // of a model: only for the sun
+const SHADE = 8192, FREE = 16384, NEARER = 32768;  // of a model: only for the sun, no shadow falls on it, drawn as if it were closer
 const clamp8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
 
 export function packet(size = 1 << 16) {
@@ -71,6 +85,7 @@ export function shape(geometry, tint = [1, 1, 1], matrix, rough = 0, veil = fals
         else if (veil) { if (uv) { k[3 * i] = uv.getX(i) / 16 + .5; k[3 * i + 1] = uv.getY(i) / 16 + .5; } }
         else if (motion) { const t = motion.getX(i); k[3 * i] = Math.max(0, t); k[3 * i + 1] = motion.getY(i) / 8; k[3 * i + 2] = Math.max(0, -t) / 4; }
         else if (!normal || rough === -1) k[3 * i + 2] = .75;
+        if (veil && color?.itemSize === 4) c[4 * i + 3] = clamp8(color.getW(i));
         if (foliage) for (let e = 0; e < 4; e++) f[4 * i + e] = clamp8(foliage.getComponent(i, e));
     }
     const { index } = geometry, from = geometry.drawRange.start, count = Math.min(geometry.drawRange.count, (index ?? position).count - from);
@@ -211,7 +226,7 @@ export function nativeLink(stage) {
         view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         let found;
         const look = o => {
-            if (found || !o.visible || o === world.ground || stage.own.includes(o)) return;
+            if (found || !o.visible || o === world.ground || stage.own.includes(o) || crowds[o.material?.name]) return;
             const { material, geometry } = o;
             if (o === hero) lamp = undefined;
             if (o.isSprite) { if (o.parent.parent === hero) lamp = o; else found = o.name || 'fény'; }
@@ -228,10 +243,10 @@ export function nativeLink(stage) {
         look(scene);
         return found;
     };
-    const fresh = [];
+    const fresh = [], lit = new Set([11, 13, 14]);  // veils with light on them
     const flagsOf = (o, { weathered, lying, standing, deck }) => (o.castShadow ? 1 : 0) + (o.isSkinnedMesh ? 2 : 0)
         + (o.material === standing ? 4 : o.material === deck ? 8 : 0) + ([weathered, lying, standing, deck].includes(o.material) ? 16 : 0)
-        + (o.material.userData.breathes ? 32 : 0) + (o.material.userData.paint || o.material.userData.inside ? 64 : 0) + roomBits(o.material);
+        + (o.material.userData.breathes ? 32 : 0) + (o.material.userData.paint || o.material.userData.inside ? 64 : 0) + (o.material.userData.free ? FREE : 0) + (o.material.userData.nearer ? NEARER : 0) + roomBits(o.material);
     // What belongs to a room is drawn in front of all the island (hut-hide.js).
     const nearOf = o => o.onBeforeRender.room ? 128 : 0;
     const shapeOf = (o, world, only = 0) => {
@@ -240,7 +255,7 @@ export function nativeLink(stage) {
         const key = `${geometry.id},${geometry.drawRange.start},${inside ? geometry.drawRange.count : 0},${o.geometry.attributes.position.version},${color.r},${color.g},${color.b},${flags},${o.material.userData.paint},${roughness}`;
         let number = known.get(key);
         if (number !== undefined) return number;
-        const source = inside && geometry.index ? trimmed(geometry) : geometry, made = shape(source, color.toArray(), o.isSkinnedMesh ? o.bindMatrix : undefined, roughness, veil?.[0] < 11), morphs = o.geometry.morphAttributes.position;
+        const source = inside && geometry.index ? trimmed(geometry) : geometry, made = shape(source, color.toArray(), o.isSkinnedMesh ? o.bindMatrix : undefined, roughness, veil && !lit.has(veil[0])), morphs = o.geometry.morphAttributes.position;
         let deltas;
         if (morphs?.length) {
             deltas = new Float32Array(4 * made.n * morphs.length);
@@ -264,13 +279,14 @@ export function nativeLink(stage) {
             turn++;
             scene.updateMatrixWorld();
             camera.updateMatrixWorld();
-            const changes = [], rings = [], prints = [], poses = [], skip = world.ground;
+            const changes = [], rings = [], prints = [], poses = [], flocks = {}, skip = world.ground;
             const visit = o => {
                 if (o === hero && o.visible) hero.traverseVisible(part => { if (part.isMesh && shines(part)) note(part); });
                 if (!o.visible || o === hero || o === skip || o.isInstancedMesh && o.geometry.attributes.foliage) return;
                 for (const child of o.children) visit(child);
                 // Left out while he is in his hut (hut-hide.js).
                 if (!o.isMesh || !o.layers.mask) return;
+                if (crowds[o.material.name]) { flocks[o.material.name] = crowds[o.material.name](o); return; }
                 const { spot, born, normal, position } = o.geometry.attributes;
                 if (born) marks = o;
                 if (o.isInstancedMesh && spot) {
@@ -303,7 +319,7 @@ export function nativeLink(stage) {
                     // Bones carry it to its place by themselves.
                     if (o.isSkinnedMesh) { poses.push(poseOf(thing.id, o)); m.identity(); }
                     rows(m.elements, now, 1);
-                    const grow = veil ? veil[1](o, k) : o.isSkinnedMesh ? skinLight(o, world) : o.morphTargetInfluences;
+                    const grow = veil ? veil[1](o, k) : o.isSkinnedMesh ? skinLight(o, world) : model.material.userData.nearer ? [model.material.userData.nearer.value] : o.morphTargetInfluences;
                     for (let i = 0; i < 10; i++) now[13 + i] = grow?.[i] ?? 0;
                     thing.seen = turn;
                     let same = thing.shown;
@@ -347,8 +363,8 @@ export function nativeLink(stage) {
             land = world;
             const { position: at, quaternion: q, projectionMatrix: { elements: e } } = camera;
             out.real(seconds, at.x, at.y, at.z, q.x, q.y, q.z, q.w, e[5], e[9]);
-            out.real(wet, ...lightOf(stage));
-            out.real(world.hearth.x, world.hearth.y, firePower.value, world.clearing.value);
+            out.real(wet, e[8], ...lightOf(stage));
+            out.real(world.hearth.x, world.hearth.y, firePower.value, world.clearing.value, ...world.sight.value.toArray());
             if (lamp && lamp.parent.visible && hero.visible) {
                 m.copy(lamp.matrixWorld);
                 out.real(m.elements[12], m.elements[13], m.elements[14], lamp.scale.x, lamp.material.opacity);
@@ -392,6 +408,7 @@ export function nativeLink(stage) {
             out.int(poses.length);
             for (const { id, matrices } of poses) { out.int(id, matrices.length / 12); out.put(matrices); }
             clearings = key;
+            for (const name in crowds) { const list = flocks[name] ?? new Float32Array(0); out.int(list.length / 12); out.put(list); }
             return out.text();
         },
     };

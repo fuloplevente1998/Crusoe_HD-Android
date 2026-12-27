@@ -435,7 +435,7 @@ void Trial::show(const Moment& m, const Settings& s) {
     enter(m);
     // A room is drawn close to the eye (near.glsl).
     const double near = mInside ? .05 / 512 : .1, tall = near / lens, broad = tall * mWide / mHigh;
-    mCamera->setProjection(Camera::Projection::PERSPECTIVE, -broad, broad, (lift - 1) * tall, (lift + 1) * tall, near, 460);
+    mCamera->setProjection(Camera::Projection::PERSPECTIVE, (m.aside - 1) * broad, (m.aside + 1) * broad, (lift - 1) * tall, (lift + 1) * tall, near, 460);
     mCamera->setModelMatrix(mat4(pose));
     mat4f clip = mat4f(mCamera->getProjectionMatrix() * inverse(mat4(pose)));
 
@@ -513,6 +513,8 @@ void Trial::show(const Moment& m, const Settings& s) {
         level.cast->setParameter("focus", focus);
         level.cast->setParameter("eye", eye);
     }
+    const float4 sight{ m.sight[0], m.sight[1], m.sight[2], m.sight[3] };
+    for (auto& g : mGroves) if (g.kind.material != 2) for (auto& level : g.levels) level.paint->setParameter("sight", sight);
     mHero->setParameter("bones", bones.data(), bones.size());
     TextureSampler edge(MinFilter::LINEAR, MagFilter::LINEAR);
     edge.setWrapModeS(WrapMode::REPEAT);
@@ -532,7 +534,7 @@ void Trial::show(const Moment& m, const Settings& s) {
 
     // The rays through the middle and the edges of the picture, one unit deep.
     const float high = float(tall / near), wide = float(broad / near);
-    mShaftPaint->setParameter("mid", ahead + pose[1].xyz * (high * lift));
+    mShaftPaint->setParameter("mid", ahead + pose[1].xyz * (high * lift) + pose[0].xyz * (wide * m.aside));
     mShaftPaint->setParameter("right", pose[0].xyz * wide);
     mShaftPaint->setParameter("up", pose[1].xyz * high);
     // Fog (weather 4) is what lies wholly over the sky.

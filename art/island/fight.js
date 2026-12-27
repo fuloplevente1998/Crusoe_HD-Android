@@ -37,13 +37,13 @@ const blades = {
 const inHand = { 96: 'machete', 5: 'axe', 76: 'knife', 77: 'hammer' };
 
 export function fights(scene, kit) {
-    const { mark, strand, arms, hero } = kit, matte = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, transparent: true });
+    const { mark, strand, arms, hero } = kit, matte = new T.MeshLambertMaterial({ name: 'fading', vertexColors: true, side: T.DoubleSide, transparent: true });
     const arrow = new T.Mesh(arrowShape(), matte), tools = {};
     // The way of the blade, fading out behind it.
     const sweep = new T.RingGeometry(.66, 1.42, 24, 1, 0, 1.25), fade = new Float32Array(sweep.attributes.position.count * 4);
     for (let i = 0; i < fade.length / 4; i++) fade.set([1, .97, .87, (1 - i % 25 / 24) ** 1.6 * (i < 25 ? .1 : 1)], i * 4);
     sweep.setAttribute('color', new T.BufferAttribute(fade, 4));
-    const trace = new T.Mesh(sweep, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }));
+    const trace = new T.Mesh(sweep, new T.MeshBasicMaterial({ name: 'flat', vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }));
     for (const mesh of [arrow, trace]) {
         mesh.frustumCulled = false;
         mesh.visible = false;
@@ -104,7 +104,7 @@ export function fights(scene, kit) {
         if (!tools[name]) {
             tools[name] = new T.Mesh(mergeGeometries(blades[name]()), new T.MeshLambertMaterial({ vertexColors: true }));
             tools[name].frustumCulled = false;
-            tools[name].castShadow = true;
+            tools[name].castShadow = tools[name].material.userData.free = true;
             scene.add(tools[name]);
         }
         return tools[name];
