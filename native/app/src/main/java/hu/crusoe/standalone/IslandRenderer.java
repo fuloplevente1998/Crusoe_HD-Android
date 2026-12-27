@@ -57,6 +57,7 @@ final class IslandRenderer {
         camera=new IslandCamera(owner.activity.engine.playerFacing());
         overheadAlpha=255;
         blank=true;
+        taken=0;
         shownYaw=0;
         previousFrame=SystemClock.uptimeMillis();
         if(engine!=null)engine.view.setVisibility(View.VISIBLE);
@@ -87,8 +88,8 @@ final class IslandRenderer {
     }
     /** A native picture is drawn, or the engine only has room for the next one again. The page over it may go once it is on the screen, not the one from before the page. */
     private void nativeDrawn(boolean picture){
-        if(picture)blank=false;
-        if(picture&&handed&&++taken>=SEEN&&!asleep&&page!=null&&page.getVisibility()==View.VISIBLE)page.setVisibility(View.INVISIBLE);
+        if(picture&&handed&&++taken>=SEEN)blank=false;
+        if(!blank&&handed&&taken>=SEEN&&!asleep&&page!=null&&page.getVisibility()==View.VISIBLE)page.setVisibility(View.INVISIBLE);
         owner.postInvalidateOnAnimation();
     }
     /** It does not run on this phone: the page draws again. */

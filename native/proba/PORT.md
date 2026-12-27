@@ -48,6 +48,7 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
 - Felbontás: 1 a fokozat saját mérete (Ultrán a kijelző kb. 71%-a soronként, legfeljebb 2,6 millió képpont; a kisebb fokozatoknál legalább 1,5 millió). A lépcsők 1,25; 1,1; 1; 0,9; 0,8 (`Pace.h`). 1 fölé csak akkor lép, ha a chip idejének harmada szabad marad, 0,8 alá nem megy.
 - Új alakok: a lap a címképernyő, a 2D-nézet vagy egy nyitott ablak mögött előre elkészíti a pályán lévő tárgyakat, és képenként egyet ad át (`prepare` a `native.js`-ben). A saját árnyalóit csak akkor fordítja le, ha mégis neki kell rajzolnia.
 - A Teszt menü „Grafikus próba” gombja az új motorral kb. fél perc: sorban kihagy egy-egy részt (árnyék, sarokárnyék, napsugár, élsimítás, élesítés, ragyogás, növények, víz), és mindegyikhez kiírja a grafikus chip idejét.
+- A test187 emulátoron összeomlás nélkül futott, de a 3D megnyitásakor az első natív képig fekete maradt a háttér. A javítás (`blank` az `IslandRenderer`-ben: a felülnézet öt natív képig marad) a következő buildbe kerül, emulátoron még ellenőrizendő.
 - Hátra: mérés telefonon minden fokozaton; az eredmény alapján a felbontás alsó és felső határa.
 
 ## Kockázatok
