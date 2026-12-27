@@ -38,7 +38,7 @@ alive() { adb shell pidof "$app" > /dev/null || { echo "it has ended: $1"; bad=1
 # From here on what goes wrong is told at the end.
 set +e
 if tests "Test: Graphics trial"; then
-    for i in $(seq 1 30); do
+    for i in $(seq 1 50); do
         sleep 8; [ $i = 3 ] && picture trial
         alive "trial" || break
         adb shell "run-as $app cat shared_prefs/crusoe-perf.xml" 2> /dev/null > "$out/trial.xml" || true
