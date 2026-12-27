@@ -12,7 +12,7 @@ final class Discoveries {
     static final int CAVES=4, STASHES=6, PIECES=6, DEPTH=3;
     /** A cave has something new again after this many days. */
     static final int REFILL_DAYS=4;
-    static final int DARK_SEEN=1, DUG=2;
+    static final int DARK_SEEN=1, DUG=2, TORCH_OUT=4;
     /** storyAction() of GameEngine. */
     static final int CAVE_ACTION=20, STASH_ACTION=21, DIG_ACTION=22;
     static final int NOTHING=0, CAVE=1, STASH=2, CROSS=3;
@@ -190,8 +190,7 @@ final class Discoveries {
     }
     boolean refilled(int cave){return caveDepth(cave)==DEPTH&&game.day-state().caveDays[cave]>=REFILL_DAYS;}
     boolean hasLight(){
-        return state().torch>0||game.inventory[ExpansionCatalog.LANTERN]>0
-            ||game.inventory[ExpansionCatalog.NAV_KIT]>0||game.inventory[ExpansionCatalog.EXPEDITION_PACK]>0;
+        return game.exposure.hasLight();
     }
 
     /** One chamber further into the cave, one stash, or the chest itself. */
@@ -205,6 +204,7 @@ final class Discoveries {
     }
     private static Find nothing(int kind,int depth,String text){return new Find(kind,depth,name(kind==NOTHING?STASH:kind),text,new int[0],false);}
 
+    static final String TOO_DARK="Koromsötét van odabent. Lámpás vagy égő fáklya kell. Fáklyát tábortűznél gyújthatsz egy ágból és egy száraz fűből.";
     private Find enterCave(GameEngine.SaveCommit save)throws IOException {
         int cave=nearCave(),depth=caveDepth(cave);
         if(!hasLight()){
@@ -213,8 +213,9 @@ final class Discoveries {
                 state().findFlags|=DARK_SEEN;
                 try{save.commit();}catch(IOException e){state().restore(before);throw e;}
             }
-            return nothing(CAVE,depth,"Koromsötét van odabent. Lámpás vagy égő fáklya kell. Fáklyát tábortűznél gyújthatsz egy ágból és egy száraz fűből.");
+            return nothing(CAVE,depth,TOO_DARK);
         }
+        game.exposure.needLight();
         if(game.energy<EFFORT*2)return nothing(CAVE,depth,"Túl fáradt vagy hozzá. Előbb pihenj egyet.");
         if(depth==DEPTH){
             int[] items=WASHED_IN[Math.floorMod(game.day+cave*3,WASHED_IN.length)];

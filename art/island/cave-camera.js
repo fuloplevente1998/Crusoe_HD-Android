@@ -1,9 +1,12 @@
 import { MathUtils, Vector3 } from 'three';
 import { rockAt } from './cave-plan.js';
 
-// The camera in the cave: behind Robinson as outside, but only as far as the rock lets her, and nearer to the sand.
+// The camera in the cave: behind Robinson as outside, as far as the rock lets her, and nearer to the sand. Where it does
+// not let her go far enough she stands in it, as behind a wall of the hut: what lies between her and him is left out then.
 const { sin, cos, min, max } = Math, { damp, lerp, clamp, degToRad } = MathUtils;
 const HEAD = 1.62, CLEAR = .42;
+/** Nearer to him she never comes. */
+export const NEAREST = 2.9;
 /** How far she can go from his head along a way before the rock (or one of `posts`: x, z, radius) is in it. Below a low
  *  roof she stoops: `out` gets the height she is at then. */
 export function wayBack(x, y, z, dx, dy, dz, want, posts = [], out = {}) {
@@ -19,10 +22,12 @@ export function wayBack(x, y, z, dx, dy, dz, want, posts = [], out = {}) {
     return want;
 }
 export function caveCamera() {
-    let back = 0, high = 0, sudden = true;
+    let back = 0, high = 0, into = 0, sudden = true;
     const place = new Vector3(), out = {}, low = {};
     return {
         cut() { sudden = true; },
+        /** How far from her eye everything of the cave is left out. */
+        get gap() { return into * max(0, back - .25); },
         /** `feet` in the frame of the cave; `flip` is -1 in a mirror image. */
         update(camera, root, feet, { yaw, lift, zoom }, flip, posts, dt) {
             const portrait = camera.aspect < 1, up = clamp(lift / 1.7, 0, 1), near = clamp(zoom, 0, 1.2);
@@ -34,6 +39,11 @@ export function caveCamera() {
                 const far = wayBack(flip * feet.x, y, feet.z, flip * sin(yaw + turn) * cos(rise), dy, cos(yaw + turn) * cos(rise), want, posts, turn ? low : out);
                 limit = min(limit, turn ? far + .5 : far);
             }
+            // Too near: through the rock and what stands before it, with nothing to stoop for.
+            const least = min(want, NEAREST), rock = limit < least - .02;
+            if (rock) { limit = least; out.y = y + dy * least; }
+            into = sudden ? Number(rock) : damp(into, Number(rock), rock ? 14 : 5, dt);
+            if (into < .01) into = 0;
             back = sudden ? limit : min(back > limit + .6 ? limit + .6 : back, damp(back, limit, limit < back ? 9 : 2.4, dt));
             // As high as she would be there, or as the roof lets her.
             const at = min(y + dy * back, back < limit - .3 ? 9 : out.y);

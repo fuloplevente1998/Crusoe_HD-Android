@@ -54,6 +54,7 @@ export function caveRoom(scene, hero, gl) {
     function leave() {
         if (!room) return;
         room = null;
+        glow.gap.value = 0;
         hide.leave();
         depths.end();
         him.leave();
@@ -132,6 +133,7 @@ export function caveRoom(scene, hero, gl) {
             const back = view.update(camera, root.position, feet, state, room.flip ? -1 : 1, POSTS, dt);
             seen = smoothstep(back, .55, 1.15);
             him.fade(seen);
+            glow.gap.value = view.gap;
             hide.update(camera.position);
         },
         leave,

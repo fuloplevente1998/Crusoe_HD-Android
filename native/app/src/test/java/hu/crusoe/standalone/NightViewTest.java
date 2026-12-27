@@ -5,6 +5,7 @@ import android.app.Application;
 import android.graphics.*;
 import android.view.View;
 import java.io.*;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 import org.junit.*;
 import org.junit.runner.RunWith;
@@ -93,6 +94,27 @@ public class NightViewTest {
         }
         game.hour=12;
         assertEquals(0,Color.alpha(picture("3d-nappal",1280,720,0).getPixel(640,470)));
+    }
+
+    @Test public void theTorchKeepsItsButton()throws Exception {
+        GameView view=activity.gameView;
+        view.updateWorldActions();
+        assertTrue(view.worldActions.stream().noneMatch(a->a.tool()==GameView.SWITCH));
+        game.expansion.torch=3;game.hour=22;
+        view.updateWorldActions();
+        assertEquals("Eloltás",view.worldActions.get(view.worldActions.size()-1).label());
+        assertTrue("never the big button",ThumbControls.main(game,List.of(new GameView.WorldAction(GameView.SWITCH,-1,"Eloltás")))<0);
+        float lit=light(picture("2d-eg",720,1280,0),250,620);
+        activity.performWorldAction(view.worldActions.get(view.worldActions.size()-1));
+        assertEquals(Exposure.NO_LIGHT,game.exposure.lamp());
+        view.updateWorldActions();
+        assertEquals("Meggyújtás",view.worldActions.get(view.worldActions.size()-1).label());
+        for(int i=0;i<40;i++)picture("2d-eloltva",720,1280,0);
+        assertTrue("dark again",light(picture("2d-eloltva",720,1280,0),250,620)<lit);
+        picture("fekvo-eloltva",1560,720,0);
+        activity.performWorldAction(view.worldActions.get(view.worldActions.size()-1));
+        assertEquals(Exposure.TORCH,game.exposure.lamp());
+        picture("fekvo-eg",1560,720,0);
     }
 
     @Test public void theTorchHasAButtonAtTheFire()throws Exception {

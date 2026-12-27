@@ -125,7 +125,7 @@ private:
     std::vector<std::map<int, Look>> mActors;  // by the model they take
     std::vector<Shown> mShown;
     std::vector<filament::math::float4> mPrinted;
-    filament::MaterialInstance *mRing[2], *mPrint, *mMote, *mButterfly, *mShaftPaint, *mFlame, *mGlow;
+    filament::MaterialInstance *mRing[2], *mPrint, *mMote, *mButterfly, *mShaftPaint, *mFlame, *mFlameIn, *mGlow;
     struct Flock { utils::Entity seen; filament::MaterialInstance* paint; std::vector<filament::math::float4> list; } mFlocks[FLOCKS];
     utils::Entity mRings[2], mPrints, mMotes, mButterflies, mHalo, mAsker;
     // As its steps come out, and softened: that one the surfaces read.

@@ -112,6 +112,17 @@ public final class ExposureChecks {
         check(torch.inventory[Exposure.BRANCH]==1&&torch.inventory[Exposure.DRY_GRASS]==0&&torch.expansion.torch==6,"lit");
         check(!torch.exposure.canLightTorch(),"one at a time");
         torch.hour=22;check(torch.exposure.lamp()==Exposure.TORCH,"carried");
+        // Put out it keeps its hours, over a night and through a save; it can be lit as often as he likes.
+        torch.exposure.switchTorch();
+        check(torch.exposure.hasTorch()&&!torch.exposure.burning()&&torch.exposure.lamp()==Exposure.NO_LIGHT&&!torch.exposure.canSee()||torch.exposure.firelit(),"put out");
+        live(torch,30);check(torch.expansion.torch==6,"does not burn down "+torch.expansion.torch);
+        check(torch.finds.hasLight(),"he could light it");
+        ExpansionState kept=new ExpansionState();kept.decode(torch.expansion.encode());
+        check(kept.torch==6&&(kept.findFlags&Discoveries.TORCH_OUT)!=0,"saved as put out");
+        torch.exposure.switchTorch();
+        check(torch.exposure.burning()&&torch.expansion.torch==6&&(torch.expansion.findFlags&Discoveries.TORCH_OUT)==0,"and lit again");
+        torch.exposure.switchTorch();torch.exposure.needLight();
+        check(torch.exposure.burning(),"at a cave he lights it himself");
         torch.objects[(int)torch.y*180+(int)torch.x+1]=0;
         live(torch,54);check(near(torch.expansion.torch,3,.05f),"burns down "+torch.expansion.torch);
         torch.expansion.weatherOverride=WeatherSystem.RAIN;

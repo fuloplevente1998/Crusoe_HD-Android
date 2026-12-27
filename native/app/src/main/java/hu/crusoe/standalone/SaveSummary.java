@@ -27,11 +27,16 @@ final class SaveSummary {
 
     /** The adventure that "Folytatás" would open, or null if it cannot be read. */
     static SaveSummary read(GameData data,File directory,File primary,boolean journal){
+        GameEngine game=load(data,directory,primary,journal);
+        return game==null?null:new SaveSummary(game,primary.lastModified());
+    }
+    /** The saved game itself, or null. */
+    static GameEngine load(GameData data,File directory,File primary,boolean journal){
         GameEngine game=new GameEngine(data);
         try{
             boolean died=journal&&RecoveryJournal.load(directory,false,primary,game);
             if(!died)game.load(primary);
-            return new SaveSummary(game,primary.lastModified());
+            return game;
         }catch(IOException|RuntimeException e){return null;}
     }
 

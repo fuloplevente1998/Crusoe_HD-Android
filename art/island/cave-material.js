@@ -33,7 +33,7 @@ export function caveMaterial(things = false) {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = craftVertex.head + 'attribute vec3 light; varying vec3 lightIn, place, facing;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
             ${craftVertex.body} lightIn=light; place=position; facing=objectNormal;`);
-        shader.fragmentShader = `uniform float lamp, hand, seconds; uniform vec3 sky, lampAt, handAt; uniform sampler2D rockMap, sandMap;
+        shader.fragmentShader = `uniform float lamp, hand, seconds, gap; uniform vec3 sky, lampAt, handAt; uniform sampler2D rockMap, sandMap;
             varying vec3 lightIn, place, facing, part; flat varying float kind;
             uniform mat4 homeward;
             #define ROCK(uv) texture2D(rockMap,uv).rgb
@@ -45,6 +45,8 @@ export function caveMaterial(things = false) {
                 return normalize(max(abs(d),1e-7)*n-s*(dFdx(h)*u+dFdy(h)*v));
             }\n` + shader.fragmentShader.replace('#include <opaque_fragment>', `
             vec3 n=normalize(facing), eyeIn=(homeward*vec4(cameraPosition,1.)).xyz, view=normalize(eyeIn-place);
+            // The rock itself is only seen from its open side, what stands before it from both.
+            if (distance(eyeIn,place) < gap${things ? '' : '-.5'}) discard;
             if (!gl_FrontFacing) n=-n;
             vec3 sunWay=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz, sunShine=directionalLights[0].color*RECIPROCAL_PI;
             Cave c;

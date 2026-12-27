@@ -17,13 +17,22 @@ final class RoomView {
     private HutRoom known;
     private int changes;
     private float outside;
-    RoomView(GameView view){this.view=view;}
+    final Crossing crossing;
+    private final Doorway doorway=new Doorway();
+    RoomView(GameView view){this.view=view;crossing=new Crossing(view);}
 
     private HutRoom room(){return view.activity.engine.homestead.room;}
     private CaveRoom cave(){return view.activity.engine.finds.cave;}
     boolean inside(){return room().inside()||cave().inside();}
-    boolean busy(){return room().busy()||cave().busy();}
+    boolean busy(){return room().busy()||cave().busy()||crossing.busy();}
     void out(){room().out();cave().out();}
+    /** He could walk into the cave he stands at. */
+    boolean atCave(){
+        GameEngine game=view.activity.engine;
+        return game.storyAction()==Discoveries.CAVE_ACTION&&view.island!=null&&view.island.overheadAlpha()<255&&game.finds.hasLight();
+    }
+    /** What stands for the door on the buttons: that of a cave. */
+    boolean cavern(){return cave().inside()||!room().inside()&&view.activity.engine.storyAction()==Discoveries.CAVE_ACTION;}
     /** Where he is, in tiles: on the island, or in the room. */
     float atX(){return cave().inside()?cave().islandX():room().inside()?room().x*HutRoom.CELL:view.activity.engine.x;}
     float atY(){return cave().inside()?cave().islandZ():room().inside()?room().y*HutRoom.CELL:view.activity.engine.y;}
@@ -94,6 +103,9 @@ final class RoomView {
     boolean tick(float dt,float joyX,float joyY){
         HutRoom room=room();
         CaveRoom cave=cave();
+        if(known!=room)crossing.drop();
+        crossing.tick(dt);
+        if(!inside()&&!busy())walkIn(doorway.ask(view.activity.engine,dt,joyX,joyY,view.joyX,view.joyY,view.island!=null&&view.island.overheadAlpha()<255));
         room.tick(dt,joyX,joyY);
         cave.tick(dt,joyX,joyY);
         // The 2D view has no cave to walk in.
@@ -107,9 +119,23 @@ final class RoomView {
                 if(inside()){outside=camera.heading();camera.face(0);}
                 else camera.face(outside);
             }
+            doorway.hold(view.joyX,view.joyY);
             view.activity.sound.play(cave.inside()?"step_stone":"step_wood",.8f,0,1,0);
         }
         return inside();
+    }
+    /** What he has walked into, as if the button had been pressed: only his thumb stays on the stick. */
+    private void walkIn(int door){
+        GameActivity activity=view.activity;
+        Homestead home=activity.engine.homestead;
+        switch(door){
+            case Doorway.HUT->room().go(home.hut);
+            case Doorway.TENT->room().go(home.tent);
+            case Doorway.CAVE->{if(!enterCave())activity.engine.say(Discoveries.TOO_DARK);}
+            case Doorway.RAFT->activity.board(doorway.raft);
+            case Doorway.PASSAGE->activity.cross();
+            default->{}
+        }
     }
     void draw(Canvas c,float width,float height,float clock){
         GameEngine game=view.activity.engine;
@@ -133,7 +159,7 @@ final class RoomView {
         if(!away)view.night.held(canvas,game,view.itemArt,0,0,time);
     }
     void shade(Canvas c){
-        float dark=Math.max(room().shade(),cave().shade());
+        float dark=Math.max(crossing.shade(),Math.max(room().shade(),cave().shade()));
         if(dark>0)c.drawColor(Math.round(255*dark*dark*(3-2*dark))<<24|DARK);
     }
 }

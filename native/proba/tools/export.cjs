@@ -84,18 +84,22 @@ const server = http.createServer((q, r) => {
             // "put":[[tile,item],...] sets things on the map, such as a hut.
             for (const [tile, item] of wants.put ?? []) now[tile] = item + 1;
             delete wants.put;
+            // "later":{"pictures":30,"go":[.04,0],…}: for the last pictures he walks on, or something else in the state changes.
+            const later = wants.later ?? {};
+            delete wants.later;
             // A campfire two tiles in front of him.
             if (fire) now[Math.round(z + 2 * Math.cos(face)) * size + Math.round(x + 2 * Math.sin(face))] = 17;
             Object.assign(state, { x, z, face, yaw: face, hour, weather, lamp, selected, objects: b64(now), moving: false, home: [], place: undefined }, wants);
-            const [texts, picture, why] = await page.evaluate(async ([state, n]) => {
+            const [texts, picture, why] = await page.evaluate(async ([state, n, { pictures = 0, go = [0, 0], ...more }]) => {
                 const texts = [];
-                for (let i = 0; i < n; i++) { window.tick(1000 / 60); const answer = window.drawIsland(state); if (answer === 'wait') continue; if (typeof answer === 'string') texts.push(answer); for (const k of ['area', 'passage', 'terrain']) delete state[k]; }
+                for (let i = 0; i < n; i++) { if (i >= n - pictures) { Object.assign(state, more); state.x += go[0]; state.z += go[1]; } window.tick(1000 / 60); const answer = window.drawIsland(state); if (answer === 'wait') continue; if (typeof answer === 'string') texts.push(answer); for (const k of ['area', 'passage', 'terrain']) delete state[k]; }
                 const why = window.nativeWhy();
                 // Eight times: for what it mirrors of the picture before, and its lists of plants are renewed in turns.
                 // The first of them waits for the shaders of the page.
                 for (let i = 0; i < 8;) { window.tick(.01); if (window.drawIsland(state, undefined, true) === 'wait') await new Promise(d => setTimeout(d, 20)); else i++; }
                 return [texts, document.querySelector('canvas').toDataURL('image/png'), why];
-            }, [state, 240]);
+            }, [state, 240, later]);
+            if (later.pictures) delete state.deed;
             for (const k of ['area', 'passage', 'terrain']) delete state[k];
             texts.forEach(keep);
             sent += texts.length;

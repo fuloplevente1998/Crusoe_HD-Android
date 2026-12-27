@@ -149,7 +149,7 @@ Trial::Look& Trial::look(size_t actor, int model) {
         l.paint = painted(mAlive, true);
         l.cast = painted(mAliveCast, false);
     } else if (!mStill.count(kind)) {
-        if (m.above < 0) lit(mStill[kind] = mFlame);
+        if (m.above < 0) lit(mStill[kind] = m.flags & 128 ? mFlameIn : mFlame);
         else if (m.flags & 256) mStill[kind] = room(m.flags);
         else mStill[kind] = painted(m.flags & 12 ? mCut : mThing, true);
     }
@@ -235,6 +235,10 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
         { 0, 0, .05f }, { -.82f, 0, -.02f }, { -1, 0, .62f }, { 0, 0, .05f }, { -.58f, 0, -.62f }, { -.82f, 0, -.02f }, { 0, 0, .05f }, { 0, 0, -.22f }, { -.58f, 0, -.62f } }, wing), mButterfly, EVERYWHERE, false, 1, 4);
     mFlame = painted("flame");
     mFlame->setParameter("strength", 1.f);
+    mFlame->setParameter("near", 0.f);
+    mFlameIn = painted("flame");
+    mFlameIn->setParameter("strength", 1.f);
+    mFlameIn->setParameter("near", 1.f);
     mGlow = painted("glow");
     mHalo = renderable(cards({ { -.5f, -.5f, 0 }, { .5f, -.5f, 0 }, { -.5f, .5f, 0 }, { .5f, .5f, 0 } }, std::vector<float4>(4), { 0, 1, 2, 2, 1, 3 }), mGlow, EVERYWHERE, false, 1, 6);
     mScene->addEntity(mHalo);

@@ -5,7 +5,7 @@ import * as T from 'three';
 
 globalThis.document ??= { createElementNS: () => ({ addEventListener() {}, style: {} }) };
 const plan = await import('./cave-plan.js'), { shell } = await import('./cave-shell.js'), { POSTS, props } = await import('./cave-things.js');
-const { wayBack } = await import('./cave-camera.js'), { caveRoom } = await import('./cave-room.js'), { TILE } = await import('./landscape.js');
+const { wayBack, caveCamera, NEAREST } = await import('./cave-camera.js'), { caveRoom } = await import('./cave-room.js'), { TILE } = await import('./landscape.js');
 const java = readFileSync(new URL('../../native/app/src/main/java/hu/crusoe/standalone/CaveRoom.java', import.meta.url), 'utf8');
 const finds = readFileSync(new URL('../../native/app/src/main/java/hu/crusoe/standalone/Discoveries.java', import.meta.url), 'utf8');
 
@@ -45,6 +45,19 @@ test('the camera always finds a free place behind him', () => {
     assert.ok(near / all < .3, `${near} of ${all} right behind his head`);
     // The way in he sees from afar.
     for (const z of [-2, -6, -12, -18, -27]) assert.ok(wayBack(z < -9 ? .3 : 0, 1.62, z, 0, .15, 1, 5, POSTS) > 2.2, 'behind him at ' + z);
+});
+
+test('she is never right behind his head, and nothing of the cave stands between', () => {
+    const camera = new T.PerspectiveCamera(70, .46, .1, 100), root = new T.Vector3(), feet = new T.Vector3();
+    let into = 0, all = 0;
+    for (const [x, z] of grid) for (let yaw = 0; yaw < 6.2; yaw += .785) for (const lift of [0, 1]) {
+        const view = caveCamera(), back = view.update(camera, root, feet.set(x, plan.floorAt(x, z), z), { yaw, lift, zoom: .8 }, 1, POSTS, .016);
+        assert.ok(back >= NEAREST - .03, `${back} from him at ${x}, ${z}, ${yaw}`);
+        all++;
+        if (view.gap) { into++; assert.ok(view.gap > back - .3 && view.gap < back, 'as far as his back'); }
+        assert.ok(Math.abs(camera.position.x) < 9 && camera.position.y < 9 && camera.position.z > -39, 'within the dark around the cave');
+    }
+    assert.ok(into > all * .1 && into < all * .7, `${into} of ${all} in the rock`);
 });
 
 const whole = g => { for (const [name, { array }] of Object.entries(g.attributes)) for (const v of array) if (!Number.isFinite(v)) assert.fail(name + ' ' + v); for (const i of g.index.array) assert.ok(i < g.attributes.position.count); };

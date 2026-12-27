@@ -2,7 +2,10 @@ package hu.crusoe.standalone;
 
 import android.annotation.SuppressLint;
 import android.content.res.AssetManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.SystemClock;
+import android.util.Base64;
 import android.view.View;
 import android.view.animation.AnimationUtils;
 import android.webkit.RenderProcessGoneDetail;
@@ -12,6 +15,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import java.io.IOException;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /** A local WebGL surface behind the native HUD. No JS interface or remote pages. */
@@ -43,6 +47,26 @@ final class IslandRenderer {
     // The native overhead view stands in while a page loads, and it faces north.
     float yaw(){return shows()?shownYaw:0;}
     boolean loaded(){return rendered;}
+    /** The island of the last answer, and the native pictures drawn since it was another one. */
+    private int area=-1,since;
+    /** Whether the picture on the screen can be one of the island the game is on. */
+    boolean stands(GameEngine game){return overheadAlpha==255||area==game.areaId()&&(!handed||since>=SEEN);}
+    /** How far it has come, for the bar of the curtain. */
+    float readiness(){return shows()?1:rendered?.92f:ready?.7f:page!=null?.35f:0;}
+    /** The picture on the screen, or null when there is none to be had. */
+    void picture(Consumer<Bitmap> to){
+        if(!shows()){to.accept(null);return;}
+        if(handed&&engine!=null){engine.picture(to);return;}
+        page.evaluateJavascript("window.islandPicture?window.islandPicture():''",text->{
+            Bitmap got=null;
+            int from=text==null?-1:text.indexOf("base64,");
+            if(from>0)try{
+                byte[] file=Base64.decode(text.substring(from+7,text.length()-1),Base64.DEFAULT);
+                got=BitmapFactory.decodeByteArray(file,0,file.length);
+            }catch(IllegalArgumentException broken){}
+            to.accept(got);
+        });
+    }
     /** Whether the player sees the 3D view: the native engine has its first pictures on the screen a while after it is loaded. */
     boolean shows(){return rendered&&!blank;}
     /** Only the native picture lies under the HUD, on a surface of its own that needs no drawing of the window. */
@@ -97,6 +121,7 @@ final class IslandRenderer {
     }
     /** A native picture is drawn, or the engine only has room for the next one again. The page over it may go once it is on the screen, not the one from before the page. */
     private void nativeDrawn(boolean picture){
+        if(picture)since++;
         if(picture&&handed&&++taken>=SEEN)blank=false;
         if(!blank&&handed&&taken>=SEEN&&!asleep&&page!=null&&page.getVisibility()==View.VISIBLE)page.setVisibility(View.INVISIBLE);
         owner.nextPicture();
@@ -109,6 +134,13 @@ final class IslandRenderer {
         if(asleep){owner.standby.drop();owner.standby.prepare();}
         else owner.reloadIsland();
     }
+
+    /** Behind the title screen the native engine draws its first pictures already: its materials and textures are ready when he goes on. */
+    private static final int WARM=12,WARM_MS=50;
+    private int warmed;
+    private boolean behindTitle(){return asleep&&owner.screen==GameView.TITLE&&engine!=null&&engine.view.getVisibility()==View.VISIBLE;}
+    /** The 2D view needs none of it. */
+    void hide(){if(asleep&&engine!=null&&engine.view.getVisibility()==View.VISIBLE)engine.view.setVisibility(View.INVISIBLE);}
 
     /** Build the map and its textures ahead of time. False while the page still loads. */
     boolean warm(GameEngine game){
@@ -125,8 +157,9 @@ final class IslandRenderer {
                 return;
             }
             sending=false;
-            if(drawn(result,false,0))rendered=true;
-            else owner.post(()->{if(page==web)fail();});
+            if(!drawn(result,behindTitle(),AnimationUtils.currentAnimationTimeMillis()*1_000_000)){owner.post(()->{if(page==web)fail();});return;}
+            rendered=true;
+            if(handed&&behindTitle()&&warmed++<WARM)owner.postDelayed(()->{if(page==web&&asleep)warm(game);},WARM_MS);
         });
         return true;
     }
@@ -166,7 +199,7 @@ final class IslandRenderer {
         activity.panels.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
         if (NativeIsland.wanted(activity)) {
             engine = new NativeIsland(activity, this::nativeDrawn, this::nativeFailed);
-            if (asleep) engine.view.setVisibility(View.INVISIBLE);
+            if (asleep && owner.screen != GameView.TITLE) engine.view.setVisibility(View.INVISIBLE);
             // Under the page, which lies over it whenever it draws itself.
             activity.panels.addView(engine.view, 0, new FrameLayout.LayoutParams(-1, -1));
         }
@@ -178,6 +211,8 @@ final class IslandRenderer {
     void reload() {
         close();
         ready = sending = rendered = handed = false;
+        area = -1;
+        warmed = 0;
         overheadAlpha = 255;
         blank = true;
         snapshot = new IslandFrame();
@@ -292,10 +327,11 @@ final class IslandRenderer {
         if (frames++ % 60 == 0) retune();
         // Until it is rendered nothing has to be even, and the graphics trial wants every picture.
         boolean free = !rendered || owner.activity.perfReport.unpaced();
-        if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime())) && (engine == null || !engine.behind())) {
+        if (ready && !sending && owner.drawing() && (free || pace.due(System.nanoTime())) && (engine == null || !engine.behind())) {
             // GameView already schedules on vsync. Keep at most one WebView call in flight.
             sending = true;
             this.asked++;
+            int here = game.areaId();
             if (!rendered) {
                 owner.removeCallbacks(timeout);
                 owner.postDelayed(timeout, PATIENCE_MS);
@@ -333,6 +369,7 @@ final class IslandRenderer {
                 sending = false;
                 // Even one that comes too late to be seen says what has changed.
                 boolean good = drawn(result, true, began);
+                if (good && area != here) { area = here; since = 0; }
                 if (camera != filmed || asleep) return;
                 if (!good) {
                     owner.post(() -> { if (page == web) fail(); });
@@ -341,7 +378,7 @@ final class IslandRenderer {
                 if(!rendered)previousFrame=SystemClock.uptimeMillis();
                 rendered = true;
                 // A camera that is there already, as after a save is opened, would leave him before anything else is to be seen.
-                overheadAlpha=veil(blank,engine!=null,alpha,overheadAlpha);
+                overheadAlpha=veil(blank,engine!=null||owner.curtain.up(),alpha,overheadAlpha);
                 shownYaw=yaw;
                 if(camera.finished())owner.closeIsland();
                 owner.removeCallbacks(timeout);

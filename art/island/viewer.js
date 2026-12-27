@@ -283,12 +283,13 @@ function update3D(dt) {
     hands?.bend(dt);
     legs.update(dt, moving, !player.afloat);
     living.live(dt, !!play || first || hands?.kind > 0);
-    lamp?.update(dt, world.hearth);
+    lamp?.update(dt, world.hearth, groundAt);
     if (play) act(dt);
     if (hands) {
-        if (lamp && hands.kind) lamp.lent = true;
+        // For what one hand can do he keeps it in the other.
+        if (lamp && hands.both) lamp.lent = true;
         else if (lamp && !play) lamp.lent = false;
-        hands.hold(dt);
+        hands.hold(dt, lamp?.on && !hands.both);
     }
     if (hut?.inside) hut.animate(dt, lamp);
     perf.lap('Crusoe és minijáték');
@@ -639,10 +640,21 @@ function connectGame() {
     window.endWalk = () => { if (tried?.lead) { window.stopPerf(); tried = undefined; } };
     window.nativeWhy = () => why;
     window.pickIsland = (x, y) => tried?.lead && !tried.done ? -1 : hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
+    // The picture on the screen once more, for the time another page needs to get ready.
+    window.islandPicture = () => {
+        if (!world || yields) return '';
+        const { shadowMap } = renderer, { autoUpdate } = shadowMap;
+        shadowMap.autoUpdate = false;
+        if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);
+        else renderer.render(scene, camera);
+        shadowMap.autoUpdate = autoUpdate;
+        return renderer.domElement.toDataURL('image/jpeg', .9);
+    };
     // `beat`: milliseconds from one picture to the next (FramePace.java). `own`: the page shall draw, whatever else could.
     window.drawIsland = (state, beat, own = false) => {
         paint = own;
         if (window.islandStatus !== 1) return false;
+        if (world) lamp?.release(world.hearth);
         if (tried?.lead && !tried.done) state = tried.lead(state);
         perf.begin(state.x, state.z);
         // The page is made ready before the 3D button is pressed, with the island as

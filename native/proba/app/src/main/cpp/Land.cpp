@@ -411,6 +411,7 @@ void Trial::enter(const Moment& m) {
         room->setParameter("sky", float3{ l[0], l[1], l[2] });
         room->setParameter("lampAt", float4{ l[4], l[5], l[6], l[3] });
         room->setParameter("handAt", float4{ l[8], l[9], l[10], l[7] });
+        if (room->getMaterial()->hasParameter("gap")) room->setParameter("gap", l[18]);
     }
     mHeroIn->setParameter("lamplit", float4{ l[11], l[12], l[13], l[14] });
     mPrint->setParameter("indoors", float4{ l[15], l[16], l[17], 1 });

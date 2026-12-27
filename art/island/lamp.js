@@ -68,10 +68,17 @@ export function heldLight(hero, kit) {
     held.visible = false;
     hero.add(held);
     held.traverse(o => { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; });
-    let weight = 0, kind = 0, power = 0;
-    const hand = new T.Vector3();
+    let weight = 0, kind = 0, power = 0, stuck = 0, lit = false;
+    const hand = new T.Vector3(), spot = new T.Vector3();
+    const fire = new T.Vector2(), mine = new T.Vector2();
     return {
         held,
+        // The ground has one light. Where the campfire of the game burns is given back before anyone asks for it
+        // again: his own place would be taken for a fire, and shine there while he walks on.
+        release(hearth) {
+            if (lit && hearth.equals(mine)) hearth.copy(fire);
+            lit = false;
+        },
         // How bright it is now, for the walls of the hut.
         get power() { return power; },
         // The lantern is only modelled for someone who owns one.
@@ -87,14 +94,16 @@ export function heldLight(hero, kit) {
             this.on = !!next;
         },
         on: false,
-        // The hands are needed for something else: he lets go of it, its light stays.
+        // Both hands are needed for something else: he sticks it into the ground beside him, and it burns on there.
         lent: false,
-        // After the clips and the legs have moved him, before the light is used.
-        update(dt, hearth) {
+        // After the clips and the legs have moved him, before the light is used. `floor(x, z)` is how high the ground lies.
+        update(dt, hearth, floor) {
             const up = this.on && !this.lent;
             weight = damp(weight, up ? 1 : 0, up ? 7 : 10, dt);
-            held.visible = weight > .3;
             if (weight < .004) weight = 0;
+            stuck = damp(stuck, this.on && this.lent ? 1 : 0, 13, dt);
+            if (stuck < .004) stuck = 0;
+            held.visible = weight > .3 || this.on && stuck > .02;
             if (!weight && !this.on) { power = 0; return; }
             const [a, b] = poses[kind];
             arm.quaternion.slerp(a, weight);
@@ -108,16 +117,28 @@ export function heldLight(hero, kit) {
             lantern.visible = !burning;
             torch.rotation.set(.16, 0, -.14);
             lantern.rotation.set(.05 * Math.sin(s * 2.3), 0, .06 * Math.sin(s * 1.7));
+            if (stuck) {
+                // It stays where it stands while he turns and steps; a longer way it goes along with him.
+                const at = hero.position, c = Math.cos(hero.rotation.y), sn = Math.sin(hero.rotation.y);
+                if (stuck < .3 && this.lent || Math.hypot(spot.x - at.x, spot.z - at.z) > 1.6) {
+                    spot.set(at.x - .62 * c - .10 * sn, 0, at.z + .62 * sn - .10 * c);
+                    spot.y = (floor ? Math.max(floor(spot.x, spot.z), at.y - .4) : at.y) + (burning ? .16 : .45);
+                }
+                hero.updateMatrixWorld(true);
+                held.position.lerp(hero.worldToLocal(hand.copy(spot)), stuck);
+            }
             const flicker = burning ? 1 + .10 * Math.sin(s * 9.1) + .06 * Math.sin(s * 14.3) : 1 + .02 * Math.sin(s * 5);
             glow.position.set(burning ? .09 : 0, burning ? .62 : -.29, burning ? .10 : 0);
             glow.scale.setScalar((burning ? 1.7 : 1.25) * flicker);
-            glow.material.opacity = weight;
+            glow.material.opacity = Math.max(weight, stuck);
             // Fades in as the light of a campfire is left behind.
             const wanted = this.on ? (burning ? .25 : .21) : 0;
             power = damp(power, firePower.value > .12 ? 0 : wanted, 5, dt);
             if (power * flicker > firePower.value) {
                 firePower.value = power * flicker;
-                hearth.set(hero.position.x, hero.position.z);
+                fire.copy(hearth);
+                hearth.copy(mine.set(hero.position.x, hero.position.z));
+                lit = true;
             }
         },
     };

@@ -53,7 +53,7 @@ export function roomWriter() {
         out.int(!room ? 0 : room.above ? 2 : 1);
         if (!room) { told = undefined; return; }
         const { at, tint, seen, spot, hide } = room, place = v => [v.x + at.x, v.y + at.y, v.z + at.z];
-        out.real(...glow.sky.value.toArray(), glow.lamp.value, ...place(glow.lampAt.value), glow.hand.value, ...place(glow.handAt.value), ...tint.toArray(), seen, ...spot?.toArray() ?? zero);
+        out.real(...glow.sky.value.toArray(), glow.lamp.value, ...place(glow.lampAt.value), glow.hand.value, ...place(glow.handAt.value), ...tint.toArray(), seen, ...spot?.toArray() ?? zero, glow.gap.value);
         const planes = room.above ? [] : hide.planes();
         out.int(planes.length / 12);
         out.put(Float32Array.from(planes));

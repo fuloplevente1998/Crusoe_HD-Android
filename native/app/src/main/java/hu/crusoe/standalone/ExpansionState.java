@@ -128,7 +128,7 @@ final class ExpansionState {
             if(data[24]<0||data[24]>10_000||data[25]<0||data[25]>Exposure.TORCH_HOURS*100)
                 throw new IllegalArgumentException("expansion exposure");
             if(data[26]<0||data[26]>FirstDay.STEPS)throw new IllegalArgumentException("expansion guide");
-            if((data[27]&~0xff)!=0||(data[28]&~0x3f)!=0||(data[29]&~0x3ff)!=0||(data[30]&~3)!=0
+            if((data[27]&~0xff)!=0||(data[28]&~0x3f)!=0||(data[29]&~0x3ff)!=0||(data[30]&~7)!=0
                     ||data[31]<0||data[32]<0||data[33]<0||data[34]<0)
                 throw new IllegalArgumentException("expansion finds");
             // Kept free for later states: a newer save must not be read as an older one.

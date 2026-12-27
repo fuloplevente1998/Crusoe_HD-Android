@@ -5,6 +5,7 @@ import android.graphics.*;
 import android.view.*;
 import java.io.*;
 import java.util.*;
+import java.util.function.Consumer;
 
 /** GPU-backed native Android scene renderer. World coordinates are tile units. */
 public final class GameView extends View {
@@ -17,7 +18,7 @@ public final class GameView extends View {
     static final int CAMP_STORAGE=-6;
     static final int COOK=-7;
     static final int STORY=-8;
-    static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11, STRIKE=-12, ROOM=-13;
+    static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11, STRIKE=-12, ROOM=-13, SWITCH=-14;
     record WorldAction(int tool,int target,String label) {}
     private static final float ACTION_HEIGHT=64, ACTION_GAP=10;
     private static final float TILE=48;
@@ -33,7 +34,9 @@ public final class GameView extends View {
     public long lastFrame;
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
-    private final RectF dest=new RectF(),edge=new RectF();
+    private final RectF dest=new RectF();
+    /** The margins of the cutout around the scene. */
+    final RectF edge=new RectF();
     private final Bitmap objects;
     /** The ground and the plants of the map, for the rooms as well. */
     final RoomWorld world;
@@ -90,6 +93,7 @@ public final class GameView extends View {
         if(island==null)return;
         IslandRenderer used=island;
         island=null;
+        curtain.drop();
         if(!standby.park(used))used.close();
         resetInput();
         centerCamera();
@@ -108,6 +112,26 @@ public final class GameView extends View {
             return;
         }
         resetInput();
+        // A wish of a moment ago is under way: the page asks for his settings when it opens.
+        if(asking==island)return;
+        if(curtain.up()||!island.shows()||island.overheadAlpha()>0){rebuild();return;}
+        // The picture on the screen stays over the new page until that has one of its own.
+        IslandRenderer old=asking=island;
+        Consumer<Bitmap> go=picture->{
+            if(asking!=old)return;
+            asking=null;
+            if(island!=old)return;
+            curtain.raise(picture);
+            rebuild();
+        };
+        old.picture(go);
+        postDelayed(()->go.accept(null),PICTURE_MS);
+    }
+    private static final long PICTURE_MS=500;
+    private IslandRenderer asking;
+    final IslandCurtain curtain=new IslandCurtain(this);
+    private void rebuild(){
+        // From the 2D view on his way into the 3D one he sees the map as before.
         try{
             island.reload();
         }catch(RuntimeException unavailable){
@@ -115,9 +139,12 @@ public final class GameView extends View {
         }
         invalidate();
     }
+    /** The 3D view asks for pictures: in the game, and behind a panel until there is something to see. */
+    boolean drawing(){return !activity.paused||curtain.up()&&activity.foreground();}
 
     /** The button of the 2D and the 3D view. */
     void toggleIsland(){
+        curtain.drop();
         if(island==null)openIsland();
         else if(!island.loaded())closeIsland();
         else {island.camera.reverse();resetInput();}
@@ -127,7 +154,7 @@ public final class GameView extends View {
     void restoreView(){
         if(island!=null||screen!=WORLD||!activity.cameraSettings().view3d())return;
         openIsland();
-        if(island!=null)island.camera.settle();
+        if(island!=null){island.camera.settle();curtain.raise(null);}
         else activity.cameraSettings().keepView3d(false);
     }
     private void openIsland(){
@@ -229,7 +256,7 @@ public final class GameView extends View {
         Bitmap terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));playerArt.deeds(load("robinson-deeds.png"),load("robinson-deeds-clothing.png"));
         itemArt=new ItemArt(activity,objects);
-        hud=new IslandHud(load("menu.webp"),load("actions.webp"),itemArt);
+        hud=new IslandHud(load("menu.webp"),load("actions.webp"),load("doors.webp"),itemArt);
         thumbs=new ThumbControls(this,hud);
         field=new FieldView(this,hud);fight=new FightView(this,hud);
         maps=new MapImages(activity.data);
@@ -281,7 +308,14 @@ public final class GameView extends View {
                 if(activity.engine.combat.downed>=0)activity.settleHunt();
                 drawScene(canvas,dt);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
-                drawHUD(canvas,activity.paused?0:dt);
+                if(!curtain.painting())drawHUD(canvas,activity.paused||curtain.up()?0:dt);
+                String words=Texts.t(curtain.words());
+                if(!words.isEmpty()){
+                    p.setTypeface(body);p.setTextSize(20);
+                    float half=p.measureText(words)/2+18,low=logicalHeight*.62f;
+                    box(canvas,logicalWidth/2f-half,low-28,logicalWidth/2f+half,low+12,18,0xd2102e2e);
+                    centered(canvas,words,logicalWidth/2f,low,20,GOLD);
+                }
                 float kept=activity.daySave.shown();
                 if(kept>0){
                     String word=Texts.t("Mentve");
@@ -306,13 +340,13 @@ public final class GameView extends View {
             centered(canvas,cover,getWidth()/2f,getHeight()/2f,30*scale,GOLD);
         }
         stepped=false;
-        if((screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused)again();
+        if((screen==WORLD||screen==HARVEST&&field.moving())&&drawing())again();
     }
     private final Runnable redraw=this::invalidate;
     /** One step of the game, and the seconds it took. */
     private float step(){
         long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
-        if(!activity.paused&&!activity.perfReport.walking()){
+        if(!activity.paused&&!activity.perfReport.walking()&&!curtain.up()){
             float angle=island==null?0:island.yaw();
             boolean autoCamera=island!=null&&activity.autoCamera();
             if(island!=null)island.camera.setAutoFollow(autoCamera);
@@ -350,7 +384,7 @@ public final class GameView extends View {
     private boolean hudStale;
     /** After so long without a finger, a step or a turn he only looks around. */
     private static final long CALM_NANOS=4_000_000_000L;
-    private boolean apart(){return screen==WORLD&&!activity.paused&&island!=null&&island.alone()&&getWidth()>0;}
+    private boolean apart(){return screen==WORLD&&!activity.paused&&!curtain.up()&&island!=null&&island.alone()&&getWidth()>0;}
     /** The time has come for the next picture. */
     void nextPicture(){
         if(!apart()){postInvalidateOnAnimation();return;}
@@ -393,7 +427,7 @@ public final class GameView extends View {
         // Keep the playable native view until the first local WebGL frame.
         if(island==null)standby.tick(activity.engine,System.nanoTime()/1000000);
         else if(!stepped)island.draw(activity.engine,getHeight()/scale/TILE);
-        boolean flat=island==null||island.overheadAlpha()==255;
+        boolean flat=!curtain.up()&&(island==null||island.overheadAlpha()==255);
         float sceneW=getWidth()/scale,sceneH=getHeight()/scale,closer=field.closer(island==null,dt);
         if(room.inside()&&flat){
             canvas.save();
@@ -405,8 +439,8 @@ public final class GameView extends View {
         }
         canvas.save();
         canvas.scale(closer,closer,worldLeft()+sceneW/2,worldTop()+sceneH*.49f);
-        if(!room.inside())drawBackdrop(canvas);
-        if(!room.inside())night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
+        if(!room.inside()||curtain.up())drawBackdrop(canvas);
+        if(!room.inside()&&!curtain.painted())night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
             flat?worldY()+activity.engine.y*TILE-30:worldTop()+sceneH*.58f,flat?TILE*8.5f:(float)Math.hypot(sceneW,sceneH)*.5f,dt);
         canvas.restore();
         room.shade(canvas);
@@ -427,6 +461,11 @@ public final class GameView extends View {
     /** The 2D world, as far as it still covers the 3D view behind this one. */
     void drawBackdrop(Canvas c){
         int alpha=island==null?255:island.overheadAlpha();
+        if(curtain.up()){
+            if(alpha==0)curtain.drop();
+            else curtain.draw(c,worldLeft(),worldTop(),getWidth()/scale,getHeight()/scale,alpha);
+            return;
+        }
         if(alpha==255)drawWorld(c);
         else if(alpha>0){
             int layer=c.saveLayerAlpha(null,alpha);
@@ -707,6 +746,7 @@ public final class GameView extends View {
         hud.minimap(c,e,maps.current(e));
         hud.menu(c);
         updateWorldActions();
+        hud.cave=this.room.cavern();
         fight.hud(c);
         boolean moving=joyPointer>=0 && e.walking && (joyX!=0 || joyY!=0);
         if(activity.twoHanded()){
@@ -765,7 +805,7 @@ public final class GameView extends View {
             case HarvestGame.BOW -> game.withinReach(a.target())||game.combat.armed()&&game.combat.inSight(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
-            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM -> true; // Already gated by the engine.
+            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM,SWITCH -> true; // Already gated by the engine.
             default -> game.harvestRequirement(a.tool(),a.target()).isEmpty();
         };
     }
@@ -776,6 +816,9 @@ public final class GameView extends View {
         if(placement!=null&&!placement.open())placement=null;
         if(placement!=null){placement.actions(worldActions);return;}
         collectWorldActions(engine);
+        // His torch has a button as long as it lasts, only in a cave he cannot do without it.
+        if(engine.exposure.hasTorch()&&!engine.isDead()&&!engine.finds.cave.inside()&&!engine.combat.drawing)
+            worldActions.add(new WorldAction(SWITCH,-1,engine.exposure.burning()?"Eloltás":"Meggyújtás"));
         worldActions.removeIf(action->!available(action));
     }
 
@@ -828,7 +871,7 @@ public final class GameView extends View {
         if(fire>=0)worldActions.add(new WorldAction(COOK,fire,"Főzés"));
         if(engine.exposure.canLightTorch())worldActions.add(new WorldAction(TORCH,-1,"Fáklya"));
         if(engine.storyAction()>0)
-            worldActions.add(new WorldAction(STORY,-1,engine.storyActionLabel()));
+            worldActions.add(new WorldAction(STORY,-1,room.atCave()?"Belépés":engine.storyActionLabel()));
         // What a throw or a cast still reaches comes after everything beside him.
         farther(HarvestGame.ROD,-1,engine.fishingSpotQuality()==2?"Horgászat ★":"Horgászat");
         farther(HarvestGame.NET,-1,"Hálózás");
@@ -1123,6 +1166,10 @@ public final class GameView extends View {
                     else navigateFromMap(x,y);
                 }invalidate();
             }return true;
+        }
+        if(curtain.painting()){
+            if(action==MotionEvent.ACTION_UP&&!activity.paused)curtain.tap();
+            return true;
         }
         if(activity.paused||pinch.touch(event,action,index,pointer))return true;
         if(activity.twoHanded())return thumbs.touch(event,action,index,pointer,x,y);

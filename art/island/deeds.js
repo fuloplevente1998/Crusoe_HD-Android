@@ -135,6 +135,8 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
     }
     return {
         get kind() { return now?.kind ?? 0; },
+        /** Whether it takes both hands. */
+        get both() { return [CHOP, SAW, CUT, MAKE].includes(now?.kind); },
         /** The hands belong to the game (field.js, fight.js), or the island has changed. */
         stop() { now = null; drop(); },
         /** `deed` of the frame, or nothing. */
@@ -176,21 +178,21 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
             turnBone(hero, hips, X, .42 * low + .35 * lean);
             turnBone(hero, chest, X, .52 * low + .65 * lean);
         },
-        /** After the legs and the head: the hands, and what they hold. */
-        hold(dt) {
+        /** After the legs and the head: the hands, and what they hold. With a light in his right hand (`other`) the left one does it. */
+        hold(dt, other = false) {
             if (Math.abs(body.nod) > .003) turnBone(hero, head, X, body.nod - .45 * body.low);
             tools.hide();
             if (!now) { arms.rest(dt); return; }
             const { kind, tile } = now, aim = bodyAt(kind, t), far = tile >= 0;
             hero.updateMatrixWorld(true);
             // The pouch hangs on his left hip.
-            const pouch = ahead(-.24, .98, .20, from);
+            const side = other ? -1 : 1, pouch = ahead(-.24 * side, .98, .20, from);
             let use;
             if (kind === EAT || kind === DRINK) {
                 head.getWorldPosition(right);
                 spot.set(Math.sin(hero.rotation.y), 0, Math.cos(hero.rotation.y));
                 right.addScaledVector(spot, .30).setY(right.y + (kind === DRINK ? .10 : .07));
-                ahead(-.10, 1.18, .34, spot);
+                ahead(-.10 * side, 1.18, .34, spot);
                 right.lerp(spot, 1 - there(t, .22, .46, 1.14, 1.36));
                 if (kind === EAT) right.y -= .10 * (there(t, .56, .64, .70, .78) + there(t, .84, .92, .98, 1.06));
             } else if (kind === MAKE) {
@@ -213,7 +215,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
                 use = 'saw';
             } else {
                 const high = Math.max(.10, Math.min(size * .4, .9));
-                if (far) right.copy(place).setY(place.y + high); else ahead(.10, .34, .62, right);
+                if (far) right.copy(place).setY(place.y + high); else ahead(.10 * side, .34, .62, right);
                 left.copy(right);
                 if (kind === CUT) {
                     // One pulls the plant, the other cuts it off and lets it have the thing.
@@ -222,12 +224,12 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
                     right.lerp(spot, .55);
                     if (t < .56) use = now.tool === 96 ? 'machete' : 'knife';
                 }
-                ahead(.06, 1.20, .42, spot);
+                ahead(.06 * side, 1.20, .42, spot);
                 const up = smooth(t, .34 + (kind === CUT ? .18 : 0), .62 + (kind === CUT ? .18 : 0));
                 if (kind === PUT) { spot.copy(right); right.x += .14 * Math.cos(hero.rotation.y); left.x -= .14 * Math.cos(hero.rotation.y); }
                 else for (const hand of kind === CUT ? [left, right] : [right]) hand.lerp(spot, up).lerp(pouch, aim.share);
             }
-            arms.lead(dt, right, aim.right, left, aim.left);
+            if (other) arms.lead(dt, right, 0, right, aim.right); else arms.lead(dt, right, aim.right, left, aim.left);
             // The tool follows the hands where they really are.
             const c = Math.cos(hero.rotation.y), s = Math.sin(hero.rotation.y);
             if (use === 'axe') tools.along(use, arms.left, arms.right, spot.set(s, -.9, c));
@@ -235,7 +237,9 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
             else if (use) tools.show(use, arms, use === 'hammer' ? -.55 : .3);
             if (use && kind !== MAKE) { bite.copy(place).setY(place.y + clamp(size * .3, .15, .7)); bite.lerp(arms.right, kind === CUT ? .7 : .45); scatter(kind); }
             if (now.meat && t > .10 && leftAt(t)) {
-                tools.show('meat', arms, .5).scale.setScalar(smooth(t, .10, .26) * leftAt(t));
+                const leg = tools.show('meat', arms, .5);
+                leg.scale.setScalar(smooth(t, .10, .26) * leftAt(t));
+                if (other) leg.position.copy(arms.left);
             }
             if (!thing) return;
             thing.visible = aim.item > 0;
@@ -251,7 +255,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
                 thing.visible = much > .02;
                 return;
             }
-            const hand = kind === CUT ? arms.left : arms.right;
+            const hand = kind === CUT || other ? arms.left : arms.right;
             if (aim.item === 1) { thing.position.copy(place); thing.scale.copy(full); return; }
             // From its place into the hand, however far that was.
             const late = kind === CUT ? .18 : 0, caught = kind === TAKE || kind === CUT ? smooth(t, .30 + late, .46 + late) : 1;

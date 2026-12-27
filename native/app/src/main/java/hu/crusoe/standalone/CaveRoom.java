@@ -44,6 +44,7 @@ final class CaveRoom {
     void go(){
         if(going||!inside&&game.finds.nearCave()<0)return;
         going=true;game.stop();
+        if(!inside)game.exposure.needLight();
     }
     /** Every frame while the game runs, after GameEngine.update. */
     void tick(float dt,float joyX,float joyY){

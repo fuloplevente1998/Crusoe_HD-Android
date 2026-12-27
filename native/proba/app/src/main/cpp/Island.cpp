@@ -144,7 +144,7 @@ bool Moment::read(const void* data, size_t size, const Island& island) {
     if (auto p = r.take<float>(13)) { memcpy(fire, p, sizeof fire); memcpy(sight, p + 4, sizeof sight); memcpy(glow, p + 8, sizeof glow); }
     room.inside = r.number();
     if (room.inside) {
-        room.light = r.take<float>(18);
+        room.light = r.take<float>(19);
         room.openings = r.count(16);
         room.planes = r.take<float>(12 * size_t(room.openings));
         room.blocked = r.number();

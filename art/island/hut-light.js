@@ -10,7 +10,9 @@ import { quality } from './quality.js';
 // what Robinson holds up shine on the walls: worked out in the shader, without a light that
 // every material of the island would have to know. `sky` is what comes in at this hour: the
 // light of the island itself is blue from above and brown from below, as on an open beach.
-export const glow = { lampAt: { value: new T.Vector3() }, lamp: { value: 0 }, handAt: { value: new T.Vector3() }, hand: { value: 0 }, sky: { value: new T.Color(1, 1, 1) } };
+export const glow = { lampAt: { value: new T.Vector3() }, lamp: { value: 0 }, handAt: { value: new T.Vector3() }, hand: { value: 0 }, sky: { value: new T.Color(1, 1, 1) },
+    // Around the camera nothing of the cave is drawn, as far as this (cave-camera.js).
+    gap: { value: 0 } };
 
 // The sun or the moon on the other side of the cloth, without any shadow.
 const through = `if (made==4 || made==16) {

@@ -4,7 +4,7 @@ material {
     name : flame,
     parameters : [
 @PARAMS
-        { type : float, name : strength }
+        { type : float, name : strength }, { type : float, name : near }
     ],
     requires : [ tangents, custom0, custom1 ],
     variables : [ { name : place, precision : high }, paintOf ],
@@ -12,6 +12,7 @@ material {
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
 vertex {
+    #include "near.glsl"
     void materialVertex(inout MaterialVertexInputs material) {
         highp vec3 position = getPosition().xyz, p = position, at = getWorldFromModelMatrix()[3].xyz+getUserWorldFromWorldMatrix()[3].xyz;
         highp float seconds = materialParams.seconds, phase = seconds*6.7+dot(at.xz,vec2(.71,.47));
@@ -36,6 +37,8 @@ vertex {
         }
         highp vec4 there = getWorldFromModelMatrix()*vec4(p,1.);
         material.place = vec4((getUserWorldFromWorldMatrix()*there).xyz,1.);
+        // The torch in his hand in a cave, a hut or a tent.
+        if (materialParams.near > .5) bringNear(there);
         material.worldPosition = there;
         material.paintOf = vec4(paint*materialParams.strength,1.);
     }

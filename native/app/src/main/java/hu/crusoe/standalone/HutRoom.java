@@ -78,9 +78,11 @@ final class HutRoom {
 
     // ---- in and out
 
-    void go(){
+    void go(){go(home.hut.action()==Hut.ENTER||home.tent.action()!=Hut.ENTER?home.hut:home.tent);}
+    /** Out, or into this one. */
+    void go(Hut one){
         if(going)return;
-        if(!inside)beside(home.hut.action()==Hut.ENTER||home.tent.action()!=Hut.ENTER?home.hut:home.tent);
+        if(!inside)beside(one);
         going=true;game.stop();
     }
     /** Every frame while the game runs, after GameEngine.update. */

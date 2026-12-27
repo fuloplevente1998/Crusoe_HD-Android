@@ -173,6 +173,9 @@ final class TextsPart7 {
         map.put("Evezz ki Péntekkel a kenuján.","Paddle out with Friday in his canoe.");
         map.put("Rendezd be teljesen a kunyhódat.","Furnish your hut completely.");
         map.put("Belépés","Enter");
+        map.put("A sziget betöltése…","Loading the island…");
+        map.put("Koppints, ha addig 2D-ben kezdenéd.","Tap to begin in 2D meanwhile.");
+        map.put("Az új grafika betöltése…","Loading the new graphics…");
         map.put("Kilépés","Go out");
         map.put("Forgatás","Turn");
         map.put("Áthelyezés","Move");

@@ -6,7 +6,9 @@ material {
         // The rug of the hut is asked for by the paint of the rooms, nothing here has it. Stone and sand of the cave.
         { type : sampler2d, name : picture }, { type : sampler2d, name : rock }, { type : sampler2d, name : sand },
         // In world space; the last number is how bright. `lampAt` is where the beam from the roof falls.
-        { type : float4, name : lampAt, precision : high }, { type : float4, name : handAt, precision : high }, { type : float3, name : sky }
+        { type : float4, name : lampAt, precision : high }, { type : float4, name : handAt, precision : high }, { type : float3, name : sky },
+        // Around the eye nothing of the cave is drawn, as far as this (cave-camera.js).
+        { type : float, name : gap }
     ],
     requires : [ tangents, custom0, custom1, custom3 ],
     variables : [ { name : place, precision : high }, paintOf, light, { name : part, precision : high } ],
@@ -37,6 +39,7 @@ fragment {
         prepareMaterial(material);
         material.baseColor = vec4(0.,0.,0.,1.);
         if (materialConstants_single && !gl_FrontFacing) discard;
+        if (distance(materialParams.eye,variable_place.xyz) < materialParams.gap-(materialConstants_things ? 0. : .5)) discard;
         highp vec3 place = variable_place.xyz, part = variable_part.xyz;
         highp float seconds = materialParams.seconds;
         vec3 color = variable_paintOf.rgb, sky = materialParams.sky, c;

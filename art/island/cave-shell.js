@@ -55,6 +55,33 @@ export function* shelling(cell = { low: .46, medium: .40, high: .36, ultra: .33 
         if (k && here !== value[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], here);
         if (here !== value[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], here);
     }
+    // For a camera that stands in the rock (cave-camera.js): the sand goes on below it, all around it is dark, and
+    // only the mouth lets the island in.
+    const flat = (points, up, shade) => {
+        const from = position.length / 3;
+        for (const [x, y, z] of points) { position.push(x, y, z); normal.push(...up); color.push(shade, shade, shade); grain.push(x, y, z, ROCK); light.push(0, 0, 0); }
+        index.push(from, from + 1, from + 2, from, from + 2, from + 3);
+    };
+    const [west, down, north] = [-9.4, -2.4, -40], top = 10, wide = 1.05;
+    const sand = (x, z) => [x, floorAt(x, z) - .13, z];
+    for (let z = north; z < MOUTH - .1; z += wide) {
+        for (let x = west; x < -west - .1; x += wide) { const e = min(MOUTH, z + wide); flat([sand(x, z), sand(x, e), sand(x + wide, e), sand(x + wide, z)], [0, 1, 0], .42); }
+        yield;
+    }
+    const e = -west, s = MOUTH;
+    for (const [up, ...points] of [[[1, 0, 0], [west, down, s], [west, down, north], [west, top, north], [west, top, s]], [[-1, 0, 0], [e, down, north], [e, down, s], [e, top, s], [e, top, north]],
+        [[0, 0, 1], [west, down, north], [e, down, north], [e, top, north], [west, top, north]], [[0, -1, 0], [west, top, north], [e, top, north], [e, top, s], [west, top, s]]]) flat(points, up, 0);
+    // Cut along the edge of the mouth.
+    const hole = (x, y, size) => {
+        const at = [[x, y], [x, y + size], [x + size, y + size], [x + size, y]], deep = at.map(([a, b]) => airAt(a, b, s - .02) - .06);
+        if (size > .3 && min(...deep) < size) { for (const [a, b] of at) hole((a + x) / 2, (b + y) / 2, size / 2); return; }
+        const edge = at.flatMap((here, i) => {
+            const next = at[(i + 1) % 4], u = deep[i], v = deep[(i + 1) % 4], t = u / (u - v);
+            return [...u > 0 ? [here] : [], ...u > 0 !== v > 0 ? [[here[0] + (next[0] - here[0]) * t, here[1] + (next[1] - here[1]) * t]] : []];
+        });
+        for (let i = 1; i + 1 < edge.length; i++) flat([edge[0], edge[i], edge[i + 1], edge[i + 1]].map(([a, b]) => [a, b, s]), [0, 0, -1], 0);
+    };
+    for (let y = down; y < top; y += 1.6) { for (let x = west; x < e; x += 1.6) hole(x, y, 1.6); yield; }
     const made = new T.BufferGeometry().setIndex(index);
     for (const [name, list, size] of [['position', position, 3], ['normal', normal, 3], ['color', color, 3], ['grain', grain, 4], ['light', light, 3]]) made.setAttribute(name, new T.Float32BufferAttribute(list, size));
     return made;

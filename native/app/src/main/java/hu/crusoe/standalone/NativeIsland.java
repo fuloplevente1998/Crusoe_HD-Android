@@ -3,11 +3,14 @@ package hu.crusoe.standalone;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.AssetManager;
+import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.Process;
 import android.util.Base64;
+import android.view.PixelCopy;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -141,6 +144,17 @@ final class NativeIsland implements SurfaceHolder.Callback {
             boolean picture=done>1;
             if(done>0||waited)activity.runOnUiThread(()->drawn.accept(picture));
         });
+    }
+
+    /** What is on its surface now, or null. */
+    void picture(Consumer<Bitmap> to){
+        int wide=view.getWidth(),high=view.getHeight();
+        if(wide<=0||high<=0||!view.getHolder().getSurface().isValid()){to.accept(null);return;}
+        try{
+            Bitmap into=Bitmap.createBitmap(wide,high,Bitmap.Config.ARGB_8888);
+            into.setHasAlpha(false);
+            PixelCopy.request(view,into,done->to.accept(done==PixelCopy.SUCCESS?into:null),new Handler(Looper.getMainLooper()));
+        }catch(IllegalArgumentException|OutOfMemoryError none){to.accept(null);}
     }
 
     /** Starts a measurement, or ends it and tells what it found. */

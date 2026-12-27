@@ -152,6 +152,12 @@ public final class GameActivity extends Activity {
     }
     SaveSummary saveSummary(){return SaveSummary.read(data,getFilesDir(),saveFile,!quickSaves());}
 
+    /** The adventure that goes on from the title screen, for the 3D view made ready behind it. */
+    GameEngine upcoming(){
+        GameEngine saved=gameView.screen==GameView.TITLE&&hasSave()?SaveSummary.load(data,getFilesDir(),saveFile,!quickSaves()):null;
+        return saved==null?engine:saved;
+    }
+
     void settingButton(LinearLayout content,String title,Runnable action){
         sheetButton(content,title,false).setOnClickListener(v->action.run());
     }
@@ -717,30 +723,14 @@ public final class GameActivity extends Activity {
             gameView.invalidate();
             return;
         }
-        if(action.tool()==GameView.SEA_PASSAGE){
-            boolean wasInCove=engine.inCove();
-            try{
-                engine.say(engine.crossSeaPassage(()->saveCurrent(engine)));
-                if(engine.inCove()!=wasInCove)gameView.centerCamera();
-            }catch(IOException e){
-                engine.say("Az átkelést nem sikerült menteni. Próbáld újra.");
-            }
+        if(action.tool()==GameView.SWITCH){
+            engine.exposure.switchTorch();
+            sound.play(engine.exposure.burning()?"fire_light":"step_sand",.7f,0,1,0);
             gameView.invalidate();
             return;
         }
-        if(action.tool()==GameView.RAFT){
-            boolean wasAfloat=engine.afloat();
-            try{
-                String result=engine.useRaft(action.target(),
-                    ()->saveCurrent(engine));
-                engine.say(result);
-                if(engine.afloat()!=wasAfloat)gameView.centerCamera();
-            }catch(IOException e){
-                engine.say("A tutaj állapotát nem sikerült menteni. Próbáld újra.");
-            }
-            gameView.invalidate();
-            return;
-        }
+        if(action.tool()==GameView.SEA_PASSAGE){cross();return;}
+        if(action.tool()==GameView.RAFT){board(action.target());return;}
         if(action.tool()==GameView.STORY){
             performStoryAction();
             return;
@@ -815,6 +805,40 @@ public final class GameActivity extends Activity {
         },()->{},"Rövid pihenés",()->startShortRest(tile));
     }
 
+    /** Through the passage between two waters. */
+    void cross(){
+        gameView.room.crossing.go(()->{
+            try{engine.say(engine.crossSeaPassage(()->saveCurrent(engine)));}
+            catch(IOException e){engine.say("Az átkelést nem sikerült menteni. Próbáld újra.");}
+            gameView.centerCamera();gameView.invalidate();
+        },null);
+    }
+    /** Onto the raft, or ashore from it. */
+    void board(int raft){
+        boolean wasAfloat=engine.afloat();
+        try{
+            engine.say(engine.useRaft(raft,()->saveCurrent(engine)));
+            if(engine.afloat()!=wasAfloat)gameView.centerCamera();
+        }catch(IOException e){
+            engine.say("A tutaj állapotát nem sikerült menteni. Próbáld újra.");
+        }
+        gameView.invalidate();
+    }
+    /** To the Fog Island or back from it. */
+    private void sail(boolean out){
+        if(out)try{
+            // With nothing kept yet: whether he can leave at all.
+            message(engine.sailToFogIsland(()->{throw new IOException("asked only");}));
+            return;
+        }catch(IOException ready){}
+        String[] told={""};
+        gameView.room.crossing.go(()->{
+            try{told[0]=out?engine.sailToFogIsland(()->saveCurrent(engine)):engine.returnFromFogIsland(()->saveCurrent(engine));}
+            catch(IOException e){told[0]="A műveletet nem sikerült menteni. Próbáld újra.";}
+            engine.say(told[0]);gameView.centerCamera();
+        },()->message(told[0]));
+    }
+
     private void performStoryAction(){
         try{
             switch(engine.storyAction()){
@@ -836,8 +860,8 @@ public final class GameActivity extends Activity {
                 case SeaLife.WATCH,SeaLife.READ,Canoe.LOOK,Canoe.BOAT,Hut.ENTER->SeaPanel.open(this,engine.storyAction());
                 case Discoveries.CAVE_ACTION->{if(!gameView.room.enterCave())FindPanel.search(this);}
                 case Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
-                case 8->{String result=engine.sailToFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
-                case 9->{String result=engine.returnFromFogIsland(()->saveCurrent(engine));engine.say(result);message(result);gameView.centerCamera();}
+                case 8->sail(true);
+                case 9->sail(false);
                 case 10->{String result=engine.repairLighthouse(()->saveCurrent(engine));engine.say(result);message(result);}
                 case 11->{String result=engine.signalRescueShip(()->saveCurrent(engine));engine.say(result);message(result);}
                 case 12->{String result=engine.drinkSpring(()->saveCurrent(engine));engine.say(result);message(result);}

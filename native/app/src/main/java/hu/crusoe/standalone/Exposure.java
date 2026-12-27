@@ -66,11 +66,31 @@ final class Exposure {
     /** What he holds up in the dark. The torch comes first, so it is seen burning down. */
     int lamp(){
         if(game.isDead())return NO_LIGHT;
-        if(game.expansion.torch>0)return TORCH;
+        if(burning())return TORCH;
         if(darkness(game.hour)<=0&&!game.finds.cave.inside())return NO_LIGHT;
-        return game.inventory[ExpansionCatalog.LANTERN]>0||game.inventory[ExpansionCatalog.NAV_KIT]>0
-            ||game.inventory[ExpansionCatalog.EXPEDITION_PACK]>0?LANTERN:NO_LIGHT;
+        return hasLantern()?LANTERN:NO_LIGHT;
     }
+    private boolean hasLantern(){
+        return game.inventory[ExpansionCatalog.LANTERN]>0||game.inventory[ExpansionCatalog.NAV_KIT]>0
+            ||game.inventory[ExpansionCatalog.EXPEDITION_PACK]>0;
+    }
+    /** He has a torch that still has hours in it, burning or put out. */
+    boolean hasTorch(){return game.expansion.torch>0;}
+    boolean burning(){return hasTorch()&&(game.expansion.findFlags&Discoveries.TORCH_OUT)==0;}
+    /** Something he can light his way with, though the torch may be out just now. */
+    boolean hasLight(){return hasTorch()||hasLantern();}
+    private void burn(boolean on){
+        if(on)game.expansion.findFlags&=~Discoveries.TORCH_OUT;
+        else game.expansion.findFlags|=Discoveries.TORCH_OUT;
+    }
+    /** Puts it out and saves what is left of it, or lights it again: the ember in its head lives on. */
+    void switchTorch(){
+        if(!hasTorch()||game.isDead())return;
+        burn(!burning());
+        game.say(burning()?"Újra ég a fáklyád.":"Eloltottad a fáklyát. Így nem fogy, bármikor újra meggyújthatod.");
+    }
+    /** Where he cannot do without: at the mouth of a cave he lights the torch by himself. */
+    void needLight(){if(hasTorch()&&!hasLantern())burn(true);}
     boolean canSee(){return !dark()||lamp()!=NO_LIGHT||firelit();}
     /** He feels his way in the dark. On the water nothing is in his way. */
     float pace(){return game.afloat()||canSee()?1:DARK_PACE;}
@@ -107,7 +127,7 @@ final class Exposure {
         ExpansionState state=game.expansion;
         int weather=game.weather();
         if(state.wet>0||raining(weather))state.wet=Math.max(0,Math.min(100,state.wet+soak(weather)*dt));
-        if(state.torch>0){
+        if(burning()){
             state.torch=Math.max(0,state.torch-dt/18*(raining(weather)&&!sheltered()?3:1));
             if(state.torch==0&&dark()&&quiet>=PATIENCE)game.say("Kialudt a fáklyád. Tábortűznél gyújthatsz másikat.");
         }
@@ -159,7 +179,7 @@ final class Exposure {
         look();
         if(byFire()||sheltered()||roof(game.objectAt(tile)))game.expansion.wet=0;
         else game.expansion.wet=rained?100:Math.max(0,game.expansion.wet-60);
-        game.expansion.torch=0;
+        if(burning())game.expansion.torch=0;
     }
     /** He sleeps badly in wet clothes. */
     float restFactor(int tile){
@@ -176,16 +196,17 @@ final class Exposure {
     String lightTorch(GameEngine.SaveCommit save)throws IOException {
         if(!canLightTorch())return "Fáklyához tábortűz, egy ág és egy száraz fű kell.";
         float before=game.expansion.torch;
+        int flags=game.expansion.findFlags;
         game.inventory[BRANCH]--;game.inventory[DRY_GRASS]--;
-        game.expansion.torch=TORCH_HOURS;
+        game.expansion.torch=TORCH_HOURS;burn(true);
         try {
             save.commit();
         }catch(IOException e){
             game.inventory[BRANCH]++;game.inventory[DRY_GRASS]++;
-            game.expansion.torch=before;
+            game.expansion.torch=before;game.expansion.findFlags=flags;
             throw e;
         }
-        String result="Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik.";
+        String result="Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik. A gombjával el is olthatod.";
         game.say(result);
         return result;
     }

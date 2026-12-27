@@ -14,8 +14,12 @@ final class TextsPart4 {
         map.put("Vizes ruhában fázol, és gyengülsz. Keress tüzet vagy menedéket!",
             "You are cold in wet clothes and growing weaker. Find a fire or shelter!");
         map.put("Kialudt a fáklyád. Tábortűznél gyújthatsz másikat.","Your torch has gone out. You can light another at a campfire.");
-        map.put("Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik.",
-            "You lit a torch. It burns for six game hours, less in the rain.");
+        map.put("Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik. A gombjával el is olthatod.",
+            "You lit a torch. It burns for six game hours, less in the rain. Its button puts it out.");
+        map.put("Eloltás","Put out");
+        map.put("Meggyújtás","Light");
+        map.put("Újra ég a fáklyád.","Your torch burns again.");
+        map.put("Eloltottad a fáklyát. Így nem fogy, bármikor újra meggyújthatod.","You put the torch out. It lasts until you light it again.");
         map.put("Fáklyához tábortűz, egy ág és egy száraz fű kell.","A torch needs a campfire, a branch and some dry grass.");
         map.put("A fáklyát nem sikerült menteni. Próbáld újra.","The torch could not be saved. Try again.");
         map.put("Fáklya","Torch");
