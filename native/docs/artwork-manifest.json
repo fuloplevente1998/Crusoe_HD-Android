@@ -35,6 +35,22 @@
       "sha256": "3982edc61bb81836de605a7cd0c498e22a8431204e631e231818b1b4e81e4851"
     },
     {
+      "path": "app/src/main/assets/art/robinson-deeds.png",
+      "role": "Nyolc munkapóz a mozdulatokhoz",
+      "width": 1408,
+      "height": 176,
+      "bytes": 157699,
+      "sha256": "de29ee25c5feaa37ef59ea1d9b2837bfc300f05c4dcf949e67d77be3334a4ec3"
+    },
+    {
+      "path": "app/src/main/assets/art/robinson-deeds-clothing.png",
+      "role": "Színezhető viseleti rétegek a munkapózokhoz",
+      "width": 704,
+      "height": 440,
+      "bytes": 40296,
+      "sha256": "88df6d24b37a6632838b7c0608d8cd98b570fbb855a76ea9aac367c8cdd15dc1"
+    },
+    {
       "path": "app/src/main/assets/art/title.png",
       "role": "Főmenü illusztrációja",
       "width": 1672,
