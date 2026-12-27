@@ -39,7 +39,7 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
 - Kész: az éjszaka, az alkony és a köd fényei a natív árnyalókban (a 2. lépcsőből előrehozva, mert a játék színei már délután eltérnek a délitől). Párok: `node tools/export.cjs <mappa> pairs <x,z,irány,óra,időjárás> …`, majd `LIVE=<mappa>/live.bin host …`.
 - Kész: natív felület a játékban (`NativeIsland.java`, `game/NativeIsland.cpp`), teszt-kapcsolóval, csak teszt buildben, Ultrán, Android 10-től. A lap képenként dönt: amit a natív motor még nem tud (kunyhó belseje, másik terület, minijáték, elhelyezés, Péntek tábora), azt a régi rajzolja, és még egy másodpercig nála marad (`strange` a `native.js`-ben, `fits` a `viewer.js`-ben).
 - Kész: a kiadási folyamat teszt buildnél becsomagolja a motort (`tools/ci.sh`, `tools/game.sh`), és emulátoron elindít vele egy új játékot (`tools/emulator.sh`, képek a `native-engine-pictures` mellékletben).
-- Kész: tábortűz, fáklya, lámpás, kijelölő gyűrű (test186-tól).
+- Kész: tábortűz, fáklya, lámpás, kijelölő gyűrű.
 - Ismert eltérés: a kép sarkai a játékban legfeljebb 8%-kal sötétebbek.
 - Hátra: mérés telefonon; az új alakok előre, képen kívüli átadása.
 - Felhasználói kérés (5. lépcső): az Egyedi grafika „Felbontás” fokozata a natív motorban is hasson. Ma csak a régi rajzolóban állítható.
