@@ -34,7 +34,9 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
 
 - Kész: a játék oldala képenként egy adatcsomagot adhat (`art/island/native.js`, `?native` címmel): kamera, fény, test a viselt ruhával, tárgyak és állatok változásai, karikák, lábnyomok, kitisztított mezők. A csomag a `drawIsland` válasza, base64-ben. Kapcsoló nélkül a játék nem használja.
 - Kész: a natív mag ugyanazzal a `show` hívással rajzol felvételt és élő csomagot (`Moment`, `Island.h`).
-- Hátra: az élő csomagok ellenőrzése számítógépen a felvétellel szemben, a natív felület a játékban, a fordítás a kiadási folyamatban, mérés telefonon.
+- Kész: a böngészőben futó játék 1320 valódi csomagja számítógépen natívan kirajzolva; két napos, álló képen a tárgyak, a kamera, Crusoe és az árnyék egyezik a felvétellel (a szél és a felhők órája tér el). Újra: `node tools/export.cjs <adatmappa> live 720`, majd `LIVE=<adatmappa>/live.bin host …`.
+- Egy csomag séta közben jellemzően 3,6 KB (95%: 7,9 KB). Az első 11 MB, és egy-egy új alak 1 MB-ot is elérhet: ezeket előre, képen kívül kell átadni, különben akadnának. Egyetlen csomag sem veszhet el, mert csak a változást viszi.
+- Hátra: a natív felület a játékban, a fordítás a kiadási folyamatban, mérés telefonon.
 
 ## Kockázatok
 

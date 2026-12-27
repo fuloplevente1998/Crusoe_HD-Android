@@ -1,10 +1,11 @@
 // Writes the island of the game as one file for the native 3D trial (../README.md):
 //   node tools/export.cjs <out dir>
+// or, with `live <pictures>` behind it, what the running game says to the native renderer on that way (live.bin).
 // It bundles art/island with a few extra hooks, opens the page without drawing anything,
 // lets the walk of the test build go once around and copies what the page holds.
 const { chromium } = require('playwright'), { execFileSync } = require('child_process');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
-const island = path.resolve(__dirname, '../../../art/island'), out = path.resolve(process.argv[2]);
+const island = path.resolve(__dirname, '../../../art/island'), out = path.resolve(process.argv[2]), live = process.argv[3] === 'live' && +process.argv[4];
 // TestWalk.java, printed by TitleSettingsTest.
 const WAY = [[43,90],[44,91],[44,92],[44,93],[44,94],[44,95],[43,96],[43,97],[43,98],[43,99],[44,100],[45,100],[46,100],[47,100],[48,101],[49,102],[50,103],[51,104],[51,105],[51,106],[51,107],[51,108],[51,109],[52,110],[53,111],[54,112],[55,113],[56,114],[57,115],[58,116],[59,117],[60,118],[61,119]];
 
@@ -45,13 +46,35 @@ const server = http.createServer((q, r) => {
     const page = await (await browser.newContext({ viewport: { width: 491, height: 1064 } })).newPage();
     page.on('pageerror', e => console.error(String(e)));
     await page.addInitScript(() => { let now = 1000; performance.now = () => now; window.tick = ms => { now += ms; }; });
-    await page.goto(`http://127.0.0.1:${server.address().port}/?quality=ultra`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/?quality=ultra${live ? '&native' : ''}`);
     await page.waitForFunction(() => window.islandStatus === 1 || window.islandStatus === -1, null, { timeout: 120000 });
     const state = { x: WAY[0][0], z: WAY[0][1], hour: 12, weather: 0, face: 0, stride: 0, moving: true, afloat: false, raftArt: 0, selected: -1, tilt: 1, viewRows: 15, lift: .3, zoom: 1, head: true, yaw: 0, wear: [-1, -1, -1, -1], area: 'island', passage: -1, terrain: b64(cells), objects: b64(objects), home: [] };
-    while (await page.evaluate(q => { window.tick(17); return window.drawIsland(q); }, state) === 'wait') await new Promise(d => setTimeout(d, 40));
+    let first;
+    while ((first = await page.evaluate(q => { window.tick(17); return window.drawIsland(q); }, state)) === 'wait') await new Promise(d => setTimeout(d, 40));
     for (const k of ['area', 'passage', 'terrain', 'objects', 'home']) delete state[k];
-    await page.evaluate(fs.readFileSync(path.join(__dirname, 'gather.js'), 'utf8'));
     fs.mkdirSync(out, { recursive: true });
+    if (live) {
+        // The same steps as `walk` in gather.js. Each packet with its length before it.
+        const file = fs.openSync(path.join(out, 'live.bin'), 'w');
+        const step = n => page.evaluate(([state, n]) => {
+            const all = [];
+            for (let i = 0; i < n; i++) { window.tick(1000 / 60); all.push(window.drawIsland(state)); }
+            return all;
+        }, [state, n]);
+        const keep = list => { for (const text of list) { const raw = Buffer.from(text, 'base64'), size = Buffer.alloc(4); size.writeInt32LE(raw.length); fs.writeSync(file, size); fs.writeSync(file, raw); } return list.length; };
+        await page.evaluate(way => { const { camera } = window.probe(); camera.aspect = 1080 / 2340; camera.updateProjectionMatrix(); window.startWalk(way); }, WAY);
+        // The very first answer holds most of the models.
+        keep([first]);
+        let sent = 0;
+        while (sent < 600 + live) sent += keep(await step(Math.min(60, 600 + live - sent)));
+        fs.closeSync(file);
+        console.log('live', sent, 'pictures', (fs.statSync(path.join(out, 'live.bin')).size / 1e6).toFixed(1) + ' MB');
+        await browser.close();
+        server.close();
+        fs.rmSync(copy, { recursive: true });
+        return;
+    }
+    await page.evaluate(fs.readFileSync(path.join(__dirname, 'gather.js'), 'utf8'));
     const file = fs.openSync(path.join(out, 'island.bin'), 'w');
     for (const part of ['ground', 'pictures', 'kinds', 'skies', 'walk', 'scene']) {
         const [head, length] = await page.evaluate(([part, state, way]) => window.gather(part, state, way), [part, state, WAY]);

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filament/Renderer.h>
 #include <filament/SwapChain.h>
 #include <filament/View.h>
@@ -26,23 +27,43 @@ int main(int n, char** a) {
     Renderer* r = e->createRenderer();
     {
         proba::Trial::SAMPLES = 4;  // SwiftShader knows only one or four, and so does the game on it
+        // The running game numbers its models itself.
+        if (getenv("LIVE")) { island.models.clear(); island.changes = island.actors = 0; }
         proba::Trial trial(*e, island, [&](const char* name) { return file(std::string(a[2]) + "/" + name + ".filamat"); });
         trial.size(wide, high, getenv("BASE") ? float(atof(getenv("BASE"))) : 1);
+        // LIVE=<live.bin>: every packet is taken in, and those after the ten seconds of settling are drawn at the asked times.
+        std::vector<uint8_t> live = getenv("LIVE") ? file(getenv("LIVE")) : std::vector<uint8_t>();
+        size_t next = 0;
+        int packet = -601;
+        proba::Moment moment;
         for (int i = 6; i < n; i++) {
             proba::Settings s;
             float at = 0; int rain = 0;
             sscanf(a[i], "%f:%d", &at, &rain);
             s.rain = rain; s.lying = wide > high; s.steady = !getenv("SHARE");  // SHARE=.66: drawn small and enlarged, like on the phone
             if (!s.steady) s.leastScale = s.mostScale = float(atof(getenv("SHARE")));
+            bool good = true;
+            for (; !live.empty() && next < live.size() && packet <= int(at * 60 + .5f); packet++) {
+                int size;
+                memcpy(&size, &live[next], 4);
+                good &= moment.read(&live[next + 4], size_t(size));
+                next += 4 + size_t(size);
+                trial.mirrors(moment.wet > .01f);
+                trial.show(moment, s);
+                if (packet % 60 == 0 && r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
+                e->flushAndWait();
+            }
+            if (!live.empty()) printf("packet %d, %s, clock %.2f, %zu changes, %d rings, %d bones\n", packet - 1, good ? "good" : "BAD", moment.clock, moment.changes.size(), moment.rings.count, moment.bones);
             std::vector<uint8_t> px(size_t(wide) * high * 4);
             // Twice, so that the wet ground has a picture to mirror. ONCE: one after the other, as on the phone.
             for (int k = getenv("ONCE") ? 1 : 0; k < 2; k++) {
                 auto t0 = std::chrono::steady_clock::now();
                 const bool late = getenv("LATE");  // the mistake of proba3, to see it
-                if (!late) { trial.mirrors(rain); trial.set(at, 20 + at, s); }
+                if (!live.empty()) { moment.models.clear(); moment.dressed = moment.afresh = false; trial.show(moment, s); }
+                else if (!late) { trial.mirrors(rain); trial.set(at, 20 + at, s); }
                 double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
                 if (!r->beginFrame(chain)) { puts("skipped"); e->flushAndWait(); k--; continue; }
-                if (late) { trial.mirrors(rain); trial.set(at, 20 + at, s); }
+                if (late && live.empty()) { trial.mirrors(rain); trial.set(at, 20 + at, s); }
                 trial.draw(*r);
                 if (k == 1) {
                     r->readPixels(0, 0, wide, high, backend::PixelBufferDescriptor(px.data(), px.size(), backend::PixelDataFormat::RGBA, backend::PixelDataType::UBYTE));
