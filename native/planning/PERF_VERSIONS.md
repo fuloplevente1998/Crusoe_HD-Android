@@ -25,6 +25,7 @@ Egy build pontos változása: `git show <commit>`, két build között: `git dif
 | test180 | `cf4d4c6` | Magas grafikai fokozat a Közepes és az Ultra között. Az Ultra képe nem változott. | `quality.js`, `post.js`, `world.js`, `viewer.js`, `GraphicsSettings.java` | Magason napsütésben 0 és 3, esőben 11 és 20 akadás |
 | test181 | `shadow-trail.js` első commitja | Crusoe villogásának javítása (Magas, Alacsony); próbakörök: egyenletes 3D-ütem, ritkább árnyék; bejárás 43,90-ből; a talajkapcsoló kikerült. | `shadow-trail.js`, `IslandPage.java`, `PerfReport.java`, `walk-trial.js` | Telefonon még nincs mérve |
 | test182 | `1e25126` | Egyenletes ütem mindig; Ultrán az árnyék minden 2. képnél; a fák, sziklák ritkított alakja újra messze, mint az 1.01-ben; bejárás: Ultrán sarokárnyék és plusz aljnövényzet nélkül, máshol nap és eső. | `IslandPage.java`, `quality.js`, `resolution.js`, `walk-trial.js` | Ultra: 40 akadás két körben (test181: 99) |
+| test183 | „Egyedi grafika” kezdetű commit | Olcsóbb sarokárnyék és napsugár azonos képpel; FPS-választó (120 Hz-en 30, 40, 60); Egyedi fokozat; bejárás 2,5 perc, 60 és 40 FPS felváltva. | `post.js`, `FramePace.java`, `GraphicsSettings.java`, `quality.js`, `walk-trial.js` | Mérésre vár |
 
 A test174-ben tehát **nincs benne** a test168, test169, test171 (ütem, felbontás), test172 és test173 gyorsítása.
 

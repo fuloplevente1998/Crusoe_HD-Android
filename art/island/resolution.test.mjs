@@ -20,3 +20,23 @@ test('where the way gets easier the picture still gets finer', () => {
     const { control } = play((scale, ms) => ms < 30000 ? 24 : 16.7, 2);
     assert.equal(control.scale, 1);
 });
+
+test('fewer pictures are not taken for a slow phone, and leave it time to cool', () => {
+    const control = resolutionControl([1, .88, .76, .64]), run = (ms, beat, n) => { for (let i = 0; i < n; i++) control.sample(ms, beat); };
+    run(25, 25, 6000);
+    assert.equal(control.scale, .76);
+    run(32, 25, 200);
+    assert.equal(control.scale, .64);
+    run(25, 25, 3000);
+    assert.equal(control.scale, .76);
+    // His own resolution stays his.
+    const own = resolutionControl([1, .88, .76, .64], true);
+    for (let i = 0; i < 6000; i++) own.sample(25, 25);
+    assert.equal(own.scale, 1);
+    // Back to every picture on a phone that manages it.
+    run(16.7, 16.7, 6000);
+    assert.equal(control.scale, 1);
+    // A 144 Hz screen asks sooner, and is no slower for that.
+    run(16.7, 13.9, 600);
+    assert.equal(control.scale, 1);
+});

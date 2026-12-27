@@ -25,6 +25,15 @@ vec3 viewAt(vec2 uv, float d) {
     return p.xyz/p.w;
 }
 `;
+// The veil carries the distance along in two of its channels, so that smoothing it reads one
+// texture instead of two. Steps of a hundredth of a unit, up to 512.
+const carry = /* glsl */ `
+vec2 packAway(float z) {
+    float v = clamp(z/512.,0.,.9999)*255.;
+    return vec2(floor(v)/255.,fract(v));
+}
+float away(vec2 p) { return (p.x+p.y/255.)*512.; }
+`;
 const ditherAt = 'fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))';
 
 function pass(fragmentShader, uniforms) {
@@ -87,8 +96,13 @@ export function postPipeline(renderer, light, veiled = true) {
         }`;
     const seen = { small: { value: small.texture }, grid, lens };
 
+    // A spiral of samples, turned as a whole at each pixel: no sine for every one of them.
+    const TAPS = 7;
+    const spiral = [...Array(TAPS)].map((_, i) => [Math.cos(i * 2.4), Math.sin(i * 2.4)].map(v => (v * (i + .5) / TAPS).toFixed(5)));
     const shadePass = pass(`
         ${nearness}
+        ${carry}
+        const vec2 spiral[${TAPS}] = vec2[](${spiral.map(p => `vec2(${p})`).join()});
         void main() {
             vec3 p = viewOf(uv0);
             float shade = 0.;
@@ -98,21 +112,22 @@ export function postPipeline(renderer, light, veiled = true) {
                 vec3 r = viewOf(uv0+vec2(e.x,0.))-p, l = p-viewOf(uv0-vec2(e.x,0.));
                 vec3 t = viewOf(uv0+vec2(0.,e.y))-p, b = p-viewOf(uv0-vec2(0.,e.y));
                 vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
-                // A spiral of samples about one unit wide on the ground.
+                // About one unit wide on the ground.
                 vec2 reach = 1.15*.5/lens.xy/-p.z;
-                float turn = ${ditherAt}*6.2832;
-                for (int i = 0; i < 10; i++) {
-                    float k = (float(i)+.5)/10., a = turn+float(i)*2.4;
-                    vec3 v = viewOf(uv0+vec2(cos(a),sin(a))*k*reach)-p;
+                float turn = ${ditherAt}*6.2832, c = cos(turn), s = sin(turn);
+                for (int i = 0; i < ${TAPS}; i++) {
+                    vec2 k = spiral[i];
+                    vec3 v = viewOf(uv0+vec2(k.x*c-k.y*s,k.x*s+k.y*c)*reach)-p;
                     float len = dot(v,v);
                     shade += max(0.,dot(n,v)/sqrt(len+1e-4)-.12)*max(0.,1.-len*.42);
                 }
-                shade = clamp(shade*.24,0.,1.)*smoothstep(70.,45.,-p.z);
+                shade = clamp(shade*${(2.4 / TAPS).toFixed(4)},0.,1.)*smoothstep(70.,45.,-p.z);
             }
-            gl_FragColor = vec4(shade,0.,0.,1.);
+            gl_FragColor = vec4(shade,0.,packAway(-p.z));
         }`, seen);
 
     // Beams have no sharp edges of their own: a quarter of the size is enough for them.
+    const MARCH = 9;
     const shaftPass = pass(`
         #include <packing>
         ${nearness}
@@ -134,8 +149,8 @@ export function postPipeline(renderer, light, veiled = true) {
             float enter = max(0.,(eye.y-9.)/max(.05,-ray.y));
             float span = far-enter;
             if (span > 0.) {
-                for (int i = 0; i < 14; i++) {
-                    vec3 q = eye+ray*(enter+span*(float(i)+jitter)/14.);
+                for (int i = 0; i < ${MARCH}; i++) {
+                    vec3 q = eye+ray*(enter+span*(float(i)+jitter)/${MARCH}.);
                     vec4 s = shadowMatrix*vec4(q,1.);
                     vec3 c = s.xyz/s.w;
                     vec2 inside = smoothstep(vec2(.5),vec2(.38),abs(c.xy-.5));
@@ -145,7 +160,7 @@ export function postPipeline(renderer, light, veiled = true) {
                     float mist = .55+.9*noise(q.xz*.33+q.y*.2+vec2(seconds*.11,0.));
                     shaft += mix(.30,lit,zone)*mist*exp(-.24*max(q.y,0.));
                 }
-                shaft *= span/14.*.05*haze;
+                shaft *= span/${MARCH}.*.05*haze;
                 float toSun = dot(ray,sunDir);
                 shaft *= .55+1.5*pow(max(0.,.5+.5*toSun),4.);
             }
@@ -156,21 +171,25 @@ export function postPipeline(renderer, light, veiled = true) {
     // rows, then along the columns. The beams come in with the first of the two.
     const soften = (veil, more, beams) => pass(`
         varying vec2 uv0;
-        uniform sampler2D veil, small, shafts;
+        uniform sampler2D veil, shafts;
         uniform vec2 grid;
+        ${carry}
         void main() {
-            float z = texture2D(small,uv0).a, total = 0., wide = 0., shaft = 0.;
+            ivec2 at = ivec2(gl_FragCoord.xy), last = ivec2(grid)-1;
+            vec4 here = texelFetch(veil,at,0);
+            float z = away(here.ba), total = 0., wide = 0., shaft = 0.;
             vec2 sum = vec2(0.);
             for (int i = -2; i <= 2; i++) {
-                vec2 q = uv0+vec2(${beams ? 'i,0' : '0,i'})/grid;
-                float w = 1./(.02+abs(texture2D(small,q).a-z)/(1.+.05*z));
-                sum += texture2D(veil,q).rg*w;
+                ivec2 q = clamp(at+ivec2(${beams ? 'i,0' : '0,i'}),ivec2(0),last);
+                vec4 near = i == 0 ? here : texelFetch(veil,q,0);
+                float w = 1./(.02+abs(away(near.ba)-z)/(1.+.05*z));
+                sum += near.rg*w;
                 total += w;
-                ${beams ? 'if (i != -1 && i != 1) { shaft += texture2D(shafts,q).r*w; wide += w; }' : ''}
+                ${beams ? 'if (i != -1 && i != 1) { shaft += texture2D(shafts,(vec2(q)+.5)/grid).r*w; wide += w; }' : ''}
             }
             sum /= total;
-            gl_FragColor = vec4(${beams ? 'sum.r,shaft/wide' : 'sum'},0.,1.);
-        }`, { grid, veil: { value: veil.texture }, small: { value: small.texture }, ...more });
+            gl_FragColor = vec4(${beams ? 'sum.r,shaft/wide' : 'sum'},here.ba);
+        }`, { grid, veil: { value: veil.texture }, ...more });
     const alongRows = soften(veilRaw, { shafts: { value: shafts.texture } }, true), alongColumns = soften(veilHalf, {}, false);
 
     const glowIn = { value: null }, glowStep = { value: new T.Vector2() }, first = { value: 0 };

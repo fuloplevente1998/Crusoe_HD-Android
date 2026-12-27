@@ -53,19 +53,17 @@ final class CameraSettings {
      *  a panel újramegjelenésekor szinkronizálja a vezérlőket. */
     Runnable build(LinearLayout content){
         SettingsPanel look=new SettingsPanel(activity,prefs);
-        content.addView(look.heading("Irányítás"));
         Button thumbs=look.segment("Kétkezes"),classic=look.segment("Klasszikus");
-        look.segments(content,thumbs,classic);
+        look.choice(content,"Irányítás",thumbs,classic);
         TextView guide=look.text("",14,SettingsPanel.SOFT);
-        guide.setPadding(0,activity.dp(8),0,activity.dp(12));
+        guide.setPadding(0,activity.dp(4),0,activity.dp(6));
         guide.setMinLines(2);
         content.addView(guide);
-        content.addView(look.heading("3D kamera"));
         Button manual=look.segment("Kézi");
         Button follow=look.segment("Követés");
-        look.segments(content,manual,follow);
+        look.choice(content,"3D kamera",manual,follow);
         TextView hint=look.text("",14,SettingsPanel.SOFT);
-        hint.setPadding(0,activity.dp(8),0,activity.dp(4));
+        hint.setPadding(0,activity.dp(4),0,activity.dp(4));
         hint.setMinLines(2);
         content.addView(hint);
         final int step=5;
@@ -155,7 +153,7 @@ final class CameraSettings {
         LinearLayout range=new LinearLayout(activity);
         range.setGravity(android.view.Gravity.CENTER_VERTICAL);
         range.addView(caption,new LinearLayout.LayoutParams(activity.dp(136),-2));
-        range.addView(slider,new LinearLayout.LayoutParams(0,activity.dp(48),1));
+        range.addView(slider,new LinearLayout.LayoutParams(0,activity.dp(44),1));
         return range;
     }
 }

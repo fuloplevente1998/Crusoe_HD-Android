@@ -142,6 +142,25 @@ final class TextsPart6 {
         map.put("Péntek is a fedélzeten van. Ketten indultok haza.",
             "Friday is aboard as well. The two of you set out for home.");
         map.put("Mérés","Measurement");
+        map.put("3D grafika","3D graphics");
+        map.put("Egyedi","Custom");
+        map.put("Egyedi grafika","Custom graphics");
+        map.put("Magadnak állítod össze. A legtöbbet a fények, az árnyékok és a felbontás számít.","You put it together yourself. Lights, shadows and resolution matter most.");
+        map.put("Felbontás","Resolution");
+        map.put("Fények és víz","Lights, water");
+        map.put("Árnyékok","Shadows");
+        map.put("Növényzet","Plants");
+        map.put("Látótávolság","View range");
+        map.put("Kidolgozás","Detail");
+        map.put("Egyszerű","Simple");
+        map.put("Szép","Fine");
+        map.put("Teljes","Full");
+        map.put("Ritka","Sparse");
+        map.put("Dús","Lush");
+        map.put("Közeli","Near");
+        map.put("Távoli","Far");
+        map.put("Kevesebb képpel kevésbé melegszik a telefon, de a mozgás kevésbé folyamatos.",
+            "With fewer pictures the phone stays cooler, but movement is less smooth.");
         map.put("Indítsd el, és játssz 90 másodpercig ott, ahol akadni szokott. Az eredmény magától megjelenik, másold ki és küldd el.",
             "Start it and play for 90 seconds where it usually stutters. The result appears by itself: copy it and send it.");
         map.put("FPS-mérés fut. Játssz úgy, ahogy akadni szokott, 90 másodperc múlva jön az eredmény.",
@@ -152,12 +171,12 @@ final class TextsPart6 {
         map.put("Az időjárás újra magától változik.","The weather changes by itself again.");
         map.put("Így marad az idő, amíg vissza nem állítod.","The weather stays like this until you change it back.");
         map.put("Teszt: Grafikus próba (90 mp)","Test: Graphics trial (90 s)");
-        map.put("Teszt: Bejárás magától (5 perc)","Test: Walk by itself (5 min)");
+        map.put("Teszt: Bejárás magától (2,5 perc)","Test: Walk by itself (2.5 min)");
         map.put("Teszt: Bejárás leállítása","Test: Stop the walk");
         map.put("Bejárás leállítva.","The walk has been stopped.");
         map.put("A bejárás 3D nézetben, a szabadban indítható.","The walk starts in the 3D view, outdoors.");
         map.put("Innen nincs hová sétálni. Állj nyíltabb helyre.","There is nowhere to walk from here. Stand in a more open place.");
-        map.put("Bejárás, kb. 5 perc, a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.","A walk of about five minutes, in the dense growth. Put the phone down, he walks by himself and the game waits.");
+        map.put("Bejárás, kb. 2,5 perc, a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.","A walk of about two and a half minutes, in the dense growth. Put the phone down, he walks by himself and the game waits.");
         map.put("A grafikus próba 3D nézetben indítható.","The graphics trial starts in the 3D view.");
         map.put("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.","Graphics trial, about a minute and a half. Put the phone down, the camera turns around by itself.");
     }

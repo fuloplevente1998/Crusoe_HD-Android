@@ -69,7 +69,7 @@ const stops = [
 ];
 
 let post, air;
-const resolution = resolutionControl(quality.scales);
+const resolution = resolutionControl(quality.scales, quality.custom);
 let baseRatio;
 function size() {
     const ratio = Math.min(devicePixelRatio, quality.pixelRatio, Math.sqrt(quality.pixels / (innerWidth * innerHeight)));
@@ -498,23 +498,6 @@ async function start() {
     $('#error').hidden = true;
 }
 let tried;
-// For the rounds of walk-trial.js: the picture without one of its parts.
-const EXTRA = /^(turf|strew|monstera|creeper)/;
-let missing, putBack;
-function leaveOut(part) {
-    if (part === missing) return;
-    putBack?.();
-    putBack = undefined;
-    missing = part;
-    if (part === 'shades') {
-        post.shades(false);
-        putBack = () => post.shades(true);
-    } else if (part === 'lush') {
-        const plants = [...world.plants].filter(mesh => mesh && EXTRA.test(mesh.name)), masks = plants.map(mesh => mesh.layers.mask);
-        for (const mesh of plants) mesh.layers.mask = 0;
-        putBack = () => plants.forEach((mesh, i) => { mesh.layers.mask = masks[i]; });
-    }
-}
 function variants() {
     const without = pick => () => {
         const gone = [];
@@ -592,20 +575,20 @@ function connectGame() {
     });
     // Only the test app asks for these (PerfReport.java).
     window.startPerf = () => perf.start(renderer.getContext());
-    window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.name}`);
+    window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.label ?? quality.name}`);
     window.startTrials = () => { tried = trials(variants()); };
     window.trialReport = () => tried?.report() ?? '';
     window.startWalk = path => {
-        const legs = LEGS[quality.shades && quality.lush ? 'ultra' : 'other'];
-        tried = walkTrial(path, { start: window.startPerf, stop: window.stopPerf }, legs);
+        tried = walkTrial(path, { start: window.startPerf, stop: window.stopPerf });
     };
     window.trialLeg = () => tried?.leg ?? '';
+    window.trialSparing = () => !!tried?.sparing;
     window.endWalk = () => { if (tried?.lead) { window.stopPerf(); tried = undefined; } };
     window.pickIsland = (x, y) => tried?.lead && !tried.done ? -1 : hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
-    window.drawIsland = (state) => {
+    // `beat`: milliseconds from one picture to the next (FramePace.java).
+    window.drawIsland = (state, beat) => {
         if (window.islandStatus !== 1) return false;
         if (tried?.lead && !tried.done) state = tried.lead(state);
-        leaveOut(state.without);
         perf.begin(state.x, state.z);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.
@@ -659,7 +642,7 @@ function connectGame() {
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
         if (tried?.frame && !tried.done) tried.frame();
-        else if (resolution.sample(now-last)) {
+        else if (resolution.sample(now-last, beat)) {
             perf.lap('Crusoe és minijáték');
             renderer.setPixelRatio(baseRatio * resolution.scale);
             perf.lap('felbontás váltása');

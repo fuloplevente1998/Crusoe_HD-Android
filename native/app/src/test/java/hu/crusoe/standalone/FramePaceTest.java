@@ -5,20 +5,32 @@ import org.junit.Test;
 
 public final class FramePaceTest {
     @Test public void aFastScreenGetsEverySecondPicture(){
-        assertEquals(1,FramePace.every(60));
-        assertEquals(1,FramePace.every(59.94f));
-        assertEquals(1,FramePace.every(90));
-        assertEquals(2,FramePace.every(120));
-        assertEquals(2,FramePace.every(119.88f));
-        assertEquals(2,FramePace.every(144));
+        assertEquals(1,FramePace.every(60,60));
+        assertEquals(1,FramePace.every(59.94f,60));
+        assertEquals(1,FramePace.every(90,60));
+        assertEquals(2,FramePace.every(120,60));
+        assertEquals(2,FramePace.every(119.88f,60));
+        assertEquals(2,FramePace.every(144,60));
+    }
+
+    @Test public void aSparedPhoneGetsFewerButEvenPictures(){
+        int[][] most={{120,60,40,30},{90,90,45,30},{60,60,60,30},{144,72,48,29}};
+        for(int[] row:most)for(int i=0;i<3;i++)assertEquals(row[0]+" Hz",row[i+1],FramePace.most(row[0],new int[]{60,45,30}[i]));
+        for(double work:new double[]{2,8,14,19})for(int gap:gaps(120,work,work,1,45))assertEquals("work "+work,3,gap);
+        for(double work:new double[]{2,14,27})for(int gap:gaps(120,work,work,1,30))assertEquals("work "+work,4,gap);
+        for(int gap:gaps(60,8,8,1,30))assertEquals(2,gap);
+        FramePace pace=new FramePace();
+        pace.screen(120,45);
+        assertEquals(25,pace.beat(),.01);
     }
 
     /** Draws at every refresh that was asked for, `work` ms after which the page answers. */
-    private static int[] gaps(float hertz,double work){return gaps(hertz,work,work,1);}
+    private static int[] gaps(float hertz,double work){return gaps(hertz,work,work,1,60);}
+    private static int[] gaps(float hertz,double work,double slow,int often){return gaps(hertz,work,slow,often,60);}
     /** Every `often`th answer takes `slow` ms. */
-    private static int[] gaps(float hertz,double work,double slow,int often){
+    private static int[] gaps(float hertz,double work,double slow,int often,int wish){
         FramePace pace=new FramePace();
-        pace.screen(hertz);
+        pace.screen(hertz,wish);
         double step=1e9/hertz;
         int[] gaps=new int[40];
         int last=-1,n=0;
@@ -56,9 +68,9 @@ public final class FramePaceTest {
 
     @Test public void aClockThatStandsOrJumpsNeverStopsThePicture(){
         FramePace pace=new FramePace();
-        pace.screen(0);
+        pace.screen(0,60);
         assertTrue(pace.due(5));
-        pace.screen(120);
+        pace.screen(120,60);
         pace.sent(1_000_000_000L);
         assertTrue(pace.due(5));
         assertEquals(0,pace.rest(3_000_000_000L));
@@ -66,13 +78,14 @@ public final class FramePaceTest {
     }
 
     /** Pictures that take `work` refreshes: the refreshes with a drawing, and between pictures. */
-    private static int[] screen(boolean paced,double... work){
+    private static int[] screen(boolean paced,double... work){return screen(2,paced,work);}
+    private static int[] screen(int every,boolean paced,double... work){
         IslandPage.Beat beat=new IslandPage.Beat();
         java.util.List<Double> under=new java.util.ArrayList<>();
         int drawings=0,uneven=0,last=-1,pictures=0;
         boolean waiting=false;
         for(int tick=0;tick<400;tick++){
-            boolean hud=tick%2==0,picture=false;
+            boolean hud=tick%every==0,picture=false;
             // One refresh before the beat the page is let through again.
             if(hud&&beat.open())picture=true;
             if(!under.isEmpty()&&under.get(0)<=tick){
@@ -81,13 +94,13 @@ public final class FramePaceTest {
             }
             if(picture){
                 beat.drawn(tick);
-                if(last>=0&&tick-last!=2)uneven++;
+                if(last>=0&&tick-last!=every)uneven++;
                 last=tick;pictures++;
             }
             if(hud){
                 double from=under.isEmpty()?tick:Math.max(tick,under.get(under.size()-1));
                 beat.sent(paced,tick);
-                under.add(from+work[tick/2%work.length]);
+                under.add(from+work[tick/every%work.length]);
             }
             if(hud||picture)drawings++;
         }
@@ -99,6 +112,12 @@ public final class FramePaceTest {
         assertTrue(loose[0]+" drawings",loose[0]>=290&&loose[1]>150);
         assertTrue(even[0]+" drawings, uneven "+even[1],even[0]<=202&&even[1]<=1);
         assertTrue(even[2]>=loose[2]-1);
+    }
+    @Test public void fewerPicturesAreEvenToo(){
+        for(int every:new int[]{3,4}){
+            int[] even=screen(every,true,.9,every-.1,1.9);
+            assertTrue(every+": "+even[0]+" drawings, uneven "+even[1],even[0]<=400/every+3&&even[1]<=1);
+        }
     }
     @Test public void aLatePictureIsNotHeldUp(){
         IslandPage.Beat beat=new IslandPage.Beat();

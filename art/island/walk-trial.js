@@ -1,17 +1,13 @@
 // Test app only: walks the way the game has found from where he stands (TestWalk.java) and
-// back several times and measures each round (perf.js). On ultra: as the game is, without the
-// corner shade and sun shafts, and without the undergrowth that only ultra has. On the other
-// tiers: in the sun and in the rain. The order gives a warming phone the same say in each.
+// back four times and measures each round (perf.js): with every picture and with the fewer
+// ones of the sparing setting. The order gives a warming phone the same say in both.
 // Only the picture walks. The game itself stands still.
-// Name, hour, weather, the part that is left out (viewer.js).
-export const LEGS = {
-    ultra: [['Teljes kép 1', 12, 0], ['Sarokárnyék nélkül 1', 12, 0, 'shades'], ['Plusz aljnövényzet nélkül 1', 12, 0, 'lush'],
-        ['Plusz aljnövényzet nélkül 2', 12, 0, 'lush'], ['Sarokárnyék nélkül 2', 12, 0, 'shades'], ['Teljes kép 2', 12, 0]],
-    other: [['Nap 1', 12, 0], ['Eső 1', 12, 2], ['Eső 2', 12, 2], ['Nap 2', 12, 0]],
-};
-const SPEED = 2.8, SETTLE = 5, LEAST = 40;
+// Name, hour, weather, whether the phone is spared (PerfReport.java asks for it).
+export const LEGS = [['Teljes ütem 1', 12, 0, false], ['Kímélő ütem 1', 12, 0, true],
+    ['Kímélő ütem 2', 12, 0, true], ['Teljes ütem 2', 12, 0, false]];
+const SPEED = 2.8, SETTLE = 5, LEAST = 25;
 
-export function walkTrial(path, { start, stop }, legs, clock = () => performance.now()) {
+export function walkTrial(path, { start, stop }, legs = LEGS, clock = () => performance.now()) {
     const far = [0];
     for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
     const long = far.at(-1), there = 2 * long / SPEED, lasts = there * Math.max(1, Math.round(LEAST / there));
@@ -31,6 +27,8 @@ export function walkTrial(path, { start, stop }, legs, clock = () => performance
         get done() { return leg >= legs.length; },
         // For PerfReport.java: the round, once it is being measured.
         get leg() { return time >= 0 && legs[leg]?.[0] || ''; },
+        // Already on the way to the start, so that the size of the picture can settle.
+        get sparing() { return !!legs[leg]?.[3]; },
         // Once a frame: the state of the game with his place, the hour and the weather changed.
         // Counted in frames, so that an open panel holds the walk up instead of skipping some of it.
         lead(state) {
@@ -50,8 +48,8 @@ export function walkTrial(path, { start, stop }, legs, clock = () => performance
             // The camera comes round behind him like in the game, not at once.
             look ??= face;
             look += Math.atan2(Math.sin(face - look), Math.cos(face - look)) * (1 - Math.exp(-dt * 2));
-            const [, hour, weather, without] = legs[leg];
-            return { ...state, x, z, face, yaw: look - Math.PI, moving: time > 0, hour, weather, without, tilt: 1, lift: .3, zoom: 1, head: true, selected: -1, afloat: false };
+            const [, hour, weather] = legs[leg];
+            return { ...state, x, z, face, yaw: look - Math.PI, moving: time > 0, hour, weather, tilt: 1, lift: .3, zoom: 1, head: true, selected: -1, afloat: false };
         },
         report() {
             if (leg < legs.length) return '';

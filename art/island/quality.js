@@ -67,5 +67,30 @@ export const tiers = {
     },
 };
 
-export const pickTier = search => tiers[new URLSearchParams(search ?? '').get('quality')] ?? medium;
+// The custom tier of the settings: a digit for each part, 0 to 2 (GraphicsSettings.java).
+// Every part comes from one of the four tiers, so 000000 is low, 101111 medium, 111111 high
+// and 222222 ultra. `label` is for the measurements.
+const take = (tier, ...keys) => Object.fromEntries(keys.map(key => [key, tier[key]]));
+const TALL = ['rock', 'tree', 'southPalm', 'bamboo', 'bridge', 'southChest', 'log', 'giantLog'];
+export function customTier(parts) {
+    if (!/^[012]{6}$/.test(parts ?? '')) return medium;
+    const [size, light, shadow, plants, reach, detail] = [...parts].map(Number);
+    const { low, high, ultra } = tiers, steps = [low, light ? high : medium, ultra];
+    const ranges = { ...steps[plants].ranges };
+    for (const name of TALL) ranges[name] = steps[reach].ranges[name];
+    return {
+        ...take(steps[size], 'pixelRatio', 'pixels', 'scales'),
+        ultra: light > 0, shades: light > 1,
+        ...take(steps[shadow], 'shadowMap', 'shadowReach', 'shadowDistance', 'shadowEvery', 'casterTiles'),
+        lush: plants > 1, ranges,
+        ...take(steps[reach], 'fairFog', 'fineGround', 'objects'),
+        ...take(steps[detail], 'name', 'detail', 'leafSheet'),
+        custom: true, label: `custom ${parts}`,
+    };
+}
+
+export function pickTier(search) {
+    const asked = new URLSearchParams(search ?? '');
+    return asked.get('quality') === 'custom' ? customTier(asked.get('parts')) : tiers[asked.get('quality')] ?? medium;
+}
 export const quality = pickTier(globalThis.location?.search);

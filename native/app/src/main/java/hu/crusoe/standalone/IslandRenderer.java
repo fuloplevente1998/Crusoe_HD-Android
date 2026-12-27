@@ -105,7 +105,7 @@ final class IslandRenderer {
         web.setWebViewClient(new LocalClient(activity.getAssets()));
         if (asleep) web.setVisibility(View.INVISIBLE);
         activity.panels.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
-        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().running());
+        web.loadUrl(ORIGIN + "index.html?quality=" + activity.graphics().address());
         owner.postDelayed(timeout, PATIENCE_MS);
     }
 
@@ -222,7 +222,7 @@ final class IslandRenderer {
             owner.reloadIsland();
             return overheadAlpha;
         }
-        if (frames++ % 60 == 0) pace.screen(owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate());
+        if (frames++ % 60 == 0) pace.screen(owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate(), owner.activity.perfReport.frames());
         // Until it is rendered nothing has to be even, and the graphics trial wants every picture.
         boolean free = !rendered || owner.activity.perfReport.unpaced();
         if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime()))) {
@@ -249,7 +249,7 @@ final class IslandRenderer {
             pace.sent(asked);
             web.sent(!free && pace.skips() && drives());
             owner.activity.perfReport.asked(asked);
-            web.evaluateJavascript("window.drawIsland(" + state + ")", result -> {
+            web.evaluateJavascript("window.drawIsland(" + state + "," + pace.beat() + ")", result -> {
                 // A reload may have replaced the page since the call.
                 if (page != web) return;
                 owner.activity.perfReport.answered(asked);
@@ -277,6 +277,9 @@ final class IslandRenderer {
         }
         return overheadAlpha;
     }
+
+    /** Milliseconds from one picture to the next when nothing is late. */
+    float beat() { return pace.beat(); }
 
     /** The time between two pictures on the screen, for PerfReport. */
     PerfMeter shown() { return page == null ? null : page.shown; }

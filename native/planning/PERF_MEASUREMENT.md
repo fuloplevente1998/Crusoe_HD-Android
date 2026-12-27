@@ -323,6 +323,20 @@ A test179 kettős talajárnyalása (`oldLook`) kikerült, a talaj a mostani.
 - **Melegedés:** öt perc alatt 0,76-ról 0,95-re. A játékos szerint öt perc játék után is meleg a telefon. 1,00-nál a telefon erősen lassít, tehát hosszabb játékban ez a következő korlát.
 - **Jelöltek:** olcsóbb sarokárnyék azonos látvánnyal, és választható 40 FPS (120 Hz-en minden harmadik frissítés, egyenletesen).
 
+### test183 · olcsóbb sarokárnyék és választható képszám
+
+A test182 mérésében a sarokárnyék és a napsugár volt a legdrágább mért rész, és a telefon öt perc alatt megmelegedett.
+
+- **Sarokárnyék:** képpontonként 10 helyett 7 minta, a körbeforgatás előre kiszámolt irányokkal. A távolság a képpel együtt utazik, így a simítás két textúra helyett egyet olvas.
+- **Napsugár:** 14 helyett 9 lépés.
+- **Kép:** három helyről és napszakból (dél, reggel, este) összevetve az átlagos eltérés 255-ből 0,3–0,8. Nyolcnál nagyobb eltérés legfeljebb a képpontok 0,04%-án van. Szemre nem látszik.
+- **FPS-választó:** alapból 60. 120 Hz-en 60, 40 vagy 30, mert csak egész számú frissítés lehet egyenletes. 90 Hz-en 90, 45 vagy 30, 60 Hz-en 60 vagy 30.
+- **Felbontás kevesebb képnél:** a lassabb ütemet a felbontás-szabályozó nem veszi lassulásnak, és a kész fokozatoknál nem emeli a legfinomabbra, hogy a nyert idő hűlésre menjen. Az Egyedi fokozatban a beállított felbontás marad.
+- **Bejárás:** kb. 2,5 perc, négy kör: Teljes ütem, Kímélő ütem, Kímélő ütem, Teljes ütem. Az út a korábbi első 32 lépése, a sűrű rész. A Kímélő kör 120 Hz-en 40 FPS.
+- **Jelentés:** a „3D-kép a kijelzőn” sor most az aktuális ütemhez mér (16,7 vagy 25 ms), ezért a test181–182 százalékaival nem egy az egyben vethető össze.
+
+**Mit döntsön el a mérés:** az Ultra 60-nal kevesebbet akad-e és hűvösebb-e, mint a test182-ben, és a 40 egyenletesebb-e annyival, hogy megérje a kevesebb képet.
+
 ### Külső elemzés (2026-12-26) összevetése a mostani kóddal
 
 A felhasználó küldte, az 1.01-es mainről (`dc51a27`) készült, kódolvasással és a #190 méréseiből.

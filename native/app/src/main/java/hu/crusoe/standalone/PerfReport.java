@@ -66,10 +66,14 @@ final class PerfReport {
     private String beat(){
         PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
         if(shown==null||shown.frames()==0)return "";
+        double due=a.gameView.island.beat(),early=due-4.2,late=due+4.2;
         return String.format(java.util.Locale.ROOT,
-            "\n3D-kép a kijelzőn: %.0f/mp, 12 ms alatt %.0f%%, 12–21 ms %.0f%%, 21–29 ms %.0f%%, 29–40 ms %.1f%%, felette %.1f%%",
-            shown.avgFps(),shown.share(0,12.5),shown.share(12.5,21),shown.share(21,29),shown.share(29,40),shown.share(40,1000));
+            "\n3D-kép a kijelzőn: %.0f/mp, ütem %.1f ms, ütemre %.0f%%, korán %.0f%%, legfeljebb 12 ms-ot késik %.1f%%, többet %.1f%%",
+            shown.avgFps(),due,shown.share(early,late),shown.share(0,early),shown.share(late,due+12.5),shown.share(due+12.5,1000));
     }
+    /** Fewer pictures: his choice, or what the round of the walk asks for. */
+    private boolean fewer;
+    int frames(){return !walking?a.graphics().frames():fewer?45:60;}
 
     /** Test app only: the same way can be measured in the sun and in the rain. The choice is
      *  the saved weatherOverride of ExpansionState; -1 follows the schedule again. */
@@ -104,7 +108,7 @@ final class PerfReport {
     boolean walking(){return walking;}
     /** The graphics trial wants every picture as soon as it can be had. */
     boolean unpaced(){return trying&&!walking;}
-    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (5 perc)";}
+    String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (2,5 perc)";}
     void walk(){
         GameView view=a.gameView;
         if(walking){end();a.engine.say("Bejárás leállítva.");return;}
@@ -116,8 +120,8 @@ final class PerfReport {
         if(way==null){a.engine.say("Innen nincs hová sétálni. Állj nyíltabb helyre.");return;}
         view.resetInput();
         begin(true,TestWalk.script(way));
-        a.engine.say("Bejárás, kb. 5 perc, a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.");
-        awaitSoon(420,a.engine);
+        a.engine.say("Bejárás, kb. 2,5 perc, a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.");
+        awaitSoon(300,a.engine);
     }
     /** What Android did with the pictures in each round. */
     String screens="";
@@ -137,7 +141,7 @@ final class PerfReport {
     }
     private void begin(boolean walk,String script){
         screens="";
-        trying=true;walking=walk;
+        trying=true;walking=walk;fewer=false;
         // Nobody touches the phone meanwhile.
         a.gameView.setKeepScreenOn(true);
         a.gameView.island.ask(script,value->{});
@@ -155,7 +159,10 @@ final class PerfReport {
         if(left==0||a.isFinishing()||!view.islandOpen()||game!=a.engine||view.screen!=GameView.WORLD&&!a.paused){end();return;}
         // An open panel holds the picture up, and with it the measurement.
         if(a.paused){awaitSoon(left,game);return;}
-        if(walking)view.island.ask("window.trialLeg()",value->{if(walking)leg(plain(value));});
+        if(walking){
+            view.island.ask("window.trialLeg()",value->{if(walking)leg(plain(value));});
+            view.island.ask("window.trialSparing()",value->fewer="true".equals(value));
+        }
         view.island.ask("window.trialReport()",value->{
             String report=plain(value);
             if(report.isEmpty()){awaitSoon(left-1,game);return;}

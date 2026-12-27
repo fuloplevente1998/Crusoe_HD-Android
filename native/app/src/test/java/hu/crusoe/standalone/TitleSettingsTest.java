@@ -182,6 +182,11 @@ public class TitleSettingsTest {
             assertEquals(tab==1,settings.findViewWithTag("graphics:ultra").isShown());
             assertEquals(tab==2,button(settings,"Fájl választása").isShown());
             // Upright on an ordinary phone nothing has to be scrolled.
+            if(tab==1){
+                settings.findViewWithTag("graphics:custom").performClick();
+                shot("settings-look-custom-wide",render(a,915,412));
+                shot("settings-look-custom",render(a,412,915));
+            }
             render(a,412,915);
             ScrollView scroll=settings.findViewWithTag("panel-scroll");
             assertTrue(names[tab],scroll.getChildAt(0).getHeight()<=scroll.getHeight());
@@ -262,7 +267,7 @@ public class TitleSettingsTest {
         float x=game.x,y=game.y,hour=game.hour;
         int[] way=TestWalk.way(game);
         assertNotNull(way);
-        assertTrue(way.length>TestWalk.LEAST&&way.length<=TestWalk.STEPS+1);
+        assertTrue(way.length>TestWalk.LEAST&&way.length<=TestWalk.WALKED+1);
         assertEquals("the same start wherever he stands",TestWalk.FROM,way[0]);
         for(int i=1;i<way.length;i++){
             assertTrue(game.passable(way[i]%180,way[i]/180));
@@ -291,6 +296,7 @@ public class TitleSettingsTest {
         for(String language:new String[]{"hu","en"}){
             GameActivity a=saved(language);
             for(int tab=0;tab<3;tab++)for(int[] size:SCREENS){
+                if(tab==1)a.graphics().setLevel("custom");
                 a.settings(tab);
                 render(a,size[0],size[1]);
                 List<TextView> texts=new ArrayList<>();

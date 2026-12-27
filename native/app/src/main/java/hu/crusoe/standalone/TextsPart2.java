@@ -77,10 +77,7 @@ final class TextsPart2 {
             "Surroundings: sea, forest, weather. Effects: footsteps, animals, actions. If music is already playing on the phone, the game does not start its own.");
         map.put("Rövid rezgés érintéskor","A short buzz on touch");
         map.put("Nyelv · Language","Language · Nyelv");
-        map.put("A 3D nézet részletessége. A 2D nézetet nem érinti.","How detailed the 3D view is. The 2D view stays the same.");
-        map.put("Alapbeállítás","Default");
-        map.put("Erős telefonra","For powerful phones");
-        map.put("Kiegyensúlyozott látvány és sebesség.","A balance of looks and speed.");
+        map.put("Alapbeállítás: kiegyensúlyozott látvány és sebesség.","Default: a balance of looks and speed.");
         map.put("Az Ultra vize, fényei és esője, ritkább aljnövényzettel. Könnyebb, mint az Ultra.","The water, light and rain of Ultra, with thinner undergrowth. Lighter than Ultra.");
         map.put("Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít.","Reflecting water, sun rays, richer plants and rain. Runs warmer.");
         map.put("Még nincs mentett kaland.","No saved adventure yet.");

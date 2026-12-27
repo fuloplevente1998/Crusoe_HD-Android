@@ -1018,6 +1018,60 @@ public class GameActivityTest {
         assertEquals("high",c.graphics().level());
     }
 
+    @Test public void framesAreChosenAndKeptApartFromTheTier(){
+        GameActivity a=create();
+        assertEquals(60,a.graphics().frames());
+        a.settings(SettingsPanel.LOOK);
+        GamePanels.Panel settings=a.panels.top();
+        assertTrue(settings.findViewWithTag("frames:60").isSelected());
+        // The screen here has 60 Hz: 45 would not be even.
+        assertNull(settings.findViewWithTag("frames:45"));
+        settings.findViewWithTag("frames:30").performClick();
+        assertTrue(settings.findViewWithTag("frames:30").isSelected());
+        assertFalse(settings.findViewWithTag("frames:60").isSelected());
+        assertEquals(30,a.perfReport.frames());
+        assertEquals(30,create().graphics().frames());
+        assertEquals("medium",a.graphics().level());
+    }
+
+    @Test public void customGraphicsStartFromTheTierInUseAndAreKept(){
+        GameActivity a=create();
+        a.graphics().setLevel("high");
+        a.settings(SettingsPanel.LOOK);
+        GamePanels.Panel settings=a.panels.top();
+        render(a,720,1500);
+        assertFalse(settings.findViewWithTag("part:00").isShown());
+        settings.findViewWithTag("graphics:custom").performClick();
+        assertTrue(settings.findViewWithTag("part:00").isShown());
+        assertEquals("custom&parts=111111",a.graphics().address());
+        settings.findViewWithTag("part:12").performClick();
+        settings.findViewWithTag("part:30").performClick();
+        assertTrue(settings.findViewWithTag("part:12").isSelected());
+        assertFalse(settings.findViewWithTag("part:11").isSelected());
+        assertEquals("custom&parts=121011",create().graphics().address());
+        // Another tier for a while: his own is still there.
+        settings.findViewWithTag("graphics:ultra").performClick();
+        assertFalse(settings.findViewWithTag("part:00").isShown());
+        assertEquals("ultra",a.graphics().address());
+        settings.findViewWithTag("graphics:custom").performClick();
+        assertEquals("custom&parts=121011",a.graphics().address());
+        a.easedGraphics=true;
+        assertEquals("medium",a.graphics().address());
+        a.easedGraphics=false;
+        a.start(false);
+        render(a,720,1500);
+        tap(a,580,60);
+        assertTrue(Shadows.shadowOf(page(a.panels)).getLastLoadedUrl().endsWith("index.html?quality=custom&parts=121011"));
+        // Two changes in a row build the 3D view once, after he has stopped.
+        a.settings(SettingsPanel.LOOK);
+        android.webkit.WebView first=page(a.panels);
+        a.panels.top().findViewWithTag("part:00").performClick();
+        a.panels.top().findViewWithTag("part:20").performClick();
+        assertSame(first,page(a.panels));
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        assertTrue(Shadows.shadowOf(page(a.panels)).getLastLoadedUrl().endsWith("parts=020011"));
+    }
+
     @Test public void unknownGraphicsTierMeansMedium(){
         RuntimeEnvironment.getApplication().getSharedPreferences("game-settings",0).edit()
                 .putString("graphicsQuality","extreme").commit();

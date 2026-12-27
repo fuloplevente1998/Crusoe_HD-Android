@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 // Each test file runs in its own process: this one loads the ultra tier.
 globalThis.location = { search: '?quality=ultra' };
-const { pickTier, quality, tiers } = await import('./quality.js');
+const { customTier, pickTier, quality, tiers } = await import('./quality.js');
 
 test('the page address picks the tier, anything else is medium', () => {
     assert.equal(quality, tiers.ultra);
@@ -22,6 +22,21 @@ test('medium keeps the light and buffers of 0.14-test143 and sees farther', () =
     assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
         tree: 112, southPalm: 112, strandGrass: 46, bamboo: 86, meadow: 54,
         wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54 });
+});
+
+test('the parts of the custom tier add up to the four tiers', () => {
+    for (const [parts, tier] of [['000000', 'low'], ['101111', 'medium'], ['111111', 'high'], ['222222', 'ultra']]) {
+        const { custom, label, ...rest } = pickTier(`?quality=custom&parts=${parts}`);
+        assert.ok(custom && label.endsWith(parts));
+        assert.deepEqual(rest, tiers[tier], tier);
+    }
+    for (const parts of ['', '11111', '1111111', '311111', undefined]) assert.equal(customTier(parts), tiers.medium);
+    const mixed = customTier('201020');
+    assert.ok(!mixed.ultra && !mixed.lush && mixed.pixels === tiers.ultra.pixels && mixed.shadowMap === 1024);
+    assert.equal(mixed.ranges.tree, tiers.ultra.ranges.tree);
+    assert.equal(mixed.ranges.tuft, tiers.low.ranges.tuft);
+    const lush = customTier('020202');
+    assert.ok(lush.lush && lush.shades && lush.ranges.turf > 0 && lush.ranges.tree === tiers.low.ranges.tree);
 });
 
 test('low draws nothing farther or finer than medium', () => {

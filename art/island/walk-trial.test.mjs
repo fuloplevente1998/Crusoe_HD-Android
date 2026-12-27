@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { walkTrial, LEGS as ALL } from './walk-trial.js';
-
-const LEGS = ALL.ultra;
+import { walkTrial, LEGS } from './walk-trial.js';
 
 test('the same way is walked there and back in every weather', () => {
     let now = 0, running = 0, frames;
@@ -17,6 +15,7 @@ test('the same way is walked there and back in every weather', () => {
         assert.equal(state.wear, game.wear);
         if (last && running) assert.ok(Math.hypot(state.x - last.x, state.z - last.z) < (i === 901 ? .3 : .1), 'no jumps');
         assert.equal(walk.leg, running ? LEGS[legs.length - 1][0] : '');
+        assert.equal(walk.sparing, LEGS[legs.length - (running ? 1 : 0)][3]);
         if (running) frames.push(state);
         last = state;
         if (i === 900) now += 60000; // an open panel
@@ -29,17 +28,14 @@ test('the same way is walked there and back in every weather', () => {
         assert.ok(leg.length * .016 > 25 && leg.length * .016 < 60, `${leg.length} frames`);
         assert.equal(leg[0].hour, LEGS[i][1]);
         assert.equal(leg[0].weather, LEGS[i][2]);
-        assert.equal(leg[0].without, LEGS[i][3]);
         assert.ok(Math.max(...leg.map(s => s.z)) > 49, 'to the far end');
         assert.ok(Math.hypot(leg.at(-1).x - 10, leg.at(-1).z - 30) < 1, 'and home again');
     }
-    assert.match(walk.report(), /^Bejárás: 39 mező oda és vissza, innen: 10,30\n  Teljes kép 1: 50\.0 FPS, p95 30\.5 ms, akadás 3, lépték 0\.70\n  Sarokárnyék nélkül 1/);
+    assert.match(walk.report(), /^Bejárás: 39 mező oda és vissza, innen: 10,30\n  Teljes ütem 1: 50\.0 FPS, p95 30\.5 ms, akadás 3, lépték 0\.70\n  Kímélő ütem 1/);
 });
 
 test('every round comes twice, mirrored, so that the heat of the phone evens out', () => {
-    for (const legs of Object.values(ALL)) {
-        const kinds = legs.map(([name]) => name.slice(0, -2));
-        assert.deepEqual(kinds, [...kinds].reverse());
-        assert.equal(new Set(legs.map(([name]) => name)).size, legs.length);
-    }
+    const kinds = LEGS.map(([name]) => name.slice(0, -2));
+    assert.deepEqual(kinds, [...kinds].reverse());
+    assert.equal(new Set(LEGS.map(([name]) => name)).size, LEGS.length);
 });

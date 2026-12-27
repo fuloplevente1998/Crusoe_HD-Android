@@ -6,8 +6,9 @@ import java.util.Arrays;
 /** Test apps only: the way of the measured walk of the 3D view (art/island/walk-trial.js). It starts
  *  from the same place on the island every time, so that builds can be compared. It changes nothing. */
 final class TestWalk {
-    /** Twenty seconds there at his usual pace, and as long back. */
-    static final int STEPS=50;
+    /** The way of test178 is fifty steps long. The first ones are the dense ones: fifteen
+     *  seconds there at his usual pace, and as long back. */
+    static final int STEPS=50,WALKED=32;
     static final int LEAST=8;
     /** Where the walk of test178 started, before the densest growth: column 43, row 90. */
     static final int FROM=90*180+43;
@@ -37,7 +38,7 @@ final class TestWalk {
         if(steps[best]<LEAST)return null;
         int[] way=new int[steps[best]+1];
         for(int i=way.length-1,tile=best;i>=0;i--,tile=before[tile])way[i]=tile;
-        return way;
+        return Arrays.copyOf(way,Math.min(way.length,WALKED+1));
     }
     private static boolean free(GameEngine game,int x,int y){
         return x>=0&&y>=0&&x<game.mapSize()&&y<game.mapSize()&&game.passable(x,y)&&!game.waterTile(x,y);
