@@ -63,6 +63,8 @@ public final class GapChecks {
         try(var in=Files.newInputStream(Path.of(args[0]))){data=new GameData(in);}
         GameEngine game=new GameEngine(data);
         int[] slits=GapTable.SLITS[0];
+        // One that stands in the way says nothing about the gap.
+        for(int i=0;i<32400;i++)if(game.isRoamingSpecies(game.objectAt(i)))game.objects[i]=0;
         int routes=0,sticks=0,shifted=0,shorter=0;
         for(int slit:slits){
             int[] sides=sides(game,slit);
