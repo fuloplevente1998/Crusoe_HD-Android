@@ -157,7 +157,7 @@ CALL(jstring, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan) {
     app->engine = Engine::Builder().backend(vulkan ? backend::Backend::VULKAN : backend::Backend::OPENGL).build();
     if (!app->engine) return env->NewStringUTF(vulkan ? "A Vulkan nem indult el." : "Az OpenGL nem indult el.");
     app->renderer = app->engine->createRenderer();
-    app->trial = std::make_unique<proba::Trial>(*app->engine, app->island, [&](const char* name) {
+    app->trial = std::make_unique<proba::Trial>(*app->engine, app->island, [assets](const char* name) {
         AAsset* a = AAssetManager_open(assets, (std::string("materials/") + name + ".filamat").c_str(), AASSET_MODE_BUFFER);
         auto* from = static_cast<const uint8_t*>(AAsset_getBuffer(a));
         std::vector<uint8_t> all(from, from + AAsset_getLength64(a));

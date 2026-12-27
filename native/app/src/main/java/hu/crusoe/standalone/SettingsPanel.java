@@ -151,6 +151,8 @@ final class SettingsPanel {
         test(list,"Teszt: Ködsziget",a::openQaFogTest);
         test(list,"Teszt: Időjárás és végjáték",a::openQaWeatherTest);
         test(list,"Teszt: Küldetések",a::openQaQuestTest);
+        test(list,"Teszt: Kunyhó",()->goInside(Exposure.HUT));
+        test(list,"Teszt: Sátor",()->goInside(GameEngine.TENT_ITEM));
         LinearLayout tools=page.card("Mérés és mentés",1);
         measure(tools);
         test(tools,a.quickSaves()?"Teszt: Csak alvás-mentés":"Teszt: Gyorsmentés",()->{
@@ -160,6 +162,16 @@ final class SettingsPanel {
         if(a.gameView.screen!=GameView.WORLD)return;
         a.settingButton(tools,"Teszt: Halál",()->{a.engine.health=0;a.checkGameOver();});
         a.settingButton(tools,"Teszt: Horgászbotkopás",a::wearOutRod);
+    }
+
+    /** QA-only: one stands beside him, and he goes in. */
+    private void goInside(int home){
+        GameEngine e=a.engine;
+        if(!e.inIsland()||e.afloat())return;
+        e.homestead.room.out();
+        e.objects[((int)e.y-1)*180+(int)e.x]=(byte)(home+1);
+        (home==Exposure.HUT?e.homestead.hut:e.homestead.tent).update();
+        e.homestead.room.go();
     }
 
     private void measure(LinearLayout list){

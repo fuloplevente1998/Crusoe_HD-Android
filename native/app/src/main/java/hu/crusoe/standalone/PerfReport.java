@@ -106,7 +106,7 @@ final class PerfReport {
     private boolean trying,tryingNew;
     private String over="";
     /** While the native engine tries itself the picture flickers: a cover hides it, and this stands on it. Empty when there is none. */
-    String cover(){return trying&&tryingNew&&!walking?"Grafikus próba"+over:"";}
+    String cover(){return trying&&tryingNew&&!walking?Texts.t("Grafikus próba")+over:"";}
     /** The page leaves out one thing after the other and measures each. */
     void tryParts(){
         GameView view=a.gameView;

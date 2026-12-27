@@ -37,13 +37,15 @@ public:
     float share() const { return running() ? (at + float(picture) / (PICTURES + SETTLE)) / ALL : 1; }
 
     // The picture with this number is drawn, as `part` and `small` have told.
-    void drawn(uint32_t id) {
+    void drawn(uint32_t id, int64_t now) {
         if (!running()) return;
+        if (!picture) from = now;
         // The first of a turn still has the last one's leftovers in it, and new shaders come up in the first turns.
         const bool counts = picture >= SETTLE && picture % TURN;
         waiting.push_back({ id, at, counts ? int(left()) : -1 });
         if (waiting.size() > 64) waiting.pop_front();
-        if (++picture < SETTLE + PICTURES) return;
+        // A chip that needs a second for a picture, the one of an emulator, only shows that all of it can be drawn.
+        if (++picture < SETTLE + PICTURES && now - from < 9000000000) return;
         picture = 0;
         if (++at == ALL) { at = -1; ended = true; }
     }
@@ -77,6 +79,7 @@ public:
 private:
     struct Waiting { uint32_t id; int line, left; };
     int at = -1, picture = 0, patience = 0;
+    int64_t from = 0;
     bool ended = false;
     std::deque<Waiting> waiting;
     std::vector<double> times[ALL][2];

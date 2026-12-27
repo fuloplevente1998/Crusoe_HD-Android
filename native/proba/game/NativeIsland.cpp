@@ -16,6 +16,9 @@ using namespace filament;
 // The native renderer inside the game (NativeIsland.java). Everything here runs on its one drawing thread.
 namespace {
 struct Link {
+    // Some materials are only loaded when they are needed: a room, a trial. The Java object behind the pointer is held as long.
+    AAssetManager* assets = nullptr;
+    jobject manager = nullptr;
     AAsset* data = nullptr;
     proba::Island island;
     proba::Moment moment;
@@ -80,7 +83,7 @@ void release(Link& l) {
     if (l.window) ANativeWindow_release(l.window);
     l.window = nullptr;
 }
-void end(Link* l) {
+void end(JNIEnv* env, Link* l) {
     if (l->engine) {
         release(*l);
         l->trial.reset();
@@ -88,6 +91,7 @@ void end(Link* l) {
         Engine::destroy(&l->engine);
     }
     if (l->data) AAsset_close(l->data);
+    env->DeleteGlobalRef(l->manager);
     delete l;
 }
 Link& of(jlong link) { return *reinterpret_cast<Link*>(link); }
@@ -98,18 +102,19 @@ Link& of(jlong link) { return *reinterpret_cast<Link*>(link); }
 // 0 when this phone cannot.
 CALL(jlong, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan) {
     auto* l = new Link;
-    AAssetManager* assets = AAssetManager_fromJava(env, manager);
-    l->data = AAssetManager_open(assets, "native/island.bin", AASSET_MODE_BUFFER);
+    l->manager = env->NewGlobalRef(manager);
+    l->assets = AAssetManager_fromJava(env, l->manager);
+    l->data = AAssetManager_open(l->assets, "native/island.bin", AASSET_MODE_BUFFER);
     const void* bytes = l->data ? AAsset_getBuffer(l->data) : nullptr;
     if (bytes && l->island.read(static_cast<const uint8_t*>(bytes), size_t(AAsset_getLength64(l->data))))
         l->engine = Engine::Builder().backend(vulkan ? backend::Backend::VULKAN : backend::Backend::OPENGL).build();
-    if (!l->engine) { end(l); return 0; }
+    if (!l->engine) { end(env, l); return 0; }
     // The game numbers its finds and animals itself.
     l->island.models.clear();
     l->island.changes = l->island.actors = 0;
     l->renderer = l->engine->createRenderer();
-    l->trial = std::make_unique<proba::Trial>(*l->engine, l->island, [&](const char* name) {
-        AAsset* a = AAssetManager_open(assets, (std::string("native/materials/") + name + ".filamat").c_str(), AASSET_MODE_BUFFER);
+    l->trial = std::make_unique<proba::Trial>(*l->engine, l->island, [l](const char* name) {
+        AAsset* a = AAssetManager_open(l->assets, (std::string("native/materials/") + name + ".filamat").c_str(), AASSET_MODE_BUFFER);
         auto* from = static_cast<const uint8_t*>(AAsset_getBuffer(a));
         std::vector<uint8_t> all(from, from + AAsset_getLength64(a));
         AAsset_close(a);
@@ -170,7 +175,7 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     }
     l.trial->draw(*l.renderer);
     l.renderer->endFrame();
-    l.parts.drawn(++l.count);
+    l.parts.drawn(++l.count, now);
     history(l);
     if (l.measuring) { l.drawn++; l.sizes += l.settings.mostScale * l.trial->largest(); }
     // After a pause the time between two pictures says nothing.
@@ -209,4 +214,4 @@ CALL(jstring, parts)(JNIEnv* env, jclass, jlong link, jint what) {
     std::string told = what ? "" : l.parts.running() ? "…" + std::to_string(int(100 * l.parts.share())) : l.parts.report(l.wide * l.trial->largest(), l.high * l.trial->largest());
     return env->NewStringUTF(told.c_str());
 }
-CALL(void, stop)(JNIEnv*, jclass, jlong link) { end(&of(link)); }
+CALL(void, stop)(JNIEnv* env, jclass, jlong link) { end(env, &of(link)); }
