@@ -270,11 +270,13 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     glow.resolution = 256;
     mView->setBloomOptions(glow);
     VignetteOptions dark;
+    // Fitted to the end of post.js, which darkens after the grade and not before it. A smaller
+    // middle would end inside the picture, with an edge to be seen.
     dark.enabled = true;
-    dark.midPoint = .524f;
+    dark.midPoint = .537f;
     dark.roundness = .5f;
-    dark.feather = .1f;
-    dark.color = { .58f, .58f, .58f, 1 };
+    dark.feather = .05f;
+    dark.color = { .09f, .08f, .05f, 1 };
     mView->setVignetteOptions(dark);
     RenderQuality quality;
     quality.hdrColorBuffer = QualityLevel::MEDIUM;

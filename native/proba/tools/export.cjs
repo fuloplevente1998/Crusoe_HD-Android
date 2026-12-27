@@ -84,12 +84,13 @@ const server = http.createServer((q, r) => {
             // A campfire two tiles in front of him.
             if (fire) now[Math.round(z + 2 * Math.cos(face)) * size + Math.round(x + 2 * Math.sin(face))] = 17;
             Object.assign(state, { x, z, face, yaw: face, hour, weather, lamp, selected, objects: b64(now), moving: false, home: [], place: undefined }, wants);
-            const [texts, picture, why] = await page.evaluate(([state, n]) => {
+            const [texts, picture, why] = await page.evaluate(async ([state, n]) => {
                 const texts = [];
                 for (let i = 0; i < n; i++) { window.tick(1000 / 60); const answer = window.drawIsland(state); if (answer === 'wait') continue; if (typeof answer === 'string') texts.push(answer); for (const k of ['area', 'passage', 'terrain']) delete state[k]; }
                 const why = window.nativeWhy();
                 // Eight times: for what it mirrors of the picture before, and its lists of plants are renewed in turns.
-                for (let i = 0; i < 8; i++) { window.tick(.01); window.drawIsland(state, undefined, true); }
+                // The first of them waits for the shaders of the page.
+                for (let i = 0; i < 8;) { window.tick(.01); if (window.drawIsland(state, undefined, true) === 'wait') await new Promise(d => setTimeout(d, 20)); else i++; }
                 return [texts, document.querySelector('canvas').toDataURL('image/png'), why];
             }, [state, 240]);
             for (const k of ['area', 'passage', 'terrain']) delete state[k];

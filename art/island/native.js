@@ -249,12 +249,21 @@ export function nativeLink(stage) {
         + (o.material.userData.breathes ? 32 : 0) + (o.material.userData.paint || o.material.userData.inside ? 64 : 0) + (o.material.userData.free ? FREE : 0) + (o.material.userData.nearer ? NEARER : 0) + roomBits(o.material);
     // What belongs to a room is drawn in front of all the island (hut-hide.js).
     const nearOf = o => o.onBeforeRender.room ? 128 : 0;
-    const shapeOf = (o, world, only = 0) => {
+    // Made while nobody waits for them (`prepare`): one goes with each picture that needs no other.
+    const stock = new Map();
+    const shapeOf = (o, world, only = 0, early = false) => {
         const { polygonOffset, polygonOffsetUnits, userData: { inside, bare } } = o.material, color = bare ?? o.material.color ?? white, veil = veilOf(o), bright = !veil && shines(o);
         const flags = (veil || bright ? 0 : only ? 1 + SHADE : flagsOf(o, world)) + nearOf(o), { geometry } = o, { spot, wall } = geometry.attributes, roughness = bright ? -1 : o.material.roughness ?? 0;
         const key = `${geometry.id},${geometry.drawRange.start},${inside ? geometry.drawRange.count : 0},${o.geometry.attributes.position.version},${color.r},${color.g},${color.b},${flags},${o.material.userData.paint},${roughness}`;
         let number = known.get(key);
         if (number !== undefined) return number;
+        const kept = stock.get(key);
+        if (kept && !early) {
+            stock.delete(key);
+            fresh.push(kept);
+            known.set(key, number = known.size);
+        }
+        if (kept) return number;
         const source = inside && geometry.index ? trimmed(geometry) : geometry, made = shape(source, color.toArray(), o.isSkinnedMesh ? o.bindMatrix : undefined, roughness, veil && !lit.has(veil[0])), morphs = o.geometry.morphAttributes.position;
         let deltas;
         if (morphs?.length) {
@@ -268,12 +277,18 @@ export function nativeLink(stage) {
             made.c[4 * i] = clamp8(spot.getZ(i) / 2); made.c[4 * i + 1] = clamp8(spot.getW(i) / 2);
         }
         if (veil?.[0] === 10) for (let i = 0; i < made.n; i++) made.k[3 * i] = wall.getX(i) / 16 + .5;
-        fresh.push({ made, deltas, morphs: morphs?.length ?? 0, above: veil ? -1 - veil[0] : bright ? -1 : polygonOffset ? -polygonOffsetUnits : 0, casts: flags, skin: o.isSkinnedMesh && bonesOf(o.geometry), part: flags & 64 && partOf(source, o.material.userData.paint) });
+        const model = { made, deltas, morphs: morphs?.length ?? 0, above: veil ? -1 - veil[0] : bright ? -1 : polygonOffset ? -polygonOffsetUnits : 0, casts: flags, skin: o.isSkinnedMesh && bonesOf(o.geometry), part: flags & 64 && partOf(source, o.material.userData.paint) };
+        if (early) { stock.set(key, model); return number; }
+        fresh.push(model);
         known.set(key, number = known.size);
         return number;
     };
     return {
         strange,
+        /** A model that will be seen soon: its shapes are made now. */
+        prepare(model, world) {
+            model.traverse(o => { if (o.isMesh && (shines(o) || o.geometry.attributes.normal && o.material.isMeshLambertMaterial && !veilOf(o))) shapeOf(o, world, 0, true); });
+        },
         /** What there is to draw after this step, as base64. */
         step(world, { area, terrain }, seconds, wet, room) {
             turn++;
@@ -380,6 +395,12 @@ export function nativeLink(stage) {
             }
             out.int(body?.bones ?? 0);
             out.put(body?.pose() ?? new Float32Array(3));
+            if (!fresh.length && stock.size) {
+                const [[key, model]] = stock;
+                stock.delete(key);
+                fresh.push(model);
+                known.set(key, known.size);
+            }
             out.int(fresh.length);
             for (const { made, deltas, morphs, above, casts, skin, part } of fresh) {
                 putShape(out, made);

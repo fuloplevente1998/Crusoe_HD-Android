@@ -37,18 +37,18 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
 - Kész: a böngészőben futó játék 1320 valódi csomagja számítógépen natívan kirajzolva; két napos, álló képen a tárgyak, a kamera, Crusoe és az árnyék egyezik a felvétellel (a szél és a felhők órája tér el). Újra: `node tools/export.cjs <adatmappa> live 720`, majd `LIVE=<adatmappa>/live.bin host …`.
 - Egy csomag séta közben jellemzően 3,6 KB (95%: 7,9 KB). Az első 11 MB, és egy-egy új alak 1 MB-ot is elérhet: ezeket előre, képen kívül kell átadni, különben akadnának. Egyetlen csomag sem veszhet el, mert csak a változást viszi.
 - Kész: az éjszaka, az alkony és a köd fényei a natív árnyalókban (a 2. lépcsőből előrehozva, mert a játék színei már délután eltérnek a délitől). Párok: `node tools/export.cjs <mappa> pairs <x,z,irány,óra,időjárás> …`, majd `LIVE=<mappa>/live.bin host …`.
-- Kész: natív felület a játékban (`NativeIsland.java`, `game/NativeIsland.cpp`), teszt-kapcsolóval, csak teszt buildben, Ultrán, Android 10-től. A lap képenként dönt: amit a natív motor még nem tud (kunyhó belseje, másik terület, minijáték, vízi állatok, célzás jelei), azt a régi rajzolja, és még egy másodpercig nála marad (`strange` a `native.js`-ben, `fits` a `viewer.js`-ben).
+- Kész: natív felület a játékban (`NativeIsland.java`, `game/NativeIsland.cpp`), csak teszt buildben, Android 10-től; ott alapból be van kapcsolva, a Teszt menü kikapcsolja. Ha a jelenetben olyan anyag bukkan fel, amelyet a natív motor nem ismer, azt a képet a régi rajzolja, és még egy másodpercig nála marad (`strange` a `native.js`-ben, `fits` a `viewer.js`-ben). A leltár képein ilyen nincs.
 - Kész: a kiadási folyamat teszt buildnél becsomagolja a motort (`tools/ci.sh`, `tools/game.sh`), és emulátoron elindít vele egy új játékot (`tools/emulator.sh`, képek a `native-engine-pictures` mellékletben).
 - Kész: tábortűz, fáklya, lámpás, kijelölő gyűrű.
-- Ismert eltérés: a kép sarkai a játékban legfeljebb 8%-kal sötétebbek.
+- A kép sarkainak sötétítése a `post.js` végéhez igazítva (`Trial.cpp`): a Filament a színezés előtt sötétít, ezért a nagyon világos felhő a sarokban világosabb maradhat.
 - Kész (test186-tól): csontos testek (Péntek, kecske, szelíd papagáj, teknős; a test185-ben mereven álltak), Péntek tábora és máglyája, lábnyomai, a teknős fészke, barlangszáj, csillogás, építmény elhelyezése, a Crusoe előtt megnyíló kunyhó és sátor. Az áttetsző lapok közös anyaga a `veil.mat`, fajtái a `native.js` `veils` listájában.
 - Emulátoron a test185 67 natív képet rajzolt összeomlás nélkül (szoftveres rajzolás, 2 mp/kép).
 - test185 telefonon (Vulkan, 60-as ütem): a képek 26–30%-át a régi motor rajzolta egy név nélküli áttetsző lap miatt. Minden ilyen lapnak neve van, a szárazföldiek mind natívak a test186-tól.
-- Felbontás: a teljes lépték (1) a kijelző 71%-a soronként, legfeljebb 2,6 millió képpont; a lépcsők 1; 0,88; 0,76; 0,64. A test186-tól akkor próbál finomabbat, ha a mért idő szerint éppen beleférne, és csak a chip lassúsága miatt lép lejjebb. Számítógépes szimulációban egy lépcsővel finomabb, több késés nélkül; telefonon még nincs mérve.
-- Hátra: a barlang köveinek rajzolt felülete, a tutaj körüli delfinek, cápa és vízpermet;
-- Hátra: a tárgyak, bundák és ruhák rajzolt mintái (`craft`, `coat`, `attire`, Péntek kéregruhája);
-- Hátra: mérés telefonon; az új alakok előre, képen kívüli átadása.
-- Felhasználói kérés (5. lépcső): az Egyedi grafika „Felbontás” fokozata a natív motorban is hasson. Ma csak a régi rajzolóban állítható.
+- Kész (test187-től): a többi terület és a megváltozott fősziget, a kunyhó és a sátor belseje, a minijátékok, a harc, a delfinek és a cápa, a tárgyak, bundák és ruhák rajzolt mintái, mind az öt grafikai fokozat. A fokozat növényzete, látótávja, árnyéka és felbontása a szigettel együtt megy át (`native-land.js`); a fény és az anyagok mindenhol az Ultráéi, tükröződés csak ott van, ahol a fokozat kéri (`forNative` a `quality.js`-ben).
+- Felbontás: 1 a fokozat saját mérete (Ultrán a kijelző kb. 71%-a soronként, legfeljebb 2,6 millió képpont; a kisebb fokozatoknál legalább 1,5 millió). A lépcsők 1,25; 1,1; 1; 0,9; 0,8 (`Pace.h`). 1 fölé csak akkor lép, ha a chip idejének harmada szabad marad, 0,8 alá nem megy.
+- Új alakok: a lap a címképernyő, a 2D-nézet vagy egy nyitott ablak mögött előre elkészíti a pályán lévő tárgyakat, és képenként egyet ad át (`prepare` a `native.js`-ben). A saját árnyalóit csak akkor fordítja le, ha mégis neki kell rajzolnia.
+- A Teszt menü „Grafikus próba” gombja az új motorral kb. fél perc: sorban kihagy egy-egy részt (árnyék, sarokárnyék, napsugár, élsimítás, élesítés, ragyogás, növények, víz), és mindegyikhez kiírja a grafikus chip idejét.
+- Hátra: mérés telefonon minden fokozaton; az eredmény alapján a felbontás alsó és felső határa.
 
 ## Kockázatok
 

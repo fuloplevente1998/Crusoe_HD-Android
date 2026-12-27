@@ -349,6 +349,9 @@ function update3D(dt) {
     // A ground check can reuse the index buffer. Count only actual rewrites.
     const indexBefore = perf.on && world.ground.geometry.index.version;
     yields = link && !paint && fits();
+    // With another engine the page translates its own shaders only once it has to draw after all.
+    held = link && !yields && translating();
+    if (held) return;
     if (yields) {
         items?.detail(camera, renderer.domElement.height);
         air?.update(hero.position, time.value, dt, player.weather);
@@ -513,7 +516,7 @@ async function start() {
 // Another engine draws (native.js): the page only says what there is to see. What that engine
 // does not know yet is drawn here as always, and for a second longer, so that it does not flicker.
 // `paint`: the game wants the picture from the page. `why` is for the measurements.
-let link, linked, yields = false, paint = false, why = '', strangeAt = -1e9;
+let link, linked, held = false, yields = false, paint = false, why = '', strangeAt = -1e9;
 const own = [], drew = { native: 0, page: 0, whys: new Map() };
 function fits() {
     const odd = link.strange(world);
@@ -555,7 +558,7 @@ function variants() {
 }
 // Everything that lies, stands or walks on the tiles (live.js).
 let items, built = {};
-const warmUp = model => post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
+const warmUp = model => link ? link.prepare(model, world) : post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
 // The first thing of its kind can hold a phone up for a tenth of a second. Behind the title
 // screen, the 2D view or an open panel nobody sees that, so the rest is built there.
 // All shaders of the first picture, translated side by side where the phone can do that.
@@ -666,7 +669,7 @@ function connectGame() {
         scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
         player.weather = state.weather ?? 0;
-        if (translating()) return 'wait';
+        if (!link && translating()) return 'wait';
         if (state.lamp) lamp ??= heldLight(hero, kit);
         lamp?.carry(state.lamp ?? 0);
         const now = performance.now();
@@ -688,6 +691,7 @@ function connectGame() {
         player.raftArt = state.raftArt;
         time.value += dt;
         update3D(dt);
+        if (held) return 'wait';
         perf.end(renderer.info.render, resolution.scale);
         idler ??= setTimeout(whileIdle, 300);
         if (link) {
