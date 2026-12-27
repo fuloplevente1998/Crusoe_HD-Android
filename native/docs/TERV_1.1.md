@@ -22,3 +22,9 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 - Motor: `bash native/scripts/test_engine.sh native`-ból futtatva (minden `*Checks`). Lap: `cd art/island && ls *.test.mjs | xargs -P 3 -n 5 node --test`. Android: `cd native && ./gradlew --offline testDebugUnitTest --tests '*NévTest'`.
 - Méretkorlát (SourceSizeGuardTest): GameEngine 2670, GameActivity 1560, GameView 1390 sor, más Java-fájl 800.
 - A 3D-s formák színe/mintája után: `node native/proba/tools/paint.mjs`. A fák, sziklák alakja után: `cd art/island && bash layout.sh && node tools/gaps.mjs`.
+
+## Megállás (keretkorlát): séta/futás és betöltőkép
+- 1. és 2. pont: még nincs kódmódosítás, csak felmérés.
+- Séta/futás terve: séta 1,4 mező/mp, fáradtan 1, futás 3,4; futás a kar 0,93-ától, 0,82 alatt vége; futva 4x energia; a tutaj marad 2,8; koppintott út séta.
+- Érintett: `GameEngine.update`, `SurvivalRules`, `IslandHud.joystick` (+ hívói), `gait.js` (beat/cycle, dőlés, kar), `SoundScene.cycle`, `EngineChecks` (.14/.28/2.8 értékek), `gait.test.mjs`.
+- Következő lépés: a fenti terv megvalósítása, utána a betöltőkép apróságai.
