@@ -76,6 +76,31 @@ test('worn cloth is pieced from colours that do not match', () => {
     for (const { dye, short } of cuts.legs) if (!short) assert.notEqual(dye(.1, .5), dye(.1, .85));
 });
 
+test('the bare body tapers to the sash and fits between the sleeves', async () => {
+    const { hero } = await castaway();
+    const { position } = hero.getObjectByName('Beach').geometry.attributes;
+    // Dimensions in bind space, allowing for the spacing of the surface net.
+    function section(at, left, right) {
+        const points = [];
+        for (let i = 0; i < position.count; i++) {
+            const x = Math.abs(position.getX(i)), y = position.getY(i);
+            if (Math.abs(y - at) < .024 && x >= left && x <= right) points.push(position.getZ(i));
+        }
+        return Math.max(...points) - Math.min(...points);
+    }
+    const chest = section(1.412, 0, .24), waist = section(1.11, 0, .22);
+    const arm = section(1.285, .31, .48), calf = section(.38, 0, .32);
+    assert.ok(chest > .39 && chest < .44, `chest ${chest}`);
+    assert.ok(waist > .32 && waist < .37, `waist ${waist}`);
+    assert.ok(arm > .14 && arm < .18, `arm ${arm}`);
+    assert.ok(calf > .18 && calf < .22, `calf ${calf}`);
+    for (let i = 0; i < position.count; i++) {
+        const x = Math.abs(position.getX(i)), y = position.getY(i);
+        if (y > 1.44) assert.ok(x < .43, `shoulder ${x}`);
+        if (x < .24 && y > .7) assert.ok(y > .94, `skin below sash at ${y}`);
+    }
+});
+
 test('the sculpted castaway keeps the rig, stands on the ground and fits the wardrobe', async () => {
     const { hero, animations } = await castaway();
     const hat = finishCastaway(hero), dress = lowerWardrobe(hero), names = ['Face', 'Bandana', 'Beach', 'Trousers_and_limbs'];

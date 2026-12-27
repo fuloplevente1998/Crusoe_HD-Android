@@ -4,7 +4,7 @@ import { HAIR, BROWN } from './mane.js';
 import { Sculpt, kinds, mix, tone } from './sculpt.js';
 
 // Robinson's own body. The exported figure is some fifty separate balls; here
-// every part of him is one continuous skin over muscles and joints, bound to
+// muscles and joints share one skin and the fingers and toes are bound to
 // the same skeleton, so the clips, the clothes and the wardrobe fit as before.
 const TAU = Math.PI * 2, { sin, cos, abs, max, min, PI, hypot, exp } = Math;
 const smoothstep = T.MathUtils.smoothstep;
@@ -14,39 +14,42 @@ const blotch = (x, y, z) => .5 + .25 * sin(x * 19 + y * 7) + .25 * sin(y * 23 - 
 
 // ---- the volumes --------------------------------------------------------
 const forearm = on('Forearm',
-    limb([.436, 1.135, .034], [.452, .955, .086], .075, .054, .035),
-    ball([.460, 1.078, .056], [.086, .098, .082], .035),
-    limb([.452, .985, .080], [.455, .900, .102], .050, .050, .030));
+    limb([.432, 1.137, .032], [.452, .955, .086], .067, .046, .035),
+    limb([.446, 1.091, .051], [.460, 1.008, .076], .065, .049, .049),
+    limb([.452, .985, .080], [.455, .900, .102], .043, .048, .032));
 const trunk = [
-    ...on('Hips', ball([0, .95, -.005], [.225, .12, .155], .08)),
+    ...on('Hips', ball([0, .95, -.005], [.212, .12, .148], .08)),
     ...on('Chest',
-        ball([0, 1.09, 0], [.206, .17, .140], .09),
-        ball([0, 1.33, -.020], [.246, .200, .152], .09),
-        ball([0, 1.465, -.030], [.262, .108, .124], .08),
-        ball([.112, 1.410, .084], [.124, .082, .064], .020), // pectorals
-        ball([.206, 1.30, -.035], [.078, .175, .098], .045), // lats
-        ball([.046, 1.246, .110], [.046, .038, .036], .014), // stomach
-        ball([.046, 1.166, .110], [.045, .038, .036], .014),
-        ball([.043, 1.086, .108], [.042, .038, .034], .014),
-        ball([.150, 1.130, .050], [.058, .110, .074], .030),
-        limb([.05, 1.590, -.055], [.225, 1.535, -.035], .062, .062, .06),
-        limb([.020, 1.540, .060], [.200, 1.556, .040], .026, .024, .040), // collarbones
+        // Waist, rib cage and obliques. A shallow ridge each side of the navel.
+        ball([0, 1.098, .007], [.207, .212, .163], .075),
+        ball([0, 1.336, -.008], [.246, .235, .188], .089),
+        limb([.154, 1.058, .041], [.143, 1.218, .057], .053, .046, .069),
+        limb([.051, 1.092, .107], [.061, 1.285, .097], .053, .066, .035),
+        ball([.051, 1.255, .144], [.069, .050, .030], .024),
+        ball([.048, 1.174, .144], [.066, .046, .028], .024),
+        carve(ball([0, 1.105, .192], [.026, .021, .023], .016)),
+        // The back fans out from the waist to the shoulder blades.
+        limb([.124, 1.166, -.053], [.200, 1.407, -.053], .070, .083, .068),
+        limb([.044, 1.079, -.110], [.045, 1.432, -.132], .045, .066, .033),
+        limb([.127, 1.363, -.123], [.190, 1.477, -.100], .062, .069, .045),
+        limb([.052, 1.572, -.070], [.232, 1.497, -.052], .073, .071, .076),
+        // The pec narrows into a fold at the front of the armpit.
+        ball([.102, 1.410, .116], [.123, .098, .087], .042),
+        limb([.124, 1.431, .115], [.258, 1.484, .055], .071, .044, .056),
+        limb([.021, 1.534, .116], [.223, 1.549, .062], .025, .025, .052),
         limb([0, 1.50, -.030], [0, 1.72, -.012], .112, .102, .05),
         limb([.080, 1.68, -.02], [.018, 1.545, .078], .020, .016, .030)),
     ...on('Arm',
-        ball([.312, 1.456, -.005], [.122, .126, .122], .040),
-        limb([.305, 1.45, 0], [.436, 1.140, .032], .092, .074, .05),
-        ball([.374, 1.296, .056], [.072, .104, .062], .022),
-        ball([.384, 1.318, -.050], [.070, .108, .058], .022)),
+        limb([.290, 1.474, -.003], [.325, 1.391, .003], .108, .085, .064),
+        limb([.305, 1.45, 0], [.436, 1.140, .032], .073, .062, .046),
+        limb([.354, 1.350, .038], [.390, 1.249, .043], .052, .051, .033),
+        limb([.367, 1.334, -.027], [.407, 1.227, -.012], .051, .035, .037)),
     ...forearm,
 ];
 const hand = on('Forearm',
-    ball([.458, .868, .112], [.036, .066, .064], .03),
-    ...[0, 1, 2, 3].flatMap(i => {
-        const z = .064 + i * .0335, long = [.86, 1, 1.02, .94][i], y = .822 - .004 * abs(i - 1.6);
-        return [limb([.462, y + .02, z], [.470, y - .046 * long, z + .003], .0185, .0170, .010), limb([.470, y - .046 * long, z + .003], [.452, y - .086 * long, z + .006], .0168, .0138, .010)];
-    }),
-    limb([.444, .892, .158], [.430, .850, .196], .025, .021, .020), limb([.430, .850, .196], [.430, .808, .206], .0205, .0165, .012));
+    ball([.458, .868, .112], [.036, .069, .067], .036),
+    ball([.460, .835, .111], [.032, .027, .067], .026),
+    limb([.444, .892, .151], [.417, .856, .193], .030, .021, .024), limb([.417, .856, .193], [.407, .813, .195], .021, .017, .013));
 // A little larger than life, like his head.
 const larger = 1.20, wristAt = [.453, .945, .090], grow = p => p.map((v, k) => wristAt[k] + (v - wristAt[k]) * larger);
 // Both skins have the forearm, so they meet without a seam at the wrist.
@@ -60,16 +63,34 @@ const legs = [
         ball([.158, .735, .044], [.092, .155, .080], .04)),
     ...on('Shin',
         ball([.173, .540, .036], [.066, .064, .066], .025),
-        limb([.172, .530, .012], [.188, .180, -.004], .078, .054, .035),
-        ball([.192, .385, -.040], [.078, .125, .070], .035)),
+        limb([.172, .530, .012], [.188, .180, -.004], .079, .050, .035),
+        // The inner head of the calf hangs a little lower. Taper into the Achilles.
+        ball([.187, .379, -.029], [.091, .151, .090], .048),
+        limb([.153, .393, -.046], [.164, .319, -.055], .056, .049, .046),
+        limb([.190, .325, -.055], [.189, .113, -.059], .042, .027, .045)),
     ...on('Foot',
-        ball([.189, .130, -.006], [.051, .054, .057], .03),
-        ball([.189, .057, -.062], [.049, .047, .050], .04),
-        limb([.189, .084, -.02], [.193, .052, .110], .056, .041, .05),
-        ball([.195, .047, .135], [.072, .036, .064], .03),
-        ...[[.151, .040, .212, .028], [.183, .036, .219, .021], [.209, .034, .211, .0195], [.232, .033, .197, .018], [.252, .031, .178, .017]]
-            .map(([x, y, z, r]) => limb([.193 + (x - .193) * .85, .044, .155], [.193 + (x - .193) * 1.12, y + .003, z + .006], r * 1.05, r * 1.10, .014))),
+        ball([.189, .130, -.006], [.060, .053, .054], .03),
+        ball([.189, .057, -.058], [.057, .051, .053], .04),
+        limb([.189, .087, -.014], [.193, .055, .117], .059, .040, .041),
+        ball([.195, .049, .133], [.083, .041, .073], .036)),
 ];
+// The tips are narrower than a cell of the skin. Give each its own curved
+// outline, rooted inside the palm or the ball of the foot.
+function fingers(s) {
+    for (const e of [-1, 1]) for (const [i, length] of [.75, .94, 1, .90].entries()) {
+        const z = .060 + i * .035, y = .827 - .004 * abs(i - 1.6);
+        const point = (x, t, offset) => grow([x, y - length * t, z + offset]).map((v, k) => k ? v : v * e);
+        const path = [point(.460, -.030, 0), point(.468, .010, 0), point(.462, .052, .004), point(.425 + i * .004, .088, .009)];
+        s.tube(path, t => larger * (.019 - .004 * t - .005 * t ** 10), t => mix(0xc89168, WARM, .12 + .22 * t), 'skin', { sides: 6, steps: 4 });
+    }
+}
+function toes(s) {
+    for (const e of [-1, 1]) for (const [x, z, r] of [[.135, .243, .026], [.178, .242, .020], [.212, .230, .018], [.242, .212, .016], [.266, .189, .014]]) {
+        const base = e * (.193 + (x - .193) * .75);
+        s.tube([[base, .048, .138], [e * x, .038, z - .026], [e * x, .014 + r, z]],
+            t => r * (1.1 - .13 * t - .38 * t ** 8), t => mix(0xc98e64, WARM, .1 + .26 * t), 'skin', { sides: 6, steps: 3 });
+    }
+}
 const skull = [
     ball([0, 2.035, -.030], [.232, .215, .245], .05),
     ball([0, 1.925, .040], [.200, .200, .180], .08),
@@ -96,18 +117,15 @@ const body = (x, y, z, n) => {
     const sun = .42 * smoothstep(n.y, .2, .9) * smoothstep(y, 1.40, 1.56) + .30 * exp(-(((y - .55) / .05) ** 2)) * max(0, n.z)
         + .34 * exp(-(((y - 1.13) / .05) ** 2)) * max(0, -n.z) * (side > .3) + .28 * (side > .4 && y < .83) + .30 * (y < .10) * max(0, n.z);
     c = mix(c, WARM, sun);
-    // The furrows of a man who works: below the chest, along the middle and across the stomach, round the shoulders.
-    const front = smoothstep(n.z, .15, .6), line = (d, w) => exp(-((d / w) ** 2));
-    const belly = front * (side < .10 && y > 1.03 && y < 1.30), cut = max(
-        front * line(y - 1.338 - .10 * max(0, side - .11), .016) * smoothstep(side, .015, .05) * (side < .215),
-        belly * max(line(y - 1.287, .012), line(y - 1.206, .012), line(y - 1.126, .012)),
-        front * line(side - .100, .014) * smoothstep(y, 1.03, 1.10) * smoothstep(1.32 - y, 0, .06),
-        front * line(side, .012) * (y > 1.02 && y < 1.50),
-        line((side - .30) * .92 + (y - 1.36) * .38, .016) * (side > .24 && side < .44 && y > 1.28 && y < 1.44),
-        max(0, -n.z) * line(side, .016) * (y > 1.08 && y < 1.56));
-    c = mix(c, DEEP, .62 * cut);
-    const fold = max(0, -n.y) * .35 + .30 * exp(-((side / .012) ** 2)) * (y > 1.0 && y < 1.46 && n.z > .3) + .6 * exp(-((x / .016) ** 2 + ((y - 1.105) / .016) ** 2)) * (n.z > 0);
-    c = mix(c, DEEP, fold);
+    // Broad half-tones, quiet enough for the relief to follow the light.
+    const line = (d, w) => exp(-((d / w) ** 2));
+    const front = smoothstep(n.z, .15, .65), belly = line(y - 1.18, .135);
+    const chest = line(y - 1.33 - .9 * (side - .08) ** 2, .023) * line(side - .116, .110);
+    const stomach = belly * (line(side - .103, .024) + .55 * line(side, .025)
+        + .50 * line(side - .05, .047) * (line(y - 1.213, .021) + line(y - 1.146, .021)));
+    const navel = line(side, .019) * line(y - 1.105, .017);
+    const spine = max(0, -n.z) * line(side, .023) * line(y - 1.30, .25);
+    c = mix(c, DEEP, .24 * max(0, -n.y) + .17 * spine + front * (.33 * chest + .20 * stomach + .61 * navel + .18 * line(side, .021) * line(y - 1.404, .105)));
     return y < .10 ? mix(c, 0xcfa476, .5 * (1 - y / .10)) : c;
 };
 const head = (x, y, z, n) => {
@@ -144,9 +162,10 @@ export function bind(sculpt, parts, from, index) {
 
 // A list of plain arrays, easy to cut and to join.
 const attributes = { position: 3, normal: 3, color: 3, grain: 4, skinIndex: 4, skinWeight: 4 };
-function flesh(parts, colour, size, index) {
+function flesh(parts, colour, size, index, details) {
     const s = new Sculpt(3);
     skin(s, parts, colour, 'skin', fine(size));
+    details?.(s);
     for (let i = 3; i < s.grain.length; i += 4) s.grain[i] = 0;
     return Object.assign(s, bind(s, parts, 0, index));
 }
@@ -248,7 +267,7 @@ export function sculptRobinson(hero) {
     const names = beach.skeleton.bones.map(b => b.name), index = name => names.indexOf(name);
     const along = (x, y) => (abs(x) - .296) * .380 + (1.477 - y) * .920;
     const isArm = (x, y) => abs(x) > .31 && along(x, y) > .245;
-    const upper = flesh(trunk, body, .031, index), lower = flesh(legs, body, .032, index), fist = flesh(hands, body, .0200, index);
+    const upper = flesh(trunk, body, .031, index), lower = flesh(legs, body, .0331, index, toes), fist = flesh(hands, body, .0205, index, fingers);
     for (let i = 0; i < lower.position.length; i += 3) lower.position[i + 1] = max(.012, lower.position[i + 1]);
     // The legs double as trousers: castaway.js dyes the blue ones, or shows the skin below.
     const legwear = pick(lower, (x, y) => y > .43 && y < 1.01), bare = legwear.color.slice();
@@ -257,9 +276,11 @@ export function sculptRobinson(hero) {
     const c = new Sculpt(8);
     sash(c);
     const girdle = Object.assign(c, bind(c, trunk, 0, index));
-    trousers.geometry = join([legwear, girdle, pick(upper, (x, y) => isArm(x, y) && y > CUFF - .012), pick(fist, (x, y) => y < CUFF)]);
+    // The finer palm mesh overlaps one row of the forearm, even on Low.
+    trousers.geometry = join([legwear, girdle, pick(upper, (x, y) => isArm(x, y) && y > CUFF - .036), pick(fist, (x, y) => y < CUFF)]);
     trousers.geometry.userData.skin = new Float32Array(bare);
-    beach.geometry = join([pick(upper, (x, y) => !isArm(x, y) && y > .92), pick(lower, (x, y) => y <= .455)]);
+    // End the torso inside the sash, above its lowest fold even when he bends.
+    beach.geometry = join([pick(upper, (x, y) => !isArm(x, y) && y > .982), pick(lower, (x, y) => y <= .455)]);
     // The neck and chest in the open collar match him too.
     const linen = hero.getObjectByName('Linen').geometry.attributes, n = new T.Vector3();
     for (let i = 0; i < linen.color.count; i++) {
