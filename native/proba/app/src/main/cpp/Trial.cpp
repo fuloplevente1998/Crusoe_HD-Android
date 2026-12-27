@@ -162,7 +162,7 @@ Trial::Buffers Trial::buffers(const Shape& s, const uint16_t* bones, const uint8
         .build(mEngine);
     vb->setBufferAt(mEngine, 0, bytes(std::move(points)));
     auto* ib = IndexBuffer::Builder().indexCount(s.corners).bufferType(IndexBuffer::IndexType::UINT).build(mEngine);
-    ib->setBuffer(mEngine, IndexBuffer::BufferDescriptor(s.index, 4 * size_t(s.corners)));
+    ib->setBuffer(mEngine, bytes(std::vector<uint32_t>(s.index, s.index + s.corners)));
     mVertices.push_back(vb);
     mIndices.push_back(ib);
     return { vb, ib, s.corners };
@@ -175,6 +175,36 @@ utils::Entity Trial::renderable(const Buffers& b, MaterialInstance* paint, const
         .material(0, paint).instances(instances).build(mEngine, e);
     mEntities.push_back(e);
     return e;
+}
+
+void Trial::dress(const std::vector<Body>& body) {
+    auto gone = [](auto& list, auto what) { list.erase(std::remove(list.begin(), list.end(), what), list.end()); };
+    for (auto* list : { &mBodySeen, &mBodyShade }) {
+        for (auto e : *list) {
+            (list == &mBodySeen ? mScene : mShade)->remove(e);
+            mEngine.destroy(e);
+            EntityManager::get().destroy(e);
+            gone(mEntities, e);
+        }
+        list->clear();
+    }
+    for (auto& b : mBody) {
+        mEngine.destroy(b.points); mEngine.destroy(b.corners);
+        gone(mVertices, b.points); gone(mIndices, b.corners);
+    }
+    mBody.clear();
+    for (auto& p : body) {
+        mBody.push_back(buffers(p.shape, p.bones, p.weights));
+        mBodySeen.push_back(renderable(mBody.back(), mHero, EVERYWHERE, false, 1, 2));
+        mBodyShade.push_back(renderable(mBody.back(), mHeroCast, EVERYWHERE, false, 1, 2));
+        mScene->addEntity(mBodySeen.back());
+        mShade->addEntity(mBodyShade.back());
+    }
+}
+
+bool Trial::bare(const float* spot) const {
+    int x = int(std::lround(spot[9] / TILE)), z = int(std::lround(spot[11] / TILE));
+    return x >= 0 && z >= 0 && x < 180 && z < 180 && mBare[size_t(z * 180 + x)];
 }
 
 void Trial::ground(Material* material) {
@@ -364,11 +394,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     }
     life(make);
     mAired.push_back(mHero);
-    for (auto& p : island.walk.parts) {
-        Buffers b = buffers(p.shape, p.bones, p.weights);
-        mScene->addEntity(renderable(b, mHero, EVERYWHERE, false, 1, 2));
-        mShade->addEntity(renderable(b, mHeroCast, EVERYWHERE, false, 1, 2));
-    }
+    dress(island.walk.parts);
 
     // The sea, a plane with the waves of the game.
     {
@@ -389,19 +415,17 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
         std::vector<int8_t> up;
         std::vector<uint8_t> none(4 * N * N);
         std::vector<float> card(3 * N * N);
-        auto* corners = new std::vector<uint32_t>;
+        std::vector<uint32_t> corners;
         for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) {
             for (float v : { s[9] * .5f + s[9] * 1.7f * (float(i) / (N - 1) - .5f), s[10], s[9] * .5f + s[9] * 1.7f * (float(j) / (N - 1) - .5f) }) place.push_back(v);
             for (int v : { 0, 127, 0, 0 }) up.push_back(int8_t(v));
             uint32_t a = j * N + i;
-            if (i + 1 < N && j + 1 < N) for (uint32_t k : { a, a + N, a + 1, a + 1, a + N, a + N + 1 }) corners->push_back(k);
+            if (i + 1 < N && j + 1 < N) for (uint32_t k : { a, a + N, a + 1, a + 1, a + N, a + N + 1 }) corners.push_back(k);
         }
         Shape plane;
-        plane.points = N * N; plane.corners = int(corners->size());
-        plane.place = place.data(); plane.normal = up.data(); plane.color = plane.foliage = none.data(); plane.card = card.data(); plane.index = corners->data();
+        plane.points = N * N; plane.corners = int(corners.size());
+        plane.place = place.data(); plane.normal = up.data(); plane.color = plane.foliage = none.data(); plane.card = card.data(); plane.index = corners.data();
         Buffers b = buffers(plane);
-        engine.flushAndWait();
-        delete corners;
         mScene->addEntity(renderable(b, sea, EVERYWHERE, false, 1, 6));
     }
     // Sky: a dome with the painted sky of the game for both kinds of weather.
@@ -590,6 +614,7 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
             if (!sides.holds(c, length(high - c) + .5f)) continue;
             for (int i = b.from; i < b.to; i++) {
                 const float* m = k.spots + 12 * i;
+                if (!mBare.empty() && bare(m)) continue;
                 dx = m[9] - focus.x; dz = m[11] - focus.z;
                 if (dx * dx + dz * dz >= g.reach[i] * g.reach[i]) continue;
                 float3 at{ m[9], m[10], m[11] }, y{ m[3], m[4], m[5] };
@@ -640,6 +665,7 @@ void Trial::shade(float3 focus, float3 sun, float3 eye, float unit) {
             if (dx * dx + dz * dz > CASTERS * CASTERS) continue;
             for (int i = b.from; i < b.to; i++) {
                 const float* m = k.spots + 12 * i;
+                if (!mBare.empty() && bare(m)) continue;
                 float3 d = float3{ m[9], m[10], m[11] } - focus;
                 float reach = std::min(CASTERS + 3, g.reach[i]), room = SUN_REACH + g.radius[i] + .6f;
                 if (d.x * d.x + d.z * d.z >= reach * reach || std::abs(dot(d, across)) > room || std::abs(dot(d, along)) > room) continue;
@@ -660,32 +686,64 @@ void Trial::shade(float3 focus, float3 sun, float3 eye, float unit) {
     table->setImage(mEngine, 0, 0, 0, ORDER_WIDE, rows, pixels(std::move(order), Texture::Format::R, Texture::Type::FLOAT));
 }
 
-void Trial::set(double at, double clock, const Settings& s) {
+const Moment& Trial::recorded(double at, double clock, const Settings& s) {
     const Walk& w = mIsland.walk;
+    Moment& m = mMoment;
     // Where he and the camera are: between two pictures of the recorded walk.
     double frame = std::fmod(std::max(0., at) * 60, w.frames);
-    int a = int(frame) % w.frames, b = (a + 1) % w.frames;
+    int a = int(frame) % w.frames, b = std::min(a + 1, w.frames - 1);  // the end does not join the start
     float t = float(frame - std::floor(frame));
     const float *va = w.view[s.lying] + 9 * a, *vb = w.view[s.lying] + 9 * b;
-    float3 eye = mix(float3{ va[0], va[1], va[2] }, float3{ vb[0], vb[1], vb[2] }, t);
-    quatf qa{ va[6], va[3], va[4], va[5] }, qb{ vb[6], vb[3], vb[4], vb[5] };
-    quatf q = normalize(dot(qa, qb) < 0 ? lerp(-qa, qb, 1 - t) : lerp(qa, qb, t));
-    float lens = va[7] + (vb[7] - va[7]) * t, lift = va[8] + (vb[8] - va[8]) * t;
-    mat4f pose(mat3f(q), eye);
-    float3 ahead = -pose[2].xyz;
+    const float side = dot(float4{ va[3], va[4], va[5], va[6] }, float4{ vb[3], vb[4], vb[5], vb[6] }) < 0 ? -1.f : 1.f;
+    for (int i = 0; i < 9; i++) m.view[i] = va[i] + ((i > 2 && i < 7 ? side : 1) * vb[i] - va[i]) * t;
     const int size = 12 * w.bones + 3;
     double beat = std::fmod(frame / 2, w.poses);
-    int pa = int(beat) % w.poses, pb = (pa + 1) % w.poses;
+    int pa = int(beat) % w.poses, pb = std::min(pa + 1, w.poses - 1);
     float u = float(beat - std::floor(beat));
     const float *ma = w.pose + size_t(size) * pa, *mb = w.pose + size_t(size) * pb;
-    std::vector<float4> bones(60);
-    for (int i = 0; i < w.bones; i++) for (int row = 0; row < 3; row++) for (int e = 0; e < 4; e++) {
-        int k = 12 * i + 3 * e + row;
-        bones[3 * i + row][e] = ma[k] + (mb[k] - ma[k]) * u;
+    mPose.resize(size_t(size));
+    for (int i = 0; i < size; i++) mPose[size_t(i)] = ma[i] + (mb[i] - ma[i]) * u;
+    m.bones = w.bones;
+    m.pose = mPose.data();
+    m.clock = clock;
+    m.wet = s.rain ? .62f : 0;
+    m.light = mIsland.skies[s.rain].light;
+
+    // What has changed since the last one. The next round begins as the first did.
+    const int picture = int(at * 60);
+    m.afresh = picture < mPicture;
+    if (m.afresh) mChange = mPrintAt = 0;
+    if (mPicture < 0 || std::abs(clock - at - mAhead) > .01) mAhead = float(clock - at);
+    mPicture = picture;
+    m.actors = mIsland.actors;
+    m.changes.clear();
+    for (; mChange < mIsland.changes && mIsland.change[mChange].picture <= picture; mChange++) m.changes.push_back(mIsland.change + mChange);
+    m.prints.clear();
+    for (; mPrintAt < mIsland.prints && mIsland.print[mPrintAt].picture <= picture; mPrintAt++) {
+        m.prints.push_back(mIsland.print[mPrintAt]);
+        m.prints.back().picture = mAhead + m.prints.back().picture / 60;
     }
-    float3 hero{ ma[12 * w.bones], ma[12 * w.bones + 1], ma[12 * w.bones + 2] };
-    hero = mix(hero, float3{ mb[12 * w.bones], mb[12 * w.bones + 1], mb[12 * w.bones + 2] }, u);
-    float3 focus = hero + float3{ 0, .9f, 0 };
+    const int half = std::min(picture / 2, w.poses - 1);
+    m.contact = mIsland.contact + 12 * half;
+    m.rings = mIsland.rings[std::min(size_t(half), mIsland.rings.size() - 1)];
+    return m;
+}
+
+void Trial::show(const Moment& m, const Settings& s) {
+    for (auto& model : m.models) learn(model);
+    if (m.dressed) dress(m.body);
+    if (m.cleared) {
+        mBare.assign(m.bare ? 180 * 180 : 0, 0);
+        for (int i = 0; i < m.bare; i++) if (m.tiles[i] >= 0 && m.tiles[i] < 180 * 180) mBare[size_t(m.tiles[i])] = 1;
+    }
+    const float3 eye{ m.view[0], m.view[1], m.view[2] };
+    mat4f pose(mat3f(normalize(quatf{ m.view[6], m.view[3], m.view[4], m.view[5] })), eye);
+    const float lens = m.view[7], lift = m.view[8];
+    float3 ahead = -pose[2].xyz;
+    std::vector<float4> bones(3 * BONES);
+    for (int i = 0; i < m.bones; i++) for (int row = 0; row < 3; row++) for (int e = 0; e < 4; e++) bones[size_t(3 * i + row)][e] = m.pose[12 * i + 3 * e + row];
+    const float* own = m.pose + 12 * m.bones;
+    const float3 hero{ own[0], own[1], own[2] }, focus = hero + float3{ 0, .9f, 0 };
 
     const double near = .1, tall = near / lens, broad = tall * mWide / mHigh;
     mCamera->setProjection(Camera::Projection::PERSPECTIVE, -broad, broad, (lift - 1) * tall, (lift + 1) * tall, near, 460);
@@ -703,21 +761,20 @@ void Trial::set(double at, double clock, const Settings& s) {
     float share = s.steady ? mBase * s.mostScale : scale();
     float unit = float(mCamera->getProjectionMatrix()[1][1]) * mHigh * (share > 0 ? share : 1) / 2;
 
-    const Sky& sky = mIsland.skies[s.rain];
-    const float* l = sky.light;
+    const float* l = m.light;
     constexpr float PI = 3.14159265f;
     float3 sun{ l[0], l[1], l[2] }, sunColor = float3{ l[3], l[4], l[5] } * l[6] / PI;
     float3 above = float3{ l[7], l[8], l[9] } * l[13] / PI, below = float3{ l[10], l[11], l[12] } * l[13] / PI;
     float4 fog{ l[14], l[15], l[16], l[17] };
-    float2 weather{ s.rain ? .62f : 0.f, l[20] };
+    float2 weather{ m.wet, l[20] };
 
     // The square of the sun moves by whole texels, or every edge of a shadow would crawl.
     float3 across = normalize(cross(float3{ 0, 1, 0 }, sun)), along = cross(sun, across);
     float texel = 2 * SUN_REACH / SHADOW;
     float x = std::round(dot(hero, across) / texel) * texel, y = std::round(dot(hero, along) / texel) * texel;
     float3 middle = across * x + along * y + sun * dot(hero, sun);
-    mShadeNow = mFirst || !(mTurn++ & 1);
-    mFirst = false;
+    // A picture that the chip had no time for leaves its turn to the next one.
+    if (mDone) { mShadeNow = mFirst || !(mTurn++ & 1); mNew ^= 1; mDone = mFirst = false; }
     if (mShadeNow) {
         mLamp->setProjection(Camera::Projection::ORTHO, -SUN_REACH, SUN_REACH, -SUN_REACH, SUN_REACH, 1, 110);
         mLamp->setModelMatrix(mat4f{ float4{ across, 0 }, float4{ along, 0 }, float4{ sun, 0 }, float4{ middle + sun * 60.f, 1 } });
@@ -729,7 +786,6 @@ void Trial::set(double at, double clock, const Settings& s) {
     choose(eye, ahead, focus, clip, unit);
 
     TextureSampler exactly(MinFilter::LINEAR, MagFilter::LINEAR);
-    mNew ^= 1;
     mView->setRenderTarget(mMirrors ? mFinishedTarget[mNew] : nullptr);
     for (auto* m : mMirroring) {
         m->setParameter("mirrorReady", mMirrors && mReady ? 1.f : 0.f);
@@ -738,11 +794,11 @@ void Trial::set(double at, double clock, const Settings& s) {
         m->setParameter("mirror", mFinished[mNew ^ 1], exactly);
     }
     mCopyPaint->setParameter("picture", mFinished[mNew], exactly);
-    mLast = clip;
-    mReady = mMirrors;
+    mClip = clip;
 
+    const float clock = float(m.clock);
     for (auto* m : mAired) {
-        m->setParameter("seconds", float(clock));
+        m->setParameter("seconds", clock);
         m->setParameter("unit", unit);
         m->setParameter("focus", focus);
         m->setParameter("eye", eye);
@@ -755,7 +811,7 @@ void Trial::set(double at, double clock, const Settings& s) {
         m->setParameter("fog", fog);
     }
     if (mShadeNow) for (auto& g : mGroves) for (auto& level : g.levels) if (level.cast) {
-        level.cast->setParameter("seconds", float(clock));
+        level.cast->setParameter("seconds", clock);
         level.cast->setParameter("unit", unit);
         level.cast->setParameter("focus", focus);
         level.cast->setParameter("eye", eye);
@@ -765,13 +821,13 @@ void Trial::set(double at, double clock, const Settings& s) {
     edge.setWrapModeS(WrapMode::REPEAT);
     mSkyPaint->setParameter("ridges", mRidges, edge);
     mSkyPaint->setParameter("veil", l[21]);
-    mRainPaint->setParameter("seconds", float(clock));
+    mRainPaint->setParameter("seconds", clock);
     mRainPaint->setParameter("amount", weather.x);
     mRainPaint->setParameter("focus", hero);
     mRainPaint->setParameter("eye", eye);
     auto& renderables = mEngine.getRenderableManager();
-    renderables.setLayerMask(renderables.getInstance(mRainDrops), 1, s.rain ? 1 : 0);
-    live(at, float(clock), s.rain, eye, hero, pose);
+    renderables.setLayerMask(renderables.getInstance(mRainDrops), 1, m.wet > .01f ? 1 : 0);
+    live(m, eye, hero, pose);
 
     // The rays through the middle and the edges of the picture, one unit deep.
     const float high = float(tall / near), wide = float(broad / near);
@@ -786,6 +842,9 @@ void Trial::draw(Renderer& renderer) {
     renderer.render(mShaftView);
     renderer.render(mView);
     if (mMirrors) renderer.render(mCopy);
+    mLast = mClip;
+    mReady = mMirrors;
+    mDone = true;
 }
 
 }  // namespace proba

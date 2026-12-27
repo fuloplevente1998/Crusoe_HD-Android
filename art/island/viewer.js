@@ -34,6 +34,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMap, scenery, isPalm, decoration, randomAt } from './world.js';
 import { sky, TILE } from './landscape.js';
 import { gait } from './gait.js';
+import { nativeLink } from './native.js';
+import { mirror } from './glint.js';
 import { footprints, settleShadow } from './footprints.js';
 import { overhead } from './overhead.js';
 import { decodeMap, liveObjects } from './live.js';
@@ -346,6 +348,13 @@ function update3D(dt) {
     perf.lap('kamera');
     // A ground check can reuse the index buffer. Count only actual rewrites.
     const indexBefore = perf.on && world.ground.geometry.index.version;
+    if (link) {
+        items?.detail(camera, renderer.domElement.height);
+        air?.update(hero.position, time.value, dt, player.weather);
+        linked = link.step(world, time.value, mirror.rain.value);
+        perf.lap('átadás');
+        return;
+    }
     const plantGroups = world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height, scene.fog.density);
     // All but the medium tier reuse the shadow map for every other frame.
     const every = quality.shadowEvery;
@@ -497,6 +506,8 @@ async function start() {
     frame(performance.now());
     $('#error').hidden = true;
 }
+// Another engine draws (native.js): the page only says what there is to see.
+let link, linked;
 let tried;
 function variants() {
     const without = pick => () => {
@@ -530,12 +541,13 @@ function variants() {
 }
 // Everything that lies, stands or walks on the tiles (live.js).
 let items, built = {};
-const warmUp = model => post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
+const warmUp = model => link ? undefined : post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
 // The first thing of its kind can hold a phone up for a tenth of a second. Behind the title
 // screen, the 2D view or an open panel nobody sees that, so the rest is built there.
 // All shaders of the first picture, translated side by side where the phone can do that.
 let shaders;
 function translating() {
+    if (link) return false;
     if (!shaders) {
         shaders = 'busy';
         const done = () => { shaders = 'done'; };
@@ -555,6 +567,7 @@ function whileIdle() {
     }
 }
 function connectGame() {
+    if (new URLSearchParams(location.search).has('native')) link = nativeLink({ scene, camera, hero, sun, fill, light });
     const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
     function dress([head, top, feet, legs]) {
@@ -660,7 +673,7 @@ function connectGame() {
         update3D(dt);
         perf.end(renderer.info.render, resolution.scale);
         idler ??= setTimeout(whileIdle, 300);
-        return true;
+        return linked ?? true;
     };
     window.islandStatus = 1;
 }

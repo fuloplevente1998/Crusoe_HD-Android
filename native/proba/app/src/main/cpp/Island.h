@@ -40,6 +40,7 @@ struct Sky {
     const float* light = nullptr;
 };
 struct Ridges { int count = 0; const float* rise = nullptr; };  // the far and the near one, by bearing
+constexpr int BONES = 20;
 struct Body { Shape shape; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; };
 struct Walk {
     std::vector<Body> parts;
@@ -70,6 +71,31 @@ struct Island {
     Walk walk;
     bool read(const void* data, size_t size);
     const Picture* picture(const char* name) const;
+};
+
+// What there is to see in one picture, from the recorded walk or from the running game (art/island/native.js).
+struct Moment {
+    bool afresh = false;                 // everything shown before is gone
+    double clock = 0;                    // of wind, water and footprints
+    float view[9] = {};                  // place 3, turn 4, lens and how far it is shifted up
+    float wet = 0;                       // how much it rains
+    const float* light = nullptr;        // as in Sky
+    bool seen = true;                    // he himself
+    bool dressed = false;                // `body` is new
+    std::vector<Body> body;
+    int bones = 0;
+    const float* pose = nullptr;         // bones * 12 + 3
+    std::vector<Model> models;           // new ones, numbered on
+    int actors = 0;
+    std::vector<const Change*> changes;
+    Rings rings;
+    std::vector<Print> prints;           // with the clock in place of the picture
+    const float* contact = nullptr;
+    bool cleared = false;                // `tiles` is new: nothing grows there
+    int bare = 0;
+    const int32_t* tiles = nullptr;
+    // Points into the data, which has to stay as long as the moment.
+    bool read(const void* data, size_t size);
 };
 
 }  // namespace proba

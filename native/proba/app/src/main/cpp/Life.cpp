@@ -50,74 +50,71 @@ Trial::Buffers Trial::cards(const std::vector<float3>& place, const std::vector<
     return { vb, ib, int(corners.size()) };
 }
 
+// Each model once.
+void Trial::learn(const Model& m) {
+    Made made{ buffers(m.shape), {}, nullptr, m.shape.points, m.above, m.morphs > 0, m.casts > 0 };
+    float3 low{ 1e9f }, high{ -1e9f };
+    for (int i = 0; i < m.shape.points; i++) {
+        float3 p{ m.shape.place[3 * i], m.shape.place[3 * i + 1], m.shape.place[3 * i + 2] };
+        low = min(low, p); high = max(high, p);
+    }
+    made.box = Box().set(low - (m.morphs ? .6f : .02f), high + (m.morphs ? .6f : .02f));
+    if (m.morphs) {
+        size_t n = size_t(m.shape.points) * m.morphs, rows = (n + 1023) / 1024;
+        auto own = new std::vector<float4>(rows * 1024);
+        memcpy(own->data(), m.deltas, 16 * n);
+        made.deltas = Texture::Builder().width(1024).height(uint32_t(rows)).levels(1).format(Texture::InternalFormat::RGBA32F).build(mEngine);
+        made.deltas->setImage(mEngine, 0, Texture::PixelBufferDescriptor(own->data(), own->size() * 16, Texture::Format::RGBA, Texture::Type::FLOAT,
+            [](void*, size_t, void* user) { delete static_cast<std::vector<float4>*>(user); }, own));
+        mPictures.push_back(made.deltas);
+    }
+    mMade.push_back(made);
+}
+
+void Trial::lit(MaterialInstance* paint) {
+    using S = TextureSampler;
+    mAired.push_back(paint);
+    paint->setParameter("shadow", mShadow, S(S::MinFilter::NEAREST, S::MagFilter::NEAREST));
+    paint->setParameter("table", mTable, S(S::MinFilter::LINEAR, S::MagFilter::LINEAR, S::WrapMode::REPEAT));
+    if (mShafts) paint->setParameter("shafts", mShafts, S(S::MinFilter::LINEAR, S::MagFilter::LINEAR));
+}
+
+// Each find or animal once for every model it takes.
+Trial::Look& Trial::look(size_t actor, int model) {
+    if (mActors.size() <= actor) mActors.resize(actor + 1);
+    auto found = mActors[actor].find(model);
+    if (found != mActors[actor].end()) return found->second;
+    TextureSampler exact(TextureSampler::MinFilter::NEAREST, TextureSampler::MagFilter::NEAREST);
+    const Made& m = mMade[size_t(model)];
+    auto painted = [&](Material* material, bool seen) {
+        MaterialInstance* p = material->createInstance();
+        mInstances.push_back(p);
+        p->setParameter("deltas", m.alive ? m.deltas : mTable, exact);
+        p->setParameter("points", int32_t(m.points));
+        // Steps of the game's depth buffer: near .05, 24 bits.
+        if (seen) { p->setParameter("above", m.above / 16777216.f / .05f); lit(p); }
+        return p;
+    };
+    Look l;
+    if (m.alive) {
+        l.paint = painted(mAlive, true);
+        l.cast = painted(mAliveCast, false);
+    } else if (!mStill.count(m.above)) mStill[m.above] = painted(mThing, true);
+    l.seen = renderable(m.shape, m.alive ? l.paint : mStill[m.above], m.box, true, 1, 3);
+    if (m.casts) l.shade = renderable(m.shape, m.alive ? l.cast : mStillCast, m.box, true, 1, 3);
+    return mActors[actor][model] = l;
+}
+
 void Trial::life(const std::function<Material*(const char*, const char*)>& material) {
     TextureSampler exact(TextureSampler::MinFilter::NEAREST, TextureSampler::MagFilter::NEAREST);
-    // Each model once, and each find or animal once for every model it takes.
-    Material *thing = material("thing", nullptr), *cast = material("thingcaster", nullptr), *alive = material("thing", "morphs"), *aliveCast = material("thingcaster", "morphs");
-    std::vector<Buffers> shapes;
-    std::vector<Box> boxes;
-    std::vector<Texture*> deltas;
-    std::map<int, MaterialInstance*> still;
-    MaterialInstance* stillCast = cast->createInstance();
-    mInstances.push_back(stillCast);
-    for (auto& m : mIsland.models) {
-        shapes.push_back(buffers(m.shape));
-        float3 low{ 1e9f }, high{ -1e9f };
-        for (int i = 0; i < m.shape.points; i++) {
-            float3 p{ m.shape.place[3 * i], m.shape.place[3 * i + 1], m.shape.place[3 * i + 2] };
-            low = min(low, p); high = max(high, p);
-        }
-        boxes.push_back(Box().set(low - (m.morphs ? .6f : .02f), high + (m.morphs ? .6f : .02f)));
-        Texture* t = nullptr;
-        if (m.morphs) {
-            size_t n = size_t(m.shape.points) * m.morphs, rows = (n + 1023) / 1024;
-            std::vector<float4> all(rows * 1024);
-            memcpy(all.data(), m.deltas, 16 * n);
-            t = Texture::Builder().width(1024).height(uint32_t(rows)).levels(1).format(Texture::InternalFormat::RGBA32F).build(mEngine);
-            auto own = new std::vector<float4>(std::move(all));
-            t->setImage(mEngine, 0, Texture::PixelBufferDescriptor(own->data(), own->size() * 16, Texture::Format::RGBA, Texture::Type::FLOAT,
-                [](void*, size_t, void* user) { delete static_cast<std::vector<float4>*>(user); }, own));
-            mPictures.push_back(t);
-        }
-        deltas.push_back(t);
-    }
-    auto dress = [&](MaterialInstance* p, int model, bool lit) {
-        const Model& m = mIsland.models[size_t(model)];
-        p->setParameter("deltas", deltas[size_t(model)] ? deltas[size_t(model)] : mTable, exact);
-        p->setParameter("points", int32_t(m.shape.points));
-        // Steps of the game's depth buffer: near .05, 24 bits.
-        if (lit) p->setParameter("above", m.above / 16777216.f / .05f);
-    };
-    mActors.resize(size_t(mIsland.actors));
-    for (int i = 0; i < mIsland.changes; i++) {
-        const Change& c = mIsland.change[i];
-        int model = int(c.model);
-        if (model < 0) continue;
-        auto& actor = mActors[size_t(c.actor)];
-        if (actor.count(model)) continue;
-        const Model& m = mIsland.models[size_t(model)];
-        Look look;
-        if (m.morphs) {
-            look.paint = alive->createInstance();
-            look.cast = aliveCast->createInstance();
-            mInstances.push_back(look.paint);
-            mInstances.push_back(look.cast);
-            dress(look.paint, model, true);
-            dress(look.cast, model, false);
-            mAired.push_back(look.paint);
-        } else if (!still.count(m.above)) {
-            still[m.above] = thing->createInstance();
-            mInstances.push_back(still[m.above]);
-            mAired.push_back(still[m.above]);
-            dress(still[m.above], model, true);
-        }
-        look.seen = renderable(shapes[size_t(model)], m.morphs ? look.paint : still[m.above], boxes[size_t(model)], true, 1, 3);
-        if (m.casts) {
-            if (!m.morphs) dress(stillCast, model, false);
-            look.shade = renderable(shapes[size_t(model)], m.morphs ? look.cast : stillCast, boxes[size_t(model)], true, 1, 3);
-        }
-        actor[model] = look;
-    }
+    mThing = material("thing", nullptr);
+    mAlive = material("thing", "morphs");
+    mAliveCast = material("thingcaster", "morphs");
+    mStillCast = material("thingcaster", nullptr)->createInstance();
+    mInstances.push_back(mStillCast);
+    mStillCast->setParameter("deltas", mTable, exact);
+    for (auto& m : mIsland.models) learn(m);
+    for (int i = 0; i < mIsland.changes; i++) if (mIsland.change[i].model >= 0) look(size_t(mIsland.change[i].actor), int(mIsland.change[i].model));
 
     // Flat squares on the ground, each with the number of its place in a list.
     auto squares = [&](int n, float wide, float deep) {
@@ -213,10 +210,9 @@ void Trial::airSize() {
     for (auto* m : mAired) m->setParameter("shafts", m == mShaftPaint ? mTable : mShafts, edge);
 }
 
-void Trial::live(double at, float clock, bool rain, float3 eye, float3 hero, const mat4f& pose) {
+void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
     auto& moves = mEngine.getTransformManager();
-    const Walk& w = mIsland.walk;
-    const int picture = int(at * 60);
+    const float clock = float(m.clock);
     auto hide = [&](Shown& s, size_t actor) {
         if (s.model < 0) return;
         Look& l = mActors[actor][s.model];
@@ -224,24 +220,20 @@ void Trial::live(double at, float clock, bool rain, float3 eye, float3 hero, con
         if (l.shade) mShade->remove(l.shade);
         s.model = -1;
     };
-    // The next round of the walk: everything as it was at its start.
-    if (picture < mPicture) {
+    if (m.afresh) {
         for (size_t i = 0; i < mShown.size(); i++) hide(mShown[i], i);
-        for (int i = 0; i < 36; i++) mPrinted[size_t(4 * i + 3)].x -= float(w.frames / 60.);
-        mChange = mPrintAt = 0;
+        for (int i = 0; i < 36; i++) mPrinted[size_t(4 * i + 3)].x = -1e3f;
     }
-    if (mPicture < 0 || std::abs(clock - at - mAhead) > .01) mAhead = float(clock - at);
-    mPicture = picture;
-    mShown.resize(mActors.size());
     // Only the last of several changes counts when pictures were left out.
     std::map<size_t, const Change*> now;
-    for (; mChange < mIsland.changes && mIsland.change[mChange].picture <= picture; mChange++) now[size_t(mIsland.change[mChange].actor)] = &mIsland.change[mChange];
+    for (auto* c : m.changes) now[size_t(c->actor)] = c;
     for (auto& [actor, c] : now) {
+        if (mShown.size() <= actor) mShown.resize(actor + 1);
         Shown& s = mShown[actor];
         int model = int(c->model);
         if (s.model != model) hide(s, actor);
-        if (model < 0) continue;
-        Look& l = mActors[actor][model];
+        if (model < 0 || size_t(model) >= mMade.size()) continue;
+        Look& l = look(actor, model);
         if (s.model < 0) {
             mScene->addEntity(l.seen);
             if (l.shade) mShade->addEntity(l.shade);
@@ -255,19 +247,18 @@ void Trial::live(double at, float clock, bool rain, float3 eye, float3 hero, con
             l.cast->setParameter("weights", c->weights, 10);
         }
     }
-    for (; mPrintAt < mIsland.prints && mIsland.print[mPrintAt].picture <= picture; mPrintAt++) {
-        const Print& p = mIsland.print[mPrintAt];
+    for (auto& p : m.prints) {
+        if (p.slot < 0 || p.slot >= 36) continue;
         float4* to = &mPrinted[size_t(4 * p.slot)];
         memcpy(to, p.rows, 48);
-        to[3].x = mAhead + p.picture / 60;
+        to[3].x = p.picture;
     }
-    const int half = std::min(picture / 2, w.poses - 1);
-    memcpy(&mPrinted[144], mIsland.contact + 12 * half, 48);
+    memcpy(&mPrinted[144], m.contact, 48);
     mPrint->setParameter("list", mPrinted.data(), mPrinted.size());
     mPrint->setParameter("seconds", clock);
     mPrint->setParameter("eye", eye);
 
-    const Rings& rings = mIsland.rings[std::min(size_t(half), mIsland.rings.size() - 1)];
+    const Rings& rings = m.rings;
     auto& renderables = mEngine.getRenderableManager();
     for (int i = 0; i < 2; i++) {
         std::vector<float4> list(384);
@@ -285,7 +276,8 @@ void Trial::live(double at, float clock, bool rain, float3 eye, float3 hero, con
         m->setParameter("side", pose[0].xyz);
         m->setParameter("up", pose[1].xyz);
     }
-    for (auto e : { mMotes, mButterflies }) renderables.setLayerMask(renderables.getInstance(e), 1, rain ? 0 : 1);
+    for (auto e : { mMotes, mButterflies }) renderables.setLayerMask(renderables.getInstance(e), 1, m.wet < (e == mMotes ? .3f : .05f) ? 1 : 0);
+    for (auto* list : { &mBodySeen, &mBodyShade }) for (auto e : *list) renderables.setLayerMask(renderables.getInstance(e), 1, m.seen ? 1 : 0);
 }
 
 }  // namespace proba

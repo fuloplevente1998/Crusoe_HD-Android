@@ -123,7 +123,7 @@ void note(int64_t now, double step) {
     clean();
     if (++app->round == int(std::size(ROUNDS))) {
         app->round = -1;
-        app->report = text("Motorpróba 3 · kijelző %.0f Hz, %u×%u, %s, %s\n", app->hertz, app->wide, app->high, app->wide > app->high ? "fekvő" : "álló",
+        app->report = text("Motorpróba 4 · kijelző %.0f Hz, %u×%u, %s, %s\n", app->hertz, app->wide, app->high, app->wide > app->high ? "fekvő" : "álló",
             app->engine->getBackend() == backend::Backend::VULKAN ? "Vulkan" : "OpenGL") + app->results;
     }
     app->at = -WARM + app->trial->lasts();
@@ -206,14 +206,14 @@ CALL(jboolean, frame)(JNIEnv*, jclass, jlong now) {
     if (app->at < 0) app->at = 0;
     if (app->at >= app->trial->lasts()) app->at = std::fmod(app->at, app->trial->lasts());
     app->renderer->setPresentationTime(now + int64_t(period * (app->settings.rate * 1.5 < app->hertz ? 3 : 2)));
+    app->trial->mirrors(app->settings.rain);
+    app->trial->set(app->at, app->clock, app->settings);
     if (!app->renderer->beginFrame(app->chain, uint64_t(now))) {
         // The chip is behind. The time went by, the next picture shows it.
         if (app->round >= 0 && app->done >= WARM) app->skipped++;
         if (app->round >= 0) app->done += step;
         return false;
     }
-    app->trial->mirrors(app->settings.rain);
-    app->trial->set(app->at, app->clock, app->settings);
     app->trial->draw(*app->renderer);
     app->renderer->endFrame();
     note(now, step);

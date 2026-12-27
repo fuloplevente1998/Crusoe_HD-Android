@@ -32,7 +32,11 @@ public:
     // `base` is that largest picture, as a share of the screen (viewer.js: two pixels to a CSS pixel, 2.6 million at most).
     void size(uint32_t wide, uint32_t high, float base = 1);
     // `at` is the second of the walk, `clock` the one of wind and water.
-    void set(double at, double clock, const Settings& settings);
+    void set(double at, double clock, const Settings& settings) { show(recorded(at, clock, settings), settings); }
+    // The same from the running game: the moment has to stay until this returns, not longer.
+    void show(const Moment& moment, const Settings& settings);
+    // Between beginFrame and endFrame. `set` and `mirrors` belong before beginFrame: the engine hands
+    // the numbers of the materials to the chip there, and later ones would only count for the next picture.
     void draw(filament::Renderer& renderer);
     double lasts() const { return mIsland.walk.frames / 60.; }
     void mirrors(bool on);  // whether wet ground and water show what stands around them
@@ -62,7 +66,7 @@ private:
     std::vector<filament::Texture*> mPictures;
     filament::RenderTarget* mShadowTarget;
     std::vector<filament::Material*> mMaterials;
-    std::vector<filament::MaterialInstance*> mInstances, mAired;  // aired: those with the shared light
+    std::vector<filament::MaterialInstance*> mInstances, mAired;  // aired: those with the shared light (`lit`)
     std::vector<filament::VertexBuffer*> mVertices;
     std::vector<filament::IndexBuffer*> mIndices;
     std::vector<utils::Entity> mEntities;
@@ -79,12 +83,17 @@ private:
     filament::View* mCopy = nullptr;
     filament::MaterialInstance* mCopyPaint = nullptr;
     std::vector<filament::MaterialInstance*> mMirroring;
-    filament::math::mat4f mLast;
+    filament::math::mat4f mLast, mClip;
     bool mMirrors = false, mReady = false;
     int mNew = 0;
     // Life.cpp
     struct Look { utils::Entity seen, shade; filament::MaterialInstance *paint = nullptr, *cast = nullptr; };
     struct Shown { int model = -1; };
+    struct Made { Buffers shape; filament::Box box; filament::Texture* deltas; int points, above; bool alive, casts; };
+    std::vector<Made> mMade;                   // the models of finds and animals
+    std::map<int, filament::MaterialInstance*> mStill;
+    filament::MaterialInstance* mStillCast;
+    filament::Material *mThing, *mAlive, *mAliveCast;
     std::vector<std::map<int, Look>> mActors;  // by the model they take
     std::vector<Shown> mShown;
     std::vector<filament::math::float4> mPrinted;
@@ -96,11 +105,22 @@ private:
     filament::View* mShaftView;
     int mPicture = -1, mChange = 0, mPrintAt = 0;
     float mAhead = 0, mBase = 1;
+    Moment mMoment;                            // the one of the recorded walk
+    std::vector<float> mPose;
+    std::vector<Buffers> mBody;
+    std::vector<utils::Entity> mBodySeen, mBodyShade;
+    std::vector<uint8_t> mBare;                // by tile, empty when plants stand everywhere
+    const Moment& recorded(double at, double clock, const Settings& settings);
+    void learn(const Model& model);
+    Look& look(size_t actor, int model);
+    void lit(filament::MaterialInstance* paint);
+    void dress(const std::vector<Body>& body);
+    bool bare(const float* spot) const;
     void life(const std::function<filament::Material*(const char*, const char*)>& material);
-    void live(double at, float clock, bool rain, filament::math::float3 eye, filament::math::float3 hero, const filament::math::mat4f& pose);
+    void live(const Moment& moment, filament::math::float3 eye, filament::math::float3 hero, const filament::math::mat4f& pose);
     void airSize();
     Buffers cards(const std::vector<filament::math::float3>& place, const std::vector<filament::math::float4>& more, const std::vector<uint16_t>& corners);
-    bool mShadeNow = false, mFirst = true;
+    bool mShadeNow = false, mFirst = true, mDone = true;
     int mTurn = 0, mDrawn = 0, mCorners = 0;
     float mPlacesWide = 1536;
 

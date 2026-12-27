@@ -35,12 +35,14 @@ int main(int n, char** a) {
             s.rain = rain; s.lying = wide > high; s.steady = !getenv("SHARE");  // SHARE=.66: drawn small and enlarged, like on the phone
             if (!s.steady) s.leastScale = s.mostScale = float(atof(getenv("SHARE")));
             std::vector<uint8_t> px(size_t(wide) * high * 4);
-            for (int k = 0; k < 2; k++) {
+            // Twice, so that the wet ground has a picture to mirror. ONCE: one after the other, as on the phone.
+            for (int k = getenv("ONCE") ? 1 : 0; k < 2; k++) {
                 auto t0 = std::chrono::steady_clock::now();
-                trial.mirrors(rain);
-                trial.set(at, 20 + at, s);
+                const bool late = getenv("LATE");  // the mistake of proba3, to see it
+                if (!late) { trial.mirrors(rain); trial.set(at, 20 + at, s); }
                 double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
                 if (!r->beginFrame(chain)) { puts("skipped"); e->flushAndWait(); k--; continue; }
+                if (late) { trial.mirrors(rain); trial.set(at, 20 + at, s); }
                 trial.draw(*r);
                 if (k == 1) {
                     r->readPixels(0, 0, wide, high, backend::PixelBufferDescriptor(px.data(), px.size(), backend::PixelDataFormat::RGBA, backend::PixelDataType::UBYTE));

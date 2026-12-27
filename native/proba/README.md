@@ -33,7 +33,8 @@ A Filament 1.82.0 NDK 30-cal készült: a 27-es és a 29-es nem linkel hozzá. `
   | Eső, 120 | 60,6 | 4 | 0,64 | 15,1 / 20,1 ms |
 
   A játék ugyanezen az úton, 60-as ütemben (test184, hőállapot 0/6, 0,64–0,67-es lépték): 56,0 és 58,8 FPS, 41 és 12 akadás, 73 és 86% ütemre érkező kép. A próbában nincs felület és játéklogika. 120 FPS-hez a chip ideje kevés.
-- proba2-ben villogott a növényzet (OpenGL): a kirajzolt növények táblája felülíródott, amíg a chip az előző képhez olvasta. proba3: négy tábla váltja egymást. Telefonon még nincs visszaellenőrizve.
-- proba3 új esélyt ad a Vulkannak, és a jelentésbe írja, ha és miért nem indult.
+- proba2-ben villogott a növényzet (OpenGL): a kirajzolt növények táblája felülíródott, amíg a chip az előző képhez olvasta. proba3: négy tábla váltja egymást.
+- proba3 telefonon (Vulkan, hőállapot 2/6): nap 60: 58,2 FPS, 4 akadás; eső 60: 58,1 FPS, 2 akadás; nap 120: 73,2 FPS, 0; eső 120: 64,8 FPS, 1. A leghosszabb kép 58 ms. A villogás ritkább, de megmaradt: egy-egy fa kimaradt egy képből, esőre váltáskor pedig fekete kép jött.
+- Oka: a Filament az anyagok számait a `beginFrame` hívásakor viszi át, a próba viszont utána állította be őket, így egy képpel késtek a darabszámhoz képest. proba4: a `set` és a `mirrors` a `beginFrame` elé került. Számítógépen reprodukálva és javítva (`ONCE=1 LATE=1` a régi sorrend); telefonon még nincs visszaellenőrizve.
 - A „Mérés” gomb négy kört jár: nap és eső 60, majd 120 FPS-sel, összesen kb. 2 perc.
 - Vulkannal indul. Ha az első képekig sem jut el, a következő indítás OpenGL-lel megy.

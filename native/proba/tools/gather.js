@@ -1,49 +1,8 @@
 // Runs in the page (export.cjs). Everything is little endian, in the order Island.cpp reads it.
 (() => {
-    let bytes = new Uint8Array(64e6), at = 0;
-    const room = n => { if (at + n > bytes.length) { const more = new Uint8Array(2 * bytes.length + n); more.set(bytes); bytes = more; } };
-    const put = array => {
-        const raw = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
-        room(raw.length + 4);
-        bytes.set(raw, at);
-        at += raw.length;
-        while (at % 4) bytes[at++] = 0;
-    };
-    const int = (...n) => put(Int32Array.from(n)), real = (...n) => put(Float32Array.from(n));
-    const word = text => { const raw = new TextEncoder().encode(text); int(raw.length); put(raw); };
+    const { packet, shape, putShape, bodyOf, lightOf } = window.probe().native, out = packet(64e6), { put, int, real, word } = out;
     const clamp8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
-    window.piece = (from, to) => {
-        let text = '';
-        const part = bytes.subarray(from, Math.min(at, to));
-        for (let i = 0; i < part.length; i += 30000) text += String.fromCharCode(...part.subarray(i, i + 30000));
-        return btoa(text);
-    };
-    // Position, normal (4 bytes), colour (4), card (3 floats), foliage (4 bytes).
-    function shape(geometry, tint = [1, 1, 1], matrix, rough = 0) {
-        const { T } = window.probe(), { position, normal, color, card, foliage } = geometry.attributes, n = position.count;
-        const p = new Float32Array(3 * n), q = new Int8Array(4 * n), c = new Uint8Array(4 * n), k = new Float32Array(3 * n), f = new Uint8Array(4 * n);
-        const v = new T.Vector3(), w = new T.Vector3(), turn = matrix && new T.Matrix3().getNormalMatrix(matrix);
-        for (let i = 0; i < n; i++) {
-            v.fromBufferAttribute(position, i);
-            w.fromBufferAttribute(normal, i);
-            if (matrix) { v.applyMatrix4(matrix); w.applyMatrix3(turn).normalize(); }
-            p.set([v.x, v.y, v.z], 3 * i);
-            q.set([w.x, w.y, w.z].map(e => Math.round(127 * e)), 4 * i);
-            // Square root: eight bits are enough for the dark paints.
-            c.set([0, 1, 2].map(e => clamp8(Math.sqrt((color ? color.getComponent(i, e) : 1) * tint[e] / 1.5))), 4 * i);
-            c[4 * i + 3] = clamp8(rough);
-            if (card) k.set([card.getX(i), card.getY(i), card.getZ(i)], 3 * i);
-            if (foliage) f.set([0, 1, 2, 3].map(e => clamp8(foliage.getComponent(i, e))), 4 * i);
-        }
-        const from = geometry.drawRange.start, count = Math.min(geometry.drawRange.count, (geometry.index ?? position).count - from);
-        const index = new Uint32Array(count);
-        for (let i = 0; i < count; i++) index[i] = geometry.index ? geometry.index.getX(from + i) : from + i;
-        return { p, q, c, k, f, index, n };
-    }
-    function putShape({ p, q, c, k, f, index, n }) {
-        int(n, index.length);
-        for (const part of [p, q, c, k, f, index]) put(part);
-    }
+    window.piece = (from, to) => out.text(from, to);
     // What is seen besides ground, plants and Robinson, with every change: finds and animals come and go,
     // take their rougher shapes and breathe; the rings below them, his footprints, the soft shade at his feet.
     let record;
@@ -160,7 +119,7 @@
                 int(material, species, moves ? mesh.geometry.attributes.range.getX(0) : 0, +mesh.castShadow, levels.length, list.length);
                 const [first = 0, second = 0] = world.limitsOf(name);
                 real(first, second);
-                for (const level of levels) putShape(shape(level.geometry));
+                for (const level of levels) putShape(out, shape(level.geometry));
                 const spots = new Float32Array(12 * list.length);
                 list.forEach(({ matrix: { elements: m } }, i) => spots.set([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10], m[12], m[13], m[14]], 12 * i));
                 put(spots);
@@ -173,7 +132,7 @@
             const { shapes, actors, events, rings, prints, contact } = record;
             int(shapes.length);
             for (const { made, deltas, above, casts } of shapes) {
-                putShape(made);
+                putShape(out, made);
                 int(deltas ? deltas.length / 4 / made.n : 0, above, casts);
                 if (deltas) put(deltas);
             }
@@ -217,8 +176,7 @@
                 for (let i = 0; i < c.length; i++) c[i] = i % 4 === 3 ? 255 : clamp8(Math.sqrt(got[i] / 2));
                 int(wide, high);
                 put(c);
-                real(...light.direction.value.toArray(), ...sun.color.toArray(), sun.intensity, ...fill.color.toArray(), ...fill.groundColor.toArray(), fill.intensity,
-                    ...scene.fog.color.toArray(), scene.fog.density, ...light.phase.value.toArray(), light.veil.value);
+                real(...lightOf(window.probe()));
             }
             {
                 const long = 4096, target = new T.WebGLRenderTarget(long, 1, { type: T.FloatType, depthBuffer: false }), sheet = only.children[0], flat = sheet.material.clone();
@@ -241,41 +199,12 @@
         // One round of the walk, there and back, as the page would show it: his body and both cameras.
         walk(state, way) {
             window.blind = true;
-            const { T, hero, camera } = window.probe(), meshes = [];
-            const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-            hero.traverse(o => { if (o.isMesh && shown(o) && !o.isInstancedMesh && o.geometry.attributes.normal && !o.material.transparent) meshes.push(o); });
-            // Every bone and every rigid piece gets a number.
-            const bones = [], number = (mesh, i) => {
-                const { skeleton } = mesh, key = skeleton ? skeleton.bones[i].uuid + skeleton.boneInverses[i].elements.join() : mesh.uuid;
-                let k = bones.findIndex(b => b.key === key);
-                if (k < 0) k = bones.push({ key, mesh, i }) - 1;
-                return k;
-            };
-            int(meshes.length);
-            for (const mesh of meshes) {
-                const { r, g, b } = mesh.material.color, made = shape(mesh.geometry, [r, g, b], mesh.isSkinnedMesh ? mesh.bindMatrix : undefined, mesh.material.roughness ?? 1);
-                // His hair (kind 12 of sculpt.js) takes less of the rim light: marked by a full roughness.
-                const { grain } = mesh.geometry.attributes;
-                for (let i = 0; i < made.n; i++) made.c[4 * i + 3] = grain?.getW(i) === 12 ? 255 : Math.min(made.c[4 * i + 3], 250);
-                putShape(made);
-                const which = new Uint16Array(4 * made.n), much = new Uint8Array(4 * made.n), { skinIndex, skinWeight } = mesh.geometry.attributes;
-                for (let i = 0; i < made.n; i++) {
-                    if (!mesh.isSkinnedMesh) { which[4 * i] = number(mesh, 0); much[4 * i] = 255; continue; }
-                    let left = 255;
-                    for (let e = 3; e >= 0; e--) {
-                        const w = e ? clamp8(skinWeight.getComponent(i, e)) : left;
-                        if (e) left -= w;
-                        which[4 * i + e] = w ? number(mesh, skinIndex.getComponent(i, e)) : 0;
-                        much[4 * i + e] = w;
-                    }
-                }
-                put(which);
-                put(much);
-            }
+            const { hero, camera } = window.probe(), body = bodyOf(hero);
+            body.write(out);
             const step = 1000 / 60, SPEED = 2.8;
             let long = 0;
             for (let i = 1; i < way.length; i++) long += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]);
-            const frames = Math.round(2 * long / SPEED * 60), m = new T.Matrix4(), poses = [], views = [[], []];
+            const frames = Math.round(2 * long / SPEED * 60), poses = [], views = [[], []];
             // Upright, then lying down. The page measures the window itself.
             for (const [k, aspect] of [[0, 1080 / 2340], [1, 2340 / 1080]]) {
                 camera.aspect = aspect;
@@ -293,22 +222,15 @@
                     note?.(i, i % 2);
                     if (k || i % 2) continue;
                     hero.updateMatrixWorld(true);
-                    for (const { mesh, i } of bones) {
-                        if (mesh.isSkinnedMesh) m.multiplyMatrices(mesh.skeleton.bones[i].matrixWorld, mesh.skeleton.boneInverses[i]);
-                        else m.copy(mesh.matrixWorld);
-                        const e = m.elements;
-                        poses.push(e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10], e[12], e[13], e[14]);
-                    }
-                    const { x: a, y: b, z: c } = hero.position;
-                    poses.push(a, b, c);
+                    poses.push(...body.pose());
                 }
             }
             window.endWalk();
-            int(bones.length, frames, Math.ceil(frames / 2));
+            int(body.bones, frames, Math.ceil(frames / 2));
             put(Float32Array.from(poses));
             views.forEach(view => put(Float32Array.from(view)));
-            return `${meshes.length} rész, ${bones.length} csont, ${frames} kép`;
+            return `${body.parts} rész, ${body.bones} csont, ${frames} kép`;
         },
     };
-    window.gather = (part, state, way) => { at = 0; return [parts[part](state, way), at]; };
+    window.gather = (part, state, way) => { out.clear(); return [parts[part](state, way), out.length]; };
 })();

@@ -16,6 +16,20 @@ struct Reader {
     int number() { auto p = take<int32_t>(1); return p ? *p : 0; }
     int count(int most) { int n = number(); if (n < 0 || n > most) good = false; return good ? n : 0; }
     std::string word() { int n = count(99); auto p = take<char>(n); return p ? std::string(p, n) : ""; }
+    Body body() {
+        Body b;
+        b.shape = shape();
+        b.bones = take<uint16_t>(4 * size_t(b.shape.points));
+        b.weights = take<uint8_t>(4 * size_t(b.shape.points));
+        return b;
+    }
+    Model model() {
+        Model m;
+        m.shape = shape();
+        m.morphs = count(10); m.above = number(); m.casts = number();
+        if (m.morphs) m.deltas = take<float>(4 * size_t(m.shape.points) * m.morphs);
+        return m;
+    }
     Shape shape() {
         Shape s;
         s.points = count(1 << 24);
@@ -70,22 +84,14 @@ bool Island::read(const void* data, size_t size) {
     ridges.rise = r.take<float>(2 * size_t(ridges.count));
     sea = r.take<float>(11);
     walk.parts.resize(r.count(99));
-    for (auto& b : walk.parts) {
-        b.shape = r.shape();
-        b.bones = r.take<uint16_t>(4 * size_t(b.shape.points));
-        b.weights = r.take<uint8_t>(4 * size_t(b.shape.points));
-    }
-    walk.bones = r.count(20);
+    for (auto& b : walk.parts) b = r.body();
+    walk.bones = r.count(BONES);
     walk.frames = r.count(1 << 20);
     walk.poses = r.count(1 << 20);
     walk.pose = r.take<float>(size_t(walk.poses) * (12 * walk.bones + 3));
     for (auto& v : walk.view) v = r.take<float>(9 * size_t(walk.frames));
     models.resize(r.count(9999));
-    for (auto& m : models) {
-        m.shape = r.shape();
-        m.morphs = r.count(10); m.above = r.number(); m.casts = r.number();
-        if (m.morphs) m.deltas = r.take<float>(4 * size_t(m.shape.points) * m.morphs);
-    }
+    for (auto& m : models) m = r.model();
     actors = r.count(99999);
     changes = r.count(1 << 24);
     change = r.take<Change>(changes);
@@ -94,6 +100,37 @@ bool Island::read(const void* data, size_t size) {
     prints = r.count(1 << 20);
     print = r.take<Print>(prints);
     contact = r.take<float>(12 * size_t(walk.poses));
+    return r.good && r.at == r.end;
+}
+
+bool Moment::read(const void* data, size_t size) {
+    *this = {};
+    Reader r{ static_cast<const uint8_t*>(data), static_cast<const uint8_t*>(data) + size };
+    afresh = r.number();
+    if (auto p = r.take<float>(11)) { clock = p[0]; memcpy(view, p + 1, sizeof view); wet = p[10]; }
+    light = r.take<float>(22);
+    seen = r.number();
+    dressed = r.number();
+    if (dressed) {
+        body.resize(r.count(99));
+        for (auto& b : body) b = r.body();
+    }
+    bones = r.count(BONES);
+    pose = r.take<float>(12 * bones + 3);
+    models.resize(r.count(9999));
+    for (auto& m : models) m = r.model();
+    actors = r.count(99999);
+    int n = r.count(99999);
+    if (auto p = r.take<Change>(n)) for (int i = 0; i < n; i++) changes.push_back(p + i);
+    rings.count = r.count(999);
+    rings.list = r.take<float>(16 * size_t(rings.count));
+    n = r.count(999);
+    if (auto p = r.take<Print>(n)) prints.assign(p, p + n);
+    contact = r.take<float>(12);
+    n = r.number();
+    cleared = n >= 0;
+    if (n > 180 * 180) r.good = false;
+    if (cleared) tiles = r.take<int32_t>(bare = n);
     return r.good && r.at == r.end;
 }
 

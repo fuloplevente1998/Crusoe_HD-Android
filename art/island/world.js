@@ -905,5 +905,5 @@ export function scenery(map, kit, time, tone, sky) {
         surf.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, bare, indoors, plants, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
+    return { root, ground, center, bare, cleared: () => cleared, indoors, plants, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
 }

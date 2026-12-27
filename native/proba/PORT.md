@@ -30,6 +30,12 @@ A Three.js-es rajzoló megmarad tartaléknak, ha a natív motor egy telefonon ne
 
 Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
 
+## 1. lépcső, állás
+
+- Kész: a játék oldala képenként egy adatcsomagot adhat (`art/island/native.js`, `?native` címmel): kamera, fény, test a viselt ruhával, tárgyak és állatok változásai, karikák, lábnyomok, kitisztított mezők. A csomag a `drawIsland` válasza, base64-ben. Kapcsoló nélkül a játék nem használja.
+- Kész: a natív mag ugyanazzal a `show` hívással rajzol felvételt és élő csomagot (`Moment`, `Island.h`).
+- Hátra: az élő csomagok ellenőrzése számítógépen a felvétellel szemben, a natív felület a játékban, a fordítás a kiadási folyamatban, mérés telefonon.
+
 ## Kockázatok
 
 - **A híd ára.** Az adat a WebView-ból jön, egy képpel késhet. Ha az 1. lépcsőben ez akadást okoz, a számítás külön JavaScript-motorba kerül, WebView nélkül.

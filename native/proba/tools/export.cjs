@@ -19,7 +19,8 @@ function hook(file, from, to) {
     if (text.split(from).length !== 2) throw Error(`${file}: ${from}`);
     fs.writeFileSync(at, text.replace(from, () => to));
 }
-hook('viewer.js', '    window.islandInfo = ', '    window.probe = () => ({ T, scene, renderer, camera, world, sun, fill, hero, light });\n    window.islandInfo = ');
+hook('viewer.js', '    window.islandInfo = ', '    window.probe = () => ({ T, scene, renderer, camera, world, sun, fill, hero, light, native });\n    window.islandInfo = ');
+hook('viewer.js', "import { nativeLink } from './native.js';", "import * as native from './native.js';\nconst { nativeLink } = native;");
 hook('viewer.js', '    if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);\n    else renderer.render(scene, camera);',
     '    if (window.blind) scene.updateMatrixWorld();\n    else if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);\n    else renderer.render(scene, camera);');
 hook('world.js', '    return { root, ground,', '    return { instances, meshes, limitsOf, root, ground,');
