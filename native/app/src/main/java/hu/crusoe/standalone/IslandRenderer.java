@@ -30,6 +30,8 @@ final class IslandRenderer {
     /** The native engine of the test builds, and whether its picture is the one to be seen. */
     private NativeIsland engine;
     private boolean handed;
+    /** Nothing of the island is on the screen yet: the overhead view stays until then, or it would open on black. */
+    private boolean blank=true;
     /** Native pictures since they were last taken over, and how many it takes until one of them is surely on the screen. */
     private int taken;
     private static final int SEEN = 5;
@@ -54,6 +56,7 @@ final class IslandRenderer {
         asleep=false;
         camera=new IslandCamera(owner.activity.engine.playerFacing());
         overheadAlpha=255;
+        blank=true;
         shownYaw=0;
         previousFrame=SystemClock.uptimeMillis();
         if(engine!=null)engine.view.setVisibility(View.VISIBLE);
@@ -63,7 +66,7 @@ final class IslandRenderer {
     /** An answer of the page: either it has drawn the picture itself, or it says what the native engine shall draw. */
     private boolean drawn(String result,boolean seen,long began){
         if("true".equals(result)){
-            handed=false;
+            handed=blank=false;
             if(!asleep&&page!=null&&page.getVisibility()!=View.VISIBLE)uncover(page);
             return true;
         }
@@ -82,9 +85,10 @@ final class IslandRenderer {
         });
         web.postDelayed(show,STALE_MS);
     }
-    /** A native picture is drawn. The page over it may go once it is on the screen, not the one from before the page. */
-    private void nativeDrawn(){
-        if(handed&&++taken>=SEEN&&!asleep&&page!=null&&page.getVisibility()==View.VISIBLE)page.setVisibility(View.INVISIBLE);
+    /** A native picture is drawn, or the engine only has room for the next one again. The page over it may go once it is on the screen, not the one from before the page. */
+    private void nativeDrawn(boolean picture){
+        if(picture)blank=false;
+        if(picture&&handed&&++taken>=SEEN&&!asleep&&page!=null&&page.getVisibility()==View.VISIBLE)page.setVisibility(View.INVISIBLE);
         owner.postInvalidateOnAnimation();
     }
     /** It does not run on this phone: the page draws again. */
@@ -165,6 +169,7 @@ final class IslandRenderer {
         close();
         ready = sending = rendered = handed = false;
         overheadAlpha = 255;
+        blank = true;
         snapshot = new IslandFrame();
         open();
     }
@@ -283,7 +288,7 @@ final class IslandRenderer {
                 owner.removeCallbacks(timeout);
                 owner.postDelayed(timeout, PATIENCE_MS);
             }
-            if(rendered)camera.advance(now-previousFrame);
+            if(rendered&&!blank)camera.advance(now-previousFrame);
             previousFrame=now;
             float yaw=camera.yaw();
             int alpha=camera.overheadAlpha();

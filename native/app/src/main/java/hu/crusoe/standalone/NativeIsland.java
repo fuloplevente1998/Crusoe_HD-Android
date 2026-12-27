@@ -14,6 +14,7 @@ import android.view.SurfaceView;
 import java.io.IOException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
  * The 3D view drawn by a native engine (native/proba). The page still works out the scene and
@@ -38,8 +39,9 @@ final class NativeIsland implements SurfaceHolder.Callback {
     private final Handler draw;
     private final AtomicInteger waiting=new AtomicInteger();
     final SurfaceView view;
-    /** Told on the main thread after a picture is drawn, and once when the engine cannot start. */
-    private final Runnable drawn,failed;
+    /** Told on the main thread after a picture is drawn (true) or left out while the game waited, and once when the engine cannot start. */
+    private final Consumer<Boolean> drawn;
+    private final Runnable failed;
     private volatile boolean asked;
     // Only on the drawing thread.
     private long link;
@@ -80,7 +82,7 @@ final class NativeIsland implements SurfaceHolder.Callback {
         catch(android.content.pm.PackageManager.NameNotFoundException impossible){return 0;}
     }
 
-    NativeIsland(GameActivity activity,Runnable drawn,Runnable failed){
+    NativeIsland(GameActivity activity,Consumer<Boolean> drawn,Runnable failed){
         this.activity=activity;
         this.drawn=drawn;
         this.failed=failed;
@@ -131,7 +133,8 @@ final class NativeIsland implements SurfaceHolder.Callback {
             if(done&&++pictures==SETTLED)kept.edit().putBoolean(STARTING,false).apply();
             boolean waited=asked;
             asked=false;
-            if(done||waited)activity.runOnUiThread(drawn);
+            boolean picture=done;
+            if(done||waited)activity.runOnUiThread(()->drawn.accept(picture));
         });
     }
 
