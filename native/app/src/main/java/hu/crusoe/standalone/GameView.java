@@ -765,7 +765,7 @@ public final class GameView extends View {
             centered(c,name,cx,base-9,Math.min(20,(half*2-12)*20/p.measureText(name)),WHITE);
         }
         // Joystick uses its own pointer; a second finger can press the action button.
-        hud.joystick(c,112,stickY(),joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw());
+        hud.joystick(c,112,stickY(),joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw(),e.running());
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
             float left=actionLeft(i),top=actionTop(i);

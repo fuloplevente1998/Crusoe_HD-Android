@@ -281,7 +281,7 @@ function update3D(dt) {
     mixer.update(dt);
     living.stand(dt, moving, !player.afloat);
     hands?.bend(dt);
-    legs.update(dt, moving, !player.afloat);
+    legs.update(dt, moving, !player.afloat, player.running);
     living.live(dt, !!play || first || hands?.kind > 0);
     lamp?.update(dt, world.hearth, groundAt);
     if (play) act(dt);
@@ -742,6 +742,7 @@ function connectGame() {
         player.z = state.z;
         player.face = state.face;
         player.moving = state.moving;
+        player.running = state.running === true;
         player.afloat = state.afloat;
         player.raftArt = state.raftArt;
         time.value += dt;

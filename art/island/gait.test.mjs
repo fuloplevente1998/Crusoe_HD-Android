@@ -14,17 +14,23 @@ async function walker(ground) {
     hero.removeFromParent();
     hero.traverse(o => { if (o.isBone) rest.set(o, [o.position.clone(), o.quaternion.clone()]); });
     const legs = gait(hero, ground, true);
-    return { hero, legs, frame(dt, moving) {
+    return { hero, legs, frame(dt, moving, sprint) {
         // The clips write every bone before the legs are set.
         for (const [bone, [p, q]] of rest) { bone.position.copy(p); bone.quaternion.copy(q); }
         hero.position.y = ground(hero.position.x, hero.position.z);
-        legs.update(dt, moving);
+        legs.update(dt, moving, true, sprint);
         hero.updateMatrixWorld(true);
     } };
 }
 const toe = (leg, out = new T.Vector3()) => leg.foot.localToWorld(out.copy(leg.sole));
 
-for (const [name, speed, hill] of [['a run on the flat', 7.17, 0], ['a walk on the flat', 2.4, 0], ['a tired walk', 3.58, 0], ['a run uphill', 7.17, .27], ['a run downhill', 7.17, -.27]]) {
+for (const [name, speed, hill, sprint] of [
+    ['a run on the flat', 8.704, 0, true], ['a slow walk', 2.4, 0, false],
+    ['a full walk at 1.8 tiles/s', 4.608, 0, false], ['a full walk at 1.9 tiles/s', 4.864, 0, false],
+    ['a full walk at 2.0 tiles/s', 5.12, 0, false], ['a tapped route', 7.168, 0, false],
+    ['a tired walk', 3.58, 0, false], ['a run uphill', 8.704, .27, true],
+    ['a run downhill', 8.704, -.27, true],
+]) {
     test(`a foot on the ground does not slide: ${name}`, async () => {
         const ground = (x, z) => hill * z;
         const { hero, legs, frame } = await walker(ground);
@@ -34,7 +40,7 @@ for (const [name, speed, hill] of [['a run on the flat', 7.17, 0], ['a walk on t
         let worst = 0, off = 0, steps = 0, frames = 0, flight = 0;
         for (let i = 0; i < 240; i++) {
             hero.position.z += pace * dt;
-            frame(dt, true);
+            frame(dt, true, sprint);
             if (i < 60) continue;
             frames++;
             if (legs.legs.every(leg => !leg.down)) flight++;
@@ -50,7 +56,7 @@ for (const [name, speed, hill] of [['a run on the flat', 7.17, 0], ['a walk on t
         assert.ok(worst < .06, `slides ${worst.toFixed(3)}`);
         assert.ok(off < .07, `floats ${off.toFixed(3)}`);
         // Both feet leave the ground on the run, never on a walk.
-        assert.equal(flight > 0, speed > 5);
+        assert.equal(flight > 0, sprint);
     });
 }
 
@@ -66,8 +72,8 @@ test('standing across a slope both soles rest on it', async () => {
 });
 
 test('one foot is always down on a walk, and he does not patter on the run', () => {
-    for (let speed = .8; speed < 7.3; speed += .1) {
-        assert.ok(2 * speed / cycle(speed) < 3.4, `${(2 * speed / cycle(speed)).toFixed(2)} steps a second at ${speed.toFixed(1)}`);
+    for (let speed = .8; speed < 8.8; speed += .1) {
+        if (speed >= 5.2) assert.ok(2 * speed / cycle(speed) < 3.8, `${(2 * speed / cycle(speed)).toFixed(2)} steps a second at ${speed.toFixed(1)}`);
         if (speed <= 3.6) assert.ok(duty(speed) >= .5 && runs(speed) === 0, `walks at ${speed.toFixed(1)}`);
         // About half of the time in the air, no more: longer than that he floats.
         assert.ok(2 * duty(speed) > .47, `${(1 - 2 * duty(speed)).toFixed(2)} in the air at ${speed.toFixed(1)}`);

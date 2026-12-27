@@ -125,7 +125,7 @@ final class IslandHud {
         c.drawRoundRect(at-11,74.5f,at+11,79.5f,3,3,enamel);
     }
 
-    void joystick(Canvas c,float x,float y,float stickX,float stickY,float dx,float dy,float yaw){
+    void joystick(Canvas c,float x,float y,float stickX,float stickY,float dx,float dy,float yaw,boolean running){
         c.save();
         c.translate(x,y);
         c.drawCircle(0,0,81,fill(0x88102f30));
@@ -139,9 +139,14 @@ final class IslandHud {
         if(dx*dx+dy*dy>=.0005f*.0005f){
             c.save();
             c.rotate((float)Math.toDegrees(Math.atan2(dy,dx)+yaw));
-            path.rewind();path.moveTo(84,0);path.lineTo(65,-11);path.lineTo(65,11);path.close();
-            c.drawPath(path,line(INK,4));
-            c.drawPath(path,fill(GOLD));
+            if(running){
+                chevron(c,66);
+                chevron(c,81);
+            }else{
+                path.rewind();path.moveTo(84,0);path.lineTo(65,-11);path.lineTo(65,11);path.close();
+                c.drawPath(path,line(INK,4));
+                c.drawPath(path,fill(GOLD));
+            }
             c.restore();
         }
         c.translate(stickX*34,stickY*34);
@@ -150,6 +155,12 @@ final class IslandHud {
         c.drawCircle(0,0,24,fill(INK));
         compass(c,0,0);
         c.restore();
+    }
+
+    private void chevron(Canvas c,float tip){
+        path.rewind();path.moveTo(tip-11,-9);path.lineTo(tip,0);path.lineTo(tip-11,9);
+        c.drawPath(path,line(INK,7));
+        c.drawPath(path,line(GOLD,3.5f));
     }
 
     private void disc(Canvas c,float radius){

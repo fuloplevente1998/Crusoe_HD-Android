@@ -496,27 +496,42 @@ public final class EngineChecks {
         GameEngine tired=new GameEngine(data);
         tired.x=startX;tired.y=startY;tired.energy=0;
         tired.update(.1f,1,0);
-        check(Math.abs(tired.x-startX-.14f)<.0001f&&tired.energy==0,
+        check(Math.abs(tired.x-startX-.14f)<.0001f&&tired.energy==0&&!tired.running(),
             "Exhaustion limits full-stick walking to 1.4 tiles per second");
         game.update(.1f,.1f,0);
         check(game.x==startX&&!game.walking,"Joystick movement stays still inside the dead zone");
         game.update(.1f,.5f,0);
         float slow=game.x-startX,slowFrame=game.animation;
         game.x=startX;game.animation=0;
-        game.update(.1f,1,0);
+        game.update(.1f,.90f,0);
+        check(Math.abs(game.x-startX-.19f)<.001f&&!game.running(), "A near-full stick still walks at 1.9 tiles per second");
         check(slow>0&&game.x-startX>slow&&game.animation>slowFrame,
             "Partial joystick travel walks and animates slower than full travel");
-        game.x=startX;game.y=startY;
-        for(int i=0;i<20;i++)game.update(.05f,1,1);
+        float beforeRun=game.energy;
+        game.update(.1f,.95f,0);
+        check(game.running()&&Math.abs(game.x-startX-.53f)<.001f&&beforeRun-game.energy>.01f,
+            "At the end of the stick Crusoe runs 3.4 tiles per second and spends extra energy");
+        game.update(.1f,.88f,0);
+        check(game.running(),"The sprint persists inside the hysteresis band");
+        game.update(.1f,.81f,0);
+        check(!game.running(),"Dropping below the lower threshold ends the sprint");
+        game.update(.1f,.88f,0);
+        check(!game.running(),"The middle band cannot restart a sprint");
+        game.x=startX;game.y=startY;game.stop();
+        check(game.navigate((int)startX+1,(int)startY),"A neighbouring clear tile has a route");
+        game.update(.1f,0,0);
+        check(!game.running()&&Math.abs(game.x-startX-.28f)<.005f,"Tapping a route keeps its original walking speed");
+        game.x=startX;game.y=startY;game.stop();
+        for(int i=0;i<10;i++)game.update(.05f,1,1);
         float diagX=game.x,diagY=game.y;game.update(.1f,1,1);
-        check(game.playerFacing()==1&&Math.abs(Math.hypot(game.x-diagX,game.y-diagY)-.28)<.01,
-            "Diagonal walking has its own facing and the same top speed");
+        check(game.playerFacing()==1&&Math.abs(Math.hypot(game.x-diagX,game.y-diagY)-.34)<.01,
+            "Diagonal running has its own facing and the same top speed");
         // Sharp U-turn: velocity arcs through a slowdown instead of snapping.
         float prevX=game.x,prevY=game.y,maxStep=0;boolean slowed=false;
         for(int i=0;i<30;i++){game.update(1f/60,-1,-1);
             float step=(float)Math.hypot(game.x-prevX,game.y-prevY);
             maxStep=Math.max(maxStep,step);if(step<.035f)slowed=true;prevX=game.x;prevY=game.y;}
-        check(slowed&&maxStep<=2.8f/60+.001f,"Sharp turn slows down and never exceeds top speed");
+        check(slowed&&maxStep<=3.4f/60+.001f,"Sharp turn slows down and never exceeds top speed");
         check(game.x<diagX&&game.y<diagY,"A held diagonal reversal actually changes travel direction");
         int facing=game.playerFacing();game.update(.1f,0,0);
         check(!game.walking&&game.playerFacing()==facing,"Releasing the joystick holds the last facing while idle");

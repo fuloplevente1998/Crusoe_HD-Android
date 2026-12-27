@@ -143,7 +143,7 @@ public final class SoundChecks {
         }
         int steps=0;
         for(String h:ears.heard)if(h.startsWith("step_"))steps++;
-        double expected=way/SoundScene.cycle(2.8f)*2;
+        double expected=way/SoundScene.cycle(2.8f,0)*2;
         check(Math.abs(steps-expected)<4,"steps "+steps+" for "+expected);
         check(ears.any("step_"+ground),"on "+ground);
         e.x=x0;

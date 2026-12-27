@@ -7,22 +7,23 @@ import * as T from 'three';
 // move the arms, the back and the head.
 const { clamp, lerp, damp, smoothstep, euclideanModulo } = T.MathUtils;
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
-// World units per second at a stroll and at a full run (2.8 tiles a second).
-export const strolling = 2, running = 7.17;
-// 0 is a walk, 1 a run. There is little between the two, and he passes through it quickly:
-// a mixture of both looks like floating. Half a push of the stick, or a tired man (3.58), still walks.
+// The demo and other characters infer the gait from speed. Android supplies Crusoe's run mode.
 export const runs = speed => smoothstep(speed, 3.6, 5.2);
-// Steps a second. At full speed he lopes: long, easy steps, three a second, instead of pattering.
-const beat = speed => lerp(1.5 + .47 * Math.min(speed, 3.6), 3.05, smoothstep(speed, 3, 5));
-// The way of a whole cycle of two steps, and the share a foot spends on the ground. Walking, one foot is
-// always down. The hips sink for a longer step, 1.2 units is as far as his legs reach.
-export const cycle = speed => 2 * Math.min(speed, 8) / beat(speed);
-export const duty = speed => clamp(Math.min(lerp(.64 - .035 * speed, .4, runs(speed)), lerp(1.16, 1.2, runs(speed)) / cycle(speed)), .2, .62);
+const paceAt = speed => clamp(speed, .6, 9.2);
+// Two steps per cycle. A brisk walk lengthens the step, then picks up the cadence
+// to stay within reach. A run uses a shorter contact and a longer swing.
+export const cycle = (speed, run = runs(speed)) => {
+    const v = paceAt(speed);
+    const walkBeat = Math.max(1.5 + .47 * Math.min(v, 3.6), 2 * v * .51 / 1.28);
+    return 2 * v / lerp(walkBeat, lerp(3.05, 3.75, smoothstep(v, 6, 8.7)), run);
+};
+export const duty = (speed, run = runs(speed)) =>
+    lerp(clamp(.64 - .035 * speed, .51, .62), Math.min(.38, 1.19 / cycle(speed, 1)), run);
 
 // Where one foot is at `phase`: `along` from the landing (0) to the push-off (1)
 // and back, how high it is lifted, and how far the heel is raised over the toes.
-export function footAt(phase, speed) {
-    const p = euclideanModulo(phase, 1), share = duty(speed), run = runs(speed);
+export function footAt(phase, speed, run = runs(speed)) {
+    const p = euclideanModulo(phase, 1), share = duty(speed, run);
     const push = lerp(.62, .85, run);
     if (p < share) {
         const s = p / share;
@@ -91,7 +92,7 @@ export function gait(hero, ground, plants = false) {
     const twist = (object, axis, angle) => turnBone(hero, object, axis, angle);
 
     // After the clips. `moving` is what the game says, the way comes from the position.
-    state.update = (dt, moving, planted = true) => {
+    state.update = (dt, moving, planted = true, sprint) => {
         const { x, z } = hero.position, heading = hero.rotation.y;
         const way = lastX === undefined ? 0 : Math.hypot(x - lastX, z - lastZ);
         lastX = x;
@@ -101,7 +102,7 @@ export function gait(hero, ground, plants = false) {
         if (plants && moving && !walked && state.weight < .3) {
             const stand = legs[0].offZ >= legs[1].offZ ? legs[0] : legs[1];
             state.speed = Math.max(state.speed, .6, .7 * pace);
-            state.phase = euclideanModulo(duty(state.speed) * .5 - stand.half, 1);
+            state.phase = euclideanModulo(duty(state.speed, sprint === undefined ? runs(state.speed) : Number(sprint)) * .5 - stand.half, 1);
         }
         walked = moving;
         const before = state.speed;
@@ -109,22 +110,24 @@ export function gait(hero, ground, plants = false) {
         // The body is thrown a little forward when he sets off, and nods over his feet when he stops.
         if (dt > 0) state.push = damp(state.push, clamp((state.speed - before) / dt * .007, -.13, .10), 7, dt);
         state.weight = damp(state.weight, moving && planted ? 1 : 0, 13, dt);
-        const speed = clamp(state.speed, .6, 8), run = state.run = runs(speed);
-        if (!jumped) state.phase = (state.phase + way / cycle(speed)) % 1;
+        const speed = paceAt(state.speed);
+        const run = state.run = sprint === undefined ? runs(speed) : damp(state.run, Number(sprint && moving), 15, dt);
+        const stride = cycle(speed, run), contact = duty(speed, run);
+        if (!jumped) state.phase = (state.phase + way / stride) % 1;
         // The feet lift sooner than the body leans.
         const { phase, weight } = state, raise = plants && moving ? Math.min(1, 2.5 * weight) : weight, sin = Math.sin(heading), cos = Math.cos(heading);
         const veer = dt > 0 ? Math.atan2(Math.sin(heading - lastHeading), Math.cos(heading - lastHeading)) / dt : 0;
         lastHeading = heading;
         const heightAt = (a, b) => planted ? ground(x + a * cos + b * sin, z - a * sin + b * cos) - hero.position.y : 0;
         const slope = clamp((heightAt(0, .5) - heightAt(0, -.5)), -.8, .8);
-        state.lean = damp(state.lean, weight * (.05 + .08 * run) + .30 * slope * weight, 8, dt);
+        state.lean = damp(state.lean, weight * (.027 + .103 * run) + .30 * slope * weight, 8, dt);
         state.bank = damp(state.bank, clamp(-veer * .05, -.16, .16) * weight * run, 7, dt);
 
-        const travel = duty(speed) * cycle(speed), ahead = lerp(.5, .42, run);
-        const step = 4 * Math.PI * (phase - duty(speed) / 2);
+        const travel = contact * stride, ahead = lerp(.46, .42, run);
+        const step = 4 * Math.PI * (phase - contact / 2);
         let sink = 0;
         for (const leg of legs) {
-            const now = footAt(phase + leg.half, speed);
+            const now = footAt(phase + leg.half, speed, run);
             let a = leg.ankle.x, b = leg.ankle.z + ball + weight * travel * (ahead - now.along);
             if (plants) {
                 plant(leg, now, a, b, dt, moving, planted, jumped, sin, cos);
@@ -248,6 +251,6 @@ export function gait(hero, ground, plants = false) {
         }
     }
     // The arms of the clip swing against the legs: its left foot stands at .97.
-    state.clip = () => euclideanModulo(state.phase - duty(clamp(state.speed, .6, 8)) / 2 + .97, 1);
+    state.clip = () => euclideanModulo(state.phase - duty(paceAt(state.speed), state.run) / 2 + .97, 1);
     return state;
 }

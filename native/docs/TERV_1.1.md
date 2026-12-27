@@ -23,11 +23,8 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 - Méretkorlát (SourceSizeGuardTest): GameEngine 2670, GameActivity 1560, GameView 1390 sor, más Java-fájl 800.
 - A 3D-s formák színe/mintája után: `node native/proba/tools/paint.mjs`. A fák, sziklák alakja után: `cd art/island && bash layout.sh && node tools/gaps.mjs`.
 
-## Megállás (keretkorlát): séta/futás és betöltőkép
-- 1. és 2. pont: még nincs kódmódosítás, csak felmérés.
-- Séta/futás terve: séta 1,4 mező/mp, fáradtan 1, futás 3,4; futás a kar 0,93-ától, 0,82 alatt vége; futva 4x energia; a tutaj marad 2,8; koppintott út séta.
-- Érintett: `GameEngine.update`, `SurvivalRules`, `IslandHud.joystick` (+ hívói), `gait.js` (beat/cycle, dőlés, kar), `SoundScene.cycle`, `EngineChecks` (.14/.28/2.8 értékek), `gait.test.mjs`.
-- Következő lépés: a fenti terv megvalósítása, utána a betöltőkép apróságai.
+## Haladás a test198-hoz
+- Séta és futás: 1,9 mező/mp a kézi séta, 2,8 maradt a koppintott út, 3,4 a futás négyszeres energiafogyasztással. A kar 93%-ánál indul, 82% alatt leáll. A 3D-s talpfogást 1,8–2,0 között és futva, síkon és lejtőn is teszteltük; a 2D póz és a lépéshang követi a tempót.
 
 ## 3. pont (test) és 4. pont (tarisznya): csak felmérés, kód nem változott
 - Mérés az agyagfigurán (`test-2`, 1 px = 0,0029 modellegység; most → cél): váll félszélesség 0,45 → 0,41; mellkas mélység 0,32 → 0,40–0,43; derék mélység 0,28 → 0,35 (derék szélesség jó, 0,22); felkar 0,185 → 0,16; vádli 0,16 → 0,20.

@@ -96,7 +96,7 @@ final class ThumbControls {
     }
 
     void draw(Canvas c,float travelX,float travelY,float yaw){
-        hud.joystick(c,stickX,stickY,view.joyX,view.joyY,travelX,travelY,yaw);
+        hud.joystick(c,stickX,stickY,view.joyX,view.joyY,travelX,travelY,yaw,view.activity.engine.running());
         GameEngine game=view.activity.engine;
         List<GameView.WorldAction> actions=view.worldActions;
         int main=main(game,actions);

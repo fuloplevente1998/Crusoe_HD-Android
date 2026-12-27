@@ -83,8 +83,10 @@ final class PlayerArt {
         float lean=(float)(1-Math.cos(2*phase))*.5f;
         canvas.save();
         canvas.translate(x,y);
-        canvas.scale(1,1-.009f*lean);
-        canvas.skew(-.017f*sway,0);
+        boolean running=game.running();
+        canvas.scale(1,1-(running?.018f:.009f)*lean);
+        float forward=row==2?(mirror?-1:1):row==1||row==3?(mirror?-.55f:.55f):0;
+        canvas.skew(-.017f*sway-(running?.10f*forward:0),0);
         draw(canvas,game,row,(int)game.animation,0,0,106,mirror);
         canvas.restore();
     }
