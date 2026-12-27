@@ -80,11 +80,12 @@ const server = http.createServer((q, r) => {
         const keep = text => { const raw = Buffer.from(text, 'base64'), size = Buffer.alloc(4); size.writeInt32LE(raw.length); fs.writeSync(file, size); fs.writeSync(file, raw); };
         keep(first);
         let sent = 0;
-        for (const [i, shot] of pairs.entries()) {
-            const [x, z, face, hour, weather, lamp = 0, fire = 0, selected = -1] = shot.split(',').map(Number), now = Uint8Array.from(objects);
+        for (const [i, whole] of pairs.entries()) {
+            // What follows a semicolon is JSON for the state, such as {"home":[[6,17688,1,0]]}.
+            const [shot, more = '{}'] = whole.split(/;(.*)/s), [x, z, face, hour, weather, lamp = 0, fire = 0, selected = -1] = shot.split(',').map(Number), now = Uint8Array.from(objects);
             // A campfire two tiles in front of him.
             if (fire) now[Math.round(z + 2 * Math.cos(face)) * size + Math.round(x + 2 * Math.sin(face))] = 17;
-            Object.assign(state, { x, z, face, yaw: face, hour, weather, lamp, selected, objects: b64(now), moving: false });
+            Object.assign(state, { x, z, face, yaw: face, hour, weather, lamp, selected, objects: b64(now), moving: false, home: [], place: undefined }, JSON.parse(more));
             const [texts, picture, why] = await page.evaluate(([state, n]) => {
                 const texts = [];
                 for (let i = 0; i < n; i++) { window.tick(1000 / 60); const answer = window.drawIsland(state); if (typeof answer === 'string') texts.push(answer); }

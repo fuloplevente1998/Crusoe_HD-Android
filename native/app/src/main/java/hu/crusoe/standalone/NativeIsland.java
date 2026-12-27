@@ -29,7 +29,7 @@ final class NativeIsland implements SurfaceHolder.Callback {
 
     /** 0 Vulkan, 1 OpenGL, 2 not on this phone. A start that never reached its first pictures moves on by one. */
     private static final String STEP="step",STARTING="starting",BUILD="build",ON="on";
-    private static final int SETTLED=90;
+    private static final int SETTLED=30;
     private static Boolean packed;
     private final GameActivity activity;
     private final SharedPreferences kept;

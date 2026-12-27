@@ -6,6 +6,7 @@ import { TILE } from './landscape.js';
 // saving stay there too. This only shows them, with the model above the pick.
 const cells = 8, side = TILE * .92;
 const paint = new T.ShaderMaterial({
+    name: 'tile',
     uniforms: { seconds: { value: 0 }, chosen: { value: 0 } },
     vertexShader: `
         varying vec2 at;

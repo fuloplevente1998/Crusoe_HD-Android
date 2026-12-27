@@ -3,6 +3,8 @@
 set -e
 apk=$1; out=$2; mkdir -p "$out"; app=hu.crusoe.standalone.fresh.qatest
 adb shell wm size 824x1830; adb shell wm density 320
+# The system's own hint would cover the picture.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r "$apk"
 put() { adb shell "run-as $app sh -c 'mkdir -p shared_prefs && cat > shared_prefs/$1.xml'"; }
 echo '<map><string name="graphicsQuality">ultra</string></map>' | put game-settings

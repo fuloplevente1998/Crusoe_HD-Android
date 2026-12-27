@@ -4,11 +4,13 @@ material {
 @PARAMS
         { type : sampler2d, name : deltas, precision : high }, { type : float[10], name : weights }, { type : int, name : points },
         { type : float, name : above },
+        // How much rim of sky, light of his fire, light of the ground fire, and how it opens up around Crusoe (1 a hut, 2 a raft).
+        { type : float4, name : own }, { type : float3, name : fireAt, precision : high },
         { type : float4[60], name : bones, precision : high }
     ],
     requires : [ tangents, custom0, custom1, custom2 ],
     variables : [ { name : place, precision : high }, paintOf, warm ],
-    constants : [ { name : moves, type : bool, default : false }, { name : morphs, type : bool, default : false } ],
+    constants : [ { name : moves, type : bool, default : false }, { name : morphs, type : bool, default : false }, { name : opens, type : bool, default : false } ],
     shadingModel : lit, blending : opaque, doubleSided : true, culling : none,
     variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
 }
@@ -46,9 +48,10 @@ vertex {
         material.worldPosition = there;
         vec4 color = getCustom0();
         material.paintOf = vec4(1.5*color.rgb*color.rgb,color.a);
-        // What he has built takes the light of the fire (world.js); finds, animals and he himself do not.
+        // What he has built or finds takes the light of the fire (world.js); animals and he himself do not.
         material.warm = vec4(0.);
-        if (!materialConstants_moves && !materialConstants_morphs && materialParams.above == 0. && materialParams.fire.z > 0.) {
+        material.warm.y = getPosition().y;
+        if (materialParams.own.z*materialParams.fire.z > 0.) {
             highp vec2 off = place.xz-materialParams.fire.xy;
             float d2 = dot(off,off)+world.y*world.y;
             material.warm.x = materialParams.fire.z*max(0.,1.-d2/22.)/(1.+2.5*d2);
@@ -60,8 +63,20 @@ fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         material.baseColor = vec4(0.,0.,0.,1.);
-#if !defined(VARIANT_DEPTH)
         highp vec3 place = variable_place.xyz;
+        if (materialConstants_opens) {
+            // A sightline to Crusoe, as through plants (plant.mat).
+            vec3 hero = materialParams.focus-materialParams.eye, from = place-materialParams.eye;
+            float deep = max(.1,dot(hero,materialParams.ahead)), away = dot(from,materialParams.ahead), side, cover;
+            vec3 off = from-hero*(away/deep);
+            side = length(off.xz);
+            if (materialParams.own.w > 1.5) cover = variable_warm.y > .52 ? (1.-smoothstep(.39,.73,length(vec2(side,off.y*.51))))*smoothstep(.08,.51,deep-away) : 0.;
+            else cover = max((1.-smoothstep(.8,1.45,length(vec2(side*1.12,off.y*.68))))*smoothstep(.45,1.1,deep-away),1.-smoothstep(1.2,3.2,away));
+            float alpha = clamp(1.04-cover+.3*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*step(.004,cover),0.,1.);
+            if (alpha < .06) discard;
+            material.baseColor.a = .06+(alpha-.5)*.001;
+        }
+#if !defined(VARIANT_DEPTH)
         vec3 n = normalize(vertex_worldNormal), color = variable_paintOf.rgb, sun = materialParams.sunDir;
         if (!gl_FrontFacing) n = -n;
         float rough = variable_paintOf.a;
@@ -72,7 +87,12 @@ fragment {
         if (materialConstants_moves) {
             // dressCastaway() of refine.js: warm light from the sand and a soft rim of sky.
             float rim = 1.-clamp(dot(n,view),0.,1.);
-            c += (color*vec3(.24,.18,.13)+(vec3(.44,.49,.51)+.63*color)*rim*rim*(rough > .99 ? .16 : .42))*materialParams.tone;
+            c += (color*vec3(.24,.18,.13)+(vec3(.44,.49,.51)+.63*color)*rim*rim*(rough > .99 ? .16 : .42))*materialParams.tone*materialParams.own.x;
+            if (materialParams.own.y > .001) {
+                highp vec3 to = materialParams.fireAt-place;
+                float way = dot(to,to), lit = clamp(.18+.82*dot(n,to*inversesqrt(way)),0.,1.);
+                c += color*vec3(1.,.40,.10)*materialParams.own.y*lit*lit/(1.+.16*way);
+            }
         }
         c += vec3(1.,.285,.036)*variable_warm.x*(.36+color);
         material.emissive = vec4(inAir(c,place,1.),0.);

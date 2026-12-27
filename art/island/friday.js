@@ -75,6 +75,8 @@ export function skinOf(hero, world) {
                 }
                 #include <lights_physical_fragment>`);
         };
+        // For the native engine (native.js).
+        material.userData = { fire };
         skins.set(source, { material, fire });
     }
     return skins.get(source);
@@ -84,6 +86,7 @@ export function skinOf(hero, world) {
 let ground;
 function blob() {
     ground ??= [new T.PlaneGeometry(1.30, .86), new T.ShaderMaterial({
+        name: 'blob',
         vertexShader: 'varying vec2 at; void main(){ at=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
         fragmentShader: 'varying vec2 at; void main(){ float r=1.-min(1.,length(at)); gl_FragColor=vec4(.030,.013,.004,.66*r*sqrt(r)); }',
         transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -80,

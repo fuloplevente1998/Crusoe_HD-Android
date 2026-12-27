@@ -51,7 +51,10 @@ struct Walk {
 
 // Finds and animals: what of them changes at which picture of the walk.
 // `above` -1: it shines by itself (flame.mat).
-struct Model { Shape shape; int morphs = 0, above = 0, casts = 0; const float* deltas = nullptr; };
+// -2 and below: a veil (veil.mat). `casts` is a set of bits: 1 throws a shadow, 2 has bones, 4 opens up as a hut,
+// 8 as a raft, 16 takes the light of a fire.
+struct Model { Shape shape; int morphs = 0, above = 0, casts = 0; const float* deltas = nullptr; const uint16_t* bones = nullptr; const uint8_t* weights = nullptr; };
+struct Pose { int actor = 0, bones = 0; const float* rows = nullptr; };  // 12 to a bone
 struct Change { float picture, actor, model, rows[12], weights[10]; };
 struct Rings { int count = 0; const float* list = nullptr; };        // 16: three rows, phase, danger, strength, through plants
 struct Print { float picture, slot, rows[12]; };
@@ -81,7 +84,7 @@ struct Moment {
     float view[9] = {};                  // place 3, turn 4, lens and how far it is shifted up
     float wet = 0;                       // how much it rains
     const float* light = nullptr;        // as in Sky
-    float fire[3] = {};                  // where the nearest one burns (x, z), how bright
+    float fire[4] = {};                  // where the nearest one burns (x, z), how bright; how far plants step aside
     float glow[5] = {};                  // of the lamp in his hand: place 3, size, strength
     bool seen = true;                    // he himself
     bool dressed = false;                // `body` is new
@@ -97,6 +100,7 @@ struct Moment {
     bool cleared = false;                // `tiles` is new: nothing grows there
     int bare = 0;
     const int32_t* tiles = nullptr;
+    std::vector<Pose> poses;             // of the others with bones
     // Points into the data, which has to stay as long as the moment.
     bool read(const void* data, size_t size);
 };

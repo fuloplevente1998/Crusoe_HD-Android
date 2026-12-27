@@ -65,6 +65,8 @@ fragment {
         float reach = clamp(deep/24.,.36,1.), gap = length(vec2(length(off.xz)*1.12,off.y*.64));
         float cover = (1.-smoothstep(.88*reach,1.62*reach,gap))*smoothstep(-.16,.33,deep-away);
         cover = max(cover,1.-smoothstep(1.4,4.6,away));
+        // While he looks for a place to build (placing.js).
+        cover = max(cover,.84*materialParams.fire.w*(1.-smoothstep(3.4,5.2,gap))*smoothstep(-4.2,-2.4,deep-away));
         // openUp of world.js: soft by multisample coverage, not by dots.
         float alpha = clamp(1.04-cover+.3*(turn-.5)*step(.004,cover),0.,1.);
         vec4 painted = vec4(0.);

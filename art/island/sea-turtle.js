@@ -132,6 +132,7 @@ const LONG = 2.15 * TILE, WIDTH = 2.7;
 export const night = { value: 0 };
 let marks;
 const bed = () => new T.ShaderMaterial({
+    name: 'nest', userData: { long: LONG },
     uniforms: { night, dug: { value: 0 } },
     vertexShader: `varying vec2 at; varying vec2 sun;
         void main(){ at=uv;

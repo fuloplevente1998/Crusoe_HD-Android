@@ -52,7 +52,7 @@ Trial::Buffers Trial::cards(const std::vector<float3>& place, const std::vector<
 
 // Each model once.
 void Trial::learn(const Model& m) {
-    Made made{ buffers(m.shape), {}, nullptr, m.shape.points, m.above, m.morphs > 0, m.casts > 0 };
+    Made made{ buffers(m.shape, m.bones, m.weights), {}, nullptr, m.shape.points, m.above, m.casts, m.morphs > 0 };
     float3 low{ 1e9f }, high{ -1e9f };
     for (int i = 0; i < m.shape.points; i++) {
         float3 p{ m.shape.place[3 * i], m.shape.place[3 * i + 1], m.shape.place[3 * i + 2] };
@@ -92,19 +92,41 @@ Trial::Look& Trial::look(size_t actor, int model) {
         p->setParameter("deltas", m.alive ? m.deltas : mTable, exact);
         p->setParameter("points", int32_t(m.points));
         // Steps of the game's depth buffer: near .05, 24 bits.
-        if (seen) { p->setParameter("above", m.above / 16777216.f / .05f); lit(p); }
+        if (seen) {
+            p->setParameter("above", m.above / 16777216.f / .05f);
+            p->setParameter("own", float4{ 0, 0, m.flags & 16 ? 1 : 0, m.flags & 8 ? 2 : 1 });
+            lit(p);
+        }
         return p;
     };
     Look l;
+    if (m.above < -1) {
+        // What is blended: its box is that of a flat thing, and those that turn to the camera are larger.
+        l.paint = mVeil->createInstance();
+        mInstances.push_back(l.paint);
+        mVeils.push_back(l.paint);
+        l.paint->setParameter("kind", int32_t(-1 - m.above));
+        const bool turns = m.above == -3 || m.above == -6;
+        l.seen = renderable(m.shape, l.paint, turns ? EVERYWHERE : m.box, !turns, 1, m.above == -3 || m.above == -6 ? 7 : 6);
+        return mActors[actor][model] = l;
+    }
+    if (m.flags & 2) {
+        l.paint = painted(mBoned, true);
+        l.cast = painted(mBonedCast, false);
+        l.seen = renderable(m.shape, l.paint, EVERYWHERE, false, 1, 3);
+        if (m.flags & 1) l.shade = renderable(m.shape, l.cast, EVERYWHERE, false, 1, 3);
+        return mActors[actor][model] = l;
+    }
+    const std::pair<int, int> kind{ m.above, m.flags & ~3 };
     if (m.alive) {
         l.paint = painted(mAlive, true);
         l.cast = painted(mAliveCast, false);
-    } else if (!mStill.count(m.above)) {
-        if (m.above < 0) lit(mStill[m.above] = mFlame);
-        else mStill[m.above] = painted(mThing, true);
+    } else if (!mStill.count(kind)) {
+        if (m.above < 0) lit(mStill[kind] = mFlame);
+        else mStill[kind] = painted(m.flags & 12 ? mCut : mThing, true);
     }
-    l.seen = renderable(m.shape, m.alive ? l.paint : mStill[m.above], m.box, true, 1, 3);
-    if (m.casts) l.shade = renderable(m.shape, m.alive ? l.cast : mStillCast, m.box, true, 1, 3);
+    l.seen = renderable(m.shape, m.alive ? l.paint : mStill[kind], m.box, true, 1, 3);
+    if (m.flags & 1) l.shade = renderable(m.shape, m.alive ? l.cast : mStillCast, m.box, true, 1, 3);
     return mActors[actor][model] = l;
 }
 
@@ -113,6 +135,10 @@ void Trial::life(const std::function<Material*(const char*, const char*)>& mater
     mThing = material("thing", nullptr);
     mAlive = material("thing", "morphs");
     mAliveCast = material("thingcaster", "morphs");
+    mBoned = material("thing", "moves");
+    mBonedCast = material("thingcaster", "moves");
+    mCut = material("cut", "opens");
+    mVeil = material("veil", nullptr);
     mStillCast = material("thingcaster", nullptr)->createInstance();
     mInstances.push_back(mStillCast);
     mStillCast->setParameter("deltas", mTable, exact);
@@ -250,11 +276,23 @@ void Trial::live(const Moment& m, float3 eye, float3 hero, const mat4f& pose) {
         mat4f place = turned(c->rows);
         moves.setTransform(moves.getInstance(l.seen), place);
         if (l.shade) moves.setTransform(moves.getInstance(l.shade), place);
-        if (l.paint) {
+        if (mMade[size_t(model)].above < -1) l.paint->setParameter("numbers", c->weights, 10);
+        else if (mMade[size_t(model)].flags & 2) {
+            l.paint->setParameter("own", float4{ c->weights[0], c->weights[1], c->weights[2], 0 });
+            l.paint->setParameter("fireAt", float3{ c->weights[3], c->weights[4], c->weights[5] });
+        } else if (l.paint) {
             l.paint->setParameter("weights", c->weights, 10);
             l.cast->setParameter("weights", c->weights, 10);
         }
     }
+    for (auto& p : m.poses) {
+        const size_t actor = size_t(p.actor);
+        if (actor >= mShown.size() || mShown[actor].model < 0) continue;
+        Look& l = mActors[actor][mShown[actor].model];
+        if (!l.cast) continue;
+        for (auto* to : { l.paint, l.cast }) to->setParameter("bones", reinterpret_cast<const float4*>(p.rows), size_t(3 * p.bones));
+    }
+    for (auto* veil : mVeils) veil->setParameter("eye", eye);
     for (auto& p : m.prints) {
         if (p.slot < 0 || p.slot >= 36) continue;
         float4* to = &mPrinted[size_t(4 * p.slot)];

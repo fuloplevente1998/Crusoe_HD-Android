@@ -168,6 +168,7 @@ const seconds = { value: 0 }, night = { value: 0 };
 let star;
 function glint() {
     star ??= [new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+        name: 'star',
         uniforms: { seconds, night },
         vertexShader: 'varying vec2 at; void main(){ at=position.xy; vec4 middle=modelViewMatrix*vec4(0.,0.,0.,1.); middle.xyz*=1.-min(.3,.35/length(middle.xyz)); gl_Position=projectionMatrix*(middle+vec4(position.xy*(.24+.012*length(middle.xyz)),0.,0.)); }',
         fragmentShader: `uniform float seconds, night; varying vec2 at;

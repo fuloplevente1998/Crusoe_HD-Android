@@ -73,6 +73,7 @@ function dark() {
     outline.lineTo(WIDE, -.4);
     const geometry = new T.ShapeGeometry(outline, 14);
     hollow = new T.Mesh(geometry, new T.ShaderMaterial({
+        name: 'hollow',
         vertexShader: 'varying vec2 at; void main(){ at=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
         fragmentShader: `varying vec2 at;
             void main(){

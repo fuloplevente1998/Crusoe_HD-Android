@@ -392,6 +392,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
         mInstances.push_back(m);
         m->setParameter("deltas", mTable, TextureSampler(MinFilter::NEAREST, MagFilter::NEAREST));  // never read, but must be there
     }
+    mHero->setParameter("own", float4{ 1, 0, 0, 0 });
     life(make);
     mAired.push_back(mHero);
     dress(island.walk.parts);
@@ -769,7 +770,7 @@ void Trial::show(const Moment& m, const Settings& s) {
     const float day = l[18], noon = l[19];
     const float4 weather{ m.wet, l[20], day, noon };
     // daylight.js: what the sky, the sea and his rim take of the light.
-    const float3 fire{ m.fire[0], m.fire[1], m.fire[2] };
+    const float4 fire{ m.fire[0], m.fire[1], m.fire[2], m.fire[3] };
     const float3 tone = mix(mix(float3{ .28f, .49f, .87f }, float3{ 1.13f, .57f, .41f }, day), float3{ 1 }, noon);
 
     // The square of the sun moves by whole texels, or every edge of a shadow would crawl.

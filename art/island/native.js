@@ -1,6 +1,16 @@
 import * as T from 'three';
 import { firePower } from './fire.js';
 
+// What is blended over the island, by the name of its material: its kind in veil.mat, and the numbers it needs.
+const of = (...names) => o => names.map(name => o.material.uniforms[name].value);
+const veils = {
+    warm: [1, of('power')], halo: [2, of('power')],
+    sole: [3, (o, k) => [o.material.uniforms.night.value, o.geometry.attributes.faint.getX(k)]],
+    blob: [4, () => []], star: [5, of('seconds', 'night')], hollow: [6, () => []], tile: [7, of('seconds', 'chosen')],
+    nest: [8, o => [...of('night', 'dug')(o), o.material.userData.long]],
+};
+const veilOf = o => veils[o.material.name];
+
 // What the native renderer (native/proba) needs of the running scene. The page works out where
 // everything is, as always, but draws nothing. After each step it answers with what has changed,
 // little endian, in the order Live.cpp reads it.
@@ -37,8 +47,8 @@ export function packet(size = 1 << 16) {
 }
 
 /** Position, normal (4 bytes), colour (4), card (3 floats), foliage (4 bytes), index. */
-export function shape(geometry, tint = [1, 1, 1], matrix, rough = 0) {
-    const { position, normal, color, card, foliage, motion } = geometry.attributes, n = position.count;
+export function shape(geometry, tint = [1, 1, 1], matrix, rough = 0, veil = false) {
+    const { position, normal, color, card, foliage, motion, uv } = geometry.attributes, n = position.count;
     const p = new Float32Array(3 * n), q = new Int8Array(4 * n), c = new Uint8Array(4 * n), k = new Float32Array(3 * n), f = new Uint8Array(4 * n);
     const v = new T.Vector3(), w = new T.Vector3(), turn = matrix && new T.Matrix3().getNormalMatrix(matrix), rest = clamp8(rough);
     for (let i = 0; i < n; i++) {
@@ -52,6 +62,8 @@ export function shape(geometry, tint = [1, 1, 1], matrix, rough = 0) {
         c[4 * i + 3] = rest;
         if (card) { k[3 * i] = card.getX(i); k[3 * i + 1] = card.getY(i); k[3 * i + 2] = card.getZ(i); }
         // What shines by itself (flame.mat): the fire, or one flat colour.
+        // Of a veil, where on it a point is.
+        else if (veil) { if (uv) { k[3 * i] = uv.getX(i) / 16 + .5; k[3 * i + 1] = uv.getY(i) / 16 + .5; } }
         else if (motion) { const t = motion.getX(i); k[3 * i] = Math.max(0, t); k[3 * i + 1] = motion.getY(i) / 8; k[3 * i + 2] = Math.max(0, -t) / 4; }
         else if (!normal || rough === -1) k[3 * i + 2] = .75;
         if (foliage) for (let e = 0; e < 4; e++) f[4 * i + e] = clamp8(foliage.getComponent(i, e));
@@ -134,6 +146,31 @@ const wornBy = hero => {
     return worn;
 };
 
+// Others with bones: Friday, goats, the tame parrot, the turtle.
+const bonesOf = ({ attributes: { skinIndex, skinWeight, position } }) => {
+    const n = position.count, which = new Uint16Array(4 * n), much = new Uint8Array(4 * n);
+    for (let i = 0; i < n; i++) {
+        let left = 255;
+        for (let e = 3; e >= 0; e--) {
+            const w = e ? clamp8(skinWeight.getComponent(i, e)) : left;
+            if (e) left -= w;
+            which[4 * i + e] = w ? skinIndex.getComponent(i, e) : 0;
+            much[4 * i + e] = w;
+        }
+    }
+    return [which, much];
+};
+const one = new T.Matrix4(), white = new T.Color(1, 1, 1);
+const poseOf = (id, { skeleton: { bones, boneInverses } }) => {
+    const matrices = new Float32Array(12 * bones.length);
+    bones.forEach((bone, b) => rows(one.multiplyMatrices(bone.matrixWorld, boneInverses[b]).elements, matrices, 12 * b));
+    return { id, matrices };
+};
+// The rim of sky, the light of his fire, whether the fire on the ground lights it, and where his fire is.
+const skinLight = ({ material }, world) => {
+    const { fire } = material.userData;
+    return fire?.at ? [.38, fire.glow.value, 0, ...fire.at.value.toArray()] : [0, 0, material === world.weathered ? 1 : 0];
+};
 const rows = (e, to, at) => { for (let i = 0; i < 12; i++) to[at + i] = e[(i >> 2) + 4 * (i & 3)]; };
 export const lightOf = ({ light, sun, fill, scene }) => [...light.direction.value.toArray(), ...sun.color.toArray(), sun.intensity,
     ...fill.color.toArray(), ...fill.groundColor.toArray(), fill.intensity, ...scene.fog.color.toArray(), scene.fog.density, ...light.phase.value.toArray(), light.veil.value];
@@ -159,7 +196,7 @@ export function nativeLink(stage) {
             if (o.isSprite) { if (o.parent.parent === hero) lamp = o; else found = o.name || 'fény'; }
             else if (o.isMesh && o.count !== 0 && o !== contact && !world.plants.has(o) && o.renderOrder !== 4
                 && !(geometry.attributes.born || o.isInstancedMesh && geometry.attributes.spot)) {
-                const solid = geometry.attributes.normal && (material.isMeshLambertMaterial || material.isMeshStandardMaterial) && !material.transparent && !material.map || shines(o);
+                const solid = geometry.attributes.normal && (material.isMeshLambertMaterial || material.isMeshStandardMaterial) && !material.transparent && !material.map || shines(o) || veilOf(o);
                 if (!solid) {
                     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
                     if (o.isInstancedMesh || view.intersectsSphere(ball.copy(geometry.boundingSphere).applyMatrix4(o.matrixWorld))) found = o.name || material.name || material.type;
@@ -171,18 +208,20 @@ export function nativeLink(stage) {
         return found;
     };
     const fresh = [];
-    const shapeOf = o => {
-        const { color, polygonOffset, polygonOffsetUnits } = o.material, bright = shines(o), roughness = bright ? -1 : o.material.roughness ?? 0;
-        const key = `${o.geometry.id},${color.r},${color.g},${color.b},${+o.castShadow},${roughness}`;
+    const flagsOf = (o, { weathered, lying, standing, deck }) => (o.castShadow ? 1 : 0) + (o.isSkinnedMesh ? 2 : 0)
+        + (o.material === standing ? 4 : o.material === deck ? 8 : 0) + ([weathered, lying, standing, deck].includes(o.material) ? 16 : 0);
+    const shapeOf = (o, world) => {
+        const { color = white, polygonOffset, polygonOffsetUnits } = o.material, veil = veilOf(o), bright = !veil && shines(o), flags = veil || bright ? 0 : flagsOf(o, world), roughness = bright ? -1 : o.material.roughness ?? 0;
+        const key = `${o.geometry.id},${o.geometry.drawRange.start},${o.geometry.attributes.position.version},${color.r},${color.g},${color.b},${flags},${roughness}`;
         let number = known.get(key);
         if (number !== undefined) return number;
-        const made = shape(o.geometry, color.toArray(), undefined, roughness), morphs = o.geometry.morphAttributes.position;
+        const made = shape(o.geometry, color.toArray(), o.isSkinnedMesh ? o.bindMatrix : undefined, roughness, !!veil), morphs = o.geometry.morphAttributes.position;
         let deltas;
         if (morphs?.length) {
             deltas = new Float32Array(4 * made.n * morphs.length);
             morphs.forEach((a, t) => { for (let i = 0; i < made.n; i++) for (let e = 0; e < 3; e++) deltas[4 * (t * made.n + i) + e] = a.getComponent(i, e); });
         }
-        fresh.push({ made, deltas, morphs: morphs?.length ?? 0, above: bright ? -1 : polygonOffset ? -polygonOffsetUnits : 0, casts: +(o.castShadow && !bright) });
+        fresh.push({ made, deltas, morphs: morphs?.length ?? 0, above: veil ? -1 - veil[0] : bright ? -1 : polygonOffset ? -polygonOffsetUnits : 0, casts: flags, skin: o.isSkinnedMesh && bonesOf(o.geometry) });
         known.set(key, number = known.size);
         return number;
     };
@@ -193,7 +232,7 @@ export function nativeLink(stage) {
             turn++;
             scene.updateMatrixWorld();
             camera.updateMatrixWorld();
-            const changes = [], rings = [], prints = [], skip = world.ground;
+            const changes = [], rings = [], prints = [], poses = [], skip = world.ground;
             const visit = o => {
                 if (o === hero && o.visible) hero.traverseVisible(part => { if (part.isMesh && shines(part)) note(part); });
                 if (!o.visible || o === hero || o === skip || o.isInstancedMesh && o.geometry.attributes.foliage) return;
@@ -211,19 +250,22 @@ export function nativeLink(stage) {
                         rings.push(ring);
                     }
                 }
-                if (!shines(o) && (!normal || !o.material.isMeshLambertMaterial && !o.material.isMeshStandardMaterial)) return;
+                if (!shines(o) && !veilOf(o) && (!normal || !o.material.isMeshLambertMaterial && !o.material.isMeshStandardMaterial)) return;
                 if (world.plants.has(o) || Math.min(o.geometry.drawRange.count, (o.geometry.index ?? position).count) > 120000) return;
                 note(o);
             };
             const note = o => {
                 let copies = things.get(o);
+                const veil = veilOf(o);
                 if (!copies) things.set(o, copies = []);
                 for (let k = 0, n = o.isInstancedMesh ? o.count : 1; k < n; k++) {
                     const thing = copies[k] ??= { id: actors++, last: new Float32Array(23), shown: false, seen: 0 };
-                    if (o.isInstancedMesh) o.getMatrixAt(k, m).premultiply(o.matrixWorld); else m.copy(o.matrixWorld);
-                    now[0] = shapeOf(o);
+                    if (o.isInstancedMesh) { o.getMatrixAt(k, m); m.premultiply(o.matrixWorld); } else m.copy(o.matrixWorld);
+                    now[0] = shapeOf(o, world);
+                    // Bones carry it to its place by themselves.
+                    if (o.isSkinnedMesh) { poses.push(poseOf(thing.id, o)); m.identity(); }
                     rows(m.elements, now, 1);
-                    const grow = o.morphTargetInfluences;
+                    const grow = veil ? veil[1](o, k) : o.isSkinnedMesh ? skinLight(o, world) : o.morphTargetInfluences;
                     for (let i = 0; i < 10; i++) now[13 + i] = grow?.[i] ?? 0;
                     thing.seen = turn;
                     let same = thing.shown;
@@ -260,7 +302,7 @@ export function nativeLink(stage) {
             const { position: at, quaternion: q, projectionMatrix: { elements: e } } = camera;
             out.real(seconds, at.x, at.y, at.z, q.x, q.y, q.z, q.w, e[5], e[9]);
             out.real(wet, ...lightOf(stage));
-            out.real(world.hearth.x, world.hearth.y, firePower.value);
+            out.real(world.hearth.x, world.hearth.y, firePower.value, world.clearing.value);
             if (lamp && lamp.parent.visible && hero.visible) {
                 m.copy(lamp.matrixWorld);
                 out.real(m.elements[12], m.elements[13], m.elements[14], lamp.scale.x, lamp.material.opacity);
@@ -276,10 +318,11 @@ export function nativeLink(stage) {
             out.int(body?.bones ?? 0);
             out.put(body?.pose() ?? new Float32Array(3));
             out.int(fresh.length);
-            for (const { made, deltas, morphs, above, casts } of fresh) {
+            for (const { made, deltas, morphs, above, casts, skin } of fresh) {
                 putShape(out, made);
                 out.int(morphs, above, casts);
                 if (deltas) out.put(deltas);
+                if (skin) skin.forEach(out.put);
             }
             fresh.length = 0;
             out.int(actors, changes.length);
@@ -298,6 +341,8 @@ export function nativeLink(stage) {
             const tiles = [...world.cleared().keys()], key = tiles.join();
             out.int(key === clearings ? -1 : tiles.length);
             if (key !== clearings) out.put(Int32Array.from(tiles));
+            out.int(poses.length);
+            for (const { id, matrices } of poses) { out.int(id, matrices.length / 12); out.put(matrices); }
             clearings = key;
             return out.text();
         },

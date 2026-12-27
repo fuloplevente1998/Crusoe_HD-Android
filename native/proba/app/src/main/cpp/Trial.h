@@ -89,11 +89,12 @@ private:
     // Life.cpp
     struct Look { utils::Entity seen, shade; filament::MaterialInstance *paint = nullptr, *cast = nullptr; };
     struct Shown { int model = -1; };
-    struct Made { Buffers shape; filament::Box box; filament::Texture* deltas; int points, above; bool alive, casts; };
+    struct Made { Buffers shape; filament::Box box; filament::Texture* deltas; int points, above, flags; bool alive; };
     std::vector<Made> mMade;                   // the models of finds and animals
-    std::map<int, filament::MaterialInstance*> mStill;
+    std::map<std::pair<int, int>, filament::MaterialInstance*> mStill;
+    std::vector<filament::MaterialInstance*> mVeils;
     filament::MaterialInstance* mStillCast;
-    filament::Material *mThing, *mAlive, *mAliveCast;
+    filament::Material *mThing, *mAlive, *mAliveCast, *mBoned, *mBonedCast, *mCut, *mVeil;
     std::vector<std::map<int, Look>> mActors;  // by the model they take
     std::vector<Shown> mShown;
     std::vector<filament::math::float4> mPrinted;

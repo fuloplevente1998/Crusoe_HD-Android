@@ -28,6 +28,10 @@ struct Reader {
         m.shape = shape();
         m.morphs = count(10); m.above = number(); m.casts = number();
         if (m.morphs) m.deltas = take<float>(4 * size_t(m.shape.points) * m.morphs);
+        if (m.casts & 2) {
+            m.bones = take<uint16_t>(4 * size_t(m.shape.points));
+            m.weights = take<uint8_t>(4 * size_t(m.shape.points));
+        }
         return m;
     }
     Shape shape() {
@@ -109,7 +113,7 @@ bool Moment::read(const void* data, size_t size) {
     afresh = r.number();
     if (auto p = r.take<float>(11)) { clock = p[0]; memcpy(view, p + 1, sizeof view); wet = p[10]; }
     light = r.take<float>(22);
-    if (auto p = r.take<float>(8)) { memcpy(fire, p, sizeof fire); memcpy(glow, p + 3, sizeof glow); }
+    if (auto p = r.take<float>(9)) { memcpy(fire, p, sizeof fire); memcpy(glow, p + 4, sizeof glow); }
     seen = r.number();
     dressed = r.number();
     if (dressed) {
@@ -132,6 +136,8 @@ bool Moment::read(const void* data, size_t size) {
     cleared = n >= 0;
     if (n > 180 * 180) r.good = false;
     if (cleared) tiles = r.take<int32_t>(bare = n);
+    poses.resize(r.count(999));
+    for (auto& p : poses) { p.actor = r.number(); p.bones = r.count(BONES); p.rows = r.take<float>(12 * size_t(p.bones)); }
     return r.good && r.at == r.end;
 }
 
