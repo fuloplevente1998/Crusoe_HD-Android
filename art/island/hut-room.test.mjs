@@ -194,3 +194,16 @@ test('in portrait he takes less than half of the height of the picture where he 
     assert.ok(at(2.2).y - at(0).y < .92, `${(at(2.2).y - at(0).y) / 2}`);
     assert.ok(Math.abs(at(1).x) < .4);
 });
+
+test('he fits through the door of the hut, and stops where its walls are', async () => {
+    const { HOUSE } = await import('./camp-homes.js'), { HUT, hutTurn, itemScale } = await import('./world.js'), { TILE } = await import('./landscape.js');
+    const java = (await import('node:fs')).readFileSync(new URL('../../native/app/src/main/java/hu/crusoe/standalone/HutWalls.java', import.meta.url), 'utf8');
+    const number = name => +new RegExp(name + '=([.\\d]+)').exec(java)[1], scale = itemScale(HUT);
+    // Robinson is 2.44 high with his hair and 1.14 wide with his arms.
+    assert.ok(HOUSE.door.high * scale > 2.48 && HOUSE.door.half * 2 * scale > 1.2);
+    for (const [name, half] of [['WIDE', HOUSE.end], ['DEEP', HOUSE.front]]) {
+        const gap = number(name) * TILE - half * scale;
+        assert.ok(gap > .2 && gap < .4, name + ' ' + gap);
+    }
+    for (const tile of [0, 11, 1807, 23424]) assert.ok(Math.abs(hutTurn(tile % 180, Math.floor(tile / 180)) - Math.sin(tile) * number('TURN')) < 1e-12);
+});

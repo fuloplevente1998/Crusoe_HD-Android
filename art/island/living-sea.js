@@ -30,7 +30,12 @@ export function livingSea(map, world, hero, tools) {
         },
         // Tiles without wild plants.
         bare(kind, tile, a, b, clear) {
-            if (kind === DECOR || !(kind >= TURTLE && kind <= CANOE)) return;
+            // Around his hut the ground is trodden, as far as nothing grows there that is in the way (HutWalls.java).
+            if (kind === DECOR) {
+                for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) { const cell = map.cell(tile % 180 + x, Math.floor(tile / 180) + z); if (cell && !cell[1] && !cell[2]) clear(tile + x + 180 * z); }
+                return;
+            }
+            if (!(kind >= TURTLE && kind <= CANOE)) return;
             clear(tile);
             if (kind !== NEST && kind !== CANOE) return;
             const x = Math.round(Math.cos(b * Math.PI / 4)), z = Math.round(Math.sin(b * Math.PI / 4));

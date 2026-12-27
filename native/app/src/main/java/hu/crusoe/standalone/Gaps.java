@@ -128,6 +128,7 @@ final class Gaps {
             return count;
         }
         int tile=node-TILES,x=tile%180,y=tile/180;
+        if(HutWalls.depth(game,x+1,y+1)>0)return 0; // Behind the wall of a hut.
         for(int n=0;n<4;n++)if(game.passable(x+n%2,y+n/2))out[count++]=(y+n/2)*180+x+n%2;
         if((knots[tile]&SOUTH)!=0)out[count++]=node+180;
         if((knots[tile]&EAST)!=0)out[count++]=node+1;

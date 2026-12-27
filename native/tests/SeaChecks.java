@@ -282,7 +282,7 @@ public final class SeaChecks {
         for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&e.passable(t%180,t/180)&&e.objectAt(t)<0)place=t;
         e.objects[place]=(byte)(Exposure.HUT+1);
         hold(e,2,10,1);button(e,Hut.ENTER,"Belépés");
-        check(h.ease()==1&&!shows(e,"[13,"),"bare");
+        check(h.ease()==1&&shows(e,"[13,"+place+",0,0]"),"bare, on trodden ground");
         check(e.restMinutes(place)==3,"no bed yet");
         for(int i=0;i<Hut.COUNT;i++){
             int thing=i;

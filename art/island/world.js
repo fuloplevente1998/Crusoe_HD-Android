@@ -183,6 +183,8 @@ export const growing = new Set([6, 7, 38]);
 export const seenAfar = id => isLandmark(id) || id === 6 || id === 38;
 // Beside Robinson everything has the proportions of the 2D view: he can walk
 // into the tent and the hut, and the logs reach to his chest.
+// The hut stands almost straight: its walls reach over the tiles beside it (HutWalls.java), on every map alike.
+export const HUT = 10, hutTurn = (x, z) => Math.sin(z * 180 + x) * .2;
 export function itemScale(id) {
     if (campIds.has(id) || growing.has(id) || id === 94 || id === 138) {
         return { 9: 1.35, 10: 1.35, 137: 1.35, 15: 1.15, 85: 1.15, 16: 1.25, 129: 1.3, 130: 1.3, 131: 1.2 }[id] ?? 1;

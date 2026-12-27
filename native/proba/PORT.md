@@ -84,6 +84,7 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
   2. *Anyagok* (`light` állandó, `common.glsl` `LIGHT`, `PLAIN`): az árnyék négy mintából tizenhat helyett, a talajzaj két rétegből négy helyett, a talajon és a levélen nincs dombormű. AMD-becsléssel a növény színezése 40, a szikla 16, a talaj 10%-kal rövidebb.
   3. *Képfeldolgozás:* nincs ragyogás, a nagyítás egyszerű. Így a színezés ott történik, ahol a kép készül, és a csempés chipnek egyszer kell kiírnia.
   Szoftveres chipen a 720 × 1600-as telefon méretarányaival 948 helyett 713, a legkisebb méreten 530 ms. Telefonon még nincs mérve.
+- **A barlang belseje** (test196-tól): saját anyag (`cave.mat`, a festés a `cave-paint.js` fájlból jön a `paint.mjs` segítségével), a két minta (`rock` 1024², `sand` 512²) az első belépéskor töltődik be. A termek a mélységpuffer közeli részét kapják, mint a kunyhó, így a sziget nem lóg bele; bent a sziget növényei nem számolódnak. A tárgyak termenként külön hálóban vannak (120 ezer index a határ hálónként). Gépi képen az oldal és a natív motor képe megegyezik; telefonon még nincs mérve.
 - Hátra: a test195 90 mp-es mérése telefonon, és az Alacsony mérése gyenge telefonon. **A felhasználó tartalékterve, ha a telefonján nem lesz elég a javulás:** az Ultra megszűnik, marad az Alacsony, Közepes és Magas, és azok lesznek szebbek és stabilabbak a mostaninál.
 
 ## Kockázatok

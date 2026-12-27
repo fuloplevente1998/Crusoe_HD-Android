@@ -53,7 +53,7 @@ final class Hut {
     }
     /** Share of the weariness that is left. */
     float ease(){return tent||tile<0?1:1-EASE*count();}
-    void places(StringBuilder out){if(!tent&&tile>=0&&things()>0)Homestead.add(out,13,tile,things(),0);}
+    void places(StringBuilder out){if(!tent&&tile>=0)Homestead.add(out,13,tile,things(),0);}
     int action(){return game.inIsland()&&stands(tile)&&game.near(tile,1.9f)?ENTER:0;}
 
     String furnish(int thing,GameEngine.SaveCommit save)throws IOException {

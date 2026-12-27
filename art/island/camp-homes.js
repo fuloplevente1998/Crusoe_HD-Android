@@ -90,46 +90,55 @@ function shelter(s) {
     s.at([-.62, .13, .42], null, 1, g => { g.lathe([[0, 0], [.10, .01], [.14, .09], [.11, .18], [.055, .22], [.06, .30], [.045, .32], [0, .32]], 0xc98a3c, 'shell', { sides: 16 }); g.at([0, .22, 0], null, 1, c => c.coil(.056, .010, 2, ROPE)); });
 }
 
+// The hut that he goes into: he fits through its door, and its walls stand where the game stops
+// him (HutWalls.java). Half the length of its walls, their front face, the eaves' height at the wall.
+export const HOUSE = { x: 1.33, z: 1.25, front: 1.38, end: 1.48, door: { half: .46, high: 1.86 } };
 function cabin(s) {
-    row(7, i => {
-        const y = .11 + .188 * i, c = [0xb87844, 0xa4683a, 0xc4874f][i % 3], r = .106;
+    const { x: X, z: Z, end, door } = HOUSE, r = .130, step = .235, top = 3.17, fall = .725, face = Z + .13;
+    const tones = [0xb87844, 0xa4683a, 0xc4874f];
+    // The lowest logs lie half in the sand, on flat stones, also where the ground falls away.
+    row(10, n => {
+        const i = n - 1, y = .11 + step * i, c = tones[n % 3], z = Z, open = i >= 0 && i < 8;
         both(e => {
-            log(s, [e * .97, y, -1.03], [e * .97, y, 1.03], r, tone(c, .90), { sides: 9 });
-            if (i < 5) log(s, [e * .37, y + .09, .92], [e * 1.10, y + .09, .92], r * .95, c, { sides: 9, steps: 1 });
+            log(s, [e * X, y, -end + .08], [e * X, y, end - .08], r, tone(c, .90), { sides: 9 });
+            if (open) log(s, [e * (door.half + .03), y + step / 2, z], [e * end, y + step / 2, z], r * .95, c, { sides: 9, steps: 1 });
         });
-        log(s, [-1.10, y + .09, -.92], [1.10, y + .09, -.92], r * .95, c, { sides: 9 });
-        if (i > 4) log(s, [-1.10, y + .09, .92], [1.10, y + .09, .92], r * .95, c, { sides: 9 });
+        log(s, [-end, y + step / 2, -z], [end, y + step / 2, -z], r * .95, c, { sides: 9 });
+        if (!open) log(s, [-end, y + step / 2, z], [end, y + step / 2, z], r * .95, c, { sides: 9 });
     });
-    row(3, i => both(d => { const y = 1.50 + i * .19, w = .82 - i * .26; log(s, [-w, y, d * .92], [w, y, d * .92], .100, 0xa4683a, { sides: 8, steps: 1, ends: false }); }));
+    both(e => both(d => stone(s, [e * X, -.06, d * Z], [.25, .13, .23], 0x9a938a, [12, 6])));
+    row(3, i => both(d => { const y = 2.107 + step * (i + 1), w = (top - y - .16) / fall; log(s, [-w, y, d * Z], [w, y, d * Z], .124, 0xa4683a, { sides: 8, steps: 1, ends: false }); }));
     // Split shakes, thicker at the foot, in broken courses.
+    const eave = 1.62, over = 1.46;
     both(e => {
-        s.sheet((u, v) => [e * 1.24 * v, 2.13 - .90 * v, (2 * u - 1) * 1.10], 1, 1, DARK, 'wood', { flip: e < 0 });
-        row(6, r => row(9 + r % 2, (j, q) => {
-            const n = 9 + r % 2, w = 2.24 / n, k = sin(j * 7 + r * 11 + e * 3), x = r * .205;
-            s.at([e * (x + .15), 2.205 - .725 * (x + .15) + .012 * k, -1.12 + w * (j + .5)], [-PI / 2, 0, 0], 1, p => p.at([0, 0, 0], [0, e * .627, 0], 1, t => {
-                t.plate([[-.18, -w * .475], [.18 + .02 * k, -w * .475], [.18 + .02 * k, w * .475], [-.18, w * .475]], .040, tone([0x9a5630, 0xb57440, 0x87492a, 0xc48a55][(j + r * 3) % 4], .95 + .1 * k), 'wood', { bevel: .25 });
+        s.sheet((u, v) => [e * eave * v, top - fall * eave * v, (2 * u - 1) * over], 1, 1, DARK, 'wood', { flip: e < 0 });
+        row(7, k => row(10 + k % 2, j => {
+            const n = 10 + k % 2, w = 2 * (over + .02) / n, wave = sin(j * 7 + k * 11 + e * 3), x = k * .222 + .15;
+            s.at([e * x, top + .075 - fall * x + .012 * wave, -over - .02 + w * (j + .5)], [-PI / 2, 0, 0], 1, p => p.at([0, 0, 0], [0, e * .627, 0], 1, t => {
+                t.plate([[-.19, -w * .475], [.19 + .02 * wave, -w * .475], [.19 + .02 * wave, w * .475], [-.19, w * .475]], .042, tone([0x9a5630, 0xb57440, 0x87492a, 0xc48a55][(j + k * 3) % 4], .95 + .1 * wave), 'wood', { bevel: .25 });
             }));
         }));
-        log(s, [0, 2.10, e * 1.10], [1.20, 1.25, e * 1.10], .046, DARK, { sides: 7, steps: 1 });
-        log(s, [0, 2.10, e * 1.10], [-1.20, 1.25, e * 1.10], .046, DARK, { sides: 7, steps: 1 });
+        for (const side of [-1, 1]) log(s, [0, top - .03, e * over], [side * (eave - .03), top - .03 - fall * (eave - .03), e * over], .055, DARK, { sides: 7, steps: 1 });
     });
-    log(s, [0, 2.17, -1.15], [0, 2.17, 1.15], .070, DARK, { steps: 3 });
-    // Door, with iron straps and a ring.
-    row(4, i => board(s, [-.225 + i * .15, .51, .885], [.142, .98, .055], 0x7a4a2a, [0, 0, 0]));
-    for (const y of [.24, .80]) s.box([-.04, y, .922], [.46, .055, .018], IRON, 'iron');
-    s.at([.20, .54, .935], [PI / 2, 0, 0], 1, r => r.coil(.036, .009, 1.1, BRASS, 'brass', { rise: 0 }));
-    both(e => board(s, [e * .345, .53, .985], [.095, 1.06, .10], OAK, [0, 0, 0]));
-    board(s, [0, 1.075, .990], [.86, .11, .12], OAK, [0, 0, 0]);
+    log(s, [0, top + .045, -over - .06], [0, top + .045, over + .06], .080, DARK, { steps: 3 });
+    // The door, as high as he and a hand more, with iron straps and a ring.
+    row(5, i => board(s, [(i - 2) * .184, .06 + door.high / 2, Z - .035], [.176, door.high - .08, .060], 0x7a4a2a, [0, 0, 0]));
+    for (const y of [.42, .98, 1.54]) s.box([-.05, y, Z + .004], [.80, .065, .018], IRON, 'iron');
+    s.at([.34, .98, Z + .020], [PI / 2, 0, 0], 1, q => q.coil(.046, .011, 1.1, BRASS, 'brass', { rise: 0 }));
+    both(e => board(s, [e * (door.half + .065), .96, Z + .070], [.125, 1.94, .12], OAK, [0, 0, 0]));
+    board(s, [0, door.high + .085, Z + .078], [1.34, .14, .14], OAK, [0, 0, 0]);
     // Lit window between open shutters.
-    s.box([.675, .76, 1.000], [.32, .34, .02], 0xffc968, 'glass');
-    for (const [x, y, w, h] of [[.675, .945, .40, .045], [.675, .575, .40, .055], [.495, .76, .045, .40], [.855, .76, .045, .40], [.675, .76, .024, .34], [.675, .76, .33, .024]]) s.box([x, y, 1.020], [w, h, .045], OAK, 'wood');
-    both(e => board(s, [.675 + e * .270, .76, 1.045], [.15, .38, .03], TEAL, [0, e * .5, 0]));
+    s.at([.95, 1.20, face - .02], [0, 0, 0], 1.14, q => {
+        q.box([0, 0, 0], [.32, .38, .02], 0xffc968, 'glass');
+        for (const [x, y, w, h] of [[0, .205, .40, .045], [0, -.205, .40, .055], [-.18, 0, .045, .44], [.18, 0, .045, .44], [0, 0, .024, .38], [0, 0, .33, .024]]) q.box([x, y, .020], [w, h, .045], OAK, 'wood');
+        both(e => board(q, [e * .270, 0, .045], [.15, .42, .03], TEAL, [0, e * .5, 0]));
+    });
     // Name board with a compass, a lantern, steps and firewood.
-    s.at([0, 1.42, 1.045], null, 1, b => { b.box([0, 0, 0], [.66, .32, .05], TEAL, 'wood', { worn: .3 }); b.at([0, 0, .034], null, 1, c => star(c, .135)); });
-    s.tube([[-.60, 1.22, 1.00], [-.60, 1.25, 1.18]], .012, IRON, 'iron', { sides: 5, steps: 1 });
-    lantern(s, [-.60, .99, 1.16], .85);
-    stone(s, [0, .01, 1.13], [.38, .055, .15], 0x9a938a, [16, 7]);
-    row(6, i => { const n = i < 3 ? i : i - 3, y = i < 3 ? .06 : .165; log(s, [-1.0 + n * .125 + (i < 3 ? 0 : .06), y, 1.02], [-1.0 + n * .125 + (i < 3 ? 0 : .06), y, 1.27], .058, 0x8a5a36, { sides: 8, steps: 1 }); });
+    s.at([0, 2.27, face + .015], null, 1.12, b => { b.box([0, 0, 0], [.66, .32, .05], TEAL, 'wood', { worn: .3 }); b.at([0, 0, .034], null, 1, c => star(c, .135)); });
+    s.tube([[-.88, 1.68, face - .03], [-.88, 1.71, face + .15]], .013, IRON, 'iron', { sides: 5, steps: 1 });
+    lantern(s, [-.88, 1.42, face + .13], .95);
+    stone(s, [0, .01, face + .12], [.50, .060, .20], 0x9a938a, [16, 7]);
+    row(6, i => { const n = i < 3 ? i : i - 3, y = i < 3 ? .06 : .165, x = -1.32 + n * .125 + (i < 3 ? 0 : .06); log(s, [x, y, face], [x, y, face + .25], .058, 0x8a5a36, { sides: 8, steps: 1 }); });
 }
 
 export const bed = width => s => {
@@ -239,4 +248,4 @@ function flag(s) {
 
 // Eaves stay within the tile.
 const narrow = (draw, w) => s => s.at([0, 0, 0], null, [w, 1, 1], draw);
-export const homes = { tent, shelter: narrow(shelter, .94), cabin: narrow(cabin, .95), bed: bed(1.11), doubleBed: bed(1.82), hammock, hearth, spit, flag };
+export const homes = { tent, shelter: narrow(shelter, .94), cabin, bed: bed(1.11), doubleBed: bed(1.82), hammock, hearth, spit, flag };

@@ -205,6 +205,7 @@ public final class GameEngine {
         if(!area.contains(nextX,nextY))return false;
         int tx=(int)nextX,ty=(int)nextY;
         if(afloat)return waterTile(tx,ty)&&currentObjects()[ty*180+tx]==0;
+        if(HutWalls.stop(this,x,y,nextX,nextY))return false;
         if(passable(tx,ty)||Gaps.lets(this,nextX,nextY))return true;
         // Leaving the tile you stand on must stay possible even if an
         // object (e.g. the lit signal fire) appeared under the player.
@@ -523,6 +524,7 @@ public final class GameEngine {
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}
         exposure.update(dt);firstDay.update(dt);finds.update(dt);homestead.update(dt);
+        if(!afloat)HutWalls.makeRoom(this,dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
         combat.update(dt);trail.update();

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { animals, campIds, createMap, detailModels, finds, growing, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
+import { animals, campIds, createMap, detailModels, finds, growing, HUT, hutTurn, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
 import { faceTravel, poseAnimal, startAnimal, watchHim, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
 import { TILE } from './landscape.js';
@@ -144,7 +144,7 @@ export function liveObjects(map, world, kit, ready) {
         // What lies loose points anywhere, and is a little sunk into the sand or the shallow water.
         const lies = !!restPose[finds[id]];
         if (lies) model.position.y -= world.height(tx, tz) < .025 ? .16 : .035;
-        model.rotation.y = id === 18 || id === 19 ? 0.18 : lies ? (index * 2.399) % (2 * Math.PI) : Math.sin(index) * 0.64;
+        model.rotation.y = id === 18 || id === 19 ? 0.18 : lies ? (index * 2.399) % (2 * Math.PI) : id === HUT ? hutTurn(tx, tz) : Math.sin(index) * 0.64;
         // Keep one cut face readable when the follow camera looks north.
         if (id === 11 || id === 93) {
             const turn = model.rotation.y;

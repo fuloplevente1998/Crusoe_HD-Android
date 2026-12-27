@@ -97,6 +97,22 @@
       "height": 1254,
       "bytes": 1887998,
       "sha256": "425e6b31fc88da9d3218c94b832a133880a488da33bec90e4c3d7a545b05104f"
+    },
+    {
+      "path": "../art/island/cave-rock.jpg",
+      "role": "A 3D-s barlang sziklájának mintázata (a felhasználó ChatGPT-képe)",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 122486,
+      "sha256": "8f00bf360c940cf4da2c81e0859a9143f7ecea1e85422a4da0582b9d821e3978"
+    },
+    {
+      "path": "../art/island/cave-sand.jpg",
+      "role": "A 3D-s barlang homokjának mintázata (a felhasználó ChatGPT-képe)",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 104244,
+      "sha256": "606038d88f7c4389569d6a0ece2a1f35cad3f8ca9470d25e97d7db87e50051c7"
     }
   ]
 }

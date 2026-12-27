@@ -81,6 +81,9 @@ const server = http.createServer((q, r) => {
             // What follows a semicolon is JSON for the state, such as {"home":[[6,17688,1,0]]}.
             const [shot, more = '{}'] = whole.split(/;(.*)/s), [x, z, face, hour, weather, lamp = 0, fire = 0, selected = -1] = shot.split(',').map(Number); let now = Uint8Array.from(objects); const wants = JSON.parse(more);
             if (wants.area) { Object.assign(state, land(wants.area)); now = Uint8Array.from(objects); }
+            // "put":[[tile,item],...] sets things on the map, such as a hut.
+            for (const [tile, item] of wants.put ?? []) now[tile] = item + 1;
+            delete wants.put;
             // A campfire two tiles in front of him.
             if (fire) now[Math.round(z + 2 * Math.cos(face)) * size + Math.round(x + 2 * Math.sin(face))] = 17;
             Object.assign(state, { x, z, face, yaw: face, hour, weather, lamp, selected, objects: b64(now), moving: false, home: [], place: undefined }, wants);

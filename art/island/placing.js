@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { TILE } from './landscape.js';
+import { HUT, hutTurn } from './world.js';
 
 // The free tiles around Robinson while the player looks for a place for a
 // tent, a building or camp gear. The native engine offers the tiles, taps and
@@ -89,7 +90,7 @@ export function placing(world, map, build) {
         const tx = chosen % 180, tz = Math.floor(chosen / 180);
         model.position.set(tx * TILE, Math.max(.025, world.height(tx, tz)) + .28 + .09 * Math.sin(seconds * 4), tz * TILE);
         // Turned the way it will stand once it is set down (live.js).
-        model.rotation.y = Math.sin(tz * map.size + tx) * .64;
+        model.rotation.y = item === HUT ? hutTurn(tx, tz) : Math.sin(tz * map.size + tx) * .64;
     }
     return { update, get open() { return root.visible; } };
 }

@@ -514,11 +514,11 @@ test('placed camp items have distinct, grounded 3D shapes', async () => {
     const seen = new Set();
     for (const id of [9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117]) {
         const box = new Box3().setFromObject(makeObject(id, kit, {}));
-        // Hearth stones and pegs may sit a little in the sand.
-        assert.ok(box.min.y > -0.09, `id ${id} sinks below ground: ${box.min.y}`);
+        // Hearth stones and pegs may sit a little in the sand, the lowest logs of the hut lie in it.
+        assert.ok(box.min.y > (id === 10 ? -.4 : -0.09), `id ${id} sinks below ground: ${box.min.y}`);
         // Robinson fits into his homes: their eaves reach over the next tile,
         // but never as far as someone standing there.
-        const most = id === 9 || id === 10 ? 3.6 : 2.56;
+        const most = id === 10 ? 4.5 : id === 9 ? 3.6 : 2.56;
         assert.ok(box.max.x - box.min.x <= most && box.max.z - box.min.z <= most,
             `id ${id} overflows its tile`);
         assert.ok(id === 60 || box.max.y > 0.4, `id ${id} is too flat`);
