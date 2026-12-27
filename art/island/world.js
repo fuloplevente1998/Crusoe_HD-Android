@@ -238,8 +238,8 @@ export function scenery(map, kit, time, tone, sky) {
     // The chips of boulders and cliffs, painted on first use.
     let chips;
     // `clearing` thins the plants around Robinson while he looks for a place (placing.js).
-    // `sight` is what he plays at (field.js): trees well before it open up, w of 1 is all the way.
-    const focus = new T.Vector3(), clearing = { value: 0 }, sight = { value: new T.Vector4() };
+    // `sight` is what he plays at (field.js): trees well before it open up, w of 1 is all the way, 0 until he plays.
+    const focus = new T.Vector3(), clearing = { value: 0 }, sight = { value: new T.Vector4(0, 0, 0, 0) };
     // Pixels to a world unit at distance 1. Without a camera every plant is near.
     const unit = { value: 1e6 };
     const tall = (x, z) => {

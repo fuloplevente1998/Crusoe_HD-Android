@@ -114,6 +114,8 @@ test('tropical understory keeps its tallest blades on land and a lighter far sha
             faces.add(key);
         }
         assert.ok(faces.size > 0 && far.index.count < fringe.geometry.index.count);
+        // Until he plays, no opening is cut through the trees (it pointed at the corner of the map).
+        assert.equal(world.sight.value.w, 0);
     } finally {
         world?.dispose();
         delete globalThis.ANDROID_GAME;

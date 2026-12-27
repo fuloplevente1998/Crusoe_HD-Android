@@ -335,7 +335,23 @@ A test182 mérésében a sarokárnyék és a napsugár volt a legdrágább mért
 - **Bejárás:** kb. 2,5 perc, négy kör: Teljes ütem, Kímélő ütem, Kímélő ütem, Teljes ütem. Az út a korábbi első 32 lépése, a sűrű rész. A Kímélő kör 120 Hz-en 40 FPS.
 - **Jelentés:** a „3D-kép a kijelzőn” sor most az aktuális ütemhez mér (16,7 vagy 25 ms), ezért a test181–182 százalékaival nem egy az egyben vethető össze.
 
-**Mit döntsön el a mérés:** az Ultra 60-nal kevesebbet akad-e és hűvösebb-e, mint a test182-ben, és a 40 egyenletesebb-e annyival, hogy megérje a kevesebb képet.
+**Mérés** (SM-A576B, Ultra, álló, napsütés, 43,90-ből, 41 mező oda-vissza, melegedés 0/6):
+
+| Kör | FPS | p95 / p99 / leghosszabb | Akadás | Lépték | Kép az ütemre |
+| --- | --- | --- | --- | --- | --- |
+| Teljes ütem 1 | 57,9 | 25,9 / 42,1 / 59 ms | 21 | 0,66 | 74% |
+| Kímélő ütem 1 | 39,9 | 27,1 / 28,0 / 35 ms | 0 | 0,64 | 99% |
+| Kímélő ütem 2 | 39,5 | 27,5 / 50,0 / 74 ms | 15 | 0,76 | 96% |
+| Teljes ütem 2 | 57,9 | 24,8 / 42,4 / 68 ms | 24 | 0,66 | 80% |
+
+- 60-nál a grafikus chip a szűk hely (45 akadásból 42), a saját kód közepe 4 ms.
+- 40-nél a különbség a két kör között a felbontás: 0,64-nél hibátlan, 0,76-nál két másodpercenként kimarad egy kép, pedig az átlag jó.
+- A beállításokban a felhasználó nem találta a 40-et: álló panel fölött a kijelző 60 Hz-re lassul, és a gombsor ehhez igazodott.
+
+### test184 · Kímélő ütem javítása
+
+- **Gomb:** a kijelző leggyorsabb módja számít, nem a pillanatnyi. A 45-ös kívánság 60 Hz-en 30 képet ad, sosem többet a kértnél.
+- **Felbontás:** kímélő ütemben két, egymáshoz közeli kimaradt kép után eggyel kisebb méret jön, és onnan nem nő vissza. Az Egyedi fokozat saját felbontására ez nem vonatkozik. 60-nál semmi nem változott.
 
 ### Külső elemzés (2026-12-26) összevetése a mostani kóddal
 
