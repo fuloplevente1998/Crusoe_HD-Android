@@ -74,7 +74,7 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
   3. *A szél és a méret* növényenként egyszer számolódik a processzoron (`listed`), nem minden csúcspontnál: AMD-becslés szerint az alak menetében csúcspontonként 18%-kal, a színezőben 8%-kal kevesebb munka. A kép eltérése 0,07%.
   4. *Árnyékok széle* Alacsony, Közepes és Magas fokozaton: a mintavétel lépése fixen 2048-as térképhez volt írva, ezért a kisebb térképek árnyéka lépcsős volt. Most a térkép méretéből jön.
   5. 16 bites indexek, ahol elférnek; az egymenetes növényanyag csak akkor készül el, ha a próba kéri.
-  6. A Grafikus próba új sorai: tükröződés esőben és víznél; a dombok mögötti növényekkel is.
+  6. A Grafikus próba új sorai: tükröződés esőben és víznél; a dombok mögötti növényekkel is; vágás nélküli levelekkel. Ez az utóbbi fontos: a vágás miatt sűrű helyen a háromszögek száma is nő (a 48,100 környékén 156 helyett 248 ezer). A becslés szerint ez megéri; ha a telefonon nem, a `Trim` a `Trial::groves`-ban egy helyen kikapcsolható.
 - A Codex többi pontja: 5.4 (élsimítás memóriája) RDNA-n nincs csempememória, telefonos chip-elemző nélkül nem dönthető el; 5.6 (esős képmásolás) a próba új „tükröződés” sora után dől el; 5.5 (árnyékszűrés) nincs mérve, saját sora nincs; 5.7 a 16 bites indexekkel nagyrészt megvan; 5.8 (félpontosság) a szemcsézettség kockázata miatt vár.
 - Hátra: a test193 mérése telefonon (Grafikus próba esőben, sűrű helyen; 90 mp-es mérés). **A felhasználó tartalékterve, ha a telefonján nem lesz elég a javulás:** az Ultra megszűnik, marad az Alacsony, Közepes és Magas, és azok lesznek szebbek és stabilabbak a mostaninál.
 

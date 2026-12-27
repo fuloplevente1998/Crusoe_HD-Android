@@ -23,7 +23,8 @@ public:
         { "növények és sziklák", Trial::GROWTH, false }, { "ebből a növények színezése", Trial::FLAT, false }, { "víz", Trial::WATER, false }, { "talaj", Trial::GROUND, false },
         { "tükröződés esőben és víznél", Trial::MIRRORS, false },
         // From here on: other ways to draw the same.
-        { "a dombok mögötti növényekkel is (test192)", Trial::HILLS, false }, { "növények egy menetben (test191)", Trial::ONCE, false }, { "növények utoljára (régi sorrend)", Trial::LAST, false },
+        { "a dombok mögötti növényekkel is (test192)", Trial::HILLS, false }, { "vágás nélküli levelekkel (test192)", Trial::WHOLE, false },
+        { "növények egy menetben (test191)", Trial::ONCE, false }, { "növények utoljára (régi sorrend)", Trial::LAST, false },
         { "a kijelző 60%-án", Trial::ALL, true },
     };
     static constexpr int ALL = int(std::size(LINES)), TURN = 5, PICTURES = 90, SETTLE = 20;

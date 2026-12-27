@@ -156,6 +156,15 @@ void Trial::forms(Level& level, const Kind& k, size_t l) {
     mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(level.form), BEFORE);
     mScene->addEntity(level.form);
 }
+// Leaves with the empty paper around them, as they were before Trim.h.
+void Trial::whole(bool on) {
+    mWhole = on;
+    auto& renderables = mEngine.getRenderableManager();
+    for (auto& g : mGroves) for (auto& level : g.levels) if (level.whole.points != level.model.points) for (auto e : { level.seen, level.form }) if (e) {
+        const Buffers& b = on ? level.whole : level.model;
+        renderables.setGeometryAt(renderables.getInstance(e), 0, RenderableManager::PrimitiveType::TRIANGLES, b.points, b.corners, 0, size_t(b.count));
+    }
+}
 // The graphics trial draws them in one pass as well, to compare. What that needs is only made then.
 void Trial::plants(int part) {
     mTwice = part != LAST && part != ONCE;
@@ -247,7 +256,11 @@ void Trial::groves(const Land& land) {
             Level level;
             // How large it is seen: between the limits of its models (levels.js), and what has only one some ten steps away.
             const float most = l ? k.limits[l - 1] : k.levels.size() > 1 ? 3 * k.limits[0] : 180, least = l + 1 < k.levels.size() ? k.limits[l] : most / 3;
-            Buffers b = buffers(plant ? trim.cut(k.levels[l], (l ? 24 : 16) / 2048.f, std::sqrt(most * least)) : k.levels[l]);
+            const Shape& full = k.levels[l];
+            const Shape& cut = plant ? trim.cut(full, (l ? 24 : 16) / 2048.f, std::sqrt(most * least)) : full;
+            Buffers b = buffers(cut);
+            // The graphics trial compares with whole leaves (Trial::whole).
+            level.whole = &cut == &full ? b : buffers(full);
             level.corners = b.count / 3;
             level.model = b;
             if (stone) level.paint = grown(mStony, k, l, k.levels.size()); else forms(level, k, l);
@@ -268,6 +281,7 @@ void Trial::groves(const Land& land) {
         mGroves.push_back(std::move(g));
     }
     if (!mTwice) plants(mWithout);
+    if (mWhole) whole(true);
     mPlaces->setImage(mEngine, 0, 0, 0, uint32_t(wide * 3), uint32_t(high), pixels(std::move(places), Texture::Format::RGBA, Texture::Type::FLOAT));
 }
 

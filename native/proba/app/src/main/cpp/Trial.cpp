@@ -582,6 +582,7 @@ void Trial::show(const Moment& m, const Settings& s) {
 void Trial::without(int part) {
     mWithout = part;
     if (mTwice != (part != LAST && part != ONCE)) plants(part);
+    if (mWhole != (part == WHOLE)) whole(part == WHOLE);
     corners();
     mView->setMultiSampleAntiAliasingOptions({ .enabled = part != SAMPLES_, .sampleCount = SAMPLES });
     BloomOptions glow = mView->getBloomOptions();
