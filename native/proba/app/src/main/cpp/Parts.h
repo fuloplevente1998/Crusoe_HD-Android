@@ -22,7 +22,7 @@ public:
         { "élsimítás", Trial::SAMPLES_, false }, { "élesítés", Trial::UPSCALE, false }, { "ragyogás", Trial::GLOW, false },
         { "növények és sziklák", Trial::GROWTH, false }, { "ebből a növények színezése", Trial::FLAT, false }, { "víz", Trial::WATER, false }, { "talaj", Trial::GROUND, false },
         // From here on: other ways to draw the same.
-        { "növények két menetben", Trial::TWICE, false }, { "növények utoljára (régi sorrend)", Trial::LAST, false }, { "kisebb színmélység", Trial::DEPTH, false },
+        { "növények egy menetben (test191)", Trial::ONCE, false }, { "növények utoljára (régi sorrend)", Trial::LAST, false },
         { "a kijelző 60%-án", Trial::ALL, true },
     };
     static constexpr int ALL = int(std::size(LINES)), TURN = 3, PICTURES = 90, SETTLE = 24;

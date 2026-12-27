@@ -53,7 +53,7 @@ public:
     int triangles() const { return mCorners; }   // triangles in the picture
     filament::View* view() { return mView; }
     // Test builds: draws without one of these, to find what costs a phone the most (Trial.cpp).
-    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, DEPTH, LAST, TWICE, FLAT, PARTS };
+    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, LAST, ONCE, FLAT, PARTS };
     void without(int part);
 
 private:
@@ -175,7 +175,7 @@ private:
     filament::Texture* mNone = nullptr;        // black, for the sunlit air where there is none
     float mReach = 25, mCasters = 0, mGrey = 0;  // of the shadows, in world units; how grey the stones are
     int mShadowSize = 0;                          // texels of the shadow map
-    bool mShades = true, mMayMirror = true, mTwice = false, mFlat = false, mPlain = true;
+    bool mShades = true, mMayMirror = true, mTwice = true;
     Owned* mGrown = nullptr;                      // whose the plants are
     filament::Material *mForm[2] = {}, *mLook[2] = {};
     int mWithout = ALL;

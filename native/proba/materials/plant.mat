@@ -18,6 +18,10 @@ vertex {
     #include "plant.vert.glsl"
     #include "noise.glsl"
     #include "far.glsl"
+#if defined(FORM) || defined(LOOK)
+    // The second pass only finds what the first one has left if both put a leaf on the very same place.
+    invariant gl_Position;
+#endif
     void materialVertex(inout MaterialVertexInputs material) {
         Plant p = plantOf(materialParams.first+getInstanceIndex());
         vec4 color = getCustom0(), card = getCustom1(), foliage = getCustom2();
@@ -109,34 +113,34 @@ fragment {
         material.baseColor = vec4(0.,0.,0.,.06+(alpha-.5)*.001);
 #endif
 #if !defined(VARIANT_DEPTH) && !defined(FORM)
-        float depthFade = smoothstep(18.,61.,away);
-        vec3 color;
+        float depthFade = smoothstep(18.,61.,away), solid = (1.-blade)*(1.-depthFade);
+        vec3 color, n = normalize(vertex_worldNormal);
+        // Its paint and its relief. A corner of a leaf and all of its points are of one kind, so the slopes stay whole in here.
         vec2 paint;
-        if (materialConstants_broadleaf) {
-            float ridge = leaf.x+.73*leaf.z+.033*sin(leaf.y*4.+leaf.z*7.);
-            paint = texture(materialParams_leaves,vec2(ridge*1.76,leaf.y*.21)).rg;
-            float furrow = sin(39.*ridge+4.*paint.r), ridges = smoothstep(.34,.95,furrow)-smoothstep(.51,.91,-furrow);
-            vec3 bark = plain*(.68+.86*paint.r+.27*paint.g+.31*ridges*(1.-smoothstep(.02,.08,fwidth(ridge))));
-            float moss = (1.-smoothstep(.0,1.1,leaf.y))*smoothstep(.32,.68,paint.r);
-            color = mix(mix(bark,vec3(.057,.134,.043),.78*moss),plain,depthFade);
-        } else {
-            paint = texture(materialParams_leaves,(leaf.xz+leaf.y*vec2(.48,-.64))*.46).rg;
-            float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
-            color = plain*(.96+(.16*grain+.31*(paint.r-.22))*(1.-depthFade));
-        }
-        float veiny = 1.;
         if (card.z > .5) {
             vec3 ramp = mix(vec3(.26,.40,.62),vec3(1.62,1.52,1.05),smoothstep(.12,.92,painted.r));
             ramp *= 1.+(painted.b-.5)*vec3(.62,.12,-.4);
             color = plain*ramp+vec3(.05,.065,.01)*painted.g;
             paint = vec2(.5*painted.r,0.);
+            // Most flat leaves are too far away for veins. Their normals already face out of the plant on both sides.
+            float veiny = 1.-smoothstep(.3,.8,max(texels.x,texels.y));
+            if (veiny+solid > .001) n = embossed(n,place,(.022*(1.-depthFade)*blade*veiny+.03*solid)*paint.r);
+        } else {
+            if (materialConstants_broadleaf) {
+                float ridge = leaf.x+.73*leaf.z+.033*sin(leaf.y*4.+leaf.z*7.);
+                paint = texture(materialParams_leaves,vec2(ridge*1.76,leaf.y*.21)).rg;
+                float furrow = sin(39.*ridge+4.*paint.r), ridges = smoothstep(.34,.95,furrow)-smoothstep(.51,.91,-furrow);
+                vec3 bark = plain*(.68+.86*paint.r+.27*paint.g+.31*ridges*(1.-smoothstep(.02,.08,fwidth(ridge))));
+                float moss = (1.-smoothstep(.0,1.1,leaf.y))*smoothstep(.32,.68,paint.r);
+                color = mix(mix(bark,vec3(.057,.134,.043),.78*moss),plain,depthFade);
+            } else {
+                paint = texture(materialParams_leaves,(leaf.xz+leaf.y*vec2(.48,-.64))*.46).rg;
+                float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
+                color = plain*(.96+(.16*grain+.31*(paint.r-.22))*(1.-depthFade));
+            }
+            if (!gl_FrontFacing) n = -n;
+            n = embossed(n,place,(.022*(1.-depthFade)*blade+.03*solid)*paint.r);
         }
-        if (card.z > .5) veiny = 1.-smoothstep(.3,.8,max(texels.x,texels.y));
-        // Card normals already face out of the plant on both sides of a leaf.
-        vec3 n = normalize(vertex_worldNormal);
-        if (card.z < .5 && !gl_FrontFacing) n = -n;
-        float veins = (1.-depthFade)*blade*veiny;
-        n = embossed(n,place,.022*veins*paint.r+.03*(1.-blade)*(1.-depthFade)*paint.r);
         vec3 sun = materialParams.sunDir, view = normalize(materialParams.eye-place), direct = materialParams.sunColor*sunAt(place,sun);
         float toward = clamp(dot(n,sun),0.,1.);
         vec3 c = color*(direct*toward+skyLight(n));

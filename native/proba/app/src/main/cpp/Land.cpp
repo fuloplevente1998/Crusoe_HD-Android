@@ -127,7 +127,8 @@ MaterialInstance* Trial::grown(Material* material, const Kind& k, size_t l, size
     return paint;
 }
 
-// What the two passes need, when they are first asked for.
+// Plants come in two passes: first only where they are, then the look of what is left to be seen of them. A leaf
+// behind another one costs its outline that way, not its light. These are the forms and looks of new plants.
 void Trial::forms() {
     Owned* before = mTo;
     mTo = mGrown;
@@ -145,6 +146,8 @@ void Trial::forms() {
         // Its form writes colour as well, black: without that some chips forget how much of a pixel a leaf covers.
         level.look->setDepthWrite(false);
         level.look->setDepthFunc(MaterialInstance::DepthFunc::E);
+        // The engine draws what has holes after all that has none, whatever the priority. A channel of their own brings the
+        // forms before the ground and the sky, which cost the most and need not be painted behind them.
         level.form = renderable(level.model, level.shape, EVERYWHERE, false, 1, 3);
         mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(level.form), BEFORE);
         mScene->addEntity(level.form);
@@ -152,15 +155,14 @@ void Trial::forms() {
     mTo = before;
 }
 void Trial::plants(int part) {
-    const bool on = mTwice = part == TWICE;
-    mFlat = part == FLAT;
-    if (on || mFlat) forms();
+    mTwice = part != LAST && part != ONCE;
+    if (mTwice) forms();
     auto& renderables = mEngine.getRenderableManager();
     for (auto& g : mGroves) if (g.kind.material != 2) for (auto& level : g.levels) {
         auto seen = renderables.getInstance(level.seen);
-        renderables.setMaterialInstanceAt(seen, 0, on ? level.look : mFlat ? level.shape : level.paint);
-        renderables.setChannel(seen, on || part == LAST ? USUAL : BEFORE);
-        if (!on && level.shape) renderables.setLayerMask(renderables.getInstance(level.form), 1, 0);
+        renderables.setMaterialInstanceAt(seen, 0, mTwice ? level.look : level.paint);
+        renderables.setChannel(seen, mTwice || part == LAST ? USUAL : BEFORE);
+        if (!mTwice && level.shape) renderables.setLayerMask(renderables.getInstance(level.form), 1, 0);
     }
 }
 
@@ -220,9 +222,6 @@ void Trial::groves(const Land& land) {
             level.model = b;
             level.paint = grown(stone ? mStony : k.material == 1 ? mBroad : mPlant, k, l, k.levels.size());
             level.seen = renderable(b, level.paint, EVERYWHERE, false, 1, l ? 4 : 3);
-            // The engine draws what has holes after all that has none, whatever the priority. A channel of their own brings the
-            // plants before the ground and the sky, which cost the most and need not be painted behind them.
-            if (!stone) mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(level.seen), BEFORE);
             mScene->addEntity(level.seen);
             // Stones and plants cast the shadow of their second model.
             if (l == std::min<size_t>(1, k.levels.size() - 1) && (k.casts || stone)) {
@@ -238,6 +237,7 @@ void Trial::groves(const Land& land) {
         }
         mGroves.push_back(std::move(g));
     }
+    plants(mWithout);
     mPlaces->setImage(mEngine, 0, 0, 0, uint32_t(wide * 3), uint32_t(high), pixels(std::move(places), Texture::Format::RGBA, Texture::Type::FLOAT));
 }
 
@@ -413,7 +413,7 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
             auto& level = g.levels[l];
             auto e = renderables.getInstance(level.seen);
             size_t room = size_t(ORDER_WIDE) * ORDER_HIGH - order.size(), n = std::min(list[l].size(), std::min<size_t>(room, 32000));
-            renderables.setLayerMask(e, 1, n ? 1 : 0);
+            renderables.setLayerMask(e, 1, n && mWithout != FLAT ? 1 : 0);
             if (mTwice && level.shape) renderables.setLayerMask(renderables.getInstance(level.form), 1, n ? 1 : 0);
             if (!n) continue;
             nearFirst(list[l], spare);

@@ -579,21 +579,17 @@ void Trial::show(const Moment& m, const Settings& s) {
 
 void Trial::without(int part) {
     mWithout = part;
-    const bool plain = part < LAST;
-    if (!plain || !mPlain) plants(part);
-    mPlain = plain;
+    if (mTwice != (part != LAST && part != ONCE)) plants(part);
     corners();
     mView->setMultiSampleAntiAliasingOptions({ .enabled = part != SAMPLES_, .sampleCount = SAMPLES });
     BloomOptions glow = mView->getBloomOptions();
     glow.enabled = part != GLOW;
     mView->setBloomOptions(glow);
     // `choose` shows them again.
-    if (part == GROWTH) for (auto& g : mGroves) for (auto& l : g.levels) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(l.seen), 1, 0);
+    if (part == GROWTH) for (auto& g : mGroves) for (auto& l : g.levels) for (auto e : { l.seen, l.form })
+        if (e) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(e), 1, 0);
     mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(mSeaSeen), 1, part == WATER ? 0 : 1);
     for (auto* own : { &mStay, &mHere }) for (auto e : own->ground) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(e), 1, part == GROUND ? 0 : 1);
-    View::RenderQuality colours;
-    if (part == DEPTH) colours.hdrColorBuffer = QualityLevel::MEDIUM;
-    mView->setRenderQuality(colours);
 }
 
 void Trial::draw(Renderer& renderer) {
