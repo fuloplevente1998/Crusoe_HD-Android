@@ -88,8 +88,10 @@ Trial::Buffers Trial::buffers(const Shape& s, const uint16_t* bones, const uint8
         if (part) memcpy(own.data(), part, 16 * size_t(s.points));
         vb->setBufferAt(mEngine, 1, bytes(std::move(own)));
     }
-    auto* ib = IndexBuffer::Builder().indexCount(s.corners).bufferType(IndexBuffer::IndexType::UINT).build(mEngine);
-    ib->setBuffer(mEngine, bytes(std::vector<uint32_t>(s.index, s.index + s.corners)));
+    // Half the size where the numbers fit.
+    const bool few = s.points <= 65535;
+    auto* ib = IndexBuffer::Builder().indexCount(s.corners).bufferType(few ? IndexBuffer::IndexType::USHORT : IndexBuffer::IndexType::UINT).build(mEngine);
+    ib->setBuffer(mEngine, few ? bytes(std::vector<uint16_t>(s.index, s.index + s.corners)) : bytes(std::vector<uint32_t>(s.index, s.index + s.corners)));
     mTo->vertices.push_back(vb);
     mTo->indices.push_back(ib);
     return { vb, ib, s.corners };
@@ -167,7 +169,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mTable = Texture::Builder().width(256).height(256).levels(1).format(Texture::InternalFormat::R8).build(engine);
     mTable->setImage(engine, 0, pixels(std::move(table), Texture::Format::R, Texture::Type::UBYTE));
 
-    for (auto* turns : { mOrder, mCastOrder }) for (int i = 0; i < TURNS; i++) turns[i] = Texture::Builder().width(ORDER_WIDE).height(ORDER_HIGH).levels(1).format(Texture::InternalFormat::R32F).build(engine);
+    for (auto* turns : { mOrder, mCastOrder }) for (int i = 0; i < TURNS; i++) turns[i] = Texture::Builder().width(ORDER_WIDE).height(ORDER_HIGH).levels(1).format(Texture::InternalFormat::RGBA32F).build(engine);
 
     mPlant = material("plant");
     mBroad = material("plant", "broadleaf");
@@ -501,7 +503,7 @@ void Trial::show(const Moment& m, const Settings& s) {
         mLamp->setProjection(Camera::Projection::ORTHO, -mReach, mReach, -mReach, mReach, 1, 110);
         mLamp->setModelMatrix(mSunPose);
         mShadowFrom = mat4f(mLamp->getProjectionMatrix() * mLamp->getViewMatrix());
-        shade(focus, sun, eye, unit);
+        shade(focus, sun, eye, unit, float(m.clock));
     }
     {
         // A window of whole texels of that map around him.
@@ -513,7 +515,7 @@ void Trial::show(const Moment& m, const Settings& s) {
         aired([&](MaterialInstance* m) { m->setParameter("shadowFrom", mShadowFrom); m->setParameter("shadowOwn", own); });
         mHeroCast->setParameter("bones", bones.data(), bones.size());
     }
-    if (mWithout != GROWTH) choose(eye, ahead, focus, clip, unit);
+    if (mWithout != GROWTH) choose(eye, ahead, focus, clip, unit, float(m.clock));
 
     TextureSampler exactly(MinFilter::LINEAR, MagFilter::LINEAR);
     mView->setRenderTarget(mMirrors ? mFinishedTarget[mNew] : nullptr);
@@ -599,7 +601,11 @@ void Trial::draw(Renderer& renderer) {
         mShadeDue = false;
     }
     if (mShades && mWithout != SHAFTS) for (auto* view : { mShaftView, mSoftView }) renderer.render(view);
+    // The engine paints into a buffer whose sides are multiples of 16 and leaves the strip beyond the picture as it was. The
+    // glow reads that strip too: what an earlier picture or another texture had there would shine in from the edge.
+    renderer.setClearOptions({ .clearColor = { 0, 0, 0, 1 }, .clear = true });
     renderer.render(mView);
+    renderer.setClearOptions({});
     if (mMirrors) renderer.render(mCopy);
     mLast = mClip;
     mReady = mMirrors;

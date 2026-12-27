@@ -1,10 +1,18 @@
 // The ground, the water, the plants and the stones of one island (art/island/native-land.js).
 #include "Common.h"
+#include "Trim.h"
 
 namespace proba {
 namespace {
 constexpr int BLOCK = 12;
 const float2 DRIFT{ .27639f, .82719f };
+// What the chip needs to know of a plant once, not at each of its corners (plant.vert.glsl).
+float4 listed(const Kind& k, int id, const float* m, float reach, float3 focus, float clock) {
+    if (k.material > 1) return { float(id), 1, 0, 0 };
+    const float dx = m[9] - focus.x, dz = m[11] - focus.z, x = saturate((std::sqrt(dx * dx + dz * dz) / reach - .84f) / .16f);
+    const float phase = clock * 1.72f - (m[9] * .39f + m[11] * .14f);
+    return { float(id), 1 - x * x * (3 - 2 * x), std::sin(phase) + .32f * std::sin(phase * 1.63f + .9f), phase };
+}
 // Pixels to a world unit under which a stone is left out (world.js): it would only sparkle.
 constexpr float SPECKLED = 4;
 struct Sides {
@@ -69,6 +77,7 @@ void Trial::ground(const Land& land) {
     mWaterSide = (g.side + 8) / 9;
     mWaters.assign(size_t(mWaterSide) * mWaterSide, 0);
     for (size_t i = 0; i < n; i++) if (g.height[i] < 0) mWaters[i / g.side / 9 * mWaterSide + i % g.side / 9] = 1;
+    mHorizon.ground(g);
     std::vector<float> place(3 * n), card(3 * n);
     for (size_t i = 0; i < n; i++) {
         place[3 * i] = g.west + g.step * (i % g.side);
@@ -128,48 +137,47 @@ MaterialInstance* Trial::grown(Material* material, const Kind& k, size_t l, size
 }
 
 // Plants come in two passes: first only where they are, then the look of what is left to be seen of them. A leaf
-// behind another one costs its outline that way, not its light. These are the forms and looks of new plants.
-void Trial::forms() {
-    Owned* before = mTo;
-    mTo = mGrown;
-    for (auto& g : mGroves) if (g.kind.material != 2) for (size_t l = 0; l < g.levels.size(); l++) {
-        auto& level = g.levels[l];
-        if (level.shape) continue;
-        const int broad = g.kind.material == 1;
-        if (!mForm[broad]) {
-            const std::vector<const char*> constants = broad ? std::vector<const char*>{ "broadleaf" } : std::vector<const char*>();
-            mForm[broad] = mMake("plantform", constants);
-            mLook[broad] = mMake("plantlook", constants);
-        }
-        level.shape = grown(mForm[broad], g.kind, l, g.levels.size());
-        level.look = grown(mLook[broad], g.kind, l, g.levels.size());
-        // Its form writes colour as well, black: without that some chips forget how much of a pixel a leaf covers.
-        level.look->setDepthWrite(false);
-        level.look->setDepthFunc(MaterialInstance::DepthFunc::E);
-        // The engine draws what has holes after all that has none, whatever the priority. A channel of their own brings the
-        // forms before the ground and the sky, which cost the most and need not be painted behind them.
-        level.form = renderable(level.model, level.shape, EVERYWHERE, false, 1, 3);
-        mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(level.form), BEFORE);
-        mScene->addEntity(level.form);
+// behind another one costs its outline that way, not its light.
+void Trial::forms(Level& level, const Kind& k, size_t l) {
+    const int broad = k.material == 1;
+    if (!mForm[broad]) {
+        const std::vector<const char*> constants = broad ? std::vector<const char*>{ "broadleaf" } : std::vector<const char*>();
+        mForm[broad] = mMake("plantform", constants);
+        mLook[broad] = mMake("plantlook", constants);
     }
-    mTo = before;
+    level.shape = grown(mForm[broad], k, l, k.levels.size());
+    level.look = grown(mLook[broad], k, l, k.levels.size());
+    // Its form writes colour as well, black: without that some chips forget how much of a pixel a leaf covers.
+    level.look->setDepthWrite(false);
+    level.look->setDepthFunc(MaterialInstance::DepthFunc::E);
+    // The engine draws what has holes after all that has none, whatever the priority. A channel of their own brings the
+    // forms before the ground and the sky, which cost the most and need not be painted behind them.
+    level.form = renderable(level.model, level.shape, EVERYWHERE, false, 1, 3);
+    mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(level.form), BEFORE);
+    mScene->addEntity(level.form);
 }
+// The graphics trial draws them in one pass as well, to compare. What that needs is only made then.
 void Trial::plants(int part) {
     mTwice = part != LAST && part != ONCE;
-    if (mTwice) forms();
+    Owned* before = mTo;
+    mTo = mGrown;
     auto& renderables = mEngine.getRenderableManager();
-    for (auto& g : mGroves) if (g.kind.material != 2) for (auto& level : g.levels) {
+    for (auto& g : mGroves) if (g.kind.material != 2) for (size_t l = 0; l < g.levels.size(); l++) {
+        auto& level = g.levels[l];
+        if (!mTwice && !level.paint) level.paint = grown(g.kind.material == 1 ? mBroad : mPlant, g.kind, l, g.levels.size());
         auto seen = renderables.getInstance(level.seen);
         renderables.setMaterialInstanceAt(seen, 0, mTwice ? level.look : level.paint);
-        renderables.setChannel(seen, mTwice || part == LAST ? USUAL : BEFORE);
-        if (!mTwice && level.shape) renderables.setLayerMask(renderables.getInstance(level.form), 1, 0);
+        renderables.setChannel(seen, part == ONCE ? BEFORE : USUAL);
+        if (!mTwice) renderables.setLayerMask(renderables.getInstance(level.form), 1, 0);
     }
+    mTo = before;
 }
 
 void Trial::groves(const Land& land) {
     TextureSampler sheetOf(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR), exact(MinFilter::NEAREST, MagFilter::NEAREST);
     sheetOf.setAnisotropy(4);
     mGrown = mTo;
+    Trim trim(mIsland.picture("sheet"));
     int all = 0;
     for (auto& k : land.kinds) all += k.count;
     const int wide = 512, high = (all + wide - 1) / wide;
@@ -194,6 +202,19 @@ void Trial::groves(const Land& land) {
         memcpy(g.middle, &middle, 12);
         g.reach.resize(k.count);
         g.radius.resize(k.count);
+        g.top.resize(k.count);
+        g.wide.resize(k.count);
+        // How far it reaches in any of its models, with the most the wind and its own growth add (plant.vert.glsl).
+        float3 least = box.getMin(), most = box.getMax();
+        for (auto& s : k.levels) { Box b = boxOf(s); least = min(least, b.getMin()); most = max(most, b.getMax()); }
+        if (k.material < 2) {
+            uint8_t light = 0;
+            for (int i = 0; i < full.points; i++) light = std::max(light, full.foliage[4 * i + 1]);
+            const float3 more = k.species == 2 ? float3{ 1.9f, 1.05f, .9f } : k.species ? float3{ .025f * most.y * most.y, 0, 0 } : float3{ 0 };
+            const float bent = k.species == 2 ? .19f * std::hypot(std::max(-least.x, most.x), std::max(-least.z, most.z)) : 0;
+            most += more + float3{ .4f, .3f * light / 255.f + bent, .4f };
+            least -= more + float3{ .4f, 0, .4f };
+        }
         // The list comes sorted by squares of neighbours (world.js).
         for (int i = 0; i < k.count; i++) {
             const float* m = k.spots + 12 * i;
@@ -205,6 +226,13 @@ void Trial::groves(const Land& land) {
             g.reach[i] = k.range * TILE * (k.material < 2 ? 1 - (k.species ? .1f : .6f) * seed : 1);
             g.radius[i] = around * std::max({ length(x), length(y), length(z) });
             float3 c = at + x * middle.x + y * middle.y + z * middle.z;
+            g.top[i] = -1e9f;
+            g.wide[i] = 0;
+            for (int e = 0; e < 8; e++) {
+                float3 p = at + x * (e & 1 ? most : least).x + y * (e & 2 ? most : least).y + z * (e & 4 ? most : least).z;
+                g.top[i] = std::max(g.top[i], p.y);
+                g.wide[i] = std::max(g.wide[i], std::hypot(p.x - c.x, p.z - c.z));
+            }
             auto key = [](const float* m) { return int(m[11] / TILE + .5f) / BLOCK * 1000 + int(m[9] / TILE + .5f) / BLOCK; };
             float r = g.radius[i];
             if (g.blocks.empty() || key(m) != key(k.spots + 12 * g.blocks.back().from)) g.blocks.push_back({ 1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f, i, i });
@@ -217,11 +245,13 @@ void Trial::groves(const Land& land) {
         const bool plant = k.material < 2, stone = k.material == 2;
         for (size_t l = 0; l < k.levels.size(); l++) {
             Level level;
-            Buffers b = buffers(k.levels[l]);
+            // How large it is seen: between the limits of its models (levels.js), and what has only one some ten steps away.
+            const float most = l ? k.limits[l - 1] : k.levels.size() > 1 ? 3 * k.limits[0] : 180, least = l + 1 < k.levels.size() ? k.limits[l] : most / 3;
+            Buffers b = buffers(plant ? trim.cut(k.levels[l], (l ? 24 : 16) / 2048.f, std::sqrt(most * least)) : k.levels[l]);
             level.corners = b.count / 3;
             level.model = b;
-            level.paint = grown(stone ? mStony : k.material == 1 ? mBroad : mPlant, k, l, k.levels.size());
-            level.seen = renderable(b, level.paint, EVERYWHERE, false, 1, l ? 4 : 3);
+            if (stone) level.paint = grown(mStony, k, l, k.levels.size()); else forms(level, k, l);
+            level.seen = renderable(b, stone ? level.paint : level.look, EVERYWHERE, false, 1, l ? 4 : 3);
             mScene->addEntity(level.seen);
             // Stones and plants cast the shadow of their second model.
             if (l == std::min<size_t>(1, k.levels.size() - 1) && (k.casts || stone)) {
@@ -237,7 +267,7 @@ void Trial::groves(const Land& land) {
         }
         mGroves.push_back(std::move(g));
     }
-    plants(mWithout);
+    if (!mTwice) plants(mWithout);
     mPlaces->setImage(mEngine, 0, 0, 0, uint32_t(wide * 3), uint32_t(high), pixels(std::move(places), Texture::Format::RGBA, Texture::Type::FLOAT));
 }
 
@@ -311,8 +341,8 @@ void Trial::settle(const Land& land) {
 }
 
 void Trial::mirrors(const Moment& m) {
-    bool near = m.wet > .01f;
-    if (!near && m.pose) {
+    bool near = m.wet > .01f && mWithout != MIRRORS;
+    if (!near && m.pose && mWithout != MIRRORS) {
         const float* at = m.pose + 12 * m.bones;
         // A little farther before they go than when they come: the change costs a moment.
         const int x = int(at[0] / TILE / 3), z = int(at[2] / TILE / 3), far = mMirrors ? 5 : 4;
@@ -372,12 +402,13 @@ void Trial::enter(const Moment& m) {
     mPrint->setParameter("indoors", float4{ l[15], l[16], l[17], 1 });
 }
 
-void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, float unit) {
+void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, float unit, float clock) {
     static thread_local std::vector<Item> list[3], spare;
-    std::vector<float> order;
+    std::vector<float4> order;
     order.reserve(16 * ORDER_WIDE);
     auto& renderables = mEngine.getRenderableManager();
     Sides sides(clip);
+    if (!mInside) mHorizon.look(eye.x, eye.y, eye.z);
     mDrawn = mCorners = 0;
     Texture* table = mOrder[mOrderTurn = (mOrderTurn + 1) % TURNS];
     const TextureSampler exact(MinFilter::NEAREST, MagFilter::NEAREST);
@@ -399,6 +430,7 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
                 float3 at{ m[9], m[10], m[11] }, y{ m[3], m[4], m[5] };
                 c = at + float3{ m[0], m[1], m[2] } * middle.x + y * middle.y + float3{ m[6], m[7], m[8] } * middle.z;
                 if (!sides.holds(c, g.radius[i] + .35f) || shut(m, c, g.radius[i] + .65f)) continue;
+                if (!mInside && mWithout != HILLS && mHorizon.hides(c.x, c.z, g.top[i], g.wide[i])) continue;
                 float seen = unit * length(y) / distance(at, eye);
                 if (k.material == 2 && seen < SPECKLED) continue;
                 Item item{ uint32_t(g.first + i), dot(c - eye, ahead) };
@@ -414,16 +446,21 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
             auto e = renderables.getInstance(level.seen);
             size_t room = size_t(ORDER_WIDE) * ORDER_HIGH - order.size(), n = std::min(list[l].size(), std::min<size_t>(room, 32000));
             renderables.setLayerMask(e, 1, n && mWithout != FLAT ? 1 : 0);
-            if (mTwice && level.shape) renderables.setLayerMask(renderables.getInstance(level.form), 1, n ? 1 : 0);
+            if (mTwice && level.form) renderables.setLayerMask(renderables.getInstance(level.form), 1, n ? 1 : 0);
             if (!n) continue;
             nearFirst(list[l], spare);
-            for (auto* paint : { level.paint, level.shape, level.look }) if (paint) {
+            // Only what is drawn with now: the trial may have made the other ones too.
+            const bool two = mTwice && level.form;
+            for (auto* paint : { two ? nullptr : level.paint, two ? level.shape : nullptr, two ? level.look : nullptr }) if (paint) {
                 paint->setParameter("first", int32_t(order.size()));
                 paint->setParameter("order", table, exact);
             }
-            for (size_t i = 0; i < n; i++) order.push_back(float(list[l][i].id));
+            for (size_t i = 0; i < n; i++) {
+                const int one = int(list[l][i].id) - g.first;
+                order.push_back(listed(k, g.first + one, k.spots + 12 * one, g.reach[one], focus, clock));
+            }
             renderables.setInstanceCount(e, n);
-            if (mTwice && level.shape) renderables.setInstanceCount(renderables.getInstance(level.form), n);
+            if (mTwice && level.form) renderables.setInstanceCount(renderables.getInstance(level.form), n);
             mDrawn += int(n);
             mCorners += int(n) * level.corners;
         }
@@ -431,11 +468,11 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
     if (order.empty()) return;
     uint32_t rows = uint32_t((order.size() + ORDER_WIDE - 1) / ORDER_WIDE);
     order.resize(size_t(rows) * ORDER_WIDE);
-    table->setImage(mEngine, 0, 0, 0, ORDER_WIDE, rows, pixels(std::move(order), Texture::Format::R, Texture::Type::FLOAT));
+    table->setImage(mEngine, 0, 0, 0, ORDER_WIDE, rows, pixels(std::move(order), Texture::Format::RGBA, Texture::Type::FLOAT));
 }
 
-void Trial::shade(float3 focus, float3 sun, float3 eye, float unit) {
-    std::vector<float> order;
+void Trial::shade(float3 focus, float3 sun, float3 eye, float unit, float clock) {
+    std::vector<float4> order;
     Texture* table = mCastOrder[mCastTurn = (mCastTurn + 1) % TURNS];
     const TextureSampler exact(MinFilter::NEAREST, MagFilter::NEAREST);
     auto& renderables = mEngine.getRenderableManager();
@@ -454,7 +491,7 @@ void Trial::shade(float3 focus, float3 sun, float3 eye, float unit) {
                 if (mInside && shut(m, float3{ m[9], m[10], m[11] } + float3{ m[0], m[1], m[2] } * g.middle[0] + float3{ m[3], m[4], m[5] } * g.middle[1] + float3{ m[6], m[7], m[8] } * g.middle[2], g.radius[i] + 3)) continue;
                 float reach = std::min(mCasters + 3, g.reach[i]), room = mReach + g.radius[i] + .6f;
                 if (d.x * d.x + d.z * d.z >= reach * reach || std::abs(dot(d, across)) > room || std::abs(dot(d, along)) > room) continue;
-                order.push_back(float(g.first + i));
+                order.push_back(listed(k, g.first + i, m, g.reach[i], focus, clock));
             }
         }
         size_t n = std::min<size_t>(order.size() - from, 32000);
@@ -468,7 +505,7 @@ void Trial::shade(float3 focus, float3 sun, float3 eye, float unit) {
     if (order.empty()) return;
     uint32_t rows = std::min<uint32_t>(ORDER_HIGH, uint32_t((order.size() + ORDER_WIDE - 1) / ORDER_WIDE));
     order.resize(size_t(rows) * ORDER_WIDE);
-    table->setImage(mEngine, 0, 0, 0, ORDER_WIDE, rows, pixels(std::move(order), Texture::Format::R, Texture::Type::FLOAT));
+    table->setImage(mEngine, 0, 0, 0, ORDER_WIDE, rows, pixels(std::move(order), Texture::Format::RGBA, Texture::Type::FLOAT));
 }
 
 }  // namespace proba

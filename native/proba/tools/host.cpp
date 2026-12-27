@@ -1,4 +1,5 @@
 // Draws pictures of the trial on a computer: host <island.bin> <materials> <out dir> <wide> <high> <at:rain ...>
+#include "../app/src/main/cpp/Parts.h"
 #include "../app/src/main/cpp/Trial.h"
 #include <backend/PixelBufferDescriptor.h>
 #include <chrono>
@@ -47,12 +48,15 @@ int main(int n, char** a) {
             if (!s.steady) s.leastScale = s.mostScale = float(atof(getenv("SHARE")));
             // EVERY=3: the large shadow map is up to so many pictures old. All of the last ones are drawn then.
             if (getenv("EVERY")) s.every = atoi(getenv("EVERY"));
+            // TEXELS=1024: the shadow map of the lower tiers.
+            const int texels = getenv("TEXELS") ? atoi(getenv("TEXELS")) : 0;
             bool good = true;
             for (; !live.empty() && next < live.size() && packet <= std::lround(at * 60); packet++) {
                 int size;
                 memcpy(&size, &live[next], 4);
                 good &= moment.read(&live[next + 4], size_t(size), island);
                 next += 4 + size_t(size);
+                if (texels) moment.land.shadow = texels;
                 trial.mirrors(moment);
                 trial.show(moment, s);
                 if ((packet % (getenv("TIME") ? 240 : 60) == 0 || s.every > 1 && std::lround(at * 60) - packet < 7) && r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
@@ -60,6 +64,17 @@ int main(int n, char** a) {
             }
             if (!live.empty()) printf("packet %d, %s, clock %.2f, %zu changes, %d rings, %d bones\n", packet - 1, good ? "good" : "BAD", moment.clock, moment.changes.size(), moment.rings.count, moment.bones);
             std::vector<uint8_t> px(size_t(wide) * high * 4);
+            // TRIAL=12: after that line of the graphics trial of the test menu (Parts::LINES), which must leave nothing behind.
+            if (getenv("TRIAL")) for (int k = 0; k < 4; k++) {
+                auto& line = proba::Parts::LINES[atoi(getenv("TRIAL"))];
+                trial.without(k % 2 ? line.part : 0);
+                proba::Settings t = s;
+                if (k % 2 && line.small) t.leastScale = t.mostScale = .6f;
+                trial.mirrors(moment);
+                trial.show(moment, t);
+                if (r->beginFrame(chain)) { trial.draw(*r); r->endFrame(); }
+                e->flushAndWait();
+            }
             trial.without(left);
             // Twice, so that the wet ground has a picture to mirror. ONCE: one after the other, as on the phone.
             for (int k = getenv("ONCE") ? 1 : 0; k < 2; k++) {

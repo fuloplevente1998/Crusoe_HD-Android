@@ -16,20 +16,23 @@ namespace proba {
 class Parts {
 public:
     struct Line { const char* name; int part; bool small; };
-    static constexpr int COSTS = 10;
+    static constexpr int COSTS = 11;
     static constexpr Line LINES[] = {
         { "árnyékok frissítése", Trial::SHADOWS, false }, { "sarkok árnyéka", Trial::CORNERS, false }, { "napsugarak", Trial::SHAFTS, false },
         { "élsimítás", Trial::SAMPLES_, false }, { "élesítés", Trial::UPSCALE, false }, { "ragyogás", Trial::GLOW, false },
         { "növények és sziklák", Trial::GROWTH, false }, { "ebből a növények színezése", Trial::FLAT, false }, { "víz", Trial::WATER, false }, { "talaj", Trial::GROUND, false },
+        { "tükröződés esőben és víznél", Trial::MIRRORS, false },
         // From here on: other ways to draw the same.
-        { "növények egy menetben (test191)", Trial::ONCE, false }, { "növények utoljára (régi sorrend)", Trial::LAST, false },
+        { "a dombok mögötti növényekkel is (test192)", Trial::HILLS, false }, { "növények egy menetben (test191)", Trial::ONCE, false }, { "növények utoljára (régi sorrend)", Trial::LAST, false },
         { "a kijelző 60%-án", Trial::ALL, true },
     };
-    static constexpr int ALL = int(std::size(LINES)), TURN = 3, PICTURES = 90, SETTLE = 24;
+    static constexpr int ALL = int(std::size(LINES)), TURN = 5, PICTURES = 90, SETTLE = 20;
 
     bool running() const { return at >= 0; }
     void begin() { *this = Parts(); at = 0; }
     void stop() { *this = Parts(); }
+    // Five of a kind: the shadow map is drawn anew at every second or third picture (Settings::every), and turns of three
+    // would always meet it at the same place.
     // What the next picture goes without, and whether it is a small one.
     int part() const { return left() ? LINES[at].part : 0; }
     bool small() const { return left() && LINES[at].small; }

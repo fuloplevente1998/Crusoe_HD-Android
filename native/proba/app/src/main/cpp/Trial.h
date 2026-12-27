@@ -1,4 +1,5 @@
 #pragma once
+#include "Horizon.h"
 #include "Island.h"
 #include <filament/TextureSampler.h>
 #include <filament/Box.h>
@@ -53,14 +54,14 @@ public:
     int triangles() const { return mCorners; }   // triangles in the picture
     filament::View* view() { return mView; }
     // Test builds: draws without one of these, to find what costs a phone the most (Trial.cpp).
-    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, LAST, ONCE, FLAT, PARTS };
+    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, LAST, ONCE, FLAT, MIRRORS, HILLS, PARTS };
     void without(int part);
 
 private:
     struct Buffers { filament::VertexBuffer* points; filament::IndexBuffer* corners; int count; };
     struct Level { utils::Entity seen, shade, form; filament::MaterialInstance *paint = nullptr, *cast = nullptr, *shape = nullptr, *look = nullptr; Buffers model; int corners = 0; };
     struct Block { float x0, y0, z0, x1, y1, z1; int from, to; };
-    struct Grove { Kind kind; std::vector<float> spots; int first; std::vector<Level> levels; std::vector<Block> blocks; std::vector<float> reach, radius; float middle[3]; };
+    struct Grove { Kind kind; std::vector<float> spots; int first; std::vector<Level> levels; std::vector<Block> blocks; std::vector<float> reach, radius, top, wide; float middle[3]; };
 
     filament::Engine& mEngine;
     const Island& mIsland;
@@ -140,6 +141,7 @@ private:
     std::vector<utils::Entity> mBodySeen, mBodyShade;
     std::vector<uint8_t> mWaters;              // squares of three tiles with water in them
     int mWaterSide = 0;
+    Horizon mHorizon;                          // what is behind the hills
     std::vector<uint8_t> mBare;                // by tile, empty when plants stand everywhere
     const Moment& recorded(double at, double clock, const Settings& settings);
     void learn(const Model& model);
@@ -190,14 +192,14 @@ private:
     void ground(const Land& land);
     void groves(const Land& land);
     filament::MaterialInstance* grown(filament::Material* material, const Kind& kind, size_t level, size_t levels);
-    void forms();
+    void forms(Level& level, const Kind& k, size_t l);
     // Plants after everything else, in two passes (first where they are, then the look of what is left to be seen of them), or as they are.
     void plants(int part);
     static constexpr uint8_t BEFORE = 1, USUAL = 2;  // channels: one is drawn after the other
     void sea(const Land& land);
     void shadows(int size);
-    void choose(filament::math::float3 eye, filament::math::float3 ahead, filament::math::float3 focus, const filament::math::mat4f& clip, float unit);
-    void shade(filament::math::float3 focus, filament::math::float3 sun, filament::math::float3 eye, float unit);
+    void choose(filament::math::float3 eye, filament::math::float3 ahead, filament::math::float3 focus, const filament::math::mat4f& clip, float unit, float clock);
+    void shade(filament::math::float3 focus, filament::math::float3 sun, filament::math::float3 eye, float unit, float clock);
 };
 
 }  // namespace proba

@@ -66,11 +66,11 @@ float sunAt(highp vec3 p, vec3 n) {
     float zone = inside.x*inside.y;
     if (zone <= 0.) return 1.;
     highp vec2 there = s.xy*.5+.5;
-    highp float ref = .5-.5*s.z+.0012, e = 1./2048.;
+    // shadowOwn: where his own map begins, the texels of the large one, and those of his.
+    highp vec4 own = materialParams.shadowOwn;
+    highp float ref = .5-.5*s.z+.0012, e = 1./own.z;
     float open = openAt(materialParams_shadow,uvToRenderTargetUV(there),e,ref);
     // His own shadow lies in a small map of the same texels: a new one for every picture, the large one is older.
-    // shadowOwn: where it begins, the texels of the large one, and its own.
-    highp vec4 own = materialParams.shadowOwn;
     highp vec2 his = (there*own.z-own.xy)/own.w;
     if (abs(his.x-.5) < .485 && abs(his.y-.5) < .485) open = min(open,openAt(materialParams_shadowHis,uvToRenderTargetUV(his),e*own.z/own.w,ref));
     return mix(1.,open,zone);
