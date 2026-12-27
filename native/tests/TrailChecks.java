@@ -12,8 +12,9 @@ public final class TrailChecks {
         int steps=0;
         while(game.trail.shown()){
             check(steps++<40000,"he gets there");
-            int next=game.trail.tile(Math.min(1,game.trail.left()));
-            float dx=next%180+.5f-game.x,dy=next/180+.5f-game.y,length=(float)Math.hypot(dx,dy);
+            int next=game.trail.node(Math.min(1,game.trail.left()));
+            if(Math.hypot(Gaps.x(next)-game.x,Gaps.y(next)-game.y)<.05)next=game.trail.node(Math.min(2,game.trail.left()));
+            float dx=Gaps.x(next)-game.x,dy=Gaps.y(next)-game.y,length=(float)Math.hypot(dx,dy);
             game.health=game.food=game.water=game.energy=100;
             game.update(1/30f,length<.01f?0:dx/length,length<.01f?0:dy/length);
         }
@@ -35,11 +36,11 @@ public final class TrailChecks {
         check(game.trail.shown()&&game.trail.dots()==2*Math.min(Trail.AHEAD,game.trail.left()),"the dots wait for him");
 
         // The way is made of free neighbours, from his tile to one beside the goal.
-        int last=game.trail.tile(game.trail.left());
-        check(game.trail.tile(0)==(int)game.y*180+(int)game.x,"it starts below his feet");
+        int last=game.trail.node(game.trail.left());
+        check(game.trail.node(0)==(int)game.y*180+(int)game.x,"it starts below his feet");
         check(Math.abs(last%180-knife%180)+Math.abs(last/180-knife/180)==1,"it ends beside the knife");
         for(int k=1;k<=game.trail.left();k++){
-            int a=game.trail.tile(k-1),b=game.trail.tile(k),dx=Math.abs(a%180-b%180),dy=Math.abs(a/180-b/180);
+            int a=game.trail.node(k-1),b=game.trail.node(k),dx=Math.abs(a%180-b%180),dy=Math.abs(a/180-b/180);
             check(dx<=1&&dy<=1&&dx+dy>0&&game.passable(b%180,b/180),"step "+k);
         }
         for(int i=0;i<game.trail.dots();i++)
@@ -47,8 +48,8 @@ public final class TrailChecks {
 
         // The dots keep their places while he walks along them.
         float fourthX=game.trail.dotX(5),fourthY=game.trail.dotY(5);
-        int before=game.trail.left(),second=game.trail.tile(1);
-        while(game.trail.left()==before)game.update(1/30f,second%180+.5f-game.x,second/180+.5f-game.y);
+        int before=game.trail.left(),second=game.trail.node(1);
+        while(game.trail.left()==before)game.update(1/30f,Gaps.x(second)-game.x,Gaps.y(second)-game.y);
         check(Math.abs(game.trail.dotX(3)-fourthX)+Math.abs(game.trail.dotY(3)-fourthY)<1e-5,"the dots do not jump");
         follow(game);
         check(game.near(knife,1.8f)&&game.selected==knife,"he stands beside it and it is selected");
@@ -65,19 +66,19 @@ public final class TrailChecks {
         System.out.println("Way to the raft: "+tiles+" steps, measured in "+(System.nanoTime()-start)/10000000f+" ms");
         // A detour does not matter: the dots start from wherever he is.
         for(int i=0;i<60;i++)game.update(1/30f,-1,.4f);
-        check(game.trail.shown()&&game.trail.tile(0)==(int)game.y*180+(int)game.x,"found again after a detour");
+        check(game.trail.shown()&&game.trail.node(0)==(int)game.y*180+(int)game.x,"found again after a detour");
         follow(game);
         check(game.near(raft,1.8f),"at the broken raft");
 
         // Something closes the way: another one is shown, or the reason why there is none.
         game=new GameEngine(data);knife=game.findObject(76);
         game.trail.show(knife);
-        int closed=game.trail.tile(4);
+        int closed=game.trail.node(4);
         game.objects[closed]=9+1;
-        second=game.trail.tile(1);
-        for(int i=0;i<40&&game.trail.tile(0)!=second;i++)game.update(1/30f,second%180+.5f-game.x,second/180+.5f-game.y);
+        second=game.trail.node(1);
+        for(int i=0;i<40&&game.trail.node(0)!=second;i++)game.update(1/30f,Gaps.x(second)-game.x,Gaps.y(second)-game.y);
         check(game.trail.shown(),"another way");
-        for(int k=0;k<=game.trail.left();k++)check(game.trail.tile(k)!=closed,"around what stands there");
+        for(int k=0;k<=game.trail.left();k++)check(game.trail.node(k)!=closed,"around what stands there");
         // Taken by somebody, or switched off.
         game.objects[knife]=0;game.update(1/30f,0,0);
         check(!game.trail.shown(),"gone with its goal");

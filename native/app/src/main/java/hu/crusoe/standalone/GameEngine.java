@@ -205,13 +205,25 @@ public final class GameEngine {
     int raftArt(){return sailingRaft?ExpansionCatalog.SAIL_RAFT:RAFT_ITEM;}
     public boolean afloat(){return afloat;}
 
-    private boolean canMoveTo(float nextX,float nextY){
+    boolean canStand(float nextX,float nextY){
         if(!area.contains(nextX,nextY))return false;
         int tx=(int)nextX,ty=(int)nextY;
+        if(afloat)return waterTile(tx,ty)&&currentObjects()[ty*180+tx]==0;
+        if(passable(tx,ty)||Gaps.lets(this,nextX,nextY))return true;
         // Leaving the tile you stand on must stay possible even if an
         // object (e.g. the lit signal fire) appeared under the player.
-        if(!afloat)return tx==(int)x&&ty==(int)y||passable(tx,ty);
-        return waterTile(tx,ty)&&currentObjects()[ty*180+tx]==0;
+        return tx==(int)x&&ty==(int)y&&!Gaps.lets(this,x,y);
+    }
+    private final float[] led=new float[2];
+    /** One step, sliding along whatever is in the way. Against a gap between two trunks he is led into it. */
+    private void step(float dx,float dy,float wishX,float wishY,float dt){
+        float fromX=x,fromY=y;
+        if(!afloat&&(Gaps.lets(this,x,y)||Gaps.lets(this,x+dx,y+dy))&&canStand(x+dx,y+dy)){x+=dx;y+=dy;return;}
+        boolean blocked=false;
+        if(canStand(x+dx,y))x+=dx;else{velX=0;blocked=true;}
+        if(canStand(x,y+dy))y+=dy;else{velY=0;blocked=true;}
+        if(afloat||!blocked||Math.hypot(x-fromX,y-fromY)>.5*Math.hypot(wishX,wishY)||!Gaps.lead(this,x,y,wishX,wishY,led))return;
+        x+=led[0];y+=led[1];velX=(x-fromX)/dt;velY=(y-fromY)/dt;
     }
 
     int landingTile(){
@@ -453,9 +465,9 @@ public final class GameEngine {
         if(manual){route.clear();}
         else if(!route.isEmpty()){
             while(!route.isEmpty()){
-                int next=route.peek();dx=next%180+.5f-x;dy=next/180+.5f-y;
+                int next=route.peek();dx=Gaps.x(next)-x;dy=Gaps.y(next)-y;
                 if(Math.hypot(dx,dy)>=.015)break;
-                x=next%180+.5f;y=next/180+.5f;route.remove();dx=dy=0;
+                x=Gaps.x(next);y=Gaps.y(next);route.remove();dx=dy=0;
             }
         }else{dx=dy=0;velX=velY=0;}
         float length=(float)Math.hypot(dx,dy);
@@ -463,6 +475,7 @@ public final class GameEngine {
             float speed=(energy>0?2.8f:1.4f)*exposure.pace()*combat.pace()*dt;
             float step=manual?speed*(Math.min(1,input)-.12f)/.88f:Math.min(length,speed);
             dx=dx/length*step;dy=dy/length*step;
+            float wishX=dx,wishY=dy;
             if(manual&&dt<.04f){
                 // Blend the velocity vector instead of snapping to the new
                 // stick direction: sharp turns arc and briefly slow down
@@ -486,8 +499,7 @@ public final class GameEngine {
                 dx=velX*dt;dy=velY*dt;
             }else{velX=dx/dt;velY=dy/dt;}
             float previousX=x,previousY=y;
-            if(canMoveTo(x+dx,y))x+=dx;else velX=0;
-            if(canMoveTo(x,y+dy))y+=dy;else velY=0;
+            step(dx,dy,wishX,wishY,dt);
             float movedX=x-previousX,movedY=y-previousY;
             walking=movedX!=0||movedY!=0;
             if(walking){
@@ -713,23 +725,9 @@ public final class GameEngine {
             say("A gázló dagálykor víz alatt van. A felső ösvény járható.");
             return false;
         }
-        boolean[] goals=new boolean[32400];
-        for(int end:arrivals(target,selected!=target||objectAt(target)<0))if(end>=0)goals[end]=true;
-        int start=(int)y*180+(int)x;
-        int[] previous=new int[32400],queue=new int[32400];Arrays.fill(previous,-1);
-        int head=0,tail=0,found=-1;queue[tail++]=start;previous[start]=start;
-        while(head<tail){
-            int i=queue[head++];if(goals[i]){found=i;break;}
-            int cx=i%180,cy=i/180;
-            for(int n=0;n<4;n++){
-                int nx=cx+(n==0?1:n==1?-1:0),ny=cy+(n==2?1:n==3?-1:0);
-                int next=ny*180+nx;
-                if(passable(nx,ny)&&previous[next]<0){previous[next]=i;queue[tail++]=next;}
-            }
-        }
-        if(found<0){say(navigationFailure(target));return false;}
-        for(int i=found;i!=start;i=previous[i])route.addFirst(i);
-        return true;
+        if(Gaps.route(this,arrivals(target,selected!=target||objectAt(target)<0),route))return true;
+        say(navigationFailure(target));
+        return false;
     }
     /** Where a way to a tile may end: on it (`onto`) if it is free, else on the free tiles beside it. -1 is none. */
     int[] arrivals(int target,boolean onto){

@@ -15,7 +15,7 @@ public final class MapLayout {
             boolean rock = tiles.at(GameData.ROCKS, x, y) > 0 && plant == 0 && item < 0;
             int ground = tiles.at(GameData.TERRAIN, x, y);
             out.printf("%s,%d,%d,%d,%d,%d,%d,0,%d%n", name, x, y, ground, plant, rock ? 1 : 0, item,
-                    ground < 5 && plant == 0 && !rock ? 1 : 0);
+                    ground < 5 && plant == 0 && !rock && item < 0 ? 1 : 0);
         }
     }
 

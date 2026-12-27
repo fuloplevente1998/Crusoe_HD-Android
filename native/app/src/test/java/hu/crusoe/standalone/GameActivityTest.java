@@ -2181,8 +2181,9 @@ public class GameActivityTest {
         assertTrue(game.route.isEmpty());
         // The Journal only shows the way: the player walks along the dots.
         for(int frame=0;frame<4000&&game.trail.shown();frame++){
-            int next=game.trail.tile(Math.min(1,game.trail.left()));
-            float dx=next%180+.5f-game.x,dy=next/180+.5f-game.y,length=Math.max(.01f,(float)Math.hypot(dx,dy));
+            int next=game.trail.node(Math.min(1,game.trail.left()));
+            if(Math.hypot(Gaps.x(next)-game.x,Gaps.y(next)-game.y)<.05)next=game.trail.node(Math.min(2,game.trail.left()));
+            float dx=Gaps.x(next)-game.x,dy=Gaps.y(next)-game.y,length=Math.max(.01f,(float)Math.hypot(dx,dy));
             game.update(.05f,dx/length,dy/length);
         }
         assertFalse(game.trail.shown());

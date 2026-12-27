@@ -10,13 +10,13 @@ import java.util.Arrays;
 final class Trail {
     /** Steps of a tile on the shown part, two dots each. */
     static final int AHEAD=15;
-    private static final int WIDE=180,ALL=WIDE*WIDE,STRAIGHT=5,ACROSS=7,FAR=Integer.MAX_VALUE;
-    private static final int[] DX={1,-1,0,0,1,1,-1,-1},DY={0,0,1,-1,1,-1,1,-1};
+    private static final int WIDE=180,ALL=Gaps.NODES,FAR=Integer.MAX_VALUE;
 
     private final GameEngine game;
     private int goal=-1,item,area,from=-1;
     private int[] far;
-    // The tiles of the way from the goal's side back to him: the last one is where he stands.
+    private final int[] next=new int[12];
+    // The nodes of the way (tiles and the gaps between them, Gaps.java) from the goal's side back to him: the last one is where he stands.
     private int[] way=new int[64];
     private int length;
     private String told="[]";
@@ -25,10 +25,10 @@ final class Trail {
 
     int goal(){return goal;}
     boolean shown(){return goal>=0;}
-    /** Tiles of the way still ahead of him. */
+    /** Nodes of the way still ahead of him. */
     int left(){return goal<0||hidden()?0:Math.max(0,length-1);}
-    /** The k-th tile ahead of him; 0 is his own. */
-    int tile(int k){return way[length-1-k];}
+    /** The k-th node ahead of him; 0 is his own. */
+    int node(int k){return way[length-1-k];}
     /** On the raft or under a roof there is nothing to follow. */
     private boolean hidden(){return game.afloat()||game.homestead.room.inside();}
 
@@ -83,11 +83,11 @@ final class Trail {
         game.say("Megérkeztél.");
     }
 
-    private int here(){return (int)game.y*WIDE+(int)game.x;}
+    private int here(){return Gaps.start(game);}
 
     /** Still on the shown way: only its near end is shorter. */
     private boolean follows(int here){
-        for(int k=1;k<=Math.min(3,length-1);k++)if(tile(k)==here){
+        for(int k=1;k<=Math.min(3,length-1);k++)if(node(k)==here){
             length-=k;from=here;
             return open();
         }
@@ -95,7 +95,7 @@ final class Trail {
     }
     /** Whether he can still walk the part that is shown. */
     private boolean open(){
-        for(int k=1;k<=Math.min(AHEAD,length-1);k++)if(!game.passable(tile(k)%WIDE,tile(k)/WIDE))return false;
+        for(int k=1;k<=Math.min(AHEAD,length-1);k++)if(!Gaps.knot(node(k))&&!game.passable(node(k)%WIDE,node(k)/WIDE))return false;
         return true;
     }
 
@@ -109,9 +109,9 @@ final class Trail {
         while(far[at]>0){
             // FAR under his own feet: something was put down where he stands. He can still leave.
             int best=-1,least=FAR;
-            for(int d=0;d<8;d++){
-                int next=step(at,d);
-                if(next>=0&&far[next]<far[at]&&least(far[next],d)<least){best=next;least=least(far[next],d);}
+            for(int n=0,count=beside(at);n<count;n++){
+                int to=next[n];
+                if(far[to]<far[at]&&far[to]+steps(at,to)<least){best=to;least=far[to]+steps(at,to);}
             }
             if(best<0)return false;
             if(steps==path.length)path=Arrays.copyOf(path,2*steps);
@@ -121,14 +121,20 @@ final class Trail {
         way=path;length=steps;
         return open();
     }
-    private static int least(int far,int direction){return far+(direction<4?STRAIGHT:ACROSS);}
-
-    /** The neighbour in a direction he can step to, or -1. */
-    private int step(int at,int direction){
-        int x=at%WIDE+DX[direction],y=at/WIDE+DY[direction];
-        if(!game.passable(x,y))return -1;
-        if(direction>3&&(!game.passable(x,at/WIDE)||!game.passable(at%WIDE,y)))return -1;
-        return y*WIDE+x;
+    /** The nodes next to one, and from a tile across a free corner to the next one. */
+    private int beside(int at){
+        int count=Gaps.beside(game,at,next);
+        if(!Gaps.knot(at))for(int n=0;n<4;n++){
+            int x=at%WIDE,y=at/WIDE,dx=n%2*2-1,dy=n/2*2-1;
+            if(game.passable(x+dx,y+dy)&&game.passable(x+dx,y)&&game.passable(x,y+dy))next[count++]=(y+dy)*WIDE+x+dx;
+        }
+        return count;
+    }
+    /** From one to the next, in tenths of a tile. */
+    private static int steps(int a,int b){
+        if(Gaps.knot(a)!=Gaps.knot(b))return 7;
+        int step=Math.abs(a-b);
+        return step==1||step==WIDE?10:14;
     }
 
     /** How far every tile is from the goal, over the ways he can walk. */
@@ -144,28 +150,28 @@ final class Trail {
         }
         while(count>0){
             int at=queue[head];head=(head+1)%ALL;count--;waits[at]=false;
-            for(int d=0;d<8;d++){
-                int next=step(at,d);
-                if(next<0)continue;
-                int cost=least(far[at],d);
-                if(cost>=far[next])continue;
-                far[next]=cost;
-                if(!waits[next]){waits[next]=true;queue[tail]=next;tail=(tail+1)%ALL;count++;}
+            for(int n=0,all=beside(at);n<all;n++){
+                int to=next[n],cost=far[at]+steps(at,to);
+                if(cost>=far[to])continue;
+                far[to]=cost;
+                if(!waits[to]){waits[to]=true;queue[tail]=to;tail=(tail+1)%ALL;count++;}
             }
         }
     }
 
-    /** Dots on the shown part: one on every tile, one between two. */
+    /** Dots on the shown part: one on every node, one between two. */
     int dots(){return 2*Math.min(AHEAD,left());}
     /** The place of the i-th dot in tiles, the corners of the way rounded. The dots stay where they are as he walks. */
-    float dotX(int i){return dot(i,false)+.5f;}
-    float dotY(int i){return dot(i,true)+.5f;}
+    float dotX(int i){return dot(i,false);}
+    float dotY(int i){return dot(i,true);}
     private float dot(int i,boolean down){
         int k=i/2+1;
         if(i%2==0)return (at(k-1,down)+at(k,down))/2;
+        // In a gap it lies between the two trunks, never rounded towards one.
+        if(Gaps.knot(node(k)))return at(k,down);
         return (at(k-1,down)+2*at(k,down)+at(Math.min(length-1,k+1),down))/4;
     }
-    private float at(int k,boolean down){int tile=tile(k);return down?tile/WIDE:tile%WIDE;}
+    private float at(int k,boolean down){int node=node(k);return down?Gaps.y(node):Gaps.x(node);}
 
     /** For the 3D view (waymarks.js): the goal, then the dots, in its tiles. */
     String told(){return hidden()?"[]":told;}

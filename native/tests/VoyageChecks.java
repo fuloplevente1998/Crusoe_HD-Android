@@ -236,7 +236,7 @@ final class VoyageChecks {
     private void walkTo(int tile){
         boolean[] danger=wildlifeDanger();
         for(int attempt=0;attempt<3;attempt++){
-            if(!game.navigate(tile%WIDTH,tile/WIDTH)||game.route.stream().anyMatch(step->danger[step]))break;
+            if(!game.navigate(tile%WIDTH,tile/WIDTH)||game.route.stream().anyMatch(step->!Gaps.knot(step)&&danger[step]))break;
             for(int frame=0;!game.route.isEmpty()&&frame<20000;frame++){
                 float previousHealth=game.health;
                 game.update(.1f,0,0);

@@ -288,6 +288,7 @@ public final class EngineChecks {
                 if(blocked[0]>=0||e.route.size()<6)return;
                 // A resting animal on its home tile is solid and sits just ahead of the walker.
                 Integer[] ahead=e.route.toArray(new Integer[0]);
+                if(Gaps.knot(ahead[2]))return;
                 blocked[0]=ahead[2];
                 oldSeed[0]=seeds[blocked[0]];
                 seeds[blocked[0]]=(byte)(blockingAnimal(e)+1);
@@ -903,6 +904,7 @@ public final class EngineChecks {
         check(!g.navigate(119,41),"Second rock still blocks Compass until cleared");
         approach(g,rockNorth);g.selected=rockNorth;
         check(g.interact().contains("+1 Sziklatömb")&&g.objectAt(rockNorth)==-1,"Second Compass-route rock clears");
+        g.health=100; // The jaguars on the way may have caught him before.
         approach(g,compass);g.selected=compass;
         check(g.interact().contains("Iránytű")&&g.inventory[80]==1,"Compass becomes reachable and collectible");
 

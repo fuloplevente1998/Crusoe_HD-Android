@@ -47,8 +47,8 @@ final class TrailArt {
             paint.setColor(pass==0?0xb0000000|INK:0xff000000|LIGHT);
             // Counted from the goal, so that they stay where they are.
             for(int k=1;k<=end;k++)if((n-k)%every==0){
-                int tile=trail.tile(k);
-                c.drawCircle(left+(tile%180+.5f)*unit,top+(tile/180+.5f)*unit,pass==0?r+1.2f:r,paint);
+                int node=trail.node(k);
+                c.drawCircle(left+Gaps.x(node)*unit,top+Gaps.y(node)*unit,pass==0?r+1.2f:r,paint);
             }
         }
         if(n>0&&end==n){
