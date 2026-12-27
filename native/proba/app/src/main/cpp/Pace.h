@@ -16,19 +16,23 @@ struct Pace {
         sum += ms;
         if (++seen < 60) return false;
         const double average = sum / seen, chip = chips ? chipSum / chips : 0;
-        seen = chips = 0;
-        sum = chipSum = 0;
         lasted++;
         const int before = level;
-        if ((chip > due * .96 || average > due * 1.14) && level + 1 < int(std::size(SIZES))) {
+        // Late pictures of a chip that has time to spare come from elsewhere: a smaller one would not help.
+        const bool busy = chip > due * .96 || average > due * 1.14 && (chips == 0 || chip > due * .7);
+        if (busy && level + 1 < int(std::size(SIZES))) {
             // A finer one that did not last is not tried again so soon.
-            patience = lasted < 20 ? std::min(24, patience * 2) : 4;
+            patience = lasted < 20 ? std::min(60, patience * 2) : 4;
             level++;
         } else if (level && chip > 0) {
             const double more = SIZES[level - 1] / SIZES[level];
-            calm = chip * more * more < due * .84 ? calm + 1 : 0;
+            // A chip with little to do slows its clock down, so its time says less than it could do:
+            // the finer size is tried when it would just fit, and given up quickly when it does not.
+            calm = chip * more * more < due ? calm + 1 : 0;
             if (calm >= patience) { level--; lasted = 0; }
         }
+        seen = chips = 0;
+        sum = chipSum = 0;
         if (level == before) return false;
         calm = 0;
         changed++;

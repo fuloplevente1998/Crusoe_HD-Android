@@ -43,6 +43,9 @@ Minden lépcső külön teszt APK. Mainre csak a felhasználó szavára kerül.
 - Ismert eltérés: a kép sarkai a játékban legfeljebb 8%-kal sötétebbek.
 - Kész (test186-tól): csontos testek (Péntek, kecske, szelíd papagáj, teknős; a test185-ben mereven álltak), Péntek tábora és máglyája, lábnyomai, a teknős fészke, barlangszáj, csillogás, építmény elhelyezése, a Crusoe előtt megnyíló kunyhó és sátor. Az áttetsző lapok közös anyaga a `veil.mat`, fajtái a `native.js` `veils` listájában.
 - Emulátoron a test185 67 natív képet rajzolt összeomlás nélkül (szoftveres rajzolás, 2 mp/kép).
+- test185 telefonon (Vulkan, 60-as ütem): a képek 26–30%-át a régi motor rajzolta egy név nélküli áttetsző lap miatt. Minden ilyen lapnak neve van, a szárazföldiek mind natívak a test186-tól.
+- Felbontás: a teljes lépték (1) a kijelző 71%-a soronként, legfeljebb 2,6 millió képpont; a lépcsők 1; 0,88; 0,76; 0,64. A test186-tól akkor próbál finomabbat, ha a mért idő szerint éppen beleférne, és csak a chip lassúsága miatt lép lejjebb. Számítógépes szimulációban egy lépcsővel finomabb, több késés nélkül; telefonon még nincs mérve.
+- Hátra: a barlang köveinek rajzolt felülete, a tutaj körüli delfinek, cápa és vízpermet;
 - Hátra: a tárgyak, bundák és ruhák rajzolt mintái (`craft`, `coat`, `attire`, Péntek kéregruhája);
 - Hátra: mérés telefonon; az új alakok előre, képen kívüli átadása.
 - Felhasználói kérés (5. lépcső): az Egyedi grafika „Felbontás” fokozata a natív motorban is hasson. Ma csak a régi rajzolóban állítható.

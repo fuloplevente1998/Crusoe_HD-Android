@@ -30,6 +30,10 @@ final class IslandRenderer {
     /** The native engine of the test builds, and whether its picture is the one to be seen. */
     private NativeIsland engine;
     private boolean handed;
+    /** Native pictures since they were last taken over, and how many it takes until one of them is surely on the screen. */
+    private int taken;
+    private static final int SEEN = 5;
+    private static final long STALE_MS = 250;
     private float shownYaw;
     private final FramePace pace=new FramePace();
     private int frames;
@@ -60,17 +64,27 @@ final class IslandRenderer {
     private boolean drawn(String result,boolean seen,long began){
         if("true".equals(result)){
             handed=false;
-            if(!asleep&&page!=null&&page.getVisibility()!=View.VISIBLE)page.setVisibility(View.VISIBLE);
+            if(!asleep&&page!=null&&page.getVisibility()!=View.VISIBLE)uncover(page);
             return true;
         }
         if(engine==null||result==null||result.length()<100)return false;
-        handed=true;
+        if(!handed){handed=true;taken=0;}
         engine.take(result,seen,began,pace.beat(),owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate());
         return true;
     }
-    /** The native picture is there: only now may the page over it go. */
+    /** The page was hidden and still holds a picture of long ago: it stays unseen until its new one is ready. */
+    private void uncover(WebView web){
+        web.setAlpha(.01f);
+        web.setVisibility(View.VISIBLE);
+        Runnable show=()->web.setAlpha(1);
+        web.postVisualStateCallback(0,new WebView.VisualStateCallback(){
+            @Override public void onComplete(long id){web.postOnAnimation(show);}
+        });
+        web.postDelayed(show,STALE_MS);
+    }
+    /** A native picture is drawn. The page over it may go once it is on the screen, not the one from before the page. */
     private void nativeDrawn(){
-        if(handed&&!asleep&&page!=null&&page.getVisibility()==View.VISIBLE)page.setVisibility(View.INVISIBLE);
+        if(handed&&++taken>=SEEN&&!asleep&&page!=null&&page.getVisibility()==View.VISIBLE)page.setVisibility(View.INVISIBLE);
         owner.postInvalidateOnAnimation();
     }
     /** It does not run on this phone: the page draws again. */
