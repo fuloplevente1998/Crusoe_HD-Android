@@ -131,52 +131,70 @@ export function paintLeaves(size) {
                 { light: lerp(.34, .74, t) + .18 * (random() - .5), hue: .36 + .34 * random(), bend: .1 * (random() - .5), shadow: 9, tip: .35 });
         }
     });
+    // Leaflets with sky between them on a pale rib.
     cell('palm', (w, h) => {
-        for (let i = 0; i < 44; i++) for (const side of [-1, 1]) {
-            const t = i / 43, a = side * lerp(1.3, .38, t ** 1.2);
-            const reach = w * .47 * Math.sin(Math.PI * (.16 + .8 * t)) ** .55 * (.93 + .1 * random());
-            leaf(w / 2, h * (.985 - .9 * t), a, reach / Math.max(.62, Math.abs(Math.sin(a))) * (t > .85 ? .62 : 1), 11.5 + 3 * random(),
-                { light: .5 + .22 * random() + .1 * t, hue: .4 + .25 * random(), bend: -side * .13, shadow: 7, tip: .25 });
+        const n = 30;
+        for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
+            const t = i / (n - 1), a = side * lerp(1.22, .34, t ** 1.15);
+            const reach = w * .47 * Math.sin(Math.PI * (.15 + .8 * t)) ** .55 * (.95 + .07 * random());
+            leaf(w / 2, h * (.985 - .9 * t), a, reach / Math.max(.62, Math.abs(Math.sin(a))) * (t > .85 ? .62 : 1), 14 + 2 * random(),
+                { light: .52 + .14 * random() + .12 * t, hue: .42 + .2 * random(), bend: -side * .15, shadow: 7, tip: .3 });
         }
-        stalk([[w / 2, h], [w / 2, h * .5], [w / 2, h * .05]], 9, .85, .8);
+        stalk([[w / 2, h], [w / 2, h * .5], [w / 2, h * .05]], 12, .95, .85);
     });
+    // Rounded leaflets in pairs, smaller toward the tip.
     cell('fern', (w, h) => {
-        for (let i = 0; i < 21; i++) for (const side of [-1, 1]) {
-            const t = i / 20, y = h * (.96 - .88 * t), a = side * lerp(1.38, .8, t);
-            const reach = w * .44 * Math.sin(Math.PI * (.2 + .78 * t)) ** .8 + 10;
-            const dx = Math.sin(a) * reach, dy = -Math.cos(a) * reach, steps = Math.max(3, Math.round(reach / 16));
-            for (let k = steps; k >= 1; k--) for (const q of [-1, 1]) {
-                const u = k / steps;
-                leaf(w / 2 + dx * u, y + dy * u - 16 * u * u, a + q * .95, 30 * (1.08 - .72 * u), 9,
-                    { light: .46 + .2 * random() + .16 * u, hue: .45 + .2 * random(), shadow: 4 });
-            }
-            stalk([[w / 2, y], [w / 2 + dx * .5, y + dy * .5 - 3], [w / 2 + dx, y + dy - 16]], 3, .7);
+        const n = 21;
+        for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
+            const t = i / (n - 1), a = side * lerp(1.45, .75, t);
+            leaf(w / 2, h * (.96 - .87 * t), a, w * .46 * Math.sin(Math.PI * (.22 + .76 * t)) ** .75 + 12, 27 * (1.02 - .55 * t),
+                { light: .52 + .14 * random() + .1 * t, hue: .42 + .2 * random(), bend: -side * .10, shadow: 6, tip: .8, veins: 0 });
         }
-        stalk([[w / 2, h], [w / 2, h * .5], [w / 2, h * .06]], 7, .8, .7);
+        leaf(w / 2, h * .12, 0, h * .08, 16, { light: .66, hue: .5 });
+        stalk([[w / 2, h], [w / 2, h * .5], [w / 2, h * .06]], 9, .85, .75);
     });
+    // Broad blades in a fan: dark feet, light tips.
     cell('grass', (w, h) => {
-        for (let i = 0; i < 74; i++) {
-            const t = i / 73, x = w * (.24 + .52 * random()), out = x / w - .5;
-            leaf(x, h, 1.1 * out + .4 * (random() - .5), h * lerp(.86, .48, t) * (.75 + .25 * random()), 9 + 6 * random(),
-                { light: lerp(.34, .66, t) + .12 * (random() - .5), hue: .35 + .4 * random(),
-                    bend: (out + .4 * (random() - .5)) * .6, tip: .12, shadow: 7 });
+        const n = 40;
+        for (let i = 0; i < n; i++) {
+            const t = i / (n - 1), x = w * (.26 + .48 * random()), out = x / w - .5;
+            leaf(x, h, 1.2 * out + .34 * (random() - .5), h * lerp(.90, .46, t) * (.8 + .2 * random()), 17 + 8 * random(),
+                { light: lerp(.38, .62, t) + .10 * (random() - .5), hue: .38 + .3 * random(),
+                    bend: (out + .3 * (random() - .5)) * .7, tip: .12, shadow: 9 });
         }
     });
+    // Five broad petals over each other, a deep throat and golden stamens.
     cell('flower', (w, h) => {
-        for (let i = 0; i < 10; i++) {
-            const inner = i > 4;
-            leaf(w / 2, h / 2, (i + (inner ? .5 : 0)) * TAU / 5, h * (inner ? .31 : .45), inner ? 66 : 96,
-                { light: inner ? .62 : .48, veins: 2, tip: 1.6, shadow: 12 });
-        }
-        for (const [c, style] of [[tint, 'rgb(255,235,120)'], [mask, '#fff']]) {
+        for (let i = 0; i < 5; i++) leaf(w / 2, h / 2, i * TAU / 5, h * .47, 128, { light: .60, veins: 4, tip: 1.9, shadow: 16, bend: .10 });
+        const throat = tint.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, h * .24);
+        throat.addColorStop(0, 'rgba(60,10,150,.85)');
+        throat.addColorStop(1, 'rgba(60,10,150,0)');
+        tint.fillStyle = throat;
+        tint.fillRect(0, 0, w, h);
+        for (const [c, style] of [[tint, 'rgb(255,255,60)'], [mask, '#fff']]) {
             c.fillStyle = style;
-            c.beginPath();
-            c.arc(w / 2, h / 2, 34, 0, TAU);
-            c.fill();
+            for (let i = 0; i < 6; i++) {
+                c.beginPath();
+                c.arc(w / 2 + (i ? 30 * Math.cos(i * TAU / 5) : 0), h / 2 + (i ? 30 * Math.sin(i * TAU / 5) : 0), i ? 15 : 24, 0, TAU);
+                c.fill();
+            }
         }
     });
     const single = (name, width, options) => cell(name, (w, h) => leaf(w / 2, h * .985, 0, h * .955, w * width, options));
-    single('banana', .565, { light: .56, veins: 24, tip: .7 });
+    cell('banana', (w, h) => {
+        leaf(w / 2, h * .985, 0, h * .955, w * .52, { light: .58, veins: 17, tip: 1.1 });
+        // The wind has torn it between the ribs.
+        mask.globalCompositeOperation = 'destination-out';
+        for (const [side, y, deep] of [[-1, .30, .24], [-1, .52, .15], [-1, .70, .20], [1, .24, .15], [1, .42, .25], [1, .63, .16]]) {
+            const x = w * (.5 + side * .56), top = h * (y - .06);
+            mask.beginPath();
+            mask.moveTo(x, top - 15);
+            mask.lineTo(w * (.5 + side * (.5 - deep)), h * (y + .035));
+            mask.lineTo(x, top + 13);
+            mask.fill();
+        }
+        mask.globalCompositeOperation = 'source-over';
+    });
     single('almond', .55, { light: .58, veins: 7, tip: 1.5 });
     single('strap', .52, { light: .58, tip: .3 });
     single('leaflet', .56, { light: .6, veins: 5, tip: .5 });

@@ -24,21 +24,21 @@ function whorl(out, tip, heading, size, random, far, count = 7) {
     }
 }
 
-// Sea almond: level tiers of branches around one straight stem.
+// The broad jungle tree: rising limbs round one stem on spreading roots carry a full round crown.
 const almond = (seed, tiers) => far => {
-    const out = new Shape(), random = rng(seed), top = tiers.at(-1)[0], wood = 0x8d7a68;
+    const out = new Shape(), random = rng(seed), top = tiers.at(-1)[0], wood = 0x94613c;
     const spine = t => V(.1 * Math.sin(t * 4 + seed) * t, -.2 + (top + .2) * t, .09 * Math.cos(t * 3 + seed) * t);
-    out.tube([0, .25, .5, .75, 1].map(spine), (t, a) => (.075 + .13 * (1 - t) + .22 * (1 - t) ** 7) * (far ? 1 : 1 + .08 * Math.sin(a * 5)),
+    out.tube([0, .25, .5, .75, 1].map(spine), (t, a) => (.075 + .13 * (1 - t) + .22 * (1 - t) ** 7 * (far ? 1 : 1 + .32 * Math.sin(a * 5))) * (far ? 1 : 1 + .08 * Math.sin(a * 5)),
         wood, { sides: far ? 5 : 12, steps: far ? 5 : 12, tone: (t, a) => .84 + .16 * Math.sin(a * 3 + t * 7) });
-    tiers.forEach(([y, reach, count], tier) => {
+    tiers.forEach(([y, reach, count, twigs = 2], tier) => {
         const hub = spine((y + .2) / (top + .2));
         for (let i = 0; i < count; i++) {
             const a = tier * .7 + seed + i * TAU / count + .3 * (random() - .5), length = reach * (.88 + .24 * random());
-            const rise = .18 + .14 * random(), d = radial(a);
+            const rise = .22 + .15 * random() + .13 * (i % 2), d = radial(a);
             const at = t => hub.clone().addScaledVector(d, length * t).setY(hub.y + length * rise * Math.sin(t * 1.9));
             out.tube([at(0), at(.35), at(.7), at(1)], t => .055 * (1 - t) + .02, wood, { sides: far ? 3 : 5, steps: far ? 2 : 4 });
-            whorl(out, at(1), a, .86, random, far);
-            for (const side of reach > .9 ? [-1, 1] : []) {
+            whorl(out, at(1), a, .87, random, far);
+            for (const side of [[], [i % 2 ? 1 : -1], [-1, 1]][twigs]) {
                 const fork = at(.5 + .12 * random()), twig = fork.clone().addScaledVector(radial(a + side * 1.05), length * .42).setY(fork.y + .12);
                 out.tube([fork, fork.clone().lerp(twig, .5).setY(fork.y + .09), twig], () => .018, wood, { sides: 3, steps: far ? 1 : 3 });
                 whorl(out, twig, a + side, .76, random, far, 6);
@@ -52,7 +52,7 @@ const almond = (seed, tiers) => far => {
 function treeFern(far) {
     const out = new Shape(), random = rng(5), top = V(.22, 2.75, .05);
     out.tube([V(0, -.2, 0), V(-.05, .8, 0), V(.06, 1.8, .03), top], (t, a) => (.13 + .13 * (1 - t) ** 3) * (far ? 1 : 1 + .1 * Math.sin(a * 7 + t * 40)),
-        0x6b4a34, { sides: far ? 5 : 9, steps: far ? 4 : 26, tone: (t, a) => far ? .9 : .7 + .35 * Math.abs(Math.sin(t * 34 + a)) });
+        0x7a4e32, { sides: far ? 5 : 9, steps: far ? 4 : 26, tone: (t, a) => far ? .9 : .7 + .35 * Math.abs(Math.sin(t * 34 + a)) });
     // A skirt of last year's fronds hangs under the crown.
     for (let i = 0; i < 5; i++) {
         out.leaf('fern', V(.22, 2.6, .05), radial(i * 1.3 + .5).setY(-.25), 1, .2, { droop: .9, steps: far ? 2 : 4, flat: far, colour: 0x9a6a3a, tone: .8 });
@@ -68,18 +68,20 @@ function treeFern(far) {
 
 function banana(far) {
     const out = new Shape(), random = rng(8);
-    for (const [reach, a, height, count] of [[0, 0, 2, 9], [.55, 2.1, 1.45, 7], [.5, 4.4, 1.1, 7]]) {
+    for (const [reach, a, height, count] of [[0, 0, 2, 8], [.55, 2.1, 1.45, 6], [.5, 4.4, 1.1, 6]]) {
         const foot = radial(a).multiplyScalar(reach), top = foot.clone().multiplyScalar(1.35).setY(height);
-        out.tube([foot.clone().setY(-.15), foot.clone().multiplyScalar(1.1).setY(height * .5), top], t => .15 * (1 - .45 * t), 0x9aa54e,
+        out.tube([foot.clone().setY(-.15), foot.clone().multiplyScalar(1.1).setY(height * .5), top], t => .16 * (1 - .45 * t), 0xa9b45a,
             { sides: far ? 5 : 9, steps: far ? 2 : 6, tone: t => .75 + .35 * t });
         for (let i = 0; i < count; i++) {
             const age = i / (count - 1), d = radial(i * GOLDEN + height).setY(lerp(2.6, .35, age));
             const length = lerp(1.7, 2, random()) * (reach ? .82 : 1), neck = top.clone().addScaledVector(d.clone().normalize(), .28);
             out.tube([top, neck], t => .05 - .02 * t, 0x9cc050, { sides: far ? 3 : 5, steps: 1 });
-            out.leaf('banana', neck, d, length, length * .2, { droop: lerp(.22, .55, age), fold: .35, steps: far ? 3 : 8, flat: far,
+            out.leaf('banana', neck, d, length, length * .24, { droop: lerp(.30, .68, age), fold: .35, steps: far ? 3 : 8, flat: far,
                 twist: .5 * (random() - .5), tone: 1.1, colour: byAge([0xa8d957, 0x74c24a, 0x4cae4d, 0x379c50], age) });
         }
     }
+    // Dry sheaths round the oldest foot.
+    out.tube([V(0, -.15, 0), V(0, .2, 0), V(0, .62, 0)], (t, a) => .235 - .055 * t + (far ? 0 : .02 * Math.sin(a * 3 + t * 9)), 0xa87c4c, { sides: far ? 5 : 9, steps: far ? 1 : 3, tone: t => .75 + .4 * t });
     // One hanging bunch of fruit, with the violet bud below it.
     const bend = V(.5, 2.12, .28), bud = V(.62, 1.35, .35);
     if (!far) out.tube([V(.1, 2, .05), bend, bud], () => .03, 0x8f9a45, { sides: 5, steps: 6 });
@@ -109,7 +111,7 @@ function ravenala(far) {
 
 // Screw pine: stands on stilts, a spiral of straps at the end of each arm.
 function pandanus(far) {
-    const out = new Shape(), random = rng(12), fork = V(0, 1.7, 0), wood = 0xa98a66;
+    const out = new Shape(), random = rng(12), fork = V(0, 1.7, 0), wood = 0xad8154;
     const rings = t => far ? .95 : .8 + .25 * Math.abs(Math.sin(t * 22));
     for (let i = 0; i < 8; i++) {
         const d = radial(i * TAU / 8 + .2);
@@ -134,7 +136,7 @@ function pandanus(far) {
 // Rain tree family: limbs fork, and flat clouds of small leaves float on them.
 const LEAVES = [0x86b84a, 0x9cc552, 0x6fa648, 0xb2d05c];
 const airy = ({ seed, limbs, reach, fork, height, spread, size, bloom = 0 }) => far => {
-    const out = new Shape(), random = rng(seed), crotch = V(.06, fork, 0), wood = 0x7d6b5a;
+    const out = new Shape(), random = rng(seed), crotch = V(.06, fork, 0), wood = 0x8a5c3a;
     const groove = (t, a) => .8 + .2 * Math.sin(a * 4 + t * 5) * Math.sin(a * 7);
     out.tube([V(0, -.2, 0), V(-.05, fork * .5, .03), crotch], (t, a) => (.17 + .05 * (1 - t) + .26 * (1 - t) ** 5) * (far ? 1 : 1 + .1 * Math.sin(a * 5 + t * 2)),
         wood, { sides: far ? 6 : 14, steps: far ? 3 : 8, tone: groove });
@@ -169,8 +171,8 @@ const airy = ({ seed, limbs, reach, fork, height, spread, size, bloom = 0 }) => 
 
 export const isTree = name => name.startsWith('tree');
 addTrees({
-    treeAlmond: almond(3, [[2, 1.75, 5], [2.95, 1.45, 5], [3.75, .85, 4], [4.35]]),
-    treeTall: almond(9, [[2.9, 1.45, 5], [3.85, 1.55, 5], [4.7, .95, 4], [5.4]]),
+    treeAlmond: almond(3, [[2.00, 1.50, 5, 2], [2.58, 1.66, 5, 1], [3.10, 1.20, 5, 0], [3.52, .62, 3, 0], [3.84]]),
+    treeTall: almond(9, [[3.10, 1.40, 5, 2], [3.70, 1.58, 5, 1], [4.24, 1.16, 5, 0], [4.68, .62, 3, 0], [5.02]]),
     treeFern, treeBanana: banana, treeRavenala: ravenala, treePandanus: pandanus,
     treeRain: airy({ seed: 2, limbs: 6, reach: 2.1, fork: 1.35, height: 3.5, spread: .75, size: 1 }),
     treeSlim: airy({ seed: 5, limbs: 5, reach: 1.15, fork: 2.5, height: 4.8, spread: 1, size: .85 }),

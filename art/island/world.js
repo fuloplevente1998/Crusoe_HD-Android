@@ -399,7 +399,7 @@ ${barkPaint}`);
                 tint *= 1. + vec3(.38,.17,-.28)*hue;
             #else
                 // Keep the flowers and the bark distinct from the cool inner leaves.
-                vec3 tint = mix(vec3(.14,.46,.88), vec3(1.52,1.48,.93),foliage.z);
+                vec3 tint = mix(vec3(.14,.46,.88), vec3(1.34,1.45,.90),foliage.z);
                 tint *= 1. + vec3(.64,.22,-.38)*hue;
                 // Shift the shaded lower crown toward blue-green, keeping the
                 // original orange fruit and flowers on the unpainted branch.
@@ -434,8 +434,8 @@ ${barkPaint}`);
                     float ridges = smoothstep(.34,.95,furrow)-smoothstep(.51,.91,-furrow);
                     vec3 bark = plain*(.68 + .86*paint.r + .27*paint.g
                         + .31*ridges*(1.-smoothstep(.02,.08,fwidth(ridge))));
-                    float moss = (1.-smoothstep(.0,1.1,leaf.y))*smoothstep(.32,.68,paint.r);
-                    diffuseColor.rgb = mix(mix(bark,vec3(.057,.134,.043),.78*moss),plain,depthFade);
+                    float moss = (1.-smoothstep(.0,.7,leaf.y))*smoothstep(.40,.72,paint.r);
+                    diffuseColor.rgb = mix(mix(bark,vec3(.080,.135,.045),.45*moss),plain,depthFade);
                 #else
                     vec2 paint = texture2D(leaves,(leaf.xz + leaf.y*vec2(.48,-.64))*.46).rg;
                     float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));

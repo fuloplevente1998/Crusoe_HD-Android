@@ -71,18 +71,18 @@ function shelter(s) {
         log(s, [e * .90, 1.10, -.88], [e * .90, 1.10, .88], .050, DARK, { steps: 3, sides: 8 });
         row(5, i => log(s, [0, 1.86, -.80 + i * .40], [e * 1.13, .98, -.80 + i * .40], .034, OAK, { sides: 7, steps: 1 }));
         // Thatch: a combed layer, then overlapping folded palm leaves.
-        s.sheet((u, v) => { const x = v * 1.10, z = (2 * u - 1) * .89, l = .025 * sin(u * 57 + v * 9) + .02 * sin(v * 31); return [e * x, 1.93 - x * .80 + l + (v < .1 ? 0 : .02), z]; }, 34, 8, (x, y, z, u, v) => mix(0xc79a45, 0x8a6a2c, .5 + .5 * sin(u * 71 + v * 13)), 'straw', { flip: e < 0 });
+        s.sheet((u, v) => { const x = v * 1.10, z = (2 * u - 1) * .89, l = .025 * sin(u * 57 + v * 9) + .02 * sin(v * 31); return [e * x, 1.93 - x * .80 + l + (v < .1 ? 0 : .02), z]; }, 34, 8, (x, y, z, u, v) => mix(0xc58d42, 0x8a602a, .5 + .5 * sin(u * 71 + v * 13)), 'straw', { flip: e < 0 });
         row(6, r => row(9 + r % 2, (j, q) => {
             const x = .02 + r * .180, z = -.84 + 1.68 * q, w = sin(j * 17 + r * 5 + e);
-            s.leaf([e * x, 1.985 - x * .80, z], [e, -.72 + .06 * w, .10 * w], .47 + .06 * w, .115, [0xe0b04e, 0xb98f3c, 0xf0c768, 0xc8a050, 0xcfa043][(j * 3 + r + (e > 0 ? 2 : 0)) % 5], { droop: .10, fold: .5, steps: 3, kind: 'straw', shape: t => min(1, .55 + 1.4 * t) * (1 - t ** 3) ** .7 });
+            s.leaf([e * x, 1.985 - x * .80, z], [e, -.72 + .06 * w, .10 * w], .47 + .06 * w, .115, [0xe4a44c, 0xb9803a, 0xf0ba62, 0xcd9345, 0xd79b40][(j * 3 + r + (e > 0 ? 2 : 0)) % 5], { droop: .10, fold: .5, steps: 3, kind: 'straw', shape: t => min(1, .55 + 1.4 * t) * (1 - t ** 3) ** .7 });
         }));
         // Canvas side, laced to the frame.
         s.sheet((u, v) => [e * (.93 - .05 * v + .022 * sin(u * 21) * (1 - v * .5)), .06 + 1.02 * v, -.76 + .98 * u], 20, 6, (x, y, z, u, v) => mix(LINEN, 0xc9a870, .3 * (.5 + .5 * sin(u * 21)) + (v < .1 ? .5 : 0)), 'cloth', { flip: e > 0 });
         row(5, i => cord(s, [[e * .885, 1.05, -.72 + i * .22], [e * .955, 1.10, -.70 + i * .22], [e * .90, 1.15, -.68 + i * .22]], .010));
     });
-    s.tube([[0, 1.985, -.93], [0, 2.00, 0], [0, 1.985, .93]], t => .075 + .008 * sin(t * 60), (t, u) => mix(0xd9ab50, 0x9a7534, .5 + .5 * sin(u * 40)), 'straw', { sides: 10, steps: 12 });
+    s.tube([[0, 1.985, -.93], [0, 2.00, 0], [0, 1.985, .93]], t => .075 + .008 * sin(t * 60), (t, u) => mix(0xd99d49, 0x9a6b32, .5 + .5 * sin(u * 40)), 'straw', { sides: 10, steps: 12 });
     for (const z of [-.75, -.25, .25, .75]) lash(s, [0, 1.99, z], [0, 0, 1], .080, 2, .016, 0x9a6a3a);
-    s.sheet((u, v) => [(2 * u - 1) * .90 * min(1, (1 - v) * 1.55 + .03), .06 + 1.72 * v, -.80 - .02 * sin(u * 25)], 20, 8, (x, y, z, u) => mix(0xb98c4c, 0x7d5b2c, .5 + .5 * sin(u * 50)), 'straw');
+    s.sheet((u, v) => [(2 * u - 1) * .90 * min(1, (1 - v) * 1.55 + .03), .06 + 1.72 * v, -.80 - .02 * sin(u * 25)], 20, 8, (x, y, z, u) => mix(0xb9834a, 0x7d532a, .5 + .5 * sin(u * 50)), 'straw');
     row(9, i => board(s, [-.68 + i * .17, .10, -.08], [.155, .055, 1.34], 0xb07a45));
     both(d => log(s, [-.78, .045, -.08 + d * .52], [.78, .045, -.08 + d * .52], .045, DARK, { sides: 7, steps: 1 }));
     s.box([.10, .145, -.18], [.98, .035, 1.02], (x, y, z) => abs(z) > .44 ? RED : abs((z * 6 % 1 + 1) % 1 - .5) < .13 ? TEAL : 0xe6cfa0, 'cloth');

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { beak, eye } from './beasts.js';
+import { beak, gaze } from './beasts.js';
 import { ball, limb, skin } from './organic.js';
 import { Sculpt, mix, smooth, tone } from './sculpt.js';
 
@@ -10,7 +10,7 @@ import { Sculpt, mix, smooth, tone } from './sculpt.js';
 const { sin, cos, PI, min, max, abs, hypot, atan2 } = Math, TAU = 2 * PI;
 const { damp, clamp, smoothstep, lerp } = T.MathUtils;
 const step = (x, a, b) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const GREEN = 0x2fb84e, LIME = 0x9adf4a, WING = 0x1f9e55, BLUE = 0x1f6fc0, RED = 0xe8432c, LEG = 0xd9a45a;
+const GREEN = 0x23ad48, GOLD = 0xf9c31e, WING = 0x1fa04a, BLUE = 0x1f74d2, RED = 0xe8412a, LEG = 0x8c8079, FACE = 0xfbe9cd;
 export const SIZE = .66;
 
 // [name, parent, place in the pose he is modelled in]
@@ -40,19 +40,20 @@ function parrotShape() {
         limb([0, h + .060, .130], [0, top - .060, hz - .02], .130, .112, .10), ball([0, top, hz], [.118, .114, .128], .07), limb([.070, h - .040, .015], [.074, h - .13, 0], .062, .030, .06),
     ], (x, y, z, n) => {
         const a = z - hz, b = y - top;
-        if (a > .015 && b > -.075 && abs(x) > .040 && b < .060) return 0xfdf2d6;
-        if (b > .058 && a > -.06) return RED;
+        if (b > .036 && a > .030 && abs(x) < .085) return RED;
+        if (a > -.005 && b > -.075 && abs(x) > .025 && b < .060) return FACE;
+        if (a > -.040 && b > -.115 && b < .02) return RED;
         // A yellow nape, which shows him from behind against the leaves.
         if (a < -.03 && y > .40 && z > -.02) return mix(GREEN, 0xffd23a, step(b, -.10, .0) * step(-a, .03, .07));
-        return mix(mix(GREEN, LIME, step(z - (y - h) * .1, .05, .16) * step(n.z, -.1, .5)), LIME, step(-n.y, .2, .8) * .7);
+        return mix(GREEN, GOLD, max(step(z - (y - h) * .1, -.05, .06) * step(n.z, -.5, .1), step(-n.y, .1, .5)) * step(.01 - b, .08, .13));
     }, 'fur', .032), 'head', neck);
     on('head', () => {
-        beak(s, top - .012, hz + .085, [[0, .015, .050, .062], [.050, .010, .044, .056], [.092, -.020, .030, .042], [.106, -.070, .012, .020], [.098, -.098, .002, .004]], null, 0x3a3238);
-        for (let i = 0; i < 5; i++) s.leaf([(i - 2) * .018, top + .098, hz - .01 - .012 * i], [(i - 2) * .16, .22 + .08 * sin(i * 3), -1], .13 - .012 * abs(i - 2), .028, i % 2 ? 0xf2622e : RED, { droop: -.16, steps: 4, kind: 'fur' });
-        eye(s, [.098, top + .028, hz + .052], .027, 0xf5a92c, [.93, .12, .36], [.66, .66]);
+        beak(s, top - .012, hz + .085, [[0, .015, .050, .062], [.050, .010, .044, .056], [.092, -.020, .030, .042], [.106, -.070, .012, .020], [.098, -.098, .002, .004]], null, 0x8d8681);
+        for (let i = 0; i < 5; i++) s.leaf([(i - 2) * .018, top + .098, hz - .01 - .012 * i], [(i - 2) * .16, .22 + .08 * sin(i * 3), -1], .13 - .012 * abs(i - 2), .028, i % 2 ? 0x3cc25c : GREEN, { droop: -.16, steps: 4, kind: 'fur' });
+        gaze(s, [.090, top + .017, hz + .046], .036, 0x5a3216, [.86, .05, .50], { white: 0xffffff });
         for (const e of [-1, 1]) for (let i = 0; i < 3; i++) s.tube([[e * (.108 - .004 * i), top + .000 - i * .022, hz + .030], [e * (.103 - .006 * i), top - .010 - i * .022, hz + .085]], .0035, 0x4a5a3a, 'skin', { sides: 3, steps: 1, cap: false });
     });
-    on('jaw', () => beak(s, top - .012, hz + .085, null, [[0, -.030, .038, .035], [.045, -.034, .030, .030], [.066, -.040, .006, .008]], 0x3a3238));
+    on('jaw', () => beak(s, top - .012, hz + .085, null, [[0, -.030, .038, .035], [.045, -.034, .030, .030], [.066, -.040, .006, .008]], 0x8d8681));
     on('legs', () => { for (const e of [-1, 1]) {
         s.tube([[e * .074, .19, 0], [e * .071, .035, 0]], [.021, .017], t => sin(t * 60) > .6 ? tone(LEG, .75) : LEG, 'leather', { sides: 7, steps: 7 });
         // Two toes in front, two behind, curled round what he sits on.
@@ -67,7 +68,7 @@ function parrotShape() {
         on('fold' + side, mirror(w => {
             w.sheet((u, v) => { const a = u * PI, q = sin(PI * min(1, .10 + v * .86)) ** .65; return [.138 + .046 * sin(a) * q - .050 * v * v, h + .060 + .118 * cos(a) * q - .060 * v, .165 - .40 * v]; }, 10, 10, (x, y, z, u, v) => mix(mix(RED, WING, step(v + .3 * u, .12, .34)), WING, v), 'fur');
             const feather = (row, i, l, r, c) => { const t = i / 4; w.leaf([.172 - .012 * t + row * .006, h + .135 - .190 * t - row * .020, .050 - row * .090 + .04 * sin(t * PI)], [-.16, -.16 - .14 * t, -1], l * (1 - .22 * t), r, (x, y, z, u, v) => mix(tone(c, u === .5 ? .70 : .95), tone(c, 1.22), v * .7), { droop: .05, fold: -.35, steps: 4, twist: 1.25, kind: 'fur', shape: q => min(1, .55 + q * 2) * (1 - q ** 5) ** .5 }); };
-            for (let i = 0; i < 5; i++) feather(0, i, .20, .042, tone(GREEN, 1.02));
+            for (let i = 0; i < 5; i++) feather(0, i, .20, .042, RED);
             for (let i = 0; i < 5; i++) feather(1, i, .25, .042, WING);
             for (let i = 0; i < 5; i++) feather(2, i, .34, .038, BLUE);
         }));
@@ -80,7 +81,7 @@ function parrotShape() {
             for (let i = 0; i < 7; i++) { const t = i / 6; blade([.10 + .34 * t, .400, .02 - .02 * t], .05 + .22 * t, .33 + .02 * sin(t * PI), .046, WING, tone(BLUE, .95)); }
             for (let i = 0; i < 8; i++) { const t = i / 7; blade([.46 + .22 * t, .402 - .002 * i, .015 - .03 * t], .30 + 1.02 * t, .34 + .10 * sin(.5 + t * 2.1), .036, BLUE, mix(BLUE, 0x123a7a, .55)); }
             for (let i = 0; i < 10; i++) { const t = i / 9; blade([.09 + .52 * t, .408, .035 - .02 * t], .05 + .75 * t * t, .20, .042, t < .7 ? GREEN : WING, mix(GREEN, 0x2c9ac0, .35 + .4 * t), .012); }
-            for (let i = 0; i < 7; i++) { const t = i / 6; blade([.09 + .46 * t, .412, .065], .05 + .5 * t * t, .125, .036, t < .35 ? RED : LIME, t < .35 ? 0xf5a23a : GREEN, .022); }
+            for (let i = 0; i < 7; i++) { const t = i / 6; blade([.09 + .46 * t, .412, .065], .05 + .5 * t * t, .125, .036, t < .35 ? RED : GOLD, t < .35 ? 0xf5a23a : GREEN, .022); }
         }), 'tip' + side, outer);
     }
     shape = s.geometry();

@@ -21,7 +21,7 @@ export function eye(s, [x, y, z], r, iris, out = [.85, .10, .5], pupil = [.62, .
     });
 }
 // A large round eye in one piece: pupil, iris, white and the dark line of the lid lie as rings round the way it looks.
-function gaze(s, [x, y, z], r, iris, out, { white = 0xfff8ea, line = 0x2c1d17, slit = 1 } = {}) {
+export function gaze(s, [x, y, z], r, iris, out, { white = 0xfff8ea, line = 0x2c1d17, slit = 1 } = {}) {
     const l = hypot(...out), d = out.map(v => v / l), q = hypot(d[0], d[2]), side = [d[2] / q, 0, -d[0] / q], up = [d[1] * side[2], d[2] * side[0] - d[0] * side[2], -d[1] * side[0]];
     const rings = [[0, INK], [-1, INK], [-1.06, tone(iris, .70)], [.84, iris], [.87, white], [1.06, white], [1.10, line], [1.75, line], [2.5, line]], n = rings.length - 1;
     both(e => {
@@ -44,7 +44,7 @@ const flank = parts => { const inside = field(parts); return (y, z) => { let x =
 const cone = (s, from, to, r, colour, kind = 'shell', sides = 6, steps = 2) => s.tube([from, to], t => r * (1 - t) + .001, colour, kind, { sides, steps, cap: false });
 
 function goat(s) {
-    const coat = 0xd89c60, light = 0xf3d3a2;
+    const coat = 0xd49f6b, light = 0xf3d8af;
     const parts = [
         ball([0, .73, -.04], [.228, .228, .47]), ball([0, .70, .27], [.195, .245, .20], .12), ball([.05, .76, -.36], [.165, .205, .19], .12),
         limb([0, .80, .33], [0, 1.10, .58], .168, .122, .14), ball([0, 1.185, .655], [.146, .142, .160], .08), limb([0, 1.135, .74], [0, 1.065, .920], .108, .080, .07),
@@ -55,7 +55,7 @@ function goat(s) {
     skin(s, parts, (x, y, z, n) => {
         if (y < .10) return 0x54453e;
         let c = mix(coat, light, max(step(-n.y, .15, .9) * .75, step(z, .86, .97) * .45, step(n.z, .4, 1) * step(y, .45, .60) * step(.86 - y, 0, .2) * .5)).getHex();
-        c = mix(c, 0xa9713f, step(n.y, .55, 1) * .28 + step(.30 - y, 0, .2) * .35).getHex();
+        c = mix(c, 0xa57850, step(n.y, .55, 1) * .28 + step(.30 - y, 0, .2) * .35).getHex();
         return c;
     }, 'fur', .043);
     const look = [.86, .06, .50];

@@ -91,7 +91,7 @@ leafLitter+=vec3(.31,.14,.012)*litter;
 float floorMask = margin*grassMask*closeUp;
 float soilTone = smoothstep(.34,.69,detail+.17*tuft);
 float copper = smoothstep(.35,.8,fallen.r)*fallen.g*(1.-soilTone);
-leafLitter *= mix(vec3(.64,.83,1.08),vec3(1.23,1.11,.8),soilTone);
+leafLitter *= mix(vec3(.62,.85,1.06),vec3(1.11,1.13,.8),soilTone);
 coast=mix(coast,leafLitter,margin*grassMask*.91);
 coast=mix(coast,vec3(.54,.204,.039),floorMask*copper*.76);
 // Blades catch the sun on one side.
@@ -193,7 +193,7 @@ coast+=grassMask*sun*vec3(.092,.105,.008)*smoothstep(.3,.69,tuft);
 float shelterMask=shadeWeight*(.88-.56*sun);
 coast*=1.-vec3(.69,.49,.21)*shelterMask;
 coast+=grassMask*vec3(.009,.025,.014)*shelterMask;
-diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.4,1.38,1.05),sun*grassMask);
+diffuseColor.rgb=coast*mix(vec3(1.),vec3(1.24,1.38,1.03),sun*grassMask);
 // Broken shafts across the forest floor, cooler on Fog Island.
 float patchLight=sun*grassMask*smoothstep(.22,.77,detail+.45*flecks);
 totalEmissiveRadiance+=patchLight*mix(vec3(.12,.115,.018),vec3(.042,.083,.061),materialParams.limestone);
