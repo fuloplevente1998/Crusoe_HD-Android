@@ -19,7 +19,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/SurvivalRules.java \
   app/src/main/java/hu/crusoe/standalone/RecoverySpawns.java \
   app/src/main/java/hu/crusoe/standalone/IslandCamera.java \
-  app/src/main/java/hu/crusoe/standalone/IslandTrail.java app/src/main/java/hu/crusoe/standalone/Trail.java app/src/main/java/hu/crusoe/standalone/Gaps.java app/src/main/java/hu/crusoe/standalone/GapTable.java \
+  app/src/main/java/hu/crusoe/standalone/IslandTrail.java app/src/main/java/hu/crusoe/standalone/Trail.java app/src/main/java/hu/crusoe/standalone/Gaps.java app/src/main/java/hu/crusoe/standalone/GapTable.java app/src/main/java/hu/crusoe/standalone/Bulk.java app/src/main/java/hu/crusoe/standalone/BulkTable.java \
   app/src/main/java/hu/crusoe/standalone/JourneyJournal.java \
   app/src/main/java/hu/crusoe/standalone/QuestCatalog.java \
   app/src/main/java/hu/crusoe/standalone/QuestManager.java \
@@ -31,7 +31,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/ExpansionState.java \
   app/src/main/java/hu/crusoe/standalone/Exposure.java app/src/main/java/hu/crusoe/standalone/Deed.java \
   app/src/main/java/hu/crusoe/standalone/FirstDay.java \
-  app/src/main/java/hu/crusoe/standalone/Discoveries.java app/src/main/java/hu/crusoe/standalone/CaveRoom.java app/src/main/java/hu/crusoe/standalone/HutWalls.java \
+  app/src/main/java/hu/crusoe/standalone/Discoveries.java app/src/main/java/hu/crusoe/standalone/CaveRoom.java app/src/main/java/hu/crusoe/standalone/HutWalls.java app/src/main/java/hu/crusoe/standalone/Doorway.java \
   app/src/main/java/hu/crusoe/standalone/Hints.java \
   app/src/main/java/hu/crusoe/standalone/DawnEvents.java \
   app/src/main/java/hu/crusoe/standalone/Homestead.java app/src/main/java/hu/crusoe/standalone/Achievements.java app/src/main/java/hu/crusoe/standalone/Friday.java \
@@ -42,7 +42,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/Combat.java app/src/main/java/hu/crusoe/standalone/Wary.java app/src/main/java/hu/crusoe/standalone/Roam.java \
   app/src/main/java/hu/crusoe/standalone/SoundMix.java \
   app/src/main/java/hu/crusoe/standalone/SoundScene.java \
-  tests/FieldChecks.java tests/CaveChecks.java tests/HutWallChecks.java tests/TrailChecks.java tests/GapChecks.java tests/WaryChecks.java tests/RoamChecks.java tests/CombatChecks.java tests/ExposureChecks.java tests/FirstDayChecks.java tests/DiscoveryChecks.java tests/HomesteadChecks.java tests/FridayChecks.java tests/SeaChecks.java tests/SoundChecks.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java tests/QuestChecks.java tests/ExpansionChecks.java
+  tests/FieldChecks.java tests/CaveChecks.java tests/HutWallChecks.java tests/DoorwayChecks.java tests/TrailChecks.java tests/GapChecks.java tests/BulkChecks.java tests/WaryChecks.java tests/RoamChecks.java tests/CombatChecks.java tests/ExposureChecks.java tests/FirstDayChecks.java tests/DiscoveryChecks.java tests/HomesteadChecks.java tests/FridayChecks.java tests/SeaChecks.java tests/SoundChecks.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java tests/QuestChecks.java tests/ExpansionChecks.java
 bash scripts/test_respawn.sh
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.EngineChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests SurvivalChecks app/src/main/assets/world.pack
@@ -54,6 +54,8 @@ bash scripts/test_respawn.sh
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.DiscoveryChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.CaveChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.HutWallChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.DoorwayChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.BulkChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.HomesteadChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.FridayChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.SeaChecks app/src/main/assets/world.pack

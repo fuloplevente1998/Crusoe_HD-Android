@@ -91,7 +91,7 @@ public final class GameEngine {
     private boolean sailingRaft;
     // Game day of the last zero-stone rescue spawn; 0 = never (default for CSV1-CSV6).
     private int lastStoneRecoveryDay;
-    private Area area=Area.ISLAND;
+    Area area=Area.ISLAND;
     private boolean visitedCove;
     private final Map<Integer,Float> animalContact=new HashMap<>();
     private String animalDeathNotice="";
@@ -176,7 +176,7 @@ public final class GameEngine {
     }
     boolean passable(Area map,byte[] world,int tx,int ty,float atHour){
         if(!map.contains(tx,ty))return false;
-        int i=ty*180+tx,r=mapTile(map,GameData.ROCKS,tx,ty);
+        int i=ty*180+tx;
         if(waterTile(map,tx,ty)){
             if(map==Area.COVE)return DriftwoodCove.ford(tx,ty)&&DriftwoodCove.lowTide(atHour)&&world[i]==0;
             // The fallen log is a bridge only once its saved state is open.
@@ -184,10 +184,19 @@ public final class GameEngine {
             // A moored raft below a footbridge shares the cell with the deck above it.
             return IslandTrail.hasFootbridge(tx,ty)&&(world[i]==0||(world[i]&255)==RAFT_ITEM+1);
         }
+        if(map==Area.ISLAND&&campGround(i))return true;
+        return !wall(map,tx,ty)
+            // A roaming animal can cross a trail without making it impassable.
+            &&(world[i]==0||map==Area.ISLAND&&world[i]!=data.layers[GameData.OBJECTS][i]&&isRoamingSpecies((world[i]&255)-1));
+    }
+    /** Two dummies of the original map stood unseen on either side of the camp's flag, and nobody got past it. */
+    private static boolean campGround(int tile){return tile==129*180+23||tile==129*180+25;}
+    /** A tile of dry land that is closed by itself: a cliff, a boulder, a trunk or a bush, whatever lies on it. */
+    boolean wall(int tx,int ty){return !area.contains(tx,ty)||wall(area,tx,ty);}
+    private boolean wall(Area map,int tx,int ty){
+        int r=mapTile(map,GameData.ROCKS,tx,ty);
         boolean rock=r>=50||r==0||r==10||r==11||r==12||r==18||r==20||r==22||r==23||r==24||r==30||r==31||r==32||r==38||r>=41&&r<=47;
-        if(map==Area.ISLAND&&homestead.blocks(i)||!(rock||map==Area.ISLAND&&IslandTrail.isCleared(tx,ty))||mapTile(map,GameData.DECOR,tx,ty)!=0)return false;
-        // A roaming animal can cross a trail without making it impassable.
-        return world[i]==0||map==Area.ISLAND&&world[i]!=data.layers[GameData.OBJECTS][i]&&isRoamingSpecies((world[i]&255)-1);
+        return map==Area.ISLAND&&homestead.blocks(ty*180+tx)||!(rock||map==Area.ISLAND&&IslandTrail.isCleared(tx,ty))||mapTile(map,GameData.DECOR,tx,ty)!=0;
     }
 
     boolean waterTile(int tx,int ty){
@@ -206,16 +215,25 @@ public final class GameEngine {
         int tx=(int)nextX,ty=(int)nextY;
         if(afloat)return waterTile(tx,ty)&&currentObjects()[ty*180+tx]==0;
         if(HutWalls.stop(this,x,y,nextX,nextY))return false;
-        if(passable(tx,ty)||Gaps.lets(this,nextX,nextY))return true;
+        if(Bulk.stands(this,nextX,nextY))return true;
         // Leaving the tile you stand on must stay possible even if an
         // object (e.g. the lit signal fire) appeared under the player.
-        return tx==(int)x&&ty==(int)y&&!Gaps.lets(this,x,y);
+        return tx==(int)x&&ty==(int)y&&!Bulk.stands(this,x,y);
     }
     private final float[] led=new float[2];
     /** One step, sliding along whatever is in the way. Against a gap between two trunks he is led into it. */
     private void step(float dx,float dy,float wishX,float wishY,float dt){
+        int parts=afloat?1:Math.max(1,(int)Math.ceil(Math.hypot(dx,dy)/Bulk.STEP));
+        for(int i=0;i<parts;i++)part(dx/parts,dy/parts,wishX/parts,wishY/parts,dt/parts);
+    }
+    private void part(float dx,float dy,float wishX,float wishY,float dt){
         float fromX=x,fromY=y;
-        if(!afloat&&(Gaps.lets(this,x,y)||Gaps.lets(this,x+dx,y+dy))&&canStand(x+dx,y+dy)){x+=dx;y+=dy;return;}
+        if(!afloat&&(Gaps.lets(this,x,y)||Gaps.lets(this,x+dx,y+dy))&&canStand(x+dx,y+dy)||!afloat&&Bulk.free(this,dx,dy)){x+=dx;y+=dy;return;}
+        // Round a trunk, along a boulder.
+        if(!afloat&&(Bulk.slide(this,dx,dy,led)||Bulk.slide(this,wishX,wishY,led))){
+            x+=led[0];y+=led[1];velX=led[0]/dt;velY=led[1]/dt;
+            return;
+        }
         boolean blocked=false;
         if(canStand(x+dx,y))x+=dx;else{velX=0;blocked=true;}
         if(canStand(x,y+dy))y+=dy;else{velY=0;blocked=true;}
@@ -549,7 +567,7 @@ public final class GameEngine {
     }
     /** No animal crosses a planned way, takes the place of a find, or goes where another is just leaving. */
     boolean unclaimed(int tile,int home){
-        return currentObjects()[tile]==0&&tile!=selected&&!route.contains(tile)
+        return currentObjects()[tile]==0&&tile!=selected&&!Gaps.onWay(this,tile)
             &&!roam.steps().containsValue(tile)&&!wary.steps().containsValue(tile)
             &&(area!=Area.ISLAND||tile==home||data.layers[GameData.OBJECTS][tile]==0);
     }
@@ -681,7 +699,11 @@ public final class GameEngine {
             say("A gázló dagálykor víz alatt van. A felső ösvény járható.");
             return false;
         }
-        if(Gaps.route(this,arrivals(target,selected!=target||objectAt(target)<0),route))return true;
+        if(Gaps.route(this,arrivals(target,selected!=target||objectAt(target)<0),route)){
+            // The ford of the cove is asked for tile by tile when the tide comes.
+            if(!inCove())Gaps.straighten(this,route);
+            return true;
+        }
         say(navigationFailure(target));
         return false;
     }

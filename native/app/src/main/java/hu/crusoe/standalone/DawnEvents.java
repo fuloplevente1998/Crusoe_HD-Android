@@ -52,7 +52,7 @@ final class DawnEvents {
             for(int yy=Math.max(0,(int)game.y-r);yy<=Math.min(game.mapSize()-1,(int)game.y+r);yy++)
                 for(int xx=Math.max(0,(int)game.x-r);xx<=Math.min(game.mapSize()-1,(int)game.x+r);xx++){
                     int tile=yy*180+xx;
-                    if(world[tile]==0&&!game.route.contains(tile)&&game.passable(xx,yy)&&game.mapTile(GameData.TERRAIN,xx,yy)==0){
+                    if(world[tile]==0&&!Gaps.onWay(game,tile)&&game.passable(xx,yy)&&game.mapTile(GameData.TERRAIN,xx,yy)==0){
                         world[tile]=(byte)(item+1);return true;
                     }
                 }

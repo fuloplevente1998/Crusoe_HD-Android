@@ -1791,6 +1791,12 @@ public final class EngineChecks {
         check(placed>0,"Building sweep placed structures on the "+name);
     }
 
+    /** The steps of the planned way from tile to tile, before it is made straight. */
+    private static int walk(GameEngine game){
+        java.util.ArrayDeque<Integer> tiles=new java.util.ArrayDeque<>();
+        Gaps.route(game,new int[]{game.route.peekLast()},tiles);
+        return tiles.size();
+    }
     static void reefMapChecks()throws Exception {
         // Regression: every reef cell must be readable on every layer;
         // GameView builds the reef minimap in its constructor at startup,
@@ -1815,22 +1821,22 @@ public final class EngineChecks {
             "Abandoned camp, log and empty signal site use existing item ids");
         check(reef.navigate(QuietReef.CAMP_TILE%180,QuietReef.CAMP_TILE/180),
             "Harbor to abandoned camp is walkable");
-        int harborToCamp=reef.route.size();reef.stop();
+        int harborToCamp=walk(reef);reef.stop();
         reef.x=QuietReef.CAMP_TILE%180+.5f;reef.y=QuietReef.CAMP_TILE/180+.5f;
         check(reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180),
             "Camp to northern bluff is walkable by the long western path");
-        int campToSignal=reef.route.size();reef.stop();
+        int campToSignal=walk(reef);reef.stop();
         check(!reef.passable(QuietReef.SHORTCUT_X,QuietReef.SHORTCUT_Y),
             "The log shortcut is not walkable before it is opened");
         reef.x=QuietReef.ARRIVAL_X+.5f;reef.y=QuietReef.ARRIVAL_Y+.5f;
         check(reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180),
             "Harbor to bluff works without the shortcut");
-        int longRoute=reef.route.size();reef.stop();
+        int longRoute=walk(reef);reef.stop();
         reef.setReefShortcutOpen(true);
         check(reef.passable(QuietReef.SHORTCUT_X,QuietReef.SHORTCUT_Y)
             &&reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180)
-            &&reef.route.contains(QuietReef.SHORTCUT_TILE)
-            &&reef.route.size()<longRoute,
+            &&java.util.stream.IntStream.range(0,Gaps.TILES).anyMatch(t->QuietReef.shortcutTile(t%180,t/180)&&Gaps.onWay(reef,t))
+            &&walk(reef)<longRoute,
             "Opened log shortcut shortens the harbor-to-bluff walk");
         reef.stop();
         reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;

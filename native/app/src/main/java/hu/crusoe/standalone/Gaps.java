@@ -42,6 +42,14 @@ final class Gaps {
     static float y(int node){return node<TILES?node/180+.5f:(node-TILES)/180+1;}
     static boolean knot(int node){return node>=TILES;}
 
+    /** Whether the way between a closed tile and the closed one beside it (or across its corner) is one of them. */
+    static boolean between(GameEngine game,int x,int y,int dx,int dy){
+        byte[] knots=knots(game);
+        if(dy==0)return (at(knots,Math.min(x,x+dx),y-1)&SOUTH)!=0;
+        if(dx==0)return (at(knots,x-1,Math.min(y,y+dy))&EAST)!=0;
+        return at(knots,Math.min(x,x+dx),Math.min(y,y+dy))!=0;
+    }
+
     /** Whether a point is on a line that leads through. */
     static boolean lets(GameEngine game,float x,float y){
         byte[] knots=knots(game);
@@ -137,18 +145,23 @@ final class Gaps {
         return count;
     }
 
-    /** Where a way begins: his tile, or the nearest end of the gap he stands in. */
+    /** Where a way begins: his tile, the free one beside a trunk he stands at, or the nearest end of the gap he is in. */
     static int start(GameEngine game){
         int tx=(int)game.x,ty=(int)game.y,tile=ty*180+tx;
-        if(game.passable(tx,ty)||!lets(game,game.x,game.y))return tile;
+        if(game.passable(tx,ty)||!Bulk.stands(game,game.x,game.y))return tile;
         byte[] knots=knots(game);
         int best=tile;
         double least=2;
-        for(int n=0;n<4;n++){
+        if(lets(game,game.x,game.y))for(int n=0;n<4;n++){
             int kx=tx-1+n%2,ky=ty-1+n/2;
             double far=Math.hypot(kx+1-game.x,ky+1-game.y);
             // The knot has to lie on the same line as he.
             if(at(knots,kx,ky)!=0&&far<least&&lets(game,(kx+1+game.x)/2,(ky+1+game.y)/2)){least=far;best=TILES+ky*180+kx;}
+        }
+        if(best!=tile)return best;
+        for(int ny=ty-1;ny<=ty+1;ny++)for(int nx=tx-1;nx<=tx+1;nx++){
+            double far=Math.hypot(nx+.5-game.x,ny+.5-game.y);
+            if(far<least&&game.passable(nx,ny)&&Bulk.clear(game,game.x,game.y,nx+.5f,ny+.5f)){least=far;best=ny*180+nx;}
         }
         return best;
     }
@@ -166,11 +179,38 @@ final class Gaps {
             int at=queue[head++];
             if(at<TILES&&goals[at]){
                 for(int i=at;i!=start;i=previous[i])route.addFirst(i);
-                if(knot(start))route.addFirst(start);
+                if(start!=(int)game.y*180+(int)game.x)route.addFirst(start);
                 return true;
             }
             for(int n=0,count=beside(game,at,next);n<count;n++)
                 if(previous[next[n]]<0){previous[next[n]]=at;queue[tail++]=next[n];}
+        }
+        return false;
+    }
+
+    /** The same way as he would walk it: straight ahead wherever nothing stands between, not from tile to tile. */
+    static void straighten(GameEngine game,ArrayDeque<Integer> route){
+        int[] nodes=new int[route.size()];
+        int count=0;
+        for(int node:route)nodes[count++]=node;
+        route.clear();
+        float x=game.x,y=game.y;
+        for(int at=0;at<count;){
+            int to=Math.min(count-1,at+40);
+            while(to>at&&!Bulk.clear(game,x,y,x(nodes[to]),y(nodes[to])))to--;
+            route.add(nodes[to]);
+            x=x(nodes[to]);y=y(nodes[to]);
+            at=to+1;
+        }
+    }
+    /** Whether his planned way leads over a tile. */
+    static boolean onWay(GameEngine game,int tile){
+        float x=game.x-tile%180-.5f,y=game.y-tile/180-.5f;
+        for(int node:game.route){
+            float toX=x(node)-tile%180-.5f,toY=y(node)-tile/180-.5f,wayX=toX-x,wayY=toY-y,all=wayX*wayX+wayY*wayY;
+            float along=all==0?0:Math.max(0,Math.min(1,-(x*wayX+y*wayY)/all));
+            if(Math.hypot(x+along*wayX,y+along*wayY)<.71)return true;
+            x=toX;y=toY;
         }
         return false;
     }

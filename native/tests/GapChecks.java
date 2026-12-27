@@ -56,7 +56,7 @@ public final class GapChecks {
         }
         return region;
     }
-    private static boolean valid(GameEngine game){return game.passable((int)game.x,(int)game.y)||Gaps.lets(game,game.x,game.y);}
+    private static boolean valid(GameEngine game){return Bulk.stands(game,game.x,game.y);}
 
     public static void main(String[] args)throws Exception{
         GameData data;
