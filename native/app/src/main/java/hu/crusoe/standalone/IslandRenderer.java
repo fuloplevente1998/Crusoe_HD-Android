@@ -288,7 +288,10 @@ final class IslandRenderer {
             owner.reloadIsland();
             return overheadAlpha;
         }
-        if (frames++ % 60 == 0) pace.screen(owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate(), owner.activity.perfReport.frames());
+        if (frames++ % 60 == 0) {
+            float hertz = owner.activity.getWindowManager().getDefaultDisplay().getRefreshRate();
+            pace.screen(hertz, wish(hertz, owner.activity.perfReport.frames()));
+        }
         // Until it is rendered nothing has to be even, and the graphics trial wants every picture.
         boolean free = !rendered || owner.activity.perfReport.unpaced();
         if (ready && !sending && !owner.activity.paused && (free || pace.due(System.nanoTime())) && (engine == null || !engine.behind())) {
@@ -347,6 +350,21 @@ final class IslandRenderer {
         }
         return overheadAlpha;
     }
+
+    private final Stamina stamina = new Stamina();
+    private static boolean told;
+    /** Fewer pictures than asked for while the phone cannot keep up. The measurements of the test build that hold the beat themselves keep it. */
+    private int wish(float hertz, int asked) {
+        if (engine == null || owner.activity.perfReport.holds()) return asked;
+        int wish = stamina.wish(System.nanoTime(), asked, hertz, engine.load, owner.activity.perfReport.warmth());
+        if (stamina.slowed() && !told) {
+            told = true;
+            owner.activity.engine.say("Melegszik a telefon: a kép egyenletesen, kevesebb FPS-sel megy. Ha lehűl, visszaáll.");
+        }
+        return wish;
+    }
+    /** For the report: how often it slowed down by itself. */
+    int slowed() { return stamina.lowered(); }
 
     /** Milliseconds from one picture to the next when nothing is late. */
     float beat() { return pace.beat(); }

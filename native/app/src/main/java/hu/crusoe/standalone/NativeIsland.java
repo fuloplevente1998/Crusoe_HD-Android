@@ -43,6 +43,8 @@ final class NativeIsland implements SurfaceHolder.Callback {
     private final Consumer<Boolean> drawn;
     private final Runnable failed;
     private volatile boolean asked;
+    /** Milliseconds the chip lately needed for a picture at the smallest size, 0 while it is not known. */
+    volatile float load;
     // Only on the drawing thread.
     private long link;
     private int pictures;
@@ -127,7 +129,9 @@ final class NativeIsland implements SurfaceHolder.Callback {
                 byte[] bytes=Base64.decode(answer.substring(1,answer.length()-1),Base64.DEFAULT);
                 // What waits behind it is newer: that one is drawn.
                 boolean last=waiting.get()==1;
-                done=packet(link,bytes,shown&&last,began,began+(long)(2e6*beat-.5e9/hertz),beat,hertz);
+                int told=packet(link,bytes,shown&&last,began,began+(long)(2e6*beat-.5e9/hertz),beat,hertz);
+                done=told&255;
+                if(done>0)load=(told>>8)/10f;
             }
             waiting.decrementAndGet();
             if(done>0&&++pictures==SETTLED)kept.edit().putBoolean(STARTING,false).apply();

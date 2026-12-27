@@ -138,6 +138,7 @@ CALL(void, surface)(JNIEnv* env, jclass, jlong link, jobject surface, jint wide,
 // One answer of the page (art/island/native.js): each has to come, for it only tells what has changed.
 // `draw`: this one is to be seen, `due` nanoseconds of the clock from now on the screen. 0 when it was not drawn, 2 when
 // earlier ones have surely come out of the chip as well: the first ones of a surface may take it seconds.
+// Above the lowest eight bits: what the chip needs at the least (Pace::load), in tenths of a millisecond, for Stamina.java.
 CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean draw, jlong now, jlong due, jfloat beat, jfloat hertz) {
     Link& l = of(link);
     auto* data = static_cast<uint8_t*>(env->GetPrimitiveArrayCritical(bytes, nullptr));
@@ -183,7 +184,7 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     l.last = now;
     // A chip that does not tell when it is done gets four seconds.
     if (!l.begun) l.begun = now;
-    return l.done >= 2 || now - l.begun > 4000000000 ? 2 : 1;
+    return (l.done >= 2 || now - l.begun > 4000000000 ? 2 : 1) | int(std::min(l.pace.load, 1000.) * 10) << 8;
 }
 // Starts a measurement, or ends it and tells.
 CALL(jstring, measure)(JNIEnv* env, jclass, jlong link, jboolean begin) {

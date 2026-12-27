@@ -12,6 +12,8 @@ struct Pace {
     static constexpr float SIZES[] = { 1.125f, 1.055f, .985f, .915f, .845f };
     static constexpr int WHOLE = 2;
     int level = WHOLE + 1, changed = 0;
+    // Milliseconds the chip lately needed for a picture, as if it had the smallest size. 0 while it is not known.
+    double load = 0;
     float size() const { return SIZES[level]; }
     // `due`: milliseconds a picture has.
     void chip(double ms, double due) { chipSum += ms; chips++; late += ms > due; }
@@ -23,6 +25,8 @@ struct Pace {
         const double average = sum / seen, chip = chips ? chipSum / chips : 0;
         lasted++;
         const int before = level;
+        const double least = SIZES[std::size(SIZES) - 1] / size();
+        if (chips) load = chip * least * least;
         // Late pictures of a chip that has time to spare come from elsewhere: a smaller one would not help.
         // One in twenty over its time is a stutter every third of a second, however short the others were.
         const bool often = late * 20 > chips;

@@ -43,9 +43,13 @@ final class PerfReport {
     };
     /** What the native engine found, where it draws. */
     private String told="";
+    private int slowed;
     private void watch(boolean on){
         answeredAt=0;
         told=a.gameView.islandOpen()?a.gameView.island.measured(on):"";
+        int now=a.gameView.islandOpen()?a.gameView.island.slowed():0;
+        if(on)slowed=now;
+        else if(!told.isEmpty()&&!holds())told+=String.format(java.util.Locale.ROOT,", magától lassított %d-szer, a végén %.0f FPS ütem",Math.max(0,now-slowed),1000/a.gameView.island.beat());
         for(PerfMeter meter:system)if(on)meter.start("");else meter.stop();
         PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
         if(shown!=null)if(on)shown.start("");else shown.stop();
@@ -125,6 +129,8 @@ final class PerfReport {
     boolean walking(){return walking;}
     /** The graphics trial wants every picture as soon as it can be had. */
     boolean unpaced(){return trying&&!walking;}
+    /** Whether a trial sets the beat, so that nothing else may change it. */
+    boolean holds(){return trying;}
     String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (2,5 perc)";}
     void walk(){
         GameView view=a.gameView;
@@ -238,9 +244,10 @@ final class PerfReport {
     private static String headroom(float load){return load>=0?String.format(java.util.Locale.ROOT,", hőterhelés %.2f",load):"";}
 
     /** 0 is cool. From 2 on Android slows the phone down to cool it. */
+    int warmth(){return Build.VERSION.SDK_INT<29?0:((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getCurrentThermalStatus();}
     private String heat(){
         if(Build.VERSION.SDK_INT<29)return "";
-        return " · melegedés "+((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getCurrentThermalStatus()+"/6"
+        return " · melegedés "+warmth()+"/6"
             +(Build.VERSION.SDK_INT<30?"":headroom(((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getThermalHeadroom(0)));
     }
 
