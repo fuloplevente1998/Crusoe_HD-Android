@@ -15,7 +15,7 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 2. **Séta és futás** – a kar végén (kb. a teljes kitérés közelében) Crusoe fut: gyorsabb a mostani legnagyobb tempónál, gyorsabban fogy az energia; az irányjelző nyíl/kar ekkor futásjelre vált. A mostani legnagyobb séta még szaladásnak látszik: legyen valódi, nyugodt séta (3D: `gait.js`, 2D: képkockák üteme). Koppintott út: séta. Energia nélkül nincs futás.
 3. **Crusoe teste 3D-ben** (a felhasználó döntése: ezt a GPT Astra 6.3 készíti, más addig ne nyúljon a testhez) – a `test-*.webp` képek szerint: szálkás, természetes izomzat, egymásba simuló formák, a hason csak sejtetett izmok; ruhák, eszközök, mozgás változatlanul illeszkedjen.
 4. **Tarisznya a hátán** – a `tarisznya-*.webp` képek szerint 3D-ben és 2D-ben; három teltségi állapot a tarisznya tartalma szerint. A játékban a tarisznya maga a készlet, ezért mindig nála van.
-5. **1.1** – `native/update-identity.json` verziónév, `native/docs/releases/1.1.md`, Play-újdonságok HU+EN, README, HANDOFF, CODEMAP, GAME_PANELS.
+5. **1.1** – `native/config/android-identity.json` verziónév, `native/docs/releases/1.1.md`, Play-újdonságok HU+EN, README, HANDOFF, CODEMAP, GAME_PANELS.
 6. **test198** – minden motor-, lap- és Android-teszt, natív képek, GitHub build `build_label=test198`, emulátoros képek megnézése, APK küldése.
 
 ## Ellenőrzés
