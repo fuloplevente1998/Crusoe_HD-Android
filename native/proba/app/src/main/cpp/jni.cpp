@@ -40,6 +40,10 @@ struct App {
     std::vector<double> begun, shown, gpu;
     double scales = 0, plants = 0, triangles = 0;
     int skipped = 0;
+    // The resolution goes in the steps of the game and rarely: one that follows every picture makes them all tremble.
+    int level = 1, changed = 0, seen = 0, calm = 0, patience = 4, lasted = 99;
+    double chipSum = 0, stepSum = 0;
+    int chips = 0;
     std::string report, results;
     // The line on the screen.
     int64_t since = 0;
@@ -47,6 +51,7 @@ struct App {
     float fps = 0, chip = 0;
 };
 App* app = nullptr;
+constexpr float SIZES[] = { 1, .88f, .76f, .64f };
 
 std::string text(const char* format, ...) {
     char line[512];
@@ -70,9 +75,35 @@ void apply() {
     app->settings.rain = app->round < 0 ? app->rain : ROUNDS[app->round].rain;
     app->settings.rate = app->round < 0 ? app->rate : ROUNDS[app->round].rate;
     app->settings.hertz = app->hertz;
+    app->settings.leastScale = app->settings.mostScale = SIZES[app->level];
     rates();
 }
+// Every sixty pictures: smaller when the chip is behind, larger when it would have room for that for a while.
+void resize(double step) {
+    app->stepSum += step * 1000;
+    if (++app->seen < 60) return;
+    const double due = 1000. / app->settings.rate, average = app->stepSum / app->seen, chip = app->chips ? app->chipSum / app->chips : 0;
+    app->seen = app->chips = 0;
+    app->stepSum = app->chipSum = 0;
+    app->lasted++;
+    int& level = app->level;
+    const int before = level;
+    if ((chip > due * .96 || average > due * 1.14) && level + 1 < int(std::size(SIZES))) {
+        // A finer one that did not last is not tried again so soon.
+        app->patience = app->lasted < 20 ? std::min(24, app->patience * 2) : 4;
+        level++;
+    } else if (level && chip > 0) {
+        const double more = SIZES[level - 1] / SIZES[level];
+        app->calm = chip * more * more < due * .84 ? app->calm + 1 : 0;
+        if (app->calm >= app->patience) { level--; app->lasted = 0; }
+    }
+    if (level == before) return;
+    app->calm = 0;
+    app->changed++;
+    app->settings.leastScale = app->settings.mostScale = SIZES[level];
+}
 void clean() {
+    app->changed = 0;
     app->begun.clear(); app->shown.clear(); app->gpu.clear();
     app->scales = app->plants = app->triangles = app->done = 0;
     app->skipped = 0;
@@ -95,8 +126,8 @@ void finish() {
     double n = std::max<size_t>(1, app->begun.size()), part = app->scales / n;
     app->results += text("%s, %d FPS cél: %.1f FPS · képidő 95%%: %.1f ms, leghosszabb %.0f ms · akadás (40 ms felett): %d · késett kép: %d (%.1f%%)\n",
         app->settings.rain ? "Eső" : "Napsütés", app->settings.rate, all > 0 ? 1000 * gaps.size() / all : 0, share(gaps, .95), share(gaps, 1), slow, uneven, gaps.empty() ? 0 : 100. * uneven / gaps.size());
-    app->results += text("   lépték %.2f (%.0f×%.0f) · grafikus chip %.1f ms, 95%%: %.1f ms · növény %.0f · háromszög %.0f ezer · kihagyott %d · idő: %s\n",
-        part / app->trial->largest(), app->wide * part, app->high * part, share(app->gpu, .5), share(app->gpu, .95), app->plants / n, app->triangles / n / 1000, app->skipped, real ? "kijelző" : "rajzolás");
+    app->results += text("   lépték %.2f (%.0f×%.0f) · grafikus chip %.1f ms, 95%%: %.1f ms · növény %.0f · háromszög %.0f ezer · kihagyott %d · méretváltás %d · idő: %s\n",
+        part / app->trial->largest(), app->wide * part, app->high * part, share(app->gpu, .5), share(app->gpu, .95), app->plants / n, app->triangles / n / 1000, app->skipped, app->changed, real ? "kijelző" : "rajzolás");
 }
 void note(int64_t now, double step) {
     // What became known of earlier pictures.
@@ -105,6 +136,8 @@ void note(int64_t now, double step) {
         auto& f = history[i];
         if (f.frameId <= app->lastSeen || f.gpuFrameDuration < 0 || f.displayPresent == Renderer::FrameInfo::PENDING) continue;
         app->lastSeen = f.frameId;
+        app->chipSum += f.gpuFrameDuration / 1e6;
+        app->chips++;
         app->chip += (f.gpuFrameDuration / 1e6f - app->chip) * .1f;
         if (app->round < 0 || app->done < WARM) continue;
         app->gpu.push_back(f.gpuFrameDuration / 1e6);
@@ -123,7 +156,7 @@ void note(int64_t now, double step) {
     clean();
     if (++app->round == int(std::size(ROUNDS))) {
         app->round = -1;
-        app->report = text("Motorpróba 4 · kijelző %.0f Hz, %u×%u, %s, %s\n", app->hertz, app->wide, app->high, app->wide > app->high ? "fekvő" : "álló",
+        app->report = text("Motorpróba 5 · kijelző %.0f Hz, %u×%u, %s, %s\n", app->hertz, app->wide, app->high, app->wide > app->high ? "fekvő" : "álló",
             app->engine->getBackend() == backend::Backend::VULKAN ? "Vulkan" : "OpenGL") + app->results;
     }
     app->at = -WARM + app->trial->lasts();
@@ -217,6 +250,7 @@ CALL(jboolean, frame)(JNIEnv*, jclass, jlong now) {
     app->trial->draw(*app->renderer);
     app->renderer->endFrame();
     note(now, step);
+    resize(step);
     app->frames++;
     app->count++;
     if (now - app->since > 1000000000) {

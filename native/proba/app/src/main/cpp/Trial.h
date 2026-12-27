@@ -16,7 +16,7 @@ namespace proba {
 
 struct Settings {
     bool rain = false, lying = false;
-    float leastScale = .64f;   // resolution, a share of the largest picture the game would draw
+    float leastScale = 1;      // resolution, a share of the largest picture the game would draw. With both alike it holds still
     float mostScale = 1.f;
     bool steady = false;       // no dynamic resolution (for pictures)
     int rate = 60;             // pictures a second
@@ -120,8 +120,8 @@ private:
     void live(const Moment& moment, filament::math::float3 eye, filament::math::float3 hero, const filament::math::mat4f& pose);
     void airSize();
     Buffers cards(const std::vector<filament::math::float3>& place, const std::vector<filament::math::float4>& more, const std::vector<uint16_t>& corners);
-    bool mShadeNow = false, mFirst = true, mDone = true;
-    int mTurn = 0, mDrawn = 0, mCorners = 0;
+    bool mDone = true;
+    int mDrawn = 0, mCorners = 0;
     float mPlacesWide = 1536;
 
     filament::Texture* picture(const char* name);

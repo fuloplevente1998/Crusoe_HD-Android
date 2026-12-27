@@ -758,7 +758,7 @@ void Trial::show(const Moment& m, const Settings& s) {
     size2.quality = QualityLevel::MEDIUM;
     size2.sharpness = .5f;
     mView->setDynamicResolutionOptions(size2);
-    float share = s.steady ? mBase * s.mostScale : scale();
+    float share = s.steady || s.leastScale == s.mostScale ? mBase * s.mostScale : scale();
     float unit = float(mCamera->getProjectionMatrix()[1][1]) * mHigh * (share > 0 ? share : 1) / 2;
 
     const float* l = m.light;
@@ -774,8 +774,9 @@ void Trial::show(const Moment& m, const Settings& s) {
     float x = std::round(dot(hero, across) / texel) * texel, y = std::round(dot(hero, along) / texel) * texel;
     float3 middle = across * x + along * y + sun * dot(hero, sun);
     // A picture that the chip had no time for leaves its turn to the next one.
-    if (mDone) { mShadeNow = mFirst || !(mTurn++ & 1); mNew ^= 1; mDone = mFirst = false; }
-    if (mShadeNow) {
+    if (mDone) { mNew ^= 1; mDone = false; }
+    // The shadows are drawn for every picture. At every other one his own would trail behind him.
+    {
         mLamp->setProjection(Camera::Projection::ORTHO, -SUN_REACH, SUN_REACH, -SUN_REACH, SUN_REACH, 1, 110);
         mLamp->setModelMatrix(mat4f{ float4{ across, 0 }, float4{ along, 0 }, float4{ sun, 0 }, float4{ middle + sun * 60.f, 1 } });
         mat4f from = mat4f(mLamp->getProjectionMatrix() * mLamp->getViewMatrix());
@@ -810,7 +811,7 @@ void Trial::show(const Moment& m, const Settings& s) {
         m->setParameter("weather", weather);
         m->setParameter("fog", fog);
     }
-    if (mShadeNow) for (auto& g : mGroves) for (auto& level : g.levels) if (level.cast) {
+    for (auto& g : mGroves) for (auto& level : g.levels) if (level.cast) {
         level.cast->setParameter("seconds", clock);
         level.cast->setParameter("unit", unit);
         level.cast->setParameter("focus", focus);
@@ -838,7 +839,7 @@ void Trial::show(const Moment& m, const Settings& s) {
 }
 
 void Trial::draw(Renderer& renderer) {
-    if (mShadeNow) renderer.render(mSun);
+    renderer.render(mSun);
     renderer.render(mShaftView);
     renderer.render(mView);
     if (mMirrors) renderer.render(mCopy);

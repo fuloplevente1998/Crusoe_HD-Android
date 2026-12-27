@@ -66,7 +66,7 @@ public final class Trial extends Activity implements SurfaceHolder.Callback, Cho
         rate = kept.getInt("rate", 60);
         // Vulkan that did not get as far as its first pictures is not tried again by itself.
         // A new build gives it another chance.
-        if (kept.getInt("build", 0) != 4) kept.edit().putInt("build", 4).putBoolean("vulkan", true).putBoolean("starting", false).remove("why").commit();
+        if (kept.getInt("build", 0) != 5) kept.edit().putInt("build", 5).putBoolean("vulkan", true).putBoolean("starting", false).remove("why").commit();
         if (kept.getBoolean("starting", false)) kept.edit().putBoolean("vulkan", false).putString("why", ending()).commit();
         vulkan = kept.getBoolean("vulkan", true);
         kept.edit().putBoolean("starting", vulkan).commit();
