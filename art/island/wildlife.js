@@ -37,7 +37,7 @@ export function wildlifeGeometry(name, source) {
         else if (birds[name]) bird(name, targets, i, x, y, z);
         else if (name === 'crab') crab(targets, i, x, y, z);
         else if (name === 'shark') shark(targets, i, x, y, z);
-        else if (spine) serpent(spine, name === 'boa' ? .088 : .058, targets, i, x, y, z, grain ? Math.round(grain.getZ(i)-RING) : -1);
+        else if (spine) serpent(spine, name === 'boa' ? .088 : .062, targets, i, x, y, z, grain ? Math.round(grain.getZ(i)-RING) : -1);
     }
     geometry.morphTargetsRelative = true;
     geometry.morphAttributes.position = targets;
@@ -93,12 +93,13 @@ function bird(name, m, i, x, y, z) {
 }
 
 function crab(m,i,x,y,z) {
-    const claw = smooth(y,.21,.37)*smooth(Math.abs(x),.18,.28);
-    const foot = smooth(Math.abs(x),.24,.39)*(1-smooth(y,.03,.19));
+    // Its claws are what lies in front of the shell.
+    const claw = smooth(z,.21,.32)*smooth(Math.abs(x),.05,.14);
+    const foot = smooth(Math.abs(x),.24,.39)*(1-smooth(y,.03,.19))*(1-smooth(z,.19,.27));
     const pair = (x>0) !== (Math.abs(z)<.08 || z<-.19) ? 0 : 2;
     m[pair].setXYZ(i,foot,0,0);
     m[pair+1].setXYZ(i,0,foot,0);
-    m[x < 0 ? 4 : 5].setXYZ(i,Math.sign(x)*claw*.036,claw*.067,claw*.032);
+    m[x < 0 ? 4 : 5].setXYZ(i,Math.sign(x)*claw*.030,claw*.085,claw*.020);
 }
 
 function shark(m,i,x,y,z) {

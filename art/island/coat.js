@@ -57,17 +57,17 @@ vec3 paintCoat(vec3 color, vec4 q, float kind, float closeUp, out float height) 
     if (kind < 2.5) {
         vec3 lie = normalize(vec3(p.x * 1.2, -.35 - .5 * smoothstep(.5, .1, p.y), -.8));
         float strand = strands(p, lie);
-        color *= 1. + closeUp * (.44 * strand - .22);
-        height = strand;
+        color *= 1. + closeUp * (.18 * strand - .09);
+        height = .45 * strand;
         if (kind > .5 && kind < 1.5 && color.r > .3) {
             // Rosettes wrap round the trunk; legs, neck and belly carry solid dots.
             float flank = (1. - smoothstep(.24, .36, p.z)) * smoothstep(-.52, -.44, p.z) * smoothstep(.36, .46, p.y);
             float around = .2 * atan(p.x, p.y - .5);
             vec2 r = cells(vec2(p.z * 9.5, around * 11.));
-            float size = .30 + .10 * noise(p.zy * 9.);
-            float ring = smoothstep(size - .13, size - .07, r.x) * (1. - smoothstep(size, size + .06, r.x));
-            ring *= smoothstep(.30, .42, noise(vec2(p.z * 30., around * 34.)) + .10);
-            color = mix(color, color * vec3(.82, .55, .30), flank * (1. - smoothstep(size - .13, size - .02, r.x)) * .8);
+            float size = .33 + .09 * noise(p.zy * 9.);
+            float ring = smoothstep(size - .19, size - .14, r.x) * (1. - smoothstep(size, size + .05, r.x));
+            ring *= smoothstep(.26, .34, noise(vec2(p.z * 30., around * 34.)) + .10);
+            color = mix(color, color * vec3(.88, .62, .34), flank * (1. - smoothstep(size - .18, size - .06, r.x)) * .8);
             vec2 d = cells(vec2(p.z * 17. + p.x * 9., p.y * 17.));
             float dots = (1. - smoothstep(.17, .23, d.x)) * (1. - smoothstep(.40, .46, p.z)) * smoothstep(.06, .12, p.y);
             color = mix(color, vec3(.035, .022, .016), mix(dots, ring, flank) * .93);
@@ -82,16 +82,23 @@ vec3 paintCoat(vec3 color, vec4 q, float kind, float closeUp, out float height) 
         height = closeUp * smoothstep(.0, .3, s.x);
     } else if (kind < 4.5) {
         if (shell) {
-            // Growth lines and dry patches over the painted plates of the model.
-            float wear = noise(p.xz * 60.) * .5 + noise(p.zx * 21.) * .5;
-            color *= .84 + .32 * wear;
-            height = wear * .5;
+            // Plates: one in the middle, six round it, twelve half plates at the edge, with dark seams; rays on the rim.
+            vec2 g = p.xz / vec2(.40, .47);
+            float a = atan(g.x, g.y) / 6.2831853, first = length(g), second = 9.;
+            for (int j = 0; j < 4; j++) {
+                float n = j < 2 ? 6. : 12., f = j < 2 ? 0. : .5, k = (floor(a * n - f) + float(j - (j / 2) * 2) + f) / n * 6.2831853;
+                float d = length(g - (j < 2 ? .62 : 1.12) * vec2(sin(k), cos(k)));
+                if (d < first) { second = first; first = d; } else second = min(second, d);
+            }
+            float dome = smoothstep(.236, .250, p.y), seam = smoothstep(.02, .075, second - first);
+            color *= mix(p.y > .20 ? .82 + .30 * smoothstep(-.2, .5, sin(a * 6.2831853 * 26.)) : 1., (1.18 - .42 * smoothstep(.04, .34, first)) * mix(.42, 1., seam), dome);
+            height = seam * dome;
         } else {
-            // Dark pads on pale skin.
+            // Soft pads on the skin.
             vec2 c = cells(vec2(p.z * 13. + p.x * 3., p.y * 13. + abs(p.x) * 11.));
             float pad = smoothstep(.05, .20, c.y);
-            color = mix(color * 1.45 + vec3(.10, .09, .03), color * .86, pad);
-            height = pad;
+            color = mix(color * 1.10, color * .95, pad);
+            height = .5 * pad;
         }
     } else if (kind < 5.5) {
         // Soft overlapping feathers; long flight feathers are modelled.
@@ -99,18 +106,22 @@ vec3 paintCoat(vec3 color, vec4 q, float kind, float closeUp, out float height) 
         float edge = 1. - smoothstep(.0, .20, s.x);
         float barb = noise(vec2(p.x * 90. + p.z * 60., p.y * 22.));
         float loose = closeUp * (1. - smoothstep(.13, .17, abs(p.x)));
-        color *= 1. + loose * (.16 * s.y - .06 - .20 * edge) + closeUp * .10 * (barb - .5);
+        color *= 1. + loose * (.09 * s.y - .03 - .11 * edge) + closeUp * .10 * (barb - .5);
         height = barb * .3;
     } else if (kind < 6.5) {
         // Crab shell: fine speckles and pores.
         float bump = noise(p.xz * 34.);
-        color = mix(color, color * vec3(.6, .3, .2), smoothstep(.7, .84, bump) * .6);
+        color = mix(color, color * vec3(.72, .5, .4), smoothstep(.74, .86, bump) * .3);
         color *= 1. + .2 * smoothstep(.25, .4, p.y);
-        height = bump;
+        height = .3 * bump;
     } else if (kind < 7.5) {
         color *= .92 + .16 * noise(p.zx * 20.);
     } else {
-        // Snakes: x runs along the body, y around it.
+        // Snakes: x runs along the body, y around it with the back at the edges and the belly at 0.
+        // A row of dark diamonds lies along the back.
+        float back = (.2 - abs(p.y)) * 9. + abs(fract(p.x * 4.4) - .5) * 2.2;
+        float patchy = step(abs(p.y), .201) * (1. - smoothstep(1.24, 1.30, back));
+        color *= mix(vec3(1.), vec3(.32, .30, .42) * (1. + .30 * (1. - smoothstep(.88, .94, back))), patchy);
         vec2 s = shingles(vec2(p.y * 46., -p.x * 14.), .74);
         float edge = 1. - smoothstep(.0, .16, s.x);
         color *= (.86 + .28 * s.y) * (1. - closeUp * .45 * edge);
