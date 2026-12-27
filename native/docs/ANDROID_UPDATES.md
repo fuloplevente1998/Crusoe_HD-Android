@@ -19,7 +19,9 @@ A repó tulajdonosa a `native/scripts/configure_github_signing.sh` szkripttel is
 
 ## GitHub-build
 
-Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A `github` címke teljes verziószámú GitHub-kiadást készít mintahirdetésekkel. Az éles Play Console-build címkéje `play`. A `rcN`, `github` és `play` build az eredeti csomagnévvel készül.
+Az Actionsben a **Native Android update APK** (`android-debug.yml`) munkafolyamat **Run workflow** menüjében válaszd ki a fordítandó ágat. A `build_label` mezőbe írj például `test1` vagy `rc1` értéket. Üres mezőnél és push esetén a munkafolyamat száma adja a `testN` jelölést. A `github` címke teljes verziószámú GitHub-kiadást készít mintahirdetésekkel. Az éles Play Console-build címkéje `play`. A `rcN`, `github` és `play` build az eredeti csomagnévvel készül. A `check_only` jelölőnégyzettel a build csak ellenőriz, kiadást nem tesz ki.
+
+Egyszerre fut három rész, külön gépen: a tesztek és az aláírt csomag (`native-update.yml`, `tests` és `native-update`), valamint teszt buildnél az emulátoros próbapéldány (`engine_copy`), amelyet három emulátor próbál ki (`native_engine`: `opening`, `trial`, `rooms`). Kiadás csak akkor készül, ha a tesztek, a csomag és a frissítés próbája (`admob_startup`) is rendben van.
 
 A **`testN` build külön alkalmazás**: „Crusoe TESZT”, csomagneve `hu.crusoe.standalone.fresh.test`. Mindig ugyanazzal az állandó kulccsal készül, ezért minden új teszt frissítésként települ az előzőre. A Playből telepített játék mellett is elfér, a mentéseik külön vannak; mentést fájllal lehet átvinni. A test155 és a korábbiak még az eredeti csomagnevet viselik.
 

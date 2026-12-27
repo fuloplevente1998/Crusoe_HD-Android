@@ -19,6 +19,10 @@ on:
         description: 'AdMob rewarded unit ID (ca-app-pub-…/…).'
         type: string
         required: false
+      check_only:
+        description: 'Only try the build itself: no release is published.'
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -89,12 +93,66 @@ jobs:
 
   # The native 3D engine of the test builds draws the first minutes of a new game. What it says is
   # for the developer: the engine is off until a tester turns it on.
-  native_engine:
-    needs: update
-    if: startsWith(needs.update.outputs.label, 'test')
+  # Its debuggable copy is made beside the signed package, and three emulators share what there is to try.
+  engine_copy:
+    if: startsWith(inputs.build_label || 'test', 'test')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     continue-on-error: true
+    env:
+      CRUSOE_BUILD_LABEL: ${{ inputs.build_label || format('test{0}', github.run_number) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-qa-${{ hashFiles('native/**/*.gradle', 'native/gradle.properties', 'native/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-qa-
+      - name: Install Android build dependencies
+        run: sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Restore verified world data
+        working-directory: native
+        run: python3 scripts/restore_world.py
+      - name: Pack the native 3D engine
+        run: |
+          (cd art/island && npm ci --no-fund --no-audit)
+          bash native/proba/tools/ci.sh "$RUNNER_TEMP/filament" "$RUNNER_TEMP/native-engine"
+          echo "CRUSOE_NATIVE=$RUNNER_TEMP/native-engine" >> "$GITHUB_ENV"
+      - name: Build the debuggable copy
+        working-directory: native
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain assembleQa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-engine-qa
+          path: native/app/build/outputs/apk/qa/app-qa.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  native_engine:
+    needs: engine_copy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [opening, trial, rooms]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -115,18 +173,18 @@ jobs:
           cores: 4
           ram-size: 6144M
           disable-animations: true
-          script: bash native/proba/tools/emulator.sh app-qa.apk native-engine
+          script: bash native/proba/tools/emulator.sh app-qa.apk native-engine ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-engine-pictures
+          name: native-engine-pictures-${{ matrix.part }}
           path: native-engine/
           if-no-files-found: ignore
 
   release:
     needs: [update, admob_startup]
     if: >-
-      !cancelled() && needs.update.result == 'success' &&
+      !cancelled() && !inputs.check_only && needs.update.result == 'success' &&
       (needs.admob_startup.result == 'success' || needs.admob_startup.result == 'skipped') &&
       (github.ref == 'refs/heads/main' ||
       (github.event_name == 'workflow_dispatch' && inputs.build_label != 'play' && inputs.build_label != 'github'))

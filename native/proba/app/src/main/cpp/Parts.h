@@ -49,7 +49,7 @@ public:
         waiting.push_back({ id, at, counts ? int(left()) : -1 });
         if (waiting.size() > 64) waiting.pop_front();
         // A chip that needs a second for a picture, the one of an emulator, only shows that all of it can be drawn.
-        if (++picture < SETTLE + PICTURES && now - from < 9000000000) return;
+        if (++picture < SETTLE + PICTURES && (picture < 2 * TURN || now - from < 5000000000)) return;
         picture = 0;
         if (++at == ALL) { at = -1; ended = true; }
     }

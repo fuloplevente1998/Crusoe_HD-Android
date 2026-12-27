@@ -25,7 +25,7 @@ A játékba kerülő motor eszközei:
 - `tools/export.cjs <mappa> pairs <x,z,irány,óra,időjárás[,lámpa[,tűz[,kijelölt mező]]]> …`: ugyanannak a pillanatnak a képe a játék rajzolójával és az adata a natívnak.
 - `tools/game.sh`: a motor könyvtárai, anyagai és a sziget adata egy mappába; a játék buildje a `CRUSOE_NATIVE=<mappa>` változóval teszi be, csak teszt címkénél.
 - `tools/ci.sh`: ugyanez a GitHubon, a letöltött Filament ellenőrző összegével.
-- `tools/emulator.sh`: új játék az új motorral emulátoron, képekkel.
+- `tools/emulator.sh`: új játék az új motorral emulátoron, képekkel; harmadik értéke a rész (`opening`, `trial`, `rooms`), nélküle mind lefut.
 
 ## Állapot
 

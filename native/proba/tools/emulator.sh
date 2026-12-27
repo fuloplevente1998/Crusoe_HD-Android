@@ -1,59 +1,78 @@
 #!/bin/bash
-# Starts a new game with the native engine on an emulator, takes pictures, runs the graphics trial and goes into the hut and
-# the tent, for which the engine loads materials later on: tools/emulator.sh <qa.apk> <out dir>
+# Starts a new game with the native engine on an emulator: tools/emulator.sh <qa.apk> <out dir> [part]
+#   opening  pictures of the first seconds and of the island
+#   trial    the graphics trial
+#   rooms    the hut and the tent, for which the engine loads materials later on
+# Without a part all of them, one after the other.
 set -e
-apk=$1; out=$2; mkdir -p "$out"; app=hu.crusoe.standalone.fresh.qatest; tools=$(dirname "$0")
-adb shell wm size 824x1830; adb shell wm density 320
+apk=$1; out=$2; part=${3:-all}; mkdir -p "$out"; app=hu.crusoe.standalone.fresh.qatest; tools=$(dirname "$0")
+does() { [ "$part" = all ] || [ "$part" = "$1" ]; }
+# The trial only shows that all of it can be drawn: on a small screen that takes less time.
+wide=824; high=1830; dots=320
+[ "$part" = trial ] && { wide=412; high=915; dots=160; }
+adb shell wm size ${wide}x$high; adb shell wm density $dots
 # The system's own hint would cover the picture.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r "$apk"
 put() { adb shell "run-as $app sh -c 'mkdir -p shared_prefs && cat > shared_prefs/$1.xml'"; }
+kept() { adb shell "run-as $app cat shared_prefs/$1.xml" 2> /dev/null || true; }
 picture() { adb exec-out screencap -p > "$out/$1.png"; }
 # Touches what bears this text, looking further down the list when it is not in sight.
 touch_text() {
     for try in 1 2 3 4 5 6 7 8; do
         adb shell rm -f /sdcard/view.xml; adb shell uiautomator dump /sdcard/view.xml > /dev/null 2>&1 || true
         if at=$(adb shell cat /sdcard/view.xml | python3 "$tools/find.py" "$1"); then adb shell input tap $at; sleep 3; return 0; fi
-        [ $try -gt 2 ] && adb shell input swipe 412 1400 412 800 400
+        [ $try -gt 2 ] && adb shell input swipe $((wide / 2)) $((high * 3 / 4)) $((wide / 2)) $((high * 7 / 16)) 400
         sleep 2
     done
     echo "not found: $1"; picture "missing"; return 1
 }
 # The test page of the settings.
 tests() { adb shell input keyevent KEYCODE_BACK; sleep 4; touch_text Test && touch_text "$1"; }
+# The engine it was started with has drawn its first pictures.
+drawn() { grep -q '"starting" value="false"' "$out/native.xml" && grep -q '"step" value="0"' "$out/native.xml"; }
 echo '<map><string name="graphicsQuality">ultra</string></map>' | put game-settings
 echo '<map><boolean name="on" value="true" /></map>' | put crusoe-native
 adb logcat -c
 adb shell am start -W -n "$app/hu.crusoe.standalone.GameActivity"
 sleep 60
 picture title
-adb shell input tap 412 1405
-# The first seconds one after the other: the overhead view has to stay until the 3D picture is there.
-mkdir -p "$out/opening"
-for i in $(seq -w 1 36); do adb exec-out screencap > "$out/opening/$i.raw"; sleep .4; done
-bad=0; python3 "$tools/opening.py" "$out/opening" > "$out/opening/light.txt" || bad=1; cat "$out/opening/light.txt"
-for i in 1 2 3; do sleep 10; picture game$i; done
-adb shell "run-as $app cat shared_prefs/crusoe-native.xml" | tee "$out/native.xml"
+adb shell input tap $((wide / 2)) $((high * 1405 / 1830))
+bad=0
+if does opening; then
+    # The first seconds one after the other: the overhead view has to stay until the 3D picture is there.
+    mkdir -p "$out/opening"
+    for i in $(seq -w 1 36); do adb exec-out screencap > "$out/opening/$i.raw"; sleep .4; done
+    python3 "$tools/opening.py" "$out/opening" > "$out/opening/light.txt" || bad=1; cat "$out/opening/light.txt"
+    rm -f "$out"/opening/*.raw
+    for i in 1 2 3; do sleep 10; picture game$i; done
+fi
+for i in $(seq 1 30); do kept crusoe-native > "$out/native.xml"; drawn && break; sleep 4; done
+cat "$out/native.xml"
 alive() { adb shell pidof "$app" > /dev/null || { echo "it has ended: $1"; bad=1; return 1; }; }
 # From here on what goes wrong is told at the end.
 set +e
-if tests "Test: Graphics trial"; then
-    for i in $(seq 1 50); do
-        sleep 8; [ $i = 3 ] && picture trial
-        alive "trial" || break
-        adb shell "run-as $app cat shared_prefs/crusoe-perf.xml" 2> /dev/null > "$out/trial.xml" || true
-        grep -q "képponton" "$out/trial.xml" && break
+if does trial; then
+    if tests "Test: Graphics trial"; then
+        for i in $(seq 1 100); do
+            sleep 4; [ $i = 5 ] && picture trial
+            alive "trial" || break
+            kept crusoe-perf > "$out/trial.xml"
+            grep -q "képponton" "$out/trial.xml" && break
+        done
+        picture result; cat "$out/trial.xml"
+        grep -q "képponton" "$out/trial.xml" || { echo "no result of the trial"; bad=1; }
+        # The back key leaves the result open.
+        touch_text Close || bad=1
+        sleep 5; picture after
+    else bad=1; fi
+fi
+if does rooms; then
+    for home in Hut Tent; do
+        if tests "Test: $home"; then sleep 25; picture $home; alive $home || break; else bad=1; fi
     done
-    picture result; cat "$out/trial.xml"
-    grep -q "képponton" "$out/trial.xml" || { echo "no result of the trial"; bad=1; }
-    # The back key leaves the result open.
-    touch_text Close || bad=1
-else bad=1; fi
-for home in Hut Tent; do
-    if tests "Test: $home"; then sleep 25; picture $home; alive $home || break; else bad=1; fi
-done
+fi
 adb logcat -d > "$out/log.txt"; adb logcat -d -b crash > "$out/crash.txt"
 tail -n 40 "$out/crash.txt"
 alive "end" || true
-# Its first pictures are drawn, with the engine it was started with.
-grep -q '"starting" value="false"' "$out/native.xml" && grep -q '"step" value="0"' "$out/native.xml" && [ $bad = 0 ]
+drawn && [ $bad = 0 ]
