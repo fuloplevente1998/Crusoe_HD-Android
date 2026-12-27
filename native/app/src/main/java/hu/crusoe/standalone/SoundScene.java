@@ -66,7 +66,8 @@ final class SoundScene {
         if(look<=0){look=.25f;around(e,yaw);}
         ambience(e,place);
         boolean busy=!e.quests.heard.isEmpty();
-        events(e);
+        // Seen from the island the hand has a way to go first (Deed.java).
+        events(e,place==Place.WORLD?e.deed.touch():0);
         if(!busy&&place==Place.PANEL&&last==Place.WORLD)out.play("ui_open",.8f,0,1,0);
         else if(!busy&&place==Place.WORLD&&last==Place.PANEL)out.play("ui_close",.7f,0,1,0);
         last=place;
@@ -280,14 +281,14 @@ final class SoundScene {
 
     // ---- what he does and what happens to him
 
-    private void events(GameEngine e){
+    private void events(GameEngine e,float wait){
         QuestManager.Heard heard;
         while((heard=e.quests.heard.poll())!=null){
             int item=heard.item();
             switch(heard.event()){
-                case QuestManager.EV_PICKUP->work(gathering(e,item));
-                case QuestManager.EV_CRAFT->{work(making(item));jingle="jingle_craft";}
-                case QuestManager.EV_EAT->out.play(isDrink(e,item)?"drink":"eat",1,0,between(.95f,1.05f),0);
+                case QuestManager.EV_PICKUP->work(gathering(e,item),wait);
+                case QuestManager.EV_CRAFT->{work(making(item),wait);jingle="jingle_craft";}
+                case QuestManager.EV_EAT->out.play(isDrink(e,item)?"drink":"eat",1,0,between(.95f,1.05f),wait);
                 case QuestManager.EV_REST->out.play("rest",.9f,0,1,.1f);
                 case QuestManager.EV_COVE,QuestManager.EV_REEF,QuestManager.EV_FOG,QuestManager.EV_STORY,QuestManager.EV_ENDGAME->
                     jingle="jingle_story";
@@ -305,11 +306,11 @@ final class SoundScene {
     }
 
     /** Longer jobs are heard as the few strokes they take. */
-    private void work(String name){
+    private void work(String name,float wait){
         int strokes=switch(name){case "chop"->3;case "saw","hammer"->2;default->1;};
         float beat=name.equals("chop")?.43f:.8f;
-        for(int i=0;i<strokes;i++)out.play(name,i==0?1:.9f,0,between(.95f,1.05f),i*beat);
-        if(name.equals("chop"))out.play("wood_crack",.8f,0,1,strokes*beat);
+        for(int i=0;i<strokes;i++)out.play(name,i==0?1:.9f,0,between(.95f,1.05f),wait+i*beat);
+        if(name.equals("chop"))out.play("wood_crack",.8f,0,1,wait+strokes*beat);
     }
 
     static boolean isDrink(GameEngine e,int item){

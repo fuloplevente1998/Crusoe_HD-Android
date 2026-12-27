@@ -834,7 +834,7 @@ public final class GameEngine {
             expansion.fishTrapDay=previousFishTrapDay;
             energy=previousEnergy;selected=previousSelected;
             storyRestore(previousStory);
-            notice=previousNotice;noticeRevision=previousNoticeRevision;
+            notice=previousNotice;noticeRevision=previousNoticeRevision;deed.undo();
             throw e;
         }
         return result;
@@ -873,6 +873,7 @@ public final class GameEngine {
                     return "A tarisznyád tele van esővízzel.";
                 inventory[ExpansionCatalog.RAINWATER]++;
                 recordQuestEvent(QuestManager.EV_PICKUP,ExpansionCatalog.RAINWATER);
+                deed.begin(Deed.GET,ExpansionCatalog.RAINWATER,index,0);
                 selected=-1;return "+1 Esővíz";
             }
             return "Az esővízgyűjtő száraz. Esőben megtelik.";
@@ -885,6 +886,7 @@ public final class GameEngine {
             expansion.fishTrapDay=day;
             inventory[40]++;
             recordQuestEvent(QuestManager.EV_PICKUP,40);
+            deed.begin(Deed.GET,40,index,0);
             selected=-1;return "A halcsapdában egy barna hal vár. +1 Barna hal";
         }
         if(id==ExpansionCatalog.BIG_CHEST)
@@ -896,6 +898,7 @@ public final class GameEngine {
             if(inventory[id]<MAX_ITEM_AMOUNT)inventory[id]++;
             expansion.endgameFlags|=ExpansionState.END_TREASURE;
             recordQuestEvent(QuestManager.EV_PICKUP,id);
+            deed.gather(id,index,0);
             recordQuestEvent(QuestManager.EV_ENDGAME,ExpansionState.END_TREASURE);
             selected=-1;
             return "Megtaláltad a Ködsziget kincsét: régi érmék és egy iránytű. +1 Kincsesláda";
@@ -910,6 +913,7 @@ public final class GameEngine {
         currentObjects()[index]=0;inventory[id]++;energy=Math.max(0,energy+Math.min(0,item.attributes[6]));
         if(id==3)recordDailyEvent(DAILY_STONE);
         recordQuestEvent(QuestManager.EV_PICKUP,id);
+        deed.gather(id,index,tool);
         selected=-1;return "+1 "+item.name;
     }
     int interactionTarget(){
@@ -1243,6 +1247,7 @@ public final class GameEngine {
             selected=previousSelection;
             throw e;
         }
+        deed.begin(Deed.MAKE,id,buildAt,0);
         return "Elkészült: "+data.items[id].name;
     }
 
@@ -1380,6 +1385,7 @@ public final class GameEngine {
             selected=previousSelection;
             throw e;
         }
+        if(packing)deed.gather(id,tile,0);else deed.begin(Deed.PUT,id,tile,0);
     }
     public String eat(int id){
         try{
@@ -1423,6 +1429,7 @@ public final class GameEngine {
             throw e;
         }
         if(isDead()){stop();harvest=null;}
+        else deed.swallow(id,SoundScene.isDrink(this,id));
         return "Elfogyasztottad: "+item.name+(isDead()?". Az életerőd elfogyott.":"");
     }
     public String consumptionRequirement(int id){
@@ -1634,6 +1641,7 @@ public final class GameEngine {
     private final int[] dailyProgress=new int[2];
     private int dailyClaimed;
     final QuestManager quests=new QuestManager();
+    final Deed deed=new Deed();
     /** Feed a gameplay event to quests (and matching daily types). */
     void recordQuestEvent(int event,int item){
         switch(event){
@@ -1801,6 +1809,8 @@ public final class GameEngine {
         water=100;
         try{save.commit();}
         catch(IOException e){water=previousWater;throw e;}
+        quests.hear(QuestManager.EV_EAT,ExpansionCatalog.RAINWATER);
+        deed.swallow(ExpansionCatalog.RAINWATER,true);
         return "Ittál a forrásból. A vized feltöltődött.";
     }
     String chooseEndless(SaveCommit save)throws IOException {

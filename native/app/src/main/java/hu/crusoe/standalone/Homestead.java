@@ -368,6 +368,7 @@ final class Homestead {
             state()[FLAGS]|=HARVESTED;
         },save);
         game.quests.hear(QuestManager.EV_PICKUP,crops[0]);
+        game.deed.begin(Deed.GET,crops[0],garden(),0);
         return told;
     }
 }

@@ -75,4 +75,6 @@ fi
 adb logcat -d > "$out/log.txt"; adb logcat -d -b crash > "$out/crash.txt"
 tail -n 40 "$out/crash.txt"
 alive "end" || true
+# On a slow machine the first pictures may have come later than the look above.
+kept crusoe-native > "$out/native.xml"
 drawn && [ $bad = 0 ]

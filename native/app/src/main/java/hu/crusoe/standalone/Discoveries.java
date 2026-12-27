@@ -262,6 +262,8 @@ final class Discoveries {
             }
         },()->{System.arraycopy(bag,0,game.inventory,0,bag.length);game.energy=energy;},save);
         game.quests.hear(find.piece()||find.kind()==CROSS?QuestManager.EV_STORY:QuestManager.EV_PICKUP,items.length>0?items[0]:0);
+        // In a cave he reaches into the dark, elsewhere to the ground at his feet.
+        if(items.length>0)game.deed.begin(Deed.GET,items[0],-1,0);
         game.say(find.kind()==CROSS?"Megtaláltad a kapitány kincsét!"
             :find.piece()?!whole&&mapComplete()?"Összeállt a kincsestérkép! A kereszt a térképen mutatja, hol áss.":"Térképdarab: "+pieceCount()+"/"+PIECES
             :list(items));

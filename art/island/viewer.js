@@ -15,6 +15,7 @@ import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { heldLight } from './lamp.js';
 import { arms } from './arms.js';
+import { deeds } from './deeds.js';
 import { marks } from './marks.js';
 import { strands } from './strands.js';
 import { minigames } from './field.js';
@@ -31,7 +32,7 @@ import { daylight } from './daylight.js';
 import { clearLift, fitBoth, followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createMap, scenery, isPalm, decoration, randomAt } from './world.js';
+import { animals, campIds, createMap, decoration, finds, isLandmark, isPalm, randomAt, scenery } from './world.js';
 import { sky, TILE } from './landscape.js';
 import { gait } from './gait.js';
 import { waymarks } from './waymarks.js';
@@ -39,7 +40,7 @@ import { nativeLink } from './native.js';
 import { mirror } from './glint.js';
 import { footprints, settleShadow } from './footprints.js';
 import { overhead } from './overhead.js';
-import { decodeMap, liveObjects } from './live.js';
+import { decodeMap, liveObjects, makeObject } from './live.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#sea'),
@@ -255,7 +256,7 @@ let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 let legs, living, prints, contact, lamp, places, home, hut, deck = 0;
 const groundAt = (x, z) => hut?.inside ? hut.floor : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
-const aim = new T.Vector3(),
+const here = new T.Vector3(), aim = new T.Vector3(),
     offset = new T.Vector3();
 function update3D(dt) {
     const { x, z, face, moving } = player;
@@ -266,6 +267,9 @@ function update3D(dt) {
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
     hero.rotation.y = ANDROID_GAME ? player.heading : face;
+    // The camera stays where he is for the game, also when he steps toward something.
+    here.copy(hero.position);
+    hands?.stand(dt, moving, hero);
     const weight = T.MathUtils.damp(walk.getEffectiveWeight(), Number(moving), 13, dt);
     walk.setEffectiveWeight(weight);
     idle.setEffectiveWeight(1 - weight);
@@ -274,21 +278,27 @@ function update3D(dt) {
     living.rest();
     mixer.update(dt);
     living.stand(dt, moving, !player.afloat);
+    hands?.bend(dt);
     legs.update(dt, moving, !player.afloat);
-    living.live(dt, !!play || first);
+    living.live(dt, !!play || first || hands?.kind > 0);
     lamp?.update(dt, world.hearth);
     if (play) act(dt);
+    if (hands) {
+        if (lamp && hands.kind) lamp.lent = true;
+        else if (lamp && !play) lamp.lent = false;
+        hands.hold(dt);
+    }
     if (hut?.inside) hut.animate(dt, lamp);
     perf.lap('Crusoe és minijáték');
     home?.animate(dt);
     perf.lap('társak és tábor');
     settleShadow(contact, hero, groundAt, player.afloat);
     prints.shine(time.value, hut?.inside ? indoors : light.ground.value, hut?.inside ? 0 : mirror.rain.value, contact);
-    aim.copy(hero.position);
+    aim.copy(here);
     aim.y += first ? 1.96 : atWreck ? 2.26 : 1.18;
     offset.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     if (ANDROID_GAME) {
-        followFocus(focus, hero.position, tilt, dt);
+        followFocus(focus, here, tilt, dt);
         // Rise over a hill or a boulder at once, come back down slowly.
         const needed = clearLift(focus, yaw, lift, camera.aspect < 1, sceneTop, zoom);
         raised = sudden ? needed : T.MathUtils.damp(raised, needed, needed > raised ? 5.5 : 1.6, dt);
@@ -391,7 +401,8 @@ function update3D(dt) {
 
 // The minigames and the fights (field.js, fight.js) with the arms they need.
 const trail = shadowTrail();
-let play, scenePart = {};
+let play, hands, limbs, scenePart = {};
+const armsOf = () => limbs ??= arms(hero);
 // The signs over the island are one draw call, whoever puts them there.
 let signs, dots;
 function signsOf() {
@@ -603,7 +614,7 @@ function connectGame() {
     }
     // Built when the first minigame or fight begins.
     function stage() {
-        const tools = { hero, mark: signsOf(), strand: strands(), arms: arms(hero) };
+        const tools = { hero, mark: signsOf(), strand: strands(), arms: armsOf() };
         scene.add(tools.strand.mesh);
         return { ...tools, game: minigames(scene, tools), war: fights(scene, tools) };
     }
@@ -675,6 +686,12 @@ function connectGame() {
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         if (tried?.turn && !tried.done) yaw += tried.turn;
         if ((state.field || state.fight) && !play) play = stage();
+        // What his hands are doing. In a minigame and in a fight they have something else to do.
+        if (state.deed && !hands) hands = deeds(scene, { hero, arms: armsOf() }, {
+            make: id => makeObject(id, kit, world), shown: id => !campIds.has(id) && !isLandmark(id) && !animals.has(finds[id]), meat: id => animals.has(finds[id]),
+        });
+        if (state.field || state.fight?.draw || state.fight?.swing !== undefined) hands?.stop();
+        else hands?.update(state.deed, world);
         if (state.way?.length) dots ??= waymarks(signsOf());
         dots?.update(state.way, map, world);
         scenePart = state;

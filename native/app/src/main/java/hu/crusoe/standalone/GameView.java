@@ -381,7 +381,7 @@ public final class GameView extends View {
         boolean moved=mark!=hudMark;
         hudMark=mark;
         return moved||joyPointer>=0||now-fingerAt<TOUCH_NANOS||activity.daySave.shown()>0||e.combat.drawing
-            ||e.homestead.room.busy()||e.combat.threat(3.2f)>=0;
+            ||e.homestead.room.busy()||e.deed.kind!=Deed.NONE||e.combat.threat(3.2f)>=0;
     }
     private void again(){
         removeCallbacks(redraw);
@@ -593,6 +593,7 @@ public final class GameView extends View {
         if(home.garden()>=0&&bed>=0&&bed<Homestead.BEDS)homestead.place(c,3,home.crop(bed),home.stage(bed)+(home.wet(bed)?4:0),x,y,sceneryTime);
     }
     private int around;
+    private DeedView deeds;
     void drawPlayer(Canvas c,float ox,float oy){
         GameEngine e=activity.engine;
         float px=ox+e.x*TILE,py=oy+e.y*TILE;
@@ -607,8 +608,13 @@ public final class GameView extends View {
         night.pool(c,e,px,py,TILE,sceneryTime);
         boolean away=e.playerFacing()>=5&&e.playerFacing()<=7;
         if(away)night.held(c,e,itemArt,px,py,sceneryTime);
+        if(deeds==null)deeds=new DeedView(this,itemArt);
+        float tall=deeds.begin(c,e,ox,oy);
+        if(tall<1){c.save();c.scale(1.5f-.5f*tall,tall,px,py+4);}
         playerArt.walk(c,e,px,py+4);
+        if(tall<1)c.restore();
         if(!away)night.held(c,e,itemArt,px,py,sceneryTime);
+        deeds.end(c,e,ox,oy,px,py+4);
         if(e.homestead.tame()&&!e.isDead())homestead.parrot(c,px,py+4,sceneryTime,e.homestead.alarmed(),(float)e.homestead.alarm());
     }
     static float sizeFor(int id){

@@ -16,6 +16,8 @@ final class IslandFrame {
     /** Share of the usual distance, and whether his head keeps its place on the screen. */
     float zoom=1;
     boolean head;
+    /** Nothing lies over the island: what he does can be seen. */
+    boolean open;
     private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
@@ -76,6 +78,11 @@ final class IslandFrame {
         }
         json.append(']');
         if (placement != null) placement.write(json);
+        // What his hands are doing (deeds.js). It starts there when a new one is seen.
+        Deed deed = game.deed;
+        if (deed.age(now, open) >= 0)
+            json.append(",\"deed\":[").append(deed.count).append(',').append(deed.kind).append(',').append(deed.item)
+                .append(',').append(inside ? -1 : deed.tile).append(',').append(deed.tool).append(']');
         SceneFrame.write(json, game, field, look);
         game.homestead.parrot(json);
         game.homestead.company(json);

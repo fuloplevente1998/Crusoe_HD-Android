@@ -203,7 +203,7 @@ export function gait(hero, ground, plants = false) {
         }
         if (leg.step < 1 && !moving) {
             // A small step of its own, to stand properly again.
-            leg.step = Math.min(1, leg.step + dt / .24);
+            leg.step = Math.min(1, leg.step + dt / (.24 - .09 * Math.min(1, Math.hypot(leg.fromX, leg.fromZ) / .6)));
             const rest = 1 - smoothstep(leg.step, 0, 1);
             leg.offX = leg.fromX * rest;
             leg.offZ = leg.fromZ * rest;
@@ -228,7 +228,14 @@ export function gait(hero, ground, plants = false) {
                 leg.offX *= most / off;
                 leg.offZ *= most / off;
                 leg.on = false;
-            } else if (!moving && off > .07 && state.weight < .5 && other.on && other.step >= 1) {
+                if (!moving) {
+                    // He has leaned far over (deeds.js): it lags behind, and may take its step.
+                    leg.on = true;
+                    leg.spotX = x + (a + leg.offX) * cos + (b + leg.offZ) * sin;
+                    leg.spotZ = z - (a + leg.offX) * sin + (b + leg.offZ) * cos;
+                }
+            }
+            if (!moving && off > .07 && state.weight < .5 && other.on && other.step >= 1) {
                 leg.step = 0;
                 leg.on = false;
                 leg.fromX = leg.offX;
