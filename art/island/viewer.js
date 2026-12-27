@@ -34,6 +34,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMap, scenery, isPalm, decoration, randomAt } from './world.js';
 import { sky, TILE } from './landscape.js';
 import { gait } from './gait.js';
+import { waymarks } from './waymarks.js';
 import { nativeLink } from './native.js';
 import { mirror } from './glint.js';
 import { footprints, settleShadow } from './footprints.js';
@@ -307,6 +308,9 @@ function update3D(dt) {
         scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog * visibility;
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
+        // The minigames and fights (act) have put theirs already.
+        if (!scenePart.field && !hut?.inside) dots?.draw(time.value, camera, hero.position);
+        signs?.flush();
     } else if (first) {
         camera.position.copy(aim);
         camera.lookAt(aim.sub(offset));
@@ -388,15 +392,20 @@ function update3D(dt) {
 // The minigames and the fights (field.js, fight.js) with the arms they need.
 const trail = shadowTrail();
 let play, scenePart = {};
+// The signs over the island are one draw call, whoever puts them there.
+let signs, dots;
+function signsOf() {
+    if (!signs) scene.add((signs = marks()).mesh);
+    return signs;
+}
 function act(dt) {
-    const { field, fight } = scenePart, { game, war, mark, strand, arms } = play;
+    const { field, fight } = scenePart, { game, war, strand, arms } = play;
     const pose = field ? game.pose(field) : fight ? war.pose(fight) : null;
     if (lamp) lamp.lent = !!pose;
     // He looks up at a crown, and along the arrow.
     arms.update(dt, pose, field?.tool === 3 ? .52 : 0, fight?.swing);
     game.update(field, world);
     war.update(field ? null : fight, world);
-    mark.flush();
     strand.flush();
 }
 
@@ -474,7 +483,7 @@ async function start() {
         }),
     );
     hero.add(contact);
-    legs = gait(hero, groundAt);
+    legs = gait(hero, groundAt, true);
     living = presence(hero, legs);
     prints = footprints();
     scene.add(prints.mesh);
@@ -594,8 +603,8 @@ function connectGame() {
     }
     // Built when the first minigame or fight begins.
     function stage() {
-        const tools = { hero, mark: marks(), strand: strands(), arms: arms(hero) };
-        scene.add(tools.mark.mesh, tools.strand.mesh);
+        const tools = { hero, mark: signsOf(), strand: strands(), arms: arms(hero) };
+        scene.add(tools.strand.mesh);
         return { ...tools, game: minigames(scene, tools), war: fights(scene, tools) };
     }
     addEventListener('resize', size);
@@ -666,6 +675,8 @@ function connectGame() {
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         if (tried?.turn && !tried.done) yaw += tried.turn;
         if ((state.field || state.fight) && !play) play = stage();
+        if (state.way?.length) dots ??= waymarks(signsOf());
+        dots?.update(state.way, map, world);
         scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
         player.weather = state.weather ?? 0;

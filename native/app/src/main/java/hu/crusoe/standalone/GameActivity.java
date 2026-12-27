@@ -1316,7 +1316,9 @@ public final class GameActivity extends Activity {
             String status=missing.isEmpty()?"A recept feltételei teljesülnek.":"Még szükséges · "+missing;
             guide.addView(label(status,15,missing.isEmpty()?0xffb7d2a1:0xfff0c3a0));
         }
-        Button waypoint=entry.waypoint()==null?null:sheetButton(guide,entry.waypoint().label(),true);
+        boolean led=engine.trail.shown()&&(entry.waypoint()==null||engine.trail.goal()==entry.waypoint().tile());
+        Button waypoint=led?sheetButton(guide,"Az út elrejtése",false)
+            :entry.waypoint()==null?null:sheetButton(guide,entry.waypoint().label(),true);
         Button map=entry.showMap()?sheetButton(guide,"Térkép megnyitása",waypoint==null):null;
         Button recipes=entry.recipe()==null?null
             :sheetButton(guide,data.items[entry.recipe().item].name+" receptje",waypoint==null);
@@ -1439,15 +1441,11 @@ public final class GameActivity extends Activity {
         }
         GamePanels.Panel journal=panel("Napló",content,true);
         if(waypoint!=null)waypoint.setOnClickListener(v->{
-            int tile=entry.waypoint().tile();
-            if(engine.navigate(tile%180,tile/180)){
-                engine.selected=tile;
-                journal.dismiss();
-            }else{
-                // Keep the journal open and say what is missing, instead of
-                // closing silently on an unreachable waypoint.
-                message(engine.notice);
-            }
+            if(led)engine.trail.hide();
+            // Keep the journal open and say what is missing, instead of
+            // closing silently on an unreachable waypoint.
+            else if(!engine.trail.show(entry.waypoint().tile())){message(engine.notice);return;}
+            journal.dismiss();
         });
         if(map!=null)map.setOnClickListener(v->{
             gameView.openMap(-1);

@@ -77,6 +77,8 @@ public final class GameEngine {
     final Discoveries finds=new Discoveries(this);
     final Homestead homestead=new Homestead(this);
     final Combat combat=new Combat(this);
+    final Trail trail=new Trail(this);
+    final Wary wary=new Wary(this);
     private boolean reefShortcutOpen;
     public final BitSet seen=new BitSet(13);
     public final ArrayDeque<Integer> route=new ArrayDeque<>();
@@ -204,13 +206,25 @@ public final class GameEngine {
     int raftArt(){return sailingRaft?ExpansionCatalog.SAIL_RAFT:RAFT_ITEM;}
     public boolean afloat(){return afloat;}
 
-    private boolean canMoveTo(float nextX,float nextY){
+    boolean canStand(float nextX,float nextY){
         if(!area.contains(nextX,nextY))return false;
         int tx=(int)nextX,ty=(int)nextY;
+        if(afloat)return waterTile(tx,ty)&&currentObjects()[ty*180+tx]==0;
+        if(passable(tx,ty)||Gaps.lets(this,nextX,nextY))return true;
         // Leaving the tile you stand on must stay possible even if an
         // object (e.g. the lit signal fire) appeared under the player.
-        if(!afloat)return tx==(int)x&&ty==(int)y||passable(tx,ty);
-        return waterTile(tx,ty)&&currentObjects()[ty*180+tx]==0;
+        return tx==(int)x&&ty==(int)y&&!Gaps.lets(this,x,y);
+    }
+    private final float[] led=new float[2];
+    /** One step, sliding along whatever is in the way. Against a gap between two trunks he is led into it. */
+    private void step(float dx,float dy,float wishX,float wishY,float dt){
+        float fromX=x,fromY=y;
+        if(!afloat&&(Gaps.lets(this,x,y)||Gaps.lets(this,x+dx,y+dy))&&canStand(x+dx,y+dy)){x+=dx;y+=dy;return;}
+        boolean blocked=false;
+        if(canStand(x+dx,y))x+=dx;else{velX=0;blocked=true;}
+        if(canStand(x,y+dy))y+=dy;else{velY=0;blocked=true;}
+        if(afloat||!blocked||Math.hypot(x-fromX,y-fromY)>.5*Math.hypot(wishX,wishY)||!Gaps.lead(this,x,y,wishX,wishY,led))return;
+        x+=led[0];y+=led[1];velX=(x-fromX)/dt;velY=(y-fromY)/dt;
     }
 
     int landingTile(){
@@ -296,7 +310,7 @@ public final class GameEngine {
             x=previousX;y=previousY;selected=previousSelection;
             throw e;
         }
-        animalContact.clear();combat.reset();
+        animalContact.clear();combat.reset();wary.reset();
         String message=wasAfloat?"Kikötöttél. A tutaj a part mellett maradt."
             :"Vízre szálltál. Irányítsd a tutajt az érintőkarral.";
         if(firstCoveLanding)message+=" Apálykor valami megcsillant a gázlón túl.";
@@ -452,9 +466,9 @@ public final class GameEngine {
         if(manual){route.clear();}
         else if(!route.isEmpty()){
             while(!route.isEmpty()){
-                int next=route.peek();dx=next%180+.5f-x;dy=next/180+.5f-y;
+                int next=route.peek();dx=Gaps.x(next)-x;dy=Gaps.y(next)-y;
                 if(Math.hypot(dx,dy)>=.015)break;
-                x=next%180+.5f;y=next/180+.5f;route.remove();dx=dy=0;
+                x=Gaps.x(next);y=Gaps.y(next);route.remove();dx=dy=0;
             }
         }else{dx=dy=0;velX=velY=0;}
         float length=(float)Math.hypot(dx,dy);
@@ -462,6 +476,7 @@ public final class GameEngine {
             float speed=(energy>0?2.8f:1.4f)*exposure.pace()*combat.pace()*dt;
             float step=manual?speed*(Math.min(1,input)-.12f)/.88f:Math.min(length,speed);
             dx=dx/length*step;dy=dy/length*step;
+            float wishX=dx,wishY=dy;
             if(manual&&dt<.04f){
                 // Blend the velocity vector instead of snapping to the new
                 // stick direction: sharp turns arc and briefly slow down
@@ -485,8 +500,7 @@ public final class GameEngine {
                 dx=velX*dt;dy=velY*dt;
             }else{velX=dx/dt;velY=dy/dt;}
             float previousX=x,previousY=y;
-            if(canMoveTo(x+dx,y))x+=dx;else velX=0;
-            if(canMoveTo(x,y+dy))y+=dy;else velY=0;
+            step(dx,dy,wishX,wishY,dt);
             float movedX=x-previousX,movedY=y-previousY;
             walking=movedX!=0||movedY!=0;
             if(walking){
@@ -516,7 +530,7 @@ public final class GameEngine {
         exposure.update(dt);firstDay.update(dt);finds.update(dt);homestead.update(dt);
         if(walking)expansion.addDistance((float)Math.hypot(x-previousStepX,y-previousStepY));
         expansion.visitArea(area.saveId);
-        combat.update(dt);
+        combat.update(dt);trail.update();
         if(!afloat&&!homestead.room.inside()&&(area==Area.ISLAND||area==Area.FOG)){
             if(harvest==null)updateWildlife(dt);
             if(area==Area.ISLAND)visit();
@@ -525,6 +539,7 @@ public final class GameEngine {
     }
 
     private void updateWildlife(float dt){
+        wary.update(dt);
         wildlifeTimer+=dt;
         if(wildlifeTimer<WILDLIFE_INTERVAL)return;
         wildlifeTimer-=WILDLIFE_INTERVAL;
@@ -538,16 +553,19 @@ public final class GameEngine {
                 boolean swimming=item==SHARK_ITEM&&area==Area.ISLAND&&waterTile(col,row);
                 if((!swimming&&!isRoamingSpecies(item))||tile==selected
                     ||wildlifeSteps.containsKey(tile))continue;
-                int home=wildlifeHome(col,row,item);
-                boolean flees=combat.scared(tile);
+                int home=wildlifeHome(col,row,item,WILDLIFE_RANGE);
+                // One that bolted (Wary) walks back to where it lives.
+                boolean astray=home<0;
+                if(astray)home=wildlifeHome(col,row,item,Wary.FAR+1);
+                boolean flees=!astray&&combat.scared(tile);
                 if(home<0||!flees&&((home^wildlifeTurn)&1)==0)continue;
                 int dx=Math.abs(col-playerX),dy=Math.abs(row-playerY);
                 // Snakes remain local ambush hazards, not pursuing predators.
                 boolean predator=!flees&&(item==AnimalThreat.JAGUAR.item||item==AnimalThreat.ALLIGATOR.item);
-                boolean alert=flees||!swimming&&!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
+                boolean alert=flees||!astray&&!swimming&&!walking&&dx<=2&&dy<=2&&(predator||animalThreat(item)==null);
                 // Hold contact for the existing damage timer. Other animals
                 // can retreat, but never leave their home range or cross a route.
-                if(alert&&predator&&dx<=1&&dy<=1)continue;
+                if(alert&&predator&&dx<=1&&dy<=1||wary.bolts(tile)||!alert&&wary.holds(tile))continue;
                 int firstDirection=(home+wildlifeTurn/2)&3;
                 for(int offset=0;offset<4;offset++){
                     int direction=(firstDirection+offset)&3;
@@ -563,18 +581,36 @@ public final class GameEngine {
                     int next=nextY*180+nextX;
                     if(world[next]!=0||next==selected||route.contains(next)||wildlifeSteps.containsValue(next)
                         ||area==Area.ISLAND&&next!=home&&data.layers[GameData.OBJECTS][next]!=0
-                        ||wildlifeHome(nextX,nextY,item)!=home)continue;
-                    world[next]=world[tile];
-                    world[tile]=0;
+                        ||(astray?away(next,home)>=away(tile,home):wildlifeHome(nextX,nextY,item,WILDLIFE_RANGE)!=home))continue;
                     wildlifeSteps.put(next,tile);
-                    Float contact=animalContact.remove(tile);
-                    if(contact!=null)animalContact.put(next,contact);
-                    combat.moved(tile,next);
+                    moveAnimal(tile,next);
+                    wary.moved(tile,next);
                     break;
                 }
             }
         }
     }
+
+    private static int away(int a,int b){return Math.abs(a%180-b%180)+Math.abs(a/180-b/180);}
+    void moveAnimal(int from,int to){
+        byte[] world=currentObjects();
+        world[to]=world[from];world[from]=0;
+        if(animalContact.containsKey(from))animalContact.put(to,animalContact.remove(from));
+        combat.moved(from,to);
+    }
+    /** A tile a running animal may enter. It never crosses a planned way or takes the place of a find. */
+    boolean wildFree(int tx,int ty,int home){
+        int tile=ty*180+tx;
+        return passable(tx,ty)&&!waterTile(tx,ty)&&currentObjects()[tile]==0&&(tx!=(int)x||ty!=(int)y)
+            &&!route.contains(tile)&&!wildlifeSteps.containsValue(tile)&&!wary.steps().containsValue(tile)
+            &&(area!=Area.ISLAND||tile==home||data.layers[GameData.OBJECTS][tile]==0);
+    }
+    /** Ends an ordinary step for one that starts to run: where it came from; and how far that step was. */
+    int takeStep(int tile){
+        Integer from=wildlifeSteps.remove(tile);
+        return from==null||wildlifeTimer>=WILDLIFE_GLIDE?tile:from;
+    }
+    float stepDone(){return Math.min(1,wildlifeTimer/WILDLIFE_GLIDE);}
 
     private void updateAnimalAttacks(float dt){
         int playerX=(int)x,playerY=(int)y;
@@ -660,11 +696,11 @@ public final class GameEngine {
     }
 
     // Derive the animal's home from the original layer so old saves need no extra fields.
-    private int wildlifeHome(int col,int row,int item){
+    int wildlifeHome(int col,int row,int item,int range){
         byte[] seeds=area==Area.FOG?FogIsland.initialObjects():data.layers[GameData.OBJECTS];
-        int home=-1,best=WILDLIFE_RANGE+1;
-        for(int yy=Math.max(0,row-WILDLIFE_RANGE);yy<=Math.min(area.size-1,row+WILDLIFE_RANGE);yy++){
-            for(int xx=Math.max(0,col-WILDLIFE_RANGE);xx<=Math.min(area.size-1,col+WILDLIFE_RANGE);xx++){
+        int home=-1,best=range+1;
+        for(int yy=Math.max(0,row-range);yy<=Math.min(area.size-1,row+range);yy++){
+            for(int xx=Math.max(0,col-range);xx<=Math.min(area.size-1,col+range);xx++){
                 int distance=Math.abs(xx-col)+Math.abs(yy-row),tile=yy*180+xx;
                 if(distance<best&&(seeds[tile]&255)==item+1){
                     home=tile;
@@ -676,9 +712,10 @@ public final class GameEngine {
     }
 
     int wildlifeStepOrigin(int tile){
-        return area==Area.COVE||area==Area.REEF||wildlifeTimer>=WILDLIFE_GLIDE?tile:wildlifeSteps.getOrDefault(tile,tile);
+        return wary.left(tile)>=0?wary.steps().get(tile):area==Area.COVE||area==Area.REEF||wildlifeTimer>=WILDLIFE_GLIDE?tile:wildlifeSteps.getOrDefault(tile,tile);
     }
-    int wildlifeTurn(){return wildlifeTurn;}
+    int wildlifeTurn(){return wildlifeTurn+wary.turns;}
+    float stepLeft(int tile){float left=wary.left(tile);return left>=0?left:wildlifeStepRemaining();}
     float wildlifeStepRemaining(){
         float t=Math.min(1,wildlifeTimer/WILDLIFE_GLIDE);
         return 1-t*t*(3-2*t);
@@ -686,9 +723,11 @@ public final class GameEngine {
     // Destination tile -> origin tile for animals still gliding between
     // tiles, so every view can draw the same continuous movement.
     Map<Integer,Integer> wildlifeGlides(){
-        return area==Area.COVE||area==Area.REEF||wildlifeTimer>=WILDLIFE_GLIDE?Collections.emptyMap():activeGlides;
+        Map<Integer,Integer> walks=area==Area.COVE||area==Area.REEF||wildlifeTimer>=WILDLIFE_GLIDE?Collections.emptyMap():activeGlides;
+        return wary.with(walks);
     }
     int wildlifeTapTarget(int tile){
+        for(var step:wary.steps().entrySet())if(step.getValue()==tile&&wary.left(step.getKey())>=.5f)return step.getKey();
         if(area==Area.COVE||area==Area.REEF||wildlifeTimer>=WILDLIFE_GLIDE)return tile;
         if(wildlifeStepRemaining()>=.5f){
             for(var step:wildlifeSteps.entrySet())if(step.getValue()==tile)return step.getKey();
@@ -712,30 +751,22 @@ public final class GameEngine {
             say("A gázló dagálykor víz alatt van. A felső ösvény járható.");
             return false;
         }
-        boolean[] goals=new boolean[32400];
-        if(!mooredRaft&&(selected!=target||objectAt(target)<0)&&passable(tx,ty))goals[target]=true;
-        else{
-            for(int side=0;side<4;side++){
-                int nx=tx+STEP_X[side],ny=ty+STEP_Y[side];
-                // A bridge deck above a moored raft is walkable but cannot be used to board it.
-                if(passable(nx,ny)&&(!mooredRaft||!waterTile(nx,ny)))goals[ny*180+nx]=true;
-            }
+        if(Gaps.route(this,arrivals(target,selected!=target||objectAt(target)<0),route))return true;
+        say(navigationFailure(target));
+        return false;
+    }
+    /** Where a way to a tile may end: on it (`onto`) if it is free, else on the free tiles beside it. -1 is none. */
+    int[] arrivals(int target,boolean onto){
+        int tx=target%180,ty=target/180;
+        int[] ends={-1,-1,-1,-1};
+        boolean mooredRaft=objectAt(target)==RAFT_ITEM&&waterTile(tx,ty);
+        if(!mooredRaft&&onto&&passable(tx,ty))ends[0]=target;
+        else for(int side=0;side<4;side++){
+            int nx=tx+STEP_X[side],ny=ty+STEP_Y[side];
+            // A bridge deck above a moored raft is walkable but cannot be used to board it.
+            if(passable(nx,ny)&&(!mooredRaft||!waterTile(nx,ny)))ends[side]=ny*180+nx;
         }
-        int start=(int)y*180+(int)x;
-        int[] previous=new int[32400],queue=new int[32400];Arrays.fill(previous,-1);
-        int head=0,tail=0,found=-1;queue[tail++]=start;previous[start]=start;
-        while(head<tail){
-            int i=queue[head++];if(goals[i]){found=i;break;}
-            int cx=i%180,cy=i/180;
-            for(int n=0;n<4;n++){
-                int nx=cx+(n==0?1:n==1?-1:0),ny=cy+(n==2?1:n==3?-1:0);
-                int next=ny*180+nx;
-                if(passable(nx,ny)&&previous[next]<0){previous[next]=i;queue[tail++]=next;}
-            }
-        }
-        if(found<0){say(navigationFailure(target));return false;}
-        for(int i=found;i!=start;i=previous[i])route.addFirst(i);
-        return true;
+        return ends;
     }
     /**
      * Why a walking route failed, in player terms. The map and the journal
@@ -744,7 +775,7 @@ public final class GameEngine {
      * Native feedback only; it changes no original rule (gunpowder and
      * the saw are still retained when clearing, as audited).
      */
-    private String navigationFailure(int target){
+    String navigationFailure(int target){
         if(inReef())return reefShortcutOpen
             ?"Innen nincs szabad gyalogút oda. A rönkös rövidítés a szirt és a kikötő között járható."
             :"Innen nincs szabad gyalogút oda. A szirtre a nyugati hosszú ösvény vezet; a csatornán fekvő rönk még nem járható.";
@@ -789,11 +820,11 @@ public final class GameEngine {
     // moves during a step, so use that position for both targeting and reach.
     float visibleX(int tile){
         int from=wildlifeStepOrigin(tile);
-        return tile%180+.5f+(from%180-tile%180)*wildlifeStepRemaining();
+        return tile%180+.5f+(from%180-tile%180)*stepLeft(tile);
     }
     float visibleY(int tile){
         int from=wildlifeStepOrigin(tile);
-        return tile/180+.5f+(from/180-tile/180)*wildlifeStepRemaining();
+        return tile/180+.5f+(from/180-tile/180)*stepLeft(tile);
     }
     private double interactionDistance(int tile){
         if(!isRoamingSpecies(objectAt(tile)))return Math.hypot(tile%180+.5-x,tile/180+.5-y);
@@ -2556,7 +2587,7 @@ public final class GameEngine {
         seen.clear();seen.or(BitSet.valueOf(new long[]{flags}));
         direction=facing;spriteFacing=-1;animation=0;selected=savedSelection(target,activeWorld);afloat=boatState==1;harvest=null;stop();
         wildlifeSteps.clear();wildlifeTimer=0;wildlifeTurn=0;
-        animalContact.clear();animalDeathNotice="";combat.reset();
+        animalContact.clear();animalDeathNotice="";combat.reset();wary.reset();trail.hide();
         // Salvage exhausted worlds without replacing the save,
         // resetting inventory or inventing new stone locations. At most
         // one rescue per game day; in the cove or on the raft it is

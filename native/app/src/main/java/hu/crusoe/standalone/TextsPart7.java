@@ -222,5 +222,12 @@ final class TextsPart7 {
         map.put("Nincs nálad ágy.","You have no bed with you.");
         map.put("A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.","Your bed is in its place! The long rest is shorter here from now on.");
         map.put("Ezt a szabadban építheted meg. Előbb lépj ki.","You can build this in the open. Step outside first.");
+        // The way to a goal of the Journal (Trail.java).
+        map.put("Fénylő pöttyök mutatják az utat. A Naplóban elrejtheted őket.","Glowing dots show the way. You can hide them in the Journal.");
+        map.put("Az út elrejtése","Hide the path");
+        map.put("Megérkeztél.","You have arrived.");
+        map.put("Előbb köss ki. Az utat a szárazföldön mutatom.","Dock first. I can show the way on dry land.");
+        // The animals notice him (Wary.java).
+        map.put("Az állat észrevett. Lassan vagy fák mögül közelebb jutsz hozzá.","The animal has seen you. Go slowly or stay behind trees to get closer.");
     }
 }

@@ -9,17 +9,21 @@ const { clamp, lerp, damp, smoothstep, euclideanModulo } = T.MathUtils;
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
 // World units per second at a stroll and at a full run (2.8 tiles a second).
 export const strolling = 2, running = 7.17;
-// The way of a whole cycle of two steps, and the share a foot spends on the ground.
-// At full speed he lopes: long, easy steps, three a second, instead of pattering.
-// A foot that stays longer than a unit on the ground would pull the hips down.
-export const cycle = speed => { const more = Math.max(0, Math.min(speed, 8) - strolling); return .7 + .365 * Math.min(speed, 8) + (.215 + .013 * more) * more; };
-export const duty = speed => clamp(Math.min(.62 - .0495 * speed, 1.02 / cycle(speed)), .2, .6);
+// 0 is a walk, 1 a run. There is little between the two, and he passes through it quickly:
+// a mixture of both looks like floating. Half a push of the stick, or a tired man (3.58), still walks.
+export const runs = speed => smoothstep(speed, 3.6, 5.2);
+// Steps a second. At full speed he lopes: long, easy steps, three a second, instead of pattering.
+const beat = speed => lerp(1.5 + .47 * Math.min(speed, 3.6), 3.05, smoothstep(speed, 3, 5));
+// The way of a whole cycle of two steps, and the share a foot spends on the ground. Walking, one foot is
+// always down. The hips sink for a longer step, 1.2 units is as far as his legs reach.
+export const cycle = speed => 2 * Math.min(speed, 8) / beat(speed);
+export const duty = speed => clamp(Math.min(lerp(.64 - .035 * speed, .4, runs(speed)), lerp(1.16, 1.2, runs(speed)) / cycle(speed)), .2, .62);
 
 // Where one foot is at `phase`: `along` from the landing (0) to the push-off (1)
 // and back, how high it is lifted, and how far the heel is raised over the toes.
 export function footAt(phase, speed) {
-    const p = euclideanModulo(phase, 1), share = duty(speed), run = clamp((speed - strolling) / (running - strolling), 0, 1);
-    const push = lerp(.55, .8, run);
+    const p = euclideanModulo(phase, 1), share = duty(speed), run = runs(speed);
+    const push = lerp(.62, .85, run);
     if (p < share) {
         const s = p / share;
         return { down: true, along: s, lift: 0, heel: push * smoothstep(s, .5, 1) - .22 * (1 - smoothstep(s, 0, .22)) };
@@ -43,7 +47,8 @@ export function turnBone(hero, object, axis, angle) {
     object.quaternion.premultiply(local);
 }
 
-export function gait(hero, ground) {
+// `plants`: a foot that is down keeps its place in the world, also while he starts, stops and turns.
+export function gait(hero, ground, plants = false) {
     const bone = name => hero.getObjectByName(name);
     const hips = bone('Hips'), chest = bone('Chest'), head = bone('Head');
     hero.updateMatrixWorld(true);
@@ -73,15 +78,15 @@ export function gait(hero, ground) {
             shinRest: frame(b.position, c.position, Z, turn).clone().invert().multiply(b.quaternion),
             footRest: c.quaternion.clone(), ankle: c.position.clone(),
             hip: new T.Vector3(), target: new T.Vector3(), knee: new T.Vector3(), turned: new T.Quaternion(),
-            down: true, spot: new T.Vector3(),
+            down: true, on: false, spotX: 0, spotZ: 0, offX: 0, offZ: 0, step: 1, fromX: 0, fromZ: 0, up: 0,
         };
     });
     const arms = ['L', 'R'].map((side, i) => ({ arm: bone('Arm' + side), forearm: bone('Forearm' + side), way: i ? 1 : -1 }));
     // The ball of the foot lies this far before the ankle.
     const ball = .13;
-    const state = { phase: 0, speed: 0, weight: 0, lean: 0, bank: 0, drop: 0, legs, landed: null };
+    const state = { phase: 0, speed: 0, weight: 0, lean: 0, bank: 0, drop: 0, run: 0, push: 0, legs, landed: null };
     const hipTurn = new T.Quaternion(), hipPlace = new T.Vector3();
-    let lastX, lastZ, lastHeading = 0;
+    let lastX, lastZ, lastHeading = 0, walked = false;
 
     const twist = (object, axis, angle) => turnBone(hero, object, axis, angle);
 
@@ -92,11 +97,22 @@ export function gait(hero, ground) {
         lastX = x;
         lastZ = z;
         const jumped = way > 2.56, pace = jumped || dt <= 0 ? 0 : way / dt;
+        // He starts with one foot under him, the other one lifts off at once.
+        if (plants && moving && !walked && state.weight < .3) {
+            const stand = legs[0].offZ >= legs[1].offZ ? legs[0] : legs[1];
+            state.speed = Math.max(state.speed, .6, .7 * pace);
+            state.phase = euclideanModulo(duty(state.speed) * .5 - stand.half, 1);
+        }
+        walked = moving;
+        const before = state.speed;
         state.speed = damp(state.speed, moving ? pace : 0, moving ? 9 : 12, dt);
+        // The body is thrown a little forward when he sets off, and nods over his feet when he stops.
+        if (dt > 0) state.push = damp(state.push, clamp((state.speed - before) / dt * .007, -.13, .10), 7, dt);
         state.weight = damp(state.weight, moving && planted ? 1 : 0, 13, dt);
-        const speed = clamp(state.speed, .6, 8), run = clamp((speed - strolling) / (running - strolling), 0, 1);
+        const speed = clamp(state.speed, .6, 8), run = state.run = runs(speed);
         if (!jumped) state.phase = (state.phase + way / cycle(speed)) % 1;
-        const { phase, weight } = state, sin = Math.sin(heading), cos = Math.cos(heading);
+        // The feet lift sooner than the body leans.
+        const { phase, weight } = state, raise = plants && moving ? Math.min(1, 2.5 * weight) : weight, sin = Math.sin(heading), cos = Math.cos(heading);
         const veer = dt > 0 ? Math.atan2(Math.sin(heading - lastHeading), Math.cos(heading - lastHeading)) / dt : 0;
         lastHeading = heading;
         const heightAt = (a, b) => planted ? ground(x + a * cos + b * sin, z - a * sin + b * cos) - hero.position.y : 0;
@@ -108,20 +124,25 @@ export function gait(hero, ground) {
         const step = 4 * Math.PI * (phase - duty(speed) / 2);
         let sink = 0;
         for (const leg of legs) {
-            const now = footAt(phase + leg.half, speed), a = leg.ankle.x;
-            const b = leg.ankle.z + ball + weight * travel * (ahead - now.along);
+            const now = footAt(phase + leg.half, speed);
+            let a = leg.ankle.x, b = leg.ankle.z + ball + weight * travel * (ahead - now.along);
+            if (plants) {
+                plant(leg, now, a, b, dt, moving, planted, jumped, sin, cos);
+                a += leg.offX;
+                b += leg.offZ;
+            }
             const floor = heightAt(a, b), tilt = clamp(heightAt(a, b + .12) - heightAt(a, b - .12), -.2, .2) / .24;
             // The foot rolls over its ball, which stays on the ground.
             const heel = weight * now.heel - Math.atan(tilt) * (now.down ? 1 : 1 - weight), rise = leg.ankle.y;
-            leg.target.set(a, floor + weight * now.lift + ball * Math.sin(heel) + rise * Math.cos(heel),
+            leg.target.set(a, floor + raise * now.lift + leg.up + ball * Math.sin(heel) + rise * Math.cos(heel),
                 b - ball * Math.cos(heel) + rise * Math.sin(heel));
             leg.turned.setFromAxisAngle(X, heel);
             if (now.down && !leg.down && weight > .5) state.landed?.(x + a * cos + b * sin, z - a * sin + b * cos, heading, leg.side);
             leg.down = now.down;
-            leg.firm = now.down || weight < .5;
+            leg.firm = (now.down || weight < .5) && leg.step >= 1;
         }
         // The body dips onto the foot it lands on; walking, it rises over it.
-        const bounce = weight * (lerp(-.018, .055, run) * -Math.cos(step) - lerp(.045, .07, run));
+        const bounce = weight * (lerp(-.014, .058, run) * -Math.cos(step) - lerp(.04, .095, run));
         hips.position.y += bounce;
         hipTurn.copy(hips.quaternion);
         hipPlace.copy(hips.position);
@@ -153,17 +174,72 @@ export function gait(hero, ground) {
         }
         // The legs are set; lean the rest over them, elbows bent on the run.
         if (weight < .01) return;
-        const swing = Math.cos(2 * Math.PI * phase) * run * weight;
-        twist(chest, X, state.lean);
-        twist(chest, Z, state.bank);
-        twist(chest, Y, -.16 * swing);
-        twist(head, X, -.7 * state.lean);
-        twist(head, Y, .12 * swing);
+        // Hips and shoulders turn against each other. The head keeps its eyes on the way, but it is carried:
+        // it nods after each landing, and tips over the leg that stands.
+        const swing = Math.cos(2 * Math.PI * phase) * weight, late = Math.cos(2 * Math.PI * phase - .45) * weight;
+        const over = Math.sin(2 * Math.PI * phase + .5) * weight * legs[0].side, nod = Math.cos(step - 1.1) * weight;
+        const pitch = state.lean + state.push;
+        twist(chest, X, pitch + lerp(.012, .022, run) * nod);
+        twist(chest, Z, state.bank - lerp(.040, .030, run) * over);
+        twist(chest, Y, -lerp(.09, .21, run) * swing);
+        twist(head, X, -.7 * state.lean - .3 * state.push + lerp(.030, .052, run) * nod);
+        twist(head, Y, lerp(-.01, .08, run) * swing);
+        twist(head, Z, lerp(.012, .022, run) * over);
+        // Walking, the arms hang and swing from the shoulder, the elbow gives at the front.
         for (const { arm, forearm, way: side } of arms) {
-            twist(arm, X, -.42 * side * swing + .12 * run * weight);
-            twist(forearm, X, -(.7 * run + .2) * weight);
+            twist(arm, X, -lerp(.13, .44, run) * side * swing + .12 * run * weight);
+            twist(forearm, X, -lerp(.16, 1.05, run) * weight - lerp(.14, .20, run) * (weight + side * late));
         }
     };
+
+    // Where a foot is that stands, seen from him, against where its step would have it.
+    function plant(leg, now, a, b, dt, moving, planted, jumped, sin, cos) {
+        const { x, z } = hero.position, other = legs[leg.half ? 0 : 1];
+        if (!planted || jumped) {
+            leg.on = false;
+            leg.offX = leg.offZ = leg.up = 0;
+            leg.step = 1;
+            return;
+        }
+        if (leg.step < 1 && !moving) {
+            // A small step of its own, to stand properly again.
+            leg.step = Math.min(1, leg.step + dt / .24);
+            const rest = 1 - smoothstep(leg.step, 0, 1);
+            leg.offX = leg.fromX * rest;
+            leg.offZ = leg.fromZ * rest;
+            leg.up = .075 * Math.sin(Math.PI * leg.step);
+            return;
+        }
+        leg.step = 1;
+        leg.up = damp(leg.up, 0, 22, dt);
+        if (now.down || state.weight * now.lift < .03 && !moving) {
+            if (!leg.on) {
+                leg.on = true;
+                leg.spotX = x + (a + leg.offX) * cos + (b + leg.offZ) * sin;
+                leg.spotZ = z - (a + leg.offX) * sin + (b + leg.offZ) * cos;
+                return;
+            }
+            const dx = leg.spotX - x, dz = leg.spotZ - z;
+            leg.offX = dx * cos - dz * sin - a;
+            leg.offZ = dx * sin + dz * cos - b;
+            const off = Math.hypot(leg.offX, leg.offZ), most = moving ? .32 : .8;
+            if (off > most) {
+                // Too far: a sharp turn on the run. It comes along.
+                leg.offX *= most / off;
+                leg.offZ *= most / off;
+                leg.on = false;
+            } else if (!moving && off > .07 && state.weight < .5 && other.on && other.step >= 1) {
+                leg.step = 0;
+                leg.on = false;
+                leg.fromX = leg.offX;
+                leg.fromZ = leg.offZ;
+            }
+        } else {
+            leg.on = false;
+            leg.offX = damp(leg.offX, 0, 13, dt);
+            leg.offZ = damp(leg.offZ, 0, 13, dt);
+        }
+    }
     // The arms of the clip swing against the legs: its left foot stands at .97.
     state.clip = () => euclideanModulo(state.phase - duty(clamp(state.speed, .6, 8)) / 2 + .97, 1);
     return state;

@@ -83,6 +83,7 @@ final class Combat {
         Foe foe=foe(tile);
         foe.scared=Math.max(foe.scared,seconds);
         if(game.selected==tile)game.selected=-1; // A chosen animal stands still.
+        game.wary.startle(tile);
     }
 
     /** The nearest attacker that still means it, as far as `reach` tiles; -1 for none. */

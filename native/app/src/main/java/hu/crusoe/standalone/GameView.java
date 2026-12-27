@@ -51,6 +51,7 @@ public final class GameView extends View {
     final FightView fight;
     private final Paint[] terrainPaints;
     private final FootbridgeArt bridges=new FootbridgeArt(TILE);
+    private final TrailArt trail=new TrailArt();
     private float logicalWidth=720,logicalHeight=1280,scale=1,contentLeft;
     float joyX,joyY;
     private float cameraX,cameraY,joyOriginX,joyOriginY;
@@ -484,6 +485,7 @@ public final class GameView extends View {
         if(e.inIsland())bridges.draw(c);
         c.restore();
         if(placement!=null)placement.drawSites(c,p,ox,oy,TILE,sceneryTime);
+        trail.world(c,e,ox,oy,TILE,sceneryTime);
         // A single Y-ordered pass draws only visible tiles and the player.
         boolean playerDrawn=false;
         int foe=screen==HARVEST||e.isDead()?-1:fight.focus();
@@ -514,14 +516,14 @@ public final class GameView extends View {
                         px=ox+e.visibleX(i)*TILE;
                         py=oy+(e.visibleY(i)+.5f)*TILE;
                     }
-                    float size=sizeFor(id);
+                    float size=sizeFor(id)*(1+.09f*e.wary.alert(i)); // It stretches its neck.
                     if(e.selected==i){
                         float radius=Math.min(25,size*.48f);
                         float markerY=id==84?ItemArt.brokenRaftWaterline(py,size):py;
                         p.setColor(0x88fff0b7);c.drawOval(px-radius,markerY-radius*.68f,px+radius,markerY+4,p);
                     }
                     if(origin!=i&&id!=GameEngine.SHARK_ITEM){
-                        float t=1-e.wildlifeStepRemaining();
+                        float t=1-e.stepLeft(i);
                         float stride=(float)Math.sin(t*Math.PI*4);
                         boolean slithering=id==48||id==49;
                         c.save();
@@ -988,6 +990,7 @@ public final class GameView extends View {
             p.clearShadowLayer();
         }
         finds.marks(c,e,left,top,side);
+        trail.map(c,e.trail,left,top,side/size,2.2f,Integer.MAX_VALUE);
         if(!e.inReef()&&!e.inFog()){
             int passage=e.passageTile();
             float buoyX=mapPosition(passage%180,left,side,size),buoyY=mapPosition(passage/180,top,side,size);

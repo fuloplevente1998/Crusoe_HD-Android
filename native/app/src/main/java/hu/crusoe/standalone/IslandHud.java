@@ -14,6 +14,7 @@ final class IslandHud {
     private final Bitmap menuIcons, actionIcons;
     private final NightVeil torch=new NightVeil();
     private final ItemArt itemArt;
+    private final TrailArt trail=new TrailArt();
     private final Rect cell=new Rect();
     private final Paint image=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Paint brass=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -241,7 +242,8 @@ final class IslandHud {
                 }
             }
         }
-        int goal=game.selected>=0?game.selected:game.route.isEmpty()?-1:game.route.peekLast();
+        trail.map(c,game.trail,x,y,unit,1.7f,(int)(MAP/unit*2));
+        int goal=game.selected>=0?game.selected:game.route.isEmpty()?game.trail.goal():game.route.peekLast();
         if(goal>=0){
             float dx=x+game.visibleX(goal)*unit,dy=y+game.visibleY(goal)*unit;
             float distance=(float)Math.hypot(dx,dy);
