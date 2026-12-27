@@ -62,8 +62,9 @@ public class ViewMemoryTest {
         second.start(true);
         assertTrue(second.gameView.islandOpen());
         assertTrue("already behind him",second.gameView.island.camera.settled());
+        assertTrue(second.gameView.curtain.painting());
         show(second);
-        assertEquals(0,second.gameView.island.overheadAlpha());
+        finishCurtain(second);
         // Back to 2D: that is remembered as soon as the camera leaves.
         second.gameView.toggleIsland();
         assertTrue(second.gameView.island.camera.returning());
@@ -183,6 +184,67 @@ public class ViewMemoryTest {
         assertTrue(view.islandOpen());
     }
 
+    private static void finishCurtain(GameActivity activity){
+        GameView view=activity.gameView;
+        for(int i=0;i<15&&view.island.overheadAlpha()>0;i++){
+            draw(activity);
+            answer(page(activity),"true");
+        }
+        assertEquals(0,view.island.overheadAlpha());
+        draw(activity);
+        assertFalse(view.curtain.up());
+    }
+
+    private static void reclaim(WebView web){
+        Shadows.shadowOf(web).getWebViewClient().onRenderProcessGone(web,new RenderProcessGoneDetail(){
+            @Override public boolean didCrash(){return false;}
+            @Override public int rendererPriorityAtExit(){return 0;}
+        });
+    }
+
+    @Test public void anUnseenPageReloadsOverThePlayableMap(){
+        GameActivity activity=create();
+        activity.start(false);
+        GameView view=activity.gameView;
+        view.toggleIsland();
+        WebView first=page(activity);
+        view.reloadIsland();
+        assertNotSame(first,page(activity));
+        assertFalse(view.curtain.up());
+    }
+
+    @Test public void aMissingPictureAfterTheFirstFrameReloadsWithThePainting()throws Exception{
+        GameActivity activity=create();
+        activity.start(false);
+        GameView view=activity.gameView;
+        view.toggleIsland();
+        view.island.camera.settle();
+        show(activity);
+        WebView first=page(activity);
+        set(view.island,"blank",true);
+        set(view.island,"overheadAlpha",255);
+        view.reloadIsland();
+        assertNotSame(first,page(activity));
+        assertTrue(view.curtain.painting());
+        show(activity);
+        finishCurtain(activity);
+    }
+
+    @Test public void aReclaimedPageAlsoRestartsBehindAPanel(){
+        GameActivity activity=create();
+        activity.start(false);
+        GameView view=activity.gameView;
+        view.toggleIsland();
+        view.island.camera.settle();
+        show(activity);
+        activity.paused=true; // A panel in the foreground still lets the curtain load its picture.
+        WebView first=page(activity);
+        reclaim(first);
+        assertTrue(view.curtain.painting());
+        draw(activity);
+        assertNotSame(first,page(activity));
+    }
+
     @Test public void aPageLostInTheBackgroundOpensAgainInTheSameView(){
         GameActivity activity=create();
         activity.start(false);
@@ -192,20 +254,18 @@ public class ViewMemoryTest {
         view.island.camera.setZoom(1.4f);
         show(activity);
         WebView web=page(activity);
-        activity.paused=true;
-        Shadows.shadowOf(web).getWebViewClient().onRenderProcessGone(web,new RenderProcessGoneDetail(){
-            @Override public boolean didCrash(){return false;}
-            @Override public int rendererPriorityAtExit(){return 0;}
-        });
+        activity.onPause();
+        reclaim(web);
+        assertTrue(view.curtain.painting());
         draw(activity);
         assertSame("nothing loads in the background",web,page(activity));
-        activity.paused=false;
+        activity.onResume();
         draw(activity);
         assertNotSame(web,page(activity));
         assertTrue(activity.cameraSettings().view3d());
         assertEquals(1.4f,view.island.camera.zoom(),0);
         assertTrue(view.island.camera.settled());
         show(activity);
-        assertEquals(0,view.island.overheadAlpha());
+        finishCurtain(activity);
     }
 }

@@ -26,6 +26,8 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 ## Haladás a test198-hoz
 - Séta és futás: 1,9 mező/mp a kézi séta, 2,8 maradt a koppintott út, 3,4 a futás négyszeres energiafogyasztással. A kar 93%-ánál indul, 82% alatt leáll. A 3D-s talpfogást 1,8–2,0 között és futva, síkon és lejtőn is teszteltük; a 2D póz és a lépéshang követi a tempót.
 
+- Betöltőkép: már látott 3D-kép elvesztésekor a festmény látszik, az első kézi 2D–3D váltáskor a térkép marad. Háttérből és előtérben nyitott panel mögül is helyreáll. A célzott Android-próbák átmentek.
+
 ## 3. pont (test) és 4. pont (tarisznya): csak felmérés, kód nem változott
 - Mérés az agyagfigurán (`test-2`, 1 px = 0,0029 modellegység; most → cél): váll félszélesség 0,45 → 0,41; mellkas mélység 0,32 → 0,40–0,43; derék mélység 0,28 → 0,35 (derék szélesség jó, 0,22); felkar 0,185 → 0,16; vádli 0,16 → 0,20.
 - Terv (`robinson.js` `trunk`/`legs`): a külön gömbök helyett hosszú, nagy átmenetű formák (bordakosár, ferde széles hátizom, lapocka, gerinc melletti izom, mellizom a vállba futva), alig kiálló hasizom; a `body` festés mély barázdái halványak; az öv szűkebb.

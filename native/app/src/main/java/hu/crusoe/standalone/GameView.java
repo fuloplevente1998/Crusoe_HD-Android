@@ -93,6 +93,7 @@ public final class GameView extends View {
         if(island==null)return;
         IslandRenderer used=island;
         island=null;
+        asking=null;
         curtain.drop();
         if(!standby.park(used))used.close();
         resetInput();
@@ -112,9 +113,15 @@ public final class GameView extends View {
             return;
         }
         resetInput();
+        if(!island.shows()){
+            asking=null;
+            if(island.hasShown()&&!curtain.painted())curtain.raise(null);
+            rebuild();
+            return;
+        }
         // A wish of a moment ago is under way: the page asks for his settings when it opens.
         if(asking==island)return;
-        if(curtain.up()||!island.shows()||island.overheadAlpha()>0){rebuild();return;}
+        if(curtain.up()||island.overheadAlpha()>0){rebuild();return;}
         // The picture on the screen stays over the new page until that has one of its own.
         IslandRenderer old=asking=island;
         Consumer<Bitmap> go=picture->{
@@ -709,7 +716,7 @@ public final class GameView extends View {
         c.save();c.translate(controlsLeft(),0);
         if(screen==WORLD)hud.cameraControls(c);
         boolean overhead=island==null||island.camera.returning();
-        boolean loading=island!=null&&!island.shows();
+        boolean loading=island!=null&&!island.shows()&&!curtain.up();
         if(screen==WORLD)centered(c,overhead?"3D":"2D",572,loading?63:67,25,INK);
         if(screen==WORLD&&loading)hud.loading(c,sceneryTime);
         c.restore();

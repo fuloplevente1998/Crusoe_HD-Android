@@ -26,7 +26,7 @@ final class IslandRenderer {
     private IslandPage page;
     private boolean ready, sending, rendered;
     /** Android took the page's memory while the game was in the background. */
-    private boolean lost;
+    private boolean lost,hasShown;
     IslandCamera camera;
     /** Loaded, but out of sight until the 3D button is pressed (IslandStandby). */
     private boolean asleep;
@@ -69,6 +69,7 @@ final class IslandRenderer {
     }
     /** Whether the player sees the 3D view: the native engine has its first pictures on the screen a while after it is loaded. */
     boolean shows(){return rendered&&!blank;}
+    boolean hasShown(){return hasShown;}
     /** Only the native picture lies under the HUD, on a surface of its own that needs no drawing of the window. */
     boolean alone(){return handed&&!blank&&drives()&&page.getVisibility()!=View.VISIBLE;}
     /** How much of the overhead view lies over the 3D view: all of it until something is to be seen there, then it goes in a few pictures. */
@@ -87,6 +88,7 @@ final class IslandRenderer {
     /** Start the way down behind him anew, from wherever he stands now. */
     void wake(){
         asleep=false;
+        hasShown=false;
         camera=new IslandCamera(owner.activity.engine.playerFacing());
         overheadAlpha=255;
         blank=true;
@@ -132,7 +134,11 @@ final class IslandRenderer {
         NativeIsland.choose(owner.activity,false);
         owner.activity.engine.say("Az új 3D-motor ezen a telefonon nem indult el, marad a mostani.");
         if(asleep){owner.standby.drop();owner.standby.prepare();}
-        else owner.reloadIsland();
+        else {
+            blank=true;
+            overheadAlpha=255;
+            owner.reloadIsland();
+        }
     }
 
     /** Behind the title screen the native engine draws its first pictures already: its materials and textures are ready when he goes on. */
@@ -210,7 +216,7 @@ final class IslandRenderer {
     /** Load the page again for another graphics tier, keeping the camera. */
     void reload() {
         close();
-        ready = sending = rendered = handed = false;
+        ready = sending = rendered = handed = lost = false;
         area = -1;
         warmed = 0;
         overheadAlpha = 255;
@@ -289,13 +295,14 @@ final class IslandRenderer {
 
         @Override public boolean onRenderProcessGone(WebView web, RenderProcessGoneDetail detail) {
             if (web == page) {
-                // Only a page that worked and was taken away behind the player's back comes
-                // again as it was: one that dies in the game would keep dying.
-                lost = rendered && !asleep && owner.activity.paused && !detail.didCrash();
+                // Reopen a working page reclaimed by Android. A crash still falls back.
+                lost = rendered && !asleep && detail != null && !detail.didCrash();
                 ready = rendered = false;
                 overheadAlpha = 255;
-                if (lost) owner.invalidate();
-                else fail();
+                if (lost) {
+                    if (hasShown) owner.curtain.raise(null);
+                    owner.invalidate();
+                } else fail();
             }
             return true;
         }
@@ -318,7 +325,7 @@ final class IslandRenderer {
 
     int draw(GameEngine game, float viewRows) {
         long now = SystemClock.uptimeMillis();
-        if (lost && !owner.activity.paused) {
+        if (lost && owner.drawing()) {
             // Back in the game: the same view from the same place.
             lost = false;
             owner.reloadIsland();
@@ -379,6 +386,7 @@ final class IslandRenderer {
                 rendered = true;
                 // A camera that is there already, as after a save is opened, would leave him before anything else is to be seen.
                 overheadAlpha=veil(blank,engine!=null||owner.curtain.up(),alpha,overheadAlpha);
+                hasShown|=overheadAlpha<255;
                 shownYaw=yaw;
                 if(camera.finished())owner.closeIsland();
                 owner.removeCallbacks(timeout);
