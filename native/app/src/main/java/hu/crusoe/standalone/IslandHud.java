@@ -140,8 +140,9 @@ final class IslandHud {
             c.save();
             c.rotate((float)Math.toDegrees(Math.atan2(dy,dx)+yaw));
             if(running){
-                chevron(c,66);
-                chevron(c,81);
+                // The pushed knob reaches as far as 64.
+                chevron(c,80);
+                chevron(c,95);
             }else{
                 path.rewind();path.moveTo(84,0);path.lineTo(65,-11);path.lineTo(65,11);path.close();
                 c.drawPath(path,line(INK,4));
