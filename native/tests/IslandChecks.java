@@ -38,6 +38,28 @@ public final class IslandChecks {
         int end=reach(e,start,target,radius);
         check(reach(e,end,start,0)==start,"return");
     }
+    static void saveFormat()throws Exception{
+        GameEngine e=new GameEngine(data);
+        e.inventory[Kitchen.FIRST]=1;
+        byte[] old=e.encodeSave();
+        check(java.nio.ByteBuffer.wrap(old).getInt()==0x43535641,"CSV11 fixture");
+        e.islands.state[TIDES]=1;
+        e.islands.state[DAYS]=e.day+1;
+        e.islands.state[KEEPER]=1;
+        byte[] bytes=e.encodeSave();
+        java.nio.ByteBuffer buffer=java.nio.ByteBuffer.wrap(bytes);
+        check(buffer.getInt()==0x43535642&&bytes.length==old.length+44,"CSV12 size and header");
+        reload(e);
+        int size=bytes.length-8;
+        buffer.putInt(size-4,7);
+        java.util.zip.CRC32 crc=new java.util.zip.CRC32();
+        crc.update(bytes,0,size);
+        buffer.putLong(size,crc.getValue());
+        try{e.load(bytes);throw new AssertionError("invalid keeper stage accepted");}catch(IOException expected){}
+        check(e.islands.state[KEEPER]==1,"failed load is atomic");
+        e.load(old);
+        check(!e.islands.touched()&&Arrays.equals(old,e.encodeSave()),"CSV11 preserved byte for byte");
+    }
     static void routes(){
         GameEngine e=new GameEngine(data);
         e.area=GameEngine.Area.COVE;
@@ -146,9 +168,51 @@ public final class IslandChecks {
             check(e.inventory[site.item]==count*2,"no stockpiling");
         }
     }
+    static void keeper()throws Exception{
+        GameEngine e=new GameEngine(data);
+        e.enterReef();e.area=GameEngine.Area.FOG;e.hour=22;
+        int[] sites={FogIsland.LIGHTHOUSE_TILE,FogIsland.WRECK_TILE,FogIsland.CAVE_TILE,
+            FogIsland.SPRING_TILE,FogIsland.CAMP_TILE};
+        Arrays.fill(e.fogObjects,(byte)0);
+        move(e,FogIsland.LIGHTHOUSE_TILE);
+        check(!KeeperStory.ready(e),"repair required");
+        e.expansion.endgameFlags|=ExpansionState.END_LIGHTHOUSE|ExpansionState.END_TREASURE;
+        e=reload(e);
+        int fish=e.inventory[ExpansionCatalog.DRIED_FISH];
+        for(int i=0;i<4;i++){
+            move(e,reach(e,FogIsland.HARBOR_TILE,sites[i],1.8));
+            if(i<=2){
+                e.hour=i==2?22:12;
+                check(!KeeperStory.ready(e),"wrong time");
+                e.hour=i==2?12:22;
+            }
+            check(KeeperStory.ready(e),"ready "+i);
+            try{KeeperStory.advance(e,i+1,IslandChecks::fail);throw new AssertionError();}catch(IOException expected){}
+            check(KeeperStory.stage(e)==i&&e.inventory[ExpansionCatalog.DRIED_FISH]==fish,"rollback");
+            KeeperStory.advance(e,i+1,()->{});
+            e=reload(e);
+        }
+        check(e.inventory[ExpansionCatalog.DRIED_FISH]==fish+1,"provisions");
+        move(e,reach(e,FogIsland.HARBOR_TILE,FogIsland.CAMP_TILE,1.8));
+        check(!KeeperStory.ready(e),"no tea");
+        e.inventory[ExpansionCatalog.HERB_TEA]=1;
+        for(int ending:new int[]{KeeperStory.WATER,KeeperStory.HARBOR}){
+            GameEngine copy=reload(e);
+            copy.inventory[91]=GameEngine.MAX_ITEM_AMOUNT;
+            KeeperStory.advance(copy,ending,()->{});
+            check(copy.inventory[ExpansionCatalog.HERB_TEA]==1&&KeeperStory.stage(copy)==4,"full bag");
+            copy.inventory[91]=0;
+            try{KeeperStory.advance(copy,ending,IslandChecks::fail);throw new AssertionError();}catch(IOException expected){}
+            check(copy.inventory[ExpansionCatalog.HERB_TEA]==1&&copy.inventory[91]==0,"tea restored");
+            KeeperStory.advance(copy,ending,()->{});
+            KeeperStory.advance(copy,ending,()->{});
+            check(KeeperStory.stage(reload(copy))==ending&&copy.inventory[91]==1
+                &&copy.inventory[ExpansionCatalog.HERB_TEA]==0&&copy.expansion.endgame(ExpansionState.END_TREASURE),"ending");
+        }
+    }
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
-        routes();quests();gathering();
+        saveFormat();routes();quests();gathering();keeper();
         System.out.println("Island checks passed");
     }
 }

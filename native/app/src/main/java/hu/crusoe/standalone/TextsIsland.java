@@ -94,4 +94,52 @@ final class TextsIsland {
     static String daylight(){return t("Csendes-zátony · Nappal keress kagylókat a Kikötőparton.","Quiet Reef · Look for shells on the harbor beach in daylight.");}
     static String gather(){return t("Gyűjtés","Gather");}
     static String nextDay(int day){return Texts.english?"Available again from day "+day:day+". naptól újra gyűjthető.";}
+
+    static String keeper(){return t("Az őr utolsó útja","The Keeper’s Last Journey");}
+    static String chapter(int step){
+        if(step<2)return t("Az őr feljegyzése","The Keeper’s Note");
+        if(step<4)return t("A harmadik túlélő","The Third Survivor");
+        return t("A következő hajótöröttnek","For the Next Castaway");
+    }
+    static String entry(int step){
+        return switch(step){
+            case 1->t("Három embert számoltam a roncsnál. Mire leértem, csak két lámpást láttam.",
+                "I counted three people by the wreck. By the time I got down there, I could see only two lanterns.");
+            case 2->t("A sziklába vésett nyíl a barlang felé mutat.","An arrow carved into the rock points toward the cave.");
+            case 3->t("A falon három rovás van. A legalsó egy nyílban végződik.",
+                "There are three marks on the wall. The lowest ends in an arrow.");
+            case 4->t("A harmadik túlélő a forrásnál várta be a többieket. Az őr egy szárított halat hagyott itt.",
+                "The third survivor waited here at the spring. The keeper left one dried fish.");
+            case 5->t("A tea mellé útmutatást hagytál a forráshoz. Kaptál egy kötelet.",
+                "You left directions to the spring with the tea and received a rope.");
+            case 6->t("A tea mellé útmutatást hagytál a kikötőhöz. Kaptál egy kötelet.",
+                "You left directions to the harbor with the tea and received a rope.");
+            default->keeper();
+        };
+    }
+    static String keeperHint(GameEngine e){
+        if(!KeeperStory.repaired(e))return t("Javítsd meg Ködsziget világítótornyát.","Repair the lighthouse on Fog Island.");
+        return switch(KeeperStory.stage(e)){
+            case 0->t("Éjjel olvasd el a feljegyzést a toronynál.","Read the note by the tower at night.");
+            case 1->t("Sötétben vizsgáld meg a keleti roncs melletti sziklát.","Examine the rock by the eastern wreck after dark.");
+            case 2->t("Nappal keresd a jelet a barlang bejáratánál.","Look for the mark at the cave entrance in daylight.");
+            case 3->t("Keresd az őr üzenetét a forrásnál.","Find the keeper’s message at the spring.");
+            case 4->t("Vigyél egy gyógyteát a nyugati expedíciós táborba.","Bring one herbal tea to the western expedition camp.");
+            default->t("Az út véget ért.","Journey complete.");
+        };
+    }
+    static String inspect(int step){
+        return switch(step){
+            case 0->t("Feljegyzés elolvasása","Read note");
+            case 1->t("Szikla vizsgálata","Examine rock");
+            case 2->t("Jel vizsgálata","Examine mark");
+            case 3->t("Üzenet és útravaló","Message and provisions");
+            case 5->t("A forráshoz","To the spring");
+            default->t("A kikötőhöz","To the harbor");
+        };
+    }
+    static String tea(){return t("Egy gyógyteát hagysz itt. Merre mutasson az útmutatás?",
+        "You will leave one herbal tea. Where should the directions lead?");}
+    static String survivors(){return t("Mindhárman elértük a tábort. Aki utánunk jön, találjon itt valamit.",
+        "All three of us reached camp. Let’s leave something for whoever comes next.");}
 }
