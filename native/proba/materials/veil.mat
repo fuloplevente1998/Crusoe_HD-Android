@@ -41,6 +41,15 @@ vertex {
             material.worldPosition = seen;
             return;
         }
+        if (kind == 16) {
+            // A bank of mist (banks.js): wide, low, turned to the camera.
+            highp vec4 middle = getViewFromWorldMatrix()*(model*vec4(0.,0.,0.,1.));
+            float size = length(model[0].xyz);
+            material.sun.xy = vec2(model[1].y*7.3,smoothstep(13.,19.,-middle.z)*(1.-.6*smoothstep(20.,36.,-middle.z)));
+            middle.xy += material.at.xy*vec2(size,.30*size);
+            material.worldPosition = getWorldFromViewMatrix()*middle;
+            return;
+        }
         highp vec4 there = model*vec4(p,1.);
         highp vec3 back = materialParams.eye-(getUserWorldFromWorldMatrix()*there).xyz;
         if (kind == 12) {
@@ -112,6 +121,13 @@ fragment {
             float pale = clamp(.50+.34*at.y+.18*at.x+.7*(lump-.5),0.,1.);
             c = mix(mix(vec3(.20,.19,.19),vec3(.66,.64,.62),pale),mix(vec3(.035,.040,.065),vec3(.15,.165,.23),pale),two);
             c = (c+vec3(.62,.21,.045)*(.25+.75*two)*exp(-6.*age)*(.75-.5*at.y))*a;
+        } else if (kind == 16) {
+            float r = 1.-dot(at,at);
+            if (r > 0. && sun.y > 0.) {
+                float lump = noise(at*vec2(2.6,1.5)+vec2(sun.x+one*.05,sun.x-one*.03));
+                a = .64*sun.y*smoothstep(0.,1.,r)*smoothstep(.18,.95,lump+.25*r)*smoothstep(-.72,.05,at.y);
+                c = mix(vec3(.62,.70,.69),vec3(.050,.070,.105),two)*(.9+.2*lump)*a;
+            }
         } else if (kind == 12) {
             a = one*variable_at.w;
             c = variable_at.rgb*a;

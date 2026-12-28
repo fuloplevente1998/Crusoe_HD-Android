@@ -36,7 +36,7 @@ struct Kind {
 // What stands still: the ground, the water, the plants and stones (art/island/native-land.js).
 struct Land {
     Ground ground;
-    const uint8_t* surf = nullptr;   // how far the waterline is and how deep the bed, two bytes for every point of the ground
+    const uint8_t* surf = nullptr;   // how far the waterline is, how deep the bed, where the swamp is: four bytes for every point of the ground
     // sandbar 3, turquoise 3, deep 3, width, level, how grey the stones are, rock of the cliffs 3, sand of the shore 3
     const float* tint = nullptr;
     std::vector<Kind> kinds;

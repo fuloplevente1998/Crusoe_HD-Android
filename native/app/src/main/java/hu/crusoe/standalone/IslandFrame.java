@@ -81,6 +81,8 @@ final class IslandFrame {
         }
         json.append(']');
         if (placement != null) placement.write(json);
+        // Whether the lighthouse he sees is the ruin or burns again (lighthouse.js).
+        if (game.inFog() && game.expansion.endgame(ExpansionState.END_LIGHTHOUSE)) json.append(",\"beacon\":true");
         // What his hands are doing (deeds.js). It starts there when a new one is seen.
         Deed deed = game.deed;
         if (deed.age(now, open) >= 0)

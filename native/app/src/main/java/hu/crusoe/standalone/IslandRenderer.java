@@ -275,7 +275,7 @@ final class IslandRenderer {
                 case ORIGIN + "index.html" -> "text/html";
                 case ORIGIN + "renderer.js", ORIGIN + "helper.js" -> "application/javascript";
                 case ORIGIN + "Crusoe.glb" -> "model/gltf-binary";
-                case ORIGIN + "cave-rock.jpg", ORIGIN + "cave-sand.jpg" -> "image/jpeg";
+                case ORIGIN + "cave-rock.jpg", ORIGIN + "cave-sand.jpg", ORIGIN + "ground-stones.jpg" -> "image/jpeg";
                 default -> null;
             };
             if (mime != null) {

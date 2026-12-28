@@ -16,13 +16,17 @@ const biomes = {
     // Flame trees on the south-eastern island.
     bloom: { trees: [['treeFlame', .46], ['treeRain', .66], ['treeAlmond', .86], ['treeRavenala', 1]], low: { fern: 'flower' }, soil: [1, 1.04, .88] },
 };
+// The three small islands have bushes of their own (wilds.js), and a second tree beside many a palm: [kind, how often].
+biomes.cove = { ...biomes.coast, low: { fern: 'strandGrass', fronds: 'seaBush', flower: 'seaBush' }, beside: ['windTree', .72] };
+biomes.reef = { ...biomes.grove, low: { fern: 'bloomBush', fronds: 'bloomBush', flower: 'bloomBush' }, beside: ['windTree', .45] };
+biomes.fog = { ...biomes.highland, low: { fronds: 'broadBush', flower: 'broadBush' }, beside: ['mossTree', .62] };
 // Centre and reach of each region in tiles.
 const regions = {
     island: [['jungle', 48, 54, 30, 20], ['woods', 36, 22, 20, 17], ['highland', 138, 30, 44, 30], ['swamp', 133, 84, 42, 30],
         ['grove', 76, 118, 23, 46], ['woods', 42, 92, 21, 20], ['bay', 33, 137, 26, 26], ['bloom', 148, 148, 34, 36], ['woods', 80, 22, 24, 22]],
-    fog: [['highland', 20, 20, 30, 30]],
-    reef: [['grove', 16, 16, 30, 30]],
-    cove: [['coast', 12, 12, 30, 30]],
+    fog: [['fog', 20, 20, 30, 30]],
+    reef: [['reef', 16, 16, 30, 30]],
+    cove: [['cove', 12, 12, 30, 30]],
 };
 const sandy = new Set([0, 4, 8]);
 
@@ -36,6 +40,6 @@ export function regionAt(area, x, z) {
     }
     return biomes[best];
 }
-export const biomeAt = (area, x, z, terrain) => sandy.has(terrain) ? biomes.coast : regionAt(area, x, z);
+export const biomeAt = (area, x, z, terrain) => sandy.has(terrain) && !biomes[area] ? biomes.coast : regionAt(area, x, z);
 export const treeIn = (biome, chance) => biome.trees.find(([, limit]) => chance <= limit)[0];
 export { biomes };
