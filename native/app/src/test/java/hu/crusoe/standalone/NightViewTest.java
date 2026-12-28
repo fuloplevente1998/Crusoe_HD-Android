@@ -81,6 +81,8 @@ public class NightViewTest {
         set(activity.gameView.island,"overheadAlpha",0);
         for(int kind=0;kind<3;kind++){
             game.expansion.torch=kind==2?3:0;game.inventory[ExpansionCatalog.LANTERN]=kind==1?1:0;
+            // The lantern just put in his bag would fly across the very spot that is measured.
+            activity.gameView.flights.forget();
             Bitmap over=picture("3d-"+kind,1280,720,0);
             int middle=Color.alpha(over.getPixel(640,470)),edge=Color.alpha(over.getPixel(400,690));
             assertTrue("open around him "+kind+": "+middle+" "+edge,middle<(kind==0?95:40)&&edge>middle+15);

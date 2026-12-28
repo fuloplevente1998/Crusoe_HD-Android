@@ -36,6 +36,8 @@ final class Flights {
             item[free]=id;count[free]=more;start[free]=now+wait;wait+=GAP;
         }
     }
+    /** Nothing flies, and what is in the bag now is what it had. */
+    void forget(){seen=null;}
     /** How far this one has got, 0 to 1, or -1 if there is nothing to draw. */
     float way(int i,float now){
         float t=(now-start[i])/TIME;

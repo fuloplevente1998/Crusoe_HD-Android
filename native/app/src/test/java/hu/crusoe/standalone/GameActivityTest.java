@@ -2762,6 +2762,31 @@ public class GameActivityTest {
         try(OutputStream out=new FileOutputStream(new File(dir,"flying-pickup.png"))){assertTrue(shot.compress(Bitmap.CompressFormat.PNG,100,out));}
     }
 
+    @Test public void photoModeHidesTheButtonsStopsTheClockAndSavesThePicture()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        GameView view=activity.gameView;
+        Bitmap usual=render(activity,720,1280);
+        view.photo.open();
+        float hour=game.hour,x=game.x;
+        view.lastFrame=System.nanoTime()-100_000_000;
+        Bitmap bare=render(activity,720,1280);
+        assertTrue("the island stands still",game.hour==hour&&game.x==x);
+        assertFalse("no status panel",bare.sameAs(usual));
+        File dir=new File(System.getProperty("crusoe.artifacts"));
+        assertTrue(dir.isDirectory()||dir.mkdirs());
+        try(OutputStream out=new FileOutputStream(new File(dir,"photo-mode.png"))){assertTrue(bare.compress(Bitmap.CompressFormat.PNG,100,out));}
+        view.photo.shoot();
+        android.content.Intent asked=org.robolectric.Shadows.shadowOf(activity).getNextStartedActivityForResult().intent;
+        assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT,asked.getAction());
+        assertEquals("image/png",asked.getType());
+        assertTrue(asked.getStringExtra(android.content.Intent.EXTRA_TITLE).startsWith("crusoe-"));
+        view.photo.result(android.app.Activity.RESULT_CANCELED,null);
+        activity.onBackPressed();
+        assertFalse("the back key leaves it",view.photo.on);
+    }
+
     @Test public void campfireCookingFiltersFoodAndRetriesWithoutConsumingTwice()throws Exception {
         GameActivity activity=create();
         activity.start(false);

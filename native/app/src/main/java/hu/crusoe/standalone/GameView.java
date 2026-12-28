@@ -46,6 +46,7 @@ public final class GameView extends View {
     final NightVeil night=new NightVeil();
     final GuideCard guide=new GuideCard();
     final Flights flights=new Flights();
+    final PhotoMode photo;
     private final Reactions reactions=new Reactions();
     private final FridayTalk talk=new FridayTalk();
     final DiscoveryArt finds=new DiscoveryArt();
@@ -188,6 +189,16 @@ public final class GameView extends View {
 
     float touchX(float pixel){return (pixel-getPaddingLeft())/scale-contentLeft;}
     float touchY(float pixel){return (pixel-getPaddingTop())/scale;}
+    float wide(){return logicalWidth;}
+    float high(){return logicalHeight;}
+    IslandRenderer island(){return island;}
+    /** A short line on a dark plate, across the middle. */
+    void plate(Canvas c,String words,float y){
+        p.setTypeface(body);p.setTextSize(22);
+        float half=p.measureText(Texts.t(words))/2+18;
+        box(c,logicalWidth/2-half,y-30,logicalWidth/2+half,y+12,18,0xd2102e2e);
+        centered(c,words,logicalWidth/2,y,22,GOLD);
+    }
 
     /** The two-handed controls look over his shoulder, the classic ones from high up. */
     void applyControls(){
@@ -267,6 +278,7 @@ public final class GameView extends View {
         Bitmap terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"),load("satchel.png"));playerArt.deeds(load("robinson-deeds.png"),load("robinson-deeds-clothing.png"));
         itemArt=new ItemArt(activity,objects);
+        photo=new PhotoMode(this,activity);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),load("doors.webp"),itemArt);
         thumbs=new ThumbControls(this,hud);
         field=new FieldView(this,hud);fight=new FightView(this,hud);
@@ -319,7 +331,9 @@ public final class GameView extends View {
                 if(activity.engine.combat.downed>=0)activity.settleHunt();
                 drawScene(canvas,dt);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
-                if(!curtain.painting()){
+                if(screen!=WORLD)photo.on=false;
+                if(photo.on)photo.draw(canvas);
+                else if(!curtain.painting()){
                     drawHUD(canvas,activity.paused||curtain.up()?0:dt);
                     hud.flights(canvas,flights,sceneryTime,logicalWidth*.5f,logicalHeight*(island!=null?.62f:.46f));
                 }
@@ -331,7 +345,7 @@ public final class GameView extends View {
                     centered(canvas,words,logicalWidth/2f,low,20,GOLD);
                 }
                 float kept=activity.daySave.shown();
-                if(kept>0){
+                if(kept>0&&!photo.on){
                     String word=Texts.t("Mentve");
                     p.setTypeface(body);p.setTextSize(19);
                     float half=p.measureText(word)/2,low=logicalHeight-34;
@@ -360,7 +374,7 @@ public final class GameView extends View {
     /** One step of the game, and the seconds it took. */
     private float step(){
         long now=System.nanoTime();float dt=lastFrame==0?0:Math.min(.1f,(now-lastFrame)/1e9f);lastFrame=now;
-        if(!activity.paused&&!activity.perfReport.walking()&&!curtain.up()){
+        if(!activity.paused&&!activity.perfReport.walking()&&!curtain.up()&&!photo.on){
             float angle=island==null?0:island.yaw();
             boolean autoCamera=island!=null&&activity.autoCamera();
             if(island!=null)island.camera.setAutoFollow(autoCamera);
@@ -400,7 +414,7 @@ public final class GameView extends View {
     private boolean hudStale;
     /** After so long without a finger, a step or a turn he only looks around. */
     private static final long CALM_NANOS=4_000_000_000L;
-    private boolean apart(){return screen==WORLD&&!activity.paused&&!curtain.up()&&island!=null&&island.alone()&&getWidth()>0;}
+    private boolean apart(){return screen==WORLD&&!activity.paused&&!curtain.up()&&!photo.on&&island!=null&&island.alone()&&getWidth()>0;}
     /** The time has come for the next picture. */
     void nextPicture(){
         if(!apart()){postInvalidateOnAnimation();return;}
@@ -1198,6 +1212,7 @@ public final class GameView extends View {
             return true;
         }
         if(activity.paused||pinch.touch(event,action,index,pointer))return true;
+        if(photo.on)return photo.touch(event,action,index,pointer);
         if(activity.twoHanded())return thumbs.touch(event,action,index,pointer,x,y);
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
             if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();updateJoystick(x,y);}

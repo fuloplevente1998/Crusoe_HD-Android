@@ -165,6 +165,7 @@ public final class GameActivity extends Activity {
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==DrivePanel.CONSENT){drive.result(resultCode,data);return;}
+        if(requestCode==PhotoMode.CREATE){gameView.photo.result(resultCode,data);return;}
         if(requestCode!=SaveSync.OPEN_BACKUP&&requestCode!=SaveSync.CREATE_BACKUP)return;
         if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)saveSync.acceptDocument(data);
         else settings();
@@ -1515,7 +1516,8 @@ public final class GameActivity extends Activity {
     @Override public void onBackPressed(){
         GamePanels.Panel active=panels.top();
         if(active!=null){active.cancel();return;}
-        if(gameView.screen==GameView.DEAD)returnToTitle();
+        if(gameView.photo.on)gameView.photo.close();
+        else if(gameView.screen==GameView.DEAD)returnToTitle();
         else if(gameView.screen==GameView.HARVEST)gameView.closeHarvest();
         else if(gameView.screen==GameView.MAP)gameView.closeMap();
         else if(gameView.screen==GameView.WORLD&&gameView.placement!=null)gameView.placement=null;

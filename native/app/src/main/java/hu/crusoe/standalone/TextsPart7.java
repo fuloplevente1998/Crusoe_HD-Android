@@ -151,6 +151,10 @@ final class TextsPart7 {
             "Friday: “The sea brings something today too. Let us look on the shore.”");
         map.put("Péntek: „Az én népem szerint aki tüzet rak, nincs egyedül.”",
             "Friday: “My people say that whoever makes a fire is not alone.”");
+        map.put("Fotó mód","Photo mode");
+        map.put("Húzd a képet a körbenézéshez","Drag the picture to look around");
+        map.put("Kép elmentve","Picture saved");
+        map.put("Nem sikerült menteni a képet.","The picture could not be saved.");
         map.put("Otthon","Home");
         map.put("Ágy levelekből","Bed of leaves");
         map.put("Asztal","Table");
