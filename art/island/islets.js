@@ -5,6 +5,7 @@ import { Sculpt, mix, tone } from './sculpt.js';
 import { flames } from './fire.js';
 import { quality } from './quality.js';
 import { banks } from './banks.js';
+import { crossed, hollowLog, reefLog, rootwood, stump } from './logs.js';
 
 // What makes the three small islands places of their own (native/docs/SZIGETEK.md): the wreckage of the cove, the coral,
 // the cairn and the glowing plants of the reef, the ruined lighthouse, the spring and the camp of Fog Island. Scenery only.
@@ -188,20 +189,20 @@ function lantern(s) {
 const places = {
     cove: [
         [[wreck, 20.45, 15.55, 1.35, 1.0, .1], [mast, 20.6, 13.75, .5, 1.05, .1], [crate, 19.35, 15.1, .5, 1, .25], [barrel, 19.15, 14.45, .9, 1, .35], [net, 18.1, 17.45, .5, .9], [planks, 17.1, 18.75, .4, 1],
-            [driftwood, 18.5, 19.75, 2.2, .9], [driftwood, 19.55, 18.6, .9, .7], [planks, 20.9, 18.6, 1.4, .8, .05], [crate, 20.75, 17.95, 1.1, .9, .3]],
-        [[driftwood, 4.9, 21.35, .3, 1.0], [driftwood, 7.4, 20.6, 1.9, .8], [net, 4.75, 19.35, 1.3, .8], [barrel, 6.65, 19.1, .3, 1, .4], [planks, 4.4, 16.4, .7, .8], [crate, 3.0, 18.0, .2, .9, .25], [mast, 6.85, 18.35, 2.6, .8, .3]],
+            [driftwood, 18.5, 19.75, 2.2, .9], [crossed, 15.85, 18.35, .9, .95, .12], [rootwood, 16.45, 21.1, 2.2, 1.05, .16], [planks, 20.9, 18.6, 1.4, .8, .05], [crate, 20.75, 17.95, 1.1, .9, .3]],
+        [[driftwood, 4.9, 21.35, .3, 1.0], [rootwood, 9.15, 20.1, 2.5, 1, .2], [crossed, 2.3, 19.6, .4, .9, .1], [net, 4.75, 19.35, 1.3, .8], [barrel, 6.65, 19.1, .3, 1, .4], [planks, 4.4, 16.4, .7, .8], [crate, 3.0, 18.0, .2, .9, .25], [mast, 6.85, 18.35, 2.6, .8, .3]],
         [[driftwood, 9.45, 5.6, .5, .85], [driftwood, 13.6, 10.4, 2.7, .8], [planks, 8.6, 11.55, 1.9, .8], [net, 11.5, 12.35, .1, .75], [driftwood, 1.6, 9.35, 1.4, .8], [driftwood, 20.5, 8.4, 1.9, .8], [barrel, 12.6, 14.6, 1.2, .9, .4]],
     ],
     reef: [
         [[cairn, 24, 3.05, .4, 1.15, .05], [flag, 25.15, 3.1, .3, .95, .05]],
-        [[flag, 7.45, 17.5, .5, .8], [planks, 11.5, 20.5, .8, .55], [crate, 6.0, 16.05, .4, .8, .1], [driftwood, 5.4, 26.4, .5, .8], [driftwood, 11.5, 28.5, 2.5, .8]],
+        [[reefLog, 14.55, 27.45, .5, 1, .18, coral], [reefLog, 3.05, 17.75, 1.9, .9, .15, coral], [flag, 7.45, 17.5, .5, .8], [planks, 11.5, 20.5, .8, .55], [crate, 6.0, 16.05, .4, .8, .1], [driftwood, 5.4, 26.4, .5, .8], [driftwood, 11.5, 28.5, 2.5, .8]],
         [[starfish, 6.6, 28.75, .4, 1, 0, 0xf08a3c], [starfish, 9.2, 28.35, 1.4, .8, 0, 0xe86a7c], [starfish, 4.4, 28.6, 2, .9, 0, 0xf2a24a], [starfish, 24.4, 27.6, .4, 1, 0, 0xf08a3c]],
     ],
     fog: [
         [[tower, 32.05, 8.1, 0, 1, 1.0]],
         [[spring, 24.5, 20, 0, 1]],
         [[crate, 6.55, 28.2, .3, 1], [barrel, 6.4, 27.2, .4, 1], [crate, 7.45, 26.55, .9, .8], [flag, 6.45, 29.3, .4, 1], [lantern, 10.55, 27.45, .3, 1]],
-        [[driftwood, 12.4, 32.2, .6, .9], [driftwood, 35.6, 21.4, 1.3, .9], [planks, 36.4, 22.3, .5, .9], [planks, 34.5, 26.2, 1.5, .8], [lantern, 21.45, 36.35, 2.7, 1]],
+        [[stump, 13.05, 33.75, .6, 1.05, .1], [hollowLog, 14.75, 35.1, .75, 1, .2], [hollowLog, 29.2, 28.8, 2.3, .95, .22], [stump, 29.7, 28.0, 2, .8, .1], [driftwood, 12.4, 32.2, .6, .9], [driftwood, 35.6, 21.4, 1.3, .9], [planks, 36.4, 22.3, .5, .9], [planks, 34.5, 26.2, 1.5, .8], [lantern, 21.45, 36.35, 2.7, 1]],
     ],
 };
 // Where something burns or glows: [x, z, height above the ground, size].

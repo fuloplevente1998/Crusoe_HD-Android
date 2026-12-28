@@ -15,7 +15,7 @@ const medium = {
     ranges: { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
         tree: 112, southPalm: 112, strandGrass: 46, bamboo: 86, meadow: 54,
         wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54,
-        straw: 40, thorn: 40, reed: 60, lily: 46, lilyFlower: 46, mangrove: 76, hummock: 66, snag: 90 },
+        straw: 40, thorn: 40, reed: 60, lily: 46, fallen: 76, hummock: 66, snag: 90 },
     // World units from the camera drawn with the fine ground.
     fineGround: 105,
     // Screen pixels to a world unit where the second and the third model of a
@@ -43,7 +43,7 @@ export const tiers = {
         ranges: { tuft: 20, flower: 36, groundcover: 15, fronds: 42, fern: 32, rock: 72,
             tree: 82, southPalm: 82, strandGrass: 25, bamboo: 58, meadow: 30,
             wrack: 22, bridge: 64, southChest: 30, log: 26, giantLog: 34,
-            straw: 20, thorn: 22, reed: 34, lily: 24, lilyFlower: 24, mangrove: 50, hummock: 40, snag: 62 },
+            straw: 20, thorn: 22, reed: 34, lily: 24, fallen: 50, hummock: 40, snag: 62 },
         fineGround: 70,
         detail: { tree: [72, 15], bamboo: [80, 15], low: [98, 18], rock: [118, 38] },
         leafSheet: 1024,

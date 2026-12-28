@@ -47,6 +47,8 @@ mezőn vagy vízben állnak (`islets.test.mjs`). A partvonal a mezőkön belül 
 - **Csendes-zátony:** korall a víz alatt és a víz szélén, világosabb homok, kőrakás tűzkosárral, zászló, világító növények.
 - **Ködsziget:** romos világítótorony a (31–33, 7–9) sziklamezőkön, forrástó, lámpaoszlopok, zászló, ládák, páfrányos nyugati
   erdő, vonuló köd, szürke fény. A hajóroncs a már meglévő tárgy.
+- **Fák és rönkök:** az öbölben és a zátonyon szélfútta, a Ködszigeten mohás, görcsös fa áll a pálmák mellett (a pálmák
+  maradtak: kókusz terem rajtuk). Uszadék törzsek, korallos és odvas rönk, tuskó a vízparti mezőkön.
 - **Nem készült el:** a barlangszáj (belépést ígérne, ami itt nincs), a forrás zúgója és a sátor külön tépett alakja.
 
 ## Külön döntés (új tartalom, csak kérésre)

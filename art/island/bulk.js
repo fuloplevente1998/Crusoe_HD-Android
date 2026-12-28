@@ -10,6 +10,8 @@ import { body } from './gaps.js';
 
 const water = new Set([5, 6, 12, 13, 14]);
 const hard = name => /^tree|^southPalm$|^bamboo$|^rock$|^log$|^giantLog$|^southChest$/.test(name);
+// Dry tufts at the foot of something else keep nobody off (plantBarren of wilds.js).
+const dry = name => name === 'straw' || name === 'thorn';
 /** Nearer than this he comes to nothing, and what is wider than MOST keeps its whole tile. In tiles. */
 export const LEAST = .28, MOST = .68;
 
@@ -17,13 +19,13 @@ export const LEAST = .28, MOST = .68;
 export function bulks(area, cells, kit) {
     const size = Math.sqrt(cells.length);
     const world = scenery(createMap(area, cells.map(c => [c.ground, c.plant, c.rock, c.object, c.bridge])), kit, { value: 0 }, { value: null });
-    const points = Array.from(cells, () => []), soft = Array.from(cells, () => []), v = new T.Vector3();
+    const points = Array.from(cells, () => []), soft = Array.from(cells, () => []), tufts = Array.from(cells, () => []), v = new T.Vector3();
     for (const [name, { mesh }] of world.meshes) {
         const { position, card } = mesh.geometry.attributes;
         for (const { matrix, x, z } of world.instances.get(name)) {
             const tx = Math.round(x), tz = Math.round(z), tile = tz * size + tx, foot = world.height(x, z);
             if (!cells[tile]) continue;
-            const list = (hard(name) ? points : soft)[tile];
+            const list = (hard(name) ? points : dry(name) ? tufts : soft)[tile];
             for (let i = 0; i < position.count; i++) {
                 if (card?.getZ(i) > .5) continue;
                 v.fromBufferAttribute(position, i).applyMatrix4(matrix);
@@ -36,7 +38,7 @@ export function bulks(area, cells, kit) {
     const circles = [];
     cells.forEach((c, tile) => {
         if (c.walk || water.has(c.ground) || !(c.plant || c.rock) || TILES.some(t => near(tile, t))) return;
-        const list = points[tile].length ? points[tile] : soft[tile];
+        const list = [points, soft, tufts].map(all => all[tile]).find(all => all.length) ?? [];
         const low = [9, 9], high = [-9, -9];
         for (const p of list) for (const k of [0, 1]) { low[k] = Math.min(low[k], p[k]); high[k] = Math.max(high[k], p[k]); }
         const [x, z] = list.length ? [0, 1].map(k => Math.max(-.48, Math.min(.48, (low[k] + high[k]) / 2))) : [0, 0];

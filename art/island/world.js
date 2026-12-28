@@ -7,9 +7,10 @@ import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landsca
 import { crownTexture, prepareFoliage, reachOf, sway } from './foliage.js';
 import { cutLeaves, cutShadow, paintLeaf, readLeaf } from './leaf-cards.js';
 import { leafSheet } from './leaf-paint.js';
-import { farPlants, horizonPlants, plantNames, plantShape } from './plant-shapes.js';
-import { isTree } from './trees.js';
-import { biomeAt, treeIn } from './biomes.js';
+import { farPlants, horizonPlants, isTree, plantNames, plantShape } from './plant-shapes.js';
+import './trees.js';
+import './wild-trees.js';
+import { biomeAt, biomes, regionAt, treeIn } from './biomes.js';
 import { boulder, stoneSurface } from './boulder.js';
 import { stoneRelief } from './stone-paint.js';
 import { barkPaint, contactPaint, crafted, craftLight, craftPaint, craftVertex } from './craft.js';
@@ -17,7 +18,7 @@ import { wrack } from './structures.js';
 import { quality } from './quality.js';
 import { plantLush } from './lush.js';
 import { barren } from './soils.js';
-import { plantBarren, plantShade, plantSwamp } from './wilds.js';
+import { plantBarren, plantShade, plantSwamp, wildKind } from './wilds.js';
 import { finishLeaves } from './surface.js';
 import { beastShape } from './beasts.js';
 import { itemShape } from './items.js';
@@ -538,13 +539,16 @@ ${barkPaint}`);
         }
         // On the reef the existing log itself becomes the deck.
         if (bridge && map.area !== 'reef') place('bridge', x, z, 1, 0, 0.29);
+        const region = map.area === 'island' && plant && plant !== 18 && plant !== 35 && regionAt(map.area, x, z);
+        const wild = region && wildKind(map.cell, region === biomes.swamp ? 'swamp' : region === biomes.highland ? 'highland' : '', base, { x, z, t, chance: random(x * 3 + 7, z * 5 + 1) });
+        if (wild) place(wild, x, z, wild === 'thorn' ? 1.25 + .5 * r : wild === 'snag' ? .72 + .4 * r : .86 + .34 * r, a, Math.max(-.27, y - .045));
         if (plant) {
             const name = base === 'chest' ? 'southChest' : base === 'palm' ? 'southPalm' : base;
             const scale = base === 'fronds' ? .24 + .06*r
                 : base === 'palm' ? 0.74 + 0.28 * r
                 : base === 'bamboo' ? (forest ? 1.14 : .74) + .56 * r
                 : forest && base === 'canopy' ? 1.04 + .44 * r : .82 + .36 * r;
-            place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
+            if (!wild) place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
             if (!isWater(t) && base !== 'chest' && !barren(t)) {
                 const fern = forest && random(Math.floor(x/3), Math.floor(z/3)) > .32;
                 place(fern ? 'fern' : r < .5 ? 'fronds' : 'flower',
@@ -555,7 +559,11 @@ ${barkPaint}`);
                     // the target tile of any item clear.
                     place('flower', x-.32*Math.sin(a), z+.32*Math.cos(a), .87+.34*r, a+1.6);
                 }
-                if (base === 'palm') place('fronds', x, z, .78 + .45*r, a);
+                if (base === 'palm' && !wild) {
+                    place('fronds', x, z, .78 + .45*r, a);
+                    const { beside } = biome;
+                    if (beside && r < beside[1]) place(beside[0], x - .05 * Math.cos(a), z + .05 * Math.sin(a), .92 + .45 * r, a);
+                }
                 if (base === 'canopy' && !forest) place('fronds', x, z, .75 + .38*r, a);
                 if (forest && base === 'canopy') {
                     place('fronds', x - .34*Math.cos(a), z - .34*Math.sin(a), 1.16 + r*.54, a);
