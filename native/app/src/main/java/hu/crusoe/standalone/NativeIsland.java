@@ -56,7 +56,7 @@ final class NativeIsland implements SurfaceHolder.Callback {
 
     /** Whether this build has the engine and this phone may run it. */
     static boolean possible(GameActivity activity){
-        if(Build.VERSION.SDK_INT<29||!activity.measures())return false;
+        if(Build.VERSION.SDK_INT<29)return false;
         if(packed==null){
             packed=false;
             try{

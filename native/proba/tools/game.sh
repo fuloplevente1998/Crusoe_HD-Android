@@ -8,15 +8,18 @@ work=$(mktemp -d); mkdir -p "$out/assets/native/materials"
 "$root/tools/materials.sh" "$matc" "$out/assets/native/materials" mobile vulkan opengl
 cp "$data" "$out/assets/native/island.bin"
 cp "$(dirname "$data")/sign" "$out/assets/native/sign"
-# x86_64 is for the emulator that tries the build out.
-for abi in arm64-v8a:aarch64 x86_64:x86_64; do
+# Every processor the game installs on without the engine: a phone left out could not take the update.
+# The two Intel ones are what the emulators that try the build out run on.
+for abi in arm64-v8a:aarch64-linux-android29 armeabi-v7a:armv7a-linux-androideabi29 x86_64:x86_64-linux-android29 x86:i686-linux-android29; do
     cpu=${abi#*:}; abi=${abi%:*}; mkdir -p "$work/$abi" "$out/jniLibs/$abi"
     jobs=(); for f in "$root"/app/src/main/cpp/{Island,Trial,Land,Life}.cpp "$root/game/NativeIsland.cpp"; do
-        "$ndk/$cpu-linux-android29-clang++" -std=c++20 -O2 -fPIC -fno-rtti -fno-exceptions -fvisibility=hidden -ffunction-sections -Wno-switch \
+        "$ndk/$cpu-clang++" -std=c++20 -O2 -fPIC -fno-rtti -fno-exceptions -fvisibility=hidden -ffunction-sections -Wno-switch \
             -I"$fil/include" -c "$f" -o "$work/$abi/$(basename "$f" .cpp).o" & jobs+=($!)
     done; for j in "${jobs[@]}"; do wait "$j"; done
-    "$ndk/$cpu-linux-android29-clang++" -shared -static-libstdc++ -Wl,--gc-sections -Wl,--no-undefined -Wl,-z,max-page-size=16384 -s "$work/$abi"/*.o -L"$fil/lib/$abi" \
+    "$ndk/$cpu-clang++" -shared -static-libstdc++ -Wl,--gc-sections -Wl,--no-undefined -Wl,-z,max-page-size=16384 -s "$work/$abi"/*.o -L"$fil/lib/$abi" \
         -Wl,--start-group -lfilament -lbackend -lbluevk -lfilabridge -lfilaflat -lutils -lgeometry -lsmol-v -libl-lite -lzstd -lperfetto -labseil -Wl,--end-group \
         -landroid -llog -lEGL -lGLESv3 -ldl -lm -o "$out/jniLibs/$abi/libisland.so"
 done
+# Apache 2.0: the engine goes out with its licence.
+cp "$fil/LICENSE" "$out/assets/native/filament-license.txt"
 rm -r "$work"; du -sh "$out"/*/*

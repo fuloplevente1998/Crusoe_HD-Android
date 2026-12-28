@@ -3,10 +3,11 @@
 #   opening  pictures of the first seconds and of the island
 #   trial    the graphics trial
 #   rooms    the hut, the tent and a cave, for which the engine loads materials later on
+#   bits32   opening and rooms on a 32-bit system, where Vulkan may be missing and OpenGL will do
 # Without a part all of them, one after the other.
 set -e
 apk=$1; out=$2; part=${3:-all}; mkdir -p "$out"; app=hu.crusoe.standalone.fresh.qatest; tools=$(dirname "$0")
-does() { [ "$part" = all ] || [ "$part" = "$1" ]; }
+does() { [ "$part" = all ] || [ "$part" = "$1" ] || { [ "$part" = bits32 ] && [ "$1" != trial ]; }; }
 wide=824; high=1830; dots=320
 # SIZE="412 915 160" is quicker, but there the emulator's own OpenGL renderer falls (SIGSEGV in a RenderThread).
 [ -n "$SIZE" ] && read -r wide high dots <<< "$SIZE"
@@ -31,7 +32,8 @@ touch_text() {
 # The test page of the settings.
 tests() { adb shell input keyevent KEYCODE_BACK; sleep 4; touch_text Test && touch_text "$1"; }
 # The engine it was started with has drawn its first pictures.
-drawn() { grep -q '"starting" value="false"' "$out/native.xml" && grep -q '"step" value="0"' "$out/native.xml"; }
+step=0; [ "$part" = bits32 ] && step='[01]'
+drawn() { grep -q '"starting" value="false"' "$out/native.xml" && grep -q "\"step\" value=\"$step\"" "$out/native.xml"; }
 echo '<map><string name="graphicsQuality">ultra</string></map>' | put game-settings
 echo '<map><boolean name="on" value="true" /></map>' | put crusoe-native
 adb logcat -c

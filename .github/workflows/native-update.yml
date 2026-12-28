@@ -112,8 +112,7 @@ jobs:
       - name: Restore verified world data
         working-directory: native
         run: python3 scripts/restore_world.py
-      - name: Pack the native 3D engine (test builds)
-        if: startsWith(env.CRUSOE_BUILD_LABEL, 'test')
+      - name: Pack the native 3D engine
         run: |
           (cd art/island && npm ci --no-fund --no-audit)
           bash native/proba/tools/ci.sh "$RUNNER_TEMP/filament" "$RUNNER_TEMP/native-engine"

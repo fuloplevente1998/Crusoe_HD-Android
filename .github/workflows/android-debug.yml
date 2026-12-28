@@ -153,6 +153,12 @@ jobs:
       fail-fast: false
       matrix:
         part: [opening, trial, rooms]
+        api: [35]
+        arch: [x86_64]
+        ram: [6144M]
+        # A phone with a 32-bit system: the start of a game and the rooms, with the 32-bit engine.
+        include:
+          - { part: bits32, api: 30, arch: x86, ram: 3072M }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -167,11 +173,11 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
-          arch: x86_64
+          arch: ${{ matrix.arch }}
           cores: 4
-          ram-size: 6144M
+          ram-size: ${{ matrix.ram }}
           disable-animations: true
           script: bash native/proba/tools/emulator.sh app-qa.apk native-engine ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
