@@ -57,8 +57,7 @@ final class PlayerArt {
             canvas.scale(-1,1,x,y);
         }
         int load=Satchel.fullness(game.inventory);
-        float bagY=y+(pose==BEND?15:0);
-        satchel.behind(canvas,1,load,x,bagY,0);
+        satchel.behindWork(canvas,pose,load,x-SIZE*.5f,y-SIZE);
         spritePaint.setColorFilter(null);
         drawCell(canvas,deeds,0,pose,deeds.getHeight());
         // Trousers, footwear, top, hat; the hide wrap stands on the fifth row.
@@ -70,7 +69,7 @@ final class PlayerArt {
             drawCell(canvas,deedClothing,item==104?4:layer,pose,size);
         }
         spritePaint.setColorFilter(null);
-        satchel.over(canvas,1,load,x,bagY,0);
+        satchel.overWork(canvas,pose,x-SIZE*.5f,y-SIZE);
         if(mirror)canvas.restore();
     }
 

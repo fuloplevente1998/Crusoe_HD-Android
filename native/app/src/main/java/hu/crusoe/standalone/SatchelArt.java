@@ -11,10 +11,15 @@ import android.graphics.RectF;
 /** The satchel's layers in the same 106-pixel cell as Crusoe and his clothes (satchel.png, build_satchel_atlas.py). */
 final class SatchelArt {
     private static final int BACK=0,ASIDE=1,SIDE=2,VIEWS=3;
-    private static final int SHADE=0xff4c301c,HIDE=0xff9a693d,CORD=0xffd9b071;
+    private static final int SHADE=0xff4c301c,HIDE=0xff9a693d,CORD=0xffcfa262;
+    // At work, by pose, in the units of the cell: where it hangs behind his shoulder, the lean of his back
+    // in degrees and its length; from where on his shoulder to where on his belt the strap goes.
+    private static final float[][] WORK={
+        {50,41,46,.86f,56,40,49,57},{47,34,18,.95f,50,35,58,54},{43,31,0,1,46,31,60,50},{40,32,-4,1,44,32,62,50},
+        {41,39,-8,.95f,43,43,59,57},{47,45,38,.88f,53,43,50,61},{50,50,28,.88f,55,48,60,72},{53,52,36,.86f,58,50,56,72}};
     private final Bitmap views;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG),line=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final DashPathEffect braid=new DashPathEffect(new float[]{1.7f,1.1f},0);
+    private final DashPathEffect braid=new DashPathEffect(new float[]{1.6f,1.5f},0);
     private final Path path=new Path();
     private final Rect cell=new Rect();
     private final RectF place=new RectF();
@@ -22,7 +27,7 @@ final class SatchelArt {
     SatchelArt(Bitmap views){
         this.views=views;
         line.setStyle(Paint.Style.STROKE);
-        line.setStrokeCap(Paint.Cap.ROUND);
+        line.setStrokeCap(Paint.Cap.BUTT);
     }
 
     /** In profile, the arm and torso sit in front of the bag. */
@@ -31,6 +36,25 @@ final class SatchelArt {
         // The fuller it is, the further it stands out from his back.
         float wide=(row==2?14:12)*(1+.30f*level);
         bag(c,SIDE,x-(row==2?2.5f:7)-wide/2,y-46.5f+step,wide,29+level);
+    }
+
+    /** `x` and `y` are the corner of the cell. */
+    void behindWork(Canvas c,int pose,int level,float x,float y){
+        float[] at=WORK[pose];
+        c.save();
+        c.translate(x+at[0],y+at[1]);
+        c.rotate(at[2]);
+        c.scale(at[3],at[3]);
+        float wide=12*(1+.30f*level);
+        bag(c,SIDE,3-wide/2,28+level,wide,29+level);
+        c.restore();
+    }
+    void overWork(Canvas c,int pose,float x,float y){
+        float[] at=WORK[pose];
+        c.save();
+        c.translate(x+at[4],y+at[5]);
+        strap(c,0,0,at[6]-at[4],at[7]-at[5]);
+        c.restore();
     }
 
     /** From the back the flap is visible, from the front only the shoulder strap. */
@@ -55,10 +79,10 @@ final class SatchelArt {
         path.rewind();
         path.moveTo(x,y);
         path.quadTo((x+endX)*.53f,(y+endY)*.38f,endX,endY);
-        c.drawPath(path,line(SHADE,3.8f));
-        c.drawPath(path,line(HIDE,2.6f));
+        c.drawPath(path,line(SHADE,3.4f));
+        c.drawPath(path,line(HIDE,2.4f));
         line.setPathEffect(braid);
-        c.drawPath(path,line(CORD,1.7f));
+        c.drawPath(path,line(CORD,1.5f));
         line.setPathEffect(null);
     }
 
