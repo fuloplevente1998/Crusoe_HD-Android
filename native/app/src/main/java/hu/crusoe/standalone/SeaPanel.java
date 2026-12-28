@@ -24,6 +24,8 @@ final class SeaPanel {
                 "Hatalmas teknős húzza magát a homokon a hold fényében. Megáll, ásni kezd, és nem törődik veled. Lekuporodsz mellé, és meg sem mozdulsz.",
                 "Csendben megvárom",panel.home.sea::watch,"steps");
             case SeaLife.READ->panel.bottle();
+            // No window for it: he bends down and it is in his bag.
+            case Washed.TAKE->{try{panel.home.washed.take(()->activity.saveCurrent(panel.game));}catch(IOException failed){activity.message("Nem sikerült menteni.");}}
             case Canoe.LOOK->panel.page("Törött evező",SeaArt.PADDLE,
                 "Félig a homok alatt egy evező hever, a nyelén faragott hal. Péntek leguggol, végighúzza rajta az ujját, és elmosolyodik: ő faragta.",
                 "Tovább a kenuhoz",panel.canoe::look,null);

@@ -664,6 +664,11 @@ public final class GameView extends View {
         if(tile==sea.turtle())seaArt.place(c,8,sea.toWater(tile)+4&7,0,x,y,sceneryTime);
         if(tile==sea.nest())seaArt.place(c,9,sea.hatching()?1:0,sea.toWater(tile),x,y,sceneryTime);
         if(tile==sea.bottle())seaArt.place(c,10,0,0,x,y,sceneryTime);
+        // What the storm brought, in the pictures the bag has of it.
+        if(tile==home.washed.tile()){
+            int[] loot=Washed.LOOT[home.washed.kind()];
+            for(int i=0;i<loot.length;i+=2)itemArt.draw(c,loot[i],x-14+i*14,y+i*3,42,42);
+        }
         if(home.canoe.lies()&&tile==home.canoe.oar())seaArt.place(c,11,0,0,x,y,sceneryTime);
         if(home.canoe.stands()&&tile==home.canoe.hull())seaArt.place(c,12,home.canoe.step()>=Canoe.MENDED?1:0,sea.toWater(tile),x,y,sceneryTime);
         int bed=tile-home.garden();

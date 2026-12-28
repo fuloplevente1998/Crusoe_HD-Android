@@ -155,6 +155,20 @@ final class TextsPart7 {
         map.put("Húzd a képet a körbenézéshez","Drag the picture to look around");
         map.put("Kép elmentve","Picture saved");
         map.put("Nem sikerült menteni a képet.","The picture could not be saved.");
+        map.put("Deszkák és egy kötél egy hajóról. Jól jönnek még.",
+            "Planks and a rope from a ship. They will come in handy.");
+        map.put("Vitorlavászon és szögek sodródtak partra.",
+            "Sailcloth and nails have drifted ashore.");
+        map.put("Farönkök és bambusz, a vihar törte és hozta.",
+            "Logs and bamboo, broken and brought by the storm.");
+        map.put("A hínárban kagylók és egy tengeri csillag maradt.",
+            "Shells and a starfish were left in the seaweed.");
+        map.put("Egy szétázott zsákban még ehető a szárított hal.",
+            "In a soaked sack the dried fish is still good.");
+        map.put("A vihar partra sodort valamit","The storm has washed something ashore");
+        map.put("Partra mosott holmi","Washed ashore");
+        map.put("Nincs itt semmi, amit felvehetnél.","There is nothing here to pick up.");
+        map.put("Nem sikerült menteni.","Saving failed.");
         map.put("Otthon","Home");
         map.put("Ágy levelekből","Bed of leaves");
         map.put("Asztal","Table");

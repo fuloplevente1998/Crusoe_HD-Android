@@ -41,6 +41,42 @@ public final class ExpansionChecks {
         check(!flights.busy(11),"a loaded game brings nothing new");
     }
 
+    /** A storm leaves something on the shore, and it keeps through a save. */
+    private static void washed(GameData data)throws Exception{
+        GameEngine e=new GameEngine(data);
+        Washed washed=e.homestead.washed;
+        e.hour=10;
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        washed.update();
+        check(washed.tile()<0,"calm seas bring nothing");
+        e.expansion.weatherOverride=WeatherSystem.STORM;
+        washed.update();
+        check(washed.tile()<0,"not while it blows");
+        GameEngine again=new GameEngine(data);
+        again.load(e.encodeSave());
+        check((again.expansion.sea[Washed.KIND]&Washed.STORM)!=0,"the storm is remembered");
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        washed.update();
+        int tile=washed.tile();
+        check(tile>=0&&e.homestead.sea.beach(tile)==false&&washed.news()!=null,"something lies on the sand");
+        again=new GameEngine(data);again.load(e.encodeSave());
+        check(again.homestead.washed.tile()==tile&&again.homestead.washed.kind()==washed.kind(),"it keeps through a save");
+        e.expansion.weatherOverride=WeatherSystem.STORM;washed.update();
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;washed.update();
+        check(washed.tile()==tile,"one thing at a time");
+        check(washed.action()==0,"not from afar");
+        e.x=tile%180+.5f;e.y=tile/180+.5f;
+        check(washed.action()==Washed.TAKE&&e.storyAction()==Washed.TAKE,"the button where it lies");
+        int[] loot=Washed.LOOT[washed.kind()];
+        int had=e.inventory[loot[0]];
+        washed.take(()->{});
+        check(e.inventory[loot[0]]==had+loot[1]&&washed.tile()<0&&washed.action()==0,"into the bag");
+        for(int[] pile:Washed.LOOT)for(int i=0;i<pile.length;i+=2)check(pile[i]<data.items.length&&pile[i+1]>0,"real things");
+        Texts.english=true;
+        for(String line:Washed.TAKEN)check(!Texts.t(line).equals(line),"in English too: "+line);
+        Texts.english=false;
+    }
+
     /** The hut remembers what he has earned. */
     private static void keepsakes(GameData data){
         GameEngine e=new GameEngine(data);
@@ -166,6 +202,7 @@ public final class ExpansionChecks {
         ailments(data);
         words(data);
         keepsakes(data);
+        washed(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);
