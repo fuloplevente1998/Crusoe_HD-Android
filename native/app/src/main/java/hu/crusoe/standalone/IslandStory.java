@@ -25,6 +25,7 @@ final class IslandStory {
 
     /** Feed a gameplay event to quests (and matching daily types). */
     void recordQuestEvent(int event,int item){
+        game.islands.event(event,item);
         switch(event){
             case QuestManager.EV_PICKUP->game.expansion.countPickup();
             case QuestManager.EV_CRAFT->game.expansion.countCraft(item);
@@ -127,6 +128,7 @@ final class IslandStory {
         Area previousArea=game.area;float previousX=game.x,previousY=game.y;
         int previousDirection=game.direction,previousSelected=game.selected;
         StorySnapshot before=storySnapshot();
+        game.islands.departed();
         game.area=Area.REEF;game.afloat=false;
         game.x=QuietReef.ARRIVAL_X+.5f;game.y=QuietReef.ARRIVAL_Y+.5f;
         game.direction=3;game.selected=-1;game.stop();
@@ -285,10 +287,10 @@ final class IslandStory {
 
     // Progress and its completion notice belong to the same transaction as the action.
     record StorySnapshot(int flags,int dailyDay,int[] tasks,int[] progress,int claimed,
-                                 QuestManager.Snapshot quests,ExpansionState.Snapshot expansion,String notice,int revision) {}
+                                 QuestManager.Snapshot quests,ExpansionState.Snapshot expansion,int[] islands,String notice,int revision) {}
     StorySnapshot storySnapshot(){
         return new StorySnapshot(storyFlags,dailyDay,dailyTask.clone(),dailyProgress.clone(),dailyClaimed,
-            game.quests.snapshot(),game.expansion.snapshot(),game.notice,game.noticeRevision);
+            game.quests.snapshot(),game.expansion.snapshot(),game.islands.state.clone(),game.notice,game.noticeRevision);
     }
     /** Runs a change of the story and saves it; when the save fails everything is as before. */
     void savingStory(Runnable change,Runnable undo,SaveCommit save)throws IOException {
@@ -308,6 +310,7 @@ final class IslandStory {
         dailyClaimed=snapshot.claimed();
         game.quests.restore(snapshot.quests());
         game.expansion.restore(snapshot.expansion());
+        game.islands.restore(snapshot.islands());
         game.notice=snapshot.notice();game.noticeRevision=snapshot.revision();
     }
 

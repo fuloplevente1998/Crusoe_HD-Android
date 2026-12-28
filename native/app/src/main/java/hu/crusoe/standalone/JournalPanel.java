@@ -35,6 +35,7 @@ final class JournalPanel {
         content.addView(guide);
         guide.addView(activity.label(entry.title(),20,0xffefcf94));
         guide.addView(activity.label(entry.guidance(),16,Color.WHITE));
+        IslandPanel.journal(activity,content);
         if(entry.recipe()!=null){
             String missing=activity.engine.missing(entry.recipe());
             String status=missing.isEmpty()?"A recept feltételei teljesülnek.":"Még szükséges · "+missing;

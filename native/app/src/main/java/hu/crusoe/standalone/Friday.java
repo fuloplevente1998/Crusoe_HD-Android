@@ -238,6 +238,7 @@ final class Friday {
         int[] brought=BRINGS[work()];
         for(int i=0;i<brought.length;i+=2)if(game.inventory[brought[i]]+brought[i+1]>GameEngine.MAX_ITEM_AMOUNT)return home.tell("Ennyi nem fér a tarisznyádba.");
         String told=home.doing(game.finds.list(brought),()->{
+            if(work()==FRUIT)game.islands.fruitGift();
             for(int i=0;i<brought.length;i+=2)game.inventory[brought[i]]+=brought[i+1];
             state()[WORK]=0;
         },save);

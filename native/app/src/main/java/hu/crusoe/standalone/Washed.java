@@ -45,6 +45,7 @@ final class Washed {
         int place=home.sea.shore(9);
         if(place<0)return;
         state()[AT]=place+1;
+        game.islands.washedUp();
         state()[KIND]=(game.day+place%180)%LOOT.length;
         news=Texts.t("A vihar partra sodort valamit")+": "+game.finds.way(place)+".";
     }
@@ -55,6 +56,7 @@ final class Washed {
         int kind=kind();
         return home.doing(TAKEN[kind],()->{
             for(int i=0;i<LOOT[kind].length;i+=2)game.inventory[LOOT[kind][i]]+=LOOT[kind][i+1];
+            game.islands.collected(kind);
             state()[AT]=0;state()[KIND]&=STORM;
         },save);
     }

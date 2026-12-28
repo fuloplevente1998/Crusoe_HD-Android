@@ -579,6 +579,7 @@ public final class GameActivity extends Activity {
         }
         if(action.tool()==GameView.SEA_PASSAGE){cross();return;}
         if(action.tool()==GameView.RAFT){board(action.target());return;}
+        if(action.tool()==GameView.ISLANDS){IslandPanel.open(this);return;}
         if(action.tool()==GameView.STORY){
             performStoryAction();
             return;
