@@ -20,6 +20,7 @@ public final class GameView extends View {
     static final int CAMP_STORAGE=-6;
     static final int COOK=-7;
     static final int STORY=-8;
+    static final int ISLANDS=-15;
     static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11, STRIKE=-12, ROOM=-13, SWITCH=-14;
     record WorldAction(int tool,int target,String label) {}
     static final float ACTION_HEIGHT=64, ACTION_GAP=10;
