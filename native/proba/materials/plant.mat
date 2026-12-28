@@ -23,6 +23,10 @@ vertex {
     invariant gl_Position;
 #endif
     void materialVertex(inout MaterialVertexInputs material) {
+#if defined(LOOK) && defined(VARIANT_DEPTH)
+        // Its form is there already (FORM), so this pass leaves nothing in the depth and need not work out where.
+        material.worldPosition = vec4(uintBitsToFloat(0x7fc00000u));
+#else
         Plant p = plantOf(materialParams.first+getInstanceIndex());
         vec4 color = getCustom0(), card = getCustom1(), foliage = getCustom2();
         highp vec3 rest = getPosition().xyz, t = grown(p,rest,foliage);
@@ -34,7 +38,11 @@ vertex {
         material.worldNormal = n;
         material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
         float blade = foliage.w, species = materialParams.kind.x;
-        vec3 paint = 1.5*color.rgb*color.rgb;
+        vec3 paint = vec3(0.);
+        vec4 far = vec4(0.);
+        // Where only the place of a leaf is asked for (FORM, the depth picture) it has no colour.
+#if !defined(FORM) && !defined(VARIANT_DEPTH)
+        paint = 1.5*color.rgb*color.rgb;
         float hue = sin(dot(p.at.xz,vec2(3.21,1.27)));
         vec3 tint;
         if (materialConstants_broadleaf) {
@@ -49,16 +57,15 @@ vertex {
             float rim = 1.-abs(dot(n,ray)), glow = smoothstep(.1,.98,dot(materialParams.sunDir,ray))*rim*rim;
             paint += vec3(.29,.19,.021)*glow*blade*materialParams.weather.z*(1.-materialParams.weather.y);
         }
+        far = farOf(world,1.);
+#endif
         // Right before the lens nothing shows (`cover` below), and there one leaf fills the picture: a corner that is no place drops it.
         if (blade > .5 && dot(world-materialParams.eye,materialParams.ahead) < 1.4) material.worldPosition = vec4(uintBitsToFloat(0x7fc00000u));
         material.place = vec4(world,dot(world-materialParams.eye,materialParams.ahead));
         material.leaf = vec4(t,blade);
         material.card = vec4(card.xyz,shown.x);
         material.paintOf = vec4(paint,shown.y);
-        material.far = farOf(world,1.);
-#if defined(LOOK) && defined(VARIANT_DEPTH)
-        // Its form is there already.
-        material.worldPosition = vec4(uintBitsToFloat(0x7fc00000u));
+        material.far = far;
 #endif
     }
 }

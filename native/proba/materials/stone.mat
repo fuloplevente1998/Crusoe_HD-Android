@@ -24,9 +24,11 @@ vertex {
         material.worldNormal = normalize(p.x*own.x/dot(p.x,p.x)+p.y*own.y/dot(p.y,p.y)+p.z*own.z/dot(p.z,p.z));
         material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
         material.place = vec4(world,t.y);
+#if !defined(VARIANT_DEPTH)
         material.stood = vec4(t*vec3(length(p.x),length(p.y),length(p.z))*.36+fract(p.at.x*.37+p.at.z*.61),fract(sin(dot(p.at.xz,vec2(12.99,78.23)))*437.58));
         material.paintOf = vec4(1.5*color.rgb*color.rgb,0.);
         material.own = vec4(own,clamp(dot(p.x,p.y)/(length(p.x)*length(p.y))*2000.,0.,1.));
+#endif
         material.shown = vec4(shown,normalize(p.x.xz));
     }
 }
