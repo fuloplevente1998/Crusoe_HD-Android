@@ -4,7 +4,10 @@ A források a `native/app/src/main/java/hu/crusoe/standalone/` csomagban vannak.
 
 | Terület | Forrás és ellenőrzés |
 | --- | --- |
-| Játékállapot, útkeresés, készítés és tutaj | [GameEngine.java](../app/src/main/java/hu/crusoe/standalone/GameEngine.java), [GameData.java](../app/src/main/java/hu/crusoe/standalone/GameData.java), [EngineChecks.java](../tests/EngineChecks.java) |
+| Játékállapot, útkeresés, tutaj és a mentés formátuma | [GameEngine.java](../app/src/main/java/hu/crusoe/standalone/GameEngine.java), [GameData.java](../app/src/main/java/hu/crusoe/standalone/GameData.java), [EngineChecks.java](../tests/EngineChecks.java) |
+| A történet átmenetei, küldetések és napi feladatok | [IslandStory.java](../app/src/main/java/hu/crusoe/standalone/IslandStory.java), [QuestManager.java](../app/src/main/java/hu/crusoe/standalone/QuestManager.java), `ExpansionChecks` |
+| Készítés, építési hely, tábori tárgyak felvétele és lerakása | [IslandCrafting.java](../app/src/main/java/hu/crusoe/standalone/IslandCrafting.java), [BuildingGround.java](../app/src/main/java/hu/crusoe/standalone/BuildingGround.java), `EngineChecks` |
+| Tábori pihenés, alvás és regeneráció | [CampRest.java](../app/src/main/java/hu/crusoe/standalone/CampRest.java), `SurvivalChecks` |
 | Az Uszadék-öböl terepe, árapálya és tárgyai | [DriftwoodCove.java](../app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java) |
 | A Csendes-zátony pályaadata és helyszínei | [QuietReef.java](../app/src/main/java/hu/crusoe/standalone/QuietReef.java), [STORY_EXPANSION.md](../planning/STORY_EXPANSION.md) |
 | A napló útmutatása az aktuális játékállás alapján | [JourneyJournal.java](../app/src/main/java/hu/crusoe/standalone/JourneyJournal.java) |
