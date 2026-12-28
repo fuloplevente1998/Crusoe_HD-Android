@@ -37,7 +37,8 @@ ${pattern.replace(/\bhash\(/g, 'hash1(')}${surface}`;
 // In world space, with the pictures of the native material.
 const pictures = { leaves: 'leaves', soilPicture: 'soil', surf: 'surf', cragChips: 'relief', stonePicture: 'stones' };
 // The three charts of the water lie in one picture: where two are read at one place, one look will do.
-const charts = text => text.replace(/vec2 chart ?= ?vec2\(texture2D\(surf,(.*?)\)\.r,texture2D\(bogs,.*?\)\.r\);/g, 'vec2 chart = texture(materialParams_surf,$1).rb;');
+const charts = text => text.replace(/vec2 chart ?= ?vec2\(texture2D\(surf,(.*?)\)\.r,texture2D\(bogs,.*?\)\.r\);/g, 'vec2 chart = texture(materialParams_surf,$1).rb;')
+    .replace(/vec3 chart ?= ?vec3\(texture2D\(surf,(.*?)\)\.r,texture2D\(bogs,.*?\)\.rg\);/, 'vec3 chart = texture(materialParams_surf,$1).rba;');
 const native = text => charts(text).replace(/texture2D\((\w+),/g, (all, name) => `texture(materialParams_${pictures[name]},`)
     .replace(/textureLod\((\w+),/g, (all, name) => `textureLod(materialParams_${pictures[name]},`)
     .replace(/\(viewMatrix\*vec4\((.*?),0\.\)\)\.xyz/g, 'vec3($1)').replace(/embossed\(normal, /g, 'embossed(normal,ground,');

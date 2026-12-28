@@ -1,4 +1,4 @@
-# A kis szigetek saját hangulata (terv, jóváhagyásra)
+# A kis szigetek saját hangulata
 
 A felhasználó kérése: előbb legyenek változatosabban megírva, mindegyik a nevéhez illő hangulattal,
 utána jöhet a grafikus. Ma a három terület ugyanabból a pálmából, sziklából és fűből áll.
@@ -39,6 +39,15 @@ kerül, a partra került tutaj vízre csúszik (`ShoreChanges.java`, próba: `Ex
 ## Képek (Muse, 2026-12)
 Szigetenként látkép, parti nézet és tárgylap érkezett (a felhasználótól; az eredetik nincsenek a repóban).
 A látképek az átrajzolás előtti vázlatot követik: hangulathoz és tárgyakhoz mérce, a formához a `SHORE`.
+
+## 3D-ben elkészült
+Tárgyak és fény: `art/island/islets.js`, víz és korall: `shore.js`, ködpamacsok: `banks.js`. A magas tárgyak járhatatlan
+mezőn vagy vízben állnak (`islets.test.mjs`). A partvonal a mezőkön belül kanyarog, a mezők közepe változatlan.
+- **Uszadék-öböl:** hajóbordák, két ferde árboc vitorlával, uszadékfa, háló, láda, hordó; aranyló délutáni fény.
+- **Csendes-zátony:** korall a víz alatt és a víz szélén, világosabb homok, kőrakás tűzkosárral, zászló, világító növények.
+- **Ködsziget:** romos világítótorony a (31–33, 7–9) sziklamezőkön, forrástó, lámpaoszlopok, zászló, ládák, páfrányos nyugati
+  erdő, vonuló köd, szürke fény. A hajóroncs a már meglévő tárgy.
+- **Nem készült el:** a barlangszáj (belépést ígérne, ami itt nincs), a forrás zúgója és a sátor külön tépett alakja.
 
 ## Külön döntés (új tartalom, csak kérésre)
 Apálykor plusz leletek az öbölben; kagylógyűjtés a zátonyon; lámpagyújtás a világítótoronyban.

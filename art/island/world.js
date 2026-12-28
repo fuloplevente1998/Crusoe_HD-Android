@@ -17,7 +17,7 @@ import { wrack } from './structures.js';
 import { quality } from './quality.js';
 import { plantLush } from './lush.js';
 import { barren } from './soils.js';
-import { plantBarren, plantSwamp } from './wilds.js';
+import { plantBarren, plantShade, plantSwamp } from './wilds.js';
 import { finishLeaves } from './surface.js';
 import { beastShape } from './beasts.js';
 import { itemShape } from './items.js';
@@ -586,6 +586,7 @@ ${barkPaint}`);
             plantLush(place, random, { x, z, a, r, base, rock, forest,
                 meadow: forest || t === 1, sand: t === 0, open: !plant && !rock, bare: id === -1, barren: barren(t) });
         }
+        if (map.area === 'fog' && t === 1 && x < 17 && z > 7 && z < 29 && !plant && !rock && id === -1) plantShade(place, random, { x, z, a, r });
         if (t > 11 && t < 15 && !bridge) plantSwamp(place, random, { x, z, a, r, plant, blocked: !!(plant || rock), bare: id === -1,
             near: [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => !isWater(map.cell(x + dx, z + dz)?.[0] ?? t)).length });
         if (!ANDROID_GAME && id >= 0 && id !== 95) {

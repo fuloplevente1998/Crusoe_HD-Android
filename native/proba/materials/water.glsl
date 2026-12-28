@@ -23,8 +23,8 @@ vec4 waterOf(highp vec3 point, vec3 tone) {
 
     // How far the shore is, and how much of this is the still water of a swamp.
     vec2 uv = (p+1.28)/materialParams.width;
-    vec2 chart = texture(materialParams_surf,clamp(uv,vec2(0.),vec2(1.))).rb;
-    float bog = chart.y;
+    vec3 chart = texture(materialParams_surf,clamp(uv,vec2(0.),vec2(1.))).rba;
+    float bog = chart.y, more = chart.z;
     
 vec3 silt=mix(sandbar,vec3(.11,.095,.045),bog), blue=mix(turquoise,vec3(.006,.046,.120),bog), dark=mix(deep,vec3(.003,.019,.074),bog);
 
@@ -65,6 +65,19 @@ vec3 silt=mix(sandbar,vec3(.11,.095,.045),bog), blue=mix(turquoise,vec3(.006,.04
     body *= mix(vec3(1.),vec3(.62,.72,1.75),dusk);
     body += (1.-bog)*vec3(.0,.055,.045)*(a.x-.45)*mid;
     vec3 color = bed*through+body*(1.-exp(-under*mix(vec3(1.15,.95,1.05),vec3(3.2),bog)));
+    
+if (more > .02 && more < .6) {
+    vec2 q=bedPoint;
+    float deepness=under, heads=smoothstep(.49,.59,.6*noise(q*.62+9.)+.4*noise(q*1.9))*2.*more*smoothstep(.10,.45,deepness);
+    if (heads > .01) {
+        float knobs=noise(q*5.2), kind=noise(q*.47+31.);
+        vec3 head=mix(vec3(.92,.20,.26),vec3(.95,.42,.10),smoothstep(.40,.50,kind));
+        head=mix(head,vec3(.10,.50,.52),smoothstep(.56,.64,kind));
+        head*=(.35+.95*smoothstep(.25,.75,knobs))*mix(vec3(.05,.10,.20),vec3(1.),daylight.x);
+        color=mix(color,head,.90*heads*exp(-.30*deepness));
+    }
+}
+
     // Light glows through the thin backs of the ripples.
     color += blue*vec3(.5,.42,.36)*max(0.,b.x-.55)*sunlit*mid*smoothstep(.1,.8,under);
     color *= mix(1.,.72,cloudy);
@@ -128,10 +141,11 @@ color = mix(color,white,laid/max(shown,.001));
 
 
     
-if (bog > 0.) {
+float hazy = max(bog,step(.9,more));
+if (hazy > 0.) {
     vec2 drifting=p*vec2(.085,.14)+time*vec2(.021,-.012);
     float wisps=smoothstep(.40,.80,.62*noise(drifting)+.38*noise(drifting*2.7-time*.03));
-    color=mix(color,mix(vec3(.05,.08,.13),mix(vec3(.62,.50,.48),vec3(.50,.66,.68),daylight.y),daylight.x),bog*(.12+.55*smoothstep(8.,55.,dist))*wisps);
+    color=mix(color,mix(vec3(.05,.08,.13),mix(vec3(.62,.50,.48),vec3(.50,.66,.68),daylight.y),daylight.x),hazy*(.12+.55*smoothstep(8.,55.,dist))*wisps);
 }
 
     vec3 far = mix(vec3(.03,.08,.14),mix(vec3(.4,.32,.4),vec3(.15,.47,.60),high),day);

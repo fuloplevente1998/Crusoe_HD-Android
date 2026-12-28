@@ -55,9 +55,9 @@ function putGround(out, world, area, size) {
     }
     out.real(position.getX(0), position.getZ(0), position.getX(1) - position.getX(0));
     for (const part of [p, c, q, s]) out.put(part);
-    // How far the waterline is, how deep the bed lies for the eye, and where the water is that of a swamp.
+    // How far the waterline is, how deep the bed lies for the eye, and what kind of water it is.
     const { data } = world.surf.image, bed = world.field.image.data, bog = world.bogs.image.data, water = new Uint8Array(4 * n);
-    for (let i = 0; i < n; i++) { water[4 * i] = data[i]; water[4 * i + 1] = bed[i]; water[4 * i + 2] = bog[i]; }
+    for (let i = 0; i < n; i++) { water[4 * i] = data[i]; water[4 * i + 1] = bed[i]; water[4 * i + 2] = bog[2 * i]; water[4 * i + 3] = bog[2 * i + 1]; }
     out.put(water);
     const { shallows, lagoon, deep, stone } = palette(area);
     out.real(...shallows, ...lagoon, ...deep, size * TILE, world.sea.position.y, stone, ...crag(area).toArray(), ...sandOf(area).toArray());

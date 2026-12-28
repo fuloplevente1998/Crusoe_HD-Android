@@ -1,7 +1,7 @@
 import { noise, TILE } from './landscape.js';
 import { reflection } from './glint.js';
 import { mistHead, overWater } from './mist.js';
-import { clearShore, swampMist, swampWater } from './shore.js';
+import { clearShore, corals, swampMist, swampWater } from './shore.js';
 
 // The sea of the ultra tier. Same uniforms, plane and depth field as the
 // painted sea in landscape.js, but lit like water: a sandy bed seen through a
@@ -33,8 +33,8 @@ void main() {
 
     // How far the shore is, and how much of this is the still water of a swamp.
     vec2 uv = (p+${(TILE * .5).toFixed(2)})/width;
-    vec2 chart = vec2(texture2D(surf,clamp(uv,vec2(0.),vec2(1.))).r,texture2D(bogs,clamp(uv,vec2(0.),vec2(1.))).r);
-    float bog = chart.y;
+    vec3 chart = vec3(texture2D(surf,clamp(uv,vec2(0.),vec2(1.))).r,texture2D(bogs,clamp(uv,vec2(0.),vec2(1.))).rg);
+    float bog = chart.y, more = chart.z;
     ${swampWater}
 
     // Four crossing trains of ripples. Each fades before it can shimmer.
@@ -73,6 +73,7 @@ void main() {
     body *= mix(vec3(1.),vec3(.62,.72,1.75),dusk);
     body += (1.-bog)*vec3(.0,.055,.045)*(a.x-.45)*mid;
     vec3 color = bed*through+body*(1.-exp(-under*mix(vec3(1.15,.95,1.05),vec3(3.2),bog)));
+    ${corals('bedPoint', 'under')}
     // Light glows through the thin backs of the ripples.
     color += blue*vec3(.5,.42,.36)*max(0.,b.x-.55)*sunlit*mid*smoothstep(.1,.8,under);
     color *= mix(1.,.72,cloudy);

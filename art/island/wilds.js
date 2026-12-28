@@ -136,6 +136,14 @@ export function plantBarren(place, random, { x, z, a, r, t, blocked, bare }) {
     }
 }
 
+/** The dark forest in the west of Fog Island: ferns and large leaves at the edge of the tiles, never on a find. */
+export function plantShade(place, random, { x, z, a, r }) {
+    const thick = Math.min(1, (17 - x) / 5) * random(Math.floor(x / 2) + 3, Math.floor(z / 2) - 7);
+    if (thick < .10 || r < .16) return;
+    place('fern', x + .38 * Math.cos(a), z + .38 * Math.sin(a), .85 + .55 * r, a);
+    if (r > .66) place('monstera', x - .38 * Math.sin(a), z + .36 * Math.cos(a), .7 + .3 * r, a);
+}
+
 /** Still, dark water (ids 12 to 14 of the map). `near`: how many of the four neighbours are land. */
 export function plantSwamp(place, random, { x, z, a, r, plant, blocked, bare, near }) {
     // Where the map is barred there stands what bars the way: never on open water.
