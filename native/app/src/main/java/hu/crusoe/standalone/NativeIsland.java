@@ -137,8 +137,11 @@ final class NativeIsland implements SurfaceHolder.Callback {
 
     /** An answer of the page, a string of JSON. All of them have to come here, in their order.
      *  `began` is the refresh it was asked for, in nanoseconds; it is to be seen two beats after it. */
+    /** From an answer of the page until the engine has sent its picture to the chip, while it is measured. */
+    final PerfMeter received=new PerfMeter();
     void take(String answer,boolean shown,long began,float beat,float hertz,boolean calm){
         waiting.incrementAndGet();
+        long from=System.nanoTime();
         draw.post(()->{
             int done=0;
             if(link!=0){
@@ -149,12 +152,14 @@ final class NativeIsland implements SurfaceHolder.Callback {
                 done=told&255;
                 if(done>0)load=(told>>8)/10f;
             }
+            long took=System.nanoTime()-from;
             waiting.decrementAndGet();
             if(done>0&&++pictures==SETTLED&&!narrow())kept.edit().putBoolean(STARTING,false).apply();
             boolean waited=asked;
             asked=false;
             boolean picture=done>1;
             if(done>0||waited)activity.runOnUiThread(()->{
+                if(received.running)received.record(took);
                 // Back from the background: watched again.
                 if(narrow()&&!watched&&activity.foreground()&&link!=0){watched=true;kept.edit().putBoolean(STARTING,true).apply();}
                 drawn.accept(picture);

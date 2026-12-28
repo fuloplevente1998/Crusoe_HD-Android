@@ -668,9 +668,19 @@ function connectGame() {
         return renderer.domElement.toDataURL('image/jpeg', .9);
     };
     // `beat`: milliseconds from one picture to the next (FramePace.java). `own`: the page shall draw, whatever else could.
+    // How long each answer took the page, since it was last asked (PerfReport.java).
+    let worked = [];
+    window.drawTimes = () => {
+        const all = worked.sort((a, b) => a - b);
+        worked = [];
+        if (!all.length) return '';
+        const mean = all.reduce((sum, ms) => sum + ms, 0) / all.length;
+        return `átlag ${mean.toFixed(1)}, p95 ${all[Math.floor(all.length * .95)].toFixed(1)}`;
+    };
     window.drawIsland = (state, beat, own = false) => {
         paint = own;
         if (window.islandStatus !== 1) return false;
+        const begun = performance.now();
         if (world) lamp?.release(world.hearth);
         if (tried?.lead && !tried.done) state = tried.lead(state);
         perf.begin(state.x, state.z);
@@ -779,6 +789,7 @@ function connectGame() {
             drew[yields ? 'native' : 'page']++;
             if (!yields) drew.whys.set(why, (drew.whys.get(why) ?? 0) + 1);
         }
+        if (worked.length < 20000) worked.push(performance.now() - begun);
         return yields ? linked : true;
     };
     window.islandStatus = 1;
