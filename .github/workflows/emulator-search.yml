@@ -33,7 +33,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          which gdb || sudo apt-get install -y gdb
+          which gdb || { sudo apt-get update -q; sudo apt-get install -y --no-install-recommends gdb; }
           mkdir -p native-engine
           cat > watch.sh <<'W'
           [ "$1" = 1 ] || exit 0
