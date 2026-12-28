@@ -87,14 +87,16 @@ void Trial::ground(const Land& land) {
         for (int e = 0; e < 3; e++) card[3 * i + e] = g.stamps[4 * i + e] / 255.f;
     }
     // Squares of 49 cells, each hidden on its own. One set of points for all.
-    constexpr int CELLS = 49;
+    constexpr int CELLS = 49, STRIP = 6;
     std::vector<uint32_t> corners;
     struct Part { int from, count; Box box; };
     std::vector<Part> parts;
     for (int z = 0; z + 1 < g.side; z += CELLS) for (int x = 0; x + 1 < g.side; x += CELLS) {
         int from = int(corners.size());
         float low = 1e9f, high = -1e9f;
-        for (int j = z; j < std::min(z + CELLS, g.side - 1); j++) for (int i = x; i < std::min(x + CELLS, g.side - 1); i++) {
+        // Row by row in narrow strips: the chip still has the points of the row before at hand and shades each but once.
+        const int east = std::min(x + CELLS, g.side - 1);
+        for (int w = x; w < east; w += STRIP) for (int j = z; j < std::min(z + CELLS, g.side - 1); j++) for (int i = w; i < std::min(w + STRIP, east); i++) {
             uint32_t a = j * g.side + i, b = a + 1, c = a + g.side, d = c + 1;
             for (uint32_t k : { a, c, b, b, c, d }) corners.push_back(k);
             low = std::min({ low, g.height[a], g.height[d] }); high = std::max({ high, g.height[a], g.height[d] });
