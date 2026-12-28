@@ -152,7 +152,7 @@ public final class GameEngine {
     int passageTile(){return area.passageY*180+area.passageX;}
     byte[] currentObjects(){return switch(area){case ISLAND->objects;case COVE->coveObjects;case REEF->reefObjects;case FOG->fogObjects;};}
     int mapTile(int layer,int tx,int ty){return mapTile(area,layer,tx,ty);}
-    private int mapTile(Area map,int layer,int tx,int ty){
+    int mapTile(Area map,int layer,int tx,int ty){
         return switch(map){case ISLAND->data.tile(layer,tx,ty);case COVE->DriftwoodCove.tile(layer,tx,ty);case REEF->QuietReef.tile(layer,tx,ty);case FOG->FogIsland.tile(layer,tx,ty);};
     }
     public int objectAt(int index){return (currentObjects()[index]&255)-1;}
@@ -2415,7 +2415,7 @@ public final class GameEngine {
                 in.readFully(cove,row*180,DriftwoodCove.SIZE);
                 for(int col=0;col<DriftwoodCove.SIZE;col++){
                     int item=cove[row*180+col]&255;
-                    if(item>savedItems(version)||item!=0&&item!=RAFT_ITEM+1&&waterTile(Area.COVE,col,row))throw new IOException("Invalid cove item");
+                    if(item>savedItems(version))throw new IOException("Invalid cove item");
                 }
             }
         }
@@ -2502,7 +2502,8 @@ public final class GameEngine {
         if(!loadedArea.contains(nx,ny)||!Float.isFinite(nh)||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
         byte[] activeWorld=switch(loadedArea){case ISLAND->world;case COVE->cove;case REEF->reef;case FOG->fog;};
         int tx=(int)nx,ty=(int)ny;
-        if(boatState>1||boatState==1&&(!waterTile(loadedArea,tx,ty)||activeWorld[ty*180+tx]!=0)){
+        boolean aground=boatState==1&&loadedArea==Area.COVE&&!waterTile(loadedArea,tx,ty);
+        if(boatState>1||boatState==1&&!aground&&(!waterTile(loadedArea,tx,ty)||activeWorld[ty*180+tx]!=0)){
             throw new IOException("Invalid saved raft state");
         }
         boolean stranded=false;
@@ -2541,6 +2542,14 @@ public final class GameEngine {
         relocateWetBuildings(Area.COVE,cove,nh,loadedArea==Area.COVE?playerTile:-1);
         relocateWetBuildings(Area.REEF,reef,nh,loadedArea==Area.REEF?playerTile:-1);
         relocateWetBuildings(Area.FOG,fog,nh,loadedArea==Area.FOG?playerTile:-1);
+        ShoreChanges.settle(this,Area.COVE,cove,DriftwoodCove.initialObjects(),nh);
+        ShoreChanges.settle(this,Area.REEF,reef,QuietReef.initialObjects(),nh);
+        ShoreChanges.settle(this,Area.FOG,fog,FogIsland.initialObjects(),nh);
+        if(aground){
+            int start=ShoreChanges.nearest(this,loadedArea,activeWorld,tx,ty,nh,true);
+            if(start<0)throw new IOException("Invalid saved position");
+            tx=start%180;ty=start/180;nx=tx+.5f;ny=ty+.5f;
+        }
         if(stranded){
             // Map data is code, not save data, and shorelines can change
             // between versions: a spot that was walkable when the save

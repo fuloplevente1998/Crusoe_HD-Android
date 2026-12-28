@@ -16,6 +16,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/PerfMeter.java \
   app/src/main/java/hu/crusoe/standalone/GameEngine.java \
   app/src/main/java/hu/crusoe/standalone/BuildingGround.java \
+  app/src/main/java/hu/crusoe/standalone/ShoreChanges.java \
   app/src/main/java/hu/crusoe/standalone/SurvivalRules.java \
   app/src/main/java/hu/crusoe/standalone/RecoverySpawns.java \
   app/src/main/java/hu/crusoe/standalone/IslandCamera.java \

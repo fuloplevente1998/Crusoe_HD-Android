@@ -42,6 +42,35 @@ public final class ExpansionChecks {
     }
 
     /** A storm leaves something on the shore, and it keeps through a save. */
+    /** A coast redrawn between versions: what an older save left there moves, nothing is lost. */
+    private static void redrawnCoast(GameData data)throws Exception {
+        GameEngine old=new GameEngine(data);
+        old.visit(GameEngine.Area.COVE);old.visit=false;
+        byte[] world=old.currentObjects();
+        int sea=-1,shore=-1;
+        for(int ty=1;ty<old.mapSize()-1&&sea<0;ty++)for(int tx=1;tx<old.mapSize()-1;tx++){
+            int i=ty*180+tx;
+            if(world[i]==0&&world[i+1]==0&&old.waterTile(tx,ty)&&old.passable(tx+1,ty)&&!old.waterTile(tx+1,ty)){
+                sea=i;shore=i+1;break;
+            }
+        }
+        world[sea]=(byte)(GameEngine.POT_ITEM+1);
+        world[shore]=(byte)(GameEngine.RAFT_ITEM+1);
+        GameEngine loaded=new GameEngine(data);
+        loaded.load(old.encodeSave());
+        int pots=0,rafts=0;
+        byte[] after=loaded.currentObjects();
+        for(int i=0;i<after.length;i++){
+            if((after[i]&255)==GameEngine.POT_ITEM+1){
+                pots++;check(!loaded.waterTile(i%180,i/180),"a pot left on the new water comes ashore");
+            }
+            if((after[i]&255)==GameEngine.RAFT_ITEM+1){
+                rafts++;check(loaded.waterTile(i%180,i/180),"a raft left on the new land slides back to the water");
+            }
+        }
+        check(pots==1&&rafts==1,"nothing is lost when the coast changes");
+    }
+
     private static void visits(GameData data){
         for(GameEngine.Area where:new GameEngine.Area[]{GameEngine.Area.COVE,GameEngine.Area.REEF,GameEngine.Area.FOG}){
             boolean walked=false;
@@ -217,7 +246,7 @@ public final class ExpansionChecks {
         words(data);
         keepsakes(data);
         washed(data);
-        visits(data);
+        visits(data);redrawnCoast(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);
