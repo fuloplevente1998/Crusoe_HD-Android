@@ -41,6 +41,36 @@ public final class ExpansionChecks {
         check(!flights.busy(11),"a loaded game brings nothing new");
     }
 
+    /** Friday says something when the two are together, and not all the time. */
+    private static void words(GameData data){
+        GameEngine e=new GameEngine(data);
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        FridayTalk talk=new FridayTalk();
+        int before=e.noticeRevision;
+        for(int i=0;i<200;i++)talk.tick(e,.1f);
+        check(e.noticeRevision==before,"nobody to speak yet");
+        int camp=(int)e.y*180+(int)e.x+2;
+        e.expansion.home[Friday.STEP]=Friday.MET;
+        e.expansion.home[Friday.CAMP]=camp+1;e.expansion.home[Friday.SHORE]=camp+1;
+        e.say("Valami történt.");
+        for(int i=0;i<50;i++)talk.tick(e,.1f);
+        check(e.notice.equals("Valami történt."),"not over what was just said");
+        for(int i=0;i<20;i++)talk.tick(e,.1f);
+        check(e.notice.startsWith("Péntek: "),"then he speaks");
+        String first=e.notice;int said=e.noticeRevision;
+        for(int i=0;i<400;i++)talk.tick(e,.1f);
+        check(e.noticeRevision==said,"and keeps quiet for a while");
+        for(int i=0;i<100;i++)talk.tick(e,.1f);
+        check(e.noticeRevision>said&&!e.notice.equals(first),"then something else");
+        e.expansion.weatherOverride=WeatherSystem.STORM;
+        check(FridayTalk.LINES[talk.pick(e)].contains("vihar"),"of the storm");
+        e.x+=12;
+        check(!FridayTalk.together(e),"too far to hear him");
+        Texts.english=true;
+        for(String line:FridayTalk.LINES)check(Texts.t(line).startsWith("Friday: "),"in English too: "+line);
+        Texts.english=false;
+    }
+
     /** Standing about, he shows now and then what ails him. */
     private static void ailments(GameData data){
         GameEngine e=new GameEngine(data);
@@ -124,6 +154,7 @@ public final class ExpansionChecks {
         kitchen(data);
         satchel(data);
         ailments(data);
+        words(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);

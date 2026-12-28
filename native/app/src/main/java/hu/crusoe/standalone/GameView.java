@@ -47,6 +47,7 @@ public final class GameView extends View {
     final GuideCard guide=new GuideCard();
     final Flights flights=new Flights();
     private final Reactions reactions=new Reactions();
+    private final FridayTalk talk=new FridayTalk();
     final DiscoveryArt finds=new DiscoveryArt();
     final HomesteadArt homestead=new HomesteadArt();
     final FridayArt friday=new FridayArt();
@@ -372,6 +373,7 @@ public final class GameView extends View {
             float wayX=joyX*cos+joyY*sin,wayY=joyY*cos-joyX*sin;
             activity.engine.update(dt,still?0:wayX,still?0:wayY);
             reactions.tick(activity.engine,dt);
+            talk.tick(activity.engine,dt);
             boolean stays=room.tick(dt,wayX,wayY)==inside;
             travelX=stays?room.atX()-startX:0;
             travelY=stays?room.atY()-startY:0;
