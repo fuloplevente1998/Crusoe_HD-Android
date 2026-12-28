@@ -11,6 +11,7 @@ does() { [ "$part" = all ] || [ "$part" = "$1" ]; }
 # On half the size (412x915) the emulator itself ended three times out of three, twice before the engine began.
 wide=824; high=1830; dots=320
 [ "$part" = trial ] && { wide=618; high=1372; dots=240; }
+[ -n "$SIZE" ] && read -r wide high dots <<< "$SIZE"
 adb shell wm size ${wide}x$high; adb shell wm density $dots
 # The system's own hint would cover the picture.
 adb shell settings put secure immersive_mode_confirmations confirmed
