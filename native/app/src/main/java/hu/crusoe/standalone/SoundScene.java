@@ -65,6 +65,7 @@ final class SoundScene {
         }
         look-=dt;
         if(look<=0){look=.25f;around(e,yaw);}
+        shelter(e);
         ambience(e,place);
         boolean busy=!e.quests.heard.isEmpty();
         // Seen from the island the hand has a way to go first (Deed.java).
@@ -148,7 +149,19 @@ final class SoundScene {
         level("stream",gone?0:stream,streamSide);
         level("fire",gone?0:fire*(1-wet*.3f),fireSide*.7f);
     }
-    private void level(String name,float level,float pan){out.loop(name,level<.02f?0:level,pan);}
+    private void level(String name,float level,float pan){
+        level*=name.equals("rain")||name.equals("downpour")?roof:walls;
+        out.loop(name,level<.02f?0:level,pan);
+    }
+
+    /** What of the world outside comes in: through the walls, and of the rain that drums on the roof itself. */
+    private float walls=1,roof=1;
+    private void shelter(GameEngine e){
+        HutRoom room=e.homestead.room;
+        if(e.finds.cave.inside()){walls=.2f;roof=.25f;}
+        else if(room.inside()){walls=room.tent()?.55f:.35f;roof=room.tent()?.8f:.55f;}
+        else walls=roof=1;
+    }
 
     // ---- his own way
 
@@ -249,7 +262,7 @@ final class SoundScene {
             squawks=e.homestead.alarms;
         }
         if(leaps!=e.homestead.sea.splashes){
-            if(leaps<e.homestead.sea.splashes)out.play("splash",.6f,.3f,1.1f,0);
+            if(leaps<e.homestead.sea.splashes)out.play("splash",.6f*walls,.3f,1.1f,0);
             leaps=e.homestead.sea.splashes;
         }
         if(cheers!=e.homestead.challenge.cheers){
@@ -283,7 +296,7 @@ final class SoundScene {
     private void cry(GameEngine e,int tile,float yaw,float gain){
         int item=e.objectAt(tile);
         float x=tile%180+.5f,y=tile/180+.5f,far=(float)Math.hypot(x-e.x,y-e.y);
-        out.play(voice(item),gain*(float)Math.pow(Math.max(0,1-far/11),1.2),side(e,x,y,yaw),pitch(item)*between(.93f,1.07f),0);
+        out.play(voice(item),walls*gain*(float)Math.pow(Math.max(0,1-far/11),1.2),side(e,x,y,yaw),pitch(item)*between(.93f,1.07f),0);
     }
 
     private void sky(GameEngine e,float dt){
@@ -293,7 +306,7 @@ final class SoundScene {
         if(storm&&thunder>21)thunder=between(2,8); // The first clap tells that it has begun.
         if(birds<=0){
             birds=between(7,19);
-            float day=daylight(e.hour),pan=between(-.9f,.9f),gain=between(.35f,.85f);
+            float day=daylight(e.hour),pan=between(-.9f,.9f),gain=walls*between(.35f,.85f);
             boolean dusk=day>.02f&&day<.98f;
             if(storm)birds=12;
             else if(day<.35f){
@@ -307,7 +320,7 @@ final class SoundScene {
             boolean close=storm&&random.nextFloat()<.3f;
             thunder=storm?between(8,21):between(35,80);
             if(storm||weather==WeatherSystem.RAIN&&random.nextFloat()<.6f)
-                out.play(close?"thunder_near":"thunder_far",close?1:between(.6f,1),between(-.5f,.5f),between(.88f,1.04f),0);
+                out.play(close?"thunder_near":"thunder_far",walls*(close?1:between(.6f,1)),between(-.5f,.5f),between(.88f,1.04f),0);
         }
     }
 

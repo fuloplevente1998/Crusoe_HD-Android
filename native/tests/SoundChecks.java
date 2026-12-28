@@ -41,6 +41,7 @@ public final class SoundChecks {
         Path sounds=Path.of(args[0]).resolveSibling("sound");
         mixer();
         scenes(data);
+        walls(data);
         files(data,sounds);
         System.out.println("Sound checks passed: "+checks);
     }
@@ -121,6 +122,41 @@ public final class SoundChecks {
             if(x>=0&&y>=0&&x<180&&y<180)e.objects[y*180+x]=0;
         }
     }
+    /** Under a roof the world outside is quieter: the rain on it, the fire and the beasts. */
+    private static void walls(GameData data)throws Exception{
+        GameEngine e=new GameEngine(data);
+        e.hour=10;e.expansion.weatherOverride=WeatherSystem.RAIN;
+        clear(e);
+        int at=(int)e.y*180+(int)e.x,place=at+1;
+        e.objects[place]=(byte)(Exposure.HUT+1);
+        e.objects[at-1]=(byte)(16+1); // a campfire outside
+        e.objects[at+180*3]=(byte)(48+1); // a snake close by
+        Ears ears=new Ears();
+        SoundScene scene=new SoundScene(ears,new Random(9));
+        listen(scene,e,WORLD,30);
+        float rain=ears.of("rain"),fire=ears.of("fire"),wind=ears.of("wind"),snake=loudest(ears,"snake");
+        check(rain>.9f&&fire>.3f&&wind>.3f&&snake>0,"outside: "+rain+" "+fire+" "+wind+" "+snake);
+        HutRoom room=e.homestead.room;
+        for(int i=0;i<20;i++){e.health=e.food=e.water=100;e.update(.05f,0,0);} // the hut is found
+        room.go();
+        for(int i=0;i<40;i++)room.tick(DT,0,0);
+        check(room.inside(),"in the hut");
+        ears.heard.clear();ears.gains.clear();
+        listen(scene,e,WORLD,30);
+        check(ears.of("rain")<rain*.6f&&ears.of("rain")>rain*.4f,"the rain on the roof: "+ears.of("rain"));
+        check(ears.of("fire")<fire*.4f&&ears.of("wind")<wind*.4f,"the fire and the wind stay outside");
+        check(loudest(ears,"snake")<snake*.4f,"the beasts too");
+        room.go();
+        for(int i=0;i<80;i++)room.tick(DT,0,0);
+        listen(scene,e,WORLD,2);
+        check(!room.inside()&&ears.of("rain")==rain&&ears.of("fire")==fire,"out again, as before");
+    }
+    private static float loudest(Ears ears,String name){
+        float most=0;
+        for(int i=0;i<ears.heard.size();i++)if(ears.heard.get(i).equals(name))most=Math.max(most,ears.gains.get(i));
+        return most;
+    }
+
     private static void scenes(GameData data)throws Exception{
         GameEngine e=new GameEngine(data);
         e.hour=10;e.expansion.weatherOverride=WeatherSystem.SUNNY;
