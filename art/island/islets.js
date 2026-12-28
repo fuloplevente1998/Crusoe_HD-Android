@@ -5,6 +5,7 @@ import { Sculpt, mix, tone } from './sculpt.js';
 import { flames } from './fire.js';
 import { quality } from './quality.js';
 import { banks } from './banks.js';
+import { beacon, repaired, ruin } from './lighthouse.js';
 import { crossed, hollowLog, reefLog, rootwood, stump } from './logs.js';
 
 // What makes the three small islands places of their own (native/docs/SZIGETEK.md): the wreckage of the cove, the coral,
@@ -121,51 +122,6 @@ function lanternStems(s) {
     }
 }
 
-const TOWER = 11;
-/** What is left of the lighthouse: a tapering shaft of pale stone, torn open on top, the gallery and one side of the lamp room. */
-function tower(s) {
-    const top = u => TOWER - .5 + .35 * sin(u * 41) + .3 * sin(u * 17) - 3.4 * T.MathUtils.smoothstep(cos((u - .34) * 2 * PI), .35, .95), wide = v => 2.35 - .85 * v + .5 * max(0, .12 - v) * 6;
-    const rows = 22, course = v => Math.floor(v * rows);
-    const brick = (x, y, z, u, v) => {
-        const k = course(v), b = Math.floor(u * 18 + (k % 2) * .5), h = abs(sin(k * 12.9 + b * 78.2) * 43758) % 1;
-        const wet = max(0, .42 - v) * (.5 + .5 * sin(u * 25 + v * 9));
-        return tone(mix(mix(0xa8a497, 0xf2ecdc, h), MOSS, .95 * wet + (v > .97 ? .35 : 0)), Math.round(v * 2 * rows) % 2 ? .62 : 1.08);
-    };
-    s.sheet((u, v) => { const a = (u % 1) * 2 * PI, w = wide(v) * (1 - .018 * (Math.round(v * 2 * rows) % 2)); return [w * sin(a), min(top(u % 1), -.9 + v * (TOWER + 1)), w * cos(a)]; }, 72, 2 * rows, brick, 'stone', { grain: (u, v) => [u * 34, v * 29, 0] });
-    s.sheet((u, v) => { const a = (u % 1) * 2 * PI, y = 5 + v * (top(u % 1) - 5), w = wide(y / TOWER) - .45; return [w * sin(a), y, w * cos(a)]; }, 36, 6, 0x57534c, 'stone', { flip: true });
-    s.sheet((u, v) => { const a = (u % 1) * 2 * PI, w = wide(1) - .45 * v; return [w * sin(a), top(u % 1) + .02, w * cos(a)]; }, 54, 1, 0xc5bfae, 'stone');
-    // Doorway and windows: dark openings in a frame of larger stones.
-    for (const [turn, y, w, h] of [[-PI / 2, .1, 1.0, 1.9], [-PI / 2, 4.3, .55, .95], [-1.0, 7.0, .5, .85], [.4, 3.0, .5, .9], [PI, 5.6, .5, .9]]) {
-        const out = wide((y + h / 2) / TOWER);
-        s.at([0, y, 0], [0, turn, 0], 1, d => {
-            d.box([0, h / 2, out - .10], [w, h, .30], 0x17181a, 'skin', { worn: .02 });
-            d.tube([[-w / 2, 0, out + .06], [-w / 2, h * .8, out + .02], [0, h + .12, out], [w / 2, h * .8, out + .02], [w / 2, 0, out + .06]], .12, 0xd5cfbf, 'stone', { sides: 5, steps: 14 });
-        });
-    }
-    // The gallery on its corbels, broken on the open side, and the bars of the lamp room.
-    s.sheet((u, v) => { const a = (.55 + u * .62) * 2 * PI, [w, y] = [[1.55, 8.6], [2.25, 8.95], [2.3, 9.15], [1.55, 9.17]][Math.round(v * 3)]; return [w * sin(a), y, w * cos(a)]; }, 24, 3, 0xaaa597, 'stone');
-    for (let i = 0; i < 9; i++) {
-        const a = (.57 + i * .072) * 2 * PI, p = [2.17 * sin(a), 9.1, 2.17 * cos(a)];
-        s.tube([p, [p[0], 9.95 - .3 * (i % 4 === 3), p[2]]], .035, 0x5b4436, 'iron', { sides: 4, steps: 1 });
-    }
-    s.tube(Array.from({ length: 9 }, (_, i) => { const a = (.57 + i * .072) * 2 * PI; return [2.17 * sin(a), 9.92 - .1 * sin(i * 2), 2.17 * cos(a)]; }), .03, 0x5b4436, 'iron', { sides: 4, steps: 16 });
-    for (let i = 0; i < 5; i++) {
-        const a = (.62 + i * .11) * 2 * PI;
-        s.tube([[1.25 * sin(a), 10, 1.25 * cos(a)], [1.18 * sin(a), 12.1, 1.18 * cos(a)]], .055, 0x5b4436, 'iron', { sides: 5, steps: 2 });
-    }
-    s.at([-.35, 12.1, -.15], [.16, 0, .22], 1, r => r.lathe([[1.45, 0], [1.2, .35], [.7, .85], [.12, 1.15], [.08, 1.5], [.01, 1.62]], (x, y, z) => mix(0x6d4433, 0x4f7a6c, .5 + .5 * sin(3 * Math.atan2(x, z) + y * 4)), 'iron', { sides: 14 }));
-    // What has fallen lies around its foot.
-    for (let i = 0; i < 13; i++) {
-        const a = .9 + i * .46, d = 2.7 + .8 * abs(sin(i * 5));
-        s.at([d * sin(a), .05, d * cos(a)], [.4 * sin(i), i * 1.7, .3 * cos(i * 2)], .5 + .5 * abs(sin(i * 3)), r => r.box([0, .16, 0], [.72, .42, .5], mix(0xc3bdad, MOSS, .5 * abs(sin(i * 2))), 'stone', { worn: .3 }));
-    }
-    for (let i = 0; i < 5; i++) {
-        const a = [-.4, .5, 2.0, 2.9, 4.0][i], high = 2.6 + 1.5 * abs(sin(i * 3));
-        const on = t => { const w = wide(t * high / TOWER) + .05, b = a + .16 * sin(t * 6 + i); return [w * sin(b), t * high - .4, w * cos(b)]; };
-        s.tube([on(0), on(.35), on(.7), on(1)], .03, 0x4c5a2b, 'wood', { sides: 4, steps: 7 });
-        for (let k = 1; k < 9; k++) { const p = on(k / 9), b = a + (k % 2 ? .5 : -.5); s.leaf(p, [sin(b), .1, cos(b)], .34, .13, k % 3 ? 0x4c7d35 : 0x6b9a40, { steps: 3, droop: .5 }); }
-    }
-}
 // Mossy stones around still water, a gap to the north and the south, and a spout that feeds it.
 function spring(s) {
     s.sheet((u, v) => { const a = u * 2 * PI, r = 1 - v; return [2.65 * r * sin(a), .085, 1.35 * r * cos(a)]; }, 24, 4, (x, y, z) => mix(0x0f5f66, 0x59b8a8, (x * x / 7 + z * z / 1.8) ** 1.5), 'glass');
@@ -199,7 +155,6 @@ const places = {
         [[starfish, 6.6, 28.75, .4, 1, 0, 0xf08a3c], [starfish, 9.2, 28.35, 1.4, .8, 0, 0xe86a7c], [starfish, 4.4, 28.6, 2, .9, 0, 0xf2a24a], [starfish, 24.4, 27.6, .4, 1, 0, 0xf08a3c]],
     ],
     fog: [
-        [[tower, 32.05, 8.1, 0, 1, 1.0]],
         [[spring, 24.5, 20, 0, 1]],
         [[crate, 6.55, 28.2, .3, 1], [barrel, 6.4, 27.2, .4, 1], [crate, 7.45, 26.55, .9, .8], [flag, 6.45, 29.3, .4, 1], [lantern, 10.55, 27.45, .3, 1]],
         [[stump, 13.05, 33.75, .6, 1.05, .1], [hollowLog, 14.75, 35.1, .75, 1, .2], [hollowLog, 29.2, 28.8, 2.3, .95, .22], [stump, 29.7, 28.0, 2, .8, .1], [driftwood, 12.4, 32.2, .6, .9], [driftwood, 35.6, 21.4, 1.3, .9], [planks, 36.4, 22.3, .5, .9], [planks, 34.5, 26.2, 1.5, .8], [lantern, 21.45, 36.35, 2.7, 1]],
@@ -207,6 +162,7 @@ const places = {
 };
 // Where something burns or glows: [x, z, height above the ground, size].
 const lights = { fog: [[10.55, 27.45, .3, 1], [21.45, 36.35, 2.7, 1]] };
+const LIGHTHOUSE = [32.05, 8.1];
 // The plants that shine along the edge of the water, brighter the darker it is around them.
 const shining = [[6.1, 25.6], [4.35, 26.6], [3.5, 27.35], [7.6, 27.4], [10.4, 27.5], [12.6, 27.4], [22.6, 26.35], [26.6, 25.6], [28.5, 27.6], [4.4, 23.5], [4.5, 17.4], [7.3, 9.4], [6.5, 6.5]];
 
@@ -234,11 +190,25 @@ export function islets(map, world) {
         root.add(model);
         return model;
     };
+    // Of one flat colour, by day and by night: the native engine knows such a mesh by this name (native.js).
+    const glowing = (key, draw) => {
+        const light = new T.Mesh(cluster(key, draw), shine ??= new T.MeshBasicMaterial({ vertexColors: true }));
+        light.name = 'Selection';
+        root.add(light);
+        return light;
+    };
     lists?.forEach((list, k) => mesh(map.area + k, s => {
         for (const [draw, x, z, turn, size, sunk = 0, extra] of list) {
             s.at([x * TILE, ground(x, z) - sunk, z * TILE], [0, turn, 0], size, r => draw(r, extra));
         }
     }));
+    let shown, tower;
+    if (map.area === 'fog') {
+        const [x, z] = LIGHTHOUSE, stands = draw => s => s.at([x * TILE, ground(x, z) - 1, z * TILE], null, 1, draw);
+        // Made when it is first needed: hardly anyone sees both on one evening.
+        tower = whole => whole ? [mesh('tower repaired', stands(repaired)), glowing('beacon', stands(beacon))] : [mesh('tower', stands(ruin))];
+        shown = { false: tower(false) };
+    }
     for (const [x, z, turn] of lights[map.area] ?? []) {
         const flame = flames();
         flame.scale.setScalar(.21);
@@ -258,17 +228,23 @@ export function islets(map, world) {
         }));
         const all = draw => s => { for (const [i, [x, z]] of shining.entries()) s.at([x * TILE, ground(x, z), z * TILE], [0, i * 2, 0], .9 + .3 * sin(i), draw); };
         mesh('stems', all(lanternStems));
-        // Of one flat colour, by day and by night: the native engine knows such a mesh by this name (native.js).
-        const light = new T.Mesh(cluster('bulbs', all(bulbs)), shine ??= new T.MeshBasicMaterial({ vertexColors: true }));
-        light.name = 'Selection';
-        root.add(light);
+        glowing('bulbs', all(bulbs));
     }
     if (drift) {
         drift.floor = (x, z) => ground(x / TILE, z / TILE);
         root.add(drift.root);
     }
     world.root.add(root);
-    return { root, update: (x, z) => drift?.update(x * TILE, z * TILE) };
+    return {
+        root,
+        /** Where he is, and whether the lighthouse burns again. */
+        update(x, z, lit = false) {
+            drift?.update(x * TILE, z * TILE);
+            if (!shown) return;
+            shown[lit] ??= tower(lit);
+            for (const state in shown) for (const part of shown[state]) part.visible = state === String(lit);
+        },
+    };
 }
 
 const golden = new T.Color(0xffb469), pearl = new T.Color(0xdfe9e6), slate = new T.Color(0xb2bfb9), dim = new T.Color(0x2c3b4c), amber = new T.Color(0xffc48a);

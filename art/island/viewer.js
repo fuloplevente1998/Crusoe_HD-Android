@@ -715,7 +715,7 @@ function connectGame() {
         items.update(state, camera.aspect < 1);
         perf.lap('tárgyak és állatok');
         places.update(state);
-        relics.update(state.x, state.z);
+        relics.update(state.x, state.z, state.beacon);
         home.update(state);
         perf.lap('társak és tábor');
         dress(state.wear);

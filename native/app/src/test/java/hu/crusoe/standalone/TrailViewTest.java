@@ -96,4 +96,15 @@ public class TrailViewTest {
         game.trail.hide();
         assertTrue(differs(shown,render())>300);
     }
+
+    /** The lighthouse in 3D is the ruin until he has repaired it (lighthouse.js). */
+    @Test public void theRepairedLighthouseShines(){
+        begin();
+        game.visit(GameEngine.Area.FOG);
+        assertFalse(new IslandFrame().update(game,0,0,1,15).contains("beacon"));
+        game.expansion.endgameFlags|=ExpansionState.END_LIGHTHOUSE;
+        assertTrue(new IslandFrame().update(game,0,0,1,15).contains("\"beacon\":true"));
+        game.visit(GameEngine.Area.COVE);
+        assertFalse(new IslandFrame().update(game,0,0,1,15).contains("beacon"));
+    }
 }

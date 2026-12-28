@@ -109,15 +109,15 @@ export function crossed(s) {
 }
 /** A trunk that lay in the sea: `coral` draws what has settled on it. */
 export function reefLog(s, coral) {
-    lying(s, .33, .03, t => trunk(t, { half: 1.05, radius: .33, plates: 9, mossy: 0, seed: 9, steps: 8, rings: 5, colours: [0x94805c, 0x85704d, 0xa38f69, 0x776343], furrow: 0x4e3d28 }));
-    for (const [x, y, z, size, kind] of [[-.55, .55, .02, .34, 0], [-.30, .58, -.12, .22, 1], [.62, .56, .04, .28, 3], [.82, .50, .16, .20, 2], [.95, .10, .30, .24, 1], [-.95, .06, .32, .24, 2]]) s.at([x, y, z], [0, x * 5, 0], size, c => coral(c, kind));
+    lying(s, .33, .03, t => trunk(t, { half: 1.05, radius: .33, plates: 8, mossy: 0, seed: 9, steps: 6, rings: 4, colours: [0x94805c, 0x85704d, 0xa38f69, 0x776343], furrow: 0x4e3d28 }));
+    for (const [x, y, z, size, kind] of [[-.55, .55, .02, .34, 0], [-.26, .58, -.10, .24, 1], [.66, .56, .04, .30, 3], [.95, .10, .30, .26, 4]]) s.at([x, y, z], [0, x * 5, 0], size, c => coral(c, kind));
     // Shells between them.
     for (const [x, y, z, r] of [[-.12, .62, .10, .10], [-.72, .52, .20, .09], [.42, .60, .12, .11], [.30, .60, -.10, .08], [-.40, .44, .29, .10]])
-        s.at([x, y, z], [.5, x * 4, 0], 1, c => c.ball([0, 0, 0], [r, r * .45, r * .9], (p, q, o) => mix(0xf6ead6, 0xe2ab83, .5 + .5 * sin(Math.atan2(p, o) * 11)), 'shell', { nu: 12, nv: 5 }));
+        s.at([x, y, z], [.5, x * 4, 0], 1, c => c.ball([0, 0, 0], [r, r * .45, r * .9], (p, q, o) => mix(0xf6ead6, 0xe2ab83, .5 + .5 * sin(Math.atan2(p, o) * 11)), 'shell', { nu: 10, nv: 4 }));
 }
 /** A hollow trunk of the old forest, thick with moss and toadstools. */
 export function hollowLog(s) {
-    lying(s, .46, -.02, t => { trunk(t, { half: 1.15, radius: .46, plates: 11, mossy: .78, seed: 13, steps: 10, hollow: .55, rings: 5 }); knot(t, [.42, .35, -.12], [-.3, 0, -1.2], 1.1); });
+    lying(s, .46, -.02, t => { trunk(t, { half: 1.15, radius: .46, plates: 10, mossy: .78, seed: 13, steps: 7, hollow: .55, rings: 4 }); knot(t, [.42, .35, -.12], [-.3, 0, -1.2], 1.1); });
     for (const [x, z, size] of [[-.75, .1, .16], [.1, -.05, .15], [.8, .06, .16], [.45, .2, .13]]) cushion(s, [x, .84, z], [0, 1, 0], size, x * 9);
     toadstools(s, [[-.62, .86, .02, 1.5], [-.48, .84, .12, 1.0], [-.74, .82, .16, .8], [.66, .86, -.02, 1.1], [.78, .84, .08, .75], [-.95, 0, .52, 1.2], [.98, 0, .50, 1.0], [1.08, 0, .42, .7]]);
 }
@@ -127,11 +127,11 @@ export function stump(s) {
     s.sheet((u, v) => {
         const j = round(u * 39), a = u * TAU, y = -.12 + .84 * v, r = .52 + .10 * (1 - v) + flare(a, y) - (j % 3 ? 0 : .055) + .03 * noise(floor(j / 3) % 13, floor(v * 3));
         return [r * sin(a), y, r * cos(a)];
-    }, 39, 7, (x, y, z, u, v) => {
-        const j = round(u * 39), k = floor(j / 3) % 13, green = sin(k * 2.3 + v * 5) + .5 * sin(k * 5 - v * 9) > .55, wood = j % 3 ? tone(BARK[k % 4], (j % 3 > 1 ? .6 : 1.1) + .3 * noise(j, round(v * 7))) : tone(FURROW, 1);
-        return green ? mix(wood, MOSS[(j + round(v * 7)) % 3], j % 3 ? .9 : .5) : wood;
+    }, 39, 5, (x, y, z, u, v) => {
+        const j = round(u * 39), k = floor(j / 3) % 13, green = sin(k * 2.3 + v * 5) + .5 * sin(k * 5 - v * 9) > .55, wood = j % 3 ? tone(BARK[k % 4], (j % 3 > 1 ? .6 : 1.1) + .3 * noise(j, round(v * 5))) : tone(FURROW, 1);
+        return green ? mix(wood, MOSS[(j + round(v * 5)) % 3], j % 3 ? .9 : .5) : wood;
     }, 'wood');
-    s.at([0, .70, 0], null, 1, t => face(t, 0, .54, 39, 3, 0, 9));
+    s.at([0, .70, 0], null, 1, t => face(t, 0, .54, 39, 3, 0, 6));
     for (const [a, r, y] of [[.9, .50, .72], [2.2, .52, .70], [4.2, .50, .71], [5.3, .80, .08], [3.1, .85, .06]]) cushion(s, [r * sin(a), y, r * cos(a)], [.4 * sin(a), 1, .4 * cos(a)], .17, a * 3);
     toadstools(s, [[-.60, .10, .52, 1.3], [-.72, .06, .42, .9], [-.34, .71, -.28, 1.0], [.74, .04, -.46, 1.1]]);
 }

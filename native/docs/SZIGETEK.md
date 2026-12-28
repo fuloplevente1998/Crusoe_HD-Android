@@ -45,7 +45,7 @@ Tárgyak és fény: `art/island/islets.js`, víz és korall: `shore.js`, ködpam
 mezőn vagy vízben állnak (`islets.test.mjs`). A partvonal a mezőkön belül kanyarog, a mezők közepe változatlan.
 - **Uszadék-öböl:** hajóbordák, két ferde árboc vitorlával, uszadékfa, háló, láda, hordó; aranyló délutáni fény.
 - **Csendes-zátony:** korall a víz alatt és a víz szélén, világosabb homok, kőrakás tűzkosárral, zászló, világító növények.
-- **Ködsziget:** romos világítótorony a (31–33, 7–9) sziklamezőkön, forrástó, lámpaoszlopok, zászló, ládák, páfrányos nyugati
+- **Ködsziget:** világítótorony a (31–33, 7–9) sziklamezőkön (`lighthouse.js`: romként, a megjavítás után égő lámpával és ablakokkal), forrástó, lámpaoszlopok, zászló, ládák, páfrányos nyugati
   erdő, vonuló köd, szürke fény. A hajóroncs a már meglévő tárgy.
 - **Fák és rönkök:** az öbölben és a zátonyon szélfútta, a Ködszigeten mohás, görcsös fa áll a pálmák mellett (a pálmák
   maradtak: kókusz terem rajtuk). Uszadék törzsek, korallos és odvas rönk, tuskó a vízparti mezőkön.

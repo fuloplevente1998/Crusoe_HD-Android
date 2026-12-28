@@ -16,15 +16,17 @@ const barred = {
         [13, 34], [14, 35], [15, 35], [29, 29], [29, 28], [30, 28], [30, 29]],
 };
 
-for (const [area, size, most] of [['cove', 24, 40000], ['reef', 32, 60000], ['fog', 40, 40000]]) test(`${area}: nothing tall on open ground, few meshes`, () => {
+for (const [area, size, most, lit = false] of [['cove', 24, 40000], ['reef', 32, 60000], ['fog', 40, 40000], ['fog', 40, 40000, true]]) test(`${area}${lit ? ' with its light' : ''}: nothing tall on open ground, few meshes`, () => {
     const cells = Array.from({ length: size * size }, () => [1, 0, 0, -1, 0]);
     // A pond in one corner, for the coral.
     for (let z = 28; z < size; z++) for (let x = 0; x < 4; x++) cells[z * size + x] = [5, 0, 0, -1, 0];
     const map = createMap(area, cells), world = { height: () => 0, root: new T.Group(), weathered: new T.MeshLambertMaterial() };
-    const { root } = islets(map, world);
+    const { root, update } = islets(map, world);
+    update(0, 0, lit);
+    if (area === 'fog') assert.equal(root.children.some(o => o.visible && o.name === 'Selection'), lit, 'the lamp burns once it is repaired');
     let triangles = 0, meshes = 0;
     root.traverse(o => {
-        if (!o.isMesh || o.material.transparent) return;
+        if (!o.isMesh || !o.visible || o.material.transparent) return;
         meshes++;
         triangles += o.geometry.index.count / 3;
         const { position } = o.geometry.attributes, v = new T.Vector3();
