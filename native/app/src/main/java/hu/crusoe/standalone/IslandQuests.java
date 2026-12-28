@@ -42,8 +42,8 @@ final class IslandQuests {
         if(state[id]==0&&id>=FISH&&!reefRoute())return false;
         return id!=FRUIT||game.homestead.friday.helps();
     }
-    // A finale flag alone does not provide a playable return to Friday's camp.
-    boolean reefRoute(){return false;}
+    // In the reef adventure the ship sails both ways (IslandCrossing).
+    boolean reefRoute(){return game.story.storyHas(GameEngine.STORY_REEF_STARTED);}
 
     int fish(){
         for(int item:Friday.MEAL)if(game.inventory[item]>0)return item;

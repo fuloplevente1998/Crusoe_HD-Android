@@ -136,7 +136,7 @@ public final class GameEngine {
     public GameEngine(GameData data){
         this.data=data;objects=data.layers[GameData.OBJECTS].clone();
         // Original new-game coordinates are one-based (8,148).
-        int start=findWalkable(7,147);x=start%180+.5f;y=start/180+.5f;
+        int start=startTile();x=start%180+.5f;y=start/180+.5f;
         ensureDailyTasks();
         visit();
     }
@@ -585,6 +585,7 @@ public final class GameEngine {
     }
 
     /** In the hut, the tent or a cave: he stands at the door of it for the rest of the game. */
+    int startTile(){return findWalkable(7,147);}
     boolean indoors(){return homestead.room.inside()||finds.cave.inside();}
     void moveAnimal(int from,int to){
         byte[] world=currentObjects();

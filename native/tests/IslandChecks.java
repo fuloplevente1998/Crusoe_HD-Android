@@ -113,7 +113,8 @@ public final class IslandChecks {
         check(e.inventory[0]==before+1,"one reward");
         move(e,at(7,147));reload(e);
         e.load(old);check(!q.touched(),"legacy reset");
-        // Exercise the island legs independently of the missing inter-island return route.
+        check(!q.unlocked(FISH)&&!IslandCrossing.here(e),"no reef before the adventure");
+        // The individual legs of the reef and fog quests; crossing() sails between them.
         e.enterReef();e.hour=22;
         q.state[FISH]=q.state[ROPE]=q.state[FOG]=q.state[FRUIT]=1;
         move(e,QuietReef.HARBOR_TILE);
@@ -131,6 +132,38 @@ public final class IslandChecks {
         move(e,FogIsland.LIGHTHOUSE_TILE);q.event(QuestManager.EV_EAT,24);
         check(q.state[FOG]==READY&&q.state[FRUIT]==READY,"fog goals");
         move(e,FogIsland.HARBOR_TILE);reload(e);
+    }
+    /** The ship takes Crusoe both ways, so quests 3-6 can be taken and handed in. */
+    static void crossing()throws Exception{
+        GameEngine e=new GameEngine(data);
+        int[] f=e.expansion.home;
+        f[Friday.STEP]=Friday.HOUSED;f[Friday.CAMP]=at(36,158)+1;f[Friday.SHORE]=at(23,163)+1;
+        e.story.storyFlags|=GameEngine.STORY_CLASSIC_DONE|GameEngine.STORY_REEF_STARTED;
+        for(boolean withShip:new boolean[]{false,true}){
+            if(withShip)e.objects[at(9,150)]=(byte)(GameEngine.PIRATE_SHIP+1);
+            e.enterReef();e.hour=12;e.expansion.weatherOverride=WeatherSystem.SUNNY;
+            check(IslandCrossing.here(e),"ship at the reef harbor");
+            try{IslandCrossing.sail(e,IslandChecks::fail);throw new AssertionError();}catch(IOException expected){}
+            check(e.inReef()&&(int)e.x==QuietReef.ARRIVAL_X,"failed save stays on the reef");
+            e.expansion.weatherOverride=WeatherSystem.STORM;
+            IslandCrossing.sail(e,()->{});check(e.inReef(),"no sailing in a storm");
+            e.expansion.weatherOverride=WeatherSystem.SUNNY;
+            IslandCrossing.sail(e,()->{});
+            check(e.inIsland()&&IslandCrossing.here(e),"ashore on the island, the way back at hand");
+            int shore=(int)e.y*180+(int)e.x;
+            roundTrip(e,shore,at(37,158),1.8);
+            reload(e);
+            IslandCrossing.sail(e,()->{});
+            check(e.inReef(),"back to the reef");
+        }
+        IslandCrossing.sail(e,()->{});
+        move(e,at(37,158));
+        IslandQuests q=e.islands;
+        for(int id:new int[]{FISH,ROPE,FOG,FRUIT}){
+            check(q.unlocked(id),"quest open "+id);
+            q.interact(id,()->{});
+            check(q.state[id]==1,"quest taken "+id);
+        }
     }
     static void gathering()throws Exception{
         for(IslandGathering site:IslandGathering.values()){
@@ -212,7 +245,7 @@ public final class IslandChecks {
     }
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
-        saveFormat();routes();quests();gathering();keeper();
+        saveFormat();routes();quests();crossing();gathering();keeper();
         System.out.println("Island checks passed");
     }
 }

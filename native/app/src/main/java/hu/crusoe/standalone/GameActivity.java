@@ -373,13 +373,13 @@ public final class GameActivity extends Activity {
         content.addView(label("A hajó elkészült. Robinson elhagyhatja a szigetet.",17,GamePanels.IVORY));
         content.addView(label("Túlélt napok: "+engine.day,16,GamePanels.GOLD));
         if(engine.homestead.friday.helps())content.addView(label(engine.homestead.canoe.stays()?"Péntek a partról integet. A sziget az otthona, és mindig visszavár.":"Péntek is a fedélzeten van. Ketten indultok haza.",16,GamePanels.IVORY));
-        content.addView(label("A folytatás külön mentésből indul; a klasszikus befejezett állás megmarad.",15,Color.LTGRAY));
+        if(!continuationMode)content.addView(label("A folytatás külön mentésből indul; a klasszikus befejezett állás megmarad.",15,Color.LTGRAY));
         Button finish=sheetButton(content,"Befejezés",true);
-        Button adventure=sheetButton(content,"Új kaland: A Csendes-zátony",false);
+        Button adventure=sheetButton(content,continuationMode?"Hajózás a Csendes-zátonyra":"Új kaland: A Csendes-zátony",false);
         Button stay=sheetButton(content,"A szigeten maradok",false);
         GamePanels.Panel summary=panel("Véget ért a kaland",content,false);
         finish.setOnClickListener(v->{summary.dismiss();returnToTitle();});
-        adventure.setOnClickListener(v->{summary.dismiss();openContinuation();});
+        adventure.setOnClickListener(v->{summary.dismiss();if(continuationMode)sail();else openContinuation();});
         stay.setOnClickListener(v->summary.dismiss());
     }
 
@@ -580,6 +580,7 @@ public final class GameActivity extends Activity {
         if(action.tool()==GameView.SEA_PASSAGE){cross();return;}
         if(action.tool()==GameView.RAFT){board(action.target());return;}
         if(action.tool()==GameView.ISLANDS){IslandPanel.open(this);return;}
+        if(action.tool()==GameView.CROSSING){sail();return;}
         if(action.tool()==GameView.STORY){
             performStoryAction();
             return;
@@ -655,6 +656,13 @@ public final class GameActivity extends Activity {
     }
 
     /** Through the passage between two waters. */
+    void sail(){
+        gameView.room.crossing.go(()->{
+            try{engine.say(IslandCrossing.sail(engine,()->saveCurrent(engine)));}
+            catch(IOException e){engine.say("Az átkelést nem sikerült menteni. Próbáld újra.");}
+            gameView.centerCamera();gameView.invalidate();
+        },null);
+    }
     void cross(){
         gameView.room.crossing.go(()->{
             try{engine.say(engine.crossSeaPassage(()->saveCurrent(engine)));}

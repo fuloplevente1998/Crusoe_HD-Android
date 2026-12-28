@@ -117,7 +117,7 @@ Mindhárom fejezetre az első fejezet fejlesztési és tesztelési feltételei v
 
 ## Megvalósítás és mentés
 
-A Napló → Szigetek lap a helyi műveletgombbal is megnyitható. Péntek megbízásait csak a fő szigeti táboránál lehet felvenni és leadni. A zátony külön folytatásában az `IslandStory.chooseFinale` csak történetjelzőt állít. A klasszikus mentés visszatöltésével nem vihető át haladás. Az oda-vissza út feltétele ezért a 3–6. küldetésnél nem teljesül. A négy feladat zárolt, a lépéseit a motorteszt külön vizsgálja. A szigeteken belüli oda-vissza járhatóságot az `IslandChecks` a tényleges járhatósági szabályokkal ellenőrzi.
+A Napló → Szigetek lap a helyi műveletgombbal is megnyitható. Péntek megbízásait csak a fő szigeti táboránál lehet felvenni és leadni. A zátony külön folytatásában az `IslandStory.chooseFinale` csak történetjelzőt állít. A klasszikus mentés visszatöltésével nem vihető át haladás. Az oda-vissza utat az `IslandCrossing` adja: a zátonykaland elindulása után a kalózhajó a zátony kikötőpartjáról a fő szigetre, a hajótól pedig vissza a zátonyra visz (viharban nem). Új mentett mező nincs. A 3–6. küldetés ezért a folytatásban vállalható. A szigeteken belüli oda-vissza járhatóságot az `IslandChecks` a tényleges járhatósági szabályokkal ellenőrzi.
 
 **CSV12** (`0x43535642`) a CSV11 teljes tartalmát követően, a CRC előtt 11 darab 32 bites, nagy helyiértékkel kezdődő egész számot tárol. A CRC az új mezőkre is vonatkozik. Csak az első tényleges változás után szükséges CSV12. CSV1–11 betöltésekor mind a 11 mező nulla, korábbi tárgy, történeti eredmény vagy bejárt helyszín nem ad visszamenőleges jutalmat.
 

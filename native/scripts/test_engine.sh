@@ -15,7 +15,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/ItemArtMap.java \
   app/src/main/java/hu/crusoe/standalone/PerfMeter.java \
   app/src/main/java/hu/crusoe/standalone/GameEngine.java \
-  app/src/main/java/hu/crusoe/standalone/IslandQuests.java app/src/main/java/hu/crusoe/standalone/TextsIsland.java \
+  app/src/main/java/hu/crusoe/standalone/IslandQuests.java app/src/main/java/hu/crusoe/standalone/IslandCrossing.java app/src/main/java/hu/crusoe/standalone/TextsIsland.java \
   app/src/main/java/hu/crusoe/standalone/IslandGathering.java \
   app/src/main/java/hu/crusoe/standalone/KeeperStory.java \
   app/src/main/java/hu/crusoe/standalone/IslandStory.java \

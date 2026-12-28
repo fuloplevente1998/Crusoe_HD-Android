@@ -39,7 +39,7 @@ final class TextsIsland {
         if(id==FRUIT&&!q.game.homestead.friday.helps())
             return t("Építsétek meg együtt a kunyhót, hogy Péntek segíthessen!","Build the hut together so Friday can help!");
         if(step==0&&!q.unlocked(id))return id>=FISH&&!q.reefRoute()
-            ?t("A zátonyhoz oda-vissza út szükséges.","A round trip to the reef is required."):campHint();
+            ?t("A befejezés utáni zátonykalandban vállalható.","Available in the reef adventure after the finale."):campHint();
         if(step==READY)return (id==FISH?fish()+" ":"")+campHint();
         return (step==0?(q.camp()?ASK[id][Texts.english?1:0]:campHint())+" ":"")+objective(q,id,Math.max(1,step));
     }
@@ -142,4 +142,20 @@ final class TextsIsland {
         "You will leave one herbal tea. Where should the directions lead?");}
     static String survivors(){return t("Mindhárman elértük a tábort. Aki utánunk jön, találjon itt valamit.",
         "All three of us reached camp. Let’s leave something for whoever comes next.");}
+
+    static String sailLabel(boolean fromReef){
+        return fromReef?t("Hajózás a szigetre","Sail to the island"):t("Hajózás a zátonyra","Sail to the reef");
+    }
+    static String shipHint(){
+        return t("A hajóhoz menj: a zátonyon a kikötőpartra, a szigeten a kalózhajóhoz.",
+            "Go to the ship: the harbor on the reef, the pirate ship on the island.");
+    }
+    static String shipStorm(){
+        return t("Viharban nem indul a hajó. Várd meg a csendesebb időt.",
+            "The ship stays in during a storm. Wait for calmer weather.");
+    }
+    static String shipArrival(boolean home){
+        return home?t("Visszahajóztál a szigetre.","You sailed back to the island.")
+            :t("Megérkeztél a Csendes-zátony kikötőjébe.","You have reached the harbor of the Quiet Reef.");
+    }
 }
