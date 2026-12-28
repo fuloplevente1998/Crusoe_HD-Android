@@ -20,6 +20,7 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 - A 3D-s formák színe/mintája után: `node native/proba/tools/paint.mjs`. A fák, sziklák alakja után: `cd art/island && bash layout.sh && node tools/gaps.mjs`.
 
 ## Haladás a test198-hoz
+- Emulátoros Grafikus próba: 412 × 915-ös képen a GitHub virtuális telefonja négyszer egymás után leállt, háromszor még a Vulkan-példány létrehozása előtt, mindig az után, hogy a 3D képfelülete a főmenü mögött létrejött. Hibajelentést nem hagyott. Ugyanez 824 × 1830-as képen hibátlan, a natív rajz helyben mindkét méretben lefut, és a Vulkan ellenőrző rétege sem talált benne szabálytalan hívást. A próba ezért 618 × 1372-es képen fut (`emulator.sh`).
 - Séta és futás: a kézi séta 1,5 mező/mp, 3 nyugodt lépéssel másodpercenként (1,9-cel majdnem 4 volt, tipegésnek látszott), és ugyanannyi úthoz ugyanannyi energia kell, mint eddig. A koppintott út 6 mezőnél távolabb könnyű kocogás a régi 2,8-as tempóval és fogyasztással (futómozdulattal), az utolsó 1,5 mezőn és közeli célhoz séta (`GameEngine.lope`, `runs()`). A kar végén 3,4 a futás négyszeres fogyasztással, 93%-nál indul, 82% alatt leáll. A 2D póz és a lépéshang követi a tempót. Az automata végigjátszás sétálva is végigmegy.
 
 - Betöltőkép: már látott 3D-kép elvesztésekor a festmény látszik, az első kézi 2D–3D váltáskor a térkép marad. Háttérből és előtérben nyitott panel mögül is helyreáll. A célzott Android-próbák átmentek.
