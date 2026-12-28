@@ -6,7 +6,7 @@ után kerül, hogy abban ne legyen félkész rész. Mainre és nyilvános kiadá
 
 ## Kész
 1. **A felvett tárgy a tarisznya gombjába repül** +N jelzéssel: `Flights.java` (csak rajz, a tárolt készletet figyeli).
-2. **Élő tűzrakás:** füst (`smoke.js`, natívban `veil.mat` 13-as fajta, 2D-ben `GameView.drawCampfire`), sütéskor
+2. **Élő tűzrakás:** füst (`smoke.js`, natívban `veil.mat` 15-ös fajta, 2D-ben `GameView.drawCampfire`), sütéskor
    nyárson forog az étel (`Deed.COOK`, `deeds.js`, `DeedView.overFire`).
 3. **Crusoe megmutatja, ha baja van:** liheg, fázik, lerázza a vizet (`Reactions.java`, `Deed.SHAKE/SHIVER/PANT`).
 4. **Péntek rövid megjegyzései** magyarul és angolul, ha a közelben van, a tutajon vagy a kunyhóban: `FridayTalk.java`.
@@ -22,6 +22,7 @@ Az 1.1 és a korábbi változatok a két mezőt nem fogadják el: ha 1.2-ben má
 A többi újítás nem ment semmit.
 
 ## Hátravan
-- Grafikai csiszolás (Opus 5.6 High): füst, nyárs, mozdulatok, emléktárgyak, partra mosott kupacok.
+- Grafikai csiszolás kész: füst (natívban eddig nem is látszott, mert a 13-as fajta a szellem anyagára ment), nyárs és
+  sült, reakciók, emléktárgyak, partra mosott kupacok (2D-ben `WashedView.java`), a repülő tárgy kicsiről nő. Telefonon nincs kipróbálva.
 - Telefonos próba. A sebességet (FPS, melegedés) telefonon még nem mértük.
 - Verziónév, Play-szöveg és kiadási jegyzet az 1.2-höz, ha a felhasználó kéri a kiadást.

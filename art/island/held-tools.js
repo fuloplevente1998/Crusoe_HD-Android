@@ -28,6 +28,16 @@ const shapes = {
         part(new T.CylinderGeometry(.021, .024, .20, 7).translate(0, .02, 0), 0xe9dfc6), part(new T.SphereGeometry(.036, 8, 6).translate(-.018, -.085, 0), 0xe9dfc6), part(new T.SphereGeometry(.036, 8, 6).translate(.020, -.085, 0), 0xe9dfc6)],
 };
 
+let joint;
+/** A joint of roast meat with its middle at the origin, to be laid over the fire. */
+export function roastMeat() {
+    if (!joint) {
+        joint = new T.Mesh(mergeGeometries(shapes.meat()).translate(0, -.17, 0), new T.MeshLambertMaterial({ vertexColors: true }));
+        joint.material.userData.free = true;
+    }
+    return joint.clone();
+}
+
 const turn = new T.Quaternion(), basis = new T.Matrix4(), x = new T.Vector3(), y = new T.Vector3(), z = new T.Vector3(), X = new T.Vector3(1, 0, 0);
 export function heldTools(scene) {
     const made = {};

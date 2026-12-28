@@ -47,6 +47,8 @@ public class DeedViewTest {
     /** One row of a sheet: the middle of the picture at the given times. */
     private void row(Canvas sheet,int row,int... times){
         int at=0;
+        // What the rows before put into the bag would still fly past him.
+        if(row>8)activity.gameView.flights.forget();
         for(int i=0;i<times.length;i++){
             wait(times[i]-at);at=times[i];
             sheet.drawBitmap(render(),new Rect(220,600,500,860),new Rect(i*280,row*260,i*280+280,row*260+260),new Paint(Paint.FILTER_BITMAP_FLAG));
@@ -54,7 +56,7 @@ public class DeedViewTest {
     }
 
     @Test public void everyMovementCanBeSeenOnTheMap()throws Exception{
-        Bitmap sheet=Bitmap.createBitmap(280*8,260*13,Bitmap.Config.ARGB_8888);
+        Bitmap sheet=Bitmap.createBitmap(280*8,260*14,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(sheet);
         put(0);int had=game.inventory[0];
         game.interact(()->{});
@@ -95,6 +97,16 @@ public class DeedViewTest {
         game.deed.begin(Deed.SHAKE,-1,-1,0);row(canvas,10,150,400,700,900,1100);
         game.deed.begin(Deed.SHIVER,-1,-1,0);row(canvas,11,150,400,900,1500,2100);
         game.deed.begin(Deed.PANT,-1,-1,0);row(canvas,12,150,600,1200,2000,2900);
+        // What a storm leaves on the shore: each of its five kinds looks different.
+        java.util.Set<Integer> looks=new java.util.HashSet<>();
+        for(int kind=0;kind<Washed.LOOT.length;kind++){
+            game.expansion.sea[Washed.AT]=TILE+1;game.expansion.sea[Washed.KIND]=kind;
+            Bitmap picture=render();int look=0;
+            for(int y=680;y<800;y+=2)for(int x=340;x<460;x+=2)look=look*31+picture.getPixel(x,y);
+            looks.add(look);
+            canvas.drawBitmap(picture,new Rect(220,600,500,860),new Rect(kind*280,13*260,kind*280+280,14*260),new Paint(Paint.FILTER_BITMAP_FLAG));
+        }
+        assertEquals(Washed.LOOT.length,looks.size());
         File dir=new File(System.getProperty("crusoe.artifacts"));
         assertTrue(dir.isDirectory()||dir.mkdirs());
         try(OutputStream out=new FileOutputStream(new File(dir,"deeds-2d.png"))){assertTrue(sheet.compress(Bitmap.CompressFormat.PNG,100,out));}

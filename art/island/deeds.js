@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { TILE } from './landscape.js';
 import { turnBone } from './gait.js';
-import { heldTools } from './held-tools.js';
+import { heldTools, roastMeat } from './held-tools.js';
 
 // What he does with his hands: he bends for a thing and puts it into his pouch, fells a tree, eats,
 // drinks, builds. The game has counted it already (Deed.java) and nobody waits for the movement:
@@ -19,6 +19,8 @@ export const FALLS = 1.63;
 export const LONG = { [TAKE]: 1.05, [CHOP]: 2.3, [SAW]: 2.3, [CUT]: 1.2, [EAT]: 1.65, [DRINK]: 1.7, [MAKE]: 2.2, [PUT]: .95, [GET]: 1.1, [BLAST]: 2.05, [COOK]: 3.2, [SHAKE]: 1.6, [SHIVER]: 2.6, [PANT]: 3.2 };
 /** A rock: he lays the powder, it goes off, and from PIECE on he takes what is left of it. */
 export const BANG = .80, PIECE = 1.0;
+/** How high the spit is. */
+const HIGH = 1.46;
 /** So long his food turns over the fire (Deed.java: SPIT), then he takes it off. */
 export const SPIT = 2.1;
 // What ails him (Reactions.java): nothing in his hands, only the way he stands.
@@ -45,23 +47,29 @@ export function bodyAt(kind, t) {
         const much = there(t, 0, .30, LONG[kind] - .45, LONG[kind] - .02);
         out.right = out.left = much;
         if (kind === SHAKE) {
-            out.twist = .30 * much * Math.sin(t * 24);
-            out.low = .15 * much;
+            // Like a wet dog: all of him goes to and fro, the arms out.
+            out.twist = .44 * much * Math.sin(t * 22);
+            out.low = .30 * much;
+            out.lean = .16 * much;
         } else if (kind === SHIVER) {
-            out.lean = .14 * much;
-            out.nod = .26 * much;
-            out.twist = .035 * much * Math.sin(t * 52);
+            // Drawn together, on bent knees.
+            out.low = .24 * much;
+            out.lean = .12 * much;
+            out.nod = .34 * much;
+            out.twist = .075 * much * Math.sin(t * 46);
         } else {
-            out.low = .42 * much;
-            out.lean = .42 * much;
-            out.nod = (.18 + .09 * Math.sin(t * 6.5)) * much;
+            // His back rises with every breath he draws.
+            const breath = Math.sin(t * 6.5);
+            out.low = (.70 + .10 * breath) * much;
+            out.lean = (.78 + .16 * breath) * much;
+            out.nod = (.16 - .16 * breath) * much;
         }
         return out;
     }
     if (kind === COOK) {
         if (t >= SPIT) return bodyAt(GET, t - SPIT);
         // Down on his heels with the end of the spit in his hands.
-        out.low = .55 * there(t, 0, .30, 1.85, SPIT);
+        out.low = .72 * there(t, 0, .30, 1.85, SPIT);
         out.right = out.left = there(t, 0, .25, 1.85, SPIT);
         out.step = there(t, 0, .28, 1.9, SPIT);
         out.nod = .34 * out.right;
@@ -112,7 +120,7 @@ export const leftAt = t => t < .52 ? 1 : t < .80 ? .74 : t < 1.08 ? .46 : 0;
  * `meat(item)` whether it is an animal, of which he eats a leg.
  */
 export function deeds(scene, { hero, arms }, { make, shown, meat }) {
-    const head = hero.getObjectByName('Head'), chest = hero.getObjectByName('Chest'), hips = hero.getObjectByName('Hips');
+    const head = hero.getObjectByName('Head'), chest = hero.getObjectByName('Chest'), hips = hero.getObjectByName('Hips'), knees = ['ShinL', 'ShinR'].map(name => hero.getObjectByName(name));
     const root = new T.Group(), tools = heldTools(root);
     scene.add(root);
     // What flies off under the axe, the saw and the knife.
@@ -138,6 +146,20 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         chips.instanceMatrix.needsUpdate = true;
         chips.material.color.set(blast ? 0x8b9088 : kind === CUT ? 0x6f9a3c : 0xe0b878);
     }
+    // The water he shakes out of his hair: drops in a ring about him, each on a way of its own.
+    function shower() {
+        const much = there(t, .12, .28, 1.05, 1.5);
+        chips.count = much > 0 ? 14 : 0;
+        for (let i = 0; i < chips.count; i++) {
+            const beat = t * 2.3 + i / 14, since = beat % 1 * .44, a = Math.sin(i * 12.99 + Math.floor(beat) * 7.1) * 43758.5, one = a - Math.floor(a);
+            const round = i * 2.4 + Math.floor(beat) * 1.3, out = .22 + (1.5 + 1.1 * one) * since;
+            flying.copy(hero.position).add(at.set(Math.sin(round) * out, 1.15 + .45 * one + 1.5 * since - 5.5 * since * since, Math.cos(round) * out));
+            small.set(.62, 2.4, 1.5).multiplyScalar((.8 + .6 * one) * much * (1 - smooth(since, .28, .44)));
+            chips.setMatrixAt(i, matrix.compose(flying, turn.setFromEuler(spin.set(0, round, 1.2 - 3 * since)), small));
+        }
+        chips.instanceMatrix.needsUpdate = true;
+        chips.material.color.set(0x9fdcff);
+    }
     // Two forked sticks and a third across them, over the fire.
     const spit = new T.Group(), turning = new T.Group(), wood = new T.MeshLambertMaterial({ color: 0x6b4526 }), stick = new T.CylinderGeometry(.022, .03, 1, 6);
     wood.userData.free = true;
@@ -150,27 +172,40 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         parent.add(mesh);
     }
     for (const side of [-1, 1]) {
-        pole(side * .66, .54, 1.12, side * .05);
-        pole(side * .70, 1.14, .17, -side * .6);
-        pole(side * .62, 1.14, .17, side * .6);
+        pole(side * .80, HIGH / 2 - .02, HIGH + .02, side * .05);
+        pole(side * .85, HIGH + .05, .19, -side * .6);
+        pole(side * .76, HIGH + .05, .19, side * .6);
     }
-    pole(0, 1.10, 1.58, Math.PI / 2);
-    turning.position.y = 1.10;
+    pole(0, HIGH, 1.92, Math.PI / 2);
+    turning.position.y = HIGH;
     spit.add(turning);
     spit.visible = false;
     root.add(spit);
-    /** Three of what he roasts, on the stick. */
+    /** Three of what he roasts, on the stick: of an animal three joints. */
     function skewer(item) {
         turning.clear();
         for (let i = -1; i <= 1; i++) {
-            const one = make(item);
-            one.geometry.computeBoundingBox();
-            const box = one.geometry.boundingBox, much = .52 / Math.max(.05, box.getSize(V()).multiply(one.scale).length());
-            one.scale.multiplyScalar(much);
-            one.position.copy(box.getCenter(V()).multiply(one.scale)).negate().x += i * .31;
+            const one = served(item);
+            one.scale.multiplyScalar(.66 / Math.max(.05, measure(one, box)));
+            one.position.copy(box.getCenter(at).multiply(one.scale)).negate();
             one.traverse(o => { o.castShadow = true; });
-            turning.add(one);
+            // No two hang alike.
+            const place = new T.Group();
+            place.position.x = i * .43;
+            place.rotation.x = i * 1.9;
+            place.add(one);
+            turning.add(place);
         }
+    }
+    const served = item => meat(item) ? roastMeat() : make(item);
+    // While he cooks the fire is kept low, so that nothing of the food is lost in the flames.
+    let flames = null, sunk = 0;
+    function lower(dt) {
+        if (!flames) return;
+        sunk = damp(sunk, spit.visible ? 1 : 0, 9, dt);
+        if (sunk < .004 && !spit.visible) sunk = 0;
+        flames.scale.set(1 + .10 * sunk, 1 - .36 * sunk, 1 + .10 * sunk);
+        if (!sunk) flames = null;
     }
     let now = null, t = 0, last = 0, thing = null, wide = 1, full = V(1, 1, 1), world = null, turned = 0, away = 0, size = 0;
     const bite = V(), spin = new T.Euler(), place = V(), spot = V(), right = V(), left = V(), from = V(), at = V(), box = new T.Box3(), turn = new T.Quaternion(), lain = new T.Quaternion();
@@ -196,14 +231,14 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         if (kind === COOK) {
             skewer(item);
             spit.position.copy(place);
+            flames?.scale.set(1, 1, 1);
+            flames = map.root?.children.find(({ userData: { tx, tz } }) => tx === tile % 180 && tz === Math.floor(tile / 180))?.getObjectByName('Flames');
         }
         if (kind === PUT || now.meat || kind === MAKE && !shown(item)) return;
-        thing = make(item);
+        thing = kind === COOK ? served(item) : make(item);
         thing.traverse(o => { o.castShadow = o.receiveShadow = true; });
-        thing.geometry.computeBoundingBox();
-        box.copy(thing.geometry.boundingBox);
         full.copy(thing.scale);
-        size = box.getSize(at).multiply(full).length();
+        size = measure(thing, box);
         // In a hand nothing is larger than this.
         wide = Math.min(1, .52 / Math.max(.05, size));
         thing.visible = false;
@@ -249,6 +284,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
             const reach = aim ? clamp(off - (now.kind === CHOP || now.kind === SAW ? 1.15 : now.kind === BLAST && t < PIECE || now.kind === COOK ? 1.05 : .72), 0, .85) * aim.step : 0;
             away = damp(away, reach, moving ? 24 : 18, dt);
             spit.visible = now?.kind === COOK && t < SPIT;
+            lower(dt);
             out.rotation.y += turned;
             if (away > .002) { out.position.x += Math.sin(out.rotation.y) * away; out.position.z += Math.cos(out.rotation.y) * away; }
         },
@@ -283,24 +319,26 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
             if (ails(kind)) {
                 if (kind === SHAKE) {
                     // Both hands flung out, to and fro.
-                    const flick = .10 * Math.sin(t * 26);
-                    ahead(.68 + flick, 1.20, .20, right);
-                    ahead(-.68 + flick, 1.20, .20, left);
+                    const flick = .14 * Math.sin(t * 22 + .8);
+                    ahead(.66 + flick, 1.02 + flick, .16, right);
+                    ahead(-.66 + flick, 1.02 - flick, .16, left);
+                    shower();
                 } else if (kind === SHIVER) {
-                    // Arms across his chest, each hand rubbing the other arm.
-                    const rub = .08 * Math.sin(t * 9);
-                    ahead(-.20, 1.18 + rub, .28, right);
-                    ahead(.20, 1.10 - rub, .31, left);
-                } else {
-                    ahead(.20, .60, .26, right);
-                    ahead(-.20, .60, .26, left);
+                    // Arms across his chest: each hand reaches around the other arm and rubs it, which shows from behind too.
+                    const rub = .10 * Math.sin(t * 10);
+                    ahead(-.36, 1.30 + rub, .06, right);
+                    ahead(.36, 1.30 - rub, .06, left);
+                } else for (const [knee, side, hand] of [[knees[0], 1, right], [knees[1], -1, left]]) {
+                    // Hands on his knees, the elbows out.
+                    if (knee) hand.copy(knee.getWorldPosition(spot)).add(ahead(.05 * side, .10, .09, at).sub(hero.position));
+                    else ahead(.20 * side, .60, .26, hand);
                 }
             } else if (kind === COOK) {
                 // Across his way, and the food goes round on it.
                 spit.rotation.y = hero.rotation.y;
                 turning.rotation.x = t * 3.2;
-                ahead(.12, .62, .52, right);
-                ahead(-.12, .62, .52, left);
+                ahead(.20, .86, .60, right);
+                ahead(-.20, .86, .60, left);
             } else if (kind === EAT || kind === DRINK) {
                 head.getWorldPosition(right);
                 spot.set(Math.sin(hero.rotation.y), 0, Math.cos(hero.rotation.y));
@@ -390,4 +428,6 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         },
     };
 }
-const tip = new T.Quaternion();
+const tip = new T.Quaternion(), wideness = new T.Vector3();
+/** The room a thing takes as it lies, without the poses an animal can take, and how long that is across. */
+function measure({ geometry: { attributes: { position } }, scale }, box) { return box.setFromBufferAttribute(position).getSize(wideness).multiply(scale).length(); }

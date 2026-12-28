@@ -2,6 +2,8 @@ package hu.crusoe.standalone;
 
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.os.SystemClock;
 
 /** What his hands do (Deed.java) over the 2D map: he takes the pose, and the picture of the thing itself is in his hand. */
@@ -75,25 +77,59 @@ final class DeedView {
     private float there(float t,float from,float to){return smooth(t,from,from+.2f)*(1-smooth(t,to,to+.25f));}
     /** Drops fly off him, his breath shows in the cold, sweat falls when he is spent. */
     private void signs(Canvas c,float x,float y){
+        pen.setStrokeCap(Paint.Cap.ROUND);
         if(kind==Deed.SHAKE){
-            pen.setColor(0xffbfe9ff);
-            for(int i=0;i<14;i++){
-                float t=(age*1.9f+i*.137f)%1;
-                if(age>1.3f)break;
-                float way=(i%2==0?1:-1)*(12+t*30+i%5*3);
-                c.drawCircle(x+way,y-46-(i%4)*9+t*t*34,2.6f*(1-t)+.6f,pen);
+            float much=there(age,.05f,1.25f);
+            if(much<=0)return;
+            swings(c,x,y,much,0xffd8f2ff,3.5f*(float)Math.sin(age*34));
+            // Out of his hair in a wide fan, each drop on its own arc.
+            for(int i=0;i<16;i++){
+                float t=(age*2.1f+i*.137f)%1,side=(i%2==0?1:-1)*(.35f+.65f*(i*5%8)/7f),up=1-.55f*Math.abs(side);
+                float dx=side*(12+t*52),dy=-80-up*46*t+92*t*t,fall=-up*46+184*t;
+                drop(c,x+dx,y+dy,side*52,fall,(2.3f-1.1f*t)*Math.min(1,t*6)*much);
             }
+        }else if(kind==Deed.SHIVER){
+            float much=there(age,.1f,2.1f);
+            swings(c,x,y,much,0xffcfe6ff,1.6f*(float)Math.sin(age*46));
+            // What he breathes out in the cold.
+            for(int i=0;i<3;i++){float t=(age*.75f+i*.33f)%1;breath(c,x+side*(17+t*24),y-73-t*13,4+t*9,(int)(190*(1-t)*much));}
         }else{
-            pen.setColor(kind==Deed.SHIVER?0xffeaf6ff:0xffbfe9ff);
-            for(int i=0;i<3;i++){
-                float t=(age*.9f+i*.33f)%1;
-                if(kind==Deed.SHIVER){
-                    pen.setAlpha((int)(150*(1-t)));
-                    c.drawCircle(x+side*(12+t*16),y-64-t*10,2.5f+t*4,pen);
-                }else c.drawCircle(x+side*(14+i*3),y-52+t*26,2.2f*(1-t)+.5f,pen);
-            }
-            pen.setAlpha(255);
+            float much=there(age,.15f,2.7f),out=(age*6.5f/6.2832f)%1;
+            // One breath with each heave of his back, and the sweat from his forehead.
+            breath(c,x+side*(35+out*17),y-62+out*7,4+out*8,(int)(200*(1-out)*much));
+            breath(c,x+side*(33+out*11),y-57+out*11,3+out*6,(int)(150*(1-out)*much));
+            for(int i=0;i<3;i++){float t=(age*1.1f+i*.33f)%1;drop(c,x+side*(27+i*5+t*3),y-60+t*t*52,0,40,(2.1f-.8f*t)*Math.min(1,t*5)*much);}
         }
+    }
+    /** A drop on its way, drawn out along it, with a dark edge so that it shows on sand too. */
+    private void drop(Canvas c,float x,float y,float dx,float dy,float r){
+        if(r<.4f)return;
+        float l=Math.max(1,(float)Math.hypot(dx,dy)),tx=x-dx/l*r*2.4f,ty=y-dy/l*r*2.4f;
+        for(int coat=0;coat<2;coat++){
+            float wide=coat==0?r+.8f:r;
+            pen.setColor(coat==0?0x90204a66:0xffb4e6ff);
+            c.drawCircle(x,y,wide,pen);pen.setStrokeWidth(wide);c.drawLine(x,y,tx,ty,pen);
+        }
+        pen.setColor(0xffffffff);c.drawCircle(x-r*.3f,y-r*.3f,r*.4f,pen);
+    }
+    private static final Shader CLOUD=new RadialGradient(0,0,1,new int[]{0xffffffff,0xccf4fbff,0x00e8f4ff},new float[]{0,.5f,1},Shader.TileMode.CLAMP);
+    private void breath(Canvas c,float x,float y,float r,int alpha){
+        if(alpha<=0)return;
+        pen.setColor(0xffffffff);pen.setAlpha(alpha);pen.setShader(CLOUD);
+        c.save();c.translate(x,y);c.scale(r*1.25f,r);c.drawCircle(0,0,1,pen);c.restore();
+        pen.setShader(null);pen.setAlpha(255);
+    }
+    /** Two short arcs at either side of him: he goes to and fro. */
+    private void swings(Canvas c,float x,float y,float much,int color,float off){
+        pen.setStyle(Paint.Style.STROKE);
+        for(int coat=0;coat<2;coat++){
+            pen.setColor(coat==0?0xff183848:color);pen.setAlpha((int)((coat==0?90:220)*much));pen.setStrokeWidth(coat==0?4.6f:2.4f);
+            for(int way=-1;way<=1;way+=2)for(int i=0;i<2;i++){
+                float r=25+i*8,high=11-i*3,mid=y-48;
+                c.drawArc(x+off*.6f-r,mid-r,x+off*.6f+r,mid+r,way>0?-high*2.4f:180-high*2.4f,high*4.8f,false,pen);
+            }
+        }
+        pen.setStyle(Paint.Style.FILL);pen.setAlpha(255);
     }
     private int posed(boolean passing){
         float late=kind==Deed.CUT?.18f:0;
@@ -131,19 +167,23 @@ final class DeedView {
     }
     /** Two forked sticks over the fire, a third across them, and the food turning on it. */
     private void roast(Canvas c,float x,float y){
-        float top=y-54;
+        float top=y-72;
         pen.setStrokeCap(Paint.Cap.ROUND);
         // Twice: a dark edge, then the wood, so that it stands out before the flames.
         for(int layer=0;layer<2;layer++){
             pen.setColor(layer==0?0xff2a1a0e:0xffb07a45);
             pen.setStrokeWidth(layer==0?7:4);
             for(int way=-1;way<=1;way+=2){
-                c.drawLine(x+way*27,y-8,x+way*25,top,pen);
-                c.drawLine(x+way*25,top,x+way*29,top-7,pen);c.drawLine(x+way*25,top,x+way*21,top-7,pen);
+                c.drawLine(x+way*39,y-7,x+way*37,top,pen);
+                c.drawLine(x+way*37,top,x+way*42,top-8,pen);c.drawLine(x+way*37,top,x+way*32,top-8,pen);
             }
-            c.drawLine(x-32,top,x+32,top,pen);
+            c.drawLine(x-45,top,x+45,top,pen);
         }
-        for(int i=-1;i<=1;i++)art.draw(c,deed.item,x+i*16,top+11+(float)Math.sin(spit*5+i*2)*1.5f,22,22);
+        // As it turns, each piece shows itself now broad, now from its edge.
+        for(int i=-1;i<=1;i++){
+            float high=34*(.62f+.38f*Math.abs((float)Math.cos(spit*3.2f+i*.9f)));
+            art.draw(c,deed.item,x+i*22,top+high*.55f,34,high);
+        }
     }
     /** The rock stands until the powder goes off; then its pieces fly. */
     private void rock(Canvas c,float ox,float oy){

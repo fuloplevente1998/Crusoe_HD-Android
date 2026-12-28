@@ -621,6 +621,8 @@ public final class GameView extends View {
         }
     }
     private final Shader firelight=new RadialGradient(0,0,1,0xafffa143,0x00ff8420,Shader.TileMode.CLAMP);
+    private final Shader smoke=new RadialGradient(0,0,1,new int[]{0xffd6d0ca,0xbecbc5c0,0x00b8b2ae},new float[]{0,.5f,1},Shader.TileMode.CLAMP);
+    private final Shader warmSmoke=new RadialGradient(0,0,1,new int[]{0xffe0b896,0xbecdb09a,0x00b8a294},new float[]{0,.5f,1},Shader.TileMode.CLAMP);
     private void drawCampfire(Canvas c,float x,float y,float size){
         float pulse=(float)Math.sin(sceneryTime*8)+.5f*(float)Math.sin(sceneryTime*13);
         c.save();c.translate(x,y-size*.22f);c.scale(size*(.88f+.04f*pulse),size*.52f);
@@ -631,14 +633,16 @@ public final class GameView extends View {
             p.setColor(0xffffcd68);p.setAlpha((int)(220*(1-t)));
             c.drawCircle(x+size*(.14f*(float)Math.sin(i*7+t*4)+.12f*t),y-size*(.38f+.74f*t),2.6f-t,p);
         }
-        // Its smoke: a few soft puffs that rise and grow thin.
-        for(int i=0;i<4;i++){
-            float t=(sceneryTime*.21f+i*.25f)%1,thin=Math.min(1,t/.16f)*Math.max(0,1-Math.max(0,t-.45f)/.55f);
-            p.setColor(0xffc9c2b8);
-            float sx=x+size*(.3f*t*t+.05f*(float)Math.sin(6*t+i*2)),sy=y-size*(.7f+1.3f*t),r=size*(.09f+.2f*t);
-            p.setAlpha((int)(40*thin));c.drawCircle(sx,sy,r,p);
-            p.setAlpha((int)(44*thin));c.drawCircle(sx,sy,r*.62f,p);
+        // Its smoke: soft lumps that rise, drift off and grow thin. The low ones still have the glow of the fire on them.
+        for(int i=0;i<7;i++){
+            float t=(sceneryTime*.17f+i/7f)%1,thin=Math.min(1,t/.12f)*(1-t)*(1-t*.4f);
+            float sx=x+size*(.50f*t*(float)Math.sqrt(t)+.05f*(float)Math.sin(5*t+i*2.4f)),sy=y-size*(.62f+1.55f*t),r=size*(.14f+.32f*t);
+            for(int k=0;k<2;k++){
+                c.save();c.translate(sx+(k==0?-.22f:.34f)*r*(i%2==0?1:-1),sy-(k==0?0:.30f)*r);c.rotate(i*70);c.scale(r*(k==0?1.15f:.8f),r*(k==0?.95f:.8f));
+                p.setColor(Color.WHITE);p.setAlpha((int)((k==0?165:135)*thin));p.setShader(t<.2f&&k==0?warmSmoke:smoke);c.drawCircle(0,0,1,p);c.restore();
+            }
         }
+        p.setShader(null);
         p.setAlpha(255);
     }
 
@@ -664,10 +668,9 @@ public final class GameView extends View {
         if(tile==sea.turtle())seaArt.place(c,8,sea.toWater(tile)+4&7,0,x,y,sceneryTime);
         if(tile==sea.nest())seaArt.place(c,9,sea.hatching()?1:0,sea.toWater(tile),x,y,sceneryTime);
         if(tile==sea.bottle())seaArt.place(c,10,0,0,x,y,sceneryTime);
-        // What the storm brought, in the pictures the bag has of it.
         if(tile==home.washed.tile()){
-            int[] loot=Washed.LOOT[home.washed.kind()];
-            for(int i=0;i<loot.length;i+=2)itemArt.draw(c,loot[i],x-14+i*14,y+i*3,42,42);
+            if(washedView==null)washedView=new WashedView(itemArt);
+            washedView.draw(c,home.washed.kind(),x,y);
         }
         if(home.canoe.lies()&&tile==home.canoe.oar())seaArt.place(c,11,0,0,x,y,sceneryTime);
         if(home.canoe.stands()&&tile==home.canoe.hull())seaArt.place(c,12,home.canoe.step()>=Canoe.MENDED?1:0,sea.toWater(tile),x,y,sceneryTime);
@@ -675,6 +678,7 @@ public final class GameView extends View {
         if(home.garden()>=0&&bed>=0&&bed<Homestead.BEDS)homestead.place(c,3,home.crop(bed),home.stage(bed)+(home.wet(bed)?4:0),x,y,sceneryTime);
     }
     private int around;
+    private WashedView washedView;
     private DeedView deeds;
     void drawPlayer(Canvas c,float ox,float oy){
         GameEngine e=activity.engine;

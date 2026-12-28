@@ -113,11 +113,14 @@ function rug(s) {
 function keepsake(s, i) {
     const top = 2.09, x = [-.42, -.14, .14, .42][i], z = BACK + .30;
     if (i === 0) {
-        // The captain's chest, with what was in it.
+        // The captain's chest: the lid leans open behind the gold that was in it.
         s.at([x, top, z], [0, .18, 0], 1, c => {
-            c.box([0, .065, 0], [.22, .13, .15], 0x8a5228, 'wood');
-            both(e => c.box([e * .07, .065, .002], [.022, .135, .154], BRASS, 'brass'));
-            row(5, k => c.ball([-.07 + k * .035, .142, .012 * (k % 2 ? 1 : -1)], [.024, .012, .024], 0xf2cf5a, 'brass', { nu: 8, nv: 5 }));
+            c.box([0, .060, 0], [.23, .12, .15], 0x9a5c2c, 'wood');
+            c.at([0, .118, -.076], [-.32, 0, 0], 1, l => l.plate([[-.115, 0], [.115, 0], [.115, .075], [.075, .118], [0, .132], [-.075, .118], [-.115, .075]], .035, 0x7a4622, 'wood'));
+            both(e => c.box([e * .075, .060, .003], [.022, .125, .154], BRASS, 'brass'));
+            c.ball([0, .118, 0], [.098, .034, .060], 0xe8b83c, 'brass', { nu: 12, nv: 5 });
+            row(4, k => c.ball([-.066 + k * .044, .142 - .008 * (k % 3), .030 - .022 * (k % 2)], [.024, .010, .024], 0xffdc6a, 'brass', { nu: 7, nv: 4 }));
+            c.box([0, .082, .078], [.040, .048, .012], 0xf0cc68, 'brass');
         });
     } else if (i === 1) {
         // The lens from the lighthouse in its ring.
@@ -132,20 +135,29 @@ function keepsake(s, i) {
             c.at([(k - 1) * .055, 0, .01 * (k % 2)], [0, k, (1 - k) * .22], 1, q => q.lathe([[0, 0], [.036, .002], [.038, h * .70], [0, h]], [0x9a86d8, 0xb9a2f0, 0x8a78c8][k], 'shell', { sides: 6 }));
         }));
     } else if (i === 3) {
-        s.ball([x, top + .02, z], [.14, .085, .12], (a, b) => mix(0x4f6a30, 0x8a9a52, .5 + .5 * sin(a * 40) * sin(b * 55)), 'shell', { nu: 16, nv: 9 });
+        // The turtle's shell on its rim, a plate in the middle and the others around it.
+        s.at([x, top, z], [.30, 0, 0], 1, c => {
+            c.ball([0, .036, 0], [.150, .024, .130], 0xc2ae6c, 'shell', { nu: 14, nv: 4 });
+            c.ball([0, .040, 0], [.132, .098, .114], 0x4f6a30, 'shell', { nu: 14, nv: 6 });
+            c.ball([0, .122, .010], [.050, .021, .046], 0xa0b05e, 'shell', { nu: 6, nv: 4 });
+            row(6, k => { const a = k * PI / 3; c.at([sin(a) * .090, .098, cos(a) * .078], [cos(a) * .72, 0, -sin(a) * .72], 1, q => q.ball([0, 0, 0], [.037, .014, .034], 0x8a9e4c, 'shell', { nu: 6, nv: 3 })); });
+        });
     } else if (i === 4) {
         // His first catch, dried, below the board.
         s.at([0, 1.03, BACK + .16], null, 1, f => {
-            f.ball([-.05, 0, 0], [.30, .105, .045], (a, b) => mix(0x4f86a4, 0xc9dbe0, smooth01(.5 - b * 6)), 'skin', { nu: 18, nv: 10 });
-            f.plate([[.22, 0], [.40, .11], [.37, 0], [.40, -.11]], .016, 0x3f6e8a, 'skin');
-            f.ball([-.27, .022, .040], [.018, .018, .010], DARK, 'skin', { nu: 7, nv: 5 });
-            both(e => cord(f, [[e * .16 - .04, .07, .01], [e * .20 - .02, .19, -.02]], .007));
+            f.ball([-.05, 0, 0], [.30, .105, .045], (a, b) => mix(0x56737c, 0xd8cfae, smooth01(.5 - b * 6)), 'skin', { nu: 18, nv: 8 });
+            f.plate([[.20, .018], [.40, .12], [.35, 0], [.40, -.12], [.20, -.018]], .016, 0x5c7472, 'skin');
+            f.plate([[-.16, .085], [-.06, .155], [.10, .075]], .014, 0x5c7472, 'skin');
+            f.plate([[-.12, -.010], [.00, -.052], [-.02, .012]], .014, 0x4a6268, 'skin', { bevel: .1 });
+            f.ball([-.27, .022, .036], [.020, .020, .012], DARK, 'skin', { nu: 7, nv: 5 });
+            // A cord around it at each end, up to the board.
+            both(e => f.tube([[e * .15 - .05, -.090, .034], [e * .15 - .05, 0, .056], [e * .15 - .05, .09, .026], [e * .19 - .03, .20, -.02]], .009, ROPE, 'straw', { sides: 4, steps: 6 }));
         });
     } else if (i === 5) {
         // The oar of the canoe, above it.
         s.at([0, 2.22, BACK + .14], [0, 0, .09], 1, o => {
             branch(o, [-.58, 0, 0], [.34, 0, 0], .022, 0xb98a52, { sides: 8, steps: 6, bend: .004 });
-            o.ball([.48, 0, 0], [.17, .072, .016], 0xa87a48, 'wood', { nu: 14, nv: 8 });
+            o.plate([[.28, .022], [.36, .068], [.56, .078], [.64, .045], [.65, 0], [.64, -.045], [.56, -.078], [.36, -.068], [.28, -.022]], .026, 0xc0905a, 'wood');
             both(e => lash(o, [e * .30, 0, 0], [1, 0, 0], .027, 3, .010));
         });
     } else {

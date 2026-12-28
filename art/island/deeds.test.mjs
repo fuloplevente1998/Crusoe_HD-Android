@@ -140,7 +140,7 @@ test('what he cooks turns on a spit over the fire, then he takes it off', () => 
     };
     let t = 0;
     for (; t < 1; t += 1 / 60) step();
-    const thing = made.at(-1), food = made[0], spit = food.parent.parent;
+    const thing = made.at(-1), food = made[0], spit = food.parent.parent.parent;
     assert.equal(made.length, 4, 'three on the stick, one for his hand');
     assert.ok(spit.visible && Math.abs(spit.position.x - 53 * TILE) < 1e-6, 'over the fire');
     assert.ok(!thing.visible, 'nothing in his hand yet');

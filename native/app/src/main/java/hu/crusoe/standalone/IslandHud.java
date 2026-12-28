@@ -195,7 +195,7 @@ final class IslandHud {
             if(t<0)continue;
             // Off with a little hop, then ever faster into the bag.
             float u=t*t*(2-t),x=fromX+(toX-fromX)*u,y=fromY+(toY-fromY)*u-(float)Math.sin(Math.PI*t)*90;
-            float size=76*(1-.45f*u);
+            float size=76*(1-.45f*u)*Math.min(1,.35f+4*t); // Out of his hand it grows first, so that it does not hide him.
             c.drawCircle(x,y,size*.55f,fill(0xa8102e2e));
             c.drawCircle(x,y,size*.55f,line(0xfff3bd65,2));
             itemArt.draw(c,flights.item(i),x,y+size*.4f,size*.8f,size*.8f);
