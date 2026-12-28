@@ -4,7 +4,7 @@ import * as T from 'three';
 // What the map shows as red earth, dark gravel or cracked rock is that in 3D too.
 export const STRAW = 3;
 const RED = 2, ROCK = 7, PEBBLES = 8, BROWN = 10, GRAVEL = 15;
-const colours = { [RED]: 0xb06a48, [STRAW]: 0xab9c58, [ROCK]: 0x85837f, [PEBBLES]: 0xd6b583, [BROWN]: 0x70402a, [GRAVEL]: 0x4b3e3d };
+const colours = { [RED]: 0xb06a48, [STRAW]: 0xab9c58, [ROCK]: 0x85837f, [PEBBLES]: 0xd6b583, [BROWN]: 0x70402a, [GRAVEL]: 0x5a463b };
 const mud = 0x57492f;
 /** Colours of all sixteen, with the sand, grass and forest floor of the region. */
 export const soilsOf = region => Array.from({ length: 16 }, (_, t) => new T.Color(
@@ -20,8 +20,9 @@ export const barren = t => t in beds;
 const greens = { [ROCK]: .16, [GRAVEL]: .12, [BROWN]: .22, [RED]: .22, [PEBBLES]: .34, [STRAW]: .5 };
 export const greenOf = t => greens[t] ?? 1;
 
-// Gravel (r), earth with stones (g) and cracked slabs (b): their light and shade, cut from the user's Muse picture so
-// that they repeat without a seam. The colour comes from the map. Smooth in the distance by its mipmaps.
+// Gravel (r), earth with stones (g) and cracked slabs (b): their light and shade, repeating without a seam. The stones
+// are broken pieces of every size, darker than the earth they lie in, the slabs are cut from the user's Muse picture.
+// The colour comes from the map. Smooth in the distance by its mipmaps.
 let picture;
 export function stonePicture() {
     if (picture) return picture;
@@ -52,15 +53,18 @@ if (firm > 0.) {
     float swap=smoothstep(.43,.57,noise(ground.xz*.10+7.3)), slab=smoothstep(.84,.95,stony);
     vec3 loose=vec3(.45);
     float plate=.45;
-    vec2 one=ground.xz*.235, two=askew*ground.xz*.19+.37;
+    vec2 one=ground.xz*.215, two=askew*ground.xz*.18+.37;
     if (slab < 1.) loose=mix(texture2D(stonePicture,one).rgb,texture2D(stonePicture,two).rgb,swap);
-    if (slab > 0.) plate=mix(texture2D(stonePicture,one*.52).b,texture2D(stonePicture,two*.6).b,swap);
+    if (slab > 0.) plate=mix(texture2D(stonePicture,one*.57).b,texture2D(stonePicture,two*.63).b,swap);
     float gravel=smoothstep(.60,.76,stony), lit=mix(loose.g,loose.r,gravel);
     // Worn paths and damp hollows: broad and soft.
     float worn=.80+.40*detail+.55*patches;
-    float stone=smoothstep(.58,.80,lit)*(.35+.65*smoothstep(.2,.6,stony));
-    vec3 earth=vColor*worn*(.46+1.2*lit);
-    earth=mix(earth,mix(vec3(.36,.30,.25),vec3(.23,.23,.25),gravel)*(.25+1.05*lit),.62*stone);
+    // Here they lie close together, there hardly one.
+    lit=mix(.60,lit,smoothstep(-.42,-.16,patches+.10*(detail-.5)));
+    // Below .45 the picture is stone, from its dark side to the lit edge, above it is earth.
+    float stone=1.-smoothstep(.42,.50,lit);
+    vec3 earth=vColor*worn*(.40+lit);
+    earth=mix(earth,(vColor*.34+mix(vec3(.018,.022,.027),vec3(.050,.056,.066),gravel))*(.20+2.7*lit),stone);
     // Rust on the slabs here, lichen there, and dark soil in the cracks.
     vec3 rock=vColor*mix(vec3(.92,.98,1.05),vec3(1.10,1.0,.88),smoothstep(-.10,.12,patches))*(.84+.32*detail)*(.36+1.42*plate);
     rock=mix(vec3(.070,.047,.034),rock,smoothstep(.10,.34,plate));
