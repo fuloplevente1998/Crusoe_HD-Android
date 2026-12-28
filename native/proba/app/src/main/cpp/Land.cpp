@@ -518,7 +518,14 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
                 order.push_back(listed(k, g.first + one, k.spots + 12 * one, g.reach[one], focus, clock));
             }
             renderables.setInstanceCount(e, n);
-            if (mTwice && level.form) renderables.setInstanceCount(renderables.getInstance(level.form), n);
+            if (mTwice && level.form) {
+                const auto form = renderables.getInstance(level.form);
+                renderables.setInstanceCount(form, n);
+                // Near groups first, so a leaf of a far one is dropped before its outline is looked up. All of them
+                // have holes, so this order among themselves is all the priority says here.
+                const float middle = list[l][n / 2].depth;
+                renderables.setPriority(form, uint8_t(middle < 8 ? 0 : middle < 15 ? 1 : middle < 26 ? 2 : 3));
+            }
             mDrawn += int(n);
             mCorners += int(n) * level.corners;
         }
