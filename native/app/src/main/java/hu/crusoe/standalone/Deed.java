@@ -6,25 +6,28 @@ package hu.crusoe.standalone;
  * 3D view, DeedView over the 2D map, and SoundScene waits for the hand.
  */
 final class Deed {
-    static final int NONE=0, TAKE=1, CHOP=2, SAW=3, CUT=4, EAT=5, DRINK=6, MAKE=7, PUT=8, GET=9;
+    static final int NONE=0, TAKE=1, CHOP=2, SAW=3, CUT=4, EAT=5, DRINK=6, MAKE=7, PUT=8, GET=9, BLAST=10;
     /** When the first hit, bite or touch comes, and how long all of it takes. */
-    private static final float[] TOUCH={0,.30f,.34f,.30f,.34f,.52f,.50f,.34f,.30f,.30f}, LONG={0,1.05f,2.3f,2.3f,1.2f,1.65f,1.7f,2.2f,.95f,1.1f};
+    private static final float[] TOUCH={0,.30f,.34f,.30f,.34f,.52f,.50f,.34f,.30f,.30f,.80f}, LONG={0,1.05f,2.3f,2.3f,1.2f,1.65f,1.7f,2.2f,.95f,1.1f,2.05f};
+    /** From here on he takes what the powder has left of a rock (deeds.js: PIECE). */
+    static final float PIECE=1;
     private static final int AXE=5, SAW_TOOL=78, KNIFE=76, MACHETE=96, SHEARS=97, POWDER=92;
 
+    // One row for all games of this run: the 3D page stays when another save is opened, and must see a new number.
+    private static int all;
     /** Grows with every one, so that the same thing done twice is seen twice. */
     int count;
     int kind,item=-1,tile=-1,tool;
     private long from;
 
     void begin(int kind,int item,int tile,int tool){
-        count++;this.kind=kind;this.item=item;this.tile=tile;this.tool=tool;from=0;
+        count=++all;this.kind=kind;this.item=item;this.tile=tile;this.tool=tool;from=0;
     }
     /** It could not be saved: nothing has happened. */
     void undo(){kind=NONE;}
     /** Something is taken from the ground, a tree or a bush. */
     void gather(int item,int tile,int tool){
-        if(tool==POWDER)return; // He stands well back.
-        begin(tool==AXE?CHOP:tool==SAW_TOOL?SAW:tool==KNIFE||tool==MACHETE||tool==SHEARS?CUT:TAKE,item,tile,tool);
+        begin(tool==POWDER?BLAST:tool==AXE?CHOP:tool==SAW_TOOL?SAW:tool==KNIFE||tool==MACHETE||tool==SHEARS?CUT:TAKE,item,tile,tool);
     }
     void swallow(int item,boolean drink){begin(drink?DRINK:EAT,item,-1,0);}
 
@@ -40,6 +43,8 @@ final class Deed {
         kind=NONE;
         return -1;
     }
+    /** Taken up on his way, without stopping: his steps do not end it. */
+    boolean snatched(){return kind==TAKE||kind==CUT||kind==GET;}
     float touch(){return TOUCH[kind];}
     float length(){return LONG[kind];}
 }

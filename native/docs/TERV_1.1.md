@@ -33,6 +33,13 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 
 - Az Android-próbák a tényleges hídon áthaladást, az átkelés befejezését és az állat sétával elért közelségét ellenőrzik. A három érintett próba sikeres a célzott újrafuttatáson.
 
+## A test198 utáni visszajelzés
+
+- Kő felvétele menet közben: a lépés azonnal leállította a mozdulatot. Most felkapja menés közben (lehajol, a kezébe kerül), a favágás és az építés továbbra is az első lépésnél abbamarad.
+- Sütés és főzés a tűznél a tarisznyába (`Kitchen.java`): 16 pár, ugyanazzal a hatással, tűz nélkül ehető. Mentés: CSV11, csak amíg van ilyen étel.
+- Kimerült séta lépéshangja a 3D-s lábak üteméből (`SoundScene.cycle`/`duty` = `gait.js`).
+- Nyitott: Crusoe 3D-s teste, telefonos próba, új teszt build.
+
 ## A test eredeti méretei
 - Mérés az agyagfigurán (`test-2`, 1 px = 0,0029 modellegység; most → cél): váll félszélesség 0,45 → 0,41; mellkas mélység 0,32 → 0,40–0,43; derék mélység 0,28 → 0,35 (derék szélesség jó, 0,22); felkar 0,185 → 0,16; vádli 0,16 → 0,20.
 - Kiinduló terv (`robinson.js` `trunk`/`legs`): a külön gömbök helyett hosszú, nagy átmenetű formák (bordakosár, ferde széles hátizom, lapocka, gerinc melletti izom, mellizom a vállba futva), alig kiálló hasizom; a `body` festés mély barázdái halványak; az öv szűkebb.

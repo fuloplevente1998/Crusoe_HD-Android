@@ -35,7 +35,7 @@ public final class GameData {
         if(width!=180||height!=180)throw new IOException("Unexpected map size");
         for(int i=0;i<layers.length;i++){layers[i]=new byte[width*height];in.readFully(layers[i]);}
         int count=in.readInt();if(count!=120)throw new IOException("Expected 120 items");
-        Item[] packed=new Item[count+ExpansionCatalog.ITEM_COUNT];
+        Item[] packed=new Item[ExpansionCatalog.TOTAL_ITEMS];
         for(int i=0;i<count;i++){
             Item item=new Item();packed[i]=item;
             item.name=in.readUTF();item.english=in.readUTF();item.description=in.readUTF();
@@ -70,6 +70,7 @@ public final class GameData {
             item.clothingSlot=-1;item.category=0;
             packed[ExpansionCatalog.FIRST_ID+i]=item;
         }
+        for(int id=Kitchen.FIRST;id<packed.length;id++)packed[id]=Kitchen.item(id,packed);
         items=packed;
         for(int i=0;i<ExpansionCatalog.RECIPES.length;i++){
             ExpansionCatalog.RecipeDef def=ExpansionCatalog.RECIPES[i];

@@ -17,6 +17,7 @@ public final class GameEngine {
     private static final int SAVE_V8 = 0x43535638; // CSV8: Csendes-zátony objects + log shortcut
     private static final int SAVE_V9 = 0x43535639; // CSV9: CSV8 + quest state (gameplay expansion)
     private static final int SAVE_V10 = 0x43535640; // CSV10: + Fog Island, new items, weather/stats/endgame
+    private static final int SAVE_V11 = 0x43535641; // CSV11: CSV10 with cooked food (ids 144-159) in both item lists
     static final int MAX_ITEM_AMOUNT = 1_000_000;
     private static final int CLOTHING_SLOTS = 4;
     static final int BAMBOO_ITEM = 38;
@@ -2272,6 +2273,12 @@ public final class GameEngine {
         for(int i=1;i+2<questData.length;i+=3)if(questData[i]>=32)return true;
         return false;
     }
+    /** Written only while he has cooked food, so that every other save keeps its layout. */
+    private boolean cookedFood(){
+        for(int i=Kitchen.FIRST;i<inventory.length;i++)if(inventory[i]>0||campStorage[i]>0)return true;
+        return false;
+    }
+    private int savedItems(int version){return version>=SAVE_V11?inventory.length:version==SAVE_V10?Kitchen.FIRST:120;}
     byte[] encodeSave()throws IOException {
         // Never write a save the loader would reject: validate every field
         // the loader range-checks before producing any bytes.
@@ -2299,7 +2306,7 @@ public final class GameEngine {
         // and the log-shortcut state. CSV1-CSV7 load with reef defaults.
         ensureDailyTasks();
         quests.syncStory(storyFlags);
-        boolean version10=expansionTouched();
+        boolean version11=cookedFood(),version10=version11||expansionTouched();
         boolean version9=version10||!quests.isDefault();
         boolean version8=version9||area==Area.REEF||reefShortcutOpen||storyFlags!=0
             ||dailyProgress[0]>0||dailyProgress[1]>0||dailyClaimed!=0
@@ -2307,12 +2314,12 @@ public final class GameEngine {
         boolean version7=version8||lastStoneRecoveryDay>0;
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         DataOutputStream out=new DataOutputStream(bytes);
-        out.writeInt(version10?SAVE_V10:version9?SAVE_V9:version8?SAVE_V8:version7?SAVE_V7:hasStorage?SAVE_V6:SAVE_V5);
+        out.writeInt(version11?SAVE_V11:version10?SAVE_V10:version9?SAVE_V9:version8?SAVE_V8:version7?SAVE_V7:hasStorage?SAVE_V6:SAVE_V5);
         out.writeUTF(data.sourceHash);
         out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
         out.writeInt(day);
         for(float value:new float[]{health,food,water,energy})out.writeFloat(value);
-        int itemCount=version10?inventory.length:120;
+        int itemCount=savedItems(version11?SAVE_V11:version10?SAVE_V10:0);
         for(int i=0;i<itemCount;i++)out.writeInt(inventory[i]);
         out.write(objects);
         long[] flags=seen.toLongArray();
@@ -2373,10 +2380,10 @@ public final class GameEngine {
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));
         int version=in.readInt();
-        if(version<SAVE_V1||version>SAVE_V10||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
+        if(version<SAVE_V1||version>SAVE_V11||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
         float nx=in.readFloat(),ny=in.readFloat(),nh=in.readFloat();int nd=in.readInt();
         float[] stats=new float[4];for(int i=0;i<4;i++){stats[i]=in.readFloat();if(!Float.isFinite(stats[i])||stats[i]<0||stats[i]>100)throw new IOException("Invalid stats");}
-        int[] inv=readItemAmounts(in,version>=SAVE_V10?inventory.length:120);
+        int[] inv=readItemAmounts(in,savedItems(version));
         byte[] world=new byte[objects.length];in.readFully(world);long flags=in.readLong();
         int facing=version!=SAVE_V1?in.readUnsignedByte():0;
         int target=version!=SAVE_V1?in.readInt():-1;
@@ -2400,7 +2407,7 @@ public final class GameEngine {
                 in.readFully(cove,row*180,DriftwoodCove.SIZE);
                 for(int col=0;col<DriftwoodCove.SIZE;col++){
                     int item=cove[row*180+col]&255;
-                    if(item>(version>=SAVE_V10?inventory.length:120)||item!=0&&item!=RAFT_ITEM+1&&waterTile(Area.COVE,col,row))throw new IOException("Invalid cove item");
+                    if(item>savedItems(version)||item!=0&&item!=RAFT_ITEM+1&&waterTile(Area.COVE,col,row))throw new IOException("Invalid cove item");
                 }
             }
         }
@@ -2414,7 +2421,7 @@ public final class GameEngine {
                 worn[slot]=item;
             }
         }
-        int[] stored=version>=SAVE_V6?readItemAmounts(in,version>=SAVE_V10?inventory.length:120):new int[campStorage.length];
+        int[] stored=version>=SAVE_V6?readItemAmounts(in,savedItems(version)):new int[campStorage.length];
         // CSV1-CSV6 predate the rescue-day marker; 0 keeps their first
         // zero-stone rescue available exactly as before.
         int recoveryDay=version>=SAVE_V7?in.readInt():0;
@@ -2426,7 +2433,7 @@ public final class GameEngine {
                 in.readFully(reef,row*180,QuietReef.SIZE);
                 for(int col=0;col<QuietReef.SIZE;col++){
                     int item=reef[row*180+col]&255;
-                    if(item>(version>=SAVE_V10?inventory.length:120))throw new IOException("Invalid reef item");
+                    if(item>savedItems(version))throw new IOException("Invalid reef item");
                 }
             }
             int shortcut=in.readUnsignedByte();
@@ -2470,7 +2477,7 @@ public final class GameEngine {
                 in.readFully(fog,row*180,FogIsland.SIZE);
                 for(int col=0;col<FogIsland.SIZE;col++){
                     int item=fog[row*180+col]&255;
-                    if(item>inventory.length)throw new IOException("Invalid fog item");
+                    if(item>savedItems(version))throw new IOException("Invalid fog item");
                 }
             }
             int expansionLength=in.readInt();
@@ -2515,7 +2522,7 @@ public final class GameEngine {
         reefShortcutOpen=previousShortcut;
         if(!reefLandingOk)stranded=true;
         if(in.read()!=-1)throw new IOException("Unexpected trailing save data");
-        for(byte b:world)if((b&255)>(version>=SAVE_V10?inventory.length:120))throw new IOException("Invalid world item");
+        for(byte b:world)if((b&255)>savedItems(version))throw new IOException("Invalid world item");
         // Buildings and camp gear saved on water or tidal ground (older
         // saves pitched tents on the tidal flat; shorelines also move
         // between versions) shift to the nearest free dry plot of their

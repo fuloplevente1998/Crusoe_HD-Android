@@ -35,6 +35,7 @@ import { daylight } from './daylight.js';
 import { clearLift, fitBoth, followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { rawOf } from './cooked.js';
 import { animals, campIds, createMap, decoration, finds, isLandmark, isPalm, randomAt, scenery } from './world.js';
 import { sky, TILE } from './landscape.js';
 import { gait } from './gait.js';
@@ -720,7 +721,7 @@ function connectGame() {
         if ((state.field || state.fight) && !play) play = stage();
         // What his hands are doing. In a minigame and in a fight they have something else to do.
         if (state.deed && !hands) hands = deeds(scene, { hero, arms: armsOf() }, {
-            make: id => makeObject(id, kit, world), shown: id => !campIds.has(id) && !isLandmark(id) && !animals.has(finds[id]), meat: id => animals.has(finds[id]),
+            make: id => makeObject(id, kit, world), shown: id => !campIds.has(id) && !isLandmark(id) && !animals.has(finds[rawOf(id)]), meat: id => animals.has(finds[rawOf(id)]),
         });
         if (state.field || state.fight?.draw || state.fight?.swing !== undefined) hands?.stop();
         else hands?.update(state.deed, world);

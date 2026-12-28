@@ -1090,8 +1090,14 @@ public final class GameActivity extends Activity {
         boolean harmful=data.items[id].attributes[6]<0;
         content.addView(label(engine.consumptionPreview(id),17,harmful?0xffe5a18a:0xffb7d2a1));
         if(harmful)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
-        Button eat=sheetButton(actions,"Elkészítés és fogyasztás",true);
+        content.addView(label("Ha elkészíted, a tarisznyádba kerül, és bárhol megeheted.",15,Color.LTGRAY));
+        int most=Kitchen.most(engine,id);String verb=Kitchen.boiled(id)?"Megfőzöm":"Megsütöm";
+        Button one=sheetButton(actions,verb,true),all=most>1?sheetButton(actions,verb+" mind (×"+most+")",false):null;
+        one.setEnabled(most>0);
+        Button eat=sheetButton(actions,"Elkészítés és fogyasztás",false);
         GamePanels.Panel detail=detailPanel(data.items[id].name,content,actions);
+        one.setOnClickListener(v->cook(tile,id,1,detail,listing));
+        if(all!=null)all.setOnClickListener(v->cook(tile,id,most,detail,listing));
         eat.setOnClickListener(v->{
             try{
                 String result=engine.cookAndEat(tile,id,
@@ -1105,6 +1111,16 @@ public final class GameActivity extends Activity {
                 message("Az étkezést nem sikerült menteni. Próbáld újra.");
             }
         });
+    }
+
+    private void cook(int tile,int id,int amount,GamePanels.Panel detail,LinearLayout listing){
+        try{
+            String result=Kitchen.cook(engine,tile,id,amount,()->saveCurrent(engine));
+            engine.say(result);
+            detail.dismiss();
+            showCampfireFood(tile,listing);
+            message(result);
+        }catch(IOException e){message("A műveletet nem sikerült menteni. Próbáld újra.");}
     }
 
     private void showCampItems(int tile,boolean take,LinearLayout listing,Button pack,Button stored){

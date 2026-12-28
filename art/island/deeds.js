@@ -5,8 +5,9 @@ import { heldTools } from './held-tools.js';
 
 // What he does with his hands: he bends for a thing and puts it into his pouch, fells a tree, eats,
 // drinks, builds. The game has counted it already (Deed.java) and nobody waits for the movement:
-// the first step ends it. Here are only the times and the places of the hands.
-export const TAKE = 1, CHOP = 2, SAW = 3, CUT = 4, EAT = 5, DRINK = 6, MAKE = 7, PUT = 8, GET = 9;
+// what he takes on his way he snatches up without stopping, and his first step ends all other work.
+// Here are only the times and the places of the hands.
+export const TAKE = 1, CHOP = 2, SAW = 3, CUT = 4, EAT = 5, DRINK = 6, MAKE = 7, PUT = 8, GET = 9, BLAST = 10;
 const { damp, clamp, lerp, smoothstep: smooth } = T.MathUtils;
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0);
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -15,7 +16,10 @@ const there = (t, from, to, back, end) => smooth(t, from, to) * (1 - smooth(t, b
 // The strokes of the axe, the saw and the hammer are heard at these times too (SoundScene.work).
 export const STROKES = { [CHOP]: [.34, .77, 1.20], [SAW]: [.30, 1.10], [MAKE]: [.34, 1.14] };
 export const FALLS = 1.63;
-export const LONG = { [TAKE]: 1.05, [CHOP]: 2.3, [SAW]: 2.3, [CUT]: 1.2, [EAT]: 1.65, [DRINK]: 1.7, [MAKE]: 2.2, [PUT]: .95, [GET]: 1.1 };
+export const LONG = { [TAKE]: 1.05, [CHOP]: 2.3, [SAW]: 2.3, [CUT]: 1.2, [EAT]: 1.65, [DRINK]: 1.7, [MAKE]: 2.2, [PUT]: .95, [GET]: 1.1, [BLAST]: 2.05 };
+/** A rock: he lays the powder, it goes off, and from PIECE on he takes what is left of it. */
+export const BANG = .80, PIECE = 1.0;
+const walks = kind => kind === EAT || kind === DRINK, snatched = kind => kind === TAKE || kind === CUT || kind === GET;
 
 // How far a blow has come, 0 raised and 1 struck: up slowly, down fast, and it stays a moment.
 export function blowAt(t, strokes) {
@@ -32,6 +36,7 @@ export function blowAt(t, strokes) {
 export function bodyAt(kind, t) {
     const out = { low: 0, lean: 0, nod: 0, step: 0, right: 0, left: 0, item: 0, share: 0 };
     if (t < 0 || t >= LONG[kind]) return out;
+    if (kind === BLAST) return t < PIECE ? { ...bodyAt(PUT, t), item: 1 } : bodyAt(TAKE, t - PIECE);
     if (kind === TAKE || kind === GET || kind === CUT) {
         const late = kind === CUT ? .18 : 0;
         out.low = there(t, 0, .28, .36 + late, .72 + late);
@@ -88,18 +93,20 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
     root.add(chips);
     function scatter(kind) {
         chips.count = 0;
-        const since = kind === CUT ? t - .40 : STROKES[kind]?.reduce((s, at) => t >= at ? t - at : s, 9) ?? 9;
-        if (since < 0 || since > .55 || kind === MAKE) return;
-        const beat = Math.round((t - since) * 100), many = kind === SAW ? 14 : kind === CUT ? 7 : 11;
+        const blast = kind === BLAST, life = blast ? .95 : .55;
+        const since = blast ? t - BANG : kind === CUT ? t - .40 : STROKES[kind]?.reduce((s, at) => t >= at ? t - at : s, 9) ?? 9;
+        if (since < 0 || since > life || kind === MAKE) return;
+        const beat = Math.round((t - since) * 100), many = kind === SAW || blast ? 14 : kind === CUT ? 7 : 11;
         for (let i = 0; i < many; i++) {
             const a = Math.sin(i * 12.99 + beat) * 43758.5, one = a - Math.floor(a), b = Math.sin(i * 78.2 + beat) * 12543.7, two = b - Math.floor(b);
-            const round = hero.rotation.y + Math.PI + (one - .5) * 2.6, speed = kind === CHOP ? 1.2 + 1.6 * two : .5 + .8 * two, up = kind === CHOP ? 2.2 + 1.8 * one : 1.0 + one;
+            const round = blast ? i * 2.4 : hero.rotation.y + Math.PI + (one - .5) * 2.6;
+            const speed = kind === CHOP || blast ? 1.2 + 1.6 * two : .5 + .8 * two, up = blast ? 2.6 + 2.2 * one : kind === CHOP ? 2.2 + 1.8 * one : 1.0 + one;
             flying.copy(bite).add(at.set(Math.sin(round) * speed * since, up * since - 5.5 * since * since, Math.cos(round) * speed * since));
-            chips.setMatrixAt(i, matrix.compose(flying, turn.setFromEuler(spin.set(one * 6 + since * 14, two * 6, since * 9)), small.setScalar((kind === CHOP ? 1 : .5) * (.6 + .6 * two) * (1 - smooth(since, .38, .55)))));
+            chips.setMatrixAt(i, matrix.compose(flying, turn.setFromEuler(spin.set(one * 6 + since * 14, two * 6, since * 9)), small.setScalar((blast ? 2.6 : kind === CHOP ? 1 : .5) * (.6 + .6 * two) * (1 - smooth(since, life - .17, life)))));
         }
         chips.count = many;
         chips.instanceMatrix.needsUpdate = true;
-        chips.material.color.set(kind === CUT ? 0x6f9a3c : 0xe0b878);
+        chips.material.color.set(blast ? 0x8b9088 : kind === CUT ? 0x6f9a3c : 0xe0b878);
     }
     let now = null, t = 0, last = 0, thing = null, wide = 1, full = V(1, 1, 1), world = null, turned = 0, away = 0, size = 0;
     const bite = V(), spin = new T.Euler(), place = V(), spot = V(), right = V(), left = V(), from = V(), at = V(), box = new T.Box3(), turn = new T.Quaternion(), lain = new T.Quaternion();
@@ -114,7 +121,8 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
     }
     function begin([, kind, item, tile, tool], map) {
         drop();
-        now = { kind, item, tile, tool, meat: kind === EAT && meat(item) };
+        // `past`: how much he only passes by it.
+        now = { kind, item, tile, tool, past: 0, meat: kind === EAT && meat(item) };
         t = 0;
         world = map;
         const far = tile >= 0;
@@ -133,6 +141,15 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         lain.copy(thing.quaternion);
         root.add(thing);
     }
+    // A blast is two movements, one after the other. `whole`: what is left of the thing's size.
+    function part() {
+        const { kind } = now, aim = bodyAt(kind, t);
+        if (kind !== BLAST) return { kind, t, aim, whole: 1 };
+        bite.copy(place).y += .35;
+        scatter(BLAST);
+        const second = t >= PIECE;
+        return { kind: second ? TAKE : PUT, t: second ? t - PIECE : t, aim, whole: lerp(1, wide, smooth(t, BANG, BANG + .08)) };
+    }
     return {
         get kind() { return now?.kind ?? 0; },
         /** Whether it takes both hands. */
@@ -149,16 +166,16 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         /** Before anything of him is set: how far he has stepped toward the thing, and turned to it. */
         stand(dt, moving, out) {
             if (now) {
-                t += dt;
+                t += dt * (1 + .5 * now.past);
                 const { kind } = now;
-                // He walks on: whatever he had in his hand is in the pouch. Only food goes with him.
-                if (moving && kind !== EAT && kind !== DRINK || t >= LONG[kind]) this.stop();
+                if (moving && !walks(kind) && !snatched(kind) || t >= LONG[kind]) this.stop();
+                else if (moving && snatched(kind)) now.past = t < .1 ? 1 : damp(now.past, 1, 20, dt);
             }
-            const aim = now && now.tile >= 0 ? bodyAt(now.kind, t) : null, dx = place.x - out.position.x, dz = place.z - out.position.z, off = Math.hypot(dx, dz);
+            const aim = now && now.tile >= 0 && now.past < .5 ? bodyAt(now.kind, t) : null, dx = place.x - out.position.x, dz = place.z - out.position.z, off = Math.hypot(dx, dz);
             if (aim && off > .2) turned += (Math.atan2(Math.sin(Math.atan2(dx, dz) - out.rotation.y - turned), Math.cos(Math.atan2(dx, dz) - out.rotation.y - turned))) * (1 - Math.exp(-15 * dt));
             else if (moving) turned = damp(turned, 0, 14, dt);
             // Large things and trees are not stepped into.
-            const reach = aim ? clamp(off - (now.kind === CHOP || now.kind === SAW ? 1.15 : .72), 0, .85) * aim.step : 0;
+            const reach = aim ? clamp(off - (now.kind === CHOP || now.kind === SAW ? 1.15 : now.kind === BLAST && t < PIECE ? 1 : .72), 0, .85) * aim.step : 0;
             away = damp(away, reach, moving ? 24 : 18, dt);
             out.rotation.y += turned;
             if (away > .002) { out.position.x += Math.sin(out.rotation.y) * away; out.position.z += Math.cos(out.rotation.y) * away; }
@@ -183,7 +200,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
             if (Math.abs(body.nod) > .003) turnBone(hero, head, X, body.nod - .45 * body.low);
             tools.hide();
             if (!now) { arms.rest(dt); return; }
-            const { kind, tile } = now, aim = bodyAt(kind, t), far = tile >= 0;
+            const { kind, t, aim, whole } = part(), { tile, past } = now, far = tile >= 0;
             hero.updateMatrixWorld(true);
             // The pouch hangs on his left hip.
             const side = other ? -1 : 1, pouch = ahead(-.24 * side, .98, .20, from);
@@ -214,8 +231,10 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
                 ahead(-.24, .66, .72, left);
                 use = 'saw';
             } else {
-                const high = Math.max(.10, Math.min(size * .4, .9));
-                if (far) right.copy(place).setY(place.y + high); else ahead(.10 * side, .34, .62, right);
+                const high = Math.max(.10, Math.min(size * whole * .4, .9));
+                ahead((.10 + .14 * past) * side, .34, .62 - .10 * past, right);
+                // The powder goes in front of the rock, not into its middle.
+                if (far && !(now.kind === BLAST && kind === PUT)) right.lerp(spot.copy(place).setY(place.y + high), 1 - past);
                 left.copy(right);
                 if (kind === CUT) {
                     // One pulls the plant, the other cuts it off and lets it have the thing.
@@ -256,11 +275,11 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
                 return;
             }
             const hand = kind === CUT || other ? arms.left : arms.right;
-            if (aim.item === 1) { thing.position.copy(place); thing.scale.copy(full); return; }
+            if (aim.item === 1) { thing.position.copy(place); thing.scale.copy(full).multiplyScalar(whole); return; }
             // From its place into the hand, however far that was.
             const late = kind === CUT ? .18 : 0, caught = kind === TAKE || kind === CUT ? smooth(t, .30 + late, .46 + late) : 1;
             const grown = kind === EAT || kind === DRINK ? smooth(t, .10, .26) * (kind === EAT ? leftAt(t) : 1) : kind === GET ? smooth(t, .30, .40) : kind === MAKE ? smooth(t, 1.36, 1.52) : 1;
-            const much = lerp(1, wide, caught) * grown * (1 - smooth(aim.share, .55, 1));
+            const much = lerp(whole, wide, caught) * grown * (1 - smooth(aim.share, .55, 1));
             thing.scale.copy(full).multiplyScalar(Math.max(.001, much));
             thing.visible = much > .01;
             // Held by its middle.

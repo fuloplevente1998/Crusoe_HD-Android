@@ -40,7 +40,7 @@ final class SoundScene {
     private boolean flying,hooked,missed,dropping,finished,bite,landing;
     private int jumps,foundArrows;
     private Combat combat;
-    private int squawks, leaps, cheers;
+    private int squawks, leaps, cheers, pose;
     private int shots,struckBeasts,lost,blows;
 
     SoundScene(Out out,Random random){this.out=out;this.random=random;}
@@ -161,13 +161,25 @@ final class SoundScene {
         return (2*v/(walkBeat+(runBeat-walkBeat)*run))/2.56f;
     }
 
-    private float runBlend;
+    /** The part of a cycle a foot is on the ground, from the same file. */
+    static float duty(float tilesPerSecond,float run){
+        float v=tilesPerSecond*2.56f,walk=Math.max(.51f,Math.min(.62f,.64f-.035f*v));
+        return walk+(Math.min(.38f,1.19f/(cycle(tilesPerSecond,1)*2.56f))-walk)*run;
+    }
+
+    private float runBlend,halt=1;
 
     private void travel(GameEngine e,float dt){
         CaveRoom cave=e.finds.cave;
         float way=cave.inside()?cave.walked():(float)Math.hypot(e.x-lastX,e.y-lastY);
         if(way>1.2f)way=0; // Placed by a save, a landing or a tide, not walked.
-        speed+=(way/dt-speed)*(1-(float)Math.exp(-9*dt));
+        // The 3D legs set off with one foot under him: from there the ear counts with them, and hears a foot when it lands.
+        if(way>0&&halt>.09f){
+            speed=Math.max(speed,Math.max(.6f/2.56f,.7f*way/dt));
+            stride=duty(speed,e.runs()?1:0);
+        }
+        halt=way>0?0:halt+dt;
+        speed+=((way>0?way/dt:0)-speed)*(1-(float)Math.exp(-(way>0?9:12)*dt));
         runBlend+=((e.runs()?1:0)-runBlend)*(1-(float)Math.exp(-15*dt));
         if(e.afloat()!=wasAfloat){
             wasAfloat=e.afloat();
@@ -181,12 +193,24 @@ final class SoundScene {
             if(paddle<=0){paddle=between(1.25f,1.6f);step=-step;out.play("paddle",between(.75f,1),step*.7f,between(.92f,1.06f),0);}
             return;
         }
-        stride+=way/(flat?SurvivalRules.spriteCycle(e.runs()):cycle(speed,runBlend))*2;
-        if(stride<1)return;
-        stride%=1;step=-step;
+        if(flat){
+            // In the picture a foot lands in the first and the fifth pose.
+            int half=(int)(e.animation/4);
+            if(half==pose)return;
+            pose=half;
+        }else{
+            stride+=way/cycle(speed,runBlend)*2;
+            if(stride<1)return;
+            stride%=1;
+        }
+        step=-step;
         String ground=cave.inside()?"sand":ground(e,(int)e.x,(int)e.y);
         float gain=(.55f+.45f*Math.min(1,speed/2.8f))*between(.82f,1.05f);
-        out.play("step_"+ground,gain,step*.16f,between(.92f,1.07f),0);
+        // Worn out he puts his feet down heavily and softly, and drags the other one after.
+        boolean weary=e.energy<=0;
+        if(weary)gain*=.72f;
+        out.play("step_"+ground,gain,step*.16f,weary?between(.80f,.88f):between(.92f,1.07f),0);
+        if(weary)out.play("step_"+ground,gain*.4f,-step*.16f,between(.68f,.74f),.5f*cycle(speed,0)/2/Math.max(.3f,speed));
         int weather=e.weather();
         if(!cave.inside()&&(weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM)&&!ground.equals("water")&&random.nextFloat()<.5f)
             out.play("step_water",gain*.35f,step*.16f,between(1,1.2f),0);
@@ -294,7 +318,11 @@ final class SoundScene {
         while((heard=e.quests.heard.poll())!=null){
             int item=heard.item();
             switch(heard.event()){
-                case QuestManager.EV_PICKUP->work(gathering(e,item),wait);
+                case QuestManager.EV_PICKUP->{
+                    boolean blast=item>=0&&e.data.items[item].attributes[0]==92;
+                    if(blast)out.play("thunder_near",.7f,0,1.3f,wait);
+                    work(gathering(e,item),blast?wait+.5f:wait);
+                }
                 case QuestManager.EV_CRAFT->{work(making(item),wait);jingle="jingle_craft";}
                 case QuestManager.EV_EAT->out.play(isDrink(e,item)?"drink":"eat",1,0,between(.95f,1.05f),wait);
                 case QuestManager.EV_REST->out.play("rest",.9f,0,1,.1f);
@@ -347,6 +375,7 @@ final class SoundScene {
             case 16->"fire_light";
             case 87,88->"clay";
             case 123,125,127->"fire_light";
+            case 144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159->"fire_light"; // Kitchen
             case 124,128->"pick_leaves";
             case 9,10,15,19,34,82,85,94,117,129,130,131,133,137,138->"build";
             case 11,37->"saw";

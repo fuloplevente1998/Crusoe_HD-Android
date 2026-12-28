@@ -10,16 +10,66 @@ public final class ExpansionChecks {
     private static void check(boolean ok,String what){
         checks++;if(!ok)throw new AssertionError(what);
     }
+    /** Food from the fire: into the satchel, eaten anywhere, and what it does to a save. */
+    private static void kitchen(GameData data)throws Exception{
+        int pairs=0;
+        for(int id=0;id<data.items.length;id++){
+            boolean needsFire=data.items[id].attributes[1]==GameEngine.CAMPFIRE_ITEM;
+            check(needsFire==(Kitchen.cooked(id)>=0),"what needs the fire can be cooked: "+data.items[id].name);
+            if(!needsFire)continue;
+            pairs++;
+            GameData.Item raw=data.items[id],made=data.items[Kitchen.cooked(id)];
+            check(Kitchen.raw(Kitchen.cooked(id))==id,"pair of "+raw.name);
+            check(made.name.matches("(Sült|Főtt) .*")&&made.name.endsWith(raw.name.substring(1)),made.name);
+            check(made.english.matches("(Roasted|Boiled) .*"),made.english);
+            check(made.attributes[1]==0&&made.attributes[3]==raw.attributes[3]&&made.attributes[4]==raw.attributes[4]
+                &&made.attributes[6]==raw.attributes[6],"same effect, no fire: "+made.name);
+        }
+        check(pairs==Kitchen.RAW.length&&data.items[144].name.equals("Sült fehér gomba")&&data.items[148].name.equals("Főtt rák"),"pairs "+pairs);
+
+        GameEngine e=new GameEngine(data);
+        int at=(int)e.y*180+(int)e.x,fire=-1;
+        for(int to:new int[]{at+1,at-1,at+180,at-180})if(fire<0&&e.passable(to%180,to/180))fire=to;
+        e.objects[fire]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+        int clam=67,made=Kitchen.cooked(clam);
+        e.inventory[clam]=3;e.food=50;e.water=50;e.health=50;
+        try{Kitchen.cook(e,fire,clam,2,()->{throw new java.io.IOException("full");});check(false,"a failed save must be heard of");}
+        catch(java.io.IOException expected){check(e.inventory[clam]==3&&e.inventory[made]==0,"nothing is cooked without a save");}
+        check(Kitchen.cook(e,at+5*180,clam,1,()->{}).startsWith("Menj vissza"),"no fire, no cooking");
+        check(Kitchen.cook(e,fire,0,1,()->{}).contains("nem kell"),"a mango is not cooked");
+        check(Kitchen.cook(e,fire,clam,2,()->{}).equals("+2 Főtt kagyló")&&e.inventory[clam]==1&&e.inventory[made]==2,"two of three");
+        check(e.deed.kind==Deed.GET&&e.deed.item==made,"he takes it from the fire");
+        // The save says so with a new number, and only then.
+        byte[] cooked=e.encodeSave();
+        check(java.nio.ByteBuffer.wrap(cooked).getInt()==0x43535641,"CSV11");
+        GameEngine loaded=new GameEngine(data);loaded.load(cooked);
+        check(loaded.inventory[made]==2&&loaded.inventory[clam]==1&&Arrays.equals(loaded.encodeSave(),cooked),"cooked food is saved");
+        e.objects[fire]=0;
+        check(e.consumptionRequirement(clam).startsWith("Szükséges")&&e.consumptionRequirement(made).isEmpty(),"away from the fire only the cooked one");
+        float food=e.food;
+        check(e.eat(made).equals("Elfogyasztottad: Főtt kagyló")&&e.food==food+data.items[clam].attributes[3],"eaten on the way");
+        e.eat(made);e.objects[fire]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+        e.inventory[ExpansionCatalog.HERB]=1;
+        byte[] tenth=e.encodeSave();
+        check(java.nio.ByteBuffer.wrap(tenth).getInt()==0x43535640,"CSV10 again once the cooked food is gone");
+        e.inventory[made]=1;
+        check(e.encodeSave().length==tenth.length+2*4*Kitchen.RAW.length,"CSV10 keeps its 144 items, CSV11 has both lists longer");
+        e.inventory[made]=0;
+        GameEngine older=new GameEngine(data);older.load(tenth);
+        check(older.inventory[ExpansionCatalog.HERB]==1&&older.inventory[made]==0,"a save of before loads");
+    }
+
     public static void main(String[] args)throws Exception{
         GameData data=new GameData(Files.newInputStream(Path.of(args[0])));
 
         // Catalog: original 120/45 preserved, 24 new items, 19 new recipes, HU+EN.
-        check(data.items.length==144,"144 items");
+        check(data.items.length==160,"144 items and 16 cooked foods");
+        kitchen(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);
         Set<String> names=new HashSet<>();
-        for(int id=0;id<144;id++){
+        for(int id=0;id<160;id++){
             check(names.add(data.items[id].name),"distinct name "+id);
             check(!data.items[id].description.isBlank(),"description "+id);
             check(ItemArtMap.artKey(id).equals("none")==(id==95),"art key "+id);

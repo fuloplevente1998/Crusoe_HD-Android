@@ -54,7 +54,7 @@ public class DeedViewTest {
     }
 
     @Test public void everyMovementCanBeSeenOnTheMap()throws Exception{
-        Bitmap sheet=Bitmap.createBitmap(280*7,260*7,Bitmap.Config.ARGB_8888);
+        Bitmap sheet=Bitmap.createBitmap(280*8,260*9,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(sheet);
         put(0);int had=game.inventory[0];
         game.interact(()->{});
@@ -77,6 +77,15 @@ public class DeedViewTest {
         game.inventory[78]=1;put(93);
         game.interact(()->{});assertEquals(Deed.SAW,game.deed.kind);
         row(canvas,6,20,200,340,440,900,1900,2400);
+        game.inventory[92]=1;put(21);
+        game.interact(()->{});assertEquals(Deed.BLAST,game.deed.kind);
+        row(canvas,7,20,300,780,840,1000,1250,1500,1750);
+        assertNotEquals("the rock is not simply gone",Deed.NONE,game.deed.kind);
+        // On his way: held, so that the game does not take the step back.
+        put(3);game.interact(()->{});
+        activity.paused=true;game.deed.age(SystemClock.uptimeMillis(),true);activity.paused=true;game.walking=true;
+        row(canvas,8,20,150,300,450);
+        game.walking=false;activity.paused=false;
         File dir=new File(System.getProperty("crusoe.artifacts"));
         assertTrue(dir.isDirectory()||dir.mkdirs());
         try(OutputStream out=new FileOutputStream(new File(dir,"deeds-2d.png"))){assertTrue(sheet.compress(Bitmap.CompressFormat.PNG,100,out));}
@@ -93,8 +102,10 @@ public class DeedViewTest {
         // Held, so that the game does not take the step back.
         activity.paused=true;game.walking=true;render();
         assertEquals("he eats as he walks",Deed.EAT,deed.kind);
-        put(0);deed.begin(Deed.TAKE,0,TILE,0);render();
-        assertEquals(Deed.NONE,deed.kind);
+        put(11);deed.begin(Deed.CHOP,11,TILE,5);render();
+        assertEquals("work ends",Deed.NONE,deed.kind);
+        put(3);deed.begin(Deed.TAKE,3,TILE,0);render();
+        assertEquals("a stone is picked up without stopping",Deed.TAKE,deed.kind);
         game.walking=false;
     }
 

@@ -2705,6 +2705,45 @@ public class GameActivityTest {
         for(int[] part:fishRecipe.ingredients)assertEquals(0,saved.inventory[part[0]]);
     }
 
+    @Test public void cookedAtTheFireItGoesIntoTheBagAndIsEatenAnywhere()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int tile=(int)game.y*180+(int)game.x+1,clam=67,made=Kitchen.cooked(clam);
+        game.objects[tile]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+        game.selected=tile;
+        game.inventory[clam]=3;
+        assertTrue(activity.save());
+        render(activity,720,1280);
+        tap(activity,328,1112);
+        GamePanels.Panel cooking=activity.panels.top();
+        assertEquals("Főzés a tűznél",cooking.title);
+        assertTrue(cooking.findViewWithTag("camp-food:"+clam).performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        pressDialogButton(detail,"Megfőzöm mind (×3)");
+        assertSame(cooking,activity.panels.top());
+        assertEquals(0,game.inventory[clam]);
+        assertEquals(3,game.inventory[made]);
+        GameEngine saved=new GameEngine(game.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(3,saved.inventory[made]);
+        // Every cooked food has a picture of its own colour.
+        ItemArt art=new ItemArt(activity,ItemArt.loadB64(activity,"objects"));
+        Bitmap sheet=Bitmap.createBitmap(160*8,160*4,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(sheet);canvas.drawColor(0xff7d9a5c);
+        for(int i=0;i<Kitchen.RAW.length;i++){
+            float x=i%8*160+80,row=i/8*320;
+            art.draw(canvas,Kitchen.RAW[i],x,row+155,150,150);
+            art.draw(canvas,Kitchen.FIRST+i,x,row+315,150,150);
+        }
+        // It is drawn where it is asked for, also the first time, when it is still being made.
+        for(int i=0;i<Kitchen.RAW.length;i++)
+            assertNotEquals("cooked "+Kitchen.RAW[i],0xff7d9a5c,sheet.getPixel(i%8*160+80,i/8*320+240));
+        File dir=new File(System.getProperty("crusoe.artifacts"));
+        assertTrue(dir.isDirectory()||dir.mkdirs());
+        try(OutputStream out=new FileOutputStream(new File(dir,"cooked-food.png"))){assertTrue(sheet.compress(Bitmap.CompressFormat.PNG,100,out));}
+    }
+
     @Test public void campfireCookingFiltersFoodAndRetriesWithoutConsumingTwice()throws Exception {
         GameActivity activity=create();
         activity.start(false);

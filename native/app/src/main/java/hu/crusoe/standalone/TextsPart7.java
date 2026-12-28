@@ -231,6 +231,16 @@ final class TextsPart7 {
         map.put("Megérkeztél.","You have arrived.");
         map.put("Előbb köss ki. Az utat a szárazföldön mutatom.","Dock first. I can show the way on dry land.");
         // The animals notice him (Wary.java).
+        map.put("Ha elkészíted, a tarisznyádba kerül, és bárhol megeheted.","Once cooked it goes into your bag, and you can eat it anywhere.");
+        map.put("Főtt ","Boiled ");
+        map.put("Sült ","Roasted ");
+        map.put("Megfőzöm","Boil it");
+        map.put("Megsütöm","Roast it");
+        map.put("Megfőzöm mind","Boil all");
+        map.put("Megsütöm mind","Roast all");
+        map.put("Sütve is mérgező. Jobb, ha nem eszed meg.","Poisonous even when roasted. Better not to eat it.");
+        map.put("A tűznél főtt, még gőzölög. Bárhol megeheted.","Boiled at the fire, still steaming. You can eat it anywhere.");
+        map.put("A tűzön sült, illatos falat. Bárhol megeheted.","Roasted on the fire, a fragrant bite. You can eat it anywhere.");
         map.put("Az állat észrevett. Lassan vagy fák mögül közelebb jutsz hozzá.","The animal has seen you. Go slowly or stay behind trees to get closer.");
     }
 }

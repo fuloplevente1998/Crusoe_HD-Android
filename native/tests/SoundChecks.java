@@ -12,12 +12,13 @@ public final class SoundChecks {
     /** Writes down what the scene asks for. */
     private static final class Ears implements SoundScene.Out {
         final List<String> heard=new ArrayList<>();
+        final List<Float> gains=new ArrayList<>(); // beside `heard`
         final Map<String,Float> loops=new HashMap<>();
         final Set<String> pieces=new LinkedHashSet<>();
         float loudest;
         @Override public void play(String name,float gain,float pan,float rate,float delay){
             check(gain>=0&&gain<=1.6f&&Math.abs(pan)<=1.01f&&rate>.4f&&rate<1.7f&&delay>=0,name+" "+gain+" "+pan+" "+rate);
-            heard.add(name);
+            heard.add(name);gains.add(gain);
         }
         @Override public void loop(String name,float level,float pan){
             check(level>=0&&level<=1.4f&&Math.abs(pan)<=1,name+" "+level+" "+pan);
@@ -153,6 +154,20 @@ public final class SoundChecks {
         e.x+=30;scene.frame(e,WORLD,0,DT);
         check(!ears.any("step_"),"moved, not walked");
         e.x=x0;scene.frame(e,WORLD,0,DT);
+
+        // The legs of the 3D view (gait.js: cycle and duty) and the ear take the same steps.
+        check(Math.abs(SoundScene.cycle(1.4f,0)*2.56f-2.5490f)<.002&&Math.abs(SoundScene.duty(1.4f,0)-.5146f)<.002
+            &&Math.abs(SoundScene.duty(3.4f,1)-.2563f)<.002,"cycle "+SoundScene.cycle(1.4f,0)*2.56f+" duty "+SoundScene.duty(1.4f,0)+" "+SoundScene.duty(3.4f,1));
+        // Worn out he walks slowly: his steps are softer, lower, and one foot drags.
+        float[] loud=new float[2];int[] heard=new int[2];
+        for(int tired=0;tired<2;tired++){
+            e.energy=tired==0?80:0;
+            listen(scene,e,WORLD,.5f);ears.gains.clear();ears.heard.clear();
+            for(int i=0;i<300;i++){e.x+=1.4f*DT*(i/60%2==0?1:-1);scene.frame(e,WORLD,0,DT);}
+            for(int i=0;i<ears.heard.size();i++)if(ears.heard.get(i).startsWith("step_")){heard[tired]++;loud[tired]=Math.max(loud[tired],ears.gains.get(i));}
+        }
+        check(heard[1]>=2*heard[0]-2&&loud[1]<.85f*loud[0],"worn out: "+heard[0]+" and "+heard[1]+", "+loud[0]+" and "+loud[1]);
+        e.energy=80;e.x=x0;listen(scene,e,WORLD,.5f);
 
         // Every ground of the island has recorded steps.
         Set<String> grounds=new TreeSet<>();
