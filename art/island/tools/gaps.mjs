@@ -15,7 +15,9 @@ for (const area of ['island', 'cove', 'reef', 'fog']) {
     const slits = measure(area, areas[area], kit), codes = slits.filter(s => s.open).map(codeOf).sort((a, b) => a - b), rows = [];
     for (let i = 0; i < codes.length; i += 20) rows.push('            ' + codes.slice(i, i + 20).join(','));
     parts.push(`        // ${area}\n        {${rows.length ? '\n' + rows.join(',\n') : ''}}`);
-    const circles = bulks(area, areas[area], kit), letter = n => '\\u' + n.toString(16).padStart(4, '0'), text = [];
+    const circles = bulks(area, areas[area], kit), text = [];
+    // Java reads \\uXXXX before anything else, so a quote, a backslash or a line end needs its own escape.
+    const named = { 34: '\\"', 92: '\\\\', 10: '\\n', 13: '\\r' }, letter = n => named[n] ?? '\\u' + n.toString(16).padStart(4, '0');
     for (let i = 0; i < circles.length; i += 12) text.push('            "' + circles.slice(i, i + 12).flatMap(lettersOf).map(letter).join('') + '"');
     rounds.push(`        // ${area}\n${text.join('+\n') || '            ""'}`);
     console.log(`${area}: ${circles.length} closed tiles with room beside the thing`);
