@@ -1,41 +1,171 @@
 name: Native Android update APK
 
-# Temporary probe on a development branch: the start on a 32-bit system, before and after.
 on:
   workflow_dispatch:
     inputs:
       build_label:
+        description: 'testN, rcN, github (full version with test ads), or play.'
         type: string
         required: false
+      live_rewarded_ads:
+        description: 'Build with live AdMob rewarded ads.'
+        type: boolean
+        default: false
+      admob_app_id:
+        description: 'AdMob Android app ID (ca-app-pub-…~…).'
+        type: string
+        required: false
+      admob_rewarded_unit_id:
+        description: 'AdMob rewarded unit ID (ca-app-pub-…/…).'
+        type: string
+        required: false
+      check_only:
+        description: 'Only try the build itself: no release is published.'
+        type: boolean
+        default: false
+  push:
+    branches:
+      - main
+      - feat/native-*
+      - fix/native-update-signing
+      - develop
+    paths:
+      - native/**
+      - art/island/**
+      - .github/workflows/android-debug.yml
+      - .github/workflows/native-update.yml
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
-  probe:
+  update:
+    uses: ./.github/workflows/native-update.yml
+    with:
+      build_label: ${{ inputs.build_label || '' }}
+      live_rewarded_ads: ${{ inputs.live_rewarded_ads || false }}
+      sample_rewarded_ads: ${{ !inputs.live_rewarded_ads && inputs.build_label != 'play' }}
+      admob_app_id: ${{ inputs.admob_app_id || '' }}
+      admob_rewarded_unit_id: ${{ inputs.admob_rewarded_unit_id || '' }}
+    secrets: inherit
+
+  admob_startup:
+    needs: update
+    if: inputs.live_rewarded_ads || inputs.build_label != 'play'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: v103, package: hu.crusoe.standalone.fresh, native: keep }
-          - { name: new-engine, package: hu.crusoe.standalone.fresh.qatest, native: 'true' }
-          - { name: old-engine, package: hu.crusoe.standalone.fresh.qatest, native: 'false' }
+        api: [35, 36]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Fetch the package
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.update.outputs.artifact_name }}
+          path: verified
+      - name: Fetch signed baseline and prepare update
         run: |
-          if [ "${{ matrix.name }}" = v103 ]; then
-            gh release download native-v1.03 -R "$GITHUB_REPOSITORY" -p Crusoe.apk && mv Crusoe.apk probe.apk
-          else
-            gh run download 52342245049 -R "$GITHUB_REPOSITORY" -n native-engine-qa && mv app-qa.apk probe.apk
-          fi
+          mkdir -p startup-apks
+          curl --retry 3 -fsSL "https://github.com/${{ github.repository }}/releases/download/native-v0.13-test127/Crusoe.apk" -o startup-apks/test127.apk
+          cp verified/Crusoe.apk startup-apks/update.apk
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Launch signed release after upgrade
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash native/scripts/test_apk_startup.sh startup-apks test127 update
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: startup-logs-api-${{ matrix.api }}
+          path: startup-apks/*.log
+          if-no-files-found: ignore
+
+  # The native 3D engine of the test builds draws the first minutes of a new game. What it says is
+  # for the developer: the engine is off until a tester turns it on.
+  # Its debuggable copy is made beside the signed package, and three emulators share what there is to try.
+  engine_copy:
+    if: startsWith(inputs.build_label || 'test', 'test')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    env:
+      CRUSOE_BUILD_LABEL: ${{ inputs.build_label || format('test{0}', github.run_number) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-qa-${{ hashFiles('native/**/*.gradle', 'native/gradle.properties', 'native/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-qa-
+      - name: Install Android build dependencies
+        run: sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Restore verified world data
+        working-directory: native
+        run: python3 scripts/restore_world.py
+      - name: Pack the native 3D engine
+        run: |
+          (cd art/island && npm ci --no-fund --no-audit)
+          bash native/proba/tools/ci.sh "$RUNNER_TEMP/filament" "$RUNNER_TEMP/native-engine"
+          echo "CRUSOE_NATIVE=$RUNNER_TEMP/native-engine" >> "$GITHUB_ENV"
+      - name: Build the debuggable copy
+        working-directory: native
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain assembleQa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-engine-qa
+          path: native/app/build/outputs/apk/qa/app-qa.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  native_engine:
+    needs: engine_copy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [opening, trial, rooms]
+        api: [35]
+        arch: [x86_64]
+        ram: [6144M]
+        # A phone with a 32-bit system: the start of a game and the rooms, with the 32-bit engine.
+        include:
+          - { part: bits32, api: 30, arch: x86, ram: 3072M }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-engine-qa
       - name: Enable KVM access
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -43,16 +173,43 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.api }}
           target: google_apis
-          arch: x86
+          arch: ${{ matrix.arch }}
           cores: 4
-          ram-size: 3072M
+          ram-size: ${{ matrix.ram }}
           disable-animations: true
-          script: bash native/proba/tools/probe32.sh probe.apk ${{ matrix.package }} ${{ matrix.native }}
+          script: bash native/proba/tools/emulator.sh app-qa.apk native-engine ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: probe-${{ matrix.name }}
-          path: probe/
+          name: native-engine-pictures-${{ matrix.part }}
+          path: native-engine/
           if-no-files-found: ignore
+
+  release:
+    needs: [update, admob_startup]
+    if: >-
+      !cancelled() && !inputs.check_only && needs.update.result == 'success' &&
+      (needs.admob_startup.result == 'success' || needs.admob_startup.result == 'skipped') &&
+      (github.ref == 'refs/heads/main' ||
+      (github.event_name == 'workflow_dispatch' && inputs.build_label != 'play' && inputs.build_label != 'github'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.update.outputs.artifact_name }}
+          path: verified
+      - name: Check signed build artifacts
+        working-directory: verified
+        run: sha256sum -c SHA256SUMS
+      - name: Publish verified Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ needs.update.outputs.label }}
+        run: python3 native/scripts/publish_release.py verified/Crusoe.apk "$LABEL" --publish
