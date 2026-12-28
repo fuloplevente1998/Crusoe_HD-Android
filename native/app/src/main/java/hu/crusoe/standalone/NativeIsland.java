@@ -51,6 +51,18 @@ final class NativeIsland implements SurfaceHolder.Callback {
     // Only on the drawing thread.
     private long link;
     private int pictures;
+    /**
+     * A 32-bit system: the engine has not been played through on such a phone, so it is watched as long as it draws,
+     * not only at its start. An end of the app meanwhile counts, and the next start moves on by one step.
+     */
+    private static boolean narrow(){return !android.os.Process.is64Bit();}
+    /** Only the first look of a run of the app can tell of an end: later the flag is this run's own. */
+    private static boolean looked;
+    /** Whether the flag is up; on the screen's thread only. */
+    private boolean watched=true;
+
+    /** The step of this start, from the one kept: `unfinished` is a start, or on a narrow phone a game, that never ended well. */
+    static int next(int step,boolean newBuild,boolean unfinished){return newBuild?0:unfinished?step+1:step;}
 
     private static SharedPreferences kept(Context context){return context.getSharedPreferences("crusoe-native",Context.MODE_PRIVATE);}
 
@@ -77,8 +89,8 @@ final class NativeIsland implements SurfaceHolder.Callback {
         SharedPreferences kept=kept(activity);
         int step=kept.getInt(STEP,0),build=installed(activity);
         // A new build gets another chance.
-        if(kept.getInt(BUILD,0)!=build)step=0;
-        else if(kept.getBoolean(STARTING,false))step++;
+        step=next(step,kept.getInt(BUILD,0)!=build,kept.getBoolean(STARTING,false)&&!(narrow()&&looked));
+        looked=true;
         kept.edit().putInt(BUILD,build).putInt(STEP,step).putBoolean(STARTING,false).commit();
         return step<2;
     }
@@ -138,11 +150,15 @@ final class NativeIsland implements SurfaceHolder.Callback {
                 if(done>0)load=(told>>8)/10f;
             }
             waiting.decrementAndGet();
-            if(done>0&&++pictures==SETTLED)kept.edit().putBoolean(STARTING,false).apply();
+            if(done>0&&++pictures==SETTLED&&!narrow())kept.edit().putBoolean(STARTING,false).apply();
             boolean waited=asked;
             asked=false;
             boolean picture=done>1;
-            if(done>0||waited)activity.runOnUiThread(()->drawn.accept(picture));
+            if(done>0||waited)activity.runOnUiThread(()->{
+                // Back from the background: watched again.
+                if(narrow()&&!watched&&activity.foreground()&&link!=0){watched=true;kept.edit().putBoolean(STARTING,true).apply();}
+                drawn.accept(picture);
+            });
         });
     }
 
@@ -185,7 +201,7 @@ final class NativeIsland implements SurfaceHolder.Callback {
         thread.quitSafely();
     }
     /** The app goes to the background, where Android may end it at any time. */
-    void rest(){kept.edit().putBoolean(STARTING,false).apply();}
+    void rest(){watched=false;kept.edit().putBoolean(STARTING,false).apply();}
 
     @Override public void surfaceCreated(SurfaceHolder holder){}
     @Override public void surfaceChanged(SurfaceHolder holder,int format,int wide,int high){
