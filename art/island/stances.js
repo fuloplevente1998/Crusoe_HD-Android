@@ -51,7 +51,7 @@ export const STANCES = {
         move(t, p) { p.one.y = .018 * sin(t * 5.2); p.nod = .20; p.tip = -.10; p.yaw = -.10; },
     },
     brow: {
-        long: [1.9, 2.4], often: 2, needs: ['high', 'bare', 'warm'], one: hand('Head', -.060, 1.945, .250, [1, .25, .35], 0, [.12, 0, .26]),
+        long: [1.9, 2.4], often: 2, needs: ['high', 'bare', 'warm'], one: hand('Head', -.060, 2.000, .245, [1, .45, .30], 0, [.12, 0, .26]),
         // From one temple to the other, with the back of his hand.
         move(t, p, long) { const way = smooth(t, .45, long - .45); p.one.x = lerp(-.05, .20, way); p.one.z = -.10 * way ** 3; p.yaw = lerp(.14, -.14, way); p.nod = .05; p.lean = .03; },
     },
