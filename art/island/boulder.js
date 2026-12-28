@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { noise } from './landscape.js';
+import { isWater, noise } from './landscape.js';
+import { barren } from './soils.js';
 import { finishStone } from './surface.js';
 import { quality } from './quality.js';
 
@@ -60,12 +61,27 @@ export function boulder(source, detail) {
     return geometry;
 }
 
+// How much moss a boulder bears (0 to 1) stands in its height: a share of this too tall, which nobody sees.
+// It costs no attribute, and the native engine reads it from the same matrix (stone.mat).
+export const DAMP = .03;
+// The most by the water, and what every stone of the island has. The sun of the cove leaves less, the mist of Fog Island more.
+const moods = { island: [1, 0], cove: [.55, 0], reef: [.7, .1], fog: [1, .62] };
+export function mossAt({ area, cell }, x, z) {
+    const [most, least] = moods[area] ?? moods.island, tx = Math.round(x), tz = Math.round(z);
+    for (let far = 1; far < 4; far++) for (let i = -far; i <= far; i++) for (const [dx, dz] of [[i, far], [i, -far], [far, i], [-far, i]]) {
+        const ground = cell(tx + dx, tz + dz)?.[0];
+        // Sweet water in the swamp and sea alike; the dry rock of the highland keeps some of its bareness.
+        if (ground !== undefined && isWater(ground)) return Math.max(least, most * (1.22 - .28 * far) * (barren(cell(tx, tz)?.[0]) ? .75 : 1));
+    }
+    return least;
+}
+
 // Broken stone in the light: the painted relief (stone-paint.js) tilts the
 // normal, darkens the hollows and gives the moss and lichen a ragged edge.
 export function stoneSurface(shader, limestone, relief) {
     shader.uniforms.limestone = { value: limestone };
     shader.uniforms.relief = { value: relief };
-    shader.vertexShader = 'varying vec3 localPos, localNormal, stoneSize; varying vec2 turned, spot;\n' +
+    shader.vertexShader = 'varying vec3 localPos, localNormal, stoneSize; varying vec2 turned, spot, damp;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
             localPos=position;
             localNormal=normal;
@@ -76,9 +92,11 @@ export function stoneSurface(shader, limestone, relief) {
             #endif
             stoneSize=vec3(length(stand[0].xyz),length(stand[1].xyz),length(stand[2].xyz));
             turned=normalize(stand[0].xz);
-            spot=stand[3].xz;`);
+            spot=stand[3].xz;
+            // Moss, and the height above the water.
+            damp=vec2(clamp((stoneSize.y/stoneSize.x-1.)*${(1 / DAMP).toFixed(1)},0.,1.),(stand*vec4(position,1.)).y);`);
     shader.fragmentShader = `uniform float limestone; uniform sampler2D relief;
-        varying vec3 localPos, localNormal, stoneSize; varying vec2 turned, spot;\n` + noise +
+        varying vec3 localPos, localNormal, stoneSize; varying vec2 turned, spot, damp;\n` + noise +
         shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
             // Three projections, so no side of the stone smears its texture.
             vec3 side=abs(localNormal);
@@ -100,15 +118,23 @@ export function stoneSurface(shader, limestone, relief) {
                 smoothstep(.05,1.,localPos.y+.34*(broad-.5)));
             float grey=dot(diffuseColor.rgb,vec3(.3,.59,.11));
             diffuseColor.rgb=mix(diffuseColor.rgb,grey*vec3(1.,1.05,1.12),limestone);
-            // Moss climbs from the foot and settles in the hollows on top.
+            // Moss climbs from the foot and settles in the hollows on top; by the water it takes the shoulders and the cracks too.
             float ragged=patches+.9*(.5-chip);
-            float foot=1.-smoothstep(.0,.42,localPos.y+.5*(.5-ragged));
-            float top=smoothstep(.62,.93,localNormal.y)*smoothstep(.55,.72,ragged+.22*kind);
-            float moss=(1.-limestone*.73)*max(foot,.85*top);
-            vec3 growth=mix(vec3(.031,.094,.049),vec3(.20,.29,.05),smoothstep(0.,.6,localPos.y+.3*(chip-.5)));
+            float foot=1.-smoothstep(.0,.42+.14*damp.x,localPos.y+.5*(.5-ragged));
+            float top=smoothstep(.62-.27*damp.x,.93-.17*damp.x,localNormal.y+.35*damp.x*(ragged-.5))*smoothstep(.55-.12*damp.x,.72-.12*damp.x,ragged+.22*kind);
+            float crack=damp.x*smoothstep(.46,.26,chip)*smoothstep(.30,.55,patches);
+            float moss=(1.-limestone*(.73-.55*damp.x))*max(max(foot,(.85+.1*damp.x)*top),.8*crack);
+            vec3 growth=mix(vec3(.031,.094,.049),vec3(.20,.29,.05),smoothstep(0.,.6,localPos.y+.3*(chip-.5)+.2*damp.x));
+            // The cushion throws a little shade on the bare stone at its rim.
+            diffuseColor.rgb*=1.-1.1*damp.x*moss*(1.-moss);
             diffuseColor.rgb=mix(diffuseColor.rgb,growth*(.55+.9*chip),.86*moss);
             float lichen=smoothstep(.62,.68,patches+.35*(chip-.5))*smoothstep(.3,.6,localPos.y)*(1.-moss);
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.52,.33)*(.6+.8*chip),lichen*(.42-.3*limestone));
+            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.56,.52,.33),vec3(.46,.58,.42),damp.x)*(.6+.8*chip),lichen*(.42-.3*limestone+.2*damp.x));
+            // What the waves reach stays dark, with a green rim.
+            float wet=step(.001,damp.x)*(1.-smoothstep(.16,.58,damp.y+.22*(broad-.5)));
+            diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.55,.50),wet);
+            // It mirrors the sky at a flat angle, and the sun (finishStone); dry stone and moss stay dull.
+            diffuseColor.rgb+=wet*.34*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.)*vec3(.80,.92,1.);
             `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
             normal=normalize(normal-(viewMatrix*vec4(slope,0.)).xyz*(.95-.35*moss));`);
     if (quality.ultra) finishStone(shader);

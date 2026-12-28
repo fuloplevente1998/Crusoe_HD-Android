@@ -37,7 +37,7 @@ export function finishLeaves(shader) {
 }
 
 export function finishStone(shader) {
-    patch(shader, { lights: gloss(18, '(.03+.05*chip)*(1.-moss)') });
+    patch(shader, { lights: gloss(18, 'max((.008+.018*chip)*(1.-moss),(.22+.16*chip)*wet*(1.-.5*moss))') });
 }
 
 // Also for the native engine (native/proba/tools/paint.mjs).

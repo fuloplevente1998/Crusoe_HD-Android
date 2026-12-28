@@ -11,7 +11,7 @@ import { farPlants, horizonPlants, isTree, plantNames, plantShape } from './plan
 import './trees.js';
 import './wild-trees.js';
 import { biomeAt, biomes, regionAt, treeIn } from './biomes.js';
-import { boulder, stoneSurface } from './boulder.js';
+import { boulder, DAMP, mossAt, stoneSurface } from './boulder.js';
 import { stoneRelief } from './stone-paint.js';
 import { barkPaint, contactPaint, crafted, craftLight, craftPaint, craftVertex } from './craft.js';
 import { wrack } from './structures.js';
@@ -487,6 +487,7 @@ ${barkPaint}`);
         transform.position.set(x * TILE, base, z * TILE);
         transform.rotation.y = angle;
         transform.scale.setScalar(scale);
+        if (name === 'rock') transform.scale.y *= 1 + DAMP * mossAt(map, x, z);
         if (isTree(name)) shadeCanopy(x,z,2.9*scale,.8);
         else {
             if (name === 'rock' && scale > .24) {

@@ -132,11 +132,11 @@ fragment {
             else { shine = p.shine; edge = p.edge; }
         } else if (group == 5) color = barkOf(color,part);
         else if (group == 4) {
-            float chip, moss;
+            float chip, moss, wet;
             vec3 slope;
-            color = stoneOf(color,part,normalize(variable_stood.xyz),variable_warm.zw,variable_warm.y,variable_stood.w,slope,chip,moss);
+            color = stoneOf(color,part,normalize(variable_stood.xyz),variable_warm.zw,variable_warm.y,variable_stood.w,vec2(0.,9.),slope,chip,moss,wet);
             n = normalize(n-slope*(.95-.35*moss));
-            gloss = 3.*(.03+.05*chip+.12*materialParams.weather.x)*(1.-moss);
+            gloss = 3.*mix(.008+.018*chip,.15+.05*chip,materialParams.weather.x)*(1.-moss);
         } else if (group > 7) {
             int kind = group-8;
             float detail = 1.-smoothstep(.012,.05,length(fwidth(part))), height;
