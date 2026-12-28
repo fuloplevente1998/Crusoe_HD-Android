@@ -209,3 +209,20 @@ test('the sculpted castaway keeps the rig, stands on the ground and fits the war
         }
     }
 });
+
+test('his head is worn smaller, the face, the headband and the hair alike', async () => {
+    const { hero } = await castaway();
+    finishCastaway(hero);
+    hero.updateMatrixWorld(true);
+    const box = object => {
+        const out = new T.Box3(), p = new T.Vector3(), { position } = object.geometry.attributes;
+        object.skeleton?.update();
+        for (let i = 0; i < position.count; i++) out.expandByPoint(object.isSkinnedMesh ? object.getVertexPosition(i, p).applyMatrix4(object.matrixWorld) : p.fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld));
+        return out;
+    };
+    const wide = b => b.max.x - b.min.x, face = box(hero.getObjectByName('Face')), band = box(hero.getObjectByName('Bandana')), hair = box(hero.getObjectByName('HairAndBeard')), body = box(hero.getObjectByName('Beach'));
+    // From ear to ear about half of his shoulders, as nearly as the drawn one allows.
+    const share = wide(face) / wide(body);
+    assert.ok(share > .42 && share < .56, `head ${share}`);
+    assert.ok(band.min.y > face.min.y && band.max.y < hair.max.y && wide(band) < wide(hair), 'the headband on the head, under the hair');
+});

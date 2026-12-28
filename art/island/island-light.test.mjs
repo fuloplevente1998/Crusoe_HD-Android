@@ -74,7 +74,7 @@ test('head details rotate with a rigged head and hiding the hat preserves the ha
     const rotated = new T.Box3().setFromObject(hair);
     assert.ok(Math.abs(rotated.max.z + bounds.min.z) < 1e-6);
     assert.ok(Math.abs(rotated.min.z + bounds.max.z) < 1e-6);
-    assert.ok(new T.Box3().setFromObject(hat).max.y > 2.4);
+    assert.ok(new T.Box3().setFromObject(hat).max.y > 2.25);
 });
 
 async function animalKit() {

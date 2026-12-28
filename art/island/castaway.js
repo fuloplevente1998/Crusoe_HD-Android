@@ -3,6 +3,7 @@ import { itemShape } from './items.js';
 import { kinds } from './sculpt.js';
 import { creases, cuts, rumples } from './outfit.js';
 import { hairAndBeard } from './mane.js';
+import { HEAD } from './robinson.js';
 
 // Model coordinates from castaway.py, Y up. Fit the details to the head in its
 // bind pose so the animation and the imported bone axes stay intact.
@@ -11,6 +12,7 @@ export function finishCastaway(hero, kit, cloth) {
     const details = new T.Group();
     hero.add(details);
     details.position.copy(hero.worldToLocal(head.getWorldPosition(new T.Vector3())));
+    details.scale.setScalar(HEAD);
     head.attach(details);
 
     // Hair and beard share the head bone and a single draw.
