@@ -57,7 +57,7 @@ public:
     int triangles() const { return mCorners; }   // triangles in the picture
     filament::View* view() { return mView; }
     // Test builds: draws without one of these, to find what costs a phone the most (Trial.cpp).
-    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, LAST, ONCE, FLAT, MIRRORS, HILLS, WHOLE, PARTS };
+    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, LAST, ONCE, FLAT, MIRRORS, HILLS, WHOLE, SHARP, PARTS };
     void without(int part);
 
 private:

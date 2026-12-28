@@ -468,7 +468,7 @@ void Trial::show(const Moment& m, const Settings& s) {
     size2.maxScale = mBase * s.mostScale;
     // MEDIUM left the edges in steps of the small picture, and more sharpness makes the grass noisy.
     size2.quality = mWithout == UPSCALE || LIGHT ? QualityLevel::LOW : QualityLevel::HIGH;
-    size2.sharpness = .3f;
+    size2.sharpness = mWithout == SHARP ? 0 : .3f;
     mView->setDynamicResolutionOptions(size2);
     float share = s.steady || s.leastScale == s.mostScale ? mBase * s.mostScale : scale();
     float unit = float(mCamera->getProjectionMatrix()[1][1]) * mHigh * (share > 0 ? share : 1) / 2;

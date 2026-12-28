@@ -16,16 +16,15 @@ namespace proba {
 class Parts {
 public:
     struct Line { const char* name; int part; bool small; };
-    static constexpr int COSTS = 11;
+    static constexpr int COSTS = 12;
     static constexpr Line LINES[] = {
         { "árnyékok frissítése", Trial::SHADOWS, false }, { "sarkok árnyéka", Trial::CORNERS, false }, { "napsugarak", Trial::SHAFTS, false },
-        { "élsimítás", Trial::SAMPLES_, false }, { "élesítés", Trial::UPSCALE, false }, { "ragyogás", Trial::GLOW, false },
-        { "növények és sziklák", Trial::GROWTH, false }, { "ebből a növények színezése", Trial::FLAT, false }, { "víz", Trial::WATER, false }, { "talaj", Trial::GROUND, false },
+        { "élsimítás", Trial::SAMPLES_, false }, { "finomabb nagyítás (FSR)", Trial::UPSCALE, false }, { "élesítés", Trial::SHARP, false }, { "ragyogás", Trial::GLOW, false },
+        { "növények és sziklák", Trial::GROWTH, false }, { "ebből a növények színezése (sziklákkal együtt)", Trial::FLAT, false }, { "víz", Trial::WATER, false }, { "talaj", Trial::GROUND, false },
         { "tükröződés esőben és víznél", Trial::MIRRORS, false },
         // From here on: other ways to draw the same.
         { "a dombok mögötti növényekkel is (test192)", Trial::HILLS, false }, { "vágás nélküli levelekkel (test192)", Trial::WHOLE, false },
         { "növények egy menetben (test191)", Trial::ONCE, false }, { "növények utoljára (régi sorrend)", Trial::LAST, false },
-        { "a kijelző 60%-án", Trial::ALL, true },
     };
     static constexpr int ALL = int(std::size(LINES)), TURN = 5, PICTURES = 90, SETTLE = 20;
 
