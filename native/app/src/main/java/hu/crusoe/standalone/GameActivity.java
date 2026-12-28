@@ -42,6 +42,7 @@ public final class GameActivity extends Activity {
     /** The speed measurement is there in every test app, the test shortcuts only in .qatest. */
     boolean measures(){return PerfReport.offered(qaPackageForTest!=null?qaPackageForTest:getPackageName());}
     final PerfReport perfReport=new PerfReport(this);
+    final SpotTour spotTour=new SpotTour(this);
     boolean quickSaves(){return (getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0
         &&(!qaBuild()||settings==null||!settings.getBoolean("qaSleepOnly",false));}
     private File recoveryBase(){

@@ -199,6 +199,7 @@ final class SettingsPanel {
     }
     private void measure(LinearLayout list){
         test(list,a.gameView.perf.running?"Teszt: FPS-mérés leállítása":"Teszt: FPS-mérés indítása",a.perfReport::toggle);
+        test(list,a.spotTour.button(),a.spotTour::toggle);
         test(list,a.perfReport.walkButton(),a.perfReport::walk);
         test(list,"Teszt: Grafikus próba",a.perfReport::tryParts);
         test(list,a.perfReport.skyButton(),a.perfReport::nextSky);

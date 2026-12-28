@@ -586,6 +586,20 @@ public final class GameEngine {
 
     /** In the hut, the tent or a cave: he stands at the door of it for the rest of the game. */
     int startTile(){return findWalkable(7,147);}
+    /** The walkable tile of this area nearest to the given one, or where a new game starts. */
+    int dryNear(int from){
+        for(int r=0;r<14;r++){
+            int best=-1,bestDistance=Integer.MAX_VALUE;
+            for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){
+                if(Math.max(Math.abs(dx),Math.abs(dy))!=r)continue;
+                int x=from%180+dx,y=from/180+dy,distance=dx*dx+dy*dy;
+                if(x<0||y<0||x>=mapSize()||y>=mapSize()||distance>=bestDistance)continue;
+                if(passable(x,y)){best=y*180+x;bestDistance=distance;}
+            }
+            if(best>=0)return best;
+        }
+        return startTile();
+    }
     boolean indoors(){return homestead.room.inside()||finds.cave.inside();}
     void moveAnimal(int from,int to){
         byte[] world=currentObjects();

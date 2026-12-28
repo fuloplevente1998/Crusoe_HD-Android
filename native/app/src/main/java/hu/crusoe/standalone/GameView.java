@@ -431,7 +431,7 @@ public final class GameView extends View {
         if(lastFrame==0||screen!=WORLD)movedAt=now;
         hudSeconds+=step();
         if(hudMoves(now)){movedAt=now;hudStale=true;}
-        if(island!=null)island.calm(now-movedAt>CALM_NANOS&&!perf.running&&!activity.perfReport.holds());
+        if(island!=null)island.calm(now-movedAt>CALM_NANOS&&!perf.running&&!activity.perfReport.holds()&&!activity.spotTour.on());
         if(island!=null)island.draw(activity.engine,getHeight()/scale/TILE);
         measure();
         // What changes slowly, the clock or a meter, comes with the next of ten a second.

@@ -158,4 +158,23 @@ final class TextsIsland {
         return home?t("Visszahajóztál a szigetre.","You sailed back to the island.")
             :t("Megérkeztél a Csendes-zátony kikötőjébe.","You have reached the harbor of the Quiet Reef.");
     }
+
+    // The measuring tour of the test app (SpotTour).
+    static String tourButton(boolean running){
+        return running?t("Teszt: Helyszínmérés leállítása","Test: Stop the place tour")
+            :t("Teszt: Helyszínek + grafika mérése (kb. 4 perc)","Test: Measure places + graphics (about 4 min)");
+    }
+    static String tourPlace(int place){
+        String[] hu={"Uszadék-öböl","Csendes-zátony","Ködsziget, torony","Tengerpart","Sziklás északkelet","Mocsár","Sűrű erdő"};
+        String[] en={"Driftwood Cove","Quiet Reef","Fog Island, tower","Beach","Rocky north-east","Swamp","Dense forest"};
+        return t(hu[place],en[place]);
+    }
+    static String tourTitle(){return t("Helyszínek","Places");}
+    static String tourBegins(){
+        return t("Mérés indul, kb. 4 perc. Tedd le a telefont, magától végigmegy a helyszíneken.",
+            "Measuring for about 4 minutes. Put the phone down; it visits the places by itself.");
+    }
+    static String tourNeeds3d(){return t("A helyszínmérés 3D nézetben indítható.","The place tour starts in the 3D view.");}
+    static String tourStopped(){return t("Helyszínmérés leállítva.","Place tour stopped.");}
+    static String tourNotLoaded(){return t("nem töltött be","did not load");}
 }

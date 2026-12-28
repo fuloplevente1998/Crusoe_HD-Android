@@ -7,6 +7,7 @@ A források a `native/app/src/main/java/hu/crusoe/standalone/` csomagban vannak.
 | Játékállapot, útkeresés, tutaj és a mentés formátuma | [GameEngine.java](../app/src/main/java/hu/crusoe/standalone/GameEngine.java), [GameData.java](../app/src/main/java/hu/crusoe/standalone/GameData.java), [EngineChecks.java](../tests/EngineChecks.java) |
 | A történet átmenetei, küldetések és napi feladatok | [IslandStory.java](../app/src/main/java/hu/crusoe/standalone/IslandStory.java), [QuestManager.java](../app/src/main/java/hu/crusoe/standalone/QuestManager.java), `ExpansionChecks` |
 | Hajózás a zátony és a fő sziget között (a zátonykaland alatt) | [IslandCrossing.java](../app/src/main/java/hu/crusoe/standalone/IslandCrossing.java), próbája az [IslandChecks](../tests/IslandChecks.java) |
+| Helyszín- és grafikamérés (csak teszt alkalmazásban) | [SpotTour.java](../app/src/main/java/hu/crusoe/standalone/SpotTour.java), [PerfReport.java](../app/src/main/java/hu/crusoe/standalone/PerfReport.java) |
 | Készítés, építési hely, tábori tárgyak felvétele és lerakása | [IslandCrafting.java](../app/src/main/java/hu/crusoe/standalone/IslandCrafting.java), [BuildingGround.java](../app/src/main/java/hu/crusoe/standalone/BuildingGround.java), `EngineChecks` |
 | Tábori pihenés, alvás és regeneráció | [CampRest.java](../app/src/main/java/hu/crusoe/standalone/CampRest.java), `SurvivalChecks` |
 | Az Uszadék-öböl terepe, árapálya és tárgyai | [DriftwoodCove.java](../app/src/main/java/hu/crusoe/standalone/DriftwoodCove.java) |

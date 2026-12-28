@@ -11,20 +11,8 @@ final class IslandCrossing {
 
     /** Where Crusoe steps ashore on the main island: dry ground nearest the ship. */
     static int landing(GameEngine e){
-        int ship=ship(e),from=ship<0?e.startTile():ship;
-        for(int r=0;r<12;r++){
-            int best=-1,bestDistance=Integer.MAX_VALUE;
-            for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){
-                if(Math.max(Math.abs(dx),Math.abs(dy))!=r)continue;
-                int x=from%180+dx,y=from/180+dy,distance=dx*dx+dy*dy;
-                if(x<0||y<0||x>=180||y>=180||distance>=bestDistance)continue;
-                if(e.passable(GameEngine.Area.ISLAND,e.objects,x,y,e.hour)){
-                    best=y*180+x;bestDistance=distance;
-                }
-            }
-            if(best>=0)return best;
-        }
-        return e.startTile();
+        int ship=ship(e);
+        return e.dryNear(ship<0?e.startTile():ship);
     }
     private static int ship(GameEngine e){
         for(int i=0;i<e.objects.length;i++)if((e.objects[i]&255)==GameEngine.PIRATE_SHIP+1)return i;

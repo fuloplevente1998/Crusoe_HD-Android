@@ -114,7 +114,7 @@ final class PerfReport {
     /** The page leaves out one thing after the other and measures each. */
     void tryParts(){
         GameView view=a.gameView;
-        if(!a.measures()||trying||view.perf.running)return;
+        if(!a.measures()||trying||view.perf.running||a.spotTour.on())return;
         if(!view.islandOpen()||!view.island.loaded()){a.engine.say("A grafikus próba 3D nézetben indítható.");return;}
         tryingNew=view.island.handed();
         begin(false,tryingNew?"0":"window.startTrials()");
@@ -162,6 +162,28 @@ final class PerfReport {
         round=name;
         if(!name.isEmpty()){roundFrom=System.nanoTime();watch(true);}
     }
+    boolean busy(){return trying||a.gameView.perf.running;}
+    /** The tour of places (SpotTour) measures one place after the other through leg(). */
+    private String tour="";
+    void tourStart(){screens="";tour="";a.gameView.setKeepScreenOn(true);}
+    /** What reached the screen in the place that has just been measured. */
+    String legResult(){
+        PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
+        if(shown==null||shown.frames()==0)shown=system.get(0);
+        String result=String.format(java.util.Locale.ROOT,"%.0f kép/mp, p95 %.1f ms, legrosszabb %.0f ms",
+            shown.avgFps(),shown.p95FrameMs(),shown.worstFrameMs());
+        leg("");
+        return result+heat();
+    }
+    void tourStop(){leg("");screens="";a.gameView.setKeepScreenOn(false);}
+    /** The graphics trial closes the tour; its report carries the places too. */
+    void tourTrial(String table){
+        tour=table+"\n\nRészletek:"+screens;
+        screens="";
+        kept().edit().putString("last",phone()+"\n"+tour).apply();
+        tryParts();
+        if(!trying){a.visit.leave();show(phone()+"\n"+tour);tour="";}
+    }
     private void begin(boolean walk,String script){
         screens="";
         trying=true;walking=walk;fewer=false;
@@ -198,8 +220,10 @@ final class PerfReport {
     private void tried(String report,int left,GameEngine game){
         if(report.isEmpty()){awaitSoon(left-1,game);return;}
         end();
-        show(phone()+"\n"+report+screens);
-        screens="";
+        String all=phone()+"\n"+(tour.isEmpty()?"":tour+"\n\n")+report+screens;
+        if(!tour.isEmpty())a.visit.leave();
+        show(all);
+        screens="";tour="";
     }
 
     void toggle(){
