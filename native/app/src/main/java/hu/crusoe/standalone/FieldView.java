@@ -127,9 +127,8 @@ final class FieldView {
         float handX=x+(crownX>=x?15:-15),handY=y-58,ground=y+8;
         boolean aiming=game.aiming()&&!game.flying;
         for(int i=0;i<game.nutHits.length;i++){
-            if(game.nutHits[i]==2&&game.nutFall[i]>=1){lying(c,crownX+game.nutU[i]*SPREAD*1.25f,ground+(i%3-1)*6);continue;}
-            float shake=game.nutHits[i]==1?(float)Math.sin(game.nutAge[i]*26)*4*Math.max(.12f,1-game.nutAge[i]*1.4f):0;
-            float nx=crownX+game.hangsAt(i)*SPREAD+shake,top=crownY-game.nutV[i]*SPREAD;
+            if(game.nutHits[i]==HarvestGame.DOWN&&game.nutFall[i]>=1){lying(c,crownX+game.nutU[i]*SPREAD*1.25f,ground+(i%3-1)*6);continue;}
+            float nx=crownX+game.hangsAt(i)*SPREAD,top=crownY-game.nutV[i]*SPREAD;
             float fall=game.nutFall[i];
             float ny=top+(ground+(i%3-1)*6-top)*fall;
             if(fall>0)c.drawLine(nx,ny-26,nx,ny-13,line(0x99ffffff,1.6f));
@@ -137,9 +136,6 @@ final class FieldView {
             if(aiming&&game.wouldHit(i)){
                 c.drawCircle(nx,ny,13,line(0xb0102e2e,4.2f));
                 c.drawCircle(nx,ny,13,line(GOLD,2.4f));
-            }else if(game.nutHits[i]==1){
-                c.drawArc(nx-13,ny-13,nx+13,ny+13,-90,360*game.nutRemaining(i),false,line(0xb0102e2e,4.2f));
-                c.drawArc(nx-13,ny-13,nx+13,ny+13,-90,360*game.nutRemaining(i),false,line(FOAM,2.2f));
             }
         }
         if(aiming)dots(c,handX,handY,crownX+game.aimU()*SPREAD,crownY-game.aimV()*SPREAD,16,FOAM);

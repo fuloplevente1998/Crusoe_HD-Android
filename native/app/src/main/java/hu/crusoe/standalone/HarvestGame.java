@@ -13,7 +13,9 @@ public final class HarvestGame {
     /** The bow is a tool of the hunt in the world (Combat), not a minigame. */
     public static final int BOW=81;
     static final int THROWS=10, NUTS=5, CASTS=5, FISH=10, SHOAL=10;
-    static final float ROD_TIME=45, COCONUT_RESET=11;
+    static final float ROD_TIME=45;
+    /** A coconut one stone has knocked off the palm (field.js reads the same number). */
+    static final int DOWN=2;
 
     public final int tool,targetTile,reward;
     /** The water in front of him, null under a palm. */
@@ -41,7 +43,7 @@ public final class HarvestGame {
         side=look.nextBoolean()?1:-1;style=look.nextInt(3);round=look.nextBoolean()?1:-1;breeze=.03f*look.nextInt(4);
         reward=tool==ROD?rodCatch(spotQuality,random):tool==NET?new int[]{59,60,2}[random.nextInt(3)]:1;
         int count=tool==COCONUT?NUTS+random.nextInt(3):0;
-        nutU=new float[count];nutV=new float[count];nutFall=new float[count];nutAge=new float[count];nutHits=new int[count];
+        nutU=new float[count];nutV=new float[count];nutFall=new float[count];nutHits=new int[count];
         for(int i=0;i<count;i++){
             // A stone between two nuts hits both, however they hang.
             float along=i/(float)(count-1),u,v;
@@ -117,7 +119,7 @@ public final class HarvestGame {
 
     // ---- coconuts: u to the right and v upward from the heart of the crown, 1 is a crown's reach
 
-    public final float[] nutU,nutV,nutFall,nutAge;
+    public final float[] nutU,nutV,nutFall;
     public final int[] nutHits;
     /** A stone, or later the net, is on its way; `flight` runs from 0 to 1 and a little past the target. */
     public boolean flying;
@@ -135,23 +137,18 @@ public final class HarvestGame {
     float hangsAt(int nut){return nutU[nut]+swing(elapsed)*(1-nutFall[nut]);}
     /** Where it will be when the stone gets there. */
     private boolean hits(float u,float v,int nut,float second){return Math.hypot(u-nutU[nut]-swing(second),v-nutV[nut])<REACH;}
-    boolean wouldHit(int nut){return nutHits[nut]<2&&hits(aimU(),aimV(),nut,elapsed+FLIGHT);}
-    /** What is left of the time in which the second hit counts, 1 to 0. */
-    float nutRemaining(int nut){return nutHits[nut]==1?Math.max(0,1-nutAge[nut]/COCONUT_RESET):0;}
-
+    boolean wouldHit(int nut){return nutHits[nut]<DOWN&&hits(aimU(),aimV(),nut,elapsed+FLIGHT);}
     private void coconuts(float dt){
         boolean falling=false;
         for(int i=0;i<nutHits.length;i++){
-            if(nutHits[i]==1&&(nutAge[i]+=dt)>COCONUT_RESET){nutHits[i]=0;nutAge[i]=0;}
-            if(nutHits[i]==2&&nutFall[i]<1){nutFall[i]=Math.min(1,nutFall[i]+dt*(.4f+2.6f*nutFall[i]));falling|=nutFall[i]<1;}
+            if(nutHits[i]==DOWN&&nutFall[i]<1){nutFall[i]=Math.min(1,nutFall[i]+dt*(.4f+2.6f*nutFall[i]));falling|=nutFall[i]<1;}
         }
         if(flying){
             float before=flight;
             flight+=dt/FLIGHT;
             if(before<1&&flight>=1)for(int i=0;i<nutHits.length;i++){
-                if(nutHits[i]>=2||!hits(stoneU,stoneV,i,stoneThere))continue;
-                nutAge[i]=0;
-                if(++nutHits[i]==2){total++;falling=true;}
+                if(nutHits[i]==DOWN||!hits(stoneU,stoneV,i,stoneThere))continue;
+                nutHits[i]=DOWN;total++;falling=true;
             }
             if(flight>=PAST)flying=false;
         }

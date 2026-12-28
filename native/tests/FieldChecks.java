@@ -23,7 +23,7 @@ public final class FieldChecks {
     static void knock(HarvestGame game,int nut){throwAt(game,game.nutU[nut],game.nutV[nut]);}
     static void winCoconuts(HarvestGame game){
         for(int nut=0;nut<game.nutHits.length&&!game.finished;nut++)
-            while(game.nutHits[nut]<2&&!game.finished&&game.total<5&&game.attempts<10)knock(game,nut);
+            while(game.nutHits[nut]<HarvestGame.DOWN&&!game.finished&&game.total<5&&game.attempts<10)knock(game,nut);
         run(game,5);
     }
     static void awaitBite(HarvestGame game){for(int i=0;i<900&&!game.finished&&game.phase!=HarvestGame.BITE;i++)game.update(.05f);}
@@ -87,7 +87,7 @@ public final class FieldChecks {
             check(shot.attempts==1,"No second stone while one is in the air");
             while(shot.flying)shot.update(.02f);
             for(int i=0;i<ring.length;i++){
-                check(shot.nutHits[i]==(ring[i]?1:0),"The marked coconuts are the ones hit");
+                check(shot.nutHits[i]==(ring[i]?HarvestGame.DOWN:0),"The marked coconuts are the ones hit");
                 if(ring[i])promised++;
             }
         }
@@ -95,12 +95,7 @@ public final class FieldChecks {
 
         game=new HarvestGame(HarvestGame.COCONUT,0,7,1);
         knock(game,0);
-        check(game.nutHits[0]==1&&game.total==0,"A first hit shakes a coconut without dropping it");
-        check(game.nutRemaining(0)>0&&game.nutRemaining(0)<1,"A shaken coconut shows the time left for the second hit");
-        run(game,HarvestGame.COCONUT_RESET+1);
-        check(game.nutHits[0]==0&&game.nutRemaining(0)==0,"A shaken coconut calms down after eleven seconds");
-        knock(game,0);knock(game,0);
-        check(game.nutHits[0]==2&&game.total>=1&&!game.won,"The second hit brings it down, one is not enough to win");
+        check(game.nutHits[0]==HarvestGame.DOWN&&game.total>=1&&!game.won,"One stone brings a coconut down, one is not enough to win");
         run(game,2);
         check(game.nutFall[0]==1,"The coconut lands on the sand");
 
@@ -123,7 +118,7 @@ public final class FieldChecks {
             check(e.inventory[3]==stones-1,"A throw costs a stone");
             winCoconuts(game);
             check(game.finished&&game.attempts<=Math.min(10,stones)&&e.inventory[3]==stones-game.attempts,"The stones run out with the throws");
-            check(game.won==(game.total>0)&&game.won==(stones>1),"One coconut is a success already");
+            check(game.won&&game.total>0,"One stone is enough for a coconut");
             int down=game.total;
             e.finishHarvest();
             check(e.inventory[1]==down,"As many coconuts as came down: "+down);
@@ -231,9 +226,9 @@ public final class FieldChecks {
             while(!game.finished){
                 double bestU=0,bestV=0;int most=-1;
                 for(int a=0;a<game.nutHits.length;a++)for(int b=a;b<game.nutHits.length;b++){
-                    if(game.nutHits[a]==2||game.nutHits[b]==2)continue;
+                    if(game.nutHits[a]==HarvestGame.DOWN||game.nutHits[b]==HarvestGame.DOWN)continue;
                     double u=(game.nutU[a]+game.nutU[b])/2,v=(game.nutV[a]+game.nutV[b])/2;int worth=0;
-                    for(int n=0;n<game.nutHits.length;n++)if(game.nutHits[n]<2&&Math.hypot(u-game.nutU[n],v-game.nutV[n])<.25f)worth+=2+game.nutHits[n];
+                    for(int n=0;n<game.nutHits.length;n++)if(game.nutHits[n]<HarvestGame.DOWN&&Math.hypot(u-game.nutU[n],v-game.nutV[n])<.25f)worth++;
                     if(worth>most){most=worth;bestU=u;bestV=v;}
                 }
                 throwAt(game,bestU,bestV);

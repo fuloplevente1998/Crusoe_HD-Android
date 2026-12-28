@@ -1380,7 +1380,7 @@ public final class GameEngine {
         if(game.snapped)return "Elszakadt a zsinór. Engedj rajta, amikor a mutató pirosba ér.";
         if(game.rodTimeExpired())
             return "Lejárt a horgászat 45 másodperce. A giliszta elfogyott, hal nem került a tarisznyába.";
-        return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most nem esett le kókusz. Egy kókuszhoz két találat kell.":"Ezúttal nem sikerült. Próbáld újra.";
+        return game.tool==83?"Most "+game.total+" hal került a hálóba; a cél 10. Próbáld újra.":game.tool==HarvestGame.COCONUT?"Most nem esett le kókusz. Egy kő egy kókuszt ver le.":"Ezúttal nem sikerült. Próbáld újra.";
     }
     @FunctionalInterface
     interface SaveCommit {
