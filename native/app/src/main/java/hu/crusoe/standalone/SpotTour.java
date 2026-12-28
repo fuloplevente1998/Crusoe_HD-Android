@@ -1,13 +1,16 @@
 package hu.crusoe.standalone;
 
 /**
- * Test apps only: one button takes Crusoe to the places worth measuring, turns the camera once
- * around him at each, and ends with the graphics trial in the densest one. It all happens in a
+ * Test apps only: one button takes Crusoe to the places worth measuring, walks him a few tiles and
+ * back at each while the camera goes once around him, and ends with the graphics trial in the densest one. It all happens in a
  * visit engine, which is never saved.
  */
 final class SpotTour {
     /** Seconds a new place has to show itself, to settle, and to be measured. */
-    private static final double LOAD=1.5,GIVE_UP=60,SETTLE=4,MEASURE=12;
+    private static final double LOAD=1.5,GIVE_UP=60,SETTLE=4,MEASURE=16;
+    /** Tiles he walks before he turns back, and how hard the stick is held: a walk, not a run. */
+    private static final int REACH=10;
+    private static final float PACE=.7f;
 
     /** A place of the tour. A tile below zero is where a visit starts there. */
     private record Spot(GameEngine.Area area,int tile){}
@@ -29,6 +32,9 @@ final class SpotTour {
     private Step step;
     private long from,turned;
     private GameEngine engine;
+    private int[] way;
+    private int at,onward;
+    private long stepFrom;
     SpotTour(GameActivity activity){a=activity;}
 
     boolean on(){return place>=0;}
@@ -59,6 +65,8 @@ final class SpotTour {
         }
         engine.hour=12;engine.expansion.weatherOverride=WeatherSystem.SUNNY;engine.stop();
         a.gameView.centerCamera();a.gameView.resetInput();
+        way=TestWalk.way(engine,(int)engine.y*180+(int)engine.x,REACH,REACH,2);
+        at=0;onward=1;
         step=Step.LOAD;from=System.nanoTime();
     }
 
@@ -77,7 +85,7 @@ final class SpotTour {
                 else if(seconds>GIVE_UP){line(TextsIsland.tourNotLoaded());next();}
             }
             case SETTLE->{
-                if(seconds>SETTLE){step=Step.MEASURE;from=turned=now;a.perfReport.leg(TextsIsland.tourPlace(place));}
+                if(seconds>SETTLE){step=Step.MEASURE;from=turned=stepFrom=now;a.perfReport.leg(TextsIsland.tourPlace(place));}
             }
             case MEASURE->{
                 view.island.camera.turn((float)(2*Math.PI*Math.min(.1,(now-turned)/1e9)/MEASURE));
@@ -86,6 +94,19 @@ final class SpotTour {
             }
         }
         if(on())view.postOnAnimation(this::frame);
+    }
+
+    /** Where the stick would point now; null while he stands. */
+    float[] steer(){
+        if(!on()||step!=Step.MEASURE||way==null||a.engine!=engine)return null;
+        float dx=way[at]%180+.5f-engine.x,dy=way[at]/180+.5f-engine.y,far=(float)Math.hypot(dx,dy);
+        long now=System.nanoTime();
+        // The next tile when he is there, or when something has held him up for too long.
+        if(far<.3f||now-stepFrom>1_500_000_000L){
+            if(at+onward<0||at+onward>=way.length)onward=-onward;
+            at+=onward;stepFrom=now;
+        }
+        return far<.01f?null:new float[]{dx/far*PACE,dy/far*PACE};
     }
 
     private void line(String result){table.append('\n').append(TextsIsland.tourPlace(place)).append(": ").append(result);}

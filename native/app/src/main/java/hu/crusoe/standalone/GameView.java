@@ -388,6 +388,8 @@ public final class GameView extends View {
             float startX=room.atX(),startY=room.atY();
             float wayX=joyX*cos+joyY*sin,wayY=joyY*cos-joyX*sin;
             if(activity.engine.visit)activity.visit.keep();
+            float[] tour=activity.spotTour.steer();
+            if(tour!=null){wayX=tour[0];wayY=tour[1];}
             activity.engine.update(dt,still?0:wayX,still?0:wayY);
             reactions.tick(activity.engine,dt);
             talk.tick(activity.engine,dt);

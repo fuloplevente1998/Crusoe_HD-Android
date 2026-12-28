@@ -15,8 +15,11 @@ final class TestWalk {
     private static final int[][] SIDES={{0,-1},{1,0},{0,1},{-1,0},{1,-1},{1,1},{-1,1},{-1,-1}};
 
     /** Tiles of the island from the start to the far end, or null when there is nowhere to go. */
-    static int[] way(GameEngine game){
-        int from=FROM,best=from;
+    static int[] way(GameEngine game){return way(game,FROM,STEPS,WALKED,LEAST);}
+
+    /** The same from any tile of the area: at most `walked` of the `most` steps, null when there are fewer than `least`. */
+    static int[] way(GameEngine game,int from,int most,int walked,int least){
+        int best=from;
         int[] before=new int[180*180],steps=new int[180*180];
         Arrays.fill(before,-1);
         before[from]=from;
@@ -26,7 +29,7 @@ final class TestWalk {
             int tile=open.remove(),x=tile%180,y=tile/180;
             // The one farthest away as the crow flies: the walk sees most of the land.
             if(away(tile,from)>away(best,from))best=tile;
-            if(steps[tile]==STEPS)continue;
+            if(steps[tile]==most)continue;
             for(int[] side:SIDES){
                 int nx=x+side[0],ny=y+side[1],next=ny*180+nx;
                 if(!free(game,nx,ny)||before[next]>=0)continue;
@@ -35,10 +38,10 @@ final class TestWalk {
                 open.add(next);
             }
         }
-        if(steps[best]<LEAST)return null;
+        if(steps[best]<least)return null;
         int[] way=new int[steps[best]+1];
         for(int i=way.length-1,tile=best;i>=0;i--,tile=before[tile])way[i]=tile;
-        return Arrays.copyOf(way,Math.min(way.length,WALKED+1));
+        return Arrays.copyOf(way,Math.min(way.length,walked+1));
     }
     private static boolean free(GameEngine game,int x,int y){
         return x>=0&&y>=0&&x<game.mapSize()&&y<game.mapSize()&&game.passable(x,y)&&!game.waterTile(x,y);
