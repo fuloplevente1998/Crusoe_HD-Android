@@ -63,7 +63,7 @@ export function skinOf(hero, world) {
             shader.uniforms.fireGlow = fire.glow;
             shader.vertexShader = 'uniform vec3 fireAt; varying vec3 toFire;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
                 toFire=(viewMatrix*vec4(fireAt,1.)).xyz-mvPosition.xyz;`);
-            shader.fragmentShader = 'uniform float fireGlow; varying vec3 toFire;\n' + shader.fragmentShader
+            shader.fragmentShader = '#define PALE_RIM\nuniform float fireGlow; varying vec3 toFire;\n' + shader.fragmentShader
                 .replace('#include <alphamap_fragment>', fridayPaint + '\n#include <alphamap_fragment>')
                 .replace('#include <lights_physical_fragment>', `
                 // The pale rim of sky that suits Robinson would lie on him like dust.

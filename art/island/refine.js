@@ -287,10 +287,22 @@ export function refineCastaway(hero) {
     });
 }
 
+// The rim of sky on his outline, by how far a place looks away from the eye. On Friday it stays as wide as it was; Robinson's
+// comes from above only and his outline is drawn darker, like the ink around a painted figure: a pale line all round made him clay.
+// The native engine has the same in thing.mat.
+const skyRim = `
+                    #ifdef PALE_RIM
+                    totalEmissiveRadiance += (vec3(.44,.49,.51) + .63*diffuseColor.rgb) * rim * (made==12 ? .16 : .42) * dayTone;
+                    #else
+                    float above = saturate(.25 + .75*dot(normal, (viewMatrix*vec4(0.,1.,0.,0.)).xyz));
+                    totalEmissiveRadiance += (vec3(.30,.32,.33) + .63*diffuseColor.rgb) * rim * above * .20 * dayTone;
+                    diffuseColor.rgb *= 1. - .55*rim*(1. - .5*above);
+                    #endif`;
+
 // The rounded surface is lit with smooth normals, but the shadow map still sees
 // the low-poly hull and printed every facet back onto the skin. Cast from a
 // slightly inset body instead; the ground shadow keeps its size to within a
-// shadow texel. A soft sky rim separates the castaway from busy backgrounds.
+// shadow texel.
 export function dressCastaway(hero, tone, trail) {
     const inset = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
     inset.onBeforeCompile = shader => {
@@ -318,7 +330,7 @@ export function dressCastaway(hero, tone, trail) {
                     float rim = (1. - facing) * (1. - facing);
                     // Warm reflected sand on the figure, including under the canopy.
                     totalEmissiveRadiance += diffuseColor.rgb * vec3(.24,.18,.13) * dayTone;
-                    totalEmissiveRadiance += (vec3(.44,.49,.51) + .63*diffuseColor.rgb) * rim * (made==12 ? .16 : .42) * dayTone;`);
+                    ${skyRim}`);
             };
         }
         part.material = skin;

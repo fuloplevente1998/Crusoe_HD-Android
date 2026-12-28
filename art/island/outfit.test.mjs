@@ -101,6 +101,26 @@ test('the bare body tapers to the sash and fits between the sleeves', async () =
     }
 });
 
+test('muscles are painted on him, not only lit', async () => {
+    const { hero } = await castaway();
+    const { position, color } = hero.getObjectByName('Beach').geometry.attributes;
+    // The mean brightness around a place of his front.
+    function light(x, y) {
+        let sum = 0, n = 0;
+        for (let i = 0; i < position.count; i++) {
+            if (position.getZ(i) < .05 || Math.hypot(position.getX(i) - x, position.getY(i) - y) > .020) continue;
+            sum += color.getX(i) + color.getY(i) + color.getZ(i);
+            n++;
+        }
+        assert.ok(n, `nothing at ${x} ${y}`);
+        return sum / n;
+    }
+    for (const e of [-1, 1]) {
+        assert.ok(light(e * .10, 1.325) < .6 * light(e * .10, 1.43), 'below the chest');
+        assert.ok(light(0, 1.19) < .8 * light(e * .05, 1.19), 'between the muscles of the belly');
+    }
+});
+
 test('the sculpted castaway keeps the rig, stands on the ground and fits the wardrobe', async () => {
     const { hero, animations } = await castaway();
     const hat = finishCastaway(hero), dress = lowerWardrobe(hero), names = ['Face', 'Bandana', 'Beach', 'Trousers_and_limbs'];
@@ -119,8 +139,8 @@ test('the sculpted castaway keeps the rig, stands on the ground and fits the war
             assert.ok(Math.abs(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)) - 1) < .02, `${name} normal ${i}`);
         }
     }
-    // No heavier than the exported figure with its painted-on extras.
-    assert.ok(triangles < 27000, `${triangles} triangles`);
+    // One figure on the screen, and the only one with sculpted muscles, fingers and locks of hair.
+    assert.ok(triangles < 41000, `${triangles} triangles`);
     const mixer = new T.AnimationMixer(hero), point = new T.Vector3(), beach = hero.getObjectByName('Beach');
     mixer.clipAction(groundedWalk(T.AnimationClip.findByName(animations, 'Walk'))).play();
     dress(-1, -1);

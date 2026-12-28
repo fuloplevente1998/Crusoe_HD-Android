@@ -150,6 +150,11 @@ fragment {
         }
         color *= 1.-(group == 4 ? .25 : .22)*materialParams.weather.x;
         if (materialConstants_fades) color *= materialParams.lamplit.rgb;
+        vec3 whole = color;
+        if (materialConstants_moves && group == 2) {
+            float rim = 1.-clamp(dot(n,view),0.,1.);
+            color *= 1.-.55*rim*rim*(1.-.5*clamp(.25+.75*n.y,0.,1.));
+        }
         vec3 direct = sunlight*(materialParams.own.w < 0. ? 1. : sunAt(place,own));
         float glance = clamp(dot(n,normalize(sun+view)),0.,1.);
         c += color*(direct*clamp(dot(n,sun),0.,1.)+skyLight(n));
@@ -164,7 +169,9 @@ fragment {
         if (materialConstants_moves) {
             // dressCastaway() of refine.js: warm light from the sand and a soft rim of sky.
             float rim = 1.-clamp(dot(n,view),0.,1.);
-            c += (color*vec3(.24,.18,.13)+(vec3(.44,.49,.51)+.63*color)*rim*rim*(rough > .99 ? .16 : .42))*materialParams.tone*materialParams.own.x;
+            // Robinson's own rim comes from above only, and his outline is dark (skyRim of refine.js).
+            if (group == 2) c += (whole*vec3(.24,.18,.13)+(vec3(.30,.32,.33)+.63*whole)*rim*rim*clamp(.25+.75*n.y,0.,1.)*.20)*materialParams.tone;
+            else c += (color*vec3(.24,.18,.13)+(vec3(.44,.49,.51)+.63*color)*rim*rim*(rough > .99 ? .16 : .42))*materialParams.tone*materialParams.own.x;
             if (materialParams.own.y > .001) {
                 highp vec3 to = materialParams.fireAt-place;
                 float way = dot(to,to), lit = clamp(.18+.82*dot(n,to*inversesqrt(way)),0.,1.);

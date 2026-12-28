@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { itemShape } from './items.js';
 import { kinds } from './sculpt.js';
-import { cuts } from './outfit.js';
+import { creases, cuts, rumples } from './outfit.js';
 import { hairAndBeard } from './mane.js';
 
 // Model coordinates from castaway.py, Y up. Fit the details to the head in its
@@ -84,8 +84,7 @@ export function lowerWardrobe(hero) {
         if (y < 1.62 && r > .15 && blue < r * .3 && (color.getY(i) > .43 || r < .4) && Math.abs(x) > .05)
             braces.push([i, r > .4, r > .4 ? 1 : r / .25]);
         if (color.getY(i) < .43 || blue < r * .3) continue; // leather, buckle and neckline
-        const fold = .94 + .075 * Math.cos(36 * x + 5 * y) + .055 * Math.sin(29 * y - 4 * x);
-        fabric.push([i, color.getX(i) * fold, x, y, position.getZ(i)]);
+        fabric.push([i, color.getX(i) * rumples(x, y, position.getZ(i)), x, y, position.getZ(i)]);
     }
 
     const boots = hero.getObjectByName('Boots');
@@ -98,7 +97,7 @@ export function lowerWardrobe(hero) {
             const blue = color.getZ(i);
             if (blue > color.getX(i)*2 && blue > color.getY(i))
                 vertices.push([i, position.getX(i), position.getY(i), Math.min(1.3, blue/.185),
-                    .95 + .1 * Math.cos(43 * position.getX(i) + 8 * position.getY(i))]);
+                    creases(position.getX(i), position.getY(i), position.getZ(i))]);
         }
         // Cloth hangs a little off the legs, fuller at the thigh, in soft folds.
         const body = geometry.userData.sculpted && position.array.slice(), { normal } = geometry.attributes;
@@ -175,10 +174,10 @@ export function lowerWardrobe(hero) {
                 geometry.attributes.position.needsUpdate = true;
             }
             for (const [i,x,y,base,fold] of vertices) {
-                // Shorts end above the knee; the ragged hem below it is a hide wrap.
-                const wrap = cut.short && !cut.hem && y < .53, bare = cut.short && y < (cut.hem ?? .70) && !wrap;
+                // Shorts end above the knee and shade the leg below them; the ragged hem below it is a hide wrap.
+                const hem = cut.hem ?? .70, wrap = cut.short && !cut.hem && y < .53, bare = cut.short && y < hem && !wrap;
                 if (bare && geometry.userData.skin) dye.fromArray(geometry.userData.skin, 3 * i);
-                else dye.copy(bare ? skin : dye.set(wrap ? 0x9a6a42 : cut.dye(x, y))).multiplyScalar(base * (bare ? 1 : fold));
+                else dye.copy(bare ? skin : dye.set(wrap ? 0x9a6a42 : cut.dye(x, y))).multiplyScalar(base * (bare ? .10 + .90 * T.MathUtils.smoothstep(hem - y, 0, .07) : fold));
                 color.setXYZ(i, dye.r, dye.g, dye.b);
                 thread(geometry, i, bare ? 'skin' : wrap ? 'leather' : cut.kind);
             }

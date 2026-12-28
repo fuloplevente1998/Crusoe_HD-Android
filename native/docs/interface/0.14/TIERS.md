@@ -124,7 +124,7 @@ A fokozat a WebGL-oldal címében jut el a megjelenítőhöz (`index.html?qualit
 | `camp-*.js`, `carpentry.js` | A tábor építményei, a hajók és az ácsmunka közös elemei |
 | `structures.js` | A partra sodort hínár és uszadék |
 | `beasts.js` | Az állatok |
-| `robinson.js` | Crusoe teste, arca, haja és szakálla |
+| `robinson.js`, `anatomy.js`, `mane.js` | Crusoe teste és arca, izmai és bőrének festése, illetve haja és szakálla |
 | `needlework.js`, `outfit.js` | Öltések, foltok, csomók, illetve a viselt ruhák varrása |
 | `post.js` | Az Ultra képfeldolgozása: tükörkép, árnyalás, fénysugarak, ragyogás, színezés |
 | `water.js`, `glint.js` | Az Ultra vize és a közös tükröződés |

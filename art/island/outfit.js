@@ -8,6 +8,21 @@ import { Sculpt, mix, smooth, tone } from './sculpt.js';
 const TAU = Math.PI * 2, { sin, cos, abs, max, min, PI, hypot } = Math;
 
 const denim = (x, y) => mix(0x26364c, 0x455d7c, .42 + .22 * sin(x * 31 + y * 17) + .20 * sin(y * 47 - x * 13) + .16 * sin(x * 83));
+// How light a place of the trousers is: folds pulled out of the crotch, longer ones down the legs, the
+// seams, and the shade below the sash and between the thighs.
+export function creases(x, y, z) {
+    const out = abs(x), up = y - .872, r = hypot(out, up), a = Math.atan2(out - .117 - .073 * min(1, (.9 - y) / .5), z), front = z > 0 ? 1 : .55;
+    const pulled = sin(Math.atan2(up, out + .02) * 9 + 1.5 * sin(r * 24) + (z > 0 ? 0 : 1.3)) * Math.exp(-((r / .17) ** 2)), hung = sin(a * 5 + 1.4 * sin(y * 11 + x * 6)) * T.MathUtils.smoothstep(.84 - y, 0, .14);
+    const dark = .42 * T.MathUtils.smoothstep(y, .885, .945) + .50 * Math.exp(-((out / .030) ** 2)) * T.MathUtils.smoothstep(.90 - y, 0, .06) + .34 * Math.exp(-((out / .012) ** 2)) * front + .22 * Math.exp(-(((abs(a) - PI / 2) / .10) ** 2)) * (out > .16);
+    return max(.42, 1.02 + .38 * front * pulled + .28 * hung - dark);
+}
+// The same for a shirt, on far fewer points: shade under the arms, above the sash and inside the sleeves.
+// Its folds are in wornPaint (attire.js).
+export function rumples(x, y, z) {
+    const out = abs(x), step = T.MathUtils.smoothstep;
+    if (out > .29) return 1.02 - .26 * step(-z, -.02, .10) * step(.42 - out, 0, .12) - .16 * step(1.24 - y, 0, .10);
+    return 1.04 - .34 * step(out, .16, .27) * step(1.46 - y, 0, .10) - .24 * step(1.12 - y, 0, .12);
+}
 export const cuts = {
     tops: [
         // Two lengths of cotton that do not match, and one odd sleeve.
@@ -33,7 +48,8 @@ export const cuts = {
     ],
 };
 
-// The coordinates craft.js weaves along: down the limb and around it.
+// The coordinates craft.js weaves along: down the limb and around it, the same way to the back on both sides,
+// so nothing breaks off where the two sides meet.
 export function threads(geometry) {
     if (geometry.attributes.grain) return;
     const { position } = geometry.attributes, grain = new Float32Array(position.count * 4);
@@ -41,9 +57,9 @@ export function threads(geometry) {
         const x = position.getX(i), y = position.getY(i), z = position.getZ(i), side = Math.sign(x);
         if (y > .9 && abs(x) > .27) { // sleeve
             const t = (1.477 - y) / .344, cx = side * (.296 + .142 * t);
-            grain.set([y * .92 - abs(x) * .38, .12 * Math.atan2(x - cx, z - .04 * t), 0], 4 * i);
-        } else if (y < .92) grain.set([y, .12 * Math.atan2(x - side * (.117 + .073 * min(1, (.9 - y) / .5)), z), side], 4 * i);
-        else grain.set([y, .24 * Math.atan2(x, z), 0], 4 * i);
+            grain.set([y * .92 - abs(x) * .38, .12 * abs(Math.atan2(x - cx, z - .04 * t)), 0], 4 * i);
+        } else if (y < .92) grain.set([y, .12 * abs(Math.atan2(x - side * (.117 + .073 * min(1, (.9 - y) / .5)), z)), side], 4 * i);
+        else grain.set([y, .24 * abs(Math.atan2(x, z)), 0], 4 * i);
     }
     geometry.setAttribute('grain', new T.BufferAttribute(grain, 4));
 }
@@ -253,7 +269,7 @@ const rags = ({ leg, half }) => s => {
             // On the cloth down to its hem; below it the points hang free.
             const p = (u % 1) * leg[e].girth, q = .15 + v * (.125 + .135 * tooth(u)), low = max(0, q - .262), [x, y, z] = leg[e](p, min(q, .262), .006 + .008 * v + .10 * low + .004 * v * sin(u * 40));
             return [x + e * .125 * low, y - .99 * low, z + .037 * low];
-        }, 54, 5, (x, y, z, u, v) => mix(denim(x, y), v > .9 ? 0x5d7894 : 0x1f2e42, v > .9 ? .35 : .22 * v), 'cloth', { flip: true, grain: (u, v) => [v * .2, u * .6, 0] }));
+        }, 54, 5, (x, y, z, u, v) => tone(mix(denim(x, y), v > .9 ? 0x5d7894 : 0x162233, v > .9 ? .22 : .30 * v), creases(x, y, z)), 'cloth', { flip: true, grain: (u, v) => [v * .2, u * .6, 0] }));
     }
     scrap(s, leg[1], [.035, .10], [.075, .070], .2, 0x4c6a86, 'cloth', { r: .0040, thick: .006, thread: 0xb8c4c8 });
 };
