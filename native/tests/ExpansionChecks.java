@@ -41,6 +41,33 @@ public final class ExpansionChecks {
         check(!flights.busy(11),"a loaded game brings nothing new");
     }
 
+    /** Standing about, he shows now and then what ails him. */
+    private static void ailments(GameData data){
+        GameEngine e=new GameEngine(data);
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        Reactions shows=new Reactions();
+        for(int i=0;i<200;i++)shows.tick(e,.1f);
+        check(e.deed.kind==Deed.NONE,"nothing ails him");
+        e.walking=true;shows.tick(e,.1f);e.walking=false;
+        e.energy=0;
+        for(int i=0;i<24;i++)shows.tick(e,.1f);
+        check(e.deed.kind==Deed.NONE,"not at once");
+        shows.tick(e,.2f);
+        check(e.deed.kind==Deed.PANT,"out of breath");
+        int count=e.deed.count;
+        e.deed.undo();
+        for(int i=0;i<60;i++)shows.tick(e,.1f);
+        check(e.deed.count==count,"and only now and then");
+        for(int i=0;i<40;i++)shows.tick(e,.1f);
+        check(e.deed.count>count,"again after a while");
+        e.deed.undo();e.walking=true;
+        for(int i=0;i<200;i++)shows.tick(e,.1f);
+        check(e.deed.kind==Deed.NONE,"not on his way");
+        e.walking=false;e.energy=80;e.expansion.wet=100;
+        for(int i=0;i<200;i++)shows.tick(e,.1f);
+        check(e.deed.kind==Deed.SHAKE,"wet through");
+    }
+
     private static void kitchen(GameData data)throws Exception{
         int pairs=0;
         for(int id=0;id<data.items.length;id++){
@@ -96,6 +123,7 @@ public final class ExpansionChecks {
         check(data.items.length==160,"144 items and 16 cooked foods");
         kitchen(data);
         satchel(data);
+        ailments(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);

@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import * as T from 'three';
-import { BANG, BLAST, bodyAt, blowAt, CHOP, COOK, CUT, deeds, DRINK, EAT, FALLS, GET, leftAt, LONG, MAKE, PIECE, PUT, SAW, SPIT, STROKES, TAKE } from './deeds.js';
+import { BANG, BLAST, bodyAt, blowAt, CHOP, COOK, CUT, deeds, DRINK, EAT, FALLS, GET, leftAt, LONG, MAKE, PANT, PIECE, PUT, SAW, SHAKE, SHIVER, SPIT, STROKES, TAKE } from './deeds.js';
 import { arms } from './arms.js';
 import { TILE } from './landscape.js';
 
-const KINDS = [TAKE, CHOP, SAW, CUT, EAT, DRINK, MAKE, PUT, GET, BLAST, COOK];
+const KINDS = [TAKE, CHOP, SAW, CUT, EAT, DRINK, MAKE, PUT, GET, BLAST, COOK, SHAKE, SHIVER, PANT];
 
 test('every movement begins and ends in the ordinary pose, without a jump on the way', () => {
     for (const kind of KINDS) {
@@ -148,4 +148,24 @@ test('what he cooks turns on a spit over the fire, then he takes it off', () => 
     assert.ok(!spit.visible && thing.visible, 'taken off');
     for (; t < LONG[COOK] + .1; t += 1 / 60) step();
     assert.equal(hands.kind, 0);
+});
+
+test('standing about he shows what ails him, and walks out of it at once', () => {
+    for (const kind of [SHAKE, SHIVER, PANT]) {
+        const scene = new T.Scene(), hero = figure(), limbs = arms(hero), hips = hero.getObjectByName('Hips'), chest = hero.getObjectByName('Chest'), map = { height: () => 0 };
+        const stand = [hips.position.clone(), hips.quaternion.clone(), chest.quaternion.clone()];
+        scene.add(hero);
+        const hands = deeds(scene, { hero, arms: limbs }, { make: () => assert.fail('nothing to build'), shown: () => true, meat: () => false });
+        const step = (moving = false) => {
+            hips.position.copy(stand[0]); hips.quaternion.copy(stand[1]); chest.quaternion.copy(stand[2]);
+            hero.position.set(52 * TILE, 0, 110 * TILE); hero.rotation.y = 0;
+            hands.update([1, kind, -1, -1, 0], map); hands.stand(1 / 60, moving, hero); hands.bend(1 / 60); hands.hold(1 / 60);
+        };
+        let changed = 0;
+        for (let i = 0; i < 40; i++) { step(); changed = Math.max(changed, chest.quaternion.angleTo(stand[2])); }
+        assert.ok(changed > .02, `${kind} moves him`);
+        assert.ok(hero.position.distanceTo(new T.Vector3(52 * TILE, 0, 110 * TILE)) < 1e-6 && hero.rotation.y === 0, 'where he stands');
+        step(true);
+        assert.equal(hands.kind, 0);
+    }
 });

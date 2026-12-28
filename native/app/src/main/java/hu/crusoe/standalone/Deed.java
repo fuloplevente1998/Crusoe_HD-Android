@@ -6,9 +6,9 @@ package hu.crusoe.standalone;
  * 3D view, DeedView over the 2D map, and SoundScene waits for the hand.
  */
 final class Deed {
-    static final int NONE=0, TAKE=1, CHOP=2, SAW=3, CUT=4, EAT=5, DRINK=6, MAKE=7, PUT=8, GET=9, BLAST=10, COOK=11;
+    static final int NONE=0, TAKE=1, CHOP=2, SAW=3, CUT=4, EAT=5, DRINK=6, MAKE=7, PUT=8, GET=9, BLAST=10, COOK=11, SHAKE=12, SHIVER=13, PANT=14;
     /** When the first hit, bite or touch comes, and how long all of it takes. */
-    private static final float[] TOUCH={0,.30f,.34f,.30f,.34f,.52f,.50f,.34f,.30f,.30f,.80f,2.40f}, LONG={0,1.05f,2.3f,2.3f,1.2f,1.65f,1.7f,2.2f,.95f,1.1f,2.05f,3.2f};
+    private static final float[] TOUCH={0,.30f,.34f,.30f,.34f,.52f,.50f,.34f,.30f,.30f,.80f,2.40f,.20f,.20f,.20f}, LONG={0,1.05f,2.3f,2.3f,1.2f,1.65f,1.7f,2.2f,.95f,1.1f,2.05f,3.2f,1.6f,2.6f,3.2f};
     /** From here on he takes what the powder has left of a rock (deeds.js: PIECE). */
     static final float PIECE=1;
     /** So long his food turns over the fire before he takes it off (deeds.js: SPIT). */

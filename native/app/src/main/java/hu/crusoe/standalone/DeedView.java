@@ -38,6 +38,7 @@ final class DeedView {
         age=deed.age(SystemClock.uptimeMillis(),view.screen==GameView.WORLD&&!view.activity.paused);
         pose=-1;
         if(age<0)return false;
+        if(deed.kind>=Deed.SHAKE)return ailing(c,e,x,y);
         // A blast is two movements one after the other: he lays the powder, then takes what is left.
         kind=deed.kind;blast=kind==Deed.BLAST?age:-1;
         if(blast>=0){
@@ -58,6 +59,41 @@ final class DeedView {
         if(pose<0)return false;
         view.playerArt.work(c,e,pose,x,y,side<0);
         return true;
+    }
+    /** What ails him: he trembles, shakes or heaves where he stands. */
+    private boolean ailing(Canvas c,GameEngine e,float x,float y){
+        kind=deed.kind;blast=-1;spit=-1;
+        int facing=e.playerFacing();
+        side=facing>=3&&facing<=5?-1:1;
+        pose=e.walking||e.afloat()?-1:kind==Deed.PANT?PlayerArt.BEND:PlayerArt.HOLD;
+        if(pose<0)return false;
+        float shake=kind==Deed.SHAKE?3.5f*(float)Math.sin(age*34)*there(age,.1f,1.3f):kind==Deed.SHIVER?1.3f*(float)Math.sin(age*55):0;
+        float heave=kind==Deed.PANT?1.8f*(float)Math.sin(age*6.5f):0;
+        view.playerArt.work(c,e,pose,x+shake,y+heave,side<0);
+        return true;
+    }
+    private float there(float t,float from,float to){return smooth(t,from,from+.2f)*(1-smooth(t,to,to+.25f));}
+    /** Drops fly off him, his breath shows in the cold, sweat falls when he is spent. */
+    private void signs(Canvas c,float x,float y){
+        if(kind==Deed.SHAKE){
+            pen.setColor(0xffbfe9ff);
+            for(int i=0;i<14;i++){
+                float t=(age*1.9f+i*.137f)%1;
+                if(age>1.3f)break;
+                float way=(i%2==0?1:-1)*(12+t*30+i%5*3);
+                c.drawCircle(x+way,y-46-(i%4)*9+t*t*34,2.6f*(1-t)+.6f,pen);
+            }
+        }else{
+            pen.setColor(kind==Deed.SHIVER?0xffeaf6ff:0xffbfe9ff);
+            for(int i=0;i<3;i++){
+                float t=(age*.9f+i*.33f)%1;
+                if(kind==Deed.SHIVER){
+                    pen.setAlpha((int)(150*(1-t)));
+                    c.drawCircle(x+side*(12+t*16),y-64-t*10,2.5f+t*4,pen);
+                }else c.drawCircle(x+side*(14+i*3),y-52+t*26,2.2f*(1-t)+.5f,pen);
+            }
+            pen.setAlpha(255);
+        }
     }
     private int posed(boolean passing){
         float late=kind==Deed.CUT?.18f:0;
@@ -147,6 +183,7 @@ final class DeedView {
     /** After him: what he holds. (x,y) are his feet. */
     void end(Canvas c,GameEngine e,float ox,float oy,float x,float y){
         if(age<0)return;
+        if(kind>=Deed.SHAKE){signs(c,x,y);return;}
         // His belt pouch.
         float bagX=x+side*4,bagY=y-46,hx=pose<0?x+side*13:handX(x,pose),hy=pose<0?y-38:handY(y,pose);
         if(blast>=0&&!behind(e))rock(c,ox,oy);
