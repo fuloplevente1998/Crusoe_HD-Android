@@ -583,6 +583,7 @@ public final class GameView extends View {
                         c.restore();
                     }else if(id==GameEngine.CAMPFIRE_ITEM){
                         drawCampfire(c,px,py,size);
+                        if(deeds!=null)deeds.overFire(c,e,i,px,py);
                     }else itemArt.draw(c,id,px,py,size,size);
                     if(e.inIsland()&&i==e.homestead.hut.tile()&&e.homestead.hut.things()>0)seaArt.place(c,13,e.homestead.hut.things(),0,px,py,sceneryTime);
                     if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=Texts.t(activity.data.items[id].name);p.setTypeface(body);p.setTextSize(17);float half=p.measureText(name)/2+14;
@@ -611,6 +612,14 @@ public final class GameView extends View {
             float t=(sceneryTime*(.63f+.05f*i)+.37f*i)%1;
             p.setColor(0xffffcd68);p.setAlpha((int)(220*(1-t)));
             c.drawCircle(x+size*(.14f*(float)Math.sin(i*7+t*4)+.12f*t),y-size*(.38f+.74f*t),2.6f-t,p);
+        }
+        // Its smoke: a few soft puffs that rise and grow thin.
+        for(int i=0;i<4;i++){
+            float t=(sceneryTime*.21f+i*.25f)%1,thin=Math.min(1,t/.16f)*Math.max(0,1-Math.max(0,t-.45f)/.55f);
+            p.setColor(0xffc9c2b8);
+            float sx=x+size*(.3f*t*t+.05f*(float)Math.sin(6*t+i*2)),sy=y-size*(.7f+1.3f*t),r=size*(.09f+.2f*t);
+            p.setAlpha((int)(40*thin));c.drawCircle(sx,sy,r,p);
+            p.setAlpha((int)(44*thin));c.drawCircle(sx,sy,r*.62f,p);
         }
         p.setAlpha(255);
     }

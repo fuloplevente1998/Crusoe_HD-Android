@@ -20,6 +20,8 @@ final class DeedView {
     private int kind;
     // Seconds of a blast, whichever of its two movements he is at; negative without one.
     private float blast;
+    // Seconds the food has been over the fire; negative when nothing is.
+    private float spit=-1;
 
     DeedView(GameView view,ItemArt art){this.view=view;this.art=art;}
 
@@ -42,6 +44,9 @@ final class DeedView {
             kind=age<Deed.PIECE?Deed.PUT:Deed.TAKE;
             if(kind==Deed.TAKE)age-=Deed.PIECE;
         }
+        // Cooking is two as well: it turns over the fire, then he takes it off.
+        spit=kind==Deed.COOK&&age<Deed.SPIT?age:-1;
+        if(kind==Deed.COOK&&spit<0){kind=Deed.GET;age-=Deed.SPIT;}
         int facing=e.playerFacing();
         side=facing>=3&&facing<=5?-1:1;
         if(deed.tile>=0){
@@ -59,6 +64,7 @@ final class DeedView {
         return switch(kind){
             case Deed.TAKE,Deed.CUT->age<(passing?.04f:.10f)?-1:age<.46f+late?PlayerArt.BEND:age<.86f+late?PlayerArt.HOLD:-1;
             case Deed.GET->age>.12f&&age<.86f?PlayerArt.HOLD:-1;
+            case Deed.COOK->age>.12f?PlayerArt.BEND:-1;
             case Deed.PUT->age<.10f||age>.62f?-1:PlayerArt.BEND;
             case Deed.CHOP->age<1.78f?beat()>.45f?PlayerArt.HIT:PlayerArt.RAISE:-1;
             case Deed.SAW->age<1.78f?PlayerArt.HIT:-1;
@@ -79,6 +85,30 @@ final class DeedView {
         return part>.6f?smooth(part,.6f,1):1-smooth(part,.15f,.45f);
     }
     private void lying(Canvas c,float ox,float oy){if(heavy())log(c,ox,oy);else if(blast>=0)rock(c,ox,oy);}
+    /** Right after the fire of this tile is drawn: what hangs over it just now. */
+    void overFire(Canvas c,GameEngine e,int tile,float x,float y){
+        if(e.deed.kind!=Deed.COOK||e.deed.tile!=tile)return;
+        float since=e.deed.age(SystemClock.uptimeMillis(),view.screen==GameView.WORLD&&!view.activity.paused);
+        if(since<0||since>=Deed.SPIT)return;
+        deed=e.deed;spit=since;
+        roast(c,x,y);
+    }
+    /** Two forked sticks over the fire, a third across them, and the food turning on it. */
+    private void roast(Canvas c,float x,float y){
+        float top=y-54;
+        pen.setStrokeCap(Paint.Cap.ROUND);
+        // Twice: a dark edge, then the wood, so that it stands out before the flames.
+        for(int layer=0;layer<2;layer++){
+            pen.setColor(layer==0?0xff2a1a0e:0xffb07a45);
+            pen.setStrokeWidth(layer==0?7:4);
+            for(int way=-1;way<=1;way+=2){
+                c.drawLine(x+way*27,y-8,x+way*25,top,pen);
+                c.drawLine(x+way*25,top,x+way*29,top-7,pen);c.drawLine(x+way*25,top,x+way*21,top-7,pen);
+            }
+            c.drawLine(x-32,top,x+32,top,pen);
+        }
+        for(int i=-1;i<=1;i++)art.draw(c,deed.item,x+i*16,top+11+(float)Math.sin(spit*5+i*2)*1.5f,22,22);
+    }
     /** The rock stands until the powder goes off; then its pieces fly. */
     private void rock(Canvas c,float ox,float oy){
         float x=ox+(deed.tile%180+.5f)*TILE,y=oy+(deed.tile/180+1)*TILE,size=GameView.sizeFor(deed.item),since=blast-deed.touch();

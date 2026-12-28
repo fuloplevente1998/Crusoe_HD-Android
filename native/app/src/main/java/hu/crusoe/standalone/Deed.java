@@ -6,11 +6,13 @@ package hu.crusoe.standalone;
  * 3D view, DeedView over the 2D map, and SoundScene waits for the hand.
  */
 final class Deed {
-    static final int NONE=0, TAKE=1, CHOP=2, SAW=3, CUT=4, EAT=5, DRINK=6, MAKE=7, PUT=8, GET=9, BLAST=10;
+    static final int NONE=0, TAKE=1, CHOP=2, SAW=3, CUT=4, EAT=5, DRINK=6, MAKE=7, PUT=8, GET=9, BLAST=10, COOK=11;
     /** When the first hit, bite or touch comes, and how long all of it takes. */
-    private static final float[] TOUCH={0,.30f,.34f,.30f,.34f,.52f,.50f,.34f,.30f,.30f,.80f}, LONG={0,1.05f,2.3f,2.3f,1.2f,1.65f,1.7f,2.2f,.95f,1.1f,2.05f};
+    private static final float[] TOUCH={0,.30f,.34f,.30f,.34f,.52f,.50f,.34f,.30f,.30f,.80f,2.40f}, LONG={0,1.05f,2.3f,2.3f,1.2f,1.65f,1.7f,2.2f,.95f,1.1f,2.05f,3.2f};
     /** From here on he takes what the powder has left of a rock (deeds.js: PIECE). */
     static final float PIECE=1;
+    /** So long his food turns over the fire before he takes it off (deeds.js: SPIT). */
+    static final float SPIT=2.1f;
     private static final int AXE=5, SAW_TOOL=78, KNIFE=76, MACHETE=96, SHEARS=97, POWDER=92;
 
     // One row for all games of this run: the 3D page stays when another save is opened, and must see a new number.

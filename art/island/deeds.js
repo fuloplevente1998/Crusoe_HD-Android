@@ -7,7 +7,7 @@ import { heldTools } from './held-tools.js';
 // drinks, builds. The game has counted it already (Deed.java) and nobody waits for the movement:
 // what he takes on his way he snatches up without stopping, and his first step ends all other work.
 // Here are only the times and the places of the hands.
-export const TAKE = 1, CHOP = 2, SAW = 3, CUT = 4, EAT = 5, DRINK = 6, MAKE = 7, PUT = 8, GET = 9, BLAST = 10;
+export const TAKE = 1, CHOP = 2, SAW = 3, CUT = 4, EAT = 5, DRINK = 6, MAKE = 7, PUT = 8, GET = 9, BLAST = 10, COOK = 11;
 const { damp, clamp, lerp, smoothstep: smooth } = T.MathUtils;
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0);
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -16,9 +16,11 @@ const there = (t, from, to, back, end) => smooth(t, from, to) * (1 - smooth(t, b
 // The strokes of the axe, the saw and the hammer are heard at these times too (SoundScene.work).
 export const STROKES = { [CHOP]: [.34, .77, 1.20], [SAW]: [.30, 1.10], [MAKE]: [.34, 1.14] };
 export const FALLS = 1.63;
-export const LONG = { [TAKE]: 1.05, [CHOP]: 2.3, [SAW]: 2.3, [CUT]: 1.2, [EAT]: 1.65, [DRINK]: 1.7, [MAKE]: 2.2, [PUT]: .95, [GET]: 1.1, [BLAST]: 2.05 };
+export const LONG = { [TAKE]: 1.05, [CHOP]: 2.3, [SAW]: 2.3, [CUT]: 1.2, [EAT]: 1.65, [DRINK]: 1.7, [MAKE]: 2.2, [PUT]: .95, [GET]: 1.1, [BLAST]: 2.05, [COOK]: 3.2 };
 /** A rock: he lays the powder, it goes off, and from PIECE on he takes what is left of it. */
 export const BANG = .80, PIECE = 1.0;
+/** So long his food turns over the fire (Deed.java: SPIT), then he takes it off. */
+export const SPIT = 2.1;
 const walks = kind => kind === EAT || kind === DRINK, snatched = kind => kind === TAKE || kind === CUT || kind === GET;
 
 // How far a blow has come, 0 raised and 1 struck: up slowly, down fast, and it stays a moment.
@@ -37,6 +39,15 @@ export function bodyAt(kind, t) {
     const out = { low: 0, lean: 0, nod: 0, step: 0, right: 0, left: 0, item: 0, share: 0 };
     if (t < 0 || t >= LONG[kind]) return out;
     if (kind === BLAST) return t < PIECE ? { ...bodyAt(PUT, t), item: 1 } : bodyAt(TAKE, t - PIECE);
+    if (kind === COOK) {
+        if (t >= SPIT) return bodyAt(GET, t - SPIT);
+        // Down on his heels with the end of the spit in his hands.
+        out.low = .55 * there(t, 0, .30, 1.85, SPIT);
+        out.right = out.left = there(t, 0, .25, 1.85, SPIT);
+        out.step = there(t, 0, .28, 1.9, SPIT);
+        out.nod = .34 * out.right;
+        return out;
+    }
     if (kind === TAKE || kind === GET || kind === CUT) {
         const late = kind === CUT ? .18 : 0;
         out.low = there(t, 0, .28, .36 + late, .72 + late);
@@ -108,6 +119,40 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         chips.instanceMatrix.needsUpdate = true;
         chips.material.color.set(blast ? 0x8b9088 : kind === CUT ? 0x6f9a3c : 0xe0b878);
     }
+    // Two forked sticks and a third across them, over the fire.
+    const spit = new T.Group(), turning = new T.Group(), wood = new T.MeshLambertMaterial({ color: 0x6b4526 }), stick = new T.CylinderGeometry(.022, .03, 1, 6);
+    wood.userData.free = true;
+    function pole(x, y, length, lean, parent = spit) {
+        const mesh = new T.Mesh(stick, wood);
+        mesh.position.set(x, y, 0);
+        mesh.scale.y = length;
+        mesh.rotation.z = lean;
+        mesh.castShadow = true;
+        parent.add(mesh);
+    }
+    for (const side of [-1, 1]) {
+        pole(side * .66, .54, 1.12, side * .05);
+        pole(side * .70, 1.14, .17, -side * .6);
+        pole(side * .62, 1.14, .17, side * .6);
+    }
+    pole(0, 1.10, 1.58, Math.PI / 2);
+    turning.position.y = 1.10;
+    spit.add(turning);
+    spit.visible = false;
+    root.add(spit);
+    /** Three of what he roasts, on the stick. */
+    function skewer(item) {
+        turning.clear();
+        for (let i = -1; i <= 1; i++) {
+            const one = make(item);
+            one.geometry.computeBoundingBox();
+            const box = one.geometry.boundingBox, much = .52 / Math.max(.05, box.getSize(V()).multiply(one.scale).length());
+            one.scale.multiplyScalar(much);
+            one.position.copy(box.getCenter(V()).multiply(one.scale)).negate().x += i * .31;
+            one.traverse(o => { o.castShadow = true; });
+            turning.add(one);
+        }
+    }
     let now = null, t = 0, last = 0, thing = null, wide = 1, full = V(1, 1, 1), world = null, turned = 0, away = 0, size = 0;
     const bite = V(), spin = new T.Euler(), place = V(), spot = V(), right = V(), left = V(), from = V(), at = V(), box = new T.Box3(), turn = new T.Quaternion(), lain = new T.Quaternion();
     const body = { low: 0, lean: 0, nod: 0 };
@@ -117,6 +162,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         if (thing) thing.removeFromParent();
         thing = null;
         chips.count = 0;
+        spit.visible = false;
         tools.hide();
     }
     function begin([, kind, item, tile, tool], map) {
@@ -127,6 +173,10 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         world = map;
         const far = tile >= 0;
         if (far) place.set(tile % 180 * TILE, Math.max(.025, map.height(tile % 180, Math.floor(tile / 180))), Math.floor(tile / 180) * TILE);
+        if (kind === COOK) {
+            skewer(item);
+            spit.position.copy(place);
+        }
         if (kind === PUT || now.meat || kind === MAKE && !shown(item)) return;
         thing = make(item);
         thing.traverse(o => { o.castShadow = o.receiveShadow = true; });
@@ -144,6 +194,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
     // A blast is two movements, one after the other. `whole`: what is left of the thing's size.
     function part() {
         const { kind } = now, aim = bodyAt(kind, t);
+        if (kind === COOK && t >= SPIT) return { kind: GET, t: t - SPIT, aim, whole: 1 };
         if (kind !== BLAST) return { kind, t, aim, whole: 1 };
         bite.copy(place).y += .35;
         scatter(BLAST);
@@ -153,7 +204,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
     return {
         get kind() { return now?.kind ?? 0; },
         /** Whether it takes both hands. */
-        get both() { return [CHOP, SAW, CUT, MAKE].includes(now?.kind); },
+        get both() { return [CHOP, SAW, CUT, MAKE, COOK].includes(now?.kind); },
         /** The hands belong to the game (field.js, fight.js), or the island has changed. */
         stop() { now = null; drop(); },
         /** `deed` of the frame, or nothing. */
@@ -175,8 +226,9 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
             if (aim && off > .2) turned += (Math.atan2(Math.sin(Math.atan2(dx, dz) - out.rotation.y - turned), Math.cos(Math.atan2(dx, dz) - out.rotation.y - turned))) * (1 - Math.exp(-15 * dt));
             else if (moving) turned = damp(turned, 0, 14, dt);
             // Large things and trees are not stepped into.
-            const reach = aim ? clamp(off - (now.kind === CHOP || now.kind === SAW ? 1.15 : now.kind === BLAST && t < PIECE ? 1 : .72), 0, .85) * aim.step : 0;
+            const reach = aim ? clamp(off - (now.kind === CHOP || now.kind === SAW ? 1.15 : now.kind === BLAST && t < PIECE || now.kind === COOK ? 1.05 : .72), 0, .85) * aim.step : 0;
             away = damp(away, reach, moving ? 24 : 18, dt);
+            spit.visible = now?.kind === COOK && t < SPIT;
             out.rotation.y += turned;
             if (away > .002) { out.position.x += Math.sin(out.rotation.y) * away; out.position.z += Math.cos(out.rotation.y) * away; }
         },
@@ -205,7 +257,13 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
             // The pouch hangs on his left hip.
             const side = other ? -1 : 1, pouch = ahead(-.24 * side, .98, .20, from);
             let use;
-            if (kind === EAT || kind === DRINK) {
+            if (kind === COOK) {
+                // Across his way, and the food goes round on it.
+                spit.rotation.y = hero.rotation.y;
+                turning.rotation.x = t * 3.2;
+                ahead(.12, .62, .52, right);
+                ahead(-.12, .62, .52, left);
+            } else if (kind === EAT || kind === DRINK) {
                 head.getWorldPosition(right);
                 spot.set(Math.sin(hero.rotation.y), 0, Math.cos(hero.rotation.y));
                 right.addScaledVector(spot, .30).setY(right.y + (kind === DRINK ? .10 : .07));

@@ -68,7 +68,7 @@ public final class ExpansionChecks {
         check(Kitchen.cook(e,at+5*180,clam,1,()->{}).startsWith("Menj vissza"),"no fire, no cooking");
         check(Kitchen.cook(e,fire,0,1,()->{}).contains("nem kell"),"a mango is not cooked");
         check(Kitchen.cook(e,fire,clam,2,()->{}).equals("+2 Főtt kagyló")&&e.inventory[clam]==1&&e.inventory[made]==2,"two of three");
-        check(e.deed.kind==Deed.GET&&e.deed.item==made,"he takes it from the fire");
+        check(e.deed.kind==Deed.COOK&&e.deed.item==made,"it turns over the fire first");
         // The save says so with a new number, and only then.
         byte[] cooked=e.encodeSave();
         check(java.nio.ByteBuffer.wrap(cooked).getInt()==0x43535641,"CSV11");

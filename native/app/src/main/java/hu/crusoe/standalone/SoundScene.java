@@ -336,7 +336,8 @@ final class SoundScene {
                     if(blast)out.play("thunder_near",.7f,0,1.3f,wait);
                     work(gathering(e,item),blast?wait+.5f:wait);
                 }
-                case QuestManager.EV_CRAFT->{work(making(item),wait);jingle="jingle_craft";}
+                // Over the fire it sizzles at once, not only when he takes it off.
+                case QuestManager.EV_CRAFT->{work(making(item),Kitchen.isCooked(item)?0:wait);jingle="jingle_craft";}
                 case QuestManager.EV_EAT->out.play(isDrink(e,item)?"drink":"eat",1,0,between(.95f,1.05f),wait);
                 case QuestManager.EV_REST->out.play("rest",.9f,0,1,.1f);
                 case QuestManager.EV_COVE,QuestManager.EV_REEF,QuestManager.EV_FOG,QuestManager.EV_STORY,QuestManager.EV_ENDGAME->

@@ -54,7 +54,7 @@ public class DeedViewTest {
     }
 
     @Test public void everyMovementCanBeSeenOnTheMap()throws Exception{
-        Bitmap sheet=Bitmap.createBitmap(280*8,260*9,Bitmap.Config.ARGB_8888);
+        Bitmap sheet=Bitmap.createBitmap(280*8,260*10,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(sheet);
         put(0);int had=game.inventory[0];
         game.interact(()->{});
@@ -86,6 +86,10 @@ public class DeedViewTest {
         activity.paused=true;game.deed.age(SystemClock.uptimeMillis(),true);activity.paused=true;game.walking=true;
         row(canvas,8,20,150,300,450);
         game.walking=false;activity.paused=false;
+        // At the fire: it turns on the spit, then he takes it off.
+        game.objects[TILE]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+        game.deed.begin(Deed.COOK,Kitchen.cooked(30),TILE,0);
+        row(canvas,9,20,300,900,1500,2200,2500,2900);
         File dir=new File(System.getProperty("crusoe.artifacts"));
         assertTrue(dir.isDirectory()||dir.mkdirs());
         try(OutputStream out=new FileOutputStream(new File(dir,"deeds-2d.png"))){assertTrue(sheet.compress(Bitmap.CompressFormat.PNG,100,out));}
