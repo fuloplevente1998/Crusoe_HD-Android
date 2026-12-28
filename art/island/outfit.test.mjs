@@ -92,7 +92,7 @@ test('the bare body tapers to the sash and fits between the sleeves', async () =
     const arm = section(1.285, .31, .48), calf = section(.38, 0, .32);
     assert.ok(chest > .35 && chest < .44, `chest ${chest}`);
     assert.ok(waist > .30 && waist < .37, `waist ${waist}`);
-    assert.ok(arm > .14 && arm < .18, `arm ${arm}`);
+    assert.ok(arm > .19 && arm < .24, `arm ${arm}`);
     assert.ok(calf > .18 && calf < .22, `calf ${calf}`);
     for (let i = 0; i < position.count; i++) {
         const x = Math.abs(position.getX(i)), y = position.getY(i);

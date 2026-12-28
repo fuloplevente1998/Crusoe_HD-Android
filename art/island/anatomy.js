@@ -30,6 +30,22 @@ function finder(solids) {
 }
 const ARM = [[.305, 1.45, 0], [.437, 1.137, .030]], FORE = [[.437, 1.137, .030], [.453, .945, .088]], SHIN = [[.172, .53, .008], [.189, .15, -.006]];
 
+// How stout the arm is at a height, core and muscles alike: most from the shoulder's lower half to the thick of the
+// forearm, less where it joins the chest and the hand.
+const STOUT = [[.945, 1.20], [1.060, 1.22], [1.137, 1.25], [1.320, 1.25], [1.440, 1.13], [1.520, 1.04]];
+function stout(part) {
+    const at = y => { const i = STOUT.findIndex(([h]) => h > y); if (i < 1) return (i ? STOUT.at(-1) : STOUT[0])[1]; const [a, b] = [STOUT[i - 1], STOUT[i]]; return a[1] + (b[1] - a[1]) * smoothstep(y, a[0], b[0]); };
+    // Away from the bone, and thicker.
+    const swell = ([x, y, z], radius) => {
+        const [a, b] = y > ARM[1][1] ? ARM : FORE, t = clamp((a[1] - y) / (a[1] - b[1]), 0, 1), k = at(y);
+        return [x + (k - 1) * (x - a[0] - t * (b[0] - a[0])), y, z + (k - 1) * (z - a[2] - t * (b[2] - a[2])), radius * k];
+    };
+    if (part.centre) { const [x, y, z, k] = swell(part.centre, 1); return { ...part, centre: [x, y, z], radii: part.radii.map(v => v * k) }; }
+    const a = swell(part.from, part.start), b = swell(part.to, part.end), half = k => (a[k] + b[k]) / 2, out = { ...part, from: a.slice(0, 3), to: b.slice(0, 3), start: a[3], end: b[3] };
+    if (part.belly) { const m = part.belly.map((v, k) => v + (k < 3 ? (part.from[k] + part.to[k]) / 2 : (part.start + part.end) / 2)); out.belly = swell(m.slice(0, 3), m[3]).map((v, k) => v - half(k)); }
+    return out;
+}
+
 // ---- the volumes ---------------------------------------------------------
 // Each muscle stands on a leaner core and rises two to five hundredths above it, or neither the light nor the outline finds it.
 const forearm = on('Forearm',
@@ -38,7 +54,7 @@ const forearm = on('Forearm',
     fibre(.018, [.418, 1.140, .040, .024], [.418, 1.070, .070, .035], [.443, .962, .098, .017]),
     fibre(.018, [.440, 1.150, -.002, .024], [.460, 1.056, .020, .032], [.462, .955, .074, .018]),
     ball([.438, 1.130, -.014], [.026, .034, .022], .016),
-    ball([.476, .962, .064], [.015, .017, .015], .014));
+    ball([.476, .962, .064], [.015, .017, .015], .014)).map(stout);
 const bulk = [
     ...on('Hips', ball([0, .95, -.005], [.212, .12, .148], .08)),
     ...on('Chest',
@@ -68,7 +84,7 @@ const bulk = [
         fibre(.013, [.284, 1.508, -.040, .034], [.318, 1.436, -.048, .050], [.368, 1.330, -.018, .020]),
         fibre(.016, [.338, 1.385, .030, .022], [.386, 1.268, .051, .046], [.430, 1.160, .046, .018]),
         fibre(.016, [.330, 1.405, -.034, .026], [.384, 1.292, -.041, .043], [.432, 1.170, -.016, .021]),
-        fibre(.014, [.372, 1.350, -.012, .022], [.416, 1.248, -.004, .033], [.440, 1.160, .004, .020])),
+        fibre(.014, [.372, 1.350, -.012, .022], [.416, 1.248, -.004, .033], [.440, 1.160, .004, .020])).map(stout),
     ...forearm,
 ];
 const torso = finder(bulk), arm = torso.round(...ARM), fore = torso.round(...FORE), side = (turn, y) => torso.round([0, y, 0], [0, y, 0])(0, turn);
