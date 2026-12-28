@@ -10,11 +10,12 @@ material {
         { type : sampler2d, name : soil },
         { type : sampler2d, name : surf },
         { type : sampler2d, name : relief },
+        { type : sampler2d, name : stones },
         { type : float3, name : crag },
         { type : float3, name : seaSand },
         { type : float, name : width }
     ],
-    requires : [ tangents, custom0, custom1 ],
+    requires : [ tangents, custom0, custom1, custom2 ],
     variables : [ { name : place, precision : high }, paintOf, stamps, far ],
     constants : [ { name : light, type : bool, default : false } ],
     shadingModel : unlit, blending : opaque, culling : none,
@@ -29,7 +30,8 @@ vertex {
         material.place = vec4(world,1.);
         vec4 color = getCustom0();
         material.paintOf = vec4(1.5*color.rgb*color.rgb,1.);
-        material.stamps = getCustom1();
+        // The fourth stamp, what the ground is made of, comes with all four in bytes.
+        material.stamps = vec4(getCustom1().xyz,getCustom2().w);
         material.far = farOf(world,1.);
     }
 }
@@ -55,7 +57,7 @@ fragment {
             warmth = max(0.,1.-dot(off,off)/22.);
             warmth *= warmth*warmth*materialParams.fire.z;
         }
-        Soil s = soilOf(ground,variable_paintOf.rgb,facing,variable_stamps.x,variable_stamps.y,variable_stamps.z,warmth);
+        Soil s = soilOf(ground,variable_paintOf.rgb,facing,variable_stamps.x,variable_stamps.y,variable_stamps.z,variable_stamps.w,warmth);
         vec3 view = normalize(materialParams.eye-ground), direct = materialParams.sunColor*sunAt(ground,facing);
         vec3 c = s.color*(direct*clamp(dot(s.normal,sun),0.,1.)+skyLight(s.normal))+s.glow;
         float shine = max(s.mirrorMask,.75*s.wash);

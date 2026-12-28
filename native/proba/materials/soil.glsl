@@ -1,6 +1,6 @@
 // Written by tools/paint.mjs from the ground shader of the game. Do not change it here.
 struct Soil { vec3 color, glow, normal, filmNormal; float mirrorMask, wash, film, near; };
-Soil soilOf(highp vec3 ground, vec3 vColor, vec3 facing, float cover, float rootDark, float shadeWeight, float warmth) {
+Soil soilOf(highp vec3 ground, vec3 vColor, vec3 facing, float cover, float rootDark, float shadeWeight, float bedding, float warmth) {
     vec4 diffuseColor=vec4(vColor,1.);
     vec3 totalEmissiveRadiance=vec3(0.), normal=facing, crag=materialParams.crag, seaSand=materialParams.seaSand, lean=vec3(0.);
     vec3 phase=vec3(materialParams.weather.zw,materialParams.weather.y), focus=materialParams.focus;
@@ -96,6 +96,38 @@ coast=mix(coast,leafLitter,margin*grassMask*.91);
 coast=mix(coast,vec3(.54,.204,.039),floorMask*copper*.76);
 // Blades catch the sun on one side.
 coast *= 1.+margin*grassMask*(.75*slope.b+.5*patches);
+
+float stony=max(0.,2.*bedding-1.), parched=smoothstep(.12,.66,1.-2.*bedding), firm=smoothstep(.03,.22,stony);
+float greenery=margin*grassMask;
+if (firm > 0.) {
+    // Two layers of the picture, one of them turned, in patches: the repetition does not show.
+    float swap=smoothstep(.43,.57,noise(ground.xz*.10+7.3)), slab=smoothstep(.84,.95,stony);
+    vec3 loose=vec3(.45);
+    float plate=.45;
+    vec2 one=ground.xz*.235, two=askew*ground.xz*.19+.37;
+    if (slab < 1.) loose=mix(texture(materialParams_stones,one).rgb,texture(materialParams_stones,two).rgb,swap);
+    if (slab > 0.) plate=mix(texture(materialParams_stones,one*.52).b,texture(materialParams_stones,two*.6).b,swap);
+    float gravel=smoothstep(.60,.76,stony), lit=mix(loose.g,loose.r,gravel);
+    // Worn paths and damp hollows: broad and soft.
+    float worn=.80+.40*detail+.55*patches;
+    float stone=smoothstep(.58,.80,lit)*(.35+.65*smoothstep(.2,.6,stony));
+    vec3 earth=vColor*worn*(.46+1.2*lit);
+    earth=mix(earth,mix(vec3(.36,.30,.25),vec3(.23,.23,.25),gravel)*(.25+1.05*lit),.62*stone);
+    // Rust on the slabs here, lichen there, and dark soil in the cracks.
+    vec3 rock=vColor*mix(vec3(.92,.98,1.05),vec3(1.10,1.0,.88),smoothstep(-.10,.12,patches))*(.84+.32*detail)*(.36+1.42*plate);
+    rock=mix(vec3(.070,.047,.034),rock,smoothstep(.10,.34,plate));
+    coast=mix(coast,mix(earth,rock,slab),firm*(1.-.8*greenery));
+    sandMask*=1.-firm;
+}
+if (parched > 0.) {
+    // Dry grass: pale blades over earth that shows between them.
+    float thin=smoothstep(.36,.60,.62*wideCoat.g+.38*coat.r+.5*patches);
+    vec3 straw=vColor*mix(vec3(.94,1.02,.80),vec3(1.10,1.,.98),smoothstep(-.08,.10,patches))*(.52+.98*tuft);
+    straw=mix(straw,vec3(.40,.245,.105)*(.62+.75*coat.g),.62*thin*(1.-.5*tuft));
+    coast=mix(coast,straw,parched*(1.-.7*greenery));
+    sandMask*=1.-parched;
+}
+
 // Root shade belongs to low plants that world.js only draws near the
 // castaway. Fade it out with them, leaving no dark stamps in the distance.
 float rooted=1.-smoothstep(23.04,29.44,distance(ground.xz,focus.xz));
@@ -108,7 +140,9 @@ float tidalFilm=wet*smoothstep(-.2,.14,diffuseColor.b-diffuseColor.r);
 grassMask*=1.-smoothstep(.015,.13,diffuseColor.b-diffuseColor.r);
 // How far the open water is, in tiles: the flats deepen toward it.
 vec2 coastUv=clamp((ground.xz+1.28)/materialParams.width,0.,1.);
-float inland=max(0.,127.5-255.*texture(materialParams_surf,coastUv).r)/63.75;
+vec2 chart = texture(materialParams_surf,coastUv).rb;
+float inland=max(0.,127.5-255.*chart.x)/63.75, bog=chart.y;
+tidalFilm*=1.-bog;
 float seaward=1.-smoothstep(0.,1.9,inland+1.1*(detail-.5));
 float rippleLight=0.;
 if (tidalFilm > 0.) {
@@ -125,18 +159,18 @@ coast=mix(coast,bottom+vec3(.19,.23,.16)*rippleLight,tidalFilm*.9);
 
 float sunk = max(0.,-ground.y);
 if (sunk > 0.) {
-    vec3 floorSand = seaSand*(.60+.46*detail+.5*(coat.r-.52))*(1.+1.6*slope.r);
+    vec3 floorSand = mix(seaSand,vec3(.13,.10,.055),bog)*(.60+.46*detail+.5*(coat.r-.52))*(1.+1.6*slope.r);
     // Water takes the red out of the light first.
     floorSand *= exp(-sunk*vec3(1.35,.30,.30));
     // The lagoon colour of the open sea gathers with the depth.
-    floorSand += seaSand*vec3(.02,.42,.72)*(1.-exp(-sunk*.8))+vec3(.19,.23,.16)*rippleLight;
+    floorSand += (1.-bog)*(seaSand*vec3(.02,.42,.72)*(1.-exp(-sunk*.8))+vec3(.19,.23,.16)*rippleLight);
     coast = mix(coast,floorSand,smoothstep(0.,.45,sunk));
 }
 
 coast+=sandMask*(1.-wet)*vec3(.17,.124,.061)*(.52+.48*dune);
 // Swash: a thin sheet of water runs up the shore and drains back, so
 // the waterline wanders instead of tracing the terrain triangles.
-float nearSea=1.-smoothstep(.3,.65,inland);
+float nearSea=(1.-smoothstep(.3,.65,inland))*(1.-bog);
 // The broad dune pattern breaks up the repeating shell groups.
 // Keep them out of the forest and let the incoming wash cover them.
 float drift=sandMask*closeUp*smoothstep(.31,.59,dune)*(1.-smoothstep(.8,2.,inland));
@@ -205,7 +239,7 @@ totalEmissiveRadiance += vec3(1.36,.38,.049)*warmth*firePower
         // Thin water over the flats, and puddles where rain can gather.
         // The vertex paint has no grit in it, so the sheet has no pinholes.
         float film = wet*smoothstep(-.2,.14,vColor.b-vColor.r);
-        film = smoothstep(.02,.7,film);
+        film = smoothstep(.02,.7,film)*(1.-bog);
         float level = smoothstep(.82,.98,1.-length(vec2(dFdx(ground.y),dFdy(ground.y)))/max(.001,footprint));
         float puddle = rain > 0. ? rain*smoothstep(.50,.66,noise(ground.xz*.42+11.))*(1.-film)*level : 0.;
         float mirrorMask = max(film,puddle);

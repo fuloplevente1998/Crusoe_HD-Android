@@ -7,6 +7,7 @@ import { beastNames, drawBeast } from './beasts.js';
 import { camp, drawItem, items } from './items.js';
 import { drawPlant, farPlants, horizonPlants, plantNames } from './plant-shapes.js';
 import './trees.js';
+import './wilds.js';
 
 // Runs in a helper thread (ahead.js): the pictures and the full models of the island.
 const picture = paint => () => { const made = paint(); return [made, [made.buffer]]; };

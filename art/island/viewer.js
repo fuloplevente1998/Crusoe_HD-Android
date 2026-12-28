@@ -41,6 +41,7 @@ import { sky, TILE } from './landscape.js';
 import { gait } from './gait.js';
 import { waymarks } from './waymarks.js';
 import { nativeLink } from './native.js';
+import { fetchStones } from './soils.js';
 import { mirror } from './glint.js';
 import { footprints, settleShadow } from './footprints.js';
 import { overhead } from './overhead.js';
@@ -464,7 +465,7 @@ async function start() {
         leafPicture();
         plantShape('southPalm');
     }
-    const gltf = await loading;
+    const [gltf] = await Promise.all([loading, ANDROID_GAME && fetchStones(quality)]);
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     softenIsland(kit);

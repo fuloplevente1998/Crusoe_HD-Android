@@ -21,7 +21,9 @@ test('medium keeps the light and buffers of 0.14-test143 and sees farther', () =
     });
     assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
         tree: 112, southPalm: 112, strandGrass: 46, bamboo: 86, meadow: 54,
-        wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54 });
+        wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54,
+        // Bare ground and swamp (wilds.js).
+        straw: 40, thorn: 40, reed: 60, lily: 46, lilyFlower: 46, mangrove: 76, hummock: 66, snag: 90 });
 });
 
 test('the parts of the custom tier add up to the four tiers', () => {

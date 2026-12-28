@@ -282,6 +282,11 @@ export function addTrees(trees) {
     plantNames.push(...Object.keys(trees));
     farPlants.push(...Object.keys(trees));
 }
+/** wilds.js adds what grows on bare ground and in the swamp: one model each, small or seldom. */
+export function addWilds(more) {
+    Object.assign(shapes, more);
+    plantNames.push(...Object.keys(more));
+}
 const built = new Map();
 export function drawPlant(name, far) {
     horizon = far === 2;

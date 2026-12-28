@@ -21,6 +21,14 @@ vec4 waterOf(highp vec3 point, vec3 tone) {
     float pixel = length(fwidth(p));
     float fine = 1.-smoothstep(.03,.16,pixel), mid = 1.-smoothstep(.12,.7,pixel);
 
+    // How far the shore is, and how much of this is the still water of a swamp.
+    vec2 uv = (p+1.28)/materialParams.width;
+    vec2 chart = texture(materialParams_surf,clamp(uv,vec2(0.),vec2(1.))).rb;
+    float bog = chart.y;
+    
+vec3 silt=mix(sandbar,vec3(.11,.095,.045),bog), blue=mix(turquoise,vec3(.006,.046,.120),bog), dark=mix(deep,vec3(.003,.019,.074),bog);
+
+
     // Four crossing trains of ripples. Each fades before it can shimmer.
     vec2 wind = mat2(.94,-.34,.34,.94)*p;
     float gale = 1.+.9*rain;
@@ -32,6 +40,7 @@ vec4 waterOf(highp vec3 point, vec3 tone) {
         +c.yz*vec2(2.7,4.6)*.030*mid+d.yz*vec2(7.4,10.2)*.0085*fine;
     slope = slope*mat2(.94,-.34,.34,.94)*gale;
     if (rain*mid > .01) slope += dropRings(p,time)*.30*rain*mid;
+    slope *= 1.-.72*bog;
     float depth = columnAt(p,point.y);
     // Calm the surface where it thins out over the sand.
     slope *= .35+.65*smoothstep(.0,.22,depth);
@@ -43,21 +52,21 @@ vec4 waterOf(highp vec3 point, vec3 tone) {
     float under = max(columnAt(bedPoint,point.y),depth*.45)*2.7;
     float dunes = fbm(bedPoint*.9), grit = noise(bedPoint*11.);
     float comb = sin(dot(bedPoint,vec2(2.2,8.7))+dunes*7.);
-    vec3 bed = sandbar*vec3(1.42,1.14,1.02)*(.62+.52*dunes+.07*comb*fine+.10*(grit-.5)*fine);
+    vec3 bed = silt*vec3(1.42,1.14,1.02)*(.62+.52*dunes+.07*comb*fine+.10*(grit-.5)*fine);
     // Sea grass and stones darken the floor in drifting patches.
     float weed = smoothstep(.53,.69,noise(bedPoint*.27+3.7)+.22*(dunes-.5))*smoothstep(.35,1.1,under);
     bed = mix(bed,vec3(.035,.12,.075)*(.6+.9*grit),.74*weed);
     float sunlit = day*(1.-.85*cloudy), net = 0.;
-    if (sunlit*fine > 0.) net = caustic(bedPoint*.92,time);
+    if (sunlit*fine*(1.-bog) > 0.) net = (1.-bog)* caustic(bedPoint*.92,time);
     bed *= 1.+net*2.1*sunlit*fine*smoothstep(.02,.4,under)*exp(-under*.5);
-    vec3 through = exp(-under*vec3(1.75,.36,.30));
-    vec3 body = mix(turquoise*vec3(1.6,.86,.96),deep*vec3(1.2,1.45,1.25),smoothstep(.5,2.45,under));
+    vec3 through = exp(-under*mix(vec3(1.75,.36,.30),vec3(2.6,2.2,2.0),bog));
+    vec3 body = mix(blue*vec3(1.6,.86,.96),dark*vec3(1.2,1.45,1.25),smoothstep(.5,2.45,under));
     // The evening tint would turn the lagoon green: lean it to violet first.
     body *= mix(vec3(1.),vec3(.62,.72,1.75),dusk);
-    body += vec3(.0,.055,.045)*(a.x-.45)*mid;
-    vec3 color = bed*through+body*(1.-exp(-under*vec3(1.15,.95,1.05)));
+    body += (1.-bog)*vec3(.0,.055,.045)*(a.x-.45)*mid;
+    vec3 color = bed*through+body*(1.-exp(-under*mix(vec3(1.15,.95,1.05),vec3(3.2),bog)));
     // Light glows through the thin backs of the ripples.
-    color += turquoise*vec3(.5,.42,.36)*max(0.,b.x-.55)*sunlit*mid*smoothstep(.1,.8,under);
+    color += blue*vec3(.5,.42,.36)*max(0.,b.x-.55)*sunlit*mid*smoothstep(.1,.8,under);
     color *= mix(1.,.72,cloudy);
     color = mix(vec3(.012,.05,.10)+color*vec3(.10,.19,.26),color,smoothstep(.05,.6,day));
 
@@ -77,11 +86,10 @@ vec4 waterOf(highp vec3 point, vec3 tone) {
     vec3 facet = normalize(vec3(n.x*1.35,n.y,n.z*1.35));
     float spark = pow(max(dot(facet,h),0.),mix(190.,420.,high))*(1.-.92*cloudy);
     vec3 beam = mix(vec3(.5,.66,.95),mix(vec3(1.,.55,.26),vec3(1.,.95,.84),high),day);
-    color += beam*spark*mix(1.3,2.9,day)*mid*(.35+.65*smoothstep(.35,.75,d.x));
+    color += beam*spark*mix(1.3,2.9,day)*mid*(.35+.65*smoothstep(.35,.75,d.x))*(1.-.85*bog);
 
     // Foam: a lapping rim, two broken fronts running in, and lace behind them.
-    vec2 uv = (p+1.28)/materialParams.width;
-    float shore = max(0.,255.*texture(materialParams_surf,clamp(uv,vec2(0.),vec2(1.))).r-127.5)/63.75;
+    float shore = max(0.,255.*chart.x-127.5)/63.75;
     // A shore cut by the map edge must not drag its foam out to the horizon.
     shore += max(0.,max(abs(uv.x-.5),abs(uv.y-.5))-.5)*materialParams.width/2.56;
     // No front reaches this far out: open water skips the foam.
@@ -107,6 +115,7 @@ vec4 waterOf(highp vec3 point, vec3 tone) {
     }
     foam += rain*mid*.10*lace;
     white *= .80+.25*grain;
+    foam *= 1.-bog;
     }
     
 float cover = smoothstep(.0,.46,depth+.09*(noise(p*.9)-.5));
@@ -117,6 +126,13 @@ float laid = clamp(foam,0.,.9)*smoothstep(-.015,.05,depth);
 float shown = cover+laid-cover*laid;
 color = mix(color,white,laid/max(shown,.001));
 
+
+    
+if (bog > 0.) {
+    vec2 drifting=p*vec2(.085,.14)+time*vec2(.021,-.012);
+    float wisps=smoothstep(.40,.80,.62*noise(drifting)+.38*noise(drifting*2.7-time*.03));
+    color=mix(color,mix(vec3(.05,.08,.13),mix(vec3(.62,.50,.48),vec3(.50,.66,.68),daylight.y),daylight.x),bog*(.12+.55*smoothstep(8.,55.,dist))*wisps);
+}
 
     vec3 far = mix(vec3(.03,.08,.14),mix(vec3(.4,.32,.4),vec3(.15,.47,.60),high),day);
     color = mix(color,far,.85*smoothstep(60.,230.,dist));

@@ -63,7 +63,7 @@ struct Reader {
             g.color = take<uint8_t>(4 * n);
             g.normal = take<int8_t>(4 * n);
             g.stamps = take<uint8_t>(4 * n);
-            l.surf = take<uint8_t>(2 * n);
+            l.surf = take<uint8_t>(4 * n);
             l.tint = take<float>(18);
         } else if (ready) { l.ground = ready->ground; l.surf = ready->surf; l.tint = ready->tint; }
         else good = false;

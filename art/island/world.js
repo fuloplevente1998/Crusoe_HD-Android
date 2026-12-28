@@ -16,6 +16,8 @@ import { barkPaint, contactPaint, crafted, craftLight, craftPaint, craftVertex }
 import { wrack } from './structures.js';
 import { quality } from './quality.js';
 import { plantLush } from './lush.js';
+import { barren } from './soils.js';
+import { plantBarren, plantSwamp } from './wilds.js';
 import { finishLeaves } from './surface.js';
 import { beastShape } from './beasts.js';
 import { itemShape } from './items.js';
@@ -249,7 +251,7 @@ export function scenery(map, kit, time, tone, sky) {
         const kind = plant ? decoration(plant, t, random(x, z)) : null;
         return kind === 'canopy' || kind === 'palm' || kind === 'bamboo' || kind === 'chest' || kind === 'log' || kind === 'rock';
     };
-    const { ground, sea, height, field, surf, hearth, leaves, shadeRoots, shadeCanopy } = landscape(map, time, tone, focus, tall, sky, () => chips ??= stoneRelief());
+    const { ground, sea, height, field, surf, bogs, hearth, leaves, shadeRoots, shadeCanopy } = landscape(map, time, tone, focus, tall, sky, () => chips ??= stoneRelief());
     const root = new T.Group();
     root.add(ground, sea);
     const instances = new Map();
@@ -528,7 +530,8 @@ ${barkPaint}`);
         if (!bridge && !ford && !isWater(t) && base !== 'chest') {
             // Keep path centres and the tidal crossing free of tall grass.
             const edge = plant || rock;
-            if (edge && r > (forest ? .22 : .39)) {
+            if (barren(t)) plantBarren(place, random, { x, z, a, r, t, blocked: !!edge, bare: id === -1 });
+            else if (edge && r > (forest ? .22 : .39)) {
                 place('strandGrass', x + .37 * Math.cos(a), z + .37 * Math.sin(a),
                     1.18 + .57 * r, a);
             }
@@ -542,7 +545,7 @@ ${barkPaint}`);
                 : base === 'bamboo' ? (forest ? 1.14 : .74) + .56 * r
                 : forest && base === 'canopy' ? 1.04 + .44 * r : .82 + .36 * r;
             place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
-            if (!isWater(t) && base !== 'chest') {
+            if (!isWater(t) && base !== 'chest' && !barren(t)) {
                 const fern = forest && random(Math.floor(x/3), Math.floor(z/3)) > .32;
                 place(fern ? 'fern' : r < .5 ? 'fronds' : 'flower',
                     x + .31 * Math.cos(a), z + .34 * Math.sin(a), fern ? .68 + .46*r : .73, a);
@@ -562,7 +565,7 @@ ${barkPaint}`);
         }
         if (rock && !isWater(t)) {
             place('rock', x, z, 0.88 + r * (t === 7 ? 1.36 : 0.73), a, y - 0.08);
-            for (let j = 0; j < 4; j++) {
+            for (let j = 0; j < (barren(t) ? 0 : 4); j++) {
                 const angle = a + j * 1.57;
                 const px = x + 0.32 * Math.sin(angle),
                     pz = z + 0.32 * Math.cos(angle);
@@ -577,12 +580,14 @@ ${barkPaint}`);
             if (forest && biome.wet && r > .53) {
                 // Deep roots behind the boulder, clustered bamboo along the sides.
                 place('bamboo', x - .26, z + .18, .99 + r*.37, a);
-            } else if (r > .41) place('fronds', x + .33, z - .27, .58 + r*.46, a);
+            } else if (r > .41 && !barren(t)) place('fronds', x + .33, z - .27, .58 + r*.46, a);
         }
         if (quality.lush && !isWater(t) && !bridge && !ford) {
             plantLush(place, random, { x, z, a, r, base, rock, forest,
-                meadow: forest || t === 1, sand: t === 0, open: !plant && !rock, bare: id === -1 });
+                meadow: forest || t === 1, sand: t === 0, open: !plant && !rock, bare: id === -1, barren: barren(t) });
         }
+        if (t > 11 && t < 15 && !bridge) plantSwamp(place, random, { x, z, a, r, plant, blocked: !!(plant || rock), bare: id === -1,
+            near: [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => !isWater(map.cell(x + dx, z + dz)?.[0] ?? t)).length });
         if (!ANDROID_GAME && id >= 0 && id !== 95) {
             const name = detailModels[id] ?? finds[id];
             if (!name) throw Error('Nincs modell: ' + id);
@@ -692,7 +697,7 @@ ${barkPaint}`);
         if (reduced && moves) prepareFoliage(reduced, name, rangeOf(name));
         // Stones and plants cast the shadow of their second model. It has the same
         // leaves with the same outlines on fewer folds, finer than a texel of the map.
-        const casts = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
+        const casts = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera', 'straw', 'thorn', 'reed', 'lily', 'lilyFlower'].includes(name);
         const mesh = new T.InstancedMesh(name === 'rock' ? withShade(geometry, boulder(exported, 3))
             : casts && moves && reduced ? withShade(geometry, reduced) : geometry, material, list.length);
         mesh.castShadow = casts;
@@ -898,7 +903,8 @@ ${barkPaint}`);
         prowling.dispose();
         field.dispose();
         surf.dispose();
+        bogs.dispose();
         leaves.dispose();
     }
-    return { size, instances, meshes, limitsOf, rangeOf, unit, root, ground, sea, surf, field, center, bare, cleared: () => cleared, indoors, plants, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
+    return { size, instances, meshes, limitsOf, rangeOf, unit, root, ground, sea, surf, bogs, field, center, bare, cleared: () => cleared, indoors, plants, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
 }

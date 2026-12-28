@@ -113,6 +113,14 @@
       "height": 1024,
       "bytes": 104244,
       "sha256": "606038d88f7c4389569d6a0ece2a1f35cad3f8ca9470d25e97d7db87e50051c7"
+    },
+    {
+      "path": "../art/island/ground-stones.jpg",
+      "role": "A fő sziget kavicsos, köves és repedezett talajának mintázata (a felhasználó Muse-képéből, három rétegben)",
+      "width": 512,
+      "height": 512,
+      "bytes": 111830,
+      "sha256": "9cbdbd0c96f21f1ca87891260b6b6cd545638bfe90bc3f5db470924f5991cc61"
     }
   ]
 }

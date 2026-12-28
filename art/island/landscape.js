@@ -13,7 +13,8 @@ import { regionAt } from './biomes.js';
 import { relief } from './relief.js';
 import { cliffHead, cliffNormal, cliffPaint } from './cliffs.js';
 import { groundHead, groundPicture, readGround } from './ground-paint.js';
-import { clearShore, seabed, seabedNormal, seeThrough } from './shore.js';
+import { clearShore, seabed, seabedNormal, seeThrough, swampMist, swampWater } from './shore.js';
+import { bedOf, greenOf, soilsHead, soilsOf, soilsPaint, stonePicture } from './soils.js';
 
 export const TILE = 2.56;
 const rockDecor = new Set([55, 56, 57, 58, 62, 63, 65]);
@@ -25,7 +26,7 @@ const clamp = T.MathUtils.clamp;
 // Soil colours are sRGB, water colours are linear shader values.
 const palettes = {
     island: {
-        sand: 0xffe6b1, grass: 0xa2ca4a, jungle: 0x347351, stone: 0,
+        sand: 0xffe6b1, grass: 0xa2ca4a, jungle: 0x347351, stone: 0, crag: 0x8f8a82,
         shallows: [.48,.64,.41], lagoon: [.008,.63,.54], deep: [.003,.073,.245],
     },
     cove: {
@@ -44,7 +45,7 @@ const palettes = {
 };
 export const palette = area => palettes[area] ?? palettes.island;
 // The bare rock of its cliffs and the sand under its sea.
-export const crag = area => new T.Color(0x9c8f7c).lerp(new T.Color(0xb5aa94), .25 + .5 * palette(area).stone);
+export const crag = area => palette(area).crag ? new T.Color(palette(area).crag) : new T.Color(0x9c8f7c).lerp(new T.Color(0xb5aa94), .25 + .5 * palette(area).stone);
 export const sandOf = area => new T.Color(palette(area).sand);
 
 export const noise = `
@@ -182,11 +183,11 @@ function shelfDistance(size, level, cap = shelfTiles) {
     return distance;
 }
 
-function ocean(field, surf, width, time, tone, map, sky) {
+function ocean(field, surf, bogs, width, time, tone, map, sky) {
     const region = palette(map.area);
     const surface = new T.ShaderMaterial({
         uniforms: {
-            time, tone, field: { value: field }, surf: { value: surf }, width: { value: width },
+            time, tone, field: { value: field }, surf: { value: surf }, bogs: { value: bogs }, width: { value: width },
             sunDir: sky.direction ?? { value: new T.Vector3(12, 15, 9).normalize() },
             daylight: sky.phase ?? { value: new T.Vector3(1, 1, 0) },
             sandbar: { value: new T.Vector3(...region.shallows) },
@@ -209,7 +210,7 @@ function ocean(field, surf, width, time, tone, map, sky) {
             varying vec3 point;
             uniform float time, width;
             uniform vec3 tone, sunDir, daylight;
-            uniform sampler2D field, surf;
+            uniform sampler2D field, surf, bogs;
             ${noise}
             uniform vec3 sandbar, turquoise, deep;
             ${mistHead}
@@ -227,9 +228,11 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 float bank=.72*noise(p*.32)+.28*noise(p*.94)-.5;
                 float pool=depth+.31*bank;
                 float shallows=1.-smoothstep(.17,.72,depth);
-                vec3 color=mix(sandbar*vec3(.69,.86,.92),turquoise,smoothstep(.0,.32,pool));
+                float bog=texture2D(bogs,clamp(uv,vec2(0.),vec2(1.))).r;
+                ${swampWater}
+                vec3 color=mix(silt*vec3(.69,.86,.92),blue,smoothstep(.0,.32,pool));
                 // Stronger depth separation, keeping each island’s palette.
-                color=mix(color,deep*vec3(.57,.60,.92),smoothstep(.28,.92,pool));
+                color=mix(color,dark*vec3(.57,.60,.92),smoothstep(.28,.92,pool));
 
                 // Crosswind breaks long ripples into short sky reflections.
                 vec2 wind=mat2(.94,-.34,.34,.94)*p;
@@ -245,10 +248,10 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 // Copper reflection at dusk, cobalt at depth. A thin band
                 // of aquamarine follows each bank, including the islets.
                 float band = smoothstep(.10,.43,pool)*(1.-smoothstep(.38,1.04,pool));
-                color = mix(color, turquoise*vec3(.46,1.14,1.43), .72*band);
+                color = mix(color, blue*vec3(.46,1.14,1.43), .72*band);
                 color *= .79+.42*ripple;
                 // Teal depths below the copper: with cobalt the two would mix to violet.
-                color = mix(color, turquoise*vec3(1.,.31,.40), .62*dusk*smoothstep(.28,.92,pool));
+                color = mix(color, blue*vec3(1.,.31,.40), .62*dusk*smoothstep(.28,.92,pool));
                 color += vec3(.33,.17,.045)*dusk*(.04+.86*swell*swell)*(1.-daylight.z);
                 color *= 1.-vec3(.5,.31,.23)*daylight.z;
                 color+=mix(vec3(.76,.88,1.),vec3(1.,.72,.5),dusk)*detail*smoothstep(.61,.95,glint)*smoothstep(.45,.82,ripple)*(1.-.7*night);
@@ -291,7 +294,7 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 // Let the sand show through the thin shelf of water. Darker
                 // pools behind it keep the breakers readable against the lagoon.
                 float shelf=1.-smoothstep(.09,.65,shore+.13*bank);
-                color=mix(color,sandbar*vec3(.76,1.08,1.14),shelf*day*.53);
+                color=mix(color,silt*vec3(.76,1.08,1.14),shelf*day*.53);
                 float front=shore+.24*bank+.12*(swell-.5)+.058*(curl-.5);
                 float arc=sin(front*10.+time*1.52);
                 float wave=smoothstep(.78,.994,arc)*(1.-smoothstep(.36,1.35,front));
@@ -305,8 +308,10 @@ function ocean(field, surf, width, time, tone, map, sky) {
                 foam+=wake*bubbles*.34*detail*(1.-smoothstep(.22,1.42,front));
                 color+=vec3(.023,.132,.095)*wave*day;
                 color+=sparkle*glitter*(1.6+1.4*detail)*(1.-min(foam,1.));
+                foam*=1.-bog;
                 vec3 white=mix(vec3(.27,.44,.68),vec3(.91,.99,1.),smoothstep(.05,.6,day));
                 ${clearShore()}
+                ${swampMist}
                 color=mix(color,mix(vec3(.03,.08,.14),mix(vec3(.4,.32,.4),vec3(.09,.51,.63),daylight.y),day),smoothstep(42.,192.,dist));
                 gl_FragColor=vec4(color*tone,shown);
                 #include <tonemapping_fragment>
@@ -404,6 +409,7 @@ coast=mix(coast,leafLitter,margin*grassMask*.91);
 coast=mix(coast,vec3(.54,.204,.039),floorMask*copper*.76);
 // Blades catch the sun on one side.
 coast *= 1.+margin*grassMask*(.75*slope.b+.5*patches);
+${soilsPaint}
 // Root shade belongs to low plants that world.js only draws near the
 // castaway. Fade it out with them, leaving no dark stamps in the distance.
 float rooted=1.-smoothstep(${(9 * TILE).toFixed(2)},${(11.5 * TILE).toFixed(2)},distance(ground.xz,focus.xz));
@@ -416,7 +422,9 @@ float tidalFilm=wet*smoothstep(-.2,.14,diffuseColor.b-diffuseColor.r);
 grassMask*=1.-smoothstep(.015,.13,diffuseColor.b-diffuseColor.r);
 // How far the open water is, in tiles: the flats deepen toward it.
 vec2 coastUv=clamp((ground.xz+${(TILE * .5).toFixed(2)})/${width},0.,1.);
-float inland=max(0.,127.5-255.*texture2D(surf,coastUv).r)/63.75;
+vec2 chart=vec2(texture2D(surf,coastUv).r,texture2D(bogs,coastUv).r);
+float inland=max(0.,127.5-255.*chart.x)/63.75, bog=chart.y;
+tidalFilm*=1.-bog;
 float seaward=1.-smoothstep(0.,1.9,inland+1.1*(detail-.5));
 float rippleLight=0.;
 if (tidalFilm > 0.) {
@@ -434,7 +442,7 @@ ${seabed}
 coast+=sandMask*(1.-wet)*vec3(.17,.124,.061)*(.52+.48*dune);
 // Swash: a thin sheet of water runs up the shore and drains back, so
 // the waterline wanders instead of tracing the terrain triangles.
-float nearSea=1.-smoothstep(.3,.65,inland);
+float nearSea=(1.-smoothstep(.3,.65,inland))*(1.-bog);
 // The broad dune pattern breaks up the repeating shell groups.
 // Keep them out of the forest and let the incoming wash cover them.
 float drift=sandMask*closeUp*smoothstep(.31,.59,dune)*(1.-smoothstep(.8,2.,inland));
@@ -484,6 +492,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
     const shade = new Uint8Array(samples ** 2);
     const roots = new Uint8Array(samples ** 2);
     const depth = new Uint8Array(samples ** 2);
+    const bed = new Uint8Array(samples ** 2), bog = new Uint8Array(samples ** 2);
     const colors = new Float32Array(samples * samples * 3);
     // Each tap of the 4x4 filter is an integer number of sample steps
     // away, at most two tiles on each axis. Include the clamped borders.
@@ -492,17 +501,13 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
     const vertex = new T.Color();
     const region = palette(map.area);
     // Same tile order as the 4x4 retro atlas. The tidal flat (4) stays walkable.
-    const soil = [
-        region.sand, region.grass, 0xd19160, 0xcbb671,
-        0xbde3d5, 0x508781, 0x508781, 0xb5aa94,
-        0xe4c593, region.jungle, 0xa07048, 0x2d683a,
-        0x508781, 0x508781, 0x508781, 0x796256,
-    ].map(rgb => new T.Color(rgb));
+    const soil = soilsOf(region);
     const sand = soil[0], grass = soil[1], mud = soil[8], jungle = soil[9];
     const index = (x, z) => clamp(z, 0, size - 1) * size + clamp(x, 0, size - 1);
     const level = cells.map(([t]) => (isWater(t) ? -1.32 : t === 4 ? 0.12 : t === 8 ? 0.26 : 0.5));
     // The native map stores boulders in two layers. Classify them once, before
     // sampling the surrounding tiles, so bare stones never seed green ground.
+    const beds = cells.map(([t]) => bedOf(t));
     const stones = Uint8Array.from(cells, cell => cell[2] || isRockDecor(cell[1]));
     const gravel = new T.Color(0xad8562).lerp(soil[7], region.stone);
     // Each region tints its own grass and forest floor.
@@ -533,7 +538,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                 offshore = 0,
                 leafWeight = 0, stoneWeight = 0,
                 waterWeight = 0, flatWeight = 0,
-                weight = 0;
+                weight = 0, made = 0, still = 0;
             let red = 0, green = 0, blue = 0;
             for (const [da, db, w] of around[(j - 1 - iz * step) * step + i - 1 - ix * step]) {
                     const k = index(ix + da, iz + db),
@@ -545,7 +550,11 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                     brow = Math.max(brow, hills[k]);
                     offshore += shelf[k] * w;
                     if (t === 4) flatWeight += w;
-                    if (wet) waterWeight += w;
+                    made += beds[k] * w;
+                    if (wet) {
+                        waterWeight += w;
+                        if (t > 11) still += w;
+                    }
                     else if (stones[k]) stoneWeight += w;
                     else if (cells[k][1]) leafWeight += w;
                     const own = soils[k];
@@ -585,29 +594,31 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             const optical = h < -.08 ? -.08 + (h + .08) * (offshore / weight / shelfTiles) : h;
             depth[j * samples + i] = clamp(Math.round(seaLevel + optical * heightScale), 0, 255);
             vertex.multiplyScalar((0.96 + 0.073 * grain) / weight);
-            if (base < 0.24 && h < .5 && h > 0 && t !== 4) vertex.lerp(sand, 0.76);
+            if (base < 0.24 && h < .5 && h > 0 && t !== 4) vertex.lerp(2 * still > waterWeight ? soil[14] : sand, 0.76);
             // Native wet sand marks the exposed ford. Keep the route clear of green edges.
             if (t === 8 && map.area === 'cove') vertex.lerp(mud, .85);
             else if (t === 9 || t === 11) vertex.lerp(jungle, Math.min(.72, leafWeight / weight));
-            else vertex.lerp(grass, Math.min(t === 7 ? .38 : .95, 2.8 * leafWeight / weight));
+            else vertex.lerp(grass, greenOf(t) * Math.min(.95, 2.8 * leafWeight / weight));
             const dry = t !== 4 && !(t === 8 && map.area === 'cove') && (base > .24 || hill > .3);
             if (stoneWeight && dry) {
                 // A broken mineral fringe follows the rock, fading into the native soil.
                 const apron = T.MathUtils.smoothstep(stoneWeight / weight, .035, .82);
-                vertex.lerp(gravel, apron * (.61 + .13 * grain));
+                vertex.lerp(gravel, apron * (.61 + .13 * grain) * (t === 7 ? .3 : greenOf(t)));
             }
             vertex.multiplyScalar(1 - Math.min(.45, coast * 1.24));
             const radial = Math.hypot(x - Math.round(x), z - Math.round(z));
             if (plant || rock) {
                 if (!stones[index(Math.round(x), Math.round(z))]) {
                     const big = rock || tall(Math.round(x), Math.round(z));
-                    vertex.lerp(jungle, (big ? .61 : .3) * (1 - radial));
+                    vertex.lerp(jungle, greenOf(t) * (big ? .61 : .3) * (1 - radial));
                     const dark = .84 * (1 - T.MathUtils.smoothstep(radial, 0, .68));
                     if (big) vertex.multiplyScalar(1 - dark);
                     else roots[j * samples + i] = 255 * dark;
                 }
             } else if (id >= 0) vertex.multiplyScalar(0.54 + Math.min(0.46, radial * 1.1));
             shade[j * samples + i] = (170 * leafWeight + 220 * stoneWeight) / weight;
+            bed[j * samples + i] = Math.round(255 * made / weight);
+            if (still) bog[j * samples + i] = Math.round(255 * still / waterWeight);
             vertex.toArray(colors, (j*samples + i)*3);
         }
     const field = new T.DataTexture(depth, samples, samples, T.RedFormat);
@@ -623,6 +634,10 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         ? 128 + Math.round(127 * d / reach) : 127 - Math.round(127 * inland[k] / reach)), samples, samples, T.RedFormat);
     surf.magFilter = surf.minFilter = T.LinearFilter;
     surf.needsUpdate = true;
+    // Where the water is the dark one of the swamp.
+    const bogs = new T.DataTexture(bog, samples, samples, T.RedFormat);
+    bogs.magFilter = bogs.minFilter = T.LinearFilter;
+    bogs.needsUpdate = true;
     // Build the horizontal grid directly. The ground shader uses world
     // coordinates, so a temporary plane, its UVs and two transforms are redundant.
     const positions = new Float32Array(colors.length);
@@ -644,6 +659,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
     grid.setAttribute('color', new T.BufferAttribute(colors, 3));
     grid.setAttribute('shade', new T.BufferAttribute(shade, 1, true));
     grid.setAttribute('roots', new T.BufferAttribute(roots, 1, true));
+    grid.setAttribute('bed', new T.BufferAttribute(bed, 1, true));
     grid.computeVertexNormals();
     // Ground the low plants that do not cast into the directional shadow map.
     // Stamp once at placement, keeping overlapping clumps from going black.
@@ -689,14 +705,16 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         shader.uniforms.seconds = time;
         shader.uniforms.leaves = { value: leaves };
         shader.uniforms.soilPicture = { value: soilPicture };
+        shader.uniforms.stonePicture = { value: stonePicture() };
         shader.uniforms.sunDirection = sky.direction ?? { value: new T.Vector3(0, 1, 0) };
         shader.uniforms.focus = { value: focus };
         shader.uniforms.surf = { value: surf };
+        shader.uniforms.bogs = { value: bogs };
         shader.uniforms.crag = { value: crag(map.area) };
         shader.uniforms.seaSand = { value: sand };
         shader.uniforms.cragChips = { value: chips?.() };
         shader.vertexShader =
-            'attribute float shade, roots, shelter; varying float cover, rootDark, shadeWeight; varying vec3 facing;\n' +
+            'attribute float shade, roots, shelter, bed; varying float cover, rootDark, shadeWeight, bedding; varying vec3 facing;\n' +
             'uniform vec2 hearth; varying float warmth; varying vec3 ground;\n' +
             shader.vertexShader.replace(
                 '#include <begin_vertex>',
@@ -704,6 +722,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
                 ground=position;
                 facing=normal;
                 cover=shade;
+                bedding=bed;
                 rootDark=roots;
                 shadeWeight=shelter;
                 vec2 delta=ground.xz-hearth;
@@ -713,7 +732,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
         shader.fragmentShader =
             'uniform float firePower, seconds; uniform vec3 dayTone, phase; varying float warmth; varying vec3 ground;\n' +
             noise +
-            'uniform sampler2D leaves, surf; uniform vec3 focus, seaSand; varying float cover, rootDark, shadeWeight;\n' + cliffHead + groundHead +
+            'uniform sampler2D leaves, surf, bogs; uniform vec3 focus, seaSand; varying float cover, rootDark, shadeWeight;\n' + cliffHead + groundHead + soilsHead +
             shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + seabedNormal + cliffNormal).replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
@@ -724,7 +743,7 @@ ${groundPaint(region.stone.toFixed(2), (size * TILE).toFixed(2))}            `,
     const ground = new T.Mesh(grid, mat);
     ground.receiveShadow = true;
     ground.renderOrder = order.ground;
-    const sea = ocean(field, surf, size * TILE, time, tone, map, sky);
+    const sea = ocean(field, surf, bogs, size * TILE, time, tone, map, sky);
     function height(x, z) {
         const u = clamp(x * step + 1, 0, samples - 1.001),
             v = clamp(z * step + 1, 0, samples - 1.001);
@@ -733,5 +752,5 @@ ${groundPaint(region.stone.toFixed(2), (size * TILE).toFixed(2))}            `,
         const row = (n) => lerp(heights[n], heights[n + 1], u % 1);
         return lerp(row(k), row(k + samples), v % 1);
     }
-    return { ground, sea, height, field, surf, hearth, leaves, shadeRoots, shadeCanopy };
+    return { ground, sea, height, field, surf, bogs, hearth, leaves, shadeRoots, shadeCanopy };
 }

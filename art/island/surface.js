@@ -46,7 +46,7 @@ export const groundFinish = {
         // Thin water over the flats, and puddles where rain can gather.
         // The vertex paint has no grit in it, so the sheet has no pinholes.
         float film = wet*smoothstep(-.2,.14,vColor.b-vColor.r);
-        film = smoothstep(.02,.7,film);
+        film = smoothstep(.02,.7,film)*(1.-bog);
         float level = smoothstep(.82,.98,1.-length(vec2(dFdx(ground.y),dFdy(ground.y)))/max(.001,footprint));
         float puddle = rain > 0. ? rain*smoothstep(.50,.66,noise(ground.xz*.42+11.))*(1.-film)*level : 0.;
         float mirrorMask = max(film,puddle);

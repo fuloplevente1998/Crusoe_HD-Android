@@ -35,13 +35,15 @@ vec3 barkOf(vec3 color, highp vec3 woodPos) {
 ${pattern.replace(/\bhash\(/g, 'hash1(')}${surface}`;
 
 // In world space, with the pictures of the native material.
-const pictures = { leaves: 'leaves', soilPicture: 'soil', surf: 'surf', cragChips: 'relief' };
-const native = text => text.replace(/texture2D\((\w+),/g, (all, name) => `texture(materialParams_${pictures[name]},`)
+const pictures = { leaves: 'leaves', soilPicture: 'soil', surf: 'surf', cragChips: 'relief', stonePicture: 'stones' };
+// The three charts of the water lie in one picture: where two are read at one place, one look will do.
+const charts = text => text.replace(/vec2 chart ?= ?vec2\(texture2D\(surf,(.*?)\)\.r,texture2D\(bogs,.*?\)\.r\);/g, 'vec2 chart = texture(materialParams_surf,$1).rb;');
+const native = text => charts(text).replace(/texture2D\((\w+),/g, (all, name) => `texture(materialParams_${pictures[name]},`)
     .replace(/textureLod\((\w+),/g, (all, name) => `textureLod(materialParams_${pictures[name]},`)
     .replace(/\(viewMatrix\*vec4\((.*?),0\.\)\)\.xyz/g, 'vec3($1)').replace(/embossed\(normal, /g, 'embossed(normal,ground,');
 export const soil = () => `// Written by tools/paint.mjs from the ground shader of the game. Do not change it here.
 struct Soil { vec3 color, glow, normal, filmNormal; float mirrorMask, wash, film, near; };
-Soil soilOf(highp vec3 ground, vec3 vColor, vec3 facing, float cover, float rootDark, float shadeWeight, float warmth) {
+Soil soilOf(highp vec3 ground, vec3 vColor, vec3 facing, float cover, float rootDark, float shadeWeight, float bedding, float warmth) {
     vec4 diffuseColor=vec4(vColor,1.);
     vec3 totalEmissiveRadiance=vec3(0.), normal=facing, crag=materialParams.crag, seaSand=materialParams.seaSand, lean=vec3(0.);
     vec3 phase=vec3(materialParams.weather.zw,materialParams.weather.y), focus=materialParams.focus;
@@ -55,7 +57,7 @@ Soil soilOf(highp vec3 ground, vec3 vColor, vec3 facing, float cover, float root
 }
 `;
 // The depth of the bed and the way to the shore lie in one picture.
-const wet = text => text.replace(/texture2D\(field,(.*?)\)\.r/g, 'texture(materialParams_surf,$1).g').replace(/texture2D\(surf,(.*?)\)\.r/g, 'texture(materialParams_surf,$1).r')
+const wet = text => charts(text).replace(/texture2D\(field,(.*?)\)\.r/g, 'texture(materialParams_surf,$1).g').replace(/texture2D\(surf,(.*?)\)\.r/g, 'texture(materialParams_surf,$1).r')
     .replace(/cameraPosition/g, 'materialParams.eye').replace(/\bwidth\b/g, 'materialParams.width')
     // Where it mirrors next to nothing the way of the ray is not worth its price.
     .replace('vec4 seen = mirrorTrace(point,r,.5);', 'vec4 seen = fresnel > .05 ? mirrorTrace(point,r,.5)*vec4(1.,1.,1.,smoothstep(.05,.09,fresnel)) : vec4(0.);');
