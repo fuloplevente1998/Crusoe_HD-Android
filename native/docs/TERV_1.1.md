@@ -12,7 +12,7 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 - **3. Crusoe teste 3D-ben** – a Muse-figurák szerint formált mellkas, váll, hát és has, teltebb vádli, külön ujjak, takart derék (`robinson.js`, `outfit.test.mjs`). A csontváz, mozdulatok, ruhák és eszközök megmaradtak. A modell háromszögszáma Alacsonyon 18 078 → 18 255, Közepesen 26 675 → 26 744, Magason és Ultrán 30 336 → 30 260. Nézetek, mozdulatok, négy öltözet és 237 lapteszt ellenőrizve. A szűken fej mellé emelt két kéz a próbapózban a széles kalap karimájába érhet. A telefonos próba még hátravan.
 
 ## Hátravan
-- **test198** – minden motor-, lap- és Android-teszt, natív képek, GitHub build `build_label=test198`, emulátoros képek megnézése, APK küldése.
+- **Telefonos próba** a `test198` csomaggal (`52229243538` futás). Utána a felhasználó szavára main és kiadás.
 
 ## Ellenőrzés
 - Motor: `bash native/scripts/test_engine.sh native`-ból futtatva (minden `*Checks`). Lap: `cd art/island && ls *.test.mjs | xargs -P 3 -n 5 node --test`. Android: `cd native && ./gradlew --offline testDebugUnitTest --tests '*NévTest'`.
@@ -20,7 +20,7 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 - A 3D-s formák színe/mintája után: `node native/proba/tools/paint.mjs`. A fák, sziklák alakja után: `cd art/island && bash layout.sh && node tools/gaps.mjs`.
 
 ## Haladás a test198-hoz
-- Emulátoros Grafikus próba: 412 × 915-ös képen a GitHub virtuális telefonja négyszer egymás után leállt, háromszor még a Vulkan-példány létrehozása előtt, mindig az után, hogy a 3D képfelülete a főmenü mögött létrejött. Hibajelentést nem hagyott. Ugyanez 824 × 1830-as képen hibátlan, a natív rajz helyben mindkét méretben lefut, és a Vulkan ellenőrző rétege sem talált benne szabálytalan hívást. A próba ezért 618 × 1372-es képen fut (`emulator.sh`).
+- Emulátoros Grafikus próba: 412 × 915-ös és 618 × 1372-es képen a GitHub virtuális telefonja rendre leállt, általában még a natív motor Vulkan-példánya előtt. Hibakeresővel kétszer ugyanazon az utasításon állt meg: SIGSEGV az emulátor `RenderThread` szálának futás közben fordított kódjában, tehát az emulátor szoftveres OpenGL-rajzolójában. Ugyanez a csomag 824 × 1830-as képen a teljes Grafikus próbát végigfutotta (`52235201904` futás), a natív rajz helyben mindkét méretben lefut, és a Vulkan ellenőrző rétege sem talált szabálytalan hívást. A próba ezért teljes méretben fut; más méret a `SIZE` változóval kérhető (`emulator.sh`).
 - Séta és futás: a kézi séta 1,5 mező/mp, 3 nyugodt lépéssel másodpercenként (1,9-cel majdnem 4 volt, tipegésnek látszott), és ugyanannyi úthoz ugyanannyi energia kell, mint eddig. A koppintott út 6 mezőnél távolabb könnyű kocogás a régi 2,8-as tempóval és fogyasztással (futómozdulattal), az utolsó 1,5 mezőn és közeli célhoz séta (`GameEngine.lope`, `runs()`). A kar végén 3,4 a futás négyszeres fogyasztással, 93%-nál indul, 82% alatt leáll. A 2D póz és a lépéshang követi a tempót. Az automata végigjátszás sétálva is végigmegy.
 
 - Betöltőkép: már látott 3D-kép elvesztésekor a festmény látszik, az első kézi 2D–3D váltáskor a térkép marad. Háttérből és előtérben nyitott panel mögül is helyreáll. A célzott Android-próbák átmentek.

@@ -7,10 +7,8 @@
 set -e
 apk=$1; out=$2; part=${3:-all}; mkdir -p "$out"; app=hu.crusoe.standalone.fresh.qatest; tools=$(dirname "$0")
 does() { [ "$part" = all ] || [ "$part" = "$1" ]; }
-# The trial only shows that all of it can be drawn: on a smaller screen that takes less time.
-# On half the size (412x915) the emulator itself ended three times out of three, twice before the engine began.
 wide=824; high=1830; dots=320
-[ "$part" = trial ] && { wide=618; high=1372; dots=240; }
+# SIZE="412 915 160" is quicker, but there the emulator's own OpenGL renderer falls (SIGSEGV in a RenderThread).
 [ -n "$SIZE" ] && read -r wide high dots <<< "$SIZE"
 adb shell wm size ${wide}x$high; adb shell wm density $dots
 # The system's own hint would cover the picture.
