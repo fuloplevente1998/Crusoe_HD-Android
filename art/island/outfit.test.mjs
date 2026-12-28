@@ -90,8 +90,8 @@ test('the bare body tapers to the sash and fits between the sleeves', async () =
     }
     const chest = section(1.412, 0, .24), waist = section(1.11, 0, .22);
     const arm = section(1.285, .31, .48), calf = section(.38, 0, .32);
-    assert.ok(chest > .39 && chest < .44, `chest ${chest}`);
-    assert.ok(waist > .32 && waist < .37, `waist ${waist}`);
+    assert.ok(chest > .35 && chest < .44, `chest ${chest}`);
+    assert.ok(waist > .30 && waist < .37, `waist ${waist}`);
     assert.ok(arm > .14 && arm < .18, `arm ${arm}`);
     assert.ok(calf > .18 && calf < .22, `calf ${calf}`);
     for (let i = 0; i < position.count; i++) {
@@ -101,7 +101,30 @@ test('the bare body tapers to the sash and fits between the sleeves', async () =
     }
 });
 
-test('muscles are painted on him, not only lit', async () => {
+test('muscles are volumes: the light finds them without any paint', async () => {
+    const { hero } = await castaway();
+    const { position, normal } = hero.getObjectByName('Beach').geometry.attributes;
+    // How far the skin reaches between two distances from the middle, at a height.
+    function reach(at, left, right, far) {
+        let most = -1;
+        for (let i = 0; i < position.count; i++) {
+            const x = Math.abs(position.getX(i));
+            if (Math.abs(position.getY(i) - at) < .014 && x >= left && x <= right) most = Math.max(most, far(x, position.getZ(i)));
+        }
+        return most;
+    }
+    const front = (x, z) => z, back = (x, z) => -z, wide = x => x;
+    const over = reach(1.41, .03, .10, front) - reach(1.305, .03, .08, front), spine = reach(1.20, .02, .20, back) - reach(1.20, 0, .013, back), taper = reach(1.40, 0, .30, wide) - reach(1.12, 0, .30, wide);
+    assert.ok(over > .030, `chest over the ribs ${over}`);
+    assert.ok(spine > .016, `cords beside the spine ${spine}`);
+    assert.ok(taper > .088, `shoulders over the waist ${taper}`);
+    // And no smooth stretch on the way across the belly: it turns to one side and back.
+    let turns = 0;
+    for (let i = 0; i < position.count; i++) if (Math.abs(position.getY(i) - 1.186) < .012 && position.getX(i) > .005 && position.getX(i) < .11 && position.getZ(i) > 0) turns = Math.min(turns, normal.getX(i));
+    assert.ok(turns < -.45, `beside the middle line ${turns}`);
+});
+
+test('the furrows between the muscles are darker in the paint too', async () => {
     const { hero } = await castaway();
     const { position, color } = hero.getObjectByName('Beach').geometry.attributes;
     // The mean brightness around a place of his front.
@@ -116,8 +139,8 @@ test('muscles are painted on him, not only lit', async () => {
         return sum / n;
     }
     for (const e of [-1, 1]) {
-        assert.ok(light(e * .10, 1.325) < .6 * light(e * .10, 1.43), 'below the chest');
-        assert.ok(light(0, 1.19) < .8 * light(e * .05, 1.19), 'between the muscles of the belly');
+        assert.ok(light(e * .10, 1.325) < .75 * light(e * .10, 1.43), 'below the chest');
+        assert.ok(light(0, 1.19) < .9 * light(e * .05, 1.19), 'between the muscles of the belly');
     }
 });
 

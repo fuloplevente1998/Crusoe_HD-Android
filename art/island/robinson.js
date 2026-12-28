@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { CUFF, DEEP, INK, PALE, WARM, blotch, fingers, hands, legs, painted, toes, trunk } from './anatomy.js';
+import { CUFF, DEEP, INK, PALE, WARM, blotch, breeches, fingers, hands, legs, painted, toes, trunk } from './anatomy.js';
 import { ball, carve, distanceTo, field, fine, furrow, limb, skin } from './organic.js';
 import { HAIR, BROWN } from './mane.js';
 import { quality } from './quality.js';
@@ -80,6 +80,28 @@ function alongLines({ index, color }) {
         if (abs(light(b) - light(d)) < abs(light(a) - light(c)) - .004) index.splice(i, 6, ...(turned ? [b, c, d, b, d, a] : [b, d, c, b, a, d]));
     }
 }
+// The camera stands far away: each point leans a little further from the general run of the body than its muscle does,
+// so the light picks the muscles out from there too. Not under the trousers: they hang along these normals.
+function carved({ position, normal }, parts, wide = .050) {
+    const d = field(parts);
+    for (let i = 0; i < position.length; i += 3) {
+        const [x, y, z] = position.slice(i, i + 3), run = [d(x + wide, y, z) - d(x - wide, y, z), d(x, y + wide, z) - d(x, y - wide, z), d(x, y, z + wide) - d(x, y, z - wide)], l = hypot(...run) || 1;
+        const much = y > .56 && y < 1 && abs(x) < .33 ? .75 * smoothstep(.62 - y, 0, .06) : .75, n = run.map((v, k) => normal[i + k] + much * (normal[i + k] - v / l)), m = hypot(...n);
+        for (let k = 0; k < 3; k++) normal[i + k] = n[k] / m;
+    }
+}
+// Where the cloth of long trousers rests and the way it faces, for each point of the leg below it.
+// On the thigh every garment hangs alike, so this begins over the knee.
+function hung({ position, normal }, parts) {
+    const d = field(parts), rest = new Float32Array(position), faces = new Float32Array(normal), e = .008;
+    for (let i = 0; i < position.length; i += 3) {
+        const at = position.slice(i, i + 3), far = max(0, -d(...at)), slope = [0, 1, 2].map(k => { const p = [...at], q = [...at]; p[k] += e; q[k] -= e; return d(...p) - d(...q); }), l = hypot(...slope) || 1;
+        const knee = smoothstep(.72 - at[1], 0, .06);
+        const n = slope.map((v, k) => normal[i + k] + knee * (v / l - normal[i + k])), m = hypot(...n) || 1;
+        for (let k = 0; k < 3; k++) { rest[i + k] += n[k] / m * min(far, .008) * knee; faces[i + k] = n[k] / m; }
+    }
+    return { rest, faces };
+}
 // A list of plain arrays, easy to cut and to join.
 const attributes = { position: 3, normal: 3, color: 3, grain: 4, skinIndex: 4, skinWeight: 4 };
 function flesh(parts, colour, size, index, details) {
@@ -87,6 +109,7 @@ function flesh(parts, colour, size, index, details) {
     // The lowest setting keeps the painted anatomy on a coarser net.
     skin(s, parts, colour, 'skin', fine(size) * (quality.name === 'low' ? 1.2 : 1));
     alongLines(s);
+    carved(s, parts);
     details?.(s);
     for (let i = 3; i < s.grain.length; i += 4) s.grain[i] = 0;
     return Object.assign(s, bind(s, parts, 0, index));
@@ -208,6 +231,7 @@ export function sculptRobinson(hero) {
     // The finer palm mesh overlaps one row of the forearm, even on Low.
     trousers.geometry = join([legwear, girdle, pick(upper, (x, y) => isArm(x, y) && y > CUFF - .036), pick(fist, (x, y) => y < CUFF)]);
     trousers.geometry.userData.skin = new Float32Array(bare);
+    trousers.geometry.userData.hang = hung(legwear, breeches);
     // End the torso inside the sash, above its lowest fold even when he bends.
     beach.geometry = join([pick(upper, (x, y) => !isArm(x, y) && y > .982), pick(lower, (x, y) => y <= .455)]);
     // The neck and chest in the open collar match him too.

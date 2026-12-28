@@ -299,6 +299,19 @@ const skyRim = `
                     diffuseColor.rgb *= 1. - .55*rim*(1. - .5*above);
                     #endif`;
 
+// The light of the sky here knows only up and down (world.js), so in the shade, in the rain and at night a muscle beside a
+// muscle looked flat. On Robinson it comes over the left shoulder of whoever looks at him, and leaves the far side darker.
+// The same in thing.mat.
+const modelling = `
+                    #ifndef PALE_RIM
+                    float form = mix(.38, 1.46, smoothstep(-.25, 1., dot(normal, vec3(-.52,.62,.59))));
+                    if (made==21) form = mix(1., form, .45); // his face stays open
+                    reflectedLight.indirectDiffuse *= form;
+                    reflectedLight.directDiffuse *= mix(1., form, .4);
+                    // The warm light of the sand with it.
+                    totalEmissiveRadiance += diffuseColor.rgb*vec3(.24,.18,.13)*dayTone*(form - 1.);
+                    #endif`;
+
 // The rounded surface is lit with smooth normals, but the shadow map still sees
 // the low-poly hull and printed every facet back onto the skin. Cast from a
 // slightly inset body instead; the ground shadow keeps its size to within a
@@ -330,7 +343,8 @@ export function dressCastaway(hero, tone, trail) {
                     float rim = (1. - facing) * (1. - facing);
                     // Warm reflected sand on the figure, including under the canopy.
                     totalEmissiveRadiance += diffuseColor.rgb * vec3(.24,.18,.13) * dayTone;
-                    ${skyRim}`);
+                    ${skyRim}`)
+                    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + modelling);
             };
         }
         part.material = skin;

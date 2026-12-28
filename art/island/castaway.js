@@ -101,8 +101,12 @@ export function lowerWardrobe(hero) {
         }
         // Cloth hangs a little off the legs, fuller at the thigh, in soft folds.
         const body = geometry.userData.sculpted && position.array.slice(), { normal } = geometry.attributes;
+        // Long trousers hang straight over the knee, torn ones lie on the muscles.
+        const { hang } = geometry.userData, faces = hang && normal.array.slice();
         const drape = body && ((i, { short, hem = .70, wide = 0 }) => {
-            const [x, y, z] = [0, 1, 2].map(k => body[3*i+k]);
+            const over = hang && !short && 3*i < hang.rest.length;
+            if (hang) normal.setXYZ(i, ...(over ? hang.faces : faces).subarray(3*i, 3*i+3));
+            const [x, y, z] = (over ? hang.rest : body).subarray(3*i, 3*i+3);
             const loose = short && y < hem ? 0 : (.024 + wide * T.MathUtils.smoothstep(.86 - y, 0, .24)) * T.MathUtils.smoothstep(1.0 - y, .04, .22)
                 * (1 + .30 * Math.sin(y * 74 + 3 * Math.atan2(x, z)) * T.MathUtils.smoothstep(.74 - y, 0, .1) + .22 * Math.sin(9 * Math.atan2(Math.abs(x) - .15, z)));
             position.setXYZ(i, x + normal.getX(i) * loose, y + normal.getY(i) * loose * .3, z + normal.getZ(i) * loose);
@@ -171,7 +175,7 @@ export function lowerWardrobe(hero) {
         for (const {geometry, color, vertices, drape} of panels) {
             if (drape) {
                 for (const [i] of vertices) drape(i, cut);
-                geometry.attributes.position.needsUpdate = true;
+                geometry.attributes.position.needsUpdate = geometry.attributes.normal.needsUpdate = true;
             }
             for (const [i,x,y,base,fold] of vertices) {
                 // Shorts end above the knee and shade the leg below them; the ragged hem below it is a hide wrap.

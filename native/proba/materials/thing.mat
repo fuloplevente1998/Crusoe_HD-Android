@@ -155,9 +155,16 @@ fragment {
             float rim = 1.-clamp(dot(n,view),0.,1.);
             color *= 1.-.55*rim*rim*(1.-.5*clamp(.25+.75*n.y,0.,1.));
         }
-        vec3 direct = sunlight*(materialParams.own.w < 0. ? 1. : sunAt(place,own));
-        float glance = clamp(dot(n,normalize(sun+view)),0.,1.);
-        c += color*(direct*clamp(dot(n,sun),0.,1.)+skyLight(n));
+        vec3 direct = sunlight*(materialParams.own.w < 0. ? 1. : sunAt(place,own)), sky = skyLight(n);
+        float glance = clamp(dot(n,normalize(sun+view)),0.,1.), lit = clamp(dot(n,sun),0.,1.), form = 1.;
+        // On Robinson the light of the sky comes over the left shoulder of the eye (modelling of refine.js).
+        if (materialConstants_moves && group == 2) {
+            form = mix(.38,1.46,smoothstep(-.25,1.,dot((getViewFromWorldMatrix()*vec4(n,0.)).xyz,vec3(-.52,.62,.59))));
+            if (sort == 21) form = mix(1.,form,.45);
+            sky *= form;
+            lit *= mix(1.,form,.4);
+        }
+        c += color*(direct*lit+sky);
         if (group == 4) c += direct*gloss*pow(glance,18.);
         else c += direct*3.*pow(glance,20.)*(rough > 0. ? .10*(1.-rough) : .02);
         if (group == 1) {
@@ -170,7 +177,7 @@ fragment {
             // dressCastaway() of refine.js: warm light from the sand and a soft rim of sky.
             float rim = 1.-clamp(dot(n,view),0.,1.);
             // Robinson's own rim comes from above only, and his outline is dark (skyRim of refine.js).
-            if (group == 2) c += (whole*vec3(.24,.18,.13)+(vec3(.30,.32,.33)+.63*whole)*rim*rim*clamp(.25+.75*n.y,0.,1.)*.20)*materialParams.tone;
+            if (group == 2) c += (whole*vec3(.24,.18,.13)*form+(vec3(.30,.32,.33)+.63*whole)*rim*rim*clamp(.25+.75*n.y,0.,1.)*.20)*materialParams.tone;
             else c += (color*vec3(.24,.18,.13)+(vec3(.44,.49,.51)+.63*color)*rim*rim*(rough > .99 ? .16 : .42))*materialParams.tone*materialParams.own.x;
             if (materialParams.own.y > .001) {
                 highp vec3 to = materialParams.fireAt-place;
