@@ -1,7 +1,6 @@
 package hu.crusoe.standalone;
 
 import android.app.Activity;
-import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -13,6 +12,8 @@ import java.io.*;
 import java.util.*;
 
 public final class GameActivity extends Activity {
+    private final InventoryPanels inventoryPanels=new InventoryPanels(this);
+    private final JournalPanel journalPanel=new JournalPanel(this);
     private static final long SHORT_REST_MILLIS=10_000;
     public GameData data;
     public GameEngine engine;
@@ -264,7 +265,7 @@ public final class GameActivity extends Activity {
     public boolean checkGameOver(){
         return checkGameOver(false);
     }
-    private boolean checkGameOver(boolean alreadySaved){
+    boolean checkGameOver(boolean alreadySaved){
         if(!engine.isDead()||engine.visit)return false;
         if(gameView.screen==GameView.DEAD)return true;
         engine.stop();engine.harvest=null;gameView.resetInput();
@@ -365,9 +366,9 @@ public final class GameActivity extends Activity {
     }
     public void message(String text){panels.showNotice(text);}
 
-    private void showVoyageSummary(){
+    void showVoyageSummary(){
         panels.dismissAll();
-        currentCraft=null;
+        inventoryPanels.clearCrafting();
         LinearLayout content=list();
         content.addView(label("A hajó elkészült. Robinson elhagyhatja a szigetet.",17,GamePanels.IVORY));
         content.addView(label("Túlélt napok: "+engine.day,16,GamePanels.GOLD));
@@ -494,19 +495,19 @@ public final class GameActivity extends Activity {
         gameView.invalidate();
     }
 
-    private GamePanels.Panel panel(String title,LinearLayout content,boolean bottom){
+    GamePanels.Panel panel(String title,LinearLayout content,boolean bottom){
         engine.stop();
         gameView.resetInput();
         return panels.show(title,content,bottom,()->{});
     }
 
-    private GamePanels.Panel detailPanel(String title,LinearLayout content,LinearLayout actions){
+    GamePanels.Panel detailPanel(String title,LinearLayout content,LinearLayout actions){
         engine.stop();
         gameView.resetInput();
         return panels.show(title,content,actions.getChildCount()==0?null:actions,true,()->{});
     }
 
-    private LinearLayout detailActions(){
+    LinearLayout detailActions(){
         LinearLayout actions=list();
         actions.setPadding(dp(14),0,dp(14),dp(10));
         return actions;
@@ -540,168 +541,10 @@ public final class GameActivity extends Activity {
     }
 
     private ImageView icon(int id,int size){
-        ImageView image=new ImageView(this);image.setImageDrawable(gameView.itemArt.icon(id));
-        image.setContentDescription(Texts.t(data.items[id].name));image.setTag("icon:"+id);
-        image.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));return image;
+        return inventoryPanels.icon(id, size);
     }
-    private enum CardStyle { NORMAL, HIGHLIGHT, MISSING }
-
-    private LinearLayout itemCard(int id,String subtitle,CardStyle style){
-        boolean highlighted=style==CardStyle.HIGHLIGHT;
-        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(dp(4),dp(4),dp(4),dp(5));
-        card.setBackground(new android.graphics.drawable.RippleDrawable(
-            ColorStateList.valueOf(0x44edc37e),
-            highlighted?panels.shaded(0xff886332,0xff393220,13,GamePanels.GOLD)
-                :panels.shaded(0xff1d433f,0xff102f30,13,0xff45665b),null));
-        card.addView(icon(id,40));
-        TextView title=label(data.items[id].name,14,GamePanels.IVORY);
-        title.setPadding(0,0,0,0);title.setGravity(Gravity.CENTER);card.addView(title);
-        int tint=highlighted?GamePanels.GOLD:style==CardStyle.MISSING?0xffe6bc9a:0xffbddbc9;
-        TextView status=label(subtitle,12,tint);
-        status.setPadding(0,dp(1),0,0);status.setGravity(Gravity.CENTER);card.addView(status);
-        card.setClickable(true);card.setFocusable(true);return card;
-    }
-    private void addCards(LinearLayout list,java.util.List<LinearLayout> cards,boolean compact){
-        if(compact)list.setPadding(dp(6),list.getPaddingTop(),dp(6),list.getPaddingBottom());
-        LinearLayout grid=new LinearLayout(this){
-            private int columns;
-            @Override protected void onMeasure(int widthSpec,int heightSpec){
-                float scale=Math.max(1,getResources().getConfiguration().fontScale);
-                int cell=dp((compact?78:94)*scale);
-                int count=Math.max(2,Math.min(compact?6:4,MeasureSpec.getSize(widthSpec)/cell));
-                if(columns!=count){
-                    columns=count;
-                    removeAllViews();
-                    int gap=dp(compact?2:3);
-                    for(int i=0;i<cards.size();i+=columns){
-                        LinearLayout row=new LinearLayout(getContext());
-                        row.setWeightSum(columns);
-                        for(int n=i;n<Math.min(i+columns,cards.size());n++){
-                            LinearLayout card=cards.get(n);
-                            if(card.getParent()!=null)((ViewGroup)card.getParent()).removeView(card);
-                            LayoutParams params=new LayoutParams(0,-1,1);
-                            params.setMargins(gap,gap,gap,gap);
-                            row.addView(card,params);
-                        }
-                        addView(row,new LayoutParams(-1,-2));
-                    }
-                }
-                super.onMeasure(widthSpec,heightSpec);
-            }
-        };
-        grid.setOrientation(LinearLayout.VERTICAL);
-        // Keep cards accessible before the first layout pass.
-        for(LinearLayout card:cards){
-            if(compact)card.setPadding(dp(2),dp(3),dp(2),dp(4));
-            grid.addView(card);
-        }
-        list.addView(grid,new LinearLayout.LayoutParams(-1,-2));
-    }
-    private void updateBagSummary(TextView summary){
-        int kinds=0,total=0,worn=0;
-        for(int id=0;id<engine.inventory.length;id++){
-            boolean equipped=engine.isWorn(id);
-            if(equipped)worn++;
-            if(engine.inventory[id]>0||equipped)kinds++;
-            total+=engine.inventory[id];
-        }
-        summary.setText(Texts.english ? kinds+" types  ·  "+total+" in bag  ·  "+worn+" worn"
-            : kinds+" féle  ·  "+total+" db a táskában  ·  "+worn+" viselve");
-    }
-
     public void inventory(){
-        LinearLayout content=list();ArrayList<LinearLayout> cards=new ArrayList<>();
-        TextView summary=label("",14,GamePanels.GOLD);
-        summary.setTag("bag-summary");
-        updateBagSummary(summary);
-        content.addView(summary);
-        for(int id=0;id<data.items.length;id++)if(engine.inventory[id]>0||engine.isWorn(id)){
-            final int item=id;String status=engine.isWorn(id)?"Viselve":"× "+engine.inventory[id];
-            LinearLayout card=itemCard(id,status,engine.isWorn(id)?CardStyle.HIGHLIGHT:CardStyle.NORMAL);card.setTag("inventory:"+id);
-            if(engine.isWorn(id)){
-                TextView badge=(TextView)card.getChildAt(2);
-                badge.setBackground(panels.surface(GamePanels.GOLD,7,Color.TRANSPARENT));
-                badge.setTextColor(0xff17342b);
-                badge.setPadding(dp(6),0,dp(6),0);
-            }
-            card.setContentDescription(Texts.t(data.items[id].name+", "+status));
-            card.setOnClickListener(v->itemDetails(item,card));
-            if(engine.isWorn(id))cards.add(0,card);
-            else cards.add(card);
-        }
-        if(cards.isEmpty()){content.addView(label("Még üres a tarisznyád.",20,Color.WHITE));content.addView(label("Sétálj egy tárgyhoz, majd koppints a Felvétel gombra. A kés a parton lévő láda mellett hever.",16,Color.LTGRAY));}
-        else addCards(content,cards,true);
-        panel("Tarisznya",content,true).onReveal=()->updateBagSummary(summary);
-    }
-    private void itemDetails(int id,LinearLayout card){
-        LinearLayout content=list();
-        LinearLayout actions=detailActions();
-        LinearLayout overview=new LinearLayout(this);overview.setGravity(Gravity.CENTER_VERTICAL);
-        overview.addView(icon(id,62));
-        TextView count=label("Nálad: "+engine.inventory[id],17,GamePanels.GOLD);
-        overview.addView(count);content.addView(overview);
-        content.addView(label(data.items[id].description,16,Color.LTGRAY));
-        if(engine.isClothing(id)){
-            boolean worn=engine.isWorn(id);
-            content.addView(label(engine.clothingProtection(id),16,Color.LTGRAY));
-            if(worn)content.addView(label("Viselve",15,GamePanels.GOLD));
-            sheetButton(actions,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
-                try {
-                    if(engine.toggleClothing(id,()->saveCurrent(engine))){
-                        panels.dismissAll();inventory();
-                    }
-                }catch(IOException e){message("A ruházat változását nem sikerült menteni.");}
-            });
-        }
-        if(id==GameEngine.TENT_ITEM||GameEngine.isMovableCampItem(id)){
-            sheetButton(actions,id==GameEngine.TENT_ITEM?"Felállítás":"Lerakás",true).setOnClickListener(v->choosePlace(id,false));
-        }
-        if(data.items[id].attributes[1]>=0){
-            content.addView(label(engine.consumptionPreview(id),17,data.items[id].attributes[6]<0?0xffe5a18a:0xffb7d2a1));
-            int tool=data.items[id].attributes[1];
-            if(tool>0)content.addView(label(tool==GameEngine.CAMPFIRE_ITEM
-                ?"Szükséges: "+data.items[tool].name+" a közelben · a tűz megmarad."
-                :"Szükséges: "+data.items[tool].name+" · az eszköz megmarad.",15,Color.LTGRAY));
-            if(data.items[id].attributes[6]<0)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
-            String need=engine.consumptionRequirement(id);
-            if(!need.isEmpty())content.addView(label(need,15,0xffe5a18a));
-            Button eat=sheetButton(actions,"Fogyasztás",true);eat.setEnabled(need.isEmpty());
-            eat.setOnClickListener(v->{
-                String result;
-                try{
-                    result=engine.eatAndSave(id,
-                        ()->saveCurrent(engine));
-                }catch(IOException e){
-                    message("Az étkezést nem sikerült menteni. Próbáld újra.");
-                    return;
-                }
-                engine.say(result);message(result);
-                count.setText(Texts.t("Nálad: "+engine.inventory[id]));
-                eat.setEnabled(engine.consumptionRequirement(id).isEmpty());
-                ((TextView)card.getChildAt(2)).setText("× "+engine.inventory[id]);
-                card.setContentDescription(Texts.t(data.items[id].name)+", × "+engine.inventory[id]);
-                if(engine.inventory[id]==0)card.setVisibility(View.GONE);
-                checkGameOver(true);
-            });
-        }
-        detailPanel(data.items[id].name,content,actions);
-    }
-    /** Closes the panels and lets the player pick a tile around Robinson. */
-    private void choosePlace(int item,boolean build){
-        HutRoom room=engine.homestead.room;
-        if(room.inside()){
-            if(build){message("Ezt a szabadban építheted meg. Előbb lépj ki.");return;}
-            int before=engine.inventory[item];
-            try{room.place().bring(item,()->saveCurrent(engine));}
-            catch(IOException e){engine.say("A műveletet nem sikerült menteni. Próbáld újra.");}
-            if(engine.inventory[item]<before){panels.dismissAll();sound.play("put_down",1,0,1,0);}else message(engine.notice);
-            gameView.invalidate();
-            return;
-        }
-        gameView.placement=Placement.begin(this,item,build);
-        if(gameView.placement!=null)panels.dismissAll();
-        else message(build?"Nincs szabad építési hely a közelben.":"A lerakáshoz keress szabad, száraz helyet.");
+        inventoryPanels.inventory();
     }
     void performWorldAction(GameView.WorldAction action){
         if(action.tool()==GameView.STRIKE){engine.combat.strike();return;}
@@ -1078,14 +921,14 @@ public final class GameActivity extends Activity {
         for(int item=0;item<data.items.length;item++){
             if(engine.inventory[item]<=0||!engine.isCampfireFood(item))continue;
             int id=item;
-            LinearLayout card=itemCard(id,"× "+engine.inventory[id],CardStyle.NORMAL);
+            LinearLayout card=inventoryPanels.itemCard(id,"× "+engine.inventory[id],InventoryPanels.CardStyle.NORMAL);
             card.setTag("camp-food:"+id);
             card.setOnClickListener(v->campfireFoodDetails(tile,id,listing));
             cards.add(card);
         }
         if(cards.isEmpty()){
             listing.addView(label("Nincs nálad tűzön elkészíthető étel.",16,GamePanels.IVORY));
-        }else addCards(listing,cards,false);
+        }else inventoryPanels.addCards(listing,cards,false);
     }
 
     private void campfireFoodDetails(int tile,int id,LinearLayout listing){
@@ -1136,14 +979,14 @@ public final class GameActivity extends Activity {
             int amount=take?engine.campAmount(item):engine.inventory[item];
             if(amount==0)continue;
             int id=item;
-            LinearLayout card=itemCard(id,"× "+amount,CardStyle.NORMAL);
+            LinearLayout card=inventoryPanels.itemCard(id,"× "+amount,InventoryPanels.CardStyle.NORMAL);
             card.setTag("camp-item:"+id);
             card.setOnClickListener(v->campItem(tile,id,take,()->showCampItems(tile,take,listing,pack,stored)));
             cards.add(card);
         }
         if(cards.isEmpty()){
             listing.addView(label(take?"A tároló üres.":"A tarisznya üres.",16,GamePanels.IVORY));
-        }else addCards(listing,cards,false);
+        }else inventoryPanels.addCards(listing,cards,false);
     }
 
     private void campItem(int tile,int item,boolean take,Runnable refresh){
@@ -1205,126 +1048,25 @@ public final class GameActivity extends Activity {
         gameView.invalidate();
     }
 
-    public void crafting(){showCrafting(false,-1);}
-    private GamePanels.Panel currentCraft;
+    public void crafting(){
+        inventoryPanels.crafting();
+    }
     private void showCrafting(boolean readyOnly,int workshop){
-        LinearLayout content=list();int readyCount=0;
-        ArrayList<GameData.Recipe> recipes=new ArrayList<>();
-        for(GameData.Recipe recipe:data.recipes){
-            if(workshop>=0&&recipe.context!=workshop&&!recipe.usesTool(workshop))continue;
-            recipes.add(recipe);
-            if(engine.missing(recipe).isEmpty())readyCount++;
-        }
-        TextView readyLabel=label("Elkészíthető: "+readyCount+" / "+recipes.size(),16,GamePanels.GOLD);
-        readyLabel.setGravity(Gravity.CENTER);
-        content.addView(readyLabel);
-        progressBar(content,"ready-progress",readyCount,recipes.size());
-        Button toggle=sheetButton(content,readyOnly?"Összes recept":"Csak az elkészíthetők",false);
-        if(workshop<0&&engine.inIsland())sheetButton(content,"Karám és veteményes",false).setOnClickListener(v->HomesteadPanel.plans(this));
-        recipes.sort(Comparator.comparingInt(r->engine.missing(r).isEmpty()?0:1));
-        ArrayList<LinearLayout> cards=new ArrayList<>();
-        for(GameData.Recipe r:recipes){
-            boolean ready=engine.missing(r).isEmpty();if(readyOnly&&!ready)continue;
-            LinearLayout card=itemCard(r.item,ready?"Elkészíthető":"Hiányos",ready?CardStyle.HIGHLIGHT:CardStyle.MISSING);card.setTag("recipe:"+r.item);
-            card.setContentDescription(Texts.t(data.items[r.item].name+", "+(ready?"elkészíthető":"hozzávalók hiányoznak")));
-            card.setOnClickListener(v->recipeDetails(r,readyOnly,workshop));cards.add(card);
-        }
-        if(cards.isEmpty())content.addView(label("Még nincs elég alapanyagod vagy eszközöd. Az összes receptnél láthatod, mire van szükséged.",16,Color.WHITE));
-        else addCards(content,cards,true);
-        currentCraft=panel(workshop<0?"Készítés":data.items[workshop].name,content,true);
-        toggle.setOnClickListener(v->{currentCraft.dismiss();showCrafting(!readyOnly,workshop);});
+        inventoryPanels.showCrafting(readyOnly, workshop);
     }
     LinearLayout requirement(LinearLayout content,int id,int need,int have,String kind){
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),dp(2),dp(4),dp(2));
-        row.addView(icon(id,36));LinearLayout description=new LinearLayout(this);description.setOrientation(LinearLayout.VERTICAL);description.setPadding(dp(7),0,0,0);
-        TextView name=label(data.items[id].name,15,GamePanels.IVORY);
-        name.setPadding(0,0,0,0);description.addView(name);
-        TextView quantity=label(kind+" · "+Math.max(0,have)+" / "+need,13,have>=need?0xffb7d2a1:0xffe5a18a);
-        quantity.setPadding(0,0,0,0);description.addView(quantity);
-        String hint=have<need?Hints.of(engine,id):"";
-        if(!hint.isEmpty()){
-            TextView where=label(hint,13,0xffc9d6c4);
-            where.setPadding(0,0,0,0);where.setTag("hint:"+id);description.addView(where);
-        }
-        row.addView(description,new LinearLayout.LayoutParams(0,-2,1));content.addView(row);
-        return row;
+        return inventoryPanels.requirement(content, id, need, have, kind);
     }
-    private void recipeDetails(GameData.Recipe recipe,boolean readyOnly,int workshop){
-        LinearLayout content=list();
-        LinearLayout actions=detailActions();
-        String missing=engine.missing(recipe);
-        boolean ready=missing.isEmpty();
-        LinearLayout overview=new LinearLayout(this);
-        overview.setGravity(Gravity.CENTER_VERTICAL);
-        overview.addView(icon(recipe.item,52));
-        TextView status=label(ready?"Elkészíthető":"Hiányzik · "+missing,14,ready?0xffb7d2a1:GamePanels.GOLD);
-        status.setPadding(dp(8),dp(6),dp(8),dp(6));
-        status.setBackground(panels.surface(0xff24453b,10,0xff6a6147));
-        overview.addView(status,new LinearLayout.LayoutParams(0,-2,1));
-        content.addView(overview);
-        content.addView(label("Alapanyagok · felhasználódnak",18,0xffefcf94));
-        int[] consumed=new int[data.items.length];for(int[] pair:recipe.ingredients)consumed[pair[0]]+=pair[1];
-        for(int[] pair:recipe.ingredients){
-            int item=pair[0],have=engine.inventory[item];
-            LinearLayout row=requirement(content,item,pair[1],have,"Nálad / szükséges");
-            if(have<pair[1])addRecipeMapButton(row,item,"ingredient-map:");
-        }
-        if(recipe.tools.length>0)content.addView(label("Eszközök · megmaradnak",18,0xffefcf94));
-        for(int[] pair:recipe.tools){
-            int tool=pair[0],have=engine.toolAmount(tool)-consumed[tool];
-            LinearLayout row=requirement(content,tool,pair[1],have,"Elérhető / szükséges");
-            if(have<pair[1])addRecipeMapButton(row,tool,"tool-map:");
-        }
-        if(recipe.context>=0){content.addView(label("Készítés helye",18,0xffefcf94));requirement(content,recipe.context,1,engine.contextAvailable(recipe.context)?1:0,"Elérhető / szükséges");}
-        Button create=sheetButton(actions,"Elkészítés",true);create.setEnabled(ready);
-        GamePanels.Panel detail=detailPanel(data.items[recipe.item].name,content,actions);
-        create.setOnClickListener(v->{
-            if(Placement.chooses(recipe.item)){choosePlace(recipe.item,true);return;}
-            String result;
-            try{
-                result=engine.craftAndSave(recipe.item,
-                    ()->saveCurrent(engine));
-            }catch(IOException e){
-                message("A készítést nem sikerült menteni. Próbáld újra.");
-                return;
-            }
-            engine.say(result);
-            if(recipe.item==GameEngine.PIRATE_SHIP&&engine.voyageCompleted()){
-                showVoyageSummary();
-                return;
-            }
-            message(result);
-            detail.dismiss();
-            if(currentCraft!=null)currentCraft.dismiss();
-            showCrafting(readyOnly,workshop);
-        });
+    void recipeDetails(GameData.Recipe recipe,boolean readyOnly,int workshop){
+        inventoryPanels.recipeDetails(recipe, readyOnly, workshop);
     }
-    /** Only if there is one on the map: the nearest is shown. */
     void addRecipeMapButton(LinearLayout row,int item,String tagPrefix){
-        if(engine.campAmount(item)>0||engine.findObject(item)<0)return;
-        Button show=panels.button("Térképen",false);
-        row.addView(show,new LinearLayout.LayoutParams(-2,-2));
-        show.setContentDescription(Texts.t(data.items[item].name+" a térképen"));
-        show.setTag(tagPrefix+item);
-        show.setOnClickListener(v->{
-            int near=Hints.nearest(engine,item),tile=near>=0?near:engine.findObject(item);
-            if(tile<0){message("A tárgy már nincs ezen a térképen.");return;}
-            gameView.openMap(tile);
-            panels.dismissAll();
-        });
+        inventoryPanels.addRecipeMapButton(row, item, tagPrefix);
     }
-
-    /** QA-only: quest chains ready to test from the journal. */
     void openQaQuestTest(){
-        if(!qaBuild())return;
-        try{
-            message(engine.startQaQuests(()->saveCurrent(engine)));
-        }catch(IOException e){
-            message("A tesztállást nem sikerült menteni. A klasszikus mentésed változatlan.");
-        }
-        journal();
+        journalPanel.openQaQuestTest();
     }
-    private void progressBar(LinearLayout parent,String tag,int value,int target){
+    void progressBar(LinearLayout parent,String tag,int value,int target){
         LinearLayout track=new LinearLayout(this);
         track.setTag(tag);
         track.setBackground(panels.surface(0xff345851,3,Color.TRANSPARENT));
@@ -1339,7 +1081,6 @@ public final class GameActivity extends Activity {
             track.addView(fill,new LinearLayout.LayoutParams(0,-1,progress));
         }
     }
-
     /** This device has been through the guided first day; a new adventure starts without it. */
     void firstDayDone(){settings.edit().putBoolean("firstDayDone",true).apply();}
     void leaveFirstDay(){
@@ -1348,161 +1089,9 @@ public final class GameActivity extends Activity {
         });
     }
     public void journal(){
-        LinearLayout content=list();
-        JourneyJournal.Entry entry=JourneyJournal.current(engine);
-        LinearLayout guide=new LinearLayout(this);
-        guide.setOrientation(LinearLayout.VERTICAL);
-        guide.setPadding(dp(13),dp(8),dp(13),dp(10));
-        guide.setBackground(panels.shaded(0xff244e45,0xff123532,16,0xff84906a));
-        content.addView(guide);
-        guide.addView(label(entry.title(),20,0xffefcf94));
-        guide.addView(label(entry.guidance(),16,Color.WHITE));
-        if(entry.recipe()!=null){
-            String missing=engine.missing(entry.recipe());
-            String status=missing.isEmpty()?"A recept feltételei teljesülnek.":"Még szükséges · "+missing;
-            guide.addView(label(status,15,missing.isEmpty()?0xffb7d2a1:0xfff0c3a0));
-        }
-        boolean led=engine.trail.shown()&&(entry.waypoint()==null||engine.trail.goal()==entry.waypoint().tile());
-        Button waypoint=led?sheetButton(guide,"Az út elrejtése",false)
-            :entry.waypoint()==null?null:sheetButton(guide,entry.waypoint().label(),true);
-        Button map=entry.showMap()?sheetButton(guide,"Térkép megnyitása",waypoint==null):null;
-        Button recipes=entry.recipe()==null?null
-            :sheetButton(guide,data.items[entry.recipe().item].name+" receptje",waypoint==null);
-        if(engine.storyHas(GameEngine.STORY_COVE_LOG))
-            content.addView(label("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. "
-                +"A hajóról csak apálykor látni a jelet.",15,0xffb7d2a1));
-        engine.quests.syncStory(engine.storyFlags());
-        HintPanel.journal(this,content);SeaPanel.journal(this,content);HomesteadPanel.journal(this,content);
-        TextView quests=label("Küldetések · "+engine.quests.completedCount()
-            +"/"+QuestCatalog.DEFS.length,18,0xffefcf94);
-        quests.setTag("quest-heading");
-        content.addView(quests);
-        progressBar(content,"quest-total",engine.quests.completedCount(),QuestCatalog.DEFS.length);
-        for(int qi=0;qi<QuestCatalog.DEFS.length;qi++){
-            if(!engine.quests.visible(qi)||!engine.quests.active(qi)&&!engine.quests.done(qi))continue;
-            QuestCatalog.Def def=QuestCatalog.DEFS[qi];
-            String title=Texts.english?def.titleEn():def.titleHu();
-            String desc=Texts.english?def.descEn():def.descHu();
-            String state=engine.quests.claimed(qi)?" · jutalom átvéve"
-                :engine.quests.done(qi)?" · kész":" · "+engine.quests.progress(qi)+"/"+def.target();
-            TextView questTitle=label(title+state,16,GamePanels.GOLD);
-            questTitle.setTypeface(GamePanels.HEADING);
-            content.addView(questTitle);
-            progressBar(content,"quest-progress:"+qi,engine.quests.progress(qi),def.target());
-            content.addView(label(desc,14,Color.LTGRAY));
-            int questIndex=qi;
-            if(engine.quests.canClaim(qi)){
-                Button claim=sheetButton(content,"Jutalom átvétele: +"+def.rewardCount()
-                    +" "+data.items[def.rewardItem()].name,false);
-                claim.setOnClickListener(v->{
-                    try{
-                        String result=engine.claimQuestReward(questIndex,()->saveCurrent(engine));
-                        engine.say(result);message(result);
-                    }catch(IOException e){
-                        message("A jutalmat nem sikerült menteni. Próbáld újra.");
-                    }
-                    journal();
-                });
-            }else if(def.markerItem()>=0&&engine.findObject(def.markerItem())>=0){
-                Button marker=sheetButton(content,"Térképjelölő: "
-                    +data.items[def.markerItem()].name,false);
-                marker.setOnClickListener(v->{
-                    int tile=engine.findObject(def.markerItem());
-                    if(tile>=0){gameView.openMap(tile);panels.dismissAll();}
-                });
-            }
-        }
-        int dailyCount=engine.dailyTaskCount();
-        if(dailyCount>0){
-            content.addView(label("Napi feladatok · "+engine.day+". nap",18,0xffefcf94));
-            for(int slot=0;slot<dailyCount;slot++){
-                int taskSlot=slot;
-                String line=engine.dailyTaskLabel(slot)+" · "
-                    +engine.dailyTaskProgress(slot)+"/"+engine.dailyTaskTarget(slot)
-                    +(engine.dailyTaskClaimed(slot)?" · jutalom átvéve":"");
-                content.addView(label(line,15,GamePanels.IVORY));
-                progressBar(content,"daily-progress:"+slot,engine.dailyTaskProgress(slot),engine.dailyTaskTarget(slot));
-                if(!engine.dailyTaskClaimed(slot)
-                        &&engine.dailyTaskProgress(slot)>=engine.dailyTaskTarget(slot)){
-                    Button claim=sheetButton(content,"Jutalom átvétele: +1 Mangó",false);
-                    claim.setOnClickListener(v->{
-                        try{
-                            String result=engine.claimDailyTask(taskSlot,()->saveCurrent(engine));
-                            engine.say(result);message(result);
-                        }catch(IOException e){
-                            message("A jutalmat nem sikerült menteni. Próbáld újra.");
-                        }
-                        journal();
-                    });
-                }
-            }
-            content.addView(label("A napi feladatok opcionálisak; napváltáskor újak jönnek, "
-                +"a be nem fejezett vagy át nem vett feladat lejár.",13,Color.LTGRAY));
-        }
-        FindPanel.journal(this,content);
-        content.addView(label("Időjárás",18,0xffefcf94));
-        content.addView(label("Most: "+engine.weatherName()
-            +" · Következő: "+WeatherSystem.NAMES[engine.forecastWeather()],15,GamePanels.IVORY));
-        String weatherWarning=WeatherSystem.warning(engine.forecastWeather());
-        if(!weatherWarning.isEmpty())
-            content.addView(label(weatherWarning,14,0xfff0c3a0));
-        content.addView(label("Esőben átázol: tűznél gyorsan megszáradsz, sátorban, kunyhóban nem ázol. Vizesen hamarabb fáradsz, éjjel fázol is; a gyapjú és a szőrme melegít.",14,Color.LTGRAY));
-        content.addView(label("Sötétben fény nélkül lassabban haladsz. Lámpás, fáklya vagy tábortűz világít, a tűz pedig távol tartja a jaguárt és az alligátort.",14,Color.LTGRAY));
-        content.addView(label("Statisztika",18,0xffefcf94));
-        content.addView(label("Túlélt napok: "+engine.day
-            +" · Felfedezett helyszínek: "+engine.expansion.placesVisited()+"/4"
-            +" · Felfedezés: "+engine.explorationPercent()+"%",15,GamePanels.IVORY));
-        content.addView(label("Készített egyedi tárgyak: "+engine.expansion.uniqueCrafted()
-            +" · Teljesített küldetések: "+engine.quests.completedCount()
-            +" · Expedíciók: "+engine.expansion.expeditions,15,GamePanels.IVORY));
-        content.addView(label("Megtett távolság: "
-            +(engine.expansion.distanceHundredths/100)+" mező"
-            +" · Gyűjtés: "+engine.expansion.pickups
-            +" · Készítés: "+engine.expansion.crafts,15,GamePanels.IVORY));
-        content.addView(label("Végjáték-célok",18,0xffefcf94));
-        content.addView(label("Világítótorony: "
-            +(engine.expansion.endgame(ExpansionState.END_LIGHTHOUSE)?"működik":"helyreállításra vár")
-            +" · Mentőhajó: "
-            +(engine.expansion.endgame(ExpansionState.END_RESCUE_SIGNAL)?"jelzést kapott":"még nincs jelzés"),15,GamePanels.IVORY));
-        content.addView(label("Önellátó tábor: "
-            +(engine.expansion.endgame(ExpansionState.END_SELF_SUFFICIENT)?"kész":"menedék, esővízgyűjtő, láda és szárítóállvány kell")
-            +" · Kincs: "
-            +(engine.expansion.endgame(ExpansionState.END_TREASURE)?"megtalálva":"a barlangban rejtőzik"),15,GamePanels.IVORY));
-        if(!engine.expansion.endgame(ExpansionState.END_ENDLESS)){
-            Button endless=sheetButton(content,"Végtelen túlélés indítása",false);
-            endless.setOnClickListener(v->{
-                try{
-                    String result=engine.chooseEndless(()->saveCurrent(engine));
-                    engine.say(result);message(result);
-                }catch(IOException e){
-                    message("A választást nem sikerült menteni. Próbáld újra.");
-                }
-                journal();
-            });
-        }else content.addView(label("Végtelen túlélés aktív; a mentésed megmarad.",15,0xffb7d2a1));
-        if(!engine.seen.isEmpty())content.addView(label("A sziget feljegyzései",18,0xffefcf94));
-        for(int i=0;i<data.events.length;i++)if(engine.seen.get(i)){
-            content.addView(label(data.events[i].title,16,0xffefcf94));
-            content.addView(label(data.events[i].text,14,Color.LTGRAY));
-        }
-        GamePanels.Panel journal=panel("Napló",content,true);
-        if(waypoint!=null)waypoint.setOnClickListener(v->{
-            if(led)engine.trail.hide();
-            // Keep the journal open and say what is missing, instead of
-            // closing silently on an unreachable waypoint.
-            else if(!engine.trail.show(entry.waypoint().tile())){message(engine.notice);return;}
-            journal.dismiss();
-        });
-        if(map!=null)map.setOnClickListener(v->{
-            gameView.openMap(-1);
-            journal.dismiss();
-        });
-        if(recipes!=null)recipes.setOnClickListener(v->{
-            journal.dismiss();
-            recipeDetails(entry.recipe(),false,-1);
-        });
+        journalPanel.journal();
     }
-    private Button sheetButton(LinearLayout content,String title,boolean primary){
+    Button sheetButton(LinearLayout content,String title,boolean primary){
         Button button=panels.button(title,primary);
         LinearLayout.LayoutParams position=new LinearLayout.LayoutParams(-1,-2);
         position.topMargin=dp(6);

@@ -92,7 +92,7 @@ test('the bare body tapers to the sash and fits between the sleeves', async () =
     const arm = section(1.285, .31, .48), calf = section(.38, 0, .32);
     assert.ok(chest > .35 && chest < .44, `chest ${chest}`);
     assert.ok(waist > .30 && waist < .37, `waist ${waist}`);
-    assert.ok(arm > .14 && arm < .18, `arm ${arm}`);
+    assert.ok(arm > .19 && arm < .24, `arm ${arm}`);
     assert.ok(calf > .18 && calf < .22, `calf ${calf}`);
     for (let i = 0; i < position.count; i++) {
         const x = Math.abs(position.getX(i)), y = position.getY(i);
@@ -208,4 +208,21 @@ test('the sculpted castaway keeps the rig, stands on the ground and fits the war
             assert.equal(i >= drawRange.start && i < drawRange.start + drawRange.count, !covered);
         }
     }
+});
+
+test('his head is worn smaller, the face, the headband and the hair alike', async () => {
+    const { hero } = await castaway();
+    finishCastaway(hero);
+    hero.updateMatrixWorld(true);
+    const box = object => {
+        const out = new T.Box3(), p = new T.Vector3(), { position } = object.geometry.attributes;
+        object.skeleton?.update();
+        for (let i = 0; i < position.count; i++) out.expandByPoint(object.isSkinnedMesh ? object.getVertexPosition(i, p).applyMatrix4(object.matrixWorld) : p.fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld));
+        return out;
+    };
+    const wide = b => b.max.x - b.min.x, face = box(hero.getObjectByName('Face')), band = box(hero.getObjectByName('Bandana')), hair = box(hero.getObjectByName('HairAndBeard')), body = box(hero.getObjectByName('Beach'));
+    // From ear to ear about half of his shoulders, as nearly as the drawn one allows.
+    const share = wide(face) / wide(body);
+    assert.ok(share > .42 && share < .56, `head ${share}`);
+    assert.ok(band.min.y > face.min.y && band.max.y < hair.max.y && wide(band) < wide(hair), 'the headband on the head, under the hair');
 });

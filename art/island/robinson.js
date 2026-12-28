@@ -10,32 +10,34 @@ import { Sculpt, kinds, mix } from './sculpt.js';
 // the same skeleton, so the clips, the clothes and the wardrobe fit as before.
 const TAU = Math.PI * 2, { sin, cos, abs, max, min, PI, hypot, exp } = Math;
 const smoothstep = T.MathUtils.smoothstep;
+// How large his head is worn. It is modelled larger, with all that sits on it, and shrinks at the bone:
+// face and headband here, hair and hats in castaway.js.
+export const HEAD = .84;
 const skull = [
     ball([0, 2.035, -.030], [.232, .215, .245], .05),
     ball([0, 1.925, .034], [.198, .200, .180], .08),
     ball([0, 1.770, .062], [.150, .105, .142], .09),
     ball([0, 1.695, .142], [.060, .042, .046], .06),
-    ball([.140, 1.900, .118], [.060, .036, .062], .05), // cheekbones
+    ball([.136, 1.890, .128], [.066, .056, .066], .05), // full cheeks
+    limb([.070, 1.901, .203], [.138, 1.904, .184], .023, .030, .024), // up to the lower lid
     limb([0, 1.996, .206], [.150, 2.006, .158], .032, .028, .04), // brow
-    carve(ball([.093, 1.950, .262], [.058, .034, .050], .026)),
+    carve(ball([.093, 1.950, .270], [.056, .034, .046], .030)),
     limb([0, 2.000, .206], [0, 1.915, .262], .023, .026, .024), // nose
     ball([0, 1.899, .268], [.032, .026, .031], .020),
     ball([.031, 1.889, .246], [.019, .019, .024], .012),
     carve(ball([.017, 1.870, .268], [.009, .010, .010], .006)),
-    limb([0, 1.800, .208], [.044, 1.790, .194], .0145, .0085, .012), // lower lip
+    limb([0, 1.800, .208], [.046, 1.797, .194], .0145, .0095, .012), // lower lip
     ball([.250, 1.915, -.008], [.028, .064, .042], .018),
     carve(ball([.284, 1.922, .004], [.016, .034, .019], .014)),
     limb([0, 1.75, -.02], [0, 1.64, -.022], .100, .098, .05),
 ];
-// What life has drawn on it: the fold from the nose to the mouth, the hollow of the cheek, a frown.
+// What life has drawn on it: the fold from the nose to the mouth, a trace of a frown.
 const lined = (() => {
     const distance = field(skull), at = ([x, y]) => { let z = .40; for (let i = 0; i < 40; i++) z -= .8 * max(0, distance(x, y, z)); return [x, y, z]; };
     return [...skull,
-        furrow([[.044, 1.902], [.064, 1.876], [.082, 1.836]].map(at), .0105, .0065, .85),
-        furrow([[.196, 1.880], [.160, 1.858], [.120, 1.846]].map(at), .0240, .0060, .26),
-        furrow([[.016, 1.990], [.014, 2.014], [.022, 2.044]].map(at), .0085, .0045, .80),
-        furrow([[.040, 1.924], [.090, 1.902], [.140, 1.918]].map(at), .0095, .0030, .28),
-        furrow([[.010, 2.064], [.080, 2.068], [.140, 2.058]].map(at), .0090, .0030, .40)];
+        furrow([[.044, 1.902], [.064, 1.876], [.082, 1.836]].map(at), .0105, .0045, .45),
+        furrow([[.016, 1.990], [.014, 2.014], [.022, 2.044]].map(at), .0085, .0030, .35),
+        furrow([[.010, 2.064], [.080, 2.068], [.140, 2.058]].map(at), .0090, .0025, .25)];
 })();
 
 // ---- paint --------------------------------------------------------------
@@ -43,11 +45,12 @@ const flat = painted(lined, 1.6);
 const head = (x, y, z, n) => {
     const side = abs(x), spot = (cx, cy, rx, ry) => exp(-(((side - cx) / rx) ** 2 + ((y - cy) / ry) ** 2)) * (z > .08);
     let c = flat(x, y, z, n);
-    c = mix(c, PALE, .55 * spot(.128, 1.914, .040, .018) + .55 * spot(0, 1.945, .012, .040) + .40 * spot(0, 1.905, .014, .010) + .30 * spot(.06, 2.055, .06, .016));
+    c = mix(c, PALE, .45 * spot(.128, 1.905, .050, .026) + .55 * spot(0, 1.945, .012, .040) + .40 * spot(0, 1.905, .014, .010) + .30 * spot(.06, 2.055, .06, .016));
     c = mix(c, WARM, .34 * spot(0, 1.893, .042, .030) + .22 * spot(.150, 1.888, .050, .034) + .35 * (side > .250));
-    if (z > .17 && side < .054 && abs(y - 1.800 + side * .20) < .015) c = mix(c, 0x9c4a35, .80);
+    if (z > .17 && side < .054 && abs(y - 1.800 + side * .08) < .015) c = mix(c, 0x9c4a35, .80);
+    c = mix(c, PALE, .20 * (z > .06));
     // Eye sockets below the brow, temples, and the shade of the headband.
-    c = mix(c, DEEP, .60 * spot(.090, 1.976, .066, .018) + .30 * spot(.205, 1.985, .035, .05) + .45 * smoothstep(y, 2.040, 2.075) * (z > -.1));
+    c = mix(c, DEEP, .22 * spot(.090, 1.980, .060, .014) + .08 * spot(.205, 1.985, .035, .05) + .45 * smoothstep(y, 2.040, 2.075) * (z > -.1));
     if (hypot(side - .017, y - 1.870) < .012 && z > .25) c = mix(c, INK, .85);
     return c;
 };
@@ -181,13 +184,13 @@ function features(s, shut = false) {
             const a = -1.32 + 2.64 * u, edge = open(a), b = from + (edge - from) * v, q = r + .0065 + .003 * sin(v * PI);
             return [eye[0] + q * sin(a) * cos(b) * 1.02, eye[1] + q * sin(b), eye[2] + q * cos(a) * cos(b)];
         }, 14, 4, colour, 'skin', { flip: to });
-        const lower = a => -.40 + .34 * abs(a / 1.32) ** 2.4, upper = a => shut ? lower(a) - .06 : .29 - .24 * abs(a / 1.32) ** 2.4 + .13 * a * e;
-        lid(1.5, true, upper, (x, y, z, u, v) => mix(0x9a5c30, 0x7a4220, .2 + .6 * v));
-        lid(-1.5, false, lower, 0xd0905e);
+        const lower = a => -.40 + .34 * abs(a / 1.32) ** 2.4, upper = a => shut ? lower(a) - .06 : .35 - .28 * abs(a / 1.32) ** 2.4 + .05 * a * e;
+        lid(1.5, true, upper, (x, y, z, u, v) => mix(0xcc8854, 0xa9683c, .1 + .6 * v));
+        lid(-1.5, false, lower, 0xd69a68);
         const line = (open, lift, size, colour, wide = 1.25) => s.tube(Array.from({ length: 9 }, (_, i) => { const a = wide * (i / 4 - 1), b = open(a), q = r + lift; return [eye[0] + q * sin(a) * cos(b) * 1.02, eye[1] + q * sin(b), eye[2] + q * cos(a) * cos(b)]; }), size, colour, 'skin', { sides: 4, steps: 12 });
-        line(upper, .0085, t => .0062 * (1 - .6 * abs(2 * t - 1)), 0x24130d); line(lower, .0065, .0020, 0x8a4d2a, 1.02);
+        line(upper, .0085, t => .0062 * (1 - .6 * abs(2 * t - 1)), 0x24130d); line(lower, .0065, .0020, 0xa8683e, 1.02);
         // Heavy straight brows, low over the eyes and drawn down to the nose: three overlapping tufts.
-        for (const [path, w] of [[[[.022, 1.982, .262], [.054, 1.997, .254], [.094, 2.010, .236]], .0195], [[[.046, 1.996, .256], [.092, 2.012, .238], [.138, 2.016, .208]], .0205], [[[.088, 2.010, .238], [.138, 2.018, .208], [.182, 1.994, .166]], .0155]]) s.tube(path.map(([x, y, z]) => [e * x, y, z]),
+        for (const [path, w] of [[[[.026, 1.998, .258], [.056, 2.008, .252], [.094, 2.016, .236]], .0185], [[[.048, 2.006, .254], [.092, 2.018, .238], [.138, 2.018, .208]], .0195], [[[.088, 2.016, .238], [.138, 2.020, .208], [.182, 1.994, .166]], .0155]]) s.tube(path.map(([x, y, z]) => [e * x, y, z]),
             t => w * (1 - .72 * abs(2 * t - .8) ** 2), (t, u) => mix(HAIR, BROWN, .22 + .3 * sin(u * 25)), 'fur', { sides: 6, steps: 7, flat: .70 });
     }
     return irises;
@@ -261,4 +264,6 @@ export function sculptRobinson(hero) {
     const b = new Sculpt(6);
     bandana(b);
     cloth.geometry = join([rigid(b, index('Head'))]);
+    const smaller = new T.Matrix4().makeScale(HEAD, HEAD, HEAD);
+    for (const skeleton of new Set([face, beach, trousers, cloth].map(mesh => mesh.skeleton))) skeleton.boneInverses[index('Head')].premultiply(smaller);
 }

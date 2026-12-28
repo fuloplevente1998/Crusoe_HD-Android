@@ -26,8 +26,8 @@ const beard = [
     limb([.176, 1.792, .066], [.180, 1.722, .064], .038, .012, .020),
     carve(ball([0, 1.810, .240], [.052, .017, .070], .012)),
 ];
-// The moustache droops into the beard at both corners of the mouth.
-const whiskers = [limb([.008, 1.850, .254], [.058, 1.838, .236], .017, .025, .012), limb([.060, 1.838, .236], [.104, 1.800, .200], .024, .022, .015), limb([.104, 1.800, .200], [.122, 1.755, .172], .021, .012, .010)];
+// The moustache reaches into the beard at both corners of the mouth.
+const whiskers = [limb([.008, 1.850, .254], [.058, 1.838, .236], .017, .025, .012), limb([.060, 1.838, .236], [.108, 1.815, .200], .024, .021, .015), limb([.108, 1.815, .200], [.138, 1.792, .168], .020, .011, .010)];
 
 // Tiers of locks below the headband: how many, from which angle (0 in front) to where at the back,
 // how high they leave the head; then their distance from its middle and their

@@ -305,7 +305,7 @@ const skyRim = `
 const modelling = `
                     #ifndef PALE_RIM
                     float form = mix(.38, 1.46, smoothstep(-.25, 1., dot(normal, vec3(-.52,.62,.59))));
-                    if (made==21) form = mix(1., form, .45); // his face stays open
+                    if (made==21) form = mix(1., form, .15); // his face stays open
                     reflectedLight.indirectDiffuse *= form;
                     reflectedLight.directDiffuse *= mix(1., form, .4);
                     // The warm light of the sand with it.

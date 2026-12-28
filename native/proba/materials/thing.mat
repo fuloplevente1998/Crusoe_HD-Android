@@ -160,7 +160,7 @@ fragment {
         // On Robinson the light of the sky comes over the left shoulder of the eye (modelling of refine.js).
         if (materialConstants_moves && group == 2) {
             form = mix(.38,1.46,smoothstep(-.25,1.,dot((getViewFromWorldMatrix()*vec4(n,0.)).xyz,vec3(-.52,.62,.59))));
-            if (sort == 21) form = mix(1.,form,.45);
+            if (sort == 21) form = mix(1.,form,.15);
             sky *= form;
             lit *= mix(1.,form,.4);
         }
