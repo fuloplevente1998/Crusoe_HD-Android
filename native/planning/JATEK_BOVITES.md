@@ -52,27 +52,27 @@ Kérj Péntektől gyümölcsszedést, majd vedd át a másnapi banánokat. Köds
 
 ## 2. Ismétlődő gyűjtés a kis szigeteken
 
-**Jóváhagyásra váró javaslat.** Szigetenként egy helyen újra gyűjthető egy kevés alapanyag. A helyszínen a meglévő műveletpanel kínálja fel a gyűjtést. A Napló az első siker után megmutatja, mikor érdemes visszatérni. A zsákmány rögtön a tarisznyába kerül. Pénteknél nincs leadás, külön jutalom sem jár.
+**Elfogadva.** Szigetenként egy helyen újra gyűjthető egy kevés alapanyag. A helyszínen a meglévő műveletpanel kínálja fel a gyűjtést. A Napló az első siker után megmutatja, mikor érdemes visszatérni. A zsákmány rögtön a tarisznyába kerül. Pénteknél nincs leadás, külön jutalom sem jár.
 
 ### Uszadék-öböl
 
-**1. Apályi uszadék / Ebb Tide Driftwood** · 1 ág, játéknaponként egyszer  
+**1. Apályi uszadék / Ebb Tide Driftwood** · 3 ág, játéknaponként egyszer  
 „Apálykor nézz körül a gázló nyugati szélén!” / “Search the west bank of the ford at low tide!”  
 Apálykor a száraz partról válaszd az uszadékgyűjtést. Dagálykor a panel a következő apályt jelzi. Ugyanazon a napon a második apály nem ad újabb ágat.  
 **Régi mentés.** Az első apálykor már gyűjthetsz, akár teljesen kiürítetted az öblöt, akár nem. A hajóroncs készlete és a vihar után partra mosott csomag külön marad. Az ág nem számít bele „A vihar nyoma” feladatba.
 
 ### Csendes-zátony
 
-**2. Kagylók a sekélyben / Shells in the Shallows** · 1 kagyló, két játéknaponta  
+**2. Kagylók a sekélyben / Shells in the Shallows** · 2 kagyló, két játéknaponta  
 „Világosban jól látni a kagylókat a homokon.” / “In daylight you can spot shells on the sand.”  
 Nappal fésüld át a Kikötőpart homokját a víz szélén. A panel éjszaka megmondja, hogy világosban térj vissza. A zátonyhoz nem kell új árapályszabály.  
 **Régi mentés.** A már bejárt parton is elérhető az első keresés. A korábban szerzett kagylók megmaradnak, a tábor hordója és a rönk állapota közömbös.
 
 ### Ködsziget
 
-**3. Friss hajtások / Fresh Shoots** · 1 gyógynövény, két játéknaponta  
+**3. Friss hajtások / Fresh Shoots** · 2 gyógynövény, két játéknaponta  
 „A forrás mellett új levelek hajtanak.” / “New leaves grow beside the spring.”  
-A forrás partján válaszd a levélszedést. Két sikeres gyűjtéssel meglesz a gyógyteához szükséges két növény. A többi hozzávaló és a recept feltételei változatlanok.  
+A forrás partján válaszd a levélszedést. Egy sikeres gyűjtéssel meglesz a gyógyteához szükséges két növény. A többi hozzávaló és a recept feltételei változatlanok.  
 **Régi mentés.** A korábban leszedett gyógynövény helyén is használható a forráshoz kötött művelet. A még ott lévő eredeti növény külön felvehető. A játék semmit sem ír rá a földre tett tárgyakra.
 
 ### Mentés és ellenőrzés
@@ -83,13 +83,13 @@ A forrás partján válaszd a levélszedést. Két sikeres gyűjtéssel meglesz 
 
 ## 3. Ködsziget folytatása – Az őr utolsó útja / The Keeper’s Last Journey
 
-**Jóváhagyásra váró javaslat.** A megjavított világítótoronynál éjszaka egy régi bejegyzés kerül elő. Az őr a roncs túlélőit vezette a forráshoz. A játékos kiderítheti, hová jutottak, és maga is hagyhat útmutatást a következő hajótöröttnek. A három lépés sorrendben, egyszer teljesíthető. A történet a Naplóban marad, bármikor félbehagyható. A hazautat és a meglévő befejezéseket nem zárja le.
+**Elfogadva.** A megjavított világítótoronynál éjszaka egy régi bejegyzés kerül elő. Az őr a roncs túlélőit vezette a forráshoz. A játékos kiderítheti, hová jutottak, és maga is hagyhat útmutatást a következő hajótöröttnek. A három lépés sorrendben, egyszer teljesíthető. A történet a Naplóban marad, bármikor félbehagyható. A hazautat és a meglévő befejezéseket nem zárja le.
 
 ### A világítótorony és a roncs
 
 **1. Az őr feljegyzése / The Keeper’s Note** · új naplóbejegyzés  
 „Három embert számoltam a roncsnál. Mire leértem, csak két lámpást láttam.” / “I counted three people by the wreck. By the time I got down there, I could see only two lanterns.”  
-Éjjel olvasd el a toronynál az őr feljegyzését. Menj le a keleti partra, és még sötétben vizsgáld meg a roncs melletti homokot. A harmadik ember lábnyomai a barlang felé vezetnek. Másik éjszakán is folytathatod.  
+Éjjel olvasd el a toronynál az őr feljegyzését. Menj le a keleti partra, és még sötétben vizsgáld meg a roncs melletti sziklát. A helyszíni szöveg „A sziklába vésett nyíl a barlang felé mutat.” / “An arrow carved into the rock points toward the cave.” Ha nincs hozzá meglévő kép, csak a szöveg jelenik meg. Új grafika nem készül. Másik éjszakán is folytathatod.  
 **Régi mentés.** A javított torony az első éjszakán használható. A már kivett lencse és az üres roncs nem akadály. Javítás előtt a Napló a meglévő toronyfeladatra utal.
 
 ### A barlang és a forrás
@@ -113,4 +113,4 @@ Készíts gyógyteát a meglévő recepttel, vagy hozz magaddal egy már elkész
 - A forrás jutalma a továbblépéssel együtt mentődik. A táborban csak a választás megerősítésekor fogy el a tea, ugyanakkor jár a kötél és zárul a történet. Megszakítás, helyhiány vagy mentési hiba esetén nincs veszteség vagy dupla jutalom.
 - Próbák javítás előtti és utáni állással, kiürített helyszínekkel, köztes mentésekkel, nappal és éjjel, mindkét lezárással és ismételt koppintással. A történethez nem kell új pályaelem, grafika vagy időjárási szabály.
 
-Mindhárom fejezetre az első fejezet fejlesztési és tesztelési feltételei vonatkoznak. A második és harmadik fejezet még jóváhagyásra vár.
+Mindhárom fejezetre az első fejezet fejlesztési és tesztelési feltételei vonatkoznak. Mindhárom fejezet elfogadva. A megvalósítás sorrendje 1. Szigetküldetések Péntekkel, 2. Ismétlődő gyűjtés, 3. Ködsziget folytatása. Minden fejezet külön piszkozat PR-t kap a `claude/filament-proba` ágra. A kódolás csak a `codex/fajlbontas` beolvasztása után, külön kérésre indulhat.
