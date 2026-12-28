@@ -6,7 +6,7 @@ import static hu.crusoe.standalone.IslandQuests.*;
 
 final class IslandPanel {
     interface Operation {String perform(GameEngine.SaveCommit save)throws IOException;}
-    static boolean available(GameEngine game){return game.islands.camp();}
+    static boolean available(GameEngine game){return game.islands.camp()||IslandGathering.available(game);}
     static void journal(GameActivity a,LinearLayout content){
         if(!a.engine.visit)a.sheetButton(content,TextsIsland.islands(),false).setOnClickListener(v->open(a));
     }
@@ -26,6 +26,12 @@ final class IslandPanel {
     static void open(GameActivity a){
         IslandQuests q=a.engine.islands;
         LinearLayout content=a.list();
+        for(IslandGathering site:IslandGathering.values()){
+            if(!site.here(a.engine)&&site.next(a.engine)==0)continue;
+            String name=TextsIsland.gatherTitle(site)+" · "+site.count+" "+Texts.t(a.data.items[site.item].name);
+            line(a,content,name,site.status(a.engine));
+            if(site.ready(a.engine))action(a,content,TextsIsland.gather(),save->site.gather(a.engine,save));
+        }
         for(int i=0;i<6;i++){
             int id=i;
             String reward=" · +"+COUNTS[i]+" "+Texts.t(a.data.items[REWARDS[i]].name);

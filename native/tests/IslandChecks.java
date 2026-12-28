@@ -110,9 +110,45 @@ public final class IslandChecks {
         check(q.state[FOG]==READY&&q.state[FRUIT]==READY,"fog goals");
         move(e,FogIsland.HARBOR_TILE);reload(e);
     }
+    static void gathering()throws Exception{
+        for(IslandGathering site:IslandGathering.values()){
+            GameEngine e=new GameEngine(data);
+            e.area=site.area;e.visitedCove=true;e.hour=9;
+            int start=switch(site){
+                case WOOD->at(12,8);
+                case SHELL->QuietReef.HARBOR_TILE;
+                case LEAVES->FogIsland.HARBOR_TILE;
+            };
+            int spot=reach(e,start,site.tile,1.1);
+            roundTrip(e,start,spot,0);
+            move(e,spot);
+            check(site.ready(e),"first collection "+site);
+            e.visit=true;check(!site.ready(e),"visit cannot collect");e.visit=false;
+            if(site!=IslandGathering.LEAVES){
+                e.hour=site==IslandGathering.WOOD?15:23;
+                check(!site.ready(e),"time restriction");e.hour=9;
+            }
+            e.inventory[site.item]=GameEngine.MAX_ITEM_AMOUNT-1;
+            site.gather(e,()->{});
+            check(site.ready(e)&&e.inventory[site.item]==GameEngine.MAX_ITEM_AMOUNT-1,"no partial pickup");
+            e.inventory[site.item]=0;
+            try{site.gather(e,IslandChecks::fail);throw new AssertionError();}catch(IOException expected){}
+            check(site.ready(e)&&e.inventory[site.item]==0,"gather rollback");
+            byte[] original=e.currentObjects().clone();
+            site.gather(e,()->{});site.gather(e,()->{});
+            check(Arrays.equals(original,e.currentObjects()),"placed objects unchanged");
+            e=reload(e);
+            int count=site==IslandGathering.WOOD?3:2;
+            check(!site.ready(e)&&e.inventory[site.item]==count,"one batch");
+            e.day++;
+            check(site.ready(e)==(site==IslandGathering.WOOD),"next day");
+            e.day+=5;site.gather(e,()->{});
+            check(e.inventory[site.item]==count*2,"no stockpiling");
+        }
+    }
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
-        routes();quests();
+        routes();quests();gathering();
         System.out.println("Island checks passed");
     }
 }

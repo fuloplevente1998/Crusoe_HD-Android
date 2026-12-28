@@ -75,4 +75,23 @@ final class TextsIsland {
             };
         };
     }
+
+    static String gatherTitle(IslandGathering site){
+        return switch(site){
+            case WOOD->t("Apályi uszadék","Ebb Tide Driftwood");
+            case SHELL->t("Kagylók a sekélyben","Shells in the Shallows");
+            case LEAVES->t("Friss hajtások","Fresh Shoots");
+        };
+    }
+    static String gatherHint(IslandGathering site){
+        return switch(site){
+            case WOOD->lowTide();
+            case SHELL->daylight();
+            case LEAVES->t("Ködsziget · A forrás partján friss leveleket szedhetsz.","Fog Island · Pick fresh leaves beside the spring.");
+        };
+    }
+    static String lowTide(){return t("Uszadék-öböl · Apálykor keress ágakat a gázló nyugati partján.","Driftwood Cove · Look for branches on the west bank of the ford at low tide.");}
+    static String daylight(){return t("Csendes-zátony · Nappal keress kagylókat a Kikötőparton.","Quiet Reef · Look for shells on the harbor beach in daylight.");}
+    static String gather(){return t("Gyűjtés","Gather");}
+    static String nextDay(int day){return Texts.english?"Available again from day "+day:day+". naptól újra gyűjthető.";}
 }
