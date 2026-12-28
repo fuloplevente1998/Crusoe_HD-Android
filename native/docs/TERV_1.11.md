@@ -1,7 +1,7 @@
 # 1.11 – finomítások
 
 A felhasználó a hét javaslatot együtt kérte („Jöhet az összes”, a végén a grafika Opus 5.6 High-al).
-Ág: `claude/filament-proba` (a fejlesztés a `crusoe-1.11` ágon folyt, hogy a `test200` (1.1) ne tartalmazzon félkész
+Ág: `claude/filament-proba` (a fejlesztés külön ágon folyt, hogy a `test200` (1.1) ne tartalmazzon félkész
 részt). Teszt build: `test201`, verziónév 1.11. Mainre és nyilvános kiadásba csak a felhasználó szavára.
 
 ## Kész
