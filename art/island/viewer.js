@@ -295,6 +295,7 @@ function update3D(dt) {
     about.wet = player.weather > 1;
     living.stand(dt, moving, !player.afloat, alone < 0, about);
     hands?.bend(dt);
+    legs.sit = hands?.sit ?? 0;
     legs.update(dt, moving, !player.afloat, player.running);
     living.live(dt, asked);
     lamp?.update(dt, world.hearth, groundAt);

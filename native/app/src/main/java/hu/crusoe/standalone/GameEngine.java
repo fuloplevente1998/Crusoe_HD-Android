@@ -42,7 +42,6 @@ public final class GameEngine {
     static final float LONG_REST_HOURS = 8;
     static final float LONG_REST_FOOD = 8;
     static final float LONG_REST_WATER = 12;
-    static final float SHORT_REST_HEALTH = 30;
     static final int PIRATE_SHIP = 19;
     static final int SAILCLOTH_ITEM = 12;
     static final int LARGE_SAIL_ITEM = 54;
@@ -1064,9 +1063,6 @@ public final class GameEngine {
     public boolean restTarget(){
         return campRest.restTarget();
     }
-    float shortRestHealth(){
-        return campRest.shortRestHealth();
-    }
     String shortRestPreview(){
         return campRest.shortRestPreview();
     }
@@ -1447,6 +1443,7 @@ public final class GameEngine {
         DAILY_PICKUP=7, DAILY_MINIGAME=8, DAILY_VISIT=9;
     final QuestManager quests=new QuestManager();
     final Deed deed=new Deed();
+    final SitRest sit=new SitRest(this);
     void recordQuestEvent(int event,int item){
         story.recordQuestEvent(event, item);
     }

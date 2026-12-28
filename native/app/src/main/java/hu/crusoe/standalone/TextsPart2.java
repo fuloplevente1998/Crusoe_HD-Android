@@ -234,7 +234,11 @@ final class TextsPart2 {
         map.put("Megfigyelés","Observation");
         map.put("Megjött a dagály. Visszaléptél a száraz partra.","The tide came in. You stepped back to dry shore.");
         map.put("Megpihentél a táborban. Az erőd helyreállt.","You rested at camp. Your energy is restored.");
-        map.put("Megpihentél. Élet: ","You rested. Health: ");
+        map.put("Kipihented magad. Erő: ","You feel rested. Strength: ");
+        map.put("Crusoe leül pihenni. Ha elindulsz, felkel.","Crusoe sits down to rest. Walk and he gets up.");
+        map.put("Pihenő","Sit down");
+        map.put(", élet: ",", health: ");
+        map.put("Felkelés","Get up");
         map.put("Megérkeztél az Uszadék-öbölbe. Észak felé, a homokos partnál köthetsz ki.","You arrived at Driftwood Cove. You can dock north, at the sandy shore.");
         map.put("Meleg gyapjúkabát a hűvös éjszakákra.","A warm wool coat for cool nights.");
         map.put("Meleg szőrmecipő.","Warm fur shoes.");

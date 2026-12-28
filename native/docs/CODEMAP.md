@@ -60,6 +60,8 @@ A források a `native/app/src/main/java/hu/crusoe/standalone/` csomagban vannak.
 | Az állatok észreveszik Crusoe-t, figyelnek, menekülnek, megnyugszanak (nem mentett) | [Wary.java](../app/src/main/java/hu/crusoe/standalone/Wary.java) (távolságok, tempó, menekülés), 3D tartásuk: [wildlife.js](../../art/island/wildlife.js) (`watchHim`, legfeljebb 10 alak állatonként), a kockában `watch` és a `glide` negyedik eleme. Próbák: [WaryChecks.java](../tests/WaryChecks.java), [wildlife.test.mjs](../../art/island/wildlife.test.mjs) |
 | A felvett tárgy repülése a tarisznya gombjába | [Flights.java](../app/src/main/java/hu/crusoe/standalone/Flights.java), rajz: `IslandHud.flights` |
 | A tűz füstje, a nyárson sülő étel | [smoke.js](../../art/island/smoke.js), natív: [veil.mat](../proba/materials/veil.mat) 15; nyárs: `deeds.js`, `DeedView.overFire` |
+| Futás gomb a kar fölött | [RunButton.java](../app/src/main/java/hu/crusoe/standalone/RunButton.java), rajza: `IslandHud.runButton` |
+| Rövid pihenő ülve | [SitRest.java](../app/src/main/java/hu/crusoe/standalone/SitRest.java), táborban: `CampRest.shortRest`, póz: `deeds.js`, `gait.js` |
 | Crusoe reakciói (liheg, fázik, lerázza a vizet) | [Reactions.java](../app/src/main/java/hu/crusoe/standalone/Reactions.java), mozdulat: `deeds.js`, `DeedView` |
 | Crusoe állásai, ha nincs dolga (csípőre tett kéz, karba tett kéz, nyújtózás stb.; nem mentett) | [stances.js](../../art/island/stances.js): a testtartások táblája, mikor melyik jöhet (`may`), hogyan lóg a karja; légzés, pislogás, nézelődés: [presence.js](../../art/island/presence.js), `stances.test.mjs`, `presence.test.mjs` |
 | Péntek megjegyzései | [FridayTalk.java](../app/src/main/java/hu/crusoe/standalone/FridayTalk.java) |

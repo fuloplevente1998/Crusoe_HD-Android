@@ -82,6 +82,8 @@ final class GraphicsSettings {
         prefs.edit().putString("graphicsParts",parts.toString()).commit();
     }
 
+    /** "autoFrames": the game may take fewer pictures a second by itself (Stamina). */
+    boolean autoFrames(){return prefs.getBoolean("autoFrames",true);}
     /** The pictures a second he wishes for ("frameRate"). The screen makes it an even number. */
     int frames(){
         int saved=prefs.getInt("frameRate",60);
@@ -155,22 +157,29 @@ final class GraphicsSettings {
     private void pictures(SettingsPanel settings,LinearLayout card){
         float hertz=FramePace.fastest(activity.getWindowManager().getDefaultDisplay());
         ArrayList<Button> choices=new ArrayList<>();
+        // "Auto" is sixty that may become less by itself; a number stays what it says.
+        boolean auto=autoFrames()&&FramePace.most(hertz,frames())==FramePace.most(hertz,60);
         for(int wish:FRAMES){
             // On 60 Hz the middle one is the same as the fewest.
             if(wish==45&&FramePace.most(hertz,45)==FramePace.most(hertz,30))continue;
             Button choice=settings.segment(String.valueOf(FramePace.most(hertz,wish)));
             choice.setTag("frames:"+wish);
-            choice.setSelected(FramePace.most(hertz,wish)==FramePace.most(hertz,frames()));
-            choice.setOnClickListener(v->{
-                if(v.isSelected())return;
-                prefs.edit().putInt("frameRate",wish).commit();
-                for(Button other:choices)other.setSelected(other==v);
-                activity.feedback();
-            });
+            choice.setSelected(!auto&&FramePace.most(hertz,wish)==FramePace.most(hertz,frames()));
             choices.add(choice);
         }
+        Button by=settings.segment("Auto");
+        by.setTag("frames:auto");
+        by.setSelected(auto);
+        choices.add(by);
+        for(Button choice:choices)choice.setOnClickListener(v->{
+            if(v.isSelected())return;
+            int wish=v==by?60:Integer.parseInt(((String)v.getTag()).substring("frames:".length()));
+            prefs.edit().putInt("frameRate",wish).putBoolean("autoFrames",v==by).commit();
+            for(Button other:choices)other.setSelected(other==v);
+            activity.feedback();
+        });
         settings.choice(card,"FPS",choices.toArray(new Button[0]));
-        card.addView(settings.text("Kevesebb képpel kevésbé melegszik a telefon, de a mozgás kevésbé folyamatos.",14,SettingsPanel.SOFT));
+        card.addView(settings.text("Auto: ha a telefon nem bírja, egyenletesen kevesebbel megy. Szám: mindig annyi.",14,SettingsPanel.SOFT));
     }
 
     private View card(SettingsPanel settings,int tier){

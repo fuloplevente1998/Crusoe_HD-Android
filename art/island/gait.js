@@ -10,6 +10,8 @@ const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(
 // The demo and other characters infer the gait from speed. Android supplies Crusoe's run mode.
 export const runs = speed => smoothstep(speed, 3.6, 5.2);
 const paceAt = speed => clamp(speed, .6, 9.2);
+// How far down and back his hips go when he sits on the ground, and how far his feet slide out.
+const SIT_DOWN = .62, SIT_BACK = .14, SIT_FEET = .40;
 // Two steps per cycle. A brisk walk lengthens the step, then picks up the cadence
 // to stay within reach. A run uses a shorter contact and a longer swing.
 export const cycle = (speed, run = runs(speed)) => {
@@ -87,7 +89,7 @@ export function gait(hero, ground, plants = false) {
     const arms = ['L', 'R'].map((side, i) => ({ arm: bone('Arm' + side), forearm: bone('Forearm' + side), way: i ? 1 : -1 }));
     // The ball of the foot lies this far before the ankle.
     const ball = .13;
-    const state = { phase: 0, speed: 0, weight: 0, lean: 0, bank: 0, drop: 0, run: 0, push: 0, legs, landed: null };
+    const state = { phase: 0, speed: 0, weight: 0, lean: 0, bank: 0, drop: 0, run: 0, push: 0, legs, landed: null, sit: 0 };
     const hipTurn = new T.Quaternion(), hipPlace = new T.Vector3();
     let lastX, lastZ, lastHeading = 0, walked = false, elsewhere = false;
 
@@ -140,6 +142,8 @@ export function gait(hero, ground, plants = false) {
                 a += leg.offX;
                 b += leg.offZ;
             }
+            // Sitting, his feet are out before him.
+            b += SIT_FEET * state.sit;
             const floor = heightAt(a, b), tilt = clamp(heightAt(a, b + .12) - heightAt(a, b - .12), -.2, .2) / .24;
             // The foot rolls over its ball, which stays on the ground.
             const heel = weight * now.heel - Math.atan(tilt) * (now.down ? 1 : 1 - weight), rise = leg.ankle.y;
@@ -155,7 +159,8 @@ export function gait(hero, ground, plants = false) {
         }
         // The body dips onto the foot it lands on; walking, it rises over it.
         const bounce = weight * (lerp(-.014, .058, run) * -Math.cos(step) - lerp(.04, .095, run));
-        hips.position.y += bounce;
+        hips.position.y += bounce - SIT_DOWN * state.sit;
+        hips.position.z -= SIT_BACK * state.sit;
         hipTurn.copy(hips.quaternion);
         hipPlace.copy(hips.position);
         for (const leg of legs) {

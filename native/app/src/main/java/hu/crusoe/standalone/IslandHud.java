@@ -158,6 +158,36 @@ final class IslandHud {
         c.restore();
     }
 
+    /** Above the stick after a while of walking (RunButton): slide the thumb onto it to run. */
+    void runButton(Canvas c,float x,float y,boolean on,float seconds){
+        c.save();
+        c.translate(x,y);
+        if(!on){
+            // It asks to be seen without flashing.
+            float beat=1+.05f*(float)Math.sin(seconds*4);
+            c.scale(beat,beat);
+        }
+        c.drawCircle(0,3,37,fill(0x66041214));
+        c.drawCircle(0,0,35,fill(on?GOLD:0xcc102f30));
+        c.drawCircle(0,0,35,line(on?INK:GOLD,2.4f));
+        c.rotate(-90);
+        for(float tip:new float[]{0,14}){
+            path.rewind();path.moveTo(tip-12,-10);path.lineTo(tip,0);path.lineTo(tip-12,10);
+            c.drawPath(path,line(on?INK:GOLD,4));
+        }
+        c.restore();
+        String name=Texts.t("Futás");
+        Paint p=fill(0xfffff6df);
+        p.setTypeface(GamePanels.BODY);
+        p.setTextSize(17);
+        float half=p.measureText(name)/2;
+        pill(c,x-half-10,y+40,x+half+10,y+64,0xe7102e2e);
+        p=fill(0xfffff6df);
+        p.setTypeface(GamePanels.BODY);
+        p.setTextSize(17);
+        c.drawText(name,x-half,y+58,p);
+    }
+
     private void chevron(Canvas c,float tip){
         path.rewind();path.moveTo(tip-11,-9);path.lineTo(tip,0);path.lineTo(tip-11,9);
         c.drawPath(path,line(INK,7));
@@ -374,7 +404,7 @@ final class IslandHud {
         c.drawCircle(0,0,r-4,fill(0xff94561e));
         c.drawCircle(0,0,r-6,fill(INK));
         int index=switch(name){
-            case "Pihenés" -> 0;
+            case "Pihenés","Pihenő","Felkelés" -> 0;
             case "Levágás","Favágás","Bozótvágó" -> 1;
             case "Főzés" -> 2;
             case "Kikötés","Felszállás","Átkelés" -> 3;

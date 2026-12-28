@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.os.CountDownTimer;
 import android.graphics.Color;
 import android.view.*;
 import android.widget.*;
@@ -14,14 +13,12 @@ import java.util.*;
 public final class GameActivity extends Activity {
     private final InventoryPanels inventoryPanels=new InventoryPanels(this);
     private final JournalPanel journalPanel=new JournalPanel(this);
-    private static final long SHORT_REST_MILLIS=10_000;
     public GameData data;
     public GameEngine engine;
     public GameView gameView;
     public boolean paused;
     public String versionLabel="alpha";
     GamePanels panels;
-    private GamePanels.Panel shortRestPanel;
     private boolean foreground=true;
     boolean foreground(){return foreground;}
     private File saveFile;
@@ -549,7 +546,12 @@ public final class GameActivity extends Activity {
     }
     void performWorldAction(GameView.WorldAction action){
         if(action.tool()==GameView.STRIKE){engine.combat.strike();return;}
+        if(action.tool()==GameView.REST){
+            if(engine.sit.sitting())engine.sit.cancel();else sitDown();
+            gameView.invalidate();return;
+        }
         engine.stop();
+        gameView.runner.stop();
         gameView.releaseAction(action);
         if(action.tool()==GameView.PLACE||action.tool()==GameView.CANCEL_PLACE){
             Placement placement=gameView.placement;
@@ -653,7 +655,7 @@ public final class GameActivity extends Activity {
                 message("A pihenés időzítését nem sikerült menteni.");return;
             }
             new NightRest(tile,end).show();
-        },()->{},"Rövid pihenés",()->startShortRest(tile));
+        },()->{},"Rövid pihenés",()->{if(engine.interactionTarget()==tile&&engine.restTarget())sitDown();});
     }
 
     /** Through the passage between two waters. */
@@ -865,41 +867,20 @@ public final class GameActivity extends Activity {
         }
     }
 
-    private void startShortRest(int tile){
-        if(engine.interactionTarget()!=tile||!engine.restTarget())return;
+    /** The short rest (SitRest): no panel, he is seen sitting and the game goes on around him. */
+    private void sitDown(){
+        gameView.runner.stop();
+        if(engine.sit.start())engine.say("Crusoe leül pihenni. Ha elindulsz, felkel.");
+    }
+    void rested(){
         GameEngine resting=engine;
-        LinearLayout content=list();
-        TextView remaining=label("10 mp",18,GamePanels.IVORY);
-        content.addView(remaining);
-        Button cancel=sheetButton(content,"Mégsem",false);
-        CountDownTimer timer=new CountDownTimer(SHORT_REST_MILLIS,1000){
-            @Override public void onTick(long millisLeft){
-                remaining.setText(((millisLeft+999)/1000)+(Texts.english?" s":" mp"));
-            }
-
-            @Override public void onFinish(){
-                GamePanels.Panel rest=shortRestPanel;
-                shortRestPanel=null;
-                if(rest==null||!rest.isShowing())return;
-                rest.dismiss();
-                if(!foreground||engine!=resting)return;
-                try {
-                    if(resting.shortRest(tile,()->saveCurrent(resting))){
-                        resting.say("Megpihentél. Élet: "+Math.round(resting.health)+".");
-                        gameView.invalidate();
-                    }
-                }catch(IOException e){
-                    message("A pihenést nem sikerült menteni. Próbáld újra.");
-                }
-            }
-        };
-        GamePanels.Panel rest=panels.show("Rövid pihenés",content,false,()->{
-            timer.cancel();
-            shortRestPanel=null;
-        });
-        shortRestPanel=rest;
-        cancel.setOnClickListener(v->rest.cancel());
-        timer.start();
+        int tile=resting.interactionTarget();
+        try {
+            if(!resting.restTarget()||!resting.shortRest(tile,()->saveCurrent(resting)))resting.sit.recover();
+            resting.say("Kipihented magad. Erő: "+Math.round(resting.energy)+", élet: "+Math.round(resting.health)+".");
+        }catch(IOException e){
+            message("A pihenést nem sikerült menteni. Próbáld újra.");
+        }
     }
 
     private void campStorage(int tile){
@@ -1129,7 +1110,6 @@ public final class GameActivity extends Activity {
         else super.onBackPressed();
     }
     @Override protected void onPause(){super.onPause();foreground=false;paused=true;sound.pause();gameView.rest();gameView.resetInput();
-        if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null)night.clock.removeCallbacks(night.update);
         if(quickSaves()){if(night==null&&!gameView.saveFinishedHarvestOnPause())save();}
         else{gameView.saveFinishedHarvestOnPause();if(gameView.screen!=GameView.TITLE&&!engine.isDead()&&keep())daySave.saved();}}
@@ -1140,7 +1120,6 @@ public final class GameActivity extends Activity {
         if(level>=TRIM_MEMORY_BACKGROUND||level==TRIM_MEMORY_RUNNING_CRITICAL)if(gameView!=null)gameView.standby.drop();
     }
     @Override protected void onDestroy(){
-        if(shortRestPanel!=null)shortRestPanel.cancel();
         if(night!=null){night.clock.removeCallbacks(night.update);night=null;}
         if(gameView!=null){gameView.closeIsland();gameView.standby.drop();}
         if(saveSync!=null)saveSync.close();

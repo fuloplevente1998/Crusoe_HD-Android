@@ -41,7 +41,7 @@ final class TextsPart3 {
         map.put("Robinson életereje elfogyott. Visszatérhetsz az utolsó élő mentéshez, vagy új kalandot kezdhetsz.","Robinson health ran out. Return to the last living save or start a new adventure.");
         map.put("Rönk átfordítása","Roll the log");
         map.put("Rövid pihenés","Short rest");
-        map.put("Rövid pihenés · 10 másodperc. Élet: ","Short rest · 10 seconds. Health: ");
+        map.put("Rövid pihenés · 15 másodperc ülve. Erő: ","Short rest · sitting for 15 seconds. Strength: ");
         map.put("SIKERES FOGÁS","SUCCESSFUL CATCH");
         map.put("SIKERES KÓKUSZSZÜRET","SUCCESSFUL COCONUT HARVEST");
         map.put("Segítség!!! Egy cápa!!!","Help!!! A shark!!!");

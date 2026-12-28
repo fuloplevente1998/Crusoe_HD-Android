@@ -21,7 +21,7 @@ public final class GameView extends View {
     static final int COOK=-7;
     static final int STORY=-8;
     static final int ISLANDS=-15, CROSSING=-16;
-    static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11, STRIKE=-12, ROOM=-13, SWITCH=-14;
+    static final int PLACE=-9, CANCEL_PLACE=-10, TORCH=-11, STRIKE=-12, ROOM=-13, SWITCH=-14, REST=-17;
     record WorldAction(int tool,int target,String label) {}
     static final float ACTION_HEIGHT=64, ACTION_GAP=10;
     private static final float TILE=48;
@@ -63,6 +63,7 @@ public final class GameView extends View {
     final TrailArt trail=new TrailArt();
     private float logicalWidth=720,logicalHeight=1280,scale=1,contentLeft;
     float joyX,joyY;
+    final RunButton runner=new RunButton();
     private float cameraX,cameraY,joyOriginX,joyOriginY;
     IslandRenderer island;
     private boolean looking,pressedHud;
@@ -216,7 +217,7 @@ public final class GameView extends View {
     boolean nearStick(float x,float y){return activity.twoHanded()&&thumbs.onStick(x,y);}
     /** The pinch takes this finger away from the walk, the look or the tap it began. */
     void releaseFinger(int pointer){
-        if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;}
+        if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;runner.stop();}
         if(pointer==tapPointer){tapPointer=-1;pressedAction=null;looking=false;}
         thumbs.release(pointer);
     }
@@ -292,7 +293,7 @@ public final class GameView extends View {
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
-    public void resetInput(){joyPointer=tapPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;pinch.reset();field.letGo();fight.letGo();if(thumbs!=null)thumbs.reset();}
+    public void resetInput(){joyPointer=tapPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;runner.stop();pinch.reset();field.letGo();fight.letGo();if(thumbs!=null)thumbs.reset();}
     void text(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
     void centered(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
     void box(Canvas c,float l,float t,float r,float b,float radius,int color){p.setShader(null);p.setColor(color);dest.set(l,t,r,b);c.drawRoundRect(dest,radius,radius,p);}
@@ -380,24 +381,33 @@ public final class GameView extends View {
             float angle=island==null?0:island.yaw();
             boolean autoCamera=island!=null&&activity.autoCamera();
             if(island!=null)island.camera.setAutoFollow(autoCamera);
-            float inputAngle=course.view(joyPointer>=0,joyX,joyY,angle);
+            boolean alone=runner.locked(),held=joyPointer>=0||alone;
+            float stickX=alone?0:joyX,stickY=alone?-1:joyY;
+            float inputAngle=course.view(held,stickX,stickY,angle);
             float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
             // Only this simulation step counts as travel. Loading, landing and
             // changing maps between frames must not steer the camera.
             boolean inside=room.inside(),still=inside||room.busy();
             float startX=room.atX(),startY=room.atY();
-            float wayX=joyX*cos+joyY*sin,wayY=joyY*cos-joyX*sin;
+            // Only where a full push would run is there anything to hold back.
+            GameEngine walker=activity.engine;
+            boolean sprints=!inside&&!walker.afloat()&&!walker.indoors()&&walker.energy>0;
+            float share=sprints?runner.share((float)Math.hypot(stickX,stickY)):1;
+            float wayX=(stickX*cos+stickY*sin)*share,wayY=(stickY*cos-stickX*sin)*share;
             if(activity.engine.visit)activity.visit.keep();
             float[] tour=activity.spotTour.steer();
             if(tour!=null){wayX=tour[0];wayY=tour[1];}
             activity.engine.update(dt,still?0:wayX,still?0:wayY);
+            GameEngine e=activity.engine;
+            if(runner.frame(dt,held&&tour==null&&!still&&e.walking&&e.energy>0&&!e.afloat()&&!e.indoors()))activity.feedback();
+            if(activity.engine.sit.tick(dt))activity.rested();
             reactions.tick(activity.engine,dt);
             talk.tick(activity.engine,dt);
             boolean stays=room.tick(dt,wayX,wayY)==inside;
             travelX=stays?room.atX()-startX:0;
             travelY=stays?room.atY()-startY:0;
             if(island!=null&&activity.engine.combat.drawing)fight.look(island.camera,dt);
-            else if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,joyPointer>=0);
+            else if(island!=null&&activity.twoHanded())island.camera.chase(travelX,travelY,dt,held);
             else if(island!=null)island.camera.follow(travelX,travelY,dt);
             sceneryTime+=dt;
             if(activity.quickSaves())saveSeconds+=dt;
@@ -802,7 +812,7 @@ public final class GameView extends View {
         updateWorldActions();
         hud.cave=this.room.cavern();
         fight.hud(c);
-        boolean moving=joyPointer>=0 && e.walking && (joyX!=0 || joyY!=0);
+        boolean moving=(joyPointer>=0 && (joyX!=0 || joyY!=0) || runner.locked()) && e.walking;
         if(activity.twoHanded()){
             thumbs.draw(c,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw());
             return;
@@ -820,6 +830,7 @@ public final class GameView extends View {
         }
         // Joystick uses its own pointer; a second finger can press the action button.
         hud.joystick(c,112,stickY(),joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw(),e.running());
+            if(runner.offered()||runner.running())hud.runButton(c,112,stickY()-RunButton.ABOVE,runner.running(),sceneryTime);
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
             float left=worldActionMenu.actionLeft(i),top=worldActionMenu.actionTop(i);
@@ -903,7 +914,7 @@ public final class GameView extends View {
         if(photo.on)return photo.touch(event,action,index,pointer);
         if(activity.twoHanded())return thumbs.touch(event,action,index,pointer,x,y);
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
-            if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();updateJoystick(x,y);}
+            if(x<230&&y>stickY()-109&&y<stickY()+81&&joyPointer<0){joyPointer=pointer;joyOriginX=112;joyOriginY=stickY();runner.stop();updateJoystick(x,y);}
             else if(tapPointer<0){
                 tapPointer=pointer;tapStartX=x;tapStartY=y;pressedAction=worldActionMenu.worldActionAt(x,y);
                 fight.press(pressedAction);
@@ -919,7 +930,10 @@ public final class GameView extends View {
                 if(Math.abs(dx)>=40)island.camera.drag(dragYaw,dx);
             }
         }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
-            if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;}
+            if(pointer==joyPointer){
+                runner.lift(runner.over(touchX(event.getX(index))-joyOriginX,(event.getY(index)-getPaddingTop())/scale-joyOriginY));
+                joyPointer=-1;joyX=joyY=0;
+            }
             if(pointer==tapPointer){
                 tapPointer=-1;
                 WorldAction pressed=pressedAction;
@@ -941,9 +955,12 @@ public final class GameView extends View {
         boolean drawnAnyway=(screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused&&island!=null&&island.drives();
         if(!drawnAnyway)invalidate();
     }
-    private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
+    private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);
+        if(runner.over(dx,dy)){joyX=0;joyY=-1;return;}
+        float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
     void tap(float x,float y){
         GameEngine e=activity.engine;
+        runner.stop();
         if(hud.mapHit(x,y)){placement=null;openMap(-1);return;}
         int tab=hud.tab(x,y);
         if(tab>=0){

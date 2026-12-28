@@ -67,7 +67,7 @@ final class DeedView {
         kind=deed.kind;blast=-1;spit=-1;
         int facing=e.playerFacing();
         side=facing>=3&&facing<=5?-1:1;
-        pose=e.walking||e.afloat()?-1:kind==Deed.PANT?PlayerArt.BEND:PlayerArt.HOLD;
+        pose=e.walking||e.afloat()?-1:kind==Deed.PANT||kind==Deed.SIT?PlayerArt.BEND:PlayerArt.HOLD;
         if(pose<0)return false;
         float shake=kind==Deed.SHAKE?3.5f*(float)Math.sin(age*34)*there(age,.1f,1.3f):kind==Deed.SHIVER?1.3f*(float)Math.sin(age*55):0;
         float heave=kind==Deed.PANT?1.8f*(float)Math.sin(age*6.5f):0;
@@ -93,7 +93,7 @@ final class DeedView {
             swings(c,x,y,much,0xffcfe6ff,1.6f*(float)Math.sin(age*46));
             // What he breathes out in the cold.
             for(int i=0;i<3;i++){float t=(age*.75f+i*.33f)%1;breath(c,x+side*(17+t*24),y-73-t*13,4+t*9,(int)(190*(1-t)*much));}
-        }else{
+        }else if(kind==Deed.PANT){
             float much=there(age,.15f,2.7f),out=(age*6.5f/6.2832f)%1;
             // One breath with each heave of his back, and the sweat from his forehead.
             breath(c,x+side*(35+out*17),y-62+out*7,4+out*8,(int)(200*(1-out)*much));

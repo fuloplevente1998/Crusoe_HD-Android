@@ -36,7 +36,7 @@ final class WorldActionMenu {
             case HarvestGame.BOW -> game.withinReach(a.target())||game.combat.armed()&&game.combat.inSight(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
-            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM,SWITCH,ISLANDS,CROSSING -> true; // Already gated by the engine.
+            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM,SWITCH,ISLANDS,CROSSING,REST -> true; // Already gated by the engine.
             default -> game.harvestRequirement(a.tool(),a.target()).isEmpty();
         };
     }
@@ -50,6 +50,9 @@ final class WorldActionMenu {
         // His torch has a button as long as it lasts, only in a cave he cannot do without it.
         if(engine.exposure.hasTorch()&&!engine.isDead()&&!engine.finds.cave.inside()&&!engine.combat.drawing)
             view.worldActions.add(new WorldAction(SWITCH,-1,engine.exposure.burning()?"Eloltás":"Meggyújtás"));
+        // Last, so that the others stay where they are when it comes and goes.
+        if(view.screen==WORLD&&(engine.sit.sitting()||engine.sit.offered()))
+            view.worldActions.add(new WorldAction(REST,-1,engine.sit.sitting()?"Felkelés":"Pihenő"));
         view.worldActions.removeIf(action->!available(action));
     }
 

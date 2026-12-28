@@ -112,25 +112,22 @@ final class CampRest {
         return canRestAt(game.interactionTarget());
     }
 
-    float shortRestHealth(){
-        return clamp(game.health+SHORT_REST_HEALTH);
-    }
-
     String shortRestPreview(){
-        return "Rövid pihenés · 10 másodperc. Élet: "+statText(game.health)
-            +" → "+statText(shortRestHealth())+".";
+        return "Rövid pihenés · 15 másodperc ülve. Erő: "+statText(game.energy)+" → "+statText(clamp(game.energy+SitRest.GAIN))
+            +", élet: "+statText(game.health)+" → "+statText(clamp(game.health+SitRest.GAIN))+".";
     }
 
+    /** The end of a sit beside a camp: it also counts as a rest there, and it is saved at once. */
     boolean shortRest(int tile,SaveCommit save)throws IOException {
         if(!canRestAt(tile))return false;
-        float previousHealth=game.health;
+        float previousHealth=game.health,previousEnergy=game.energy;
         IslandStory.StorySnapshot before=game.story.storySnapshot();
-        game.health=shortRestHealth();
+        game.sit.recover();
         game.recordQuestEvent(QuestManager.EV_REST,-1);
         try {
             save.commit();
         }catch(IOException e){
-            game.health=previousHealth;game.story.storyRestore(before);
+            game.health=previousHealth;game.energy=previousEnergy;game.story.storyRestore(before);
             throw e;
         }
         return true;

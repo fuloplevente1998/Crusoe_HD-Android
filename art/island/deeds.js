@@ -7,7 +7,7 @@ import { heldTools, roastMeat } from './held-tools.js';
 // drinks, builds. The game has counted it already (Deed.java) and nobody waits for the movement:
 // what he takes on his way he snatches up without stopping, and his first step ends all other work.
 // Here are only the times and the places of the hands.
-export const TAKE = 1, CHOP = 2, SAW = 3, CUT = 4, EAT = 5, DRINK = 6, MAKE = 7, PUT = 8, GET = 9, BLAST = 10, COOK = 11, SHAKE = 12, SHIVER = 13, PANT = 14;
+export const TAKE = 1, CHOP = 2, SAW = 3, CUT = 4, EAT = 5, DRINK = 6, MAKE = 7, PUT = 8, GET = 9, BLAST = 10, COOK = 11, SHAKE = 12, SHIVER = 13, PANT = 14, SIT = 15;
 const { damp, clamp, lerp, smoothstep: smooth } = T.MathUtils;
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0);
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -16,14 +16,14 @@ const there = (t, from, to, back, end) => smooth(t, from, to) * (1 - smooth(t, b
 // The strokes of the axe, the saw and the hammer are heard at these times too (SoundScene.work).
 export const STROKES = { [CHOP]: [.34, .77, 1.20], [SAW]: [.30, 1.10], [MAKE]: [.34, 1.14] };
 export const FALLS = 1.63;
-export const LONG = { [TAKE]: 1.05, [CHOP]: 2.3, [SAW]: 2.3, [CUT]: 1.2, [EAT]: 1.65, [DRINK]: 1.7, [MAKE]: 2.2, [PUT]: .95, [GET]: 1.1, [BLAST]: 2.05, [COOK]: 3.2, [SHAKE]: 1.6, [SHIVER]: 2.6, [PANT]: 3.2 };
+export const LONG = { [TAKE]: 1.05, [CHOP]: 2.3, [SAW]: 2.3, [CUT]: 1.2, [EAT]: 1.65, [DRINK]: 1.7, [MAKE]: 2.2, [PUT]: .95, [GET]: 1.1, [BLAST]: 2.05, [COOK]: 3.2, [SHAKE]: 1.6, [SHIVER]: 2.6, [PANT]: 3.2, [SIT]: 15 };
 /** A rock: he lays the powder, it goes off, and from PIECE on he takes what is left of it. */
 export const BANG = .80, PIECE = 1.0;
 /** How high the spit is. */
 const HIGH = 1.46;
 /** So long his food turns over the fire (Deed.java: SPIT), then he takes it off. */
 export const SPIT = 2.1;
-// What ails him (Reactions.java): nothing in his hands, only the way he stands.
+// What ails him (Reactions.java) and his short rest (SitRest.java): nothing in his hands, only the way he is.
 const ails = kind => kind >= SHAKE;
 const walks = kind => kind === EAT || kind === DRINK, snatched = kind => kind === TAKE || kind === CUT || kind === GET;
 
@@ -40,7 +40,7 @@ export function blowAt(t, strokes) {
  * `item`: 0 it is not to be seen, 1 at its place, 2 in his hand, 3 on its way into the pouch.
  */
 export function bodyAt(kind, t) {
-    const out = { low: 0, lean: 0, nod: 0, step: 0, right: 0, left: 0, item: 0, share: 0, twist: 0 };
+    const out = { low: 0, lean: 0, nod: 0, step: 0, right: 0, left: 0, item: 0, share: 0, twist: 0, sit: 0 };
     if (t < 0 || t >= LONG[kind]) return out;
     if (kind === BLAST) return t < PIECE ? { ...bodyAt(PUT, t), item: 1 } : bodyAt(TAKE, t - PIECE);
     if (ails(kind)) {
@@ -57,6 +57,12 @@ export function bodyAt(kind, t) {
             out.lean = .12 * much;
             out.nod = .34 * much;
             out.twist = .075 * much * Math.sin(t * 46);
+        } else if (kind === SIT) {
+            // Down on the ground, the knees up, breathing easy.
+            out.sit = there(t, 0, .9, LONG[kind] - .8, LONG[kind] - .05);
+            out.right = out.left = out.sit;
+            out.lean = (.20 + .02 * Math.sin(t * 2.2)) * out.sit;
+            out.nod = .06 * out.sit;
         } else {
             // His back rises with every breath he draws.
             const breath = Math.sin(t * 6.5);
@@ -209,7 +215,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
     }
     let now = null, t = 0, last = 0, thing = null, wide = 1, full = V(1, 1, 1), world = null, turned = 0, away = 0, size = 0;
     const bite = V(), spin = new T.Euler(), place = V(), spot = V(), right = V(), left = V(), from = V(), at = V(), box = new T.Box3(), turn = new T.Quaternion(), lain = new T.Quaternion();
-    const body = { low: 0, lean: 0, nod: 0, twist: 0 };
+    const body = { low: 0, lean: 0, nod: 0, twist: 0, sit: 0 };
     // A point in front of him: to his right, up, ahead.
     const ahead = (x, y, z, out) => { const s = Math.sin(hero.rotation.y), c = Math.cos(hero.rotation.y); return out.set(hero.position.x - x * c + z * s, hero.position.y + y, hero.position.z + x * s + z * c); };
     function drop() {
@@ -260,6 +266,8 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         get kind() { return now?.kind ?? 0; },
         /** Whether it only shows what ails him. */
         get ails() { return !!now && ails(now.kind); },
+        /** How far down on the ground he is (gait.js puts his feet before him). */
+        get sit() { return body.sit; },
         /** Whether it takes both hands. */
         get both() { return [CHOP, SAW, CUT, MAKE, COOK].includes(now?.kind); },
         /** The hands belong to the game (field.js, fight.js), or the island has changed. */
@@ -300,9 +308,10 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
             body.nod = damp(body.nod, aim?.nod ?? 0, 20, dt);
             // A tremble is too quick to be followed softly.
             body.twist = aim?.twist ?? damp(body.twist, 0, 20, dt);
+            body.sit = damp(body.sit, aim?.sit ?? 0, 14, dt);
             const { low, lean, twist } = body;
             if (Math.abs(twist) > .002) { turnBone(hero, chest, Y, twist); turnBone(hero, head, Y, -.6 * twist); }
-            if (low < .003 && Math.abs(lean) < .003) return;
+            if (low < .003 && Math.abs(lean) < .003 && body.sit < .003) return;
             hips.position.y -= .40 * low;
             hips.position.z -= .16 * low + .06 * lean;
             turnBone(hero, hips, X, .42 * low + .35 * lean);

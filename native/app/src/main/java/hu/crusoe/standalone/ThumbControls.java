@@ -70,7 +70,7 @@ final class ThumbControls {
             if(action.tool()==HarvestGame.BOW&&game.combat.armed()&&(game.combat.drawing||game.combat.threat(3)==action.target()
                     ||game.selected==action.target()))return i;
         }
-        for(int i=0;i<actions.size();i++)if(actions.get(i).tool()!=GameView.PACK_TENT&&actions.get(i).tool()!=GameView.SWITCH)return i;
+        for(int i=0;i<actions.size();i++)if(actions.get(i).tool()!=GameView.PACK_TENT&&actions.get(i).tool()!=GameView.SWITCH&&actions.get(i).tool()!=GameView.REST)return i;
         return -1;
     }
 
@@ -97,6 +97,7 @@ final class ThumbControls {
 
     void draw(Canvas c,float travelX,float travelY,float yaw){
         hud.joystick(c,stickX,stickY,view.joyX,view.joyY,travelX,travelY,yaw,view.activity.engine.running());
+        if(view.runner.offered()||view.runner.running())hud.runButton(c,stickX,stickY-RunButton.ABOVE,view.runner.running(),view.sceneryTime);
         GameEngine game=view.activity.engine;
         List<GameView.WorldAction> actions=view.worldActions;
         int main=main(game,actions);
@@ -148,6 +149,7 @@ final class ThumbControls {
             boolean busy=view.onHud(x,y)||at(x,y)!=null;
             if(view.joyPointer<0&&!busy&&onStick(x,y)){
                 view.joyPointer=pointer;
+                view.runner.stop();
                 stickDown=event.getEventTime();
                 stickStartX=x;stickStartY=y;
                 // Close to the drawn stick its middle stays put, so a tap on the rim steers at once.
@@ -174,6 +176,7 @@ final class ThumbControls {
         }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             if(pointer==view.joyPointer){
                 boolean tapped=!stickMoved&&event.getEventTime()-stickDown<TAP_MS;
+                view.runner.lift(view.runner.over(view.touchX(event.getX(index))-stickX,view.touchY(event.getY(index))-stickY));
                 view.joyPointer=-1;view.joyX=view.joyY=0;
                 stickX=restX;stickY=restY;
                 if(tapped){view.performClick();view.tap(x,y);}
@@ -198,6 +201,7 @@ final class ThumbControls {
 
     private void steer(float x,float y){
         float dx=x-stickX,dy=y-stickY,length=(float)Math.hypot(dx,dy),full=Math.max(58,length);
+        if(view.runner.over(dx,dy)){view.joyX=0;view.joyY=-1;return;}
         view.joyX=dx/full;view.joyY=dy/full;
     }
 

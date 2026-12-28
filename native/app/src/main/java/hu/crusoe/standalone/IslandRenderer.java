@@ -413,13 +413,16 @@ final class IslandRenderer {
     }
     private final Stamina stamina = new Stamina();
     private static boolean told;
-    /** Fewer pictures than asked for while the phone cannot keep up. The measurements of the test build that hold the beat themselves keep it. */
+    /** Fewer pictures than asked for while the phone cannot keep up, unless the player turned that off.
+     *  The measurements of the test build that hold the beat themselves keep it. */
     private int wish(float hertz, int asked) {
-        if (engine == null || owner.activity.perfReport.holds()) return calm ? Math.min(asked, CALM) : asked;
+        if (engine == null || owner.activity.perfReport.holds() || !owner.activity.graphics().autoFrames()) return calm ? Math.min(asked, CALM) : asked;
         int wish = stamina.wish(System.nanoTime(), asked, hertz, engine.load, owner.activity.perfReport.warmth(), calm);
         if (stamina.slowed() && !told) {
             told = true;
-            owner.activity.engine.say("Melegszik a telefon: a kép egyenletesen, kevesebb FPS-sel megy. Ha lehűl, visszaáll.");
+            owner.activity.engine.say(owner.activity.perfReport.warmth() >= Stamina.CRITICAL
+                ? "Melegszik a telefon: a kép egyenletesen, kevesebb FPS-sel megy. Ha lehűl, visszaáll."
+                : "Sok itt a rajzolnivaló: a kép egyenletesen, kevesebb FPS-sel megy. Utána visszaáll.");
         }
         return calm ? Math.min(wish, CALM) : wish;
     }

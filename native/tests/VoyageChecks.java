@@ -222,14 +222,21 @@ final class VoyageChecks {
         }
     }
 
+    /** As many short rests as give back sixty health. The route was played with his strength left as it was. */
+    static void shortRests(GameEngine game,int camp)throws IOException{
+        float strength=game.energy;
+        for(int i=0;i<6;i++)check(game.shortRest(camp,()->{}),"Sit down at the camp");
+        game.energy=strength;
+    }
+
     private void recoverWhileTravelling(){
         eatIfNeeded(game);
         if(game.health>=65||game.inventory[TENT]==0||game.afloat()||game.isDead())return;
         try{
             if(!game.placeTent(()->{}))return;
             int camp=game.selected;
-            check(game.shortRest(camp,()->{})&&game.shortRest(camp,()->{})
-                &&game.packTent(camp,()->{}),"Recover at a travel camp");
+            shortRests(game,camp);
+            check(game.packTent(camp,()->{}),"Recover at a travel camp");
         }catch(IOException impossible){throw new AssertionError(impossible);}
     }
 

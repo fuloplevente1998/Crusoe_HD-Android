@@ -1074,12 +1074,19 @@ public class GameActivityTest {
         assertEquals(60,a.graphics().frames());
         a.settings(SettingsPanel.LOOK);
         GamePanels.Panel settings=a.panels.top();
+        assertTrue(settings.findViewWithTag("frames:auto").isSelected());
+        assertFalse(settings.findViewWithTag("frames:60").isSelected());
+        assertTrue(a.graphics().autoFrames());
+        settings.findViewWithTag("frames:60").performClick();
         assertTrue(settings.findViewWithTag("frames:60").isSelected());
+        assertFalse(a.graphics().autoFrames());
+        settings.findViewWithTag("frames:auto").performClick();
+        assertTrue(a.graphics().autoFrames());
         // The screen here has 60 Hz: 45 would not be even.
         assertNull(settings.findViewWithTag("frames:45"));
         settings.findViewWithTag("frames:30").performClick();
         assertTrue(settings.findViewWithTag("frames:30").isSelected());
-        assertFalse(settings.findViewWithTag("frames:60").isSelected());
+        assertFalse(settings.findViewWithTag("frames:auto").isSelected());
         assertEquals(30,a.perfReport.frames());
         assertEquals(30,create().graphics().frames());
         assertEquals("medium",a.graphics().level());
@@ -3990,7 +3997,12 @@ public class GameActivityTest {
         assertEquals(7,e.hour,0);assertEquals(3,e.day);assertEquals(100,e.energy,0);assertEquals(0,e.food,0);assertEquals(0,e.water,0);
     }
 
-    @Test public void shortRestWaitsForCompletionAndSavesOnlyAfterSuccess()throws Exception {
+    /** The game's own steps, without waiting for the screen. */
+    private static void sitFor(GameActivity activity,float seconds){
+        for(int i=0;i<Math.round(seconds*10);i++)if(activity.engine.sit.tick(.1f))activity.rested();
+    }
+
+    @Test public void shortRestSitsDownAndSavesOnlyAfterSuccess()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
@@ -4000,36 +4012,32 @@ public class GameActivityTest {
         game.health=78;game.food=40;game.water=30;game.energy=20;game.hour=23;
         assertTrue(activity.save());
         render(activity,720,1280);
-        var clock=Shadows.shadowOf(Looper.getMainLooper());
 
         tap(activity,500,1112);
-        assertTrue(containsText(activity.panels.top(),"Élet: 78 → 100"));
+        assertTrue(containsText(activity.panels.top(),"Erő: 20 → 30, élet: 78 → 88"));
         pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(9,TimeUnit.SECONDS);
-        assertEquals(78,game.health,0);
-        pressDialogButton(activity.panels.top(),"Mégsem");
-        clock.idleFor(2,TimeUnit.SECONDS);
+        assertNull(activity.panels.top());
+        assertTrue(game.sit.sitting());
+        sitFor(activity,14);
         assertEquals(78,game.health,0);
 
         File blocked=blockNextCheckpoint(activity);
-        tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(10,TimeUnit.SECONDS);
-        assertNull(activity.panels.top());
+        sitFor(activity,2);
+        assertFalse(game.sit.sitting());
         assertEquals(78,game.health,0);
+        assertEquals(20,game.energy,0);
 
         Files.delete(blocked.toPath());
-        tap(activity,500,1112);
+        render(activity,720,1280);tap(activity,500,1112);
         pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(10,TimeUnit.SECONDS);
-        assertNull(activity.panels.top());
+        sitFor(activity,16);
         GameEngine saved=new GameEngine(game.data);
         saved.load(activity.localBackup().primary());
-        assertEquals(100,game.health,0);
-        assertEquals(100,saved.health,0);
+        assertEquals(88,game.health,0);
+        assertEquals(88,saved.health,0);
+        assertEquals(30,saved.energy,0);
         assertEquals(40,saved.food,0);
         assertEquals(30,saved.water,0);
-        assertEquals(20,saved.energy,0);
         assertEquals(23,saved.hour,0);
     }
 
@@ -4088,34 +4096,17 @@ public class GameActivityTest {
         assertEquals(0,saved.inventory[0]);assertEquals(15,saved.food,0);
     }
 
-    @Test public void shortRestBackgroundAndBackCancelWithoutHealing()throws Exception {
+    @Test public void aStepEndsTheShortRestWithoutHealing()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
-        int camp=(int)game.y*180+(int)game.x+1;
-        game.objects[camp]=18;
-        game.selected=camp;
         game.health=50;
-        assertTrue(activity.save());
-        render(activity,720,1280);
-        var clock=Shadows.shadowOf(Looper.getMainLooper());
-
-        tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(5,TimeUnit.SECONDS);
-        activity.onPause();
-        clock.idleFor(11,TimeUnit.SECONDS);
-        assertEquals(50,game.health,0);
-        GameEngine saved=new GameEngine(game.data);
-        saved.load(activity.localBackup().primary());
-        assertEquals(50,saved.health,0);
-
-        activity.onResume();
-        render(activity,720,1280);tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(5,TimeUnit.SECONDS);
-        activity.onBackPressed();
-        clock.idleFor(11,TimeUnit.SECONDS);
+        game.stop();
+        assertTrue(game.sit.start());
+        sitFor(activity,5);
+        game.update(.1f,0,1);
+        sitFor(activity,20);
+        assertFalse(game.sit.sitting());
         assertEquals(50,game.health,0);
     }
 

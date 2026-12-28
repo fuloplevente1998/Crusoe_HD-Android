@@ -264,8 +264,8 @@ public final class EngineChecks {
                 try{
                     if(e.placeTent(()->{})){
                         int camp=e.selected;
-                        check(e.shortRest(camp,()->{})&&e.shortRest(camp,()->{})
-                            &&e.packTent(camp,()->{}),"Travel tent allows a safe recovery stop");
+                        VoyageChecks.shortRests(e,camp);
+                        check(e.packTent(camp,()->{}),"Travel tent allows a safe recovery stop");
                     }
                 }catch(IOException impossible){throw new AssertionError(impossible);}
             }
@@ -357,7 +357,7 @@ public final class EngineChecks {
         collect(game,77,1); // Hammer
         // The harder drain requires a real supply stop before the inland pickups.
         approach(game,tent);
-        check(game.shortRest(tent,()->{})&&game.shortRest(tent,()->{}),"Recover at the tent before the inland route");
+        try{VoyageChecks.shortRests(game,tent);}catch(IOException impossible){throw new AssertionError(impossible);}
         check(game.packTent(tent,()->{}),"Pack the tent for the inland journey");
         collect(game,11,11);
         collect(game,13,5);
@@ -1485,13 +1485,30 @@ public final class EngineChecks {
         }catch(IOException expected){
             check(game.health==78,"Failed short-rest save preserves the previous health");
         }
-        check(game.shortRest(flag,()->{})&&game.health==100,
-            "Short rest adds at most 30 health and caps at 100");
-        game.health=50;
+        game.energy=40;
+        check(game.shortRest(flag,()->{})&&game.health==88&&game.energy==50,
+            "Short rest adds 10 health and 10 strength");
+        game.health=95;
+        check(game.shortRest(flag,()->{})&&game.health==100,"Short rest caps at 100");
+        game.health=70;
         check(game.shortRest(flag,()->{})&&game.health==80,
-            "Short rest adds exactly 30 health below the cap");
+            "Short rest adds exactly 10 health below the cap");
         check(!game.shortRest(flag+180,()->{})&&game.health==80,
             "Short rest requires a nearby camp");
+        game.stop();game.energy=20;game.health=60;
+        check(game.sit.offered()&&game.sit.start()&&game.sit.sitting()&&game.deed.kind==Deed.SIT,
+            "He sits down anywhere he stands");
+        check(!game.sit.tick(14.9f)&&game.energy==20&&game.sit.seconds()==1,"Nothing is given before the time is up");
+        check(game.sit.tick(.2f)&&!game.sit.sitting(),"After fifteen seconds the rest is done");
+        game.sit.recover();
+        check(game.energy==30&&game.health==70,"The sit gives 10 strength and 10 health");
+        check(game.sit.start(),"He can sit again");
+        game.update(.1f,1,0);
+        check(!game.sit.tick(20)&&!game.sit.sitting()&&game.deed.kind!=Deed.SIT,"A step ends the sit with nothing");
+        game.stop();
+        check(game.sit.start(),"He sits down once more");
+        game.deed.begin(Deed.EAT,0,-1,0);
+        check(!game.sit.tick(20)&&!game.sit.sitting()&&game.deed.kind==Deed.EAT,"Other work ends the sit and keeps its own movement");
 
         GameEngine kitchen=campFixture();
         int fire=kitchen.selected+1;
@@ -1555,8 +1572,8 @@ public final class EngineChecks {
         check(!game.restPreview().contains("egyél és igyál"),
             "Long-rest warning stays off just above the exact food and water costs");
         game.health=69.9f;
-        check(game.shortRestPreview().contains("69,9 → 99,9")
-                &&game.shortRest(flag,()->{})&&Math.abs(game.health-99.9f)<.001,
+        check(game.shortRestPreview().contains("69,9 → 79,9")
+                &&game.shortRest(flag,()->{})&&Math.abs(game.health-79.9f)<.001,
             "Short-rest preview and execution agree on fractional health");
 
         kitchen.x-=1;
