@@ -26,7 +26,7 @@ vertex {
         material.place = vec4(world,t.y);
         material.stood = vec4(t*vec3(length(p.x),length(p.y),length(p.z))*.36+fract(p.at.x*.37+p.at.z*.61),fract(sin(dot(p.at.xz,vec2(12.99,78.23)))*437.58));
         material.paintOf = vec4(1.5*color.rgb*color.rgb,0.);
-        material.own = vec4(own,clamp(dot(p.x,p.y)/(length(p.x)*length(p.y))*2000.,0.,1.));
+        material.own = vec4(own,0.);
         material.shown = vec4(shown,normalize(p.x.xz));
     }
 }
@@ -52,17 +52,15 @@ fragment {
         float y = variable_place.w, kind = variable_stood.w;
         vec2 turned = variable_shown.zw;
         vec3 own = normalize(variable_own.xyz), color = variable_paintOf.rgb;
-        float chip, moss, wet;
+        float chip, moss;
         vec3 slope;
-        color = stoneOf(color,q,own,turned,y,kind,vec2(variable_own.w,place.y),slope,chip,moss,wet);
+        color = stoneOf(color,q,own,turned,y,kind,slope,chip,moss);
         color *= 1.-.25*materialParams.weather.x;
         vec3 n = normalize(normalize(vertex_worldNormal)-slope*(.95-.35*moss)), sun = materialParams.sunDir;
         vec3 view = normalize(materialParams.eye-place), direct = materialParams.sunColor*sunAt(place,normalize(vertex_worldNormal));
-        // Wet stone mirrors the sky at a flat angle and the sun where it faces it; dry stone and moss stay dull.
-        color += max(wet,.6*materialParams.weather.x*(1.-moss))*.34*pow(1.-clamp(dot(n,view),0.,1.),3.)*vec3(.80,.92,1.);
         float toward = clamp(dot(n,sun),0.,1.);
         vec3 c = color*(direct*toward+skyLight(n));
-        c += direct*3.*pow(clamp(dot(n,normalize(sun+view)),0.,1.),18.)*max(mix(.008+.018*chip,.15+.05*chip,materialParams.weather.x)*(1.-moss),(.22+.16*chip)*wet*(1.-.5*moss));
+        c += direct*3.*pow(clamp(dot(n,normalize(sun+view)),0.,1.),18.)*(.03+.05*chip+.12*materialParams.weather.x)*(1.-moss);
         material.emissive = vec4(inAir(c,place,1.),0.);
 #endif
     }

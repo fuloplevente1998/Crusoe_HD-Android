@@ -66,9 +66,8 @@ void Trial::ground(const Land& land) {
     paint->setParameter("leaves", mLeaves, soft);
     paint->setParameter("soil", mGrain, soft);
     paint->setParameter("relief", mRelief, soft);
-    paint->setParameter("stones", mStones, soft);
-    Texture* surf = Texture::Builder().width(uint32_t(g.side)).height(uint32_t(g.side)).levels(1).format(Texture::InternalFormat::RGBA8).build(mEngine);
-    surf->setImage(mEngine, 0, pixels(std::vector<uint8_t>(land.surf, land.surf + 4 * size_t(g.side) * g.side), Texture::Format::RGBA, Texture::Type::UBYTE));
+    Texture* surf = Texture::Builder().width(uint32_t(g.side)).height(uint32_t(g.side)).levels(1).format(Texture::InternalFormat::RG8).build(mEngine);
+    surf->setImage(mEngine, 0, pixels(std::vector<uint8_t>(land.surf, land.surf + 2 * size_t(g.side) * g.side), Texture::Format::RG, Texture::Type::UBYTE));
     mTo->pictures.push_back(surf);
     paint->setParameter("surf", surf, edge);
     paint->setParameter("width", land.tint[9]);

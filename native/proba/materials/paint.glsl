@@ -154,8 +154,7 @@ vec3 barkOf(vec3 color, highp vec3 woodPos) {
     float fibre = noise(uv * vec2(13.,115.));
     float detail = 1.-smoothstep(.013,.056,length(fwidth(grain)));
     float split = smoothstep(.57,.76,ridge+.19*(fibre-.5));
-    // Not on sawn and split wood, which is pale.
-    float shell = 1.-smoothstep(.27,.42,diffuseColor.r);
+    float shell = 1.-smoothstep(.64,.68,abs(woodPos.x));
     diffuseColor.rgb *= mix(1.,.75+.46*drift+.49*(fibre-.5)-.55*split,detail*shell);
     diffuseColor.rgb *= mix(.72,1.08,smoothstep(.0,.44,woodPos.y));
 

@@ -178,7 +178,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mCaster = material("caster");
     mSoil = material("ground");
     mWater = material("sea");
-    mSheet = picture("sheet"); mSprays = picture("sprays"); mLeaves = picture("leaves"); mGrain = picture("soil"); mRelief = picture("relief"); mStones = picture("stones"); mRug = picture("rug");
+    mSheet = picture("sheet"); mSprays = picture("sprays"); mLeaves = picture("leaves"); mGrain = picture("soil"); mRelief = picture("relief"); mRug = picture("rug");
     mNone = Texture::Builder().width(1).height(1).levels(1).format(Texture::InternalFormat::RGBA8).build(engine);
     mNone->setImage(engine, 0, pixels(std::vector<uint8_t>(4), Texture::Format::RGBA, Texture::Type::UBYTE));
     shadows(2048);

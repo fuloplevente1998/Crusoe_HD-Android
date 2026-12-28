@@ -6,7 +6,7 @@ import { roomBits, roomWriter, skySeen, trimmed } from './native-room.js';
 // What is blended over the island, by the name of its material: its kind in veil.mat, and the numbers it needs.
 const of = (...names) => o => names.map(name => o.material.uniforms[name].value);
 const veils = {
-    warm: [1, of('power')], halo: [2, of('power')], smoke: [15, of('seconds', 'night')], bank: [16, of('seconds', 'night')],
+    warm: [1, of('power')], halo: [2, of('power')], smoke: [15, of('seconds', 'night')],
     sole: [3, (o, k) => [o.material.uniforms.night.value, o.geometry.attributes.faint.getX(k)]],
     blob: [4, () => []], star: [5, of('seconds', 'night')], hollow: [6, () => []], tile: [7, of('seconds', 'chosen')],
     nest: [8, o => [...of('night', 'dug')(o), o.material.userData.long]],

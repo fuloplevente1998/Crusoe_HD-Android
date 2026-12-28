@@ -7,13 +7,12 @@ import { boulder } from './boulder.js';
 import { prepareFoliage } from './foliage.js';
 import { cells, sheetUV } from './leaf-paint.js';
 import './trees.js';
-import './wild-trees.js';
-import './wilds.js';
 import { biomeAt, biomes, regionAt, treeIn } from './biomes.js';
-import { farPlants, horizonPlants, isTree, plantNames, plantShape } from './plant-shapes.js';
+import { farPlants, horizonPlants, plantNames, plantShape } from './plant-shapes.js';
 
 const variants = [...plantNames.map(name => [name, 0]), ...farPlants.map(name => [name, 1]), ...horizonPlants.map(name => [name, 2])];
-const budget = { southPalm: 2200, bamboo: 1550, creeper: 700, fallen: 950 };
+const isTree = name => name.startsWith('tree');
+const budget = { southPalm: 2200, bamboo: 1550, creeper: 700 };
 // Every leaf is there in the distance too, with fewer folds.
 const farBudget = { southPalm: 560, bamboo: 470 };
 
@@ -63,7 +62,7 @@ test('leaves carry a picture, wood does not, and stems face outward', () => {
             if (triangle.getArea() < 1e-9) continue;
             assert.ok(triangle.getNormal(face).dot(up.fromBufferAttribute(normal, a)) > 0, name + ' is inside out');
         }
-        assert.ok(leaves > 0 || ['thorn', 'snag'].includes(name), name);
+        assert.ok(leaves > 0, name);
     }
 });
 
@@ -96,9 +95,6 @@ test('every region grows several species that exist, and sand always reads as co
         trees.forEach(([name]) => grown.add(name));
         for (const name of Object.values(low)) assert.ok(plantNames.includes(name), region);
     }
-    // Those of wild-trees.js stand by what the map has around them (wildKind of wilds.js, `beside` in biomes.js).
-    for (const { beside } of Object.values(biomes)) if (beside) grown.add(beside[0]);
-    for (const name of ['treeMangrove', 'treeCypress', 'treeThirsty']) grown.add(name);
     assert.deepEqual([...grown].sort(), plantNames.filter(isTree).sort());
     const seen = new Set();
     for (let x = 0; x < 180; x += 3) for (let z = 0; z < 180; z += 3) {
@@ -107,7 +103,7 @@ test('every region grows several species that exist, and sand always reads as co
         seen.add(regionAt('island', x, z));
     }
     // The coast follows the sand instead of a place on the main island.
-    assert.equal(seen.size, Object.keys(biomes).length - 4);
+    assert.equal(seen.size, Object.keys(biomes).length - 1);
     assert.ok(regionAt('nowhere', 3, 3).trees);
 });
 

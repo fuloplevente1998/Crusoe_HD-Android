@@ -3,7 +3,6 @@ import { palette, crag, sandOf, TILE } from './landscape.js';
 import { roughAt } from './detail.js';
 import { shape, putShape } from './native.js';
 import { quality } from './quality.js';
-import { wilds } from './wilds.js';
 
 // What stands still on an island: ground, water, plants and stones, for the native engine
 // (native/proba, Island.cpp). The main island as it is at the start of a game lies ready in
@@ -13,7 +12,7 @@ import { wilds } from './wilds.js';
 // The models the native engine has from the main island (export.cjs compares).
 export const baked = new Set(['rock', 'turf', 'strew', 'meadow', 'tuft', 'fern', 'strandGrass', 'treeFern', 'groundcover', 'monstera', 'treeSlim',
     'flower', 'southPalm', 'treeAlmond', 'treeRain', 'bamboo', 'fronds', 'wrack', 'creeper', 'treeBanana', 'treeTall', 'treeRavenala',
-    'treePandanus', 'treeFlame', ...wilds]);
+    'treePandanus', 'treeFlame']);
 
 // A short sign of the shared map (IslandFrame.java): FNV-1a.
 export function digest(text) {
@@ -42,7 +41,7 @@ export function standing(world) {
 }
 const clamp8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
 function putGround(out, world, area, size) {
-    const { position, color, shade, roots, shelter, bed: bedding, normal } = world.ground.geometry.attributes, n = position.count;
+    const { position, color, shade, roots, shelter, normal } = world.ground.geometry.attributes, n = position.count;
     out.int(Math.round(Math.sqrt(n)));
     const p = new Float32Array(n), c = new Uint8Array(4 * n), q = new Int8Array(4 * n), s = new Uint8Array(4 * n);
     for (let i = 0; i < n; i++) {
@@ -51,13 +50,13 @@ function putGround(out, world, area, size) {
             c[4 * i + e] = clamp8(Math.sqrt(color.array[3 * i + e] / 1.5));
             q[4 * i + e] = Math.round(127 * normal.array[3 * i + e]);
         }
-        s[4 * i] = shade.array[i]; s[4 * i + 1] = roots.array[i]; s[4 * i + 2] = shelter.array[i]; s[4 * i + 3] = bedding.array[i];
+        s[4 * i] = shade.array[i]; s[4 * i + 1] = roots.array[i]; s[4 * i + 2] = shelter.array[i];
     }
     out.real(position.getX(0), position.getZ(0), position.getX(1) - position.getX(0));
     for (const part of [p, c, q, s]) out.put(part);
-    // How far the waterline is, how deep the bed lies for the eye, and what kind of water it is.
-    const { data } = world.surf.image, bed = world.field.image.data, bog = world.bogs.image.data, water = new Uint8Array(4 * n);
-    for (let i = 0; i < n; i++) { water[4 * i] = data[i]; water[4 * i + 1] = bed[i]; water[4 * i + 2] = bog[2 * i]; water[4 * i + 3] = bog[2 * i + 1]; }
+    // How far the waterline is, and how deep the bed lies for the eye.
+    const { data } = world.surf.image, bed = world.field.image.data, water = new Uint8Array(2 * n);
+    for (let i = 0; i < n; i++) { water[2 * i] = data[i]; water[2 * i + 1] = bed[i]; }
     out.put(water);
     const { shallows, lagoon, deep, stone } = palette(area);
     out.real(...shallows, ...lagoon, ...deep, size * TILE, world.sea.position.y, stone, ...crag(area).toArray(), ...sandOf(area).toArray());

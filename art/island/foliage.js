@@ -130,8 +130,8 @@ export function prepareFoliage(geometry, name, range = 255) {
     const { clamp, smoothstep } = T.MathUtils;
     const palm = name === 'southPalm';
     // Grass keeps the light of the ground it grows from.
-    const grass = ['turf', 'meadow', 'tuft', 'groundcover', 'strandGrass', 'straw'].includes(name);
-    const tree = palm || /^tree|Tree$/.test(name);
+    const grass = ['turf', 'meadow', 'tuft', 'groundcover', 'strandGrass'].includes(name);
+    const tree = palm || name.startsWith('tree');
     for (let i = 0; i < position.count; i++) {
         const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
         // The coastal palm crown is offset by its curved trunk (flora.py).

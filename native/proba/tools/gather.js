@@ -89,13 +89,13 @@
             });
             seen.rug = window.probe().rug;
             // Stone and sand of the cave: photographs, as points.
-            for (const [name, size, file = `cave-${name}.jpg`] of [['rock', 1024], ['sand', 512], ['stones', 512, 'ground-stones.jpg']]) {
-                const image = await createImageBitmap(await (await fetch(file)).blob(), { resizeWidth: size, resizeHeight: size, resizeQuality: 'high', colorSpaceConversion: 'none' });
+            for (const [name, size] of [['rock', 1024], ['sand', 512]]) {
+                const image = await createImageBitmap(await (await fetch(`cave-${name}.jpg`)).blob(), { resizeWidth: size, resizeHeight: size, resizeQuality: 'high', colorSpaceConversion: 'none' });
                 const paper = new OffscreenCanvas(size, size).getContext('2d');
                 paper.drawImage(image, 0, 0);
                 seen[name] = { image: { data: new Uint8Array(paper.getImageData(0, 0, size, size).data), width: size, height: size } };
             }
-            const names = ['sheet', 'sprays', 'leaves', 'soil', 'relief', 'rug', 'rock', 'sand', 'stones'];
+            const names = ['sheet', 'sprays', 'leaves', 'soil', 'relief', 'rug', 'rock', 'sand'];
             int(names.length);
             for (const name of names) {
                 const { data, width, height } = seen[name].image;

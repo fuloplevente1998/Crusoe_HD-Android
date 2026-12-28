@@ -37,7 +37,7 @@ export function finishLeaves(shader) {
 }
 
 export function finishStone(shader) {
-    patch(shader, { lights: gloss(18, 'max((.008+.018*chip)*(1.-moss),(.22+.16*chip)*wet*(1.-.5*moss))') });
+    patch(shader, { lights: gloss(18, '(.03+.05*chip)*(1.-moss)') });
 }
 
 // Also for the native engine (native/proba/tools/paint.mjs).
@@ -46,7 +46,7 @@ export const groundFinish = {
         // Thin water over the flats, and puddles where rain can gather.
         // The vertex paint has no grit in it, so the sheet has no pinholes.
         float film = wet*smoothstep(-.2,.14,vColor.b-vColor.r);
-        film = smoothstep(.02,.7,film)*(1.-bog);
+        film = smoothstep(.02,.7,film);
         float level = smoothstep(.82,.98,1.-length(vec2(dFdx(ground.y),dFdy(ground.y)))/max(.001,footprint));
         float puddle = rain > 0. ? rain*smoothstep(.50,.66,noise(ground.xz*.42+11.))*(1.-film)*level : 0.;
         float mirrorMask = max(film,puddle);

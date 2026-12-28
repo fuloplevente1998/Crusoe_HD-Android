@@ -1,4 +1,3 @@
-import { cushion, knot, trunk } from './logs.js';
 import { mix, smooth, tone } from './sculpt.js';
 
 // What the island itself gives: stone, clay, wood, fibre and leaves.
@@ -87,19 +86,16 @@ function cotton(s) {
     for (const [a, y] of [[.4, .20], [2.4, .30], [4.3, .24], [5.6, .52]]) s.leaf([0, y, 0], [sin(a), .4, cos(a)], .40, .15, GREEN, { droop: .5, steps: 5 });
 }
 
-// Felled trunks (logs.js). craft.js does not touch them: world.js paints the bark.
-const lying = draw => s => s.at([0, .42, 0], [0, 0, PI / 2], 1, draw);
-const log = lying(t => {
-    trunk(t, { seed: 1, mossy: .55 });
-    knot(t, [.36, .30, .12], [.30, 0, -1.25]);
-    for (const [y, a, size] of [[-.46, 1.25, .13], [-.08, 1.9, .12], [.5, 1.6, .13]]) cushion(t, [.40 * sin(a), y, .40 * cos(a)], [1, 0, 0], size, y * 9);
-});
-// The big one was torn off by the wind: sawn on one side, splinters on the other.
-const giantLog = lying(t => {
-    trunk(t, { seed: 4, mossy: .72, plates: 14, ends: ['broken', 'cut'] });
-    knot(t, [.35, -.22, -.12], [-.30, 0, -1.2], 1.15);
-    knot(t, [.05, .38, .37], [1.35, 0, -.1], .8);
-    for (const [y, a, size] of [[-.5, 1.7, .14], [.12, 1.2, .14], [.42, 1.8, .13]]) cushion(t, [.40 * sin(a), y, .40 * cos(a)], [1, 0, 0], size, y * 7);
+// A felled trunk. craft.js does not touch it: world.js paints the bark.
+const trunk = ({ moss: green, stub, cut }) => s => s.at([0, .42, 0], [0, 0, PI / 2], 1, t => {
+    const n = 34, half = .78, ridge = (a, y) => 1 + .045 * sin(a * 9 + 2.6 * sin(y * 4)) + .035 * sin(a * 4 + y * 3);
+    const bark = (x, y, z) => { const a = Math.atan2(x, z), g = sin(a * 9 + 2.6 * sin(y * 4)); const c = mix(0x573420, 0xa06d42, .5 + .5 * g).getHex(); const top = x / .42; return top > .55 - .25 * sin(y * 5) && green ? mix(c, 0x6f9a35, (top - .4) * 1.8) : c; };
+    const ends = (x, y, z) => { const r = Math.hypot(x, z) / .37; return r > .99 ? 0x7a4c2c : Math.round(r * 12) % 2 ? 0xd39c5c : 0xf2ca8c; };
+    t.lathe([[.40, -half], ...Array.from({ length: 13 }, (_, i) => [.405 + .018 * sin(i * 1.7), -half + .02 + (2 * half - .04) * i / 12]), [.40, half]], bark, 'wood', { sides: n, bump: ridge });
+    for (const e of [-1, 1]) t.at([0, 0, 0], e < 0 ? [PI, 0, 0] : null, 1, c => c.lathe([[.385, half], [.365, half + .012], ...[.335, .304, .273, .242, .211, .18, .149, .118, .087, .056, .025, 0].map(r => [r, half + .014])], ends, 'wood', { sides: n, bump: (a, y) => .97 + .03 * sin(a * 9) }));
+    if (stub) t.at([.30, .30, .10], [.35, 0, -.95], 1, c => { c.lathe([[.15, 0], [.12, .10], [.11, .26]], 0x7a4c2c, 'wood', { sides: 14 }); c.lathe([[.11, .26], [.06, .27], [0, .268]], ends, 'wood', { sides: 14 }); });
+    for (const [y, a] of [[-.45, 1.1], [.12, .8], [.42, 1.4]]) t.at([.40 * cos(a) * .9, y, .40 * sin(a)], [0, -a, 0], 1, c => c.ball([0, 0, 0], [.10, .045, .13], (x, y) => mix(0xf0d9ae, 0xb9804a, .5 - y), 'skin', { nu: 14, nv: 6 }));
+    if (cut) for (let i = 0; i < 6; i++) t.leaf([.40, -.1 + .12 * i, .10 * sin(i * 3)], [.6, sin(i * 2), cos(i * 2)], .20, .06, GREEN, { droop: .3 });
 });
 
-export const wild = { pebbles, clay, resin, coir, charcoal, branch, stick, planks, moss, cotton, log, giantLog };
+export const wild = { pebbles, clay, resin, coir, charcoal, branch, stick, planks, moss, cotton, log: trunk({ moss: true, cut: true }), giantLog: trunk({ moss: true, stub: true }) };

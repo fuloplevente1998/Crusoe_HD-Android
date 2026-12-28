@@ -271,24 +271,16 @@ const shapes = {
     turf: () => grass(8, .46, .85, [0x5b9a30, 0x74ab38, 0x468a34]),
     groundcover: () => grass(5, .42, .42, [0x4f9438, 0x3b8a44, 0x76a83c]),
 };
-export const isTree = name => /^tree|Tree$/.test(name);
 export const plantNames = Object.keys(shapes);
 export const farPlants = ['southPalm', 'bamboo', 'flower', 'fronds', 'fern'];
 // Of so many leaves the horizon keeps one, grown to cover the same share.
-const sparse = { bamboo: 3, treeAlmond: 3, treeTall: 3, treePandanus: 3, treeRain: 2, treeSlim: 2, treeFlame: 2,
-    treeMangrove: 3, treeCypress: 2, treeThirsty: 2, windTree: 2, mossTree: 2 };
+const sparse = { bamboo: 3, treeAlmond: 3, treeTall: 3, treePandanus: 3, treeRain: 2, treeSlim: 2, treeFlame: 2 };
 export const horizonPlants = ['southPalm', ...Object.keys(sparse), 'treeFern', 'treeBanana', 'treeRavenala', 'fern', 'fronds', 'flower'];
 // trees.js adds the broadleaf trees. All of them have a far version.
 export function addTrees(trees) {
     Object.assign(shapes, trees);
     plantNames.push(...Object.keys(trees));
     farPlants.push(...Object.keys(trees));
-}
-/** wilds.js adds what grows on bare ground and in the swamp. Only those of `coarse` have a second model for the distance. */
-export function addWilds(more, coarse) {
-    Object.assign(shapes, more);
-    plantNames.push(...Object.keys(more));
-    farPlants.push(...coarse);
 }
 const built = new Map();
 export function drawPlant(name, far) {

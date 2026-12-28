@@ -169,6 +169,7 @@ const airy = ({ seed, limbs, reach, fork, height, spread, size, bloom = 0 }) => 
     return out;
 };
 
+export const isTree = name => name.startsWith('tree');
 addTrees({
     treeAlmond: almond(3, [[2.00, 1.50, 5, 2], [2.58, 1.66, 5, 1], [3.10, 1.20, 5, 0], [3.52, .62, 3, 0], [3.84]]),
     treeTall: almond(9, [[3.10, 1.40, 5, 2], [3.70, 1.58, 5, 1], [4.24, 1.16, 5, 0], [4.68, .62, 3, 0], [5.02]]),

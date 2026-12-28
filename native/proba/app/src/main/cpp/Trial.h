@@ -137,7 +137,6 @@ private:
     int mPicture = -1, mChange = 0, mPrintAt = 0;
     float mAhead = 0, mBase = 1;
     filament::Texture* mRelief = nullptr;  // chips of stone
-    filament::Texture* mStones = nullptr;  // gravel, stony earth and cracked slabs of the ground
     filament::TextureSampler mSoft{ filament::TextureSampler::MinFilter::LINEAR_MIPMAP_LINEAR, filament::TextureSampler::MagFilter::LINEAR, filament::TextureSampler::WrapMode::REPEAT };
     Moment mMoment;                            // the one of the recorded walk
     std::vector<float> mPose;

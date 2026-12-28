@@ -21,7 +21,6 @@ import { strands } from './strands.js';
 import { minigames } from './field.js';
 import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
-import { hazeOf, islets, mood } from './islets.js';
 import { homestead } from './homestead.js';
 import { caveRoom } from './cave-room.js';
 import { hutRoom } from './hut-room.js';
@@ -42,7 +41,6 @@ import { sky, TILE } from './landscape.js';
 import { gait } from './gait.js';
 import { waymarks } from './waymarks.js';
 import { nativeLink } from './native.js';
-import { fetchStones } from './soils.js';
 import { mirror } from './glint.js';
 import { footprints, settleShadow } from './footprints.js';
 import { overhead } from './overhead.js';
@@ -259,7 +257,7 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, living, alone = 0, prints, contact, lamp, places, relics, home, hut, rooms, caves, carry, deck = 0;
+let legs, living, alone = 0, prints, contact, lamp, places, home, hut, rooms, caves, carry, deck = 0;
 const groundAt = (x, z) => hut?.inside ? hut.floorAt(x, z) : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 // What is about him, for the way he stands.
@@ -332,7 +330,7 @@ function update3D(dt) {
             : player.weather === 2 ? 1.35 : 1;
         // Keep the clearer horizon limited to fair weather.
         const visibility = weatherFog === 1 ? quality.fairFog : Math.max(1, quality.fairFog);
-        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog * visibility * (player.weather === 4 ? 1 : hazeOf(map.area));
+        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog * visibility;
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
         // The minigames and fights (act) have put theirs already.
@@ -476,7 +474,7 @@ async function start() {
         leafPicture();
         plantShape('southPalm');
     }
-    const [gltf] = await Promise.all([loading, ANDROID_GAME && fetchStones(quality)]);
+    const gltf = await loading;
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     softenIsland(kit);
@@ -692,7 +690,6 @@ function connectGame() {
             world = scenery(map, kit, time, light.tone, light);
             items = liveObjects(map, world, kit, warmUp);
             places = discoveries(map, world, kit);
-            relics = islets(map, world);
             home = homestead(map, world, hero);
             scene.add(world.root);
         }
@@ -725,7 +722,6 @@ function connectGame() {
         items.update(state, camera.aspect < 1);
         perf.lap('tárgyak és állatok');
         places.update(state);
-        relics.update(state.x, state.z, state.beacon);
         home.update(state);
         perf.lap('társak és tábor');
         dress(state.wear);
@@ -746,7 +742,6 @@ function connectGame() {
         dots?.update(state.way, map, world);
         scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
-        mood(built.area, light, sun, fill, scene.fog);
         player.weather = state.weather ?? 0;
         if (!link && translating()) return 'wait';
         if (state.lamp) lamp ??= heldLight(hero, kit);

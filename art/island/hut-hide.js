@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { outward } from './hut-plan.js';
 import { TILE } from './landscape.js';
-import { isTree } from './plant-shapes.js';
+import { isTree } from './trees.js';
 
 // A room is larger than the hut or the tent looks from outside, so it stands where other things are.
 // 1. The room and all that is in it take the first share of the depth buffer, the island the
