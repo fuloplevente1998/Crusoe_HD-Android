@@ -26,9 +26,9 @@ const toe = (leg, out = new T.Vector3()) => leg.foot.localToWorld(out.copy(leg.s
 
 for (const [name, speed, hill, sprint] of [
     ['a run on the flat', 8.704, 0, true], ['a slow walk', 2.4, 0, false],
-    ['a full walk at 1.8 tiles/s', 4.608, 0, false], ['a full walk at 1.9 tiles/s', 4.864, 0, false],
-    ['a full walk at 2.0 tiles/s', 5.12, 0, false], ['a tapped route', 7.168, 0, false],
-    ['a tired walk', 3.58, 0, false], ['a run uphill', 8.704, .27, true],
+    ['a full walk at 1.4 tiles/s', 3.584, 0, false], ['a full walk at 1.5 tiles/s', 3.84, 0, false],
+    ['a full walk at 1.6 tiles/s', 4.096, 0, false], ['a full walk uphill', 3.84, .27, false],
+    ['the easy run on a tapped route', 7.168, 0, true], ['a run uphill', 8.704, .27, true],
     ['a run downhill', 8.704, -.27, true],
 ]) {
     test(`a foot on the ground does not slide: ${name}`, async () => {
@@ -72,6 +72,9 @@ test('standing across a slope both soles rest on it', async () => {
 });
 
 test('one foot is always down on a walk, and he does not patter on the run', () => {
+    // The game walks at 1.5 tiles a second at most, and not as if he were in a hurry.
+    assert.ok(2 * 3.84 / cycle(3.84, 0) < 3.05, `${(2 * 3.84 / cycle(3.84, 0)).toFixed(2)} steps a second on a walk`);
+    assert.ok(2 * 7.168 / cycle(7.168, 1) < 3.4);
     for (let speed = .8; speed < 8.8; speed += .1) {
         if (speed >= 5.2) assert.ok(2 * speed / cycle(speed) < 3.8, `${(2 * speed / cycle(speed)).toFixed(2)} steps a second at ${speed.toFixed(1)}`);
         if (speed <= 3.6) assert.ok(duty(speed) >= .5 && runs(speed) === 0, `walks at ${speed.toFixed(1)}`);
@@ -121,4 +124,17 @@ for (const speed of [2.4, 7.17]) test(`setting off, turning and stopping at ${sp
     hero.position.set(40, 0, 40);
     go(.1, 0);
     for (const leg of legs.legs) assert.ok(Math.hypot(toe(leg, at).x - 40, at.z - 40) < .4);
+});
+
+test('through a door his feet arrive with him', async () => {
+    const { hero, legs, frame } = await walker(() => 0);
+    for (const leg of legs.legs) leg.sole = leg.foot.worldToLocal(new T.Vector3(leg.ankle.x, 0, leg.ankle.z + .13));
+    for (let i = 0; i < 60; i++) frame(1 / 60, false);
+    hero.position.x += 1.9;
+    legs.placed();
+    frame(1 / 60, false);
+    for (const leg of legs.legs) {
+        const at = toe(leg);
+        assert.ok(Math.abs(at.x - 1.9 - leg.ankle.x) < .02 && Math.abs(at.y) < .01, `${leg.side}: ${at.toArray().map(v => v.toFixed(2))}`);
+    }
 });

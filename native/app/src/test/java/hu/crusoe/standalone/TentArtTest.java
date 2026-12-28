@@ -28,7 +28,7 @@ public class TentArtTest {
     @Before public void begin()throws Exception {
         try(InputStream in=new FileInputStream("src/main/assets/world.pack")){game=new GameEngine(new GameData(in));}
         art=new TentArt(RoomArtTest.world());
-        player=new PlayerArt(atlas("robinson.png"),atlas("robinson-clothing.png"));
+        player=new PlayerArt(atlas("robinson.png"),atlas("robinson-clothing.png"),atlas("satchel.png"));
         room=game.homestead.room;room.beside(game.homestead.tent);assertTrue(room.tent());
         Field inside=HutRoom.class.getDeclaredField("inside");inside.setAccessible(true);inside.setBoolean(room,true);
         game.day=3;game.hour=11;game.expansion.weatherOverride=WeatherSystem.SUNNY;furnish(Hut.TENT_ALL);room.x=1.5f;room.y=2.6f;

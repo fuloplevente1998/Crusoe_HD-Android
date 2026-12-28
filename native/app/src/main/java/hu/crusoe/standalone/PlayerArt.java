@@ -26,13 +26,14 @@ final class PlayerArt {
     private final RectF target=new RectF();
     private final Paint spritePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Paint toolPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final SatchelArt satchel=new SatchelArt();
+    private final SatchelArt satchel;
     private final Path curve=new Path();
     private final LightingColorFilter[] materials=new LightingColorFilter[GARMENT_COLORS.length];
 
-    PlayerArt(Bitmap poses,Bitmap clothing){
+    PlayerArt(Bitmap poses,Bitmap clothing,Bitmap satchel){
         this.poses=poses;
         this.clothing=clothing;
+        this.satchel=new SatchelArt(satchel);
         for(int i=0;i<materials.length;i++)materials[i]=new LightingColorFilter(GARMENT_COLORS[i],i>=4&&i<12?0xff150f07:0);
         toolPaint.setStrokeCap(Paint.Cap.ROUND);
         toolPaint.setStrokeJoin(Paint.Join.ROUND);
@@ -88,7 +89,7 @@ final class PlayerArt {
         float lean=(float)(1-Math.cos(2*phase))*.5f;
         canvas.save();
         canvas.translate(x,y);
-        boolean running=game.running();
+        boolean running=game.runs();
         canvas.scale(1,1-(running?.018f:.009f)*lean);
         float forward=row==2?(mirror?-1:1):row==1||row==3?(mirror?-.55f:.55f):0;
         canvas.skew(-.017f*sway-(running?.10f*forward:0),0);

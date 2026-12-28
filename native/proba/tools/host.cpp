@@ -77,11 +77,11 @@ int main(int n, char** a) {
                 e->flushAndWait();
             }
             trial.without(left);
-            // Twice, so that the wet ground has a picture to mirror. ONCE: one after the other, as on the phone.
+            // Twice, so that the wet ground has a picture to mirror. ONCE: one after the other, as on the phone. FIRST: that packet is not told again.
             for (int k = getenv("ONCE") ? 1 : 0; k < 2; k++) {
                 auto t0 = std::chrono::steady_clock::now();
                 const bool late = getenv("LATE");  // the mistake of proba3, to see it
-                if (!live.empty()) { moment.models.clear(); moment.dressed = moment.afresh = false; trial.show(moment, s); }
+                if (!live.empty()) { if (!getenv("FIRST")) { moment.models.clear(); moment.dressed = moment.afresh = false; trial.show(moment, s); } }
                 else if (!late) { trial.mirrors(rain); trial.set(at, 20 + at, s); }
                 double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
                 if (!r->beginFrame(chain)) { puts("skipped"); e->flushAndWait(); k--; continue; }

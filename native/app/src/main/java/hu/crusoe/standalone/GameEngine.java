@@ -84,7 +84,7 @@ public final class GameEngine {
     public float x,y,hour=8,health=100,food=100,water=100,energy=100,animation;
     public int day=1,direction=0,selected=-1;
     public boolean walking;
-    private boolean sprint;
+    private boolean sprint, lope;
     private int spriteFacing=-1;
     // Smoothed manual velocity (tiles/s); transient, never saved.
     private float velX,velY;
@@ -429,8 +429,15 @@ public final class GameEngine {
         }
         if(goal>=0&&navigate(goal%180,goal/180))say("A dagály elöntötte a gázlót. A felső ösvényen folytatod.");
     }
-    public void stop(){route.clear();walking=sprint=false;velX=velY=0;}
+    public void stop(){route.clear();walking=sprint=lope=false;velX=velY=0;}
     boolean running(){return walking&&sprint&&energy>0&&!afloat&&!indoors();}
+    /** How he moves his legs: also on the easy run along a tapped route, which costs what it always did. */
+    boolean runs(){return running()||walking&&lope;}
+    private boolean further(float tiles){
+        float way=0,fromX=x,fromY=y;
+        for(int next:route){way+=(float)Math.hypot(Gaps.x(next)-fromX,Gaps.y(next)-fromY);if(way>tiles)return true;fromX=Gaps.x(next);fromY=Gaps.y(next);}
+        return false;
+    }
     /**
      * Spawns at most one rescue stone per game day when the backpack has none
      * and no approachable stone remains on the island. Returns its tile, or
@@ -489,10 +496,11 @@ public final class GameEngine {
                 x=Gaps.x(next);y=Gaps.y(next);route.remove();dx=dy=0;
             }
         }else{dx=dy=0;velX=velY=0;}
+        lope=!manual&&!afloat&&energy>0&&further(lope?SurvivalRules.LOPE_STOP:SurvivalRules.LOPE_START);
         float length=(float)Math.hypot(dx,dy);
         if(length>.01){
             float pace=energy<=0?SurvivalRules.TIRED_SPEED:
-                    sprint?SurvivalRules.RUN_SPEED:afloat||!manual?SurvivalRules.ROUTE_SPEED:SurvivalRules.WALK_SPEED;
+                    sprint?SurvivalRules.RUN_SPEED:afloat||lope?SurvivalRules.ROUTE_SPEED:SurvivalRules.WALK_SPEED;
             float speed=pace*exposure.pace()*combat.pace()*dt;
             float stick=Math.min(1,(input-.12f)/((afloat||energy<=0)?.88f:.78f));
             float step=manual?(sprint?speed:speed*stick):Math.min(length,speed);
@@ -525,7 +533,7 @@ public final class GameEngine {
             float movedX=x-previousX,movedY=y-previousY;
             walking=movedX!=0||movedY!=0;
             if(walking){
-                if(!afloat)animation=(animation+(float)Math.hypot(movedX,movedY)*8/SurvivalRules.spriteCycle(sprint))%8;
+                if(!afloat)animation=(animation+(float)Math.hypot(movedX,movedY)*8/SurvivalRules.spriteCycle(runs()))%8;
                 dx=movedX;dy=movedY;
             }else route.clear();
             if(Math.abs(dx)>Math.abs(dy))direction=dx<0?1:2;else direction=dy<0?3:0;
@@ -545,7 +553,7 @@ public final class GameEngine {
         int currentWeather=weather();
         food=Math.max(0,food-dt*SurvivalRules.FOOD_PER_SECOND);
         water=Math.max(0,water-dt*SurvivalRules.WATER_PER_SECOND*WeatherSystem.waterFactor(currentWeather));
-        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*(sprint?SurvivalRules.RUNNING_ENERGY_FACTOR:1)*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor()*homestead.ease():SurvivalRules.IDLE_ENERGY_PER_SECOND));
+        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*(sprint?SurvivalRules.RUNNING_ENERGY_FACTOR:afloat||lope||energy<=0?1:SurvivalRules.STROLL_ENERGY_FACTOR)*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor()*homestead.ease():SurvivalRules.IDLE_ENERGY_PER_SECOND));
         if(energy<=0)sprint=false;
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}

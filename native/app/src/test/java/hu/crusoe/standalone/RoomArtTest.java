@@ -27,7 +27,7 @@ public class RoomArtTest {
     @Before public void begin()throws Exception {
         try(InputStream in=new FileInputStream("src/main/assets/world.pack")){game=new GameEngine(new GameData(in));}
         art=new RoomArt(world());
-        player=new PlayerArt(atlas("robinson.png"),atlas("robinson-clothing.png"));
+        player=new PlayerArt(atlas("robinson.png"),atlas("robinson-clothing.png"),atlas("satchel.png"));
         room=game.homestead.room;
         Field inside=HutRoom.class.getDeclaredField("inside");inside.setAccessible(true);inside.setBoolean(room,true);
         game.day=3;game.hour=11;game.expansion.weatherOverride=WeatherSystem.SUNNY;furnish(Hut.ALL);

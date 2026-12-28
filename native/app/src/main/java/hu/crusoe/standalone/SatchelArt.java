@@ -1,47 +1,50 @@
 package hu.crusoe.standalone;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.Shader;
+import android.graphics.Rect;
+import android.graphics.RectF;
 
-/** The satchel's layers in the same 106-pixel cell as Crusoe and his clothes. */
+/** The satchel's layers in the same 106-pixel cell as Crusoe and his clothes (satchel.png, build_satchel_atlas.py). */
 final class SatchelArt {
-    private static final int SHADE=0xff4c301c,HIDE=0xff77502d,CORD=0xffd0a268;
-    private static final float[] BULK={.68f,.89f,1.10f};
-    private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final int BACK=0,ASIDE=1,SIDE=2,VIEWS=3;
+    private static final int SHADE=0xff4c301c,HIDE=0xff9a693d,CORD=0xffd9b071;
+    private final Bitmap views;
+    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG),line=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final DashPathEffect braid=new DashPathEffect(new float[]{1.7f,1.1f},0);
     private final Path path=new Path();
-    private final Shader cloth=new LinearGradient(-10,-8,12,16,0xffd4ae75,0xff94623a,Shader.TileMode.CLAMP);
+    private final Rect cell=new Rect();
+    private final RectF place=new RectF();
 
-    SatchelArt(){
-        p.setStrokeCap(Paint.Cap.ROUND);
-        p.setStrokeJoin(Paint.Join.ROUND);
+    SatchelArt(Bitmap views){
+        this.views=views;
+        line.setStyle(Paint.Style.STROKE);
+        line.setStrokeCap(Paint.Cap.ROUND);
     }
 
     /** In profile, the arm and torso sit in front of the bag. */
     void behind(Canvas c,int row,int level,float x,float y,float step){
         if(row!=1&&row!=2)return;
-        c.save();
-        c.translate(x-(row==2?13:9)-level*2,y-61+step);
-        c.rotate(-8);
-        c.scale((row==2?.55f:.47f)*BULK[level],1);
-        pouch(c,level);
-        c.restore();
+        // The fuller it is, the further it stands out from his back.
+        float wide=(row==2?14:12)*(1+.30f*level);
+        bag(c,SIDE,x-(row==2?2.5f:7)-wide/2,y-46.5f+step,wide,29+level);
     }
 
     /** From the back the flap is visible, from the front only the shoulder strap. */
     void over(Canvas c,int row,int level,float x,float y,float step){
         c.save();
         c.translate(x,y-61+step);
-        if(row>=3){
-            c.translate(row==3?-8:0,0);
-            c.rotate(row==3?8:0);
-            c.scale((row==3?.73f:1)*(.92f+.08f*level),1);
-            strap(c,-9,-14,-8,0);
-            pouch(c,level);
+        if(row==4){
+            strap(c,-9,-15,-8,-6);
+            bag(c,BACK,0,14.5f+level*.7f,24+2.2f*level,28+level);
+        }else if(row==3){
+            strap(c,-3,-15,-6,-6);
+            bag(c,ASIDE,-7-level,14.5f+level*.7f,19.5f+2.6f*level,29+level);
         }else if(row==2){
-            strap(c,-4,-14,-5,4);
+            strap(c,-3,-14,-3.5f,4);
         }else{
             strap(c,row==0?-9:-5,-14,row==0?10:12,7);
         }
@@ -52,44 +55,26 @@ final class SatchelArt {
         path.rewind();
         path.moveTo(x,y);
         path.quadTo((x+endX)*.53f,(y+endY)*.38f,endX,endY);
-        c.drawPath(path,line(SHADE,4.4f));
-        c.drawPath(path,line(0xff9a693d,3.0f));
-        c.drawPath(path,line(CORD,1.15f));
+        c.drawPath(path,line(SHADE,3.8f));
+        c.drawPath(path,line(HIDE,2.6f));
+        line.setPathEffect(braid);
+        c.drawPath(path,line(CORD,1.7f));
+        line.setPathEffect(null);
     }
 
-    private void pouch(Canvas c,int level){
-        float base=13+level;
-        path.rewind();
-        path.moveTo(-10,-11);
-        path.cubicTo(-14,-8,-15,base-3,-11,base);
-        path.quadTo(0,base+4,11,base);
-        path.cubicTo(15,base-2,14,-7,10,-10);
-        path.quadTo(0,-12,-10,-11);
-        path.close();
-        p.setStyle(Paint.Style.FILL);
-        p.setShader(cloth);
-        c.drawPath(path,p);
-        p.setShader(null);
-        c.drawPath(path,line(SHADE,1.5f));
-        path.rewind();
-        path.moveTo(-10,-10);
-        path.quadTo(0,-13,11,-10);
-        path.lineTo(10,0);
-        path.quadTo(1,5,-11,0);
-        path.close();
-        p.setColor(0xffbd945f);p.setStyle(Paint.Style.FILL);
-        c.drawPath(path,p);
-        c.drawPath(path,line(HIDE,1.4f));
-        c.drawOval(-2.2f,1.6f,2.2f,7.8f,line(CORD,1.2f));
-        c.drawLine(-2.9f,4.6f,2.9f,4.6f,line(SHADE,1.8f));
-        c.drawLine(-8,base-1,-5,base,line(CORD,.8f));
-        c.drawLine(4,base,8,base-1,line(CORD,.8f));
+    /** `y` is its lower edge. */
+    private void bag(Canvas c,int view,float x,float y,float wide,float high){
+        int size=views.getWidth()/VIEWS;
+        cell.set(view*size,0,view*size+size,views.getHeight());
+        // The cells are as high as the bag; each view fills its own share of the width.
+        float share=view==SIDE?.57f:.96f,tall=view==BACK?.85f:.97f;
+        place.set(x-wide/share/2,y-high/tall,x+wide/share/2,y);
+        c.drawBitmap(views,cell,place,paint);
     }
 
     private Paint line(int color,float width){
-        p.setColor(color);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(width);
-        return p;
+        line.setColor(color);
+        line.setStrokeWidth(width);
+        return line;
     }
 }

@@ -706,6 +706,7 @@ function connectGame() {
             focus.set(Infinity, Infinity, Infinity);
             sudden = true;
             player.course = undefined;
+            legs?.placed();
         }
         items.update(state, camera.aspect < 1);
         perf.lap('tárgyak és állatok');

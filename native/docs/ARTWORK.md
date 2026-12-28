@@ -10,6 +10,7 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | [robinson-clothing.png](../app/src/main/assets/art/robinson-clothing.png) | Színezhető fejfedő, felső, lábbeli, hosszú és rövid alsóruha | 1584 × 1584 |
 | [robinson-deeds.png](../app/src/main/assets/art/robinson-deeds.png) | Nyolc munkapóz: lehajol, tart, harap, iszik, emel, lecsap, felemel, kopogtat (`build_deed_atlas.py`) | 1408 × 176 |
 | [robinson-deeds-clothing.png](../app/src/main/assets/art/robinson-deeds-clothing.png) | Ugyanezek színezhető ruhái: fejfedő, felső, lábbeli, nadrág, ágyékkötő | 704 × 440 |
+| [satchel.png](../app/src/main/assets/art/satchel.png) | A hátára vett tarisznya hátulról, félig oldalról és oldalról, Muse nyolcirányú képéből (`build_satchel_atlas.py`) | 288 × 120 |
 | [title.png](../app/src/main/assets/art/title.png) | Főmenü illusztrációja | 1672 × 941 |
 | [terrain.png](../app/src/main/assets/art/terrain.png) | 16 tereptextúra | 1254 × 1254 |
 | [fauna.png.b64](../app/src/main/assets/art/fauna.png.b64) | 16 hal- és állatrajz, cellánként margóval újracsomagolva (`build_fauna_atlas.py`) | 1254 × 1254 |

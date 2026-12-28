@@ -91,10 +91,11 @@ struct Island {
     const Picture* picture(const char* name) const;
 };
 
-// He is in his hut or his tent (art/island/native-room.js).
+// He is in his hut, his tent or a cave (art/island/native-room.js).
+constexpr int ROOM_LIGHT = 19;
 struct Room {
     int inside = 0;                      // 1, or 2 with the camera on its way up to the map
-    const float* light = nullptr;        // sky 3, lamp and where 3, hand and where 3, light on him 3, how much of him is seen, shade at his feet 3
+    const float* light = nullptr;        // sky 3, lamp and where 3, hand and where 3, light on him 3, how much of him is seen, shade at his feet 3, nothing of a cave nearer than
     int openings = 0, blocked = -1;      // -1: as before
     const float* planes = nullptr;       // four through the eye for each: what is outside of one of them is not seen through it
     const float* plants = nullptr;       // x and z of those that stand in its way

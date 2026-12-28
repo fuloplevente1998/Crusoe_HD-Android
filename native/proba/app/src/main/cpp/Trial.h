@@ -155,6 +155,7 @@ private:
     void dress(const std::vector<Body>& body);
     bool bare(const float* spot) const;
     void enter(const Moment& moment);
+    void shine(filament::MaterialInstance* room);
     void corners();
     // While he is in a room: whether no opening shows a round thing, and whether a plant is left out.
     bool unseen(filament::math::float3 middle, float radius) const;
@@ -170,6 +171,7 @@ private:
     std::vector<filament::math::float3> mPlanes;
     std::vector<uint64_t> mBlocked;            // sorted, see `placed`
     std::vector<filament::MaterialInstance*> mRooms;
+    float mRoomLight[ROOM_LIGHT] = {};  // as the last moment inside told it
     filament::Material *mGhost, *mHollow, *mRoomy[2][2][2][2] = {}, *mCave[2][2] = {};
     filament::Texture *mRug, *mRock = nullptr, *mSand = nullptr;
     filament::MaterialInstance *mHeroOut, *mHeroIn;

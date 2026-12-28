@@ -74,6 +74,7 @@ MaterialInstance* Trial::room(int flags) {
     MaterialInstance* p = material->createInstance();
     mTo->instances.push_back(p);
     mRooms.push_back(p);
+    shine(p);
     if (cave) { p->setParameter("rock", mRock, mSoft); p->setParameter("sand", mSand, mSoft); }
     p->setParameter("picture", tent && !cave ? mGrain : mRug, tent && !cave ? mSoft : TextureSampler(MinFilter::LINEAR_MIPMAP_LINEAR, MagFilter::LINEAR));
     lit(p);

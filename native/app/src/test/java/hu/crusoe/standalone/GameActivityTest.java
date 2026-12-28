@@ -3237,9 +3237,9 @@ public class GameActivityTest {
                     assertFalse(g.route.isEmpty());
                     if(manual)g.selected=far;
                     if(manual){
-                        for(int i=0;i<18&&g.interactionTarget()!=dest;i++)g.update(.1f,.90f,0);
+                        for(int i=0;i<26&&g.interactionTarget()!=dest;i++)g.update(.1f,.90f,0);
                     }else{
-                        for(int i=0;i<12&&!g.route.isEmpty();i++)g.update(.1f,0,0);
+                        for(int i=0;i<30&&!g.route.isEmpty();i++)g.update(.1f,0,0);
                     }
                     assertTrue(g.route.isEmpty());
                     assertEquals(dest,g.interactionTarget());

@@ -14,7 +14,7 @@ const paceAt = speed => clamp(speed, .6, 9.2);
 // to stay within reach. A run uses a shorter contact and a longer swing.
 export const cycle = (speed, run = runs(speed)) => {
     const v = paceAt(speed);
-    const walkBeat = Math.max(1.5 + .47 * Math.min(v, 3.6), 2 * v * .51 / 1.28);
+    const walkBeat = Math.max(1.25 + .42 * Math.min(v, 3.6), 2 * v * .51 / 1.3);
     return 2 * v / lerp(walkBeat, lerp(3.05, 3.75, smoothstep(v, 6, 8.7)), run);
 };
 export const duty = (speed, run = runs(speed)) =>
@@ -87,7 +87,10 @@ export function gait(hero, ground, plants = false) {
     const ball = .13;
     const state = { phase: 0, speed: 0, weight: 0, lean: 0, bank: 0, drop: 0, run: 0, push: 0, legs, landed: null };
     const hipTurn = new T.Quaternion(), hipPlace = new T.Vector3();
-    let lastX, lastZ, lastHeading = 0, walked = false;
+    let lastX, lastZ, lastHeading = 0, walked = false, elsewhere = false;
+
+    // Through a door he is in another place at once: his feet do not come after him from the old one.
+    state.placed = () => { elsewhere = true; };
 
     const twist = (object, axis, angle) => turnBone(hero, object, axis, angle);
 
@@ -97,7 +100,8 @@ export function gait(hero, ground, plants = false) {
         const way = lastX === undefined ? 0 : Math.hypot(x - lastX, z - lastZ);
         lastX = x;
         lastZ = z;
-        const jumped = way > 2.56, pace = jumped || dt <= 0 ? 0 : way / dt;
+        const jumped = way > 2.56 || elsewhere, pace = dt <= 0 ? 0 : elsewhere ? state.speed : jumped ? 0 : way / dt;
+        elsewhere = false;
         // He starts with one foot under him, the other one lifts off at once.
         if (plants && moving && !walked && state.weight < .3) {
             const stand = legs[0].offZ >= legs[1].offZ ? legs[0] : legs[1];

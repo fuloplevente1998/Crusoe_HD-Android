@@ -155,7 +155,7 @@ final class SoundScene {
     /** Distance of two steps in tiles, matching art/island/gait.js. */
     static float cycle(float tilesPerSecond, float run){
         float v=Math.max(.6f,Math.min(9.2f,tilesPerSecond*2.56f));
-        float walkBeat=Math.max(1.5f+.47f*Math.min(v,3.6f),2*v*.51f/1.28f);
+        float walkBeat=Math.max(1.25f+.42f*Math.min(v,3.6f),2*v*.51f/1.3f);
         float t=Math.max(0,Math.min(1,(v-6)/2.7f));
         float runBeat=3.05f+.7f*t*t*(3-2*t);
         return (2*v/(walkBeat+(runBeat-walkBeat)*run))/2.56f;
@@ -168,7 +168,7 @@ final class SoundScene {
         float way=cave.inside()?cave.walked():(float)Math.hypot(e.x-lastX,e.y-lastY);
         if(way>1.2f)way=0; // Placed by a save, a landing or a tide, not walked.
         speed+=(way/dt-speed)*(1-(float)Math.exp(-9*dt));
-        runBlend+=((e.running()?1:0)-runBlend)*(1-(float)Math.exp(-15*dt));
+        runBlend+=((e.runs()?1:0)-runBlend)*(1-(float)Math.exp(-15*dt));
         if(e.afloat()!=wasAfloat){
             wasAfloat=e.afloat();
             out.play("splash",.55f,0,between(.95f,1.1f),0);
@@ -181,7 +181,7 @@ final class SoundScene {
             if(paddle<=0){paddle=between(1.25f,1.6f);step=-step;out.play("paddle",between(.75f,1),step*.7f,between(.92f,1.06f),0);}
             return;
         }
-        stride+=way/(flat?SurvivalRules.spriteCycle(e.running()):cycle(speed,runBlend))*2;
+        stride+=way/(flat?SurvivalRules.spriteCycle(e.runs()):cycle(speed,runBlend))*2;
         if(stride<1)return;
         stride%=1;step=-step;
         String ground=cave.inside()?"sand":ground(e,(int)e.x,(int)e.y);

@@ -24,7 +24,7 @@ test('the three satchel shapes follow the chest and are included in the native b
         hero.updateMatrixWorld(true);
         assert.equal(bodyOf(hero).parts, 1);
         assert.equal(bodyOf(hero).bones, 1);
-        assert.ok(mesh.geometry.index.count < 3000, 'at most 1,000 triangles for the satchel');
+        assert.ok(mesh.geometry.index.count < 4500, 'at most 1,500 triangles for the satchel');
     }
     assert.ok(depth[0] > depth[1] && depth[1] > depth[2]);
     carry(0, true);

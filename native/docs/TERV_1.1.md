@@ -20,11 +20,13 @@ A felhasználó képei (Muse): `art/reference/crusoe-1.1/`.
 - A 3D-s formák színe/mintája után: `node native/proba/tools/paint.mjs`. A fák, sziklák alakja után: `cd art/island && bash layout.sh && node tools/gaps.mjs`.
 
 ## Haladás a test198-hoz
-- Séta és futás: 1,9 mező/mp a kézi séta, 2,8 maradt a koppintott út, 3,4 a futás négyszeres energiafogyasztással. A kar 93%-ánál indul, 82% alatt leáll. A 3D-s talpfogást 1,8–2,0 között és futva, síkon és lejtőn is teszteltük; a 2D póz és a lépéshang követi a tempót.
+- Séta és futás: a kézi séta 1,5 mező/mp, 3 nyugodt lépéssel másodpercenként (1,9-cel majdnem 4 volt, tipegésnek látszott), és ugyanannyi úthoz ugyanannyi energia kell, mint eddig. A koppintott út 6 mezőnél távolabb könnyű kocogás a régi 2,8-as tempóval és fogyasztással (futómozdulattal), az utolsó 1,5 mezőn és közeli célhoz séta (`GameEngine.lope`, `runs()`). A kar végén 3,4 a futás négyszeres fogyasztással, 93%-nál indul, 82% alatt leáll. A 2D póz és a lépéshang követi a tempót. Az automata végigjátszás sétálva is végigmegy.
 
 - Betöltőkép: már látott 3D-kép elvesztésekor a festmény látszik, az első kézi 2D–3D váltáskor a térkép marad. Háttérből és előtérben nyitott panel mögül is helyreáll. A célzott Android-próbák átmentek.
 
-- Tarisznya: három teltség a hordott tárgyak darabszámából (0–7, 8–23, 24-től), nyolc 2D irány és egy csontozott 3D háló WebGL-ben és Filamentben. Nincs új mentési mező. A 2D rajz és a natív háló átadása tesztelt.
+- Tarisznya: három teltség a hordott tárgyak darabszámából (0–7, 8–23, 24-től), nyolc 2D irány Muse képeiből (`satchel.png`, `build_satchel_atlas.py`) és egy csontozott 3D háló WebGL-ben és Filamentben (`satchel.js`): a hátára simul, kötött szélű fedéllel, foltokkal, teli állapotban alul gyékénnyel. Nincs új mentési mező. A 2D rajz és a natív háló átadása tesztelt.
+
+- Belépéskor a kunyhó, sátor vagy barlang első natív képkockája fekete volt (a szoba anyagai a fényük előtt rajzolódtak ki; az emulátoron másodpercekig látszott), és Crusoe lába az előző helyéről húzódott utána. Mindkettő javítva (`Trial::shine`, `gait.placed`). Ellenőrzés: `host` `ONCE=1 FIRST=1`.
 
 - Verzió 1.1: beállítva az Android-verziónév, elkészült a magyar és angol Play-szöveg, a kiadási jegyzet és a fejlesztői dokumentáció.
 

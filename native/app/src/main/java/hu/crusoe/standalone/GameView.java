@@ -261,7 +261,7 @@ public final class GameView extends View {
         super(activity);this.activity=activity;setFocusable(true);setKeepScreenOn(true);
         Painted.open(activity);
         Bitmap terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
-        playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"));playerArt.deeds(load("robinson-deeds.png"),load("robinson-deeds-clothing.png"));
+        playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"),load("satchel.png"));playerArt.deeds(load("robinson-deeds.png"),load("robinson-deeds-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),load("doors.webp"),itemArt);
         thumbs=new ThumbControls(this,hud);
