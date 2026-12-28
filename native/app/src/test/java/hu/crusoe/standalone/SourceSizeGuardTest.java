@@ -31,7 +31,7 @@ public class SourceSizeGuardTest {
     private static final Map<String, Integer> LIMITS = new LinkedHashMap<>();
     static {
         LIMITS.put("GameEngine.java", 1999);
-        LIMITS.put("GameActivity.java", 1560); // mert: 1479 (a CameraSettings kiszervezes utan)
+        LIMITS.put("GameActivity.java", 1199);
         LIMITS.put("GameView.java", 1390);     // mert: 1319 (a MapImages kiszervezes utan)
         LIMITS.put("Texts.java", 70);          // mert: 59 (a TextsPart1-3 bontas utan)
     }
