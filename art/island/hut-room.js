@@ -80,13 +80,13 @@ export function hutRoom(scene, hero, gl) {
         stuff.material = insideMaterial(next);
     }
     // Everything he does not carry is one mesh, made again when something has been moved.
-    function arrange({ things, held, guest: cell, letters, medals }) {
-        const next = JSON.stringify([plan.name, things.filter(([thing]) => thing !== held), cell, letters, medals]);
+    function arrange({ things, held, guest: cell, letters, medals, keeps }) {
+        const next = JSON.stringify([plan.name, things.filter(([thing]) => thing !== held), cell, letters, medals, keeps]);
         if (next === layout) return;
         layout = next;
         const standing = things.filter(([thing]) => thing !== held), lamp = standing.find(([thing]) => thing === LAMP);
         for (const mesh of [stuff, dark]) mesh.geometry.dispose();
-        const made = furnish(cell >= 0 ? [...standing, [STOOL, cell % plan.wide, floor(cell / plan.wide), 0]] : standing, { letters, medals }, plan);
+        const made = furnish(cell >= 0 ? [...standing, [STOOL, cell % plan.wide, floor(cell / plan.wide), 0]] : standing, { letters, medals, keeps }, plan);
         stuff.geometry = made.geometry;
         dark.geometry = made.shade;
         stuff.visible = dark.visible = !!made.geometry.attributes.position;

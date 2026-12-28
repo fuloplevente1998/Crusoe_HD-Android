@@ -41,6 +41,16 @@ public final class ExpansionChecks {
         check(!flights.busy(11),"a loaded game brings nothing new");
     }
 
+    /** The hut remembers what he has earned. */
+    private static void keepsakes(GameData data){
+        GameEngine e=new GameEngine(data);
+        check(Keepsakes.of(e.homestead.medals)==0,"a bare beginning");
+        e.expansion.home[Homestead.MEDALS]=1<<2|1<<6;
+        check(Keepsakes.of(e.homestead.medals)==(Keepsakes.FISH|Keepsakes.CHEST),"the first catch and the chest");
+        e.expansion.home[Homestead.MEDALS]=(1<<Achievements.COUNT)-1;
+        check(Keepsakes.of(e.homestead.medals)==127,"all of them");
+    }
+
     /** Friday says something when the two are together, and not all the time. */
     private static void words(GameData data){
         GameEngine e=new GameEngine(data);
@@ -155,6 +165,7 @@ public final class ExpansionChecks {
         satchel(data);
         ailments(data);
         words(data);
+        keepsakes(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);

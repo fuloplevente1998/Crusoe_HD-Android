@@ -207,3 +207,17 @@ test('he fits through the door of the hut, and stops where its walls are', async
     }
     for (const tile of [0, 11, 1807, 23424]) assert.ok(Math.abs(hutTurn(tile % 180, Math.floor(tile / 180)) - Math.sin(tile) * number('TURN')) < 1e-12);
 });
+
+test('the hut remembers: finds on the shelf, catches by the trophies', () => {
+    const bare = [drawn(pieceShape(SHELF)), drawn(pieceShape(TROPHIES))];
+    assert.equal(drawn(pieceShape(TABLE, { keeps: 127 })), drawn(pieceShape(TABLE)), 'not on the table');
+    assert.ok(drawn(pieceShape(SHELF, { keeps: 1 })) > bare[0] && drawn(pieceShape(SHELF, { keeps: 15 })) > drawn(pieceShape(SHELF, { keeps: 1 })), 'more finds, more on it');
+    assert.equal(drawn(pieceShape(SHELF, { keeps: 112 })), bare[0], 'the catches are not for the shelf');
+    assert.ok(drawn(pieceShape(TROPHIES, { keeps: 16 })) > bare[1] && drawn(pieceShape(TROPHIES, { keeps: 112 })) > drawn(pieceShape(TROPHIES, { keeps: 16 })));
+    for (const thing of [SHELF, TROPHIES]) {
+        const g = pieceShape(thing, { letters: 10, medals: 20, keeps: 127 });
+        for (const { array } of Object.values(g.attributes)) assert.ok(array.every(Number.isFinite));
+        g.computeBoundingBox();
+        assert.ok(g.boundingBox.max.y < 2.6 && g.boundingBox.max.x < .75 && g.boundingBox.min.x > -.75, 'within the wall of the cell');
+    }
+});

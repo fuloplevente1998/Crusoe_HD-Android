@@ -109,18 +109,69 @@ function rug(s) {
     });
 }
 
+// What the hut remembers (Keepsakes.java): the first four on top of the shelf, the rest by the trophies.
+function keepsake(s, i) {
+    const top = 2.09, x = [-.42, -.14, .14, .42][i], z = BACK + .30;
+    if (i === 0) {
+        // The captain's chest, with what was in it.
+        s.at([x, top, z], [0, .18, 0], 1, c => {
+            c.box([0, .065, 0], [.22, .13, .15], 0x8a5228, 'wood');
+            both(e => c.box([e * .07, .065, .002], [.022, .135, .154], BRASS, 'brass'));
+            row(5, k => c.ball([-.07 + k * .035, .142, .012 * (k % 2 ? 1 : -1)], [.024, .012, .024], 0xf2cf5a, 'brass', { nu: 8, nv: 5 }));
+        });
+    } else if (i === 1) {
+        // The lens from the lighthouse in its ring.
+        s.at([x, top, z], null, 1, c => {
+            c.lathe([[0, 0], [.075, .002], [.070, .02], [.022, .03], [.018, .05], [0, .052]], BRASS, 'brass', { sides: 12 });
+            c.ball([0, .145, 0], [.085, .090, .040], 0x8fd8ec, 'shell', { nu: 14, nv: 10 });
+            c.at([0, .145, 0], [PI / 2, 0, 0], 1, q => q.coil(.092, .012, 1, BRASS));
+        });
+    } else if (i === 2) {
+        s.at([x, top, z], null, 1, c => row(3, k => {
+            const h = [.15, .24, .12][k];
+            c.at([(k - 1) * .055, 0, .01 * (k % 2)], [0, k, (1 - k) * .22], 1, q => q.lathe([[0, 0], [.036, .002], [.038, h * .70], [0, h]], [0x9a86d8, 0xb9a2f0, 0x8a78c8][k], 'shell', { sides: 6 }));
+        }));
+    } else if (i === 3) {
+        s.ball([x, top + .02, z], [.14, .085, .12], (a, b) => mix(0x4f6a30, 0x8a9a52, .5 + .5 * sin(a * 40) * sin(b * 55)), 'shell', { nu: 16, nv: 9 });
+    } else if (i === 4) {
+        // His first catch, dried, below the board.
+        s.at([0, 1.03, BACK + .16], null, 1, f => {
+            f.ball([-.05, 0, 0], [.30, .105, .045], (a, b) => mix(0x4f86a4, 0xc9dbe0, smooth01(.5 - b * 6)), 'skin', { nu: 18, nv: 10 });
+            f.plate([[.22, 0], [.40, .11], [.37, 0], [.40, -.11]], .016, 0x3f6e8a, 'skin');
+            f.ball([-.27, .022, .040], [.018, .018, .010], DARK, 'skin', { nu: 7, nv: 5 });
+            both(e => cord(f, [[e * .16 - .04, .07, .01], [e * .20 - .02, .19, -.02]], .007));
+        });
+    } else if (i === 5) {
+        // The oar of the canoe, above it.
+        s.at([0, 2.22, BACK + .14], [0, 0, .09], 1, o => {
+            branch(o, [-.58, 0, 0], [.34, 0, 0], .022, 0xb98a52, { sides: 8, steps: 6, bend: .004 });
+            o.ball([.48, 0, 0], [.17, .072, .016], 0xa87a48, 'wood', { nu: 14, nv: 8 });
+            both(e => lash(o, [e * .30, 0, 0], [1, 0, 0], .027, 3, .010));
+        });
+    } else {
+        // A feather of the parrot, stuck behind the board.
+        s.at([.58, 1.62, BACK + .15], [0, 0, -.25], 1, f => {
+            f.plate([[0, -.02], [.055, .12], [.040, .26], [0, .33], [-.035, .22], [-.045, .10]], .008, 0xd8382a, 'cloth');
+            f.tube([[0, -.10, .006], [.004, .30, .006]], .006, 0xf0e4c8, 'shell', { sides: 4, steps: 3 });
+        });
+    }
+}
+const smooth01 = v => max(0, min(1, v));
+
 const draw = [bed, table, shelf, lamp, trophies, rug, stool, box, sleepingBag, wickerChest, s => hanging(s, FLAME, 3.88), s => hanging(s, 2.26, 2.74)], shapes = new Map();
-const parts = { letter, medal };
+const parts = { letter, medal, keepsake };
 function shape(key, seed, make, rough = 0) {
     if (!shapes.has(key)) { const s = new Sculpt(seed, rough); make(s); shapes.set(key, crafted(s.geometry(), 'hut ' + key)); }
     return shapes.get(key);
 }
 // A piece in the middle of its cell. The shelf and the board come with what belongs to them.
-export function pieceShape(thing, { letters = 0, medals = 0 } = {}) {
+export function pieceShape(thing, { letters = 0, medals = 0, keeps = 0 } = {}) {
     const own = shape(thing, 60 + thing, draw[thing]), more = thing === SHELF ? min(10, letters) : thing === TROPHIES ? min(20, medals) : 0;
-    if (!more) return own;
-    const name = thing === SHELF ? 'letter' : 'medal', key = `${name}s ${more}`;
-    if (!shapes.has(key)) shapes.set(key, mergeGeometries([own, ...Array.from({ length: more }, (_, i) => shape(`${name} ${i}`, 80 + i, s => parts[name](s, i)))]));
+    const kept = thing === SHELF ? keeps & 15 : thing === TROPHIES ? keeps & 112 : 0;
+    if (!more && !kept) return own;
+    const name = thing === SHELF ? 'letter' : 'medal', key = `${name}s ${more} ${kept}`;
+    if (!shapes.has(key)) shapes.set(key, mergeGeometries([own, ...Array.from({ length: more }, (_, i) => shape(`${name} ${i}`, 80 + i, s => parts[name](s, i))),
+        ...[0, 1, 2, 3, 4, 5, 6].filter(i => kept >> i & 1).map(i => shape(`keepsake ${i}`, 110 + i, s => parts.keepsake(s, i)))]));
     return shapes.get(key);
 }
 // Where it stands in the room, as a matrix.

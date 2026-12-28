@@ -22,7 +22,7 @@ class RoomArt extends RoomPieces {
 
     private Piece shell,front,chest;
     private final Piece[] things=new Piece[HutRoom.TROPHIES*4+8],guests=new Piece[4];
-    private int letters=-1,medals=-1;
+    private int letters=-1,medals=-1,keeps=-1;
     private Bitmap view,patches,beams,light,halo,around;
     private int step=-1,stage,wide,high,here=-1;
     private float[] base;
@@ -89,6 +89,8 @@ class RoomArt extends RoomPieces {
         int mail=game.homestead.sea.letters(),won=game.homestead.medals.count();
         if(mail!=letters){letters=mail;for(int i=0;i<4;i++)things[HutRoom.SHELF*4+i]=null;}
         if(won!=medals){medals=won;for(int i=0;i<4;i++)things[HutRoom.TROPHIES*4+i]=null;}
+        int kept=Keepsakes.of(game.homestead.medals);
+        if(kept!=keeps){keeps=kept;for(int i=0;i<4;i++)things[HutRoom.SHELF*4+i]=things[HutRoom.TROPHIES*4+i]=null;}
         int now=(int)(game.hour*12)*8+game.weather(),w=(int)Math.ceil(width/s/SPOT)+1,h=(int)Math.ceil(height/s/SPOT)+1;
         boolean sized=w!=wide||h!=high||light==null;
         int tile=home(game,game.homestead.hut);
@@ -108,7 +110,7 @@ class RoomArt extends RoomPieces {
     static int home(GameEngine game,Hut hut){return hut.tile()>=0?hut.tile():(int)game.y*180+(int)game.x;}
     private Piece piece(int thing,int turn){
         int cell=thing*4+turn;
-        if(things[cell]==null)things[cell]=thing(thing,turn,letters,medals);
+        if(things[cell]==null)things[cell]=thing(thing,turn,letters,medals,keeps);
         return things[cell];
     }
     private static boolean wet(int weather){return weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM;}
