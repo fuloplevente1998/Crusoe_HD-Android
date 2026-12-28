@@ -166,6 +166,12 @@ final class PerfReport {
     /** The tour of places (SpotTour) measures one place after the other through leg(). */
     private String tour="";
     void tourStart(){screens="";tour="";a.gameView.setKeepScreenOn(true);}
+    /** The same three figures from the native engine's own line: pictures a second, 95%, longest; null when it did not draw. */
+    static String ownResult(String told){
+        java.util.regex.Matcher line=OWN.matcher(told);
+        return line.find()?line.group(1)+" kép/mp, p95 "+line.group(2)+" ms, legrosszabb "+line.group(3)+" ms":null;
+    }
+    private static final java.util.regex.Pattern OWN=java.util.regex.Pattern.compile("([0-9.]+) FPS.*?95%: ([0-9.]+) ms, \\D+?([0-9]+) ms");
     /** What reached the screen in the place that has just been measured. */
     String legResult(){
         PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
@@ -173,6 +179,9 @@ final class PerfReport {
         String result=String.format(java.util.Locale.ROOT,"%.0f kép/mp, p95 %.1f ms, legrosszabb %.0f ms",
             shown.avgFps(),shown.p95FrameMs(),shown.worstFrameMs());
         leg("");
+        // The native engine draws on its own surface: the pictures of the game screen are not what is seen.
+        String own=ownResult(told);
+        if(own!=null)result=own;
         return result+heat();
     }
     void tourStop(){leg("");screens="";a.gameView.setKeepScreenOn(false);}
