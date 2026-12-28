@@ -1,6 +1,6 @@
 // The broken surface of a boulder (boulder.js). `q`: the place on the stone, in the size of the chips;
 // `own`: the normal of the model, `turned`: how the stone is turned, `y`: height above its foot;
-// `damp`: how much moss it bears (DAMP in boulder.js), and the height above the water. `wet`: what the waves reach.
+// `damp`: how much moss it bears (`lean` in boulder.js), and the height above the water. `wet`: what the waves reach.
 vec3 stoneOf(vec3 color, highp vec3 q, vec3 own, vec2 turned, float y, float kind, vec2 damp, out vec3 slope, out float chip, out float moss, out float wet) {
     vec3 side = abs(own);
     side *= side*side;
@@ -23,7 +23,7 @@ vec3 stoneOf(vec3 color, highp vec3 q, vec3 own, vec2 turned, float y, float kin
     color = mix(color,growth*(.55+.9*chip),.86*moss);
     float lichen = smoothstep(.62,.68,patches+.35*(chip-.5))*smoothstep(.3,.6,y)*(1.-moss);
     color = mix(color,mix(vec3(.56,.52,.33),vec3(.46,.58,.42),damp.x)*(.6+.8*chip),lichen*(.42-.3*materialParams.limestone+.2*damp.x));
-    wet = step(.001,damp.x)*(1.-smoothstep(.16,.58,damp.y+.22*(broad-.5)));
-    color *= mix(vec3(1.),vec3(.46,.55,.50),wet);
+    wet = step(.02,damp.x)*(1.-smoothstep(.34,.72,damp.y+.42*(broad-.5)));
+    color *= mix(vec3(1.),vec3(.38,.46,.43),wet);
     return color;
 }

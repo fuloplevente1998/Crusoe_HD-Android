@@ -61,18 +61,22 @@ export function boulder(source, detail) {
     return geometry;
 }
 
-// How much moss a boulder bears (0 to 1) stands in its height: a share of this too tall, which nobody sees.
-// It costs no attribute, and the native engine reads it from the same matrix (stone.mat).
-export const DAMP = .03;
+// How much moss a boulder bears (0 to 1) stands in its matrix: it leans by a hair along its own x, too little to move a point (BulkTable stays as it is).
+// Nothing else makes the axes of a boulder oblique, so it costs no attribute; the native engine reads it from there too (stone.mat).
+const DAMP = .0005;
+export function lean({ elements: e }, moss) {
+    const share = DAMP * moss * Math.hypot(e[4], e[5], e[6]) / Math.hypot(e[0], e[1], e[2]);
+    for (let i = 0; i < 3; i++) e[4 + i] += share * e[i];
+}
 // The most by the water, and what every stone of the island has. The sun of the cove leaves less, the mist of Fog Island more.
 const moods = { island: [1, 0], cove: [.55, 0], reef: [.7, .1], fog: [1, .62] };
 export function mossAt({ area, cell }, x, z) {
     const [most, least] = moods[area] ?? moods.island, tx = Math.round(x), tz = Math.round(z);
-    for (let far = 1; far < 4; far++) for (let i = -far; i <= far; i++) for (const [dx, dz] of [[i, far], [i, -far], [far, i], [-far, i]]) {
-        const ground = cell(tx + dx, tz + dz)?.[0];
-        // Sweet water in the swamp and sea alike; the dry rock of the highland keeps some of its bareness.
-        if (ground !== undefined && isWater(ground)) return Math.max(least, most * (1.22 - .28 * far) * (barren(cell(tx, tz)?.[0]) ? .75 : 1));
-    }
+    const dry = barren(cell(tx, tz)?.[0]) ? .75 : 1;
+    // The flat shore (4) lies under the thin edge of the sea. Sweet water in the swamp counts like the sea.
+    const near = ground => ground === 4 || ground !== undefined && isWater(ground);
+    for (let far = 0; far < 4; far++) for (let i = -far; i <= far; i++) for (const [dx, dz] of [[i, far], [i, -far], [far, i], [-far, i]])
+        if (near(cell(tx + dx, tz + dz)?.[0])) return Math.max(least, most * Math.min(1, 1.22 - .28 * far) * dry);
     return least;
 }
 
@@ -94,7 +98,7 @@ export function stoneSurface(shader, limestone, relief) {
             turned=normalize(stand[0].xz);
             spot=stand[3].xz;
             // Moss, and the height above the water.
-            damp=vec2(clamp((stoneSize.y/stoneSize.x-1.)*${(1 / DAMP).toFixed(1)},0.,1.),(stand*vec4(position,1.)).y);`);
+            damp=vec2(clamp(dot(stand[0].xyz,stand[1].xyz)/(stoneSize.x*stoneSize.y)*${(1 / DAMP).toFixed(1)},0.,1.),(stand*vec4(position,1.)).y);`);
     shader.fragmentShader = `uniform float limestone; uniform sampler2D relief;
         varying vec3 localPos, localNormal, stoneSize; varying vec2 turned, spot, damp;\n` + noise +
         shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -131,8 +135,8 @@ export function stoneSurface(shader, limestone, relief) {
             float lichen=smoothstep(.62,.68,patches+.35*(chip-.5))*smoothstep(.3,.6,localPos.y)*(1.-moss);
             diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.56,.52,.33),vec3(.46,.58,.42),damp.x)*(.6+.8*chip),lichen*(.42-.3*limestone+.2*damp.x));
             // What the waves reach stays dark, with a green rim.
-            float wet=step(.001,damp.x)*(1.-smoothstep(.16,.58,damp.y+.22*(broad-.5)));
-            diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.55,.50),wet);
+            float wet=step(.02,damp.x)*(1.-smoothstep(.34,.72,damp.y+.42*(broad-.5)));
+            diffuseColor.rgb*=mix(vec3(1.),vec3(.38,.46,.43),wet);
             // It mirrors the sky at a flat angle, and the sun (finishStone); dry stone and moss stay dull.
             diffuseColor.rgb+=wet*.34*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.)*vec3(.80,.92,1.);
             `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
