@@ -33,11 +33,16 @@ vertex {
     }
 }
 fragment {
+@PASS
     #define LIGHT materialConstants_light
     #include "common.glsl"
     #include "stone.glsl"
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
+#if defined(SOLID)
+        // Nothing to leave out on these (Trial::choose), so the chip may drop what they hide before it paints it.
+        material.baseColor = vec4(0.,0.,0.,1.);
+#else
         float turn = ditherAt();
         if (turn < variable_shown.x || turn >= variable_shown.y) discard;
         // A boulder between the camera and Crusoe opens up around him (world.js).
@@ -49,6 +54,7 @@ fragment {
         float alpha = clamp(1.04-cover+.3*(turn-.5)*step(.004,cover),0.,1.);
         if (alpha < .06) discard;
         material.baseColor = vec4(0.,0.,0.,.06+(alpha-.5)*.001);
+#endif
 #if !defined(VARIANT_DEPTH)
         highp vec3 place = variable_place.xyz, q = variable_stood.xyz;
         float y = variable_place.w, kind = variable_stood.w;

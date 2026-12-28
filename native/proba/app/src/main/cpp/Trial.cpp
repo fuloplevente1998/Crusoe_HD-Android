@@ -152,7 +152,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
         Material::Builder b;
         b.package(data.data(), data.size());
         for (auto* constant : constants) b.constant(constant, true);
-        if (LIGHT) for (const char* knows : { "ground", "stone", "plant", "plantform", "plantlook", "thing", "cut" }) if (!std::strcmp(name, knows)) b.constant("light", true);
+        if (LIGHT) for (const char* knows : { "ground", "stone", "stonesolid", "plant", "plantform", "plantlook", "thing", "cut" }) if (!std::strcmp(name, knows)) b.constant("light", true);
         Material* m = b.build(mEngine);
         mMaterials.push_back(m);
         return m;
@@ -175,6 +175,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mPlant = material("plant");
     mBroad = material("plant", "broadleaf");
     mStony = material("stone");
+    mSolid = material("stonesolid");
     mCaster = material("caster");
     mSoil = material("ground");
     mWater = material("sea");
@@ -590,7 +591,7 @@ void Trial::without(int part) {
     glow.enabled = part != GLOW && !LIGHT;
     mView->setBloomOptions(glow);
     // `choose` shows them again.
-    if (part == GROWTH) for (auto& g : mGroves) for (auto& l : g.levels) for (auto e : { l.seen, l.form })
+    if (part == GROWTH) for (auto& g : mGroves) for (auto& l : g.levels) for (auto e : { l.seen, l.form, l.solid })
         if (e) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(e), 1, 0);
     mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(mSeaSeen), 1, part == WATER ? 0 : 1);
     for (auto* own : { &mStay, &mHere }) for (auto e : own->ground) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(e), 1, part == GROUND ? 0 : 1);

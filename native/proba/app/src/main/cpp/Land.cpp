@@ -269,6 +269,11 @@ void Trial::groves(const Land& land) {
             if (stone) level.paint = grown(mStony, k, l, k.levels.size()); else forms(level, k, l);
             level.seen = renderable(b, stone ? level.paint : level.look, EVERYWHERE, false, 1, l ? 4 : 3);
             mScene->addEntity(level.seen);
+            if (stone) {
+                level.firm = grown(mSolid, k, l, k.levels.size());
+                level.solid = renderable(b, level.firm, EVERYWHERE, false, 1, l ? 4 : 3);
+                mScene->addEntity(level.solid);
+            }
             // Stones and plants cast the shadow of their second model.
             if (l == std::min<size_t>(1, k.levels.size() - 1) && (k.casts || stone)) {
                 level.cast = mCaster->createInstance();
@@ -426,7 +431,7 @@ void Trial::enter(const Moment& m) {
 }
 
 void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, float unit, float clock) {
-    static thread_local std::vector<Item> list[3], spare;
+    static thread_local std::vector<Item> list[3], spare, firm;
     std::vector<float4> order;
     order.reserve(16 * ORDER_WIDE);
     auto& renderables = mEngine.getRenderableManager();
@@ -466,6 +471,36 @@ void Trial::choose(float3 eye, float3 ahead, float3 focus, const mat4f& clip, fl
         }
         for (size_t l = 0; l < g.levels.size(); l++) {
             auto& level = g.levels[l];
+            firm.clear();
+            if (level.solid) {
+                // Where neither model beside this one has any of its pixels (shownOf in plant.vert.glsl), with a little to spare.
+                const float below = l ? k.limits[l - 1] : 0, above = l + 1 < g.levels.size() ? k.limits[l] : SPECKLED;
+                const float clear = std::max(2.8f, std::max(.1f, dot(focus - eye, ahead)) - .35f) + .1f;
+                size_t kept = 0;
+                for (const Item& item : list[l]) {
+                    const int one = int(item.id) - g.first;
+                    const float* m = k.spots + 12 * one;
+                    const float seen = unit * length(float3{ m[3], m[4], m[5] }) / distance(float3{ m[9], m[10], m[11] }, eye);
+                    const bool whole = seen >= 1.19f * above && (!l || seen <= .995f * below);
+                    if (whole && item.depth - 1.15f * g.radius[one] - .1f >= clear) firm.push_back(item); else list[l][kept++] = item;
+                }
+                list[l].resize(kept);
+                const size_t room = size_t(ORDER_WIDE) * ORDER_HIGH - order.size(), n = std::min(firm.size(), std::min<size_t>(room, 32000));
+                auto e = renderables.getInstance(level.solid);
+                renderables.setLayerMask(e, 1, n && mWithout != FLAT ? 1 : 0);
+                if (n) {
+                    nearFirst(firm, spare);
+                    level.firm->setParameter("first", int32_t(order.size()));
+                    level.firm->setParameter("order", table, exact);
+                    for (size_t i = 0; i < n; i++) {
+                        const int one = int(firm[i].id) - g.first;
+                        order.push_back(listed(k, g.first + one, k.spots + 12 * one, g.reach[one], focus, clock));
+                    }
+                    renderables.setInstanceCount(e, n);
+                    mDrawn += int(n);
+                    mCorners += int(n) * level.corners;
+                }
+            }
             auto e = renderables.getInstance(level.seen);
             size_t room = size_t(ORDER_WIDE) * ORDER_HIGH - order.size(), n = std::min(list[l].size(), std::min<size_t>(room, 32000));
             renderables.setLayerMask(e, 1, n && mWithout != FLAT ? 1 : 0);
