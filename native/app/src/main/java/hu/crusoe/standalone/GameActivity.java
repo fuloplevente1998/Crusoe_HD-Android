@@ -50,6 +50,7 @@ public final class GameActivity extends Activity {
         if(quickSaves())writeSleepSave(target);
     }
     private void writeSleepSave(GameEngine target)throws IOException {
+        if(target.visit)return;
         if(continuationMode){
             SaveBackup.saveContinuation(getFilesDir(),target);
         }else{
@@ -57,6 +58,7 @@ public final class GameActivity extends Activity {
         }
     }
     private void completeSleepSave(GameEngine target)throws IOException {
+        if(target.visit)return;
         writeSleepSave(target);
         if(unsavedNewAdventure){RecoveryJournal.discardPreviousContinuation(getFilesDir());unsavedNewAdventure=false;}
         RecoveryJournal.clear(getFilesDir(),continuationMode);
@@ -248,6 +250,7 @@ public final class GameActivity extends Activity {
         }
     }
     final DaySave daySave=new DaySave(this);
+    final Visit visit=new Visit(this);
     /** At dawn and on leaving the game. The dead have a record of their own. */
     boolean keep(){
         if(quickSaves())return save();
@@ -262,7 +265,7 @@ public final class GameActivity extends Activity {
         return checkGameOver(false);
     }
     private boolean checkGameOver(boolean alreadySaved){
-        if(!engine.isDead())return false;
+        if(!engine.isDead()||engine.visit)return false;
         if(gameView.screen==GameView.DEAD)return true;
         engine.stop();engine.harvest=null;gameView.resetInput();
         panels.dismissAll();
@@ -356,6 +359,7 @@ public final class GameActivity extends Activity {
             "Új kaland",()->start(false));
     }
     public void returnToTitle(){
+        visit.leave();
         if(!keep()){message(engine.notice);return;}
         gameView.closeIsland();gameView.resetInput();gameView.screen=GameView.TITLE;gameView.invalidate();
     }

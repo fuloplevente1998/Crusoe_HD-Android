@@ -385,6 +385,7 @@ public final class GameView extends View {
             boolean inside=room.inside(),still=inside||room.busy();
             float startX=room.atX(),startY=room.atY();
             float wayX=joyX*cos+joyY*sin,wayY=joyY*cos-joyX*sin;
+            if(activity.engine.visit)activity.visit.keep();
             activity.engine.update(dt,still?0:wayX,still?0:wayY);
             reactions.tick(activity.engine,dt);
             talk.tick(activity.engine,dt);

@@ -55,5 +55,6 @@ A források a `native/app/src/main/java/hu/crusoe/standalone/` csomagban vannak.
 | A kunyhó emléktárgyai | [Keepsakes.java](../app/src/main/java/hu/crusoe/standalone/Keepsakes.java), `RoomPieces`, [hut-furniture.js](../../art/island/hut-furniture.js) |
 | Fotó mód | [PhotoMode.java](../app/src/main/java/hu/crusoe/standalone/PhotoMode.java), indítás: `SettingsPanel` szünet menü |
 | Vihar után partra mosott holmi (mentett) | [Washed.java](../app/src/main/java/hu/crusoe/standalone/Washed.java), 3D: [flotsam.js](../../art/island/flotsam.js), `living-sea.js`, 2D: [WashedView.java](../app/src/main/java/hu/crusoe/standalone/WashedView.java) |
+| Kis szigetek megnézése a tesztalkalmazásból (nem mentett) | [Visit.java](../app/src/main/java/hu/crusoe/standalone/Visit.java), `GameEngine.visit`, gombok: `SettingsPanel.islands` |
 | Erőforrások megújulása | [ResourceRespawn.java](../app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java), [SurvivalChecks.java](../tests/SurvivalChecks.java) |
 | Csomagnév, aláírás, APK és CI | [android-identity.json](../config/android-identity.json), [build_update.sh](../scripts/build_update.sh), [native-update.yml](../../.github/workflows/native-update.yml) |

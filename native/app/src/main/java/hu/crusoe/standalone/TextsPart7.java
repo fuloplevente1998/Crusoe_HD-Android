@@ -169,6 +169,10 @@ final class TextsPart7 {
         map.put("Partra mosott holmi","Washed ashore");
         map.put("Nincs itt semmi, amit felvehetnél.","There is nothing here to pick up.");
         map.put("Nem sikerült menteni.","Saving failed.");
+        map.put("Szigetek","Islands");
+        map.put("Csak nézelődés: a saját mentésed nem változik. Visszatérés a Szünet menüből.","Just looking: your own save stays as it is. Come back from the pause menu.");
+        map.put("Látogatás: semmi nem mentődik. Vissza: Szünet menü.","A visit: nothing is saved. Back: pause menu.");
+        map.put("Vissza a saját játékomba","Back to my own game");
         map.put("Otthon","Home");
         map.put("Ágy levelekből","Bed of leaves");
         map.put("Asztal","Table");

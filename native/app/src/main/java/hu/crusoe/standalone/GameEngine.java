@@ -346,6 +346,14 @@ public final class GameEngine {
         selected=-1;direction=3;spriteFacing=-1;stop();
     }
     void setReefShortcutOpen(boolean open){reefShortcutOpen=open;}
+    /** A look round a small island from the test app (Visit): this engine is never saved. */
+    boolean visit;
+    void visit(Area where){
+        visit=true;enterReef();area=where;
+        if(where==Area.FOG){x=FogIsland.ARRIVAL_X+.5f;y=FogIsland.ARRIVAL_Y+.5f;}
+        // The cove is reached on the raft; a look round starts on its dry eastern strip.
+        if(where==Area.COVE){x=DriftwoodCove.LOG_PAGE_X+.5f;y=DriftwoodCove.LOG_PAGE_Y+.5f;}
+    }
 
     boolean atSeaPassage(){
         return !isDead()&&afloat&&near(passageTile(),1.35f);

@@ -14,7 +14,7 @@ final class RewardOffers {
     RewardOffers(GameActivity activity){this.activity=activity;}
 
     void earned(GameEngine game,int item,int amount,int views){
-        if(!activity.ads.enabled()||amount<=0)return;
+        if(!activity.ads.enabled()||amount<=0||game.visit)return;
         owner=game;
         this.item=item;
         this.amount=amount;

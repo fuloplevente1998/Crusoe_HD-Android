@@ -3032,6 +3032,45 @@ public class GameActivityTest {
         assertTrue(classic.inIsland());
     }
 
+    @Test public void lookingRoundASmallIslandLeavesTheOwnGameAsItWas()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        assertTrue(activity.save());
+        GameEngine own=activity.engine;
+        byte[] kept=activity.localBackup().primary();
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.test";
+        try{
+            activity.settings();
+            assertTrue(containsText(activity.panels.top(),"Ködsziget"));
+            activity.panels.top().dismiss();
+            for(GameEngine.Area where:new GameEngine.Area[]{GameEngine.Area.COVE,GameEngine.Area.REEF,GameEngine.Area.FOG}){
+                activity.visit.go(where);
+                assertTrue(activity.visit.on());
+                activity.engine.health=1;
+                activity.engine.inventory[11]++;
+                activity.gameView.lastFrame=System.nanoTime()-100_000_000;
+                Bitmap seen=render(activity,720,1280);
+                assertEquals("nothing runs out on a visit",100,activity.engine.health,0.5);
+                File dir=new File(System.getProperty("crusoe.artifacts"));
+                assertTrue(dir.isDirectory()||dir.mkdirs());
+                try(OutputStream out=new FileOutputStream(new File(dir,"visit-"+where+".png"))){assertTrue(seen.compress(Bitmap.CompressFormat.PNG,100,out));}
+                assertTrue(activity.save()&&activity.keep());
+                assertTrue("a visit writes nothing",Arrays.equals(kept,activity.localBackup().primary()));
+            }
+            activity.visit.leave();
+            assertSame(own,activity.engine);
+            assertEquals(GameView.WORLD,activity.gameView.screen);
+            activity.visit.go(GameEngine.Area.REEF);
+            activity.returnToTitle();
+            assertFalse(activity.visit.on());
+            assertSame(own,activity.engine);
+            assertEquals(GameView.TITLE,activity.gameView.screen);
+            assertTrue(Arrays.equals(kept,activity.localBackup().primary()));
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
+    }
+
     @Test public void damagedContinuationPrimaryRecoversFromLivingCheckpoint()throws Exception {
         GameActivity activity=create();
         activity.start(false);

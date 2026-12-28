@@ -42,6 +42,20 @@ public final class ExpansionChecks {
     }
 
     /** A storm leaves something on the shore, and it keeps through a save. */
+    private static void visits(GameData data){
+        for(GameEngine.Area where:new GameEngine.Area[]{GameEngine.Area.COVE,GameEngine.Area.REEF,GameEngine.Area.FOG}){
+            boolean walked=false;
+            for(int[] way:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
+                GameEngine e=new GameEngine(data);
+                e.visit(where);
+                float x=e.x,y=e.y;
+                check(e.visit&&!e.inIsland()&&!e.afloat(),"a visit stands on "+where);
+                for(int i=0;i<10;i++)e.update(.05f,way[0],way[1]);
+                walked|=Math.hypot(e.x-x,e.y-y)>.3;
+            }
+            check(walked,"one can walk off on "+where);
+        }
+    }
     private static void washed(GameData data)throws Exception{
         GameEngine e=new GameEngine(data);
         Washed washed=e.homestead.washed;
@@ -203,6 +217,7 @@ public final class ExpansionChecks {
         words(data);
         keepsakes(data);
         washed(data);
+        visits(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);
