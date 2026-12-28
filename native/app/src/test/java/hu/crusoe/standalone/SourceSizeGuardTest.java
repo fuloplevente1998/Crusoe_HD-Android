@@ -16,23 +16,20 @@ import static org.junit.Assert.fail;
 /**
  * Forrasmeret-or: megallitja a nagy Java fajlok tovabbi novekedeset.
  *
- * A limitek a 2026-12-21-en, a main agan mert sorszamok +5%-a, 10-re
- * felfele kerekitve (a legkisebb rahagyas is legalabb 50 sor). A cel nem
- * a mostani allapot megbuktatasa, hanem hogy uj kod ne a monolitokba
- * keruljon: aki a limitet eleri, bontson ki egy egyseget kulon fajlba,
- * es csak indokolt esetben, a mert ertek frissitesevel emelje a limitet.
+ * A három fő játékosztály külön plafont kapott a fájlbontás után.
+ * Ha egy fájl eléri a határt, a következő önálló feladat kerüljön külön fájlba.
  *
  * A listan nem szereplo fajlokra altalanos 800 soros plafon vonatkozik,
  * hogy uj oriasfajl se szulethessen eszrevetlenul.
  */
 public class SourceSizeGuardTest {
 
-    /** Fajlnev -> megengedett legnagyobb sorszam (2026-12-21-en mert ertek). */
+    /** Fájlnév és a megengedett legnagyobb sorszám. */
     private static final Map<String, Integer> LIMITS = new LinkedHashMap<>();
     static {
         LIMITS.put("GameEngine.java", 1999);
         LIMITS.put("GameActivity.java", 1199);
-        LIMITS.put("GameView.java", 1390);     // mert: 1319 (a MapImages kiszervezes utan)
+        LIMITS.put("GameView.java", 1099);
         LIMITS.put("Texts.java", 70);          // mert: 59 (a TextsPart1-3 bontas utan)
     }
 
