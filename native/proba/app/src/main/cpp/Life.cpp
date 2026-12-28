@@ -31,7 +31,9 @@ void Trial::learn(const Model& m) {
         float3 p{ m.shape.place[3 * i], m.shape.place[3 * i + 1], m.shape.place[3 * i + 2] };
         low = min(low, p); high = max(high, p);
     }
-    made.box = Box().set(low - (m.morphs ? .6f : .02f), high + (m.morphs ? .6f : .02f));
+    // The puffs of a smoke drift out over the points that stand for them.
+    const float more = m.morphs ? .6f : m.above == -16 ? 1.f : .02f;
+    made.box = Box().set(low - more, high + more);
     if (m.morphs) {
         size_t n = size_t(m.shape.points) * m.morphs, rows = (n + 1023) / 1024;
         auto own = new std::vector<float4>(rows * 1024);
@@ -129,7 +131,7 @@ Trial::Look& Trial::look(size_t actor, int model) {
         l.paint->setParameter("kind", int32_t(-1 - m.above));
         l.paint->setParameter("near", m.flags & 128 ? 1.f : 0.f);
         const bool turns = m.above == -3 || m.above == -6;
-        l.seen = renderable(m.shape, l.paint, turns ? EVERYWHERE : m.box, !turns, 1, turns || m.above == -13 ? 7 : 6);
+        l.seen = renderable(m.shape, l.paint, turns ? EVERYWHERE : m.box, !turns, 1, turns || m.above == -13 || m.above == -16 ? 7 : 6);
         // The dusk before the openings lies over all of the island, the light of the lantern over that.
         if (m.above == -11 || (m.flags & 128 && m.above == -3)) mEngine.getRenderableManager().setChannel(mEngine.getRenderableManager().getInstance(l.seen), 3);
         return mActors[actor][model] = l;

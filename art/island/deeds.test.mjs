@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import * as T from 'three';
-import { BANG, BLAST, bodyAt, blowAt, CHOP, CUT, deeds, DRINK, EAT, FALLS, GET, leftAt, LONG, MAKE, PIECE, PUT, SAW, STROKES, TAKE } from './deeds.js';
+import { BANG, BLAST, bodyAt, blowAt, CHOP, COOK, CUT, deeds, DRINK, EAT, FALLS, GET, leftAt, LONG, MAKE, PANT, PIECE, PUT, SAW, SHAKE, SHIVER, SPIT, STROKES, TAKE } from './deeds.js';
 import { arms } from './arms.js';
 import { TILE } from './landscape.js';
 
-const KINDS = [TAKE, CHOP, SAW, CUT, EAT, DRINK, MAKE, PUT, GET, BLAST];
+const KINDS = [TAKE, CHOP, SAW, CUT, EAT, DRINK, MAKE, PUT, GET, BLAST, COOK, SHAKE, SHIVER, PANT];
 
 test('every movement begins and ends in the ordinary pose, without a jump on the way', () => {
     for (const kind of KINDS) {
@@ -31,6 +31,8 @@ test('the times are those of the game (Deed.java)', () => {
     for (const kind of [CHOP, SAW, MAKE]) assert.equal(touch[kind], STROKES[kind][0]);
     assert.equal(FALLS.toFixed(2), (STROKES[CHOP][0] + 3 * .43).toFixed(2));
     assert.equal(touch[BLAST], BANG);
+    assert.equal(parseFloat(java.match(/SPIT=([\d.]+)f/)[1]), SPIT);
+    assert.ok(touch[COOK] > SPIT && touch[COOK] < LONG[COOK], 'it lands in the bag after he has taken it off');
     assert.ok(leftAt(touch[EAT] - .01) === 1 && leftAt(touch[EAT]) < 1);
 });
 
@@ -124,4 +126,46 @@ test('a rock stands until the powder goes off, and he takes a piece of it', () =
     assert.ok(made.visible && made.position.distanceTo(limbs.right) < .35, 'a piece in his hand');
     until(LONG[BLAST] + .05);
     assert.equal(hands.kind, 0);
+});
+
+test('what he cooks turns on a spit over the fire, then he takes it off', () => {
+    const scene = new T.Scene(), hero = figure(), limbs = arms(hero), map = { height: () => 0 };
+    scene.add(hero);
+    const made = [];
+    const make = () => { const mesh = new T.Mesh(new T.BoxGeometry(.4, .3, .4), new T.MeshLambertMaterial()); made.push(mesh); return mesh; };
+    const hands = deeds(scene, { hero, arms: limbs }, { make, shown: () => true, meat: () => false });
+    const step = () => {
+        hero.position.set(52 * TILE, 0, 110 * TILE); hero.rotation.y = 0;
+        hands.update([1, COOK, 147, 110 * 180 + 53, 0], map); hands.stand(1 / 60, false, hero); hands.bend(1 / 60); hands.hold(1 / 60);
+    };
+    let t = 0;
+    for (; t < 1; t += 1 / 60) step();
+    const thing = made.at(-1), food = made[0], spit = food.parent.parent.parent;
+    assert.equal(made.length, 4, 'three on the stick, one for his hand');
+    assert.ok(spit.visible && Math.abs(spit.position.x - 53 * TILE) < 1e-6, 'over the fire');
+    assert.ok(!thing.visible, 'nothing in his hand yet');
+    for (; t < SPIT + .5; t += 1 / 60) step();
+    assert.ok(!spit.visible && thing.visible, 'taken off');
+    for (; t < LONG[COOK] + .1; t += 1 / 60) step();
+    assert.equal(hands.kind, 0);
+});
+
+test('standing about he shows what ails him, and walks out of it at once', () => {
+    for (const kind of [SHAKE, SHIVER, PANT]) {
+        const scene = new T.Scene(), hero = figure(), limbs = arms(hero), hips = hero.getObjectByName('Hips'), chest = hero.getObjectByName('Chest'), map = { height: () => 0 };
+        const stand = [hips.position.clone(), hips.quaternion.clone(), chest.quaternion.clone()];
+        scene.add(hero);
+        const hands = deeds(scene, { hero, arms: limbs }, { make: () => assert.fail('nothing to build'), shown: () => true, meat: () => false });
+        const step = (moving = false) => {
+            hips.position.copy(stand[0]); hips.quaternion.copy(stand[1]); chest.quaternion.copy(stand[2]);
+            hero.position.set(52 * TILE, 0, 110 * TILE); hero.rotation.y = 0;
+            hands.update([1, kind, -1, -1, 0], map); hands.stand(1 / 60, moving, hero); hands.bend(1 / 60); hands.hold(1 / 60);
+        };
+        let changed = 0;
+        for (let i = 0; i < 40; i++) { step(); changed = Math.max(changed, chest.quaternion.angleTo(stand[2])); }
+        assert.ok(changed > .02, `${kind} moves him`);
+        assert.ok(hero.position.distanceTo(new T.Vector3(52 * TILE, 0, 110 * TILE)) < 1e-6 && hero.rotation.y === 0, 'where he stands');
+        step(true);
+        assert.equal(hands.kind, 0);
+    }
 });

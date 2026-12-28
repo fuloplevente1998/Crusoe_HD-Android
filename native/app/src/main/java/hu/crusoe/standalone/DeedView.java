@@ -2,6 +2,8 @@ package hu.crusoe.standalone;
 
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.os.SystemClock;
 
 /** What his hands do (Deed.java) over the 2D map: he takes the pose, and the picture of the thing itself is in his hand. */
@@ -20,6 +22,8 @@ final class DeedView {
     private int kind;
     // Seconds of a blast, whichever of its two movements he is at; negative without one.
     private float blast;
+    // Seconds the food has been over the fire; negative when nothing is.
+    private float spit=-1;
 
     DeedView(GameView view,ItemArt art){this.view=view;this.art=art;}
 
@@ -36,12 +40,16 @@ final class DeedView {
         age=deed.age(SystemClock.uptimeMillis(),view.screen==GameView.WORLD&&!view.activity.paused);
         pose=-1;
         if(age<0)return false;
+        if(deed.kind>=Deed.SHAKE)return ailing(c,e,x,y);
         // A blast is two movements one after the other: he lays the powder, then takes what is left.
         kind=deed.kind;blast=kind==Deed.BLAST?age:-1;
         if(blast>=0){
             kind=age<Deed.PIECE?Deed.PUT:Deed.TAKE;
             if(kind==Deed.TAKE)age-=Deed.PIECE;
         }
+        // Cooking is two as well: it turns over the fire, then he takes it off.
+        spit=kind==Deed.COOK&&age<Deed.SPIT?age:-1;
+        if(kind==Deed.COOK&&spit<0){kind=Deed.GET;age-=Deed.SPIT;}
         int facing=e.playerFacing();
         side=facing>=3&&facing<=5?-1:1;
         if(deed.tile>=0){
@@ -54,11 +62,81 @@ final class DeedView {
         view.playerArt.work(c,e,pose,x,y,side<0);
         return true;
     }
+    /** What ails him: he trembles, shakes or heaves where he stands. */
+    private boolean ailing(Canvas c,GameEngine e,float x,float y){
+        kind=deed.kind;blast=-1;spit=-1;
+        int facing=e.playerFacing();
+        side=facing>=3&&facing<=5?-1:1;
+        pose=e.walking||e.afloat()?-1:kind==Deed.PANT?PlayerArt.BEND:PlayerArt.HOLD;
+        if(pose<0)return false;
+        float shake=kind==Deed.SHAKE?3.5f*(float)Math.sin(age*34)*there(age,.1f,1.3f):kind==Deed.SHIVER?1.3f*(float)Math.sin(age*55):0;
+        float heave=kind==Deed.PANT?1.8f*(float)Math.sin(age*6.5f):0;
+        view.playerArt.work(c,e,pose,x+shake,y+heave,side<0);
+        return true;
+    }
+    private float there(float t,float from,float to){return smooth(t,from,from+.2f)*(1-smooth(t,to,to+.25f));}
+    /** Drops fly off him, his breath shows in the cold, sweat falls when he is spent. */
+    private void signs(Canvas c,float x,float y){
+        pen.setStrokeCap(Paint.Cap.ROUND);
+        if(kind==Deed.SHAKE){
+            float much=there(age,.05f,1.25f);
+            if(much<=0)return;
+            swings(c,x,y,much,0xffd8f2ff,3.5f*(float)Math.sin(age*34));
+            // Out of his hair in a wide fan, each drop on its own arc.
+            for(int i=0;i<16;i++){
+                float t=(age*2.1f+i*.137f)%1,side=(i%2==0?1:-1)*(.35f+.65f*(i*5%8)/7f),up=1-.55f*Math.abs(side);
+                float dx=side*(12+t*52),dy=-80-up*46*t+92*t*t,fall=-up*46+184*t;
+                drop(c,x+dx,y+dy,side*52,fall,(2.3f-1.1f*t)*Math.min(1,t*6)*much);
+            }
+        }else if(kind==Deed.SHIVER){
+            float much=there(age,.1f,2.1f);
+            swings(c,x,y,much,0xffcfe6ff,1.6f*(float)Math.sin(age*46));
+            // What he breathes out in the cold.
+            for(int i=0;i<3;i++){float t=(age*.75f+i*.33f)%1;breath(c,x+side*(17+t*24),y-73-t*13,4+t*9,(int)(190*(1-t)*much));}
+        }else{
+            float much=there(age,.15f,2.7f),out=(age*6.5f/6.2832f)%1;
+            // One breath with each heave of his back, and the sweat from his forehead.
+            breath(c,x+side*(35+out*17),y-62+out*7,4+out*8,(int)(200*(1-out)*much));
+            breath(c,x+side*(33+out*11),y-57+out*11,3+out*6,(int)(150*(1-out)*much));
+            for(int i=0;i<3;i++){float t=(age*1.1f+i*.33f)%1;drop(c,x+side*(27+i*5+t*3),y-60+t*t*52,0,40,(2.1f-.8f*t)*Math.min(1,t*5)*much);}
+        }
+    }
+    /** A drop on its way, drawn out along it, with a dark edge so that it shows on sand too. */
+    private void drop(Canvas c,float x,float y,float dx,float dy,float r){
+        if(r<.4f)return;
+        float l=Math.max(1,(float)Math.hypot(dx,dy)),tx=x-dx/l*r*2.4f,ty=y-dy/l*r*2.4f;
+        for(int coat=0;coat<2;coat++){
+            float wide=coat==0?r+.8f:r;
+            pen.setColor(coat==0?0x90204a66:0xffb4e6ff);
+            c.drawCircle(x,y,wide,pen);pen.setStrokeWidth(wide);c.drawLine(x,y,tx,ty,pen);
+        }
+        pen.setColor(0xffffffff);c.drawCircle(x-r*.3f,y-r*.3f,r*.4f,pen);
+    }
+    private static final Shader CLOUD=new RadialGradient(0,0,1,new int[]{0xffffffff,0xccf4fbff,0x00e8f4ff},new float[]{0,.5f,1},Shader.TileMode.CLAMP);
+    private void breath(Canvas c,float x,float y,float r,int alpha){
+        if(alpha<=0)return;
+        pen.setColor(0xffffffff);pen.setAlpha(alpha);pen.setShader(CLOUD);
+        c.save();c.translate(x,y);c.scale(r*1.25f,r);c.drawCircle(0,0,1,pen);c.restore();
+        pen.setShader(null);pen.setAlpha(255);
+    }
+    /** Two short arcs at either side of him: he goes to and fro. */
+    private void swings(Canvas c,float x,float y,float much,int color,float off){
+        pen.setStyle(Paint.Style.STROKE);
+        for(int coat=0;coat<2;coat++){
+            pen.setColor(coat==0?0xff183848:color);pen.setAlpha((int)((coat==0?90:220)*much));pen.setStrokeWidth(coat==0?4.6f:2.4f);
+            for(int way=-1;way<=1;way+=2)for(int i=0;i<2;i++){
+                float r=25+i*8,high=11-i*3,mid=y-48;
+                c.drawArc(x+off*.6f-r,mid-r,x+off*.6f+r,mid+r,way>0?-high*2.4f:180-high*2.4f,high*4.8f,false,pen);
+            }
+        }
+        pen.setStyle(Paint.Style.FILL);pen.setAlpha(255);
+    }
     private int posed(boolean passing){
         float late=kind==Deed.CUT?.18f:0;
         return switch(kind){
             case Deed.TAKE,Deed.CUT->age<(passing?.04f:.10f)?-1:age<.46f+late?PlayerArt.BEND:age<.86f+late?PlayerArt.HOLD:-1;
             case Deed.GET->age>.12f&&age<.86f?PlayerArt.HOLD:-1;
+            case Deed.COOK->age>.12f?PlayerArt.BEND:-1;
             case Deed.PUT->age<.10f||age>.62f?-1:PlayerArt.BEND;
             case Deed.CHOP->age<1.78f?beat()>.45f?PlayerArt.HIT:PlayerArt.RAISE:-1;
             case Deed.SAW->age<1.78f?PlayerArt.HIT:-1;
@@ -79,6 +157,34 @@ final class DeedView {
         return part>.6f?smooth(part,.6f,1):1-smooth(part,.15f,.45f);
     }
     private void lying(Canvas c,float ox,float oy){if(heavy())log(c,ox,oy);else if(blast>=0)rock(c,ox,oy);}
+    /** Right after the fire of this tile is drawn: what hangs over it just now. */
+    void overFire(Canvas c,GameEngine e,int tile,float x,float y){
+        if(e.deed.kind!=Deed.COOK||e.deed.tile!=tile)return;
+        float since=e.deed.age(SystemClock.uptimeMillis(),view.screen==GameView.WORLD&&!view.activity.paused);
+        if(since<0||since>=Deed.SPIT)return;
+        deed=e.deed;spit=since;
+        roast(c,x,y);
+    }
+    /** Two forked sticks over the fire, a third across them, and the food turning on it. */
+    private void roast(Canvas c,float x,float y){
+        float top=y-72;
+        pen.setStrokeCap(Paint.Cap.ROUND);
+        // Twice: a dark edge, then the wood, so that it stands out before the flames.
+        for(int layer=0;layer<2;layer++){
+            pen.setColor(layer==0?0xff2a1a0e:0xffb07a45);
+            pen.setStrokeWidth(layer==0?7:4);
+            for(int way=-1;way<=1;way+=2){
+                c.drawLine(x+way*39,y-7,x+way*37,top,pen);
+                c.drawLine(x+way*37,top,x+way*42,top-8,pen);c.drawLine(x+way*37,top,x+way*32,top-8,pen);
+            }
+            c.drawLine(x-45,top,x+45,top,pen);
+        }
+        // As it turns, each piece shows itself now broad, now from its edge.
+        for(int i=-1;i<=1;i++){
+            float high=34*(.62f+.38f*Math.abs((float)Math.cos(spit*3.2f+i*.9f)));
+            art.draw(c,deed.item,x+i*22,top+high*.55f,34,high);
+        }
+    }
     /** The rock stands until the powder goes off; then its pieces fly. */
     private void rock(Canvas c,float ox,float oy){
         float x=ox+(deed.tile%180+.5f)*TILE,y=oy+(deed.tile/180+1)*TILE,size=GameView.sizeFor(deed.item),since=blast-deed.touch();
@@ -117,6 +223,7 @@ final class DeedView {
     /** After him: what he holds. (x,y) are his feet. */
     void end(Canvas c,GameEngine e,float ox,float oy,float x,float y){
         if(age<0)return;
+        if(kind>=Deed.SHAKE){signs(c,x,y);return;}
         // His belt pouch.
         float bagX=x+side*4,bagY=y-46,hx=pose<0?x+side*13:handX(x,pose),hy=pose<0?y-38:handY(y,pose);
         if(blast>=0&&!behind(e))rock(c,ox,oy);

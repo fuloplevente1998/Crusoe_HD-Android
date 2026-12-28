@@ -2,6 +2,7 @@ import * as T from 'three';
 import { cord, lash, log, OAK, PALE, ROPE, row } from './carpentry.js';
 import { crafted } from './craft.js';
 import { withShade } from './draw-order.js';
+import { heap, HEAPS } from './flotsam.js';
 import { TILE } from './landscape.js';
 import { quality } from './quality.js';
 import { through } from './sea-life.js';
@@ -158,7 +159,8 @@ function bottle(s) {
 
 const shapes = new Map();
 export function shoreShape(name) {
-    const draw = { canoe0: s => { hull(s, true); wreckage(s); }, canoe1: s => { hull(s, false); repaired(s); }, paddle: brokenPaddle, bottle }[name];
+    const draw = { canoe0: s => { hull(s, true); wreckage(s); }, canoe1: s => { hull(s, false); repaired(s); }, paddle: brokenPaddle, bottle,
+        ...Object.fromEntries(Array.from({ length: HEAPS }, (_, i) => ['flotsam' + i, s => heap(s, i)])) }[name];
     if (!shapes.has(name)) shapes.set(name, withShade(...[0, 1].map(rough => { const s = new Sculpt(name.length * 17 + 5, rough); draw(s); return crafted(s.geometry(), name); })));
     return shapes.get(name);
 }
@@ -202,6 +204,8 @@ export function washedUp({ heightAt, levels, put }, name, tile, way = null) {
     model.rotation.z = atan2(left - right, 2 * side * TILE);
     if (name === 'canoe0') { model.position.y -= .10; model.rotation.z += .13; }
     if (name === 'canoe1') { model.position.y -= .015; model.rotation.z -= .02; }
-    if (name === 'bottle') { const light = glint(); light.position.set(-.10, .28, .22); model.add(light); }
+    const heaped = name.startsWith('flotsam');
+    if (heaped) model.scale.setScalar(1.45);
+    if (name === 'bottle' || heaped) { const light = glint(); light.position.set(-.10, .28, .22); model.add(light); }
     return { model, tx, tz, animate: (dt, away) => finer(away) };
 }

@@ -56,7 +56,7 @@ final class Kitchen {
         catch(IOException e){game.inventory[item]+=amount;game.inventory[made]-=amount;throw e;}
         // For the ear only: no recipe, so no task counts it.
         game.quests.hear(QuestManager.EV_CRAFT,made);
-        game.deed.begin(Deed.GET,made,tile,0);
+        game.deed.begin(Deed.COOK,made,tile,0);
         return "+"+amount+" "+name;
     }
     private Kitchen(){}

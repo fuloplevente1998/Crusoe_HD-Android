@@ -513,6 +513,7 @@ final class SettingsPanel {
 
         private void pauseActions(){
             actions.addView(action("Játék folytatása",true,true,()->panel.cancel()));
+            if(a.gameView.screen==GameView.WORLD)others.addView(action("Fotó mód",false,true,()->{panel.dismiss();a.gameView.photo.open();}));
             if(a.quickSaves())others.addView(action("Mentés most",false,true,()->{panel.dismiss();a.saveNow();}));
             if(a.bonusAvailable())others.addView(action("Jutalom bónusz",false,true,()->{panel.dismiss();a.openBonus();}));
             others.addView(action("Főmenü",false,true,()->{panel.dismiss();a.leaveToTitle();}));

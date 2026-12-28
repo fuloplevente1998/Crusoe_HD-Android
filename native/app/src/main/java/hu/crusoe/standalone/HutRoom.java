@@ -274,6 +274,6 @@ final class HutRoom {
         }
         json.append("],\"held\":").append(held).append(",\"fits\":").append(fits()?1:0)
             .append(",\"lit\":").append(lit()?1:0).append(",\"guest\":").append(guest())
-            .append(",\"letters\":").append(home.sea.letters()).append(",\"medals\":").append(home.medals.count()).append('}');
+            .append(",\"letters\":").append(home.sea.letters()).append(",\"medals\":").append(home.medals.count()).append(",\"keeps\":").append(Keepsakes.of(home.medals)).append('}');
     }
 }

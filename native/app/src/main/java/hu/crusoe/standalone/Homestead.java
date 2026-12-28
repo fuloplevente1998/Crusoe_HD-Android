@@ -32,6 +32,7 @@ final class Homestead {
     final Friday friday;
     final SeaLife sea;
     final Canoe canoe;
+    final Washed washed;
     final Hut hut;
     /** The tent, where he can be at home too. */
     final Hut tent;
@@ -43,7 +44,7 @@ final class Homestead {
     /** How many times it has screeched, for the sounds. */
     int alarms;
     Homestead(GameEngine game){this.game=game;medals=new Achievements(game);friday=new Friday(game,this);
-        sea=new SeaLife(game,this);canoe=new Canoe(game,this);hut=new Hut(game,this,false);tent=new Hut(game,this,true);room=new HutRoom(game,this);challenge=new Challenge(game);}
+        sea=new SeaLife(game,this);washed=new Washed(game,this);canoe=new Canoe(game,this);hut=new Hut(game,this,false);tent=new Hut(game,this,true);room=new HutRoom(game,this);challenge=new Challenge(game);}
 
     private static int at(int x,int y){return y*180+x;}
     int[] state(){return game.expansion.home;}
@@ -83,7 +84,7 @@ final class Homestead {
     boolean blocks(int tile){return get(PEN_TILE)>0&&within(tile,pen(),WIDE,DEEP)||friday.blocks(tile)||canoe.blocks(tile);}
     /** Ground that is taken already. */
     boolean covers(int tile){
-        return tile==PERCH_TILE||blocks(tile)||friday.covers(tile)||sea.covers(tile)||canoe.covers(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
+        return tile==PERCH_TILE||blocks(tile)||friday.covers(tile)||sea.covers(tile)||washed.covers(tile)||canoe.covers(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
     }
     private static boolean within(int tile,int corner,int wide,int deep){
         int x=tile%180-corner%180,y=tile/180-corner/180;
@@ -101,7 +102,7 @@ final class Homestead {
             if(!tame())add(out,1,PERCH_TILE,trust(),0);
             if(pen()>=0)add(out,2,pen(),goats(),milked()?1:0);
             if(garden()>=0)for(int i=0;i<BEDS;i++)add(out,3,garden()+i,crop(i),stage(i)+(wet(i)?4:0));
-            friday.places(out);sea.places(out);canoe.places(out);hut.places(out);
+            friday.places(out);sea.places(out);washed.places(out);canoe.places(out);hut.places(out);
         }
         return out.append(']').toString();
     }
@@ -133,7 +134,7 @@ final class Homestead {
         if(wait>0||game.isDead())return;
         wait=.5f;
         int told=game.noticeRevision;
-        medals.look();friday.update();sea.update();hut.update();tent.update();challenge.update();
+        medals.look();friday.update();sea.update();washed.update();hut.update();tent.update();challenge.update();
         if(game.inIsland()){
             if(Exposure.raining(game.weather()))for(int i=0;i<BEDS;i++)if(garden()>=0)state()[BED+i]|=WET;
             if((get(FLAGS)&PERCH_SEEN)==0&&game.near(PERCH_TILE,SIGHT)){
@@ -144,6 +145,7 @@ final class Homestead {
         if(tame())watch();
         if(news==null)news=friday.news();
         if(news==null)news=sea.news();
+        if(news==null)news=washed.news();
         if(news==null)news=challenge.news();
         if(news==null)news=medals.news();
         // Never over a warning of this very moment.
@@ -193,6 +195,7 @@ final class Homestead {
         int story=friday.action();
         if(story==0)story=sea.action();
         if(story==0)story=canoe.action();
+        if(story==0)story=washed.action();
         if(story!=0)return story;
         if(pen()>=0&&goats()<MOST_GOATS&&game.inventory[ROPE]>0&&wildGoat()>=0)return CATCH;
         if(pen()>=0&&nearBlock(pen(),WIDE,DEEP,1.4f))return goats()>0&&!milked()?MILK:PEN;
@@ -212,6 +215,7 @@ final class Homestead {
             case Canoe.LOOK->"Törött evező";
             case Canoe.BOAT->"Kenu";
             case Hut.ENTER->"Belépés";
+            case Washed.TAKE->"Partra mosott holmi";
             default->friday.label(action);
         };
     }

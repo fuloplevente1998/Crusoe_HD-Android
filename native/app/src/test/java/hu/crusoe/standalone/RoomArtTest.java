@@ -116,6 +116,9 @@ public class RoomArtTest {
         friday(3);game.hour=11;Bitmap bare=draw(WIDE,HIGH,0);
         game.expansion.sea[SeaLife.LETTERS]=0xf;assertTrue(differ(bare,draw(WIDE,HIGH,0))>40);
         game.expansion.sea[SeaLife.LETTERS]=0;game.expansion.home[Homestead.MEDALS]=0x3ff;assertTrue(differ(bare,draw(WIDE,HIGH,0))>40);
+        // The same number of medals: what differs is the catch below the board.
+        game.expansion.home[Homestead.MEDALS]=1;Bitmap one=draw(WIDE,HIGH,0);
+        game.expansion.home[Homestead.MEDALS]=1<<2;assertTrue("the first catch hangs there",differ(one,draw(WIDE,HIGH,0))>40);
     }
     /** Everything the art holds on to. */
     private static Set<Object> kept(Object from)throws Exception {
@@ -145,6 +148,7 @@ public class RoomArtTest {
         game.expansion.sea[SeaLife.LETTERS]=0x3f;game.expansion.home[Homestead.MEDALS]=0x7ff;
         room.x=3.4f;room.y=3.4f;game.face(0,1);
         shot("day",720,1560,1);shot("day-wide",1560,720,1);
+        game.expansion.home[Homestead.MEDALS]=0xfffff;shot("kept",720,1560,1);shot("kept-wide",1560,720,1);game.expansion.home[Homestead.MEDALS]=0x7ff;
         furnish(0);shot("empty",720,1560,1);shot("empty-wide",1560,720,1);furnish(Hut.ALL);
         game.hour=18.3f;friday(4);shot("evening",720,1560,5);shot("evening-wide",1560,720,5);
         game.hour=23.4f;friday(3);shot("night",720,1560,1);shot("night-wide",1560,720,1);

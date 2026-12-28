@@ -3,11 +3,14 @@ import * as T from 'three';
 // One clock for all instances. Sample the flicker once per frame, not per terrain pixel.
 export const fireClock = { value: 0 };
 export const firePower = { value: 0 };
+// 0 by day, 1 at night: for what a fire does not light by itself (smoke.js).
+export const fireNight = { value: 0 };
 export function updateFirelight(daylightRed, distanceSq) {
     const seconds = fireClock.value;
     // Fade before liveObjects drops the nearest hearth at the four-tile boundary.
     const proximity = 1 - T.MathUtils.smoothstep(distanceSq, 2.5 ** 2, 3.5 ** 2);
     const night = 1 - T.MathUtils.smoothstep(daylightRed, .39, 1);
+    fireNight.value = night;
     const pulse = 1 + .095 * Math.sin(seconds * 6.7) + .055 * Math.sin(seconds * 11.6);
     firePower.value = proximity * (.24 + night * .94) * pulse;
 }

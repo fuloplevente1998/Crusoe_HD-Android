@@ -47,10 +47,9 @@ final class SeaLife {
 
     static boolean valid(int[] f){
         for(int value:f)if(value<0)return false;
-        for(int i=HutRoom.END;i<FIELDS;i++)if(f[i]!=0)return false;
         if(f[SEEN]>15||f[LETTERS]>>LETTERS_TEXT.length!=0)return false;
         if(f[NEST]>180*180||f[BOTTLE]>180*180||f[NEST]==0&&f[NEST_DAY]>0)return false;
-        return Canoe.valid(f)&&Hut.valid(f)&&HutRoom.valid(f)&&Challenge.valid(f);
+        return Canoe.valid(f)&&Hut.valid(f)&&HutRoom.valid(f)&&Challenge.valid(f)&&Washed.valid(f);
     }
 
     // ---- where things are
@@ -144,7 +143,7 @@ final class SeaLife {
     }
     String news(){String told=news;news=null;return told;}
     /** The nearest free sand by the water that is at least so many steps away on foot, or -1. */
-    private int shore(int steps){
+    int shore(int steps){
         int from=(int)game.y*180+(int)game.x;
         int[] far=new int[180*180];
         ArrayDeque<Integer> way=new ArrayDeque<>();

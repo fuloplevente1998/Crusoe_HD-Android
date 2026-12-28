@@ -3,6 +3,7 @@ import { cooked, rawOf } from './cooked.js';
 import { animals, campIds, createMap, detailModels, finds, growing, HUT, hutTurn, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
 import { faceTravel, poseAnimal, startAnimal, watchHim, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
+import { smoke } from './smoke.js';
 import { TILE } from './landscape.js';
 import { quality } from './quality.js';
 import { crafted } from './craft.js';
@@ -105,7 +106,7 @@ export function makeObject(id, kit, world) {
         };
         shapers.set(id, model.userData.shape);
     }
-    if (id === 16) model.add(flame.clone());
+    if (id === 16) model.add(flame.clone(), smoke());
     return model;
 }
 

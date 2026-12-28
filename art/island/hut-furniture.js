@@ -109,18 +109,81 @@ function rug(s) {
     });
 }
 
+// What the hut remembers (Keepsakes.java): the first four on top of the shelf, the rest by the trophies.
+function keepsake(s, i) {
+    const top = 2.09, x = [-.42, -.14, .14, .42][i], z = BACK + .30;
+    if (i === 0) {
+        // The captain's chest: the lid leans open behind the gold that was in it.
+        s.at([x, top, z], [0, .18, 0], 1, c => {
+            c.box([0, .060, 0], [.23, .12, .15], 0x9a5c2c, 'wood');
+            c.at([0, .118, -.076], [-.32, 0, 0], 1, l => l.plate([[-.115, 0], [.115, 0], [.115, .075], [.075, .118], [0, .132], [-.075, .118], [-.115, .075]], .035, 0x7a4622, 'wood'));
+            both(e => c.box([e * .075, .060, .003], [.022, .125, .154], BRASS, 'brass'));
+            c.ball([0, .118, 0], [.098, .034, .060], 0xe8b83c, 'brass', { nu: 12, nv: 5 });
+            row(4, k => c.ball([-.066 + k * .044, .142 - .008 * (k % 3), .030 - .022 * (k % 2)], [.024, .010, .024], 0xffdc6a, 'brass', { nu: 7, nv: 4 }));
+            c.box([0, .082, .078], [.040, .048, .012], 0xf0cc68, 'brass');
+        });
+    } else if (i === 1) {
+        // The lens from the lighthouse in its ring.
+        s.at([x, top, z], null, 1, c => {
+            c.lathe([[0, 0], [.075, .002], [.070, .02], [.022, .03], [.018, .05], [0, .052]], BRASS, 'brass', { sides: 12 });
+            c.ball([0, .145, 0], [.085, .090, .040], 0x8fd8ec, 'shell', { nu: 14, nv: 10 });
+            c.at([0, .145, 0], [PI / 2, 0, 0], 1, q => q.coil(.092, .012, 1, BRASS));
+        });
+    } else if (i === 2) {
+        s.at([x, top, z], null, 1, c => row(3, k => {
+            const h = [.15, .24, .12][k];
+            c.at([(k - 1) * .055, 0, .01 * (k % 2)], [0, k, (1 - k) * .22], 1, q => q.lathe([[0, 0], [.036, .002], [.038, h * .70], [0, h]], [0x9a86d8, 0xb9a2f0, 0x8a78c8][k], 'shell', { sides: 6 }));
+        }));
+    } else if (i === 3) {
+        // The turtle's shell on its rim, a plate in the middle and the others around it.
+        s.at([x, top, z], [.30, 0, 0], 1, c => {
+            c.ball([0, .036, 0], [.150, .024, .130], 0xc2ae6c, 'shell', { nu: 14, nv: 4 });
+            c.ball([0, .040, 0], [.132, .098, .114], 0x4f6a30, 'shell', { nu: 14, nv: 6 });
+            c.ball([0, .122, .010], [.050, .021, .046], 0xa0b05e, 'shell', { nu: 6, nv: 4 });
+            row(6, k => { const a = k * PI / 3; c.at([sin(a) * .090, .098, cos(a) * .078], [cos(a) * .72, 0, -sin(a) * .72], 1, q => q.ball([0, 0, 0], [.037, .014, .034], 0x8a9e4c, 'shell', { nu: 6, nv: 3 })); });
+        });
+    } else if (i === 4) {
+        // His first catch, dried, below the board.
+        s.at([0, 1.03, BACK + .16], null, 1, f => {
+            f.ball([-.05, 0, 0], [.30, .105, .045], (a, b) => mix(0x56737c, 0xd8cfae, smooth01(.5 - b * 6)), 'skin', { nu: 18, nv: 8 });
+            f.plate([[.20, .018], [.40, .12], [.35, 0], [.40, -.12], [.20, -.018]], .016, 0x5c7472, 'skin');
+            f.plate([[-.16, .085], [-.06, .155], [.10, .075]], .014, 0x5c7472, 'skin');
+            f.plate([[-.12, -.010], [.00, -.052], [-.02, .012]], .014, 0x4a6268, 'skin', { bevel: .1 });
+            f.ball([-.27, .022, .036], [.020, .020, .012], DARK, 'skin', { nu: 7, nv: 5 });
+            // A cord around it at each end, up to the board.
+            both(e => f.tube([[e * .15 - .05, -.090, .034], [e * .15 - .05, 0, .056], [e * .15 - .05, .09, .026], [e * .19 - .03, .20, -.02]], .009, ROPE, 'straw', { sides: 4, steps: 6 }));
+        });
+    } else if (i === 5) {
+        // The oar of the canoe, above it.
+        s.at([0, 2.22, BACK + .14], [0, 0, .09], 1, o => {
+            branch(o, [-.58, 0, 0], [.34, 0, 0], .022, 0xb98a52, { sides: 8, steps: 6, bend: .004 });
+            o.plate([[.28, .022], [.36, .068], [.56, .078], [.64, .045], [.65, 0], [.64, -.045], [.56, -.078], [.36, -.068], [.28, -.022]], .026, 0xc0905a, 'wood');
+            both(e => lash(o, [e * .30, 0, 0], [1, 0, 0], .027, 3, .010));
+        });
+    } else {
+        // A feather of the parrot, stuck behind the board.
+        s.at([.58, 1.62, BACK + .15], [0, 0, -.25], 1, f => {
+            f.plate([[0, -.02], [.055, .12], [.040, .26], [0, .33], [-.035, .22], [-.045, .10]], .008, 0xd8382a, 'cloth');
+            f.tube([[0, -.10, .006], [.004, .30, .006]], .006, 0xf0e4c8, 'shell', { sides: 4, steps: 3 });
+        });
+    }
+}
+const smooth01 = v => max(0, min(1, v));
+
 const draw = [bed, table, shelf, lamp, trophies, rug, stool, box, sleepingBag, wickerChest, s => hanging(s, FLAME, 3.88), s => hanging(s, 2.26, 2.74)], shapes = new Map();
-const parts = { letter, medal };
+const parts = { letter, medal, keepsake };
 function shape(key, seed, make, rough = 0) {
     if (!shapes.has(key)) { const s = new Sculpt(seed, rough); make(s); shapes.set(key, crafted(s.geometry(), 'hut ' + key)); }
     return shapes.get(key);
 }
 // A piece in the middle of its cell. The shelf and the board come with what belongs to them.
-export function pieceShape(thing, { letters = 0, medals = 0 } = {}) {
+export function pieceShape(thing, { letters = 0, medals = 0, keeps = 0 } = {}) {
     const own = shape(thing, 60 + thing, draw[thing]), more = thing === SHELF ? min(10, letters) : thing === TROPHIES ? min(20, medals) : 0;
-    if (!more) return own;
-    const name = thing === SHELF ? 'letter' : 'medal', key = `${name}s ${more}`;
-    if (!shapes.has(key)) shapes.set(key, mergeGeometries([own, ...Array.from({ length: more }, (_, i) => shape(`${name} ${i}`, 80 + i, s => parts[name](s, i)))]));
+    const kept = thing === SHELF ? keeps & 15 : thing === TROPHIES ? keeps & 112 : 0;
+    if (!more && !kept) return own;
+    const name = thing === SHELF ? 'letter' : 'medal', key = `${name}s ${more} ${kept}`;
+    if (!shapes.has(key)) shapes.set(key, mergeGeometries([own, ...Array.from({ length: more }, (_, i) => shape(`${name} ${i}`, 80 + i, s => parts[name](s, i))),
+        ...[0, 1, 2, 3, 4, 5, 6].filter(i => kept >> i & 1).map(i => shape(`keepsake ${i}`, 110 + i, s => parts.keepsake(s, i)))]));
     return shapes.get(key);
 }
 // Where it stands in the room, as a matrix.

@@ -165,6 +165,7 @@ public final class GameActivity extends Activity {
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==DrivePanel.CONSENT){drive.result(resultCode,data);return;}
+        if(requestCode==PhotoMode.CREATE){gameView.photo.result(resultCode,data);return;}
         if(requestCode!=SaveSync.OPEN_BACKUP&&requestCode!=SaveSync.CREATE_BACKUP)return;
         if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)saveSync.acceptDocument(data);
         else settings();
@@ -857,7 +858,7 @@ public final class GameActivity extends Activity {
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
                 case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->HomesteadPanel.act(this,engine.storyAction());
                 case Friday.LOOK,Friday.HEARTH,Friday.TALK,Friday.LIGHT->FridayPanel.open(this,engine.storyAction());
-                case SeaLife.WATCH,SeaLife.READ,Canoe.LOOK,Canoe.BOAT,Hut.ENTER->SeaPanel.open(this,engine.storyAction());
+                case SeaLife.WATCH,SeaLife.READ,Canoe.LOOK,Canoe.BOAT,Hut.ENTER,Washed.TAKE->SeaPanel.open(this,engine.storyAction());
                 case Discoveries.CAVE_ACTION->{if(!gameView.room.enterCave())FindPanel.search(this);}
                 case Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
                 case 8->sail(true);
@@ -1515,7 +1516,8 @@ public final class GameActivity extends Activity {
     @Override public void onBackPressed(){
         GamePanels.Panel active=panels.top();
         if(active!=null){active.cancel();return;}
-        if(gameView.screen==GameView.DEAD)returnToTitle();
+        if(gameView.photo.on)gameView.photo.close();
+        else if(gameView.screen==GameView.DEAD)returnToTitle();
         else if(gameView.screen==GameView.HARVEST)gameView.closeHarvest();
         else if(gameView.screen==GameView.MAP)gameView.closeMap();
         else if(gameView.screen==GameView.WORLD&&gameView.placement!=null)gameView.placement=null;
