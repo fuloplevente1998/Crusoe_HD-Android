@@ -45,6 +45,7 @@ public final class GameView extends View {
     final PlayerArt playerArt;
     final NightVeil night=new NightVeil();
     final GuideCard guide=new GuideCard();
+    final Flights flights=new Flights();
     final DiscoveryArt finds=new DiscoveryArt();
     final HomesteadArt homestead=new HomesteadArt();
     final FridayArt friday=new FridayArt();
@@ -233,7 +234,8 @@ public final class GameView extends View {
     private final RectF statusBounds=new RectF(),noticeBounds=new RectF();
     private GameEngine noticeOwner;
     private int shownNoticeRevision;
-    private float noticeSeconds,sceneryTime;
+    private float noticeSeconds;
+    float sceneryTime;
     private boolean landscape(){return logicalWidth>logicalHeight;}
     /** Lying down the buttons of the view and the pause stand left of the map. */
     private float controlsLeft(){return landscape()?logicalWidth-882:0;}
@@ -315,7 +317,10 @@ public final class GameView extends View {
                 if(activity.engine.combat.downed>=0)activity.settleHunt();
                 drawScene(canvas,dt);
                 canvas.clipRect(0,0,logicalWidth,logicalHeight);
-                if(!curtain.painting())drawHUD(canvas,activity.paused||curtain.up()?0:dt);
+                if(!curtain.painting()){
+                    drawHUD(canvas,activity.paused||curtain.up()?0:dt);
+                    hud.flights(canvas,flights,sceneryTime,logicalWidth*.5f,logicalHeight*(island!=null?.62f:.46f));
+                }
                 String words=Texts.t(curtain.words());
                 if(!words.isEmpty()){
                     p.setTypeface(body);p.setTextSize(20);
@@ -421,7 +426,7 @@ public final class GameView extends View {
         boolean moved=mark!=hudMark;
         hudMark=mark;
         return moved||joyPointer>=0||now-fingerAt<TOUCH_NANOS||activity.daySave.shown()>0||e.combat.drawing
-            ||room.busy()||e.deed.kind!=Deed.NONE||e.combat.threat(3.2f)>=0;
+            ||room.busy()||e.deed.kind!=Deed.NONE||e.combat.threat(3.2f)>=0||flights.busy(sceneryTime);
     }
     private void again(){
         removeCallbacks(redraw);
@@ -751,7 +756,8 @@ public final class GameView extends View {
             wrapped(c,e.notice,left+16,top+23,inner,size,WHITE,lines);
         }
         hud.minimap(c,e,maps.current(e));
-        hud.menu(c);
+        flights.look(e,sceneryTime,e.deed.touch());
+        hud.menu(c,flights.bump(sceneryTime));
         updateWorldActions();
         hud.cave=this.room.cavern();
         fight.hud(c);

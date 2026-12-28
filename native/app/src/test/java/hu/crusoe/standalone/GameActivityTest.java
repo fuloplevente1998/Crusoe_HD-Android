@@ -2744,6 +2744,24 @@ public class GameActivityTest {
         try(OutputStream out=new FileOutputStream(new File(dir,"cooked-food.png"))){assertTrue(sheet.compress(Bitmap.CompressFormat.PNG,100,out));}
     }
 
+    @Test public void whatGoesIntoTheBagFliesToItsButton()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        GameView view=activity.gameView;
+        render(activity,720,1280);
+        float now=view.sceneryTime;
+        game.inventory[67]+=2;game.inventory[1]++;
+        render(activity,720,1280);
+        assertTrue(view.flights.busy(view.sceneryTime));
+        view.sceneryTime=now+Flights.TIME*.6f;
+        Bitmap shot=render(activity,720,1280);
+        assertTrue(view.flights.way(0,view.sceneryTime)>0);
+        File dir=new File(System.getProperty("crusoe.artifacts"));
+        assertTrue(dir.isDirectory()||dir.mkdirs());
+        try(OutputStream out=new FileOutputStream(new File(dir,"flying-pickup.png"))){assertTrue(shot.compress(Bitmap.CompressFormat.PNG,100,out));}
+    }
+
     @Test public void campfireCookingFiltersFoodAndRetriesWithoutConsumingTwice()throws Exception {
         GameActivity activity=create();
         activity.start(false);

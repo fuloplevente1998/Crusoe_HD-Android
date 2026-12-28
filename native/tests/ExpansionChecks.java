@@ -11,6 +11,36 @@ public final class ExpansionChecks {
         checks++;if(!ok)throw new AssertionError(what);
     }
     /** Food from the fire: into the satchel, eaten anywhere, and what it does to a save. */
+    /** What comes into the bag flies to its button, with how many. */
+    private static void satchel(GameData data){
+        GameEngine e=new GameEngine(data);
+        Flights flights=new Flights();
+        flights.look(e,1,0);
+        check(!flights.busy(1),"nothing new at the start");
+        e.inventory[1]+=2;
+        flights.look(e,2,.5f);
+        check(flights.busy(2)&&flights.way(0,2.2f)<0&&flights.way(0,2.8f)>0,"only when the hand got there");
+        check(flights.item(0)==1&&flights.count(0)==2,"two of it");
+        e.inventory[1]++;e.inventory[3]++;
+        flights.look(e,2.1f,.5f);
+        check(flights.count(0)==3&&flights.item(1)==3&&flights.count(1)==1,"the same kind joins the one not yet off");
+        e.inventory[1]--;
+        flights.look(e,2.2f,0);
+        check(flights.count(0)==3,"what he uses up flies nowhere");
+        flights.look(e,4,0);
+        check(flights.way(0,4)<0&&flights.bump(2.5f+Flights.TIME+.3f)>=0,"arrived");
+        flights.look(e,9,0);
+        check(!flights.busy(9),"and at rest");
+        for(int id=1;id<12;id++)e.inventory[id]++;
+        flights.look(e,10,0);
+        int shown=0;
+        for(int i=0;i<Flights.MOST;i++)if(flights.way(i,10+Flights.GAP*i+.1f)>=0)shown++;
+        check(shown==Flights.MOST,"a load shows only its first few");
+        GameEngine other=new GameEngine(data);other.inventory[5]+=4;
+        flights.look(other,11,0);
+        check(!flights.busy(11),"a loaded game brings nothing new");
+    }
+
     private static void kitchen(GameData data)throws Exception{
         int pairs=0;
         for(int id=0;id<data.items.length;id++){
@@ -65,6 +95,7 @@ public final class ExpansionChecks {
         // Catalog: original 120/45 preserved, 24 new items, 19 new recipes, HU+EN.
         check(data.items.length==160,"144 items and 16 cooked foods");
         kitchen(data);
+        satchel(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);

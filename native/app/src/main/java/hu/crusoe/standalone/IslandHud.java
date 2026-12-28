@@ -187,9 +187,32 @@ final class IslandHud {
         c.drawCircle(0,0,radius,line(0xffcd9954,radius*.055f));
     }
 
-    void menu(Canvas c){
+    /** What flies into the satchel, over everything else of the screen. */
+    void flights(Canvas c,Flights flights,float now,float fromX,float fromY){
+        float toX=right,toY=middle-step;
+        for(int i=0;i<Flights.MOST;i++){
+            float t=flights.way(i,now);
+            if(t<0)continue;
+            // Off with a little hop, then ever faster into the bag.
+            float u=t*t*(2-t),x=fromX+(toX-fromX)*u,y=fromY+(toY-fromY)*u-(float)Math.sin(Math.PI*t)*90;
+            float size=76*(1-.45f*u);
+            c.drawCircle(x,y,size*.55f,fill(0xa8102e2e));
+            c.drawCircle(x,y,size*.55f,line(0xfff3bd65,2));
+            itemArt.draw(c,flights.item(i),x,y+size*.4f,size*.8f,size*.8f);
+            String more="+"+flights.count(i);
+            pen.setStyle(Paint.Style.FILL);pen.setTextSize(26);pen.setFakeBoldText(true);pen.setTextAlign(Paint.Align.LEFT);
+            pen.setColor(0xff102f30);c.drawText(more,x+size*.42f+2,y-size*.25f+2,pen);
+            pen.setColor(GOLD);c.drawText(more,x+size*.42f,y-size*.25f,pen);
+            pen.setFakeBoldText(false);
+        }
+    }
+
+    void menu(Canvas c){menu(c,0);}
+    /** `bump` swells the satchel as something lands in it. */
+    void menu(Canvas c,float bump){
         for(int i=0;i<3;i++){
             c.save();c.translate(right,middle+(i-1)*step);c.scale(tabs,tabs);
+            if(i==0&&bump>0)c.scale(1+.18f*bump,1+.18f*bump);
             c.drawCircle(0,4,R+4,fill(0x73061215));
             c.drawCircle(0,0,R+3,fill(0xff402514));
             c.drawCircle(0,0,R+1,brass);
