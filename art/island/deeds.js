@@ -325,9 +325,9 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
                     shower();
                 } else if (kind === SHIVER) {
                     // Arms across his chest: each hand reaches around the other arm and rubs it, which shows from behind too.
-                    const rub = .10 * Math.sin(t * 10);
-                    ahead(-.36, 1.30 + rub, .06, right);
-                    ahead(.36, 1.30 - rub, .06, left);
+                    const rub = .04 * Math.sin(t * 10);
+                    ahead(-.20, 1.27 + rub, .42, right);
+                    ahead(.20, 1.17 - rub, .38, left);
                 } else for (const [knee, side, hand] of [[knees[0], 1, right], [knees[1], -1, left]]) {
                     // Hands on his knees, the elbows out.
                     if (knee) hand.copy(knee.getWorldPosition(spot)).add(ahead(.05 * side, .10, .09, at).sub(hero.position));
