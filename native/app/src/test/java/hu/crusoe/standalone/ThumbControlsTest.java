@@ -155,6 +155,34 @@ public class ThumbControlsTest {
         assertEquals(-1,view.joyPointer);
     }
 
+    @Test public void atTheEndOfTheStickHeRunsAndTheArrowShowsIt()throws Exception {
+        GameActivity activity=start();
+        GameEngine game=activity.engine;
+        GameView view=activity.gameView;
+        float x=140,y=1360,homeX=game.x,homeY=game.y;
+        touch(activity,MotionEvent.ACTION_DOWN,x,y);
+        Bitmap[] seen=new Bitmap[2];
+        for(int hard=0;hard<2;hard++){
+            clock+=60;
+            game.x=homeX;game.y=homeY;
+            // A finger's way of 40 is half the stick, far outside is its end.
+            touch(activity,MotionEvent.ACTION_MOVE,x+(hard==0?28:160),y);
+            for(int i=0;i<4;i++)game.update(.05f,view.joyX,view.joyY);
+            assertEquals("run "+hard,hard==1,game.running());
+            view.centerCamera();
+            // The arrow shows the way he really went from one picture to the next.
+            render(activity,720,1500);
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(50));
+            float before=game.x;
+            seen[hard]=render(activity,720,1500);
+            assertTrue("he got on "+hard,game.x>before);
+            screenshot(hard==0?"stick-walk":"stick-run",seen[hard]);
+        }
+        touch(activity,MotionEvent.ACTION_UP,x+160,y);
+        game.update(.05f,view.joyX,view.joyY);
+        assertFalse(game.running());
+    }
+
     @Test public void aDragOutsideTheStickTurnsTheCameraAndDoesNotTap(){
         GameActivity activity=start();
         GameView view=activity.gameView;

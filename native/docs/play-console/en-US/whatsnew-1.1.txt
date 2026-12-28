@@ -1,0 +1,6 @@
+• Walk into the hut, tent and caves, or step onto your raft.
+• Push the stick all the way to run. Running uses more energy.
+• Crusoe has a more natural 3D build and carries a satchel that fills up in both views.
+• Keep the torch in hand and put it out or relight it with its own button.
+• Improved cave camera, 3D preloading in the main menu and a painted loading screen.
+You can continue from earlier saves.

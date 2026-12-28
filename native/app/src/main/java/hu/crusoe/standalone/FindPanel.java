@@ -14,6 +14,20 @@ import java.io.IOException;
 final class FindPanel {
     private FindPanel(){}
 
+    /** In a cave he walks in the find is a line on the screen; only a piece of the map has its window. */
+    static void inCave(GameActivity activity){
+        GameEngine game=activity.engine;
+        String hold=game.finds.cave.hold();
+        if(!hold.isEmpty()){game.say(hold);return;}
+        try {
+            Discoveries.Find find=game.finds.search(()->activity.saveCurrent(game));
+            if(find.piece())show(activity,find,false);
+            else game.say(find.anything()?Texts.t(find.text())+" "+game.finds.list(find.items()):find.text());
+        }catch(IOException e){
+            game.say("A műveletet nem sikerült menteni. Próbáld újra.");
+        }
+        activity.gameView.invalidate();
+    }
     /** Searches where he stands and shows what came of it. */
     static void search(GameActivity activity){
         GameEngine game=activity.engine;
@@ -24,6 +38,11 @@ final class FindPanel {
             game.say("A műveletet nem sikerült menteni. Próbáld újra.");
             return;
         }
+        show(activity,find,true);
+    }
+    /** `on`: whether he can go on from here into the next chamber. */
+    private static void show(GameActivity activity,Discoveries.Find find,boolean on){
+        GameEngine game=activity.engine;
         LinearLayout content=activity.list(),actions=activity.list();
         actions.setPadding(activity.dp(14),0,activity.dp(14),activity.dp(10));
         DiscoveryArt art=activity.gameView.finds;
@@ -47,9 +66,9 @@ final class FindPanel {
         if(find.piece())content.addView(centred(activity.label(game.finds.mapComplete()
             ?"Összeállt a kincsestérkép! A kereszt a térképen mutatja, hol áss."
             :"Térképdarab: "+game.finds.pieceCount()+"/"+Discoveries.PIECES,16,0xffefcf94)));
-        boolean further=find.kind()==Discoveries.CAVE&&find.anything()&&find.depth()<Discoveries.DEPTH;
+        boolean further=on&&find.kind()==Discoveries.CAVE&&find.anything()&&find.depth()<Discoveries.DEPTH;
         if(further)button(activity,actions,"Tovább a mélybe",true).setOnClickListener(v->{activity.panels.dismissAll();search(activity);});
-        button(activity,actions,find.kind()==Discoveries.CAVE&&find.anything()?"Vissza a napfényre":"Rendben",!further)
+        button(activity,actions,on&&find.kind()==Discoveries.CAVE&&find.anything()?"Vissza a napfényre":"Rendben",!further)
             .setOnClickListener(v->activity.panels.dismissAll());
         game.stop();
         activity.gameView.resetInput();

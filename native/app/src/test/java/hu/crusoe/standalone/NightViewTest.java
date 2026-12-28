@@ -5,6 +5,7 @@ import android.app.Application;
 import android.graphics.*;
 import android.view.View;
 import java.io.*;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 import org.junit.*;
 import org.junit.runner.RunWith;
@@ -80,6 +81,8 @@ public class NightViewTest {
         set(activity.gameView.island,"overheadAlpha",0);
         for(int kind=0;kind<3;kind++){
             game.expansion.torch=kind==2?3:0;game.inventory[ExpansionCatalog.LANTERN]=kind==1?1:0;
+            // The lantern just put in his bag would fly across the very spot that is measured.
+            activity.gameView.flights.forget();
             Bitmap over=picture("3d-"+kind,1280,720,0);
             int middle=Color.alpha(over.getPixel(640,470)),edge=Color.alpha(over.getPixel(400,690));
             assertTrue("open around him "+kind+": "+middle+" "+edge,middle<(kind==0?95:40)&&edge>middle+15);
@@ -93,6 +96,27 @@ public class NightViewTest {
         }
         game.hour=12;
         assertEquals(0,Color.alpha(picture("3d-nappal",1280,720,0).getPixel(640,470)));
+    }
+
+    @Test public void theTorchKeepsItsButton()throws Exception {
+        GameView view=activity.gameView;
+        view.updateWorldActions();
+        assertTrue(view.worldActions.stream().noneMatch(a->a.tool()==GameView.SWITCH));
+        game.expansion.torch=3;game.hour=22;
+        view.updateWorldActions();
+        assertEquals("Eloltás",view.worldActions.get(view.worldActions.size()-1).label());
+        assertTrue("never the big button",ThumbControls.main(game,List.of(new GameView.WorldAction(GameView.SWITCH,-1,"Eloltás")))<0);
+        float lit=light(picture("2d-eg",720,1280,0),250,620);
+        activity.performWorldAction(view.worldActions.get(view.worldActions.size()-1));
+        assertEquals(Exposure.NO_LIGHT,game.exposure.lamp());
+        view.updateWorldActions();
+        assertEquals("Meggyújtás",view.worldActions.get(view.worldActions.size()-1).label());
+        for(int i=0;i<40;i++)picture("2d-eloltva",720,1280,0);
+        assertTrue("dark again",light(picture("2d-eloltva",720,1280,0),250,620)<lit);
+        picture("fekvo-eloltva",1560,720,0);
+        activity.performWorldAction(view.worldActions.get(view.worldActions.size()-1));
+        assertEquals(Exposure.TORCH,game.exposure.lamp());
+        picture("fekvo-eg",1560,720,0);
     }
 
     @Test public void theTorchHasAButtonAtTheFire()throws Exception {

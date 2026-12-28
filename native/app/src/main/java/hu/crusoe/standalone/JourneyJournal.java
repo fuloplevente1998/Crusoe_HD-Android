@@ -22,6 +22,9 @@ final class JourneyJournal {
         if(game.inReef())return inReef(game);
         if(game.voyageCompleted()){
             int ship=game.findObject(GameEngine.PIRATE_SHIP);
+            if(game.story.storyHas(GameEngine.STORY_REEF_STARTED))return new Entry("A hajó indulásra kész",
+                "A hajónál átkelhetsz a Csendes-zátonyra, a zátony kikötőjéből pedig visszahajózhatsz.",
+                waypoint("Út a kalózhajóhoz",ship),null,true);
             return new Entry("Sikeres expedíció",
                 "A hajó elkészült. A hajónál az Eredmény gombbal választhatsz: Befejezés, "
                     +"vagy Új kaland: A Csendes-zátony. A folytatás külön mentésből indul, "

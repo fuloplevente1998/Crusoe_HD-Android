@@ -8,7 +8,8 @@ package hu.crusoe.standalone;
  *
  * Sheets 0 through 4 and the camp sheet 6 are 4x4 atlases and
  * {@link #CELL} selects a cell. The broken raft has a standalone bitmap.
- * Every item has a painted picture of its own: no two share a cell and
+ * Every item has a painted picture of its own: no two share a cell, only cooked food has
+ * the raw one's in another colour, and
  * nothing is drawn from plain shapes (art/items, native/docs/ARTWORK.md).
  */
 final class ItemArtMap {
@@ -44,6 +45,8 @@ final class ItemArtMap {
         // pelican, toucan, ibis, boa, finished large sail and loose stones.
         assign(EXPANSION2_SHEET, new int[][]{{94,8},{52,9},{53,10},{62,11},{63,12},{49,13},{54,14},{3,15}});
         assign(WORN2_SHEET, new int[][]{{93,7}}); // Giant log.
+        // Cooked food is the raw one with another colour (ItemArt.cooked).
+        for(int id=Kitchen.FIRST;id<ExpansionCatalog.TOTAL_ITEMS;id++){SHEET[id]=SHEET[Kitchen.raw(id)];CELL[id]=CELL[Kitchen.raw(id)];}
     }
 
     private static void assign(int sheet, int[][] pairs) {
@@ -53,7 +56,7 @@ final class ItemArtMap {
     /** Identity of the picture an item is drawn with; equal keys look alike. */
     static String artKey(int id) {
         if (id < 0 || id >= ExpansionCatalog.TOTAL_ITEMS || SHEET[id] < 0) return "none";
-        return "sheet" + SHEET[id] + ":cell" + CELL[id];
+        return "sheet" + SHEET[id] + ":cell" + CELL[id] + (Kitchen.isCooked(id) ? ":cooked" : "");
     }
 
     private ItemArtMap() {}

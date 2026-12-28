@@ -37,9 +37,10 @@ final class SoundScene {
     private boolean home;
     private HarvestGame harvest;
     private int attempts,total,hits;
-    private boolean flying,hooked,missed,dropping,finished,bite;
+    private boolean flying,hooked,missed,dropping,finished,bite,landing;
+    private int jumps,foundArrows;
     private Combat combat;
-    private int squawks, leaps, cheers;
+    private int squawks, leaps, cheers, pose;
     private int shots,struckBeasts,lost,blows;
 
     SoundScene(Out out,Random random){this.out=out;this.random=random;}
@@ -64,9 +65,11 @@ final class SoundScene {
         }
         look-=dt;
         if(look<=0){look=.25f;around(e,yaw);}
+        shelter(e);
         ambience(e,place);
         boolean busy=!e.quests.heard.isEmpty();
-        events(e);
+        // Seen from the island the hand has a way to go first (Deed.java).
+        events(e,place==Place.WORLD?e.deed.touch():0);
         if(!busy&&place==Place.PANEL&&last==Place.WORLD)out.play("ui_open",.8f,0,1,0);
         else if(!busy&&place==Place.WORLD&&last==Place.PANEL)out.play("ui_close",.7f,0,1,0);
         last=place;
@@ -146,20 +149,51 @@ final class SoundScene {
         level("stream",gone?0:stream,streamSide);
         level("fire",gone?0:fire*(1-wet*.3f),fireSide*.7f);
     }
-    private void level(String name,float level,float pan){out.loop(name,level<.02f?0:level,pan);}
+    private void level(String name,float level,float pan){
+        level*=name.equals("rain")||name.equals("downpour")?roof:walls;
+        out.loop(name,level<.02f?0:level,pan);
+    }
+
+    /** What of the world outside comes in: through the walls, and of the rain that drums on the roof itself. */
+    private float walls=1,roof=1;
+    private void shelter(GameEngine e){
+        HutRoom room=e.homestead.room;
+        if(e.finds.cave.inside()){walls=.2f;roof=.25f;}
+        else if(room.inside()){walls=room.tent()?.55f:.35f;roof=room.tent()?.8f:.55f;}
+        else walls=roof=1;
+    }
 
     // ---- his own way
 
-    /** The way of two steps in tiles: the same rule as cycle() in art/island/gait.js. */
-    static float cycle(float tilesPerSecond){
-        float v=Math.min(8,Math.max(.6f,tilesPerSecond*2.56f)),more=Math.max(0,v-2);
-        return (.7f+.365f*v+(.215f+.013f*more)*more)/2.56f;
+    /** Distance of two steps in tiles, matching art/island/gait.js. */
+    static float cycle(float tilesPerSecond, float run){
+        float v=Math.max(.6f,Math.min(9.2f,tilesPerSecond*2.56f));
+        float walkBeat=Math.max(1.25f+.42f*Math.min(v,3.6f),2*v*.51f/1.3f);
+        float t=Math.max(0,Math.min(1,(v-6)/2.7f));
+        float runBeat=3.05f+.7f*t*t*(3-2*t);
+        return (2*v/(walkBeat+(runBeat-walkBeat)*run))/2.56f;
     }
 
+    /** The part of a cycle a foot is on the ground, from the same file. */
+    static float duty(float tilesPerSecond,float run){
+        float v=tilesPerSecond*2.56f,walk=Math.max(.51f,Math.min(.62f,.64f-.035f*v));
+        return walk+(Math.min(.38f,1.19f/(cycle(tilesPerSecond,1)*2.56f))-walk)*run;
+    }
+
+    private float runBlend,halt=1;
+
     private void travel(GameEngine e,float dt){
-        float way=(float)Math.hypot(e.x-lastX,e.y-lastY);
+        CaveRoom cave=e.finds.cave;
+        float way=cave.inside()?cave.walked():(float)Math.hypot(e.x-lastX,e.y-lastY);
         if(way>1.2f)way=0; // Placed by a save, a landing or a tide, not walked.
-        speed+=(way/dt-speed)*Math.min(1,dt*9);
+        // The 3D legs set off with one foot under him: from there the ear counts with them, and hears a foot when it lands.
+        if(way>0&&halt>.09f){
+            speed=Math.max(speed,Math.max(.6f/2.56f,.7f*way/dt));
+            stride=duty(speed,e.runs()?1:0);
+        }
+        halt=way>0?0:halt+dt;
+        speed+=((way>0?way/dt:0)-speed)*(1-(float)Math.exp(-(way>0?9:12)*dt));
+        runBlend+=((e.runs()?1:0)-runBlend)*(1-(float)Math.exp(-15*dt));
         if(e.afloat()!=wasAfloat){
             wasAfloat=e.afloat();
             out.play("splash",.55f,0,between(.95f,1.1f),0);
@@ -172,14 +206,26 @@ final class SoundScene {
             if(paddle<=0){paddle=between(1.25f,1.6f);step=-step;out.play("paddle",between(.75f,1),step*.7f,between(.92f,1.06f),0);}
             return;
         }
-        stride+=way/(flat?1.3f:cycle(speed))*2;
-        if(stride<1)return;
-        stride%=1;step=-step;
-        String ground=ground(e,(int)e.x,(int)e.y);
+        if(flat){
+            // In the picture a foot lands in the first and the fifth pose.
+            int half=(int)(e.animation/4);
+            if(half==pose)return;
+            pose=half;
+        }else{
+            stride+=way/cycle(speed,runBlend)*2;
+            if(stride<1)return;
+            stride%=1;
+        }
+        step=-step;
+        String ground=cave.inside()?"sand":ground(e,(int)e.x,(int)e.y);
         float gain=(.55f+.45f*Math.min(1,speed/2.8f))*between(.82f,1.05f);
-        out.play("step_"+ground,gain,step*.16f,between(.92f,1.07f),0);
+        // Worn out he puts his feet down heavily and softly, and drags the other one after.
+        boolean weary=e.energy<=0;
+        if(weary)gain*=.72f;
+        out.play("step_"+ground,gain,step*.16f,weary?between(.80f,.88f):between(.92f,1.07f),0);
+        if(weary)out.play("step_"+ground,gain*.4f,-step*.16f,between(.68f,.74f),.5f*cycle(speed,0)/2/Math.max(.3f,speed));
         int weather=e.weather();
-        if((weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM)&&!ground.equals("water")&&random.nextFloat()<.5f)
+        if(!cave.inside()&&(weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM)&&!ground.equals("water")&&random.nextFloat()<.5f)
             out.play("step_water",gain*.35f,step*.16f,between(1,1.2f),0);
     }
 
@@ -216,7 +262,7 @@ final class SoundScene {
             squawks=e.homestead.alarms;
         }
         if(leaps!=e.homestead.sea.splashes){
-            if(leaps<e.homestead.sea.splashes)out.play("splash",.6f,.3f,1.1f,0);
+            if(leaps<e.homestead.sea.splashes)out.play("splash",.6f*walls,.3f,1.1f,0);
             leaps=e.homestead.sea.splashes;
         }
         if(cheers!=e.homestead.challenge.cheers){
@@ -250,7 +296,7 @@ final class SoundScene {
     private void cry(GameEngine e,int tile,float yaw,float gain){
         int item=e.objectAt(tile);
         float x=tile%180+.5f,y=tile/180+.5f,far=(float)Math.hypot(x-e.x,y-e.y);
-        out.play(voice(item),gain*(float)Math.pow(Math.max(0,1-far/11),1.2),side(e,x,y,yaw),pitch(item)*between(.93f,1.07f),0);
+        out.play(voice(item),walls*gain*(float)Math.pow(Math.max(0,1-far/11),1.2),side(e,x,y,yaw),pitch(item)*between(.93f,1.07f),0);
     }
 
     private void sky(GameEngine e,float dt){
@@ -260,7 +306,7 @@ final class SoundScene {
         if(storm&&thunder>21)thunder=between(2,8); // The first clap tells that it has begun.
         if(birds<=0){
             birds=between(7,19);
-            float day=daylight(e.hour),pan=between(-.9f,.9f),gain=between(.35f,.85f);
+            float day=daylight(e.hour),pan=between(-.9f,.9f),gain=walls*between(.35f,.85f);
             boolean dusk=day>.02f&&day<.98f;
             if(storm)birds=12;
             else if(day<.35f){
@@ -274,20 +320,25 @@ final class SoundScene {
             boolean close=storm&&random.nextFloat()<.3f;
             thunder=storm?between(8,21):between(35,80);
             if(storm||weather==WeatherSystem.RAIN&&random.nextFloat()<.6f)
-                out.play(close?"thunder_near":"thunder_far",close?1:between(.6f,1),between(-.5f,.5f),between(.88f,1.04f),0);
+                out.play(close?"thunder_near":"thunder_far",walls*(close?1:between(.6f,1)),between(-.5f,.5f),between(.88f,1.04f),0);
         }
     }
 
     // ---- what he does and what happens to him
 
-    private void events(GameEngine e){
+    private void events(GameEngine e,float wait){
         QuestManager.Heard heard;
         while((heard=e.quests.heard.poll())!=null){
             int item=heard.item();
             switch(heard.event()){
-                case QuestManager.EV_PICKUP->work(gathering(e,item));
-                case QuestManager.EV_CRAFT->{work(making(item));jingle="jingle_craft";}
-                case QuestManager.EV_EAT->out.play(isDrink(e,item)?"drink":"eat",1,0,between(.95f,1.05f),0);
+                case QuestManager.EV_PICKUP->{
+                    boolean blast=item>=0&&e.data.items[item].attributes[0]==92;
+                    if(blast)out.play("thunder_near",.7f,0,1.3f,wait);
+                    work(gathering(e,item),blast?wait+.5f:wait);
+                }
+                // Over the fire it sizzles at once, not only when he takes it off.
+                case QuestManager.EV_CRAFT->{work(making(item),Kitchen.isCooked(item)?0:wait);jingle="jingle_craft";}
+                case QuestManager.EV_EAT->out.play(isDrink(e,item)?"drink":"eat",1,0,between(.95f,1.05f),wait);
                 case QuestManager.EV_REST->out.play("rest",.9f,0,1,.1f);
                 case QuestManager.EV_COVE,QuestManager.EV_REEF,QuestManager.EV_FOG,QuestManager.EV_STORY,QuestManager.EV_ENDGAME->
                     jingle="jingle_story";
@@ -305,11 +356,11 @@ final class SoundScene {
     }
 
     /** Longer jobs are heard as the few strokes they take. */
-    private void work(String name){
+    private void work(String name,float wait){
         int strokes=switch(name){case "chop"->3;case "saw","hammer"->2;default->1;};
         float beat=name.equals("chop")?.43f:.8f;
-        for(int i=0;i<strokes;i++)out.play(name,i==0?1:.9f,0,between(.95f,1.05f),i*beat);
-        if(name.equals("chop"))out.play("wood_crack",.8f,0,1,strokes*beat);
+        for(int i=0;i<strokes;i++)out.play(name,i==0?1:.9f,0,between(.95f,1.05f),wait+i*beat);
+        if(name.equals("chop"))out.play("wood_crack",.8f,0,1,wait+strokes*beat);
     }
 
     static boolean isDrink(GameEngine e,int item){
@@ -338,6 +389,7 @@ final class SoundScene {
             case 16->"fire_light";
             case 87,88->"clay";
             case 123,125,127->"fire_light";
+            case 144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159->"fire_light"; // Kitchen
             case 124,128->"pick_leaves";
             case 9,10,15,19,34,82,85,94,117,129,130,131,133,137,138->"build";
             case 11,37->"saw";
@@ -368,7 +420,7 @@ final class SoundScene {
         if(game==null)return;
         if(game!=harvest){
             harvest=game;attempts=game.attempts;total=game.total;hits=0;
-            flying=game.flying;hooked=game.hooked;missed=game.missedHook;dropping=false;finished=game.finished;bite=false;
+            flying=game.flying;hooked=game.hooked;missed=game.missedHook;dropping=false;finished=game.finished;bite=false;jumps=game.jumps;landing=false;
             if(game.tool==HarvestGame.ROD)out.play("cast",1,.1f,1,.15f);
             return;
         }
@@ -385,26 +437,29 @@ final class SoundScene {
             if(scored)out.play("fish_catch",.9f,0,between(.95f,1.1f),.1f);
         }
         if(biting&&!bite)out.play("fish_bite",1,0,1,0);
+        if(game.jumps>jumps)out.play("fish_bite",.9f,.2f*game.run(),1.15f,0);
+        if(game.phase==HarvestGame.LAND&&!landing)out.play("fish_catch",1,0,1,0);
         if(game.hooked&&!hooked)out.play("fish_catch",.6f,0,1.2f,0);
         if(game.missedHook&&!missed)out.play("fish_bite",.5f,0,.8f,0);
         if(game.finished&&!finished){
             if(game.won){
-                if(game.tool==HarvestGame.ROD)out.play("fish_catch",1,0,1,0);
                 out.play("jingle_craft",.9f,0,1,.5f);
             }else out.play("ui_no",1,0,.8f,.3f);
         }
-        attempts=game.attempts;total=game.total;hits=struck;bite=biting;
+        attempts=game.attempts;total=game.total;hits=struck;bite=biting;jumps=game.jumps;landing=game.phase==HarvestGame.LAND;
         flying=game.flying;hooked=game.hooked;missed=game.missedHook;dropping=game.landed();finished=game.finished;
     }
 
     /** Bow, arrow and blows of a fight in the world (Combat). */
     private void fight(GameEngine e,float yaw){
         Combat fight=e.combat;
-        if(fight!=combat){combat=fight;shots=fight.shots;struckBeasts=fight.hits;lost=fight.misses;blows=fight.blows;return;}
+        if(fight!=combat){combat=fight;shots=fight.shots;struckBeasts=fight.hits;lost=fight.misses;blows=fight.blows;foundArrows=fight.found;return;}
         float side=fight.shots+fight.hits+fight.misses==0?0:side(e,fight.toX,fight.toY,yaw);
         if(fight.shots>shots)out.play("bow",1,0,between(.96f,1.05f),0);
         if(fight.hits>struckBeasts)out.play("hit_target",1,side,between(.95f,1.05f),0);
         if(fight.misses>lost)out.play("hit_ground",.9f,side,.95f,0);
+        if(fight.found>foundArrows)out.play("pick_wood",.8f,0,1.2f,0);
+        foundArrows=fight.found;
         if(fight.blows>blows){
             out.play("throw",1,0,between(.8f,.9f),0);
             out.play("hit_target",.8f,side(e,e.x+fight.swingX,e.y+fight.swingY,yaw),between(1.05f,1.15f),.09f);

@@ -22,7 +22,7 @@ final class ExpansionCatalog {
         NAV_KIT=139, SIGNAL_PART=140, EXPEDITION_PACK=141,
         LIGHTHOUSE_LENS=142, TREASURE=143;
     static final int ITEM_COUNT = 24;
-    static final int TOTAL_ITEMS = FIRST_ID + ITEM_COUNT;
+    static final int TOTAL_ITEMS = FIRST_ID + ITEM_COUNT + Kitchen.RAW.length;
 
     record ItemDef(String hu,String en,String descHu,String descEn,
                    int pickupTool,int eatTool,int food,int water,int health) {}

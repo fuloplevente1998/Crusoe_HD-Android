@@ -282,7 +282,7 @@ public final class SeaChecks {
         for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&e.passable(t%180,t/180)&&e.objectAt(t)<0)place=t;
         e.objects[place]=(byte)(Exposure.HUT+1);
         hold(e,2,10,1);button(e,Hut.ENTER,"Belépés");
-        check(h.ease()==1&&!shows(e,"[13,"),"bare");
+        check(h.ease()==1&&shows(e,"[13,"+place+",0,0]"),"bare, on trodden ground");
         check(e.restMinutes(place)==3,"no bed yet");
         for(int i=0;i<Hut.COUNT;i++){
             int thing=i;
@@ -332,7 +332,7 @@ public final class SeaChecks {
         s.sea[Hut.THINGS]=5;int[] block=s.encode();
         check(block.length==88&&block[0]==5,"layout 5");
         ExpansionState t=new ExpansionState();t.decode(block);check(Arrays.equals(t.encode(),block),"there and back");
-        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,64},{Challenge.KIND,9},{Challenge.PROGRESS,1},{Hut.TENT_THINGS,2},{Hut.TENT_THINGS+1,49},{Hut.TENT_THINGS+1,(3*3)*4+1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{HutRoom.END,1},{SeaLife.BOTTLE,-1}};
+        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,64},{Challenge.KIND,9},{Challenge.PROGRESS,1},{Hut.TENT_THINGS,2},{Hut.TENT_THINGS+1,49},{Hut.TENT_THINGS+1,(3*3)*4+1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{Washed.AT,180*180+1},{Washed.KIND,Washed.LOOT.length},{Washed.KIND,-1},{SeaLife.BOTTLE,-1}};
         for(int[] b:bad){
             int[] f=block.clone();f[56+b[0]]=b[1];
             boolean refused=false;

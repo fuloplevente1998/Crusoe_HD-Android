@@ -41,8 +41,15 @@ final class PerfReport {
         system.get(1).record(metrics.getMetric(android.view.FrameMetrics.DRAW_DURATION));
         if(Build.VERSION.SDK_INT>=31)system.get(2).record(metrics.getMetric(android.view.FrameMetrics.GPU_DURATION));
     };
+    /** What the native engine found, where it draws. */
+    private String told="";
+    private int slowed;
     private void watch(boolean on){
         answeredAt=0;
+        told=a.gameView.islandOpen()?a.gameView.island.measured(on):"";
+        int now=a.gameView.islandOpen()?a.gameView.island.slowed():0;
+        if(on)slowed=now;
+        else if(!told.isEmpty()&&!holds())told+=String.format(java.util.Locale.ROOT,", magától lassított %d-szer, a végén %.0f FPS ütem",Math.max(0,now-slowed),1000/a.gameView.island.beat());
         for(PerfMeter meter:system)if(on)meter.start("");else meter.stop();
         PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
         if(shown!=null)if(on)shown.start("");else shown.stop();
@@ -60,7 +67,7 @@ final class PerfReport {
     }
     private String waits(){
         return span("3D kérés–válasz",answers)+span("Válasz–következő kérés",rests)+span("Android képkocka",system.get(0))
-            +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2))+beat();
+            +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2))+beat()+told;
     }
     /** How evenly the 3D pictures reached the screen, which the page itself cannot see. */
     private String beat(){
@@ -92,14 +99,28 @@ final class PerfReport {
         a.gameView.invalidate();
     }
 
-    private boolean trying;
+    String engineButton(){return "Teszt: Új 3D-motor "+(NativeIsland.chosen(a)?"kikapcsolása":"bekapcsolása");}
+    void nextEngine(){
+        boolean on=!NativeIsland.chosen(a);
+        NativeIsland.choose(a,on);
+        a.engine.say(on?"Az új 3D-motor rajzol.":"A régi 3D-motor rajzol.");
+        a.gameView.reloadIsland();
+    }
+
+    private boolean trying,tryingNew;
+    private String over="";
+    /** While the native engine tries itself the picture flickers: a cover hides it, and this stands on it. Empty when there is none. */
+    String cover(){return trying&&tryingNew&&!walking?Texts.t("Grafikus próba")+over:"";}
     /** The page leaves out one thing after the other and measures each. */
     void tryParts(){
         GameView view=a.gameView;
-        if(!a.measures()||trying||view.perf.running)return;
+        if(!a.measures()||trying||view.perf.running||a.spotTour.on())return;
         if(!view.islandOpen()||!view.island.loaded()){a.engine.say("A grafikus próba 3D nézetben indítható.");return;}
-        begin(false,"window.startTrials()");
-        a.engine.say("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
+        tryingNew=view.island.handed();
+        begin(false,tryingNew?"0":"window.startTrials()");
+        over="";
+        if(tryingNew)view.island.tried(NativeIsland.BEGIN);
+        a.engine.say(tryingNew?"Grafikus próba, kb. egy perc. Tedd le a telefont.":"Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.");
         awaitSoon(240,a.engine);
     }
 
@@ -108,12 +129,14 @@ final class PerfReport {
     boolean walking(){return walking;}
     /** The graphics trial wants every picture as soon as it can be had. */
     boolean unpaced(){return trying&&!walking;}
+    /** Whether a trial sets the beat, so that nothing else may change it. */
+    boolean holds(){return trying;}
     String walkButton(){return walking?"Teszt: Bejárás leállítása":"Teszt: Bejárás magától (2,5 perc)";}
     void walk(){
         GameView view=a.gameView;
         if(walking){end();a.engine.say("Bejárás leállítva.");return;}
         if(!a.measures()||trying||view.perf.running)return;
-        if(!view.islandOpen()||!view.island.loaded()||!a.engine.inIsland()||a.engine.afloat()||a.engine.homestead.room.inside()){
+        if(!view.islandOpen()||!view.island.loaded()||!a.engine.inIsland()||a.engine.afloat()||a.engine.indoors()){
             a.engine.say("A bejárás 3D nézetben, a szabadban indítható.");return;
         }
         int[] way=TestWalk.way(a.engine);
@@ -139,6 +162,28 @@ final class PerfReport {
         round=name;
         if(!name.isEmpty()){roundFrom=System.nanoTime();watch(true);}
     }
+    boolean busy(){return trying||a.gameView.perf.running;}
+    /** The tour of places (SpotTour) measures one place after the other through leg(). */
+    private String tour="";
+    void tourStart(){screens="";tour="";a.gameView.setKeepScreenOn(true);}
+    /** What reached the screen in the place that has just been measured. */
+    String legResult(){
+        PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
+        if(shown==null||shown.frames()==0)shown=system.get(0);
+        String result=String.format(java.util.Locale.ROOT,"%.0f kép/mp, p95 %.1f ms, legrosszabb %.0f ms",
+            shown.avgFps(),shown.p95FrameMs(),shown.worstFrameMs());
+        leg("");
+        return result+heat();
+    }
+    void tourStop(){leg("");screens="";a.gameView.setKeepScreenOn(false);}
+    /** The graphics trial closes the tour; its report carries the places too. */
+    void tourTrial(String table){
+        tour=table+"\n\nRészletek:"+screens;
+        screens="";
+        kept().edit().putString("last",phone()+"\n"+tour).apply();
+        tryParts();
+        if(!trying){a.visit.leave();show(phone()+"\n"+tour);tour="";}
+    }
     private void begin(boolean walk,String script){
         screens="";
         trying=true;walking=walk;fewer=false;
@@ -150,6 +195,7 @@ final class PerfReport {
         GameView view=a.gameView;
         if(walking)leg("");
         if(walking&&view.islandOpen())view.island.ask("window.endWalk()",value->{});
+        if(trying&&tryingNew&&!walking&&view.islandOpen())view.island.tried(NativeIsland.GIVE_UP);
         trying=walking=false;
         view.setKeepScreenOn(false);
     }
@@ -163,13 +209,21 @@ final class PerfReport {
             view.island.ask("window.trialLeg()",value->{if(walking)leg(plain(value));});
             view.island.ask("window.trialSparing()",value->fewer="true".equals(value));
         }
-        view.island.ask("window.trialReport()",value->{
-            String report=plain(value);
-            if(report.isEmpty()){awaitSoon(left-1,game);return;}
-            end();
-            show(phone()+"\n"+report+screens);
-            screens="";
-        });
+        if(!walking&&tryingNew){
+            String told=view.island.tried(NativeIsland.ASK);
+            if(told.startsWith("…")){over=" · "+told.substring(1)+"%";told="";}
+            tried(told,left,game);
+            return;
+        }
+        view.island.ask("window.trialReport()",value->tried(plain(value),left,game));
+    }
+    private void tried(String report,int left,GameEngine game){
+        if(report.isEmpty()){awaitSoon(left-1,game);return;}
+        end();
+        String all=phone()+"\n"+(tour.isEmpty()?"":tour+"\n\n")+report+screens;
+        if(!tour.isEmpty())a.visit.leave();
+        show(all);
+        screens="";tour="";
     }
 
     void toggle(){
@@ -214,9 +268,10 @@ final class PerfReport {
     private static String headroom(float load){return load>=0?String.format(java.util.Locale.ROOT,", hőterhelés %.2f",load):"";}
 
     /** 0 is cool. From 2 on Android slows the phone down to cool it. */
+    int warmth(){return Build.VERSION.SDK_INT<29?0:((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getCurrentThermalStatus();}
     private String heat(){
         if(Build.VERSION.SDK_INT<29)return "";
-        return " · melegedés "+((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getCurrentThermalStatus()+"/6"
+        return " · melegedés "+warmth()+"/6"
             +(Build.VERSION.SDK_INT<30?"":headroom(((android.os.PowerManager)a.getSystemService(Context.POWER_SERVICE)).getThermalHeadroom(0)));
     }
 

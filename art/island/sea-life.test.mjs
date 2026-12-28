@@ -11,7 +11,7 @@ const at = (x, y) => y * 180 + x, TILE = 2.56, tile = at(40, 60), beside = { x: 
 const slope = (x, z) => .5 + .06 * Math.sin(x * 1.3) + .05 * Math.cos(z * 1.7);
 function island({ height = slope, hero = new T.Group() } = {}) {
     const world = { root: new T.Group(), height, hearth: new T.Vector2(-100, -100), stillMat: new T.MeshBasicMaterial(), weathered: new T.MeshStandardMaterial(), bare: tiles => { world.cleared = tiles; } };
-    const home = homestead({ size: 180 }, world, hero);
+    const home = homestead({ size: 180, cell: () => [3, 0, 0] }, world, hero);
     const run = (state, seconds = 1, each = () => {}) => {
         const frames = Math.max(1, Math.round(seconds * 30));
         for (let i = 0; i < frames; i++) {
@@ -31,6 +31,7 @@ const finite = root => { for (const { geometry, name } of meshes(root)) for (con
 const kinds = [
     ['turtle', [8, tile, 3, 0], 2600, 1, 3.3], ['nest', [9, tile, 0, 2], 1500, 1, 7], ['hatchlings', [9, tile, 1, 2], 6000, 3, 7],
     ['bottle', [10, tile, 0, 0], 1600, 2, 2.1], ['paddle', [11, tile, 0, 0], 2600, 1, 2.6],
+    ...[0, 1, 2, 3, 4].map(i => [`washed up ${i}`, [14, tile, i, 0], 2600, 2, 2.6]),
     ['broken canoe', [12, tile, 0, 1], 6500, 1, 7], ['canoe', [12, tile, 1, 6], 9500, 1, 7], ['furnished hut', [13, tile, 63, 0], 9500, 3, 8],
 ];
 for (const [name, entry, most, draws, wide] of kinds) test(`${name}: built, finite and light`, () => {
@@ -44,7 +45,8 @@ for (const [name, entry, most, draws, wide] of kinds) test(`${name}: built, fini
     for (const { geometry: g, isInstancedMesh } of meshes(model)) if (g.userData.shade && !isInstancedMesh) assert.ok(g.userData.shade <= g.index.count / 2, 'a lighter one for afar and for the shadow');
     model.traverse(o => assert.ok(!o.isLight, 'no light that every material would have to know'));
     assert.ok(Math.max(size.x, size.z) < wide, `${size.toArray()}`);
-    assert.ok(box.min.y > -1.2 && box.max.y < 4.2);
+    // The mask hangs high on the gable of the hut.
+    assert.ok(box.min.y > -1.2 && box.max.y < (entry[0] === 13 ? 4.8 : 4.2), String(box.max.y));
     run({ ...beside, home: [] }, .1);
     assert.equal(root.children.length, 0, 'gone');
 });
@@ -53,6 +55,14 @@ test('the bed and the shelf do not show outside', () => {
     const { run, root } = island();
     run({ ...beside, home: [[13, tile, 5, 0]] });
     assert.equal(meshes(root).length, 0);
+});
+
+test('the ground around the hut is trodden, trees and boulders stay', () => {
+    const cells = { [at(41, 60)]: [3, 18, 0], [at(39, 61)]: [3, 0, 1] }, cleared = [];
+    const world = { root: new T.Group(), height: () => .3, stillMat: new T.MeshBasicMaterial(), weathered: new T.MeshStandardMaterial(), bare: tiles => cleared.push(...tiles.keys()) };
+    homestead({ size: 180, cell: (x, z) => cells[at(x, z)] ?? [3, 0, 0] }, world, new T.Group()).update({ ...beside, home: [[13, at(40, 60), 0, 0]] });
+    assert.equal(cleared.length, 7);
+    assert.ok(!cleared.includes(at(41, 60)) && !cleared.includes(at(39, 61)) && cleared.includes(at(40, 60)));
 });
 
 test('small things are only there when he is near', () => {
@@ -65,10 +75,9 @@ test('small things are only there when he is near', () => {
 
 test('nothing grows through the canoe and on the way of the hatchlings', () => {
     const { run, world } = island();
-    run({ ...beside, home: [[12, tile, 0, 0], [9, at(60, 60), 1, 2], [13, at(80, 60), 63, 0]] }, .1);
+    run({ ...beside, home: [[12, tile, 0, 0], [9, at(60, 60), 1, 2]] }, .1);
     for (const step of [0, 1, -1]) assert.ok(world.cleared.has(tile + step));
     for (const step of [0, 180, 360]) assert.ok(world.cleared.has(at(60, 60) + step));
-    assert.ok(!world.cleared.has(at(80, 60)), 'the hut keeps its ground as it was');
 });
 
 // Deep sea west of x = 60, a beach east of it.

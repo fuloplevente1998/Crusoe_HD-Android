@@ -94,7 +94,8 @@ const levelAt = (x, z) => .042 * sin(x * .31 + z * .18 + seconds.value * 1.35) +
 const skins = new Map();
 function skinOf(kind) {
     if (skins.has(kind)) return skins.get(kind);
-    const material = new T.MeshLambertMaterial({ vertexColors: true, transparent: true });
+    const material = new T.MeshLambertMaterial({ name: 'swimmer', vertexColors: true, transparent: true });
+    material.userData.of = [seconds, night, { value: Number(kind === SHARK) }];
     // The tail of a dolphin beats up and down, that of a shark from side to side.
     const axis = { value: kind === SHARK ? new T.Vector2(1, 0) : new T.Vector2(0, 1) }, body = { value: kind === SHARK ? new T.Vector2(2.08, 4.4) : new T.Vector2(1.5, 3.1) };
     material.onBeforeCompile = shader => {
@@ -145,6 +146,7 @@ function splashes() {
     geometry.instanceCount = PATCHES;
     geometry.userData.own = true;
     const mesh = new T.Mesh(geometry, new T.ShaderMaterial({
+        name: 'spray',
         uniforms: { seconds, night },
         // The size is negative for foam that lies flat. `way.w` is when it was thrown.
         vertexShader: `uniform float seconds; attribute vec4 origin, way; varying vec2 at; varying vec3 look;

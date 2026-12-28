@@ -174,6 +174,9 @@ final class TextsPart3 {
         map.put("Újrakezded? Ez felülírja a mentett kalandot és az utolsó élő mentést is.","Restart? This overwrites the saved adventure and the last living save too.");
         map.put("Út a jelzőhelyhez","Path to the signal place");
         map.put("Út a kalózhajóhoz","Path to the pirate ship");
+        map.put("A hajó indulásra kész","The ship is ready to sail");
+        map.put("A hajónál átkelhetsz a Csendes-zátonyra, a zátony kikötőjéből pedig visszahajózhatsz.","At the ship you can cross to the Quiet Reef, and sail back from the reef harbor.");
+        map.put("Hajózás a Csendes-zátonyra","Sail to the Quiet Reef");
         map.put("Út a kikötőparthoz","Path to the harbour shore");
         map.put("Út a kunyhóhoz","Path to the hut");
         map.put("Út a késhez","Path to the knife");

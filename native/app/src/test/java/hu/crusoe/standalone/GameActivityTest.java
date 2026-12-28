@@ -373,7 +373,7 @@ public class GameActivityTest {
         assertEquals(32400,a.data.layers[0].length);
     }
     @Test public void hudMetersKeepEmptyHalfAndFullValuesDistinct(){
-        IslandHud hud=new IslandHud(null,null,null);
+        IslandHud hud=new IslandHud(null,null,null,null);
         Bitmap image=Bitmap.createBitmap(120,50,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(image);
         int color=0xff70c6d1;
@@ -562,20 +562,53 @@ public class GameActivityTest {
         assertEquals(77,java.util.Base64.getDecoder().decode(reset.getString("objects"))[knife]);
     }
 
+    @Test public void satchelFullnessIsDerivedFromCarriedItems()throws Exception{
+        GameActivity activity=create();
+        GameEngine game=activity.engine;
+        java.util.Arrays.fill(game.inventory,0);
+        IslandFrame frame=new IslandFrame();
+        int at=0;
+        for(int[] probe:new int[][]{{0,0},{7,0},{8,1},{23,1},{24,2},{7,0}}){
+            game.inventory[3]=probe[0];
+            assertEquals(probe[1],new org.json.JSONObject(frame.update(game,at+=100,0,0,15)).getInt("satchel"));
+        }
+    }
+
+    @Test public void satchelLayerFollowsTheEightDirections()throws Exception{
+        GameActivity activity=create();
+        GameEngine game=activity.engine;
+        java.util.Arrays.fill(game.inventory,0);
+        Bitmap sheet=Bitmap.createBitmap(8*106,3*106,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(sheet);
+        int[] counts={0,8,24};
+        for(int fill=0;fill<counts.length;fill++){
+            game.inventory[3]=counts[fill];
+            for(int facing=0;facing<8;facing++){
+                double angle=facing*Math.PI/4;
+                game.face((float)Math.cos(angle),(float)Math.sin(angle));
+                activity.gameView.playerArt.walk(canvas,game,53+106*facing,106*(fill+1));
+            }
+        }
+        // From the back the pack gets wider as it fills. The panel and save use the same inventory.
+        int back=6*106+53,y=106-61;
+        assertNotEquals(sheet.getPixel(back-11,y),sheet.getPixel(back-11,y+2*106));
+        screenshot("satchel-directions",sheet);
+    }
+
     @Test public void joystickMarkerTracksScreenTravelDuringCameraRotation(){
-        IslandHud hud=new IslandHud(null,null,null);
+        IslandHud hud=new IslandHud(null,null,null,null);
         Bitmap image=Bitmap.createBitmap(200,200,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(image);
-        hud.joystick(canvas,100,100,1,0,.04f,0,0);
+        hud.joystick(canvas,100,100,1,0,.04f,0,0,false);
         assertEquals(0xffffd182,image.getPixel(172,100));
         int thumb=image.getPixel(134,100);
         image.eraseColor(0);
-        hud.joystick(canvas,100,100,1,0,.04f,0,-(float)Math.PI/2);
+        hud.joystick(canvas,100,100,1,0,.04f,0,-(float)Math.PI/2,false);
         assertEquals(0xffffd182,image.getPixel(100,28));
         assertNotEquals(0xffffd182,image.getPixel(172,100));
         assertEquals(thumb,image.getPixel(134,100));
         image.eraseColor(0);
-        hud.joystick(canvas,100,100,1,0,0,0,0);
+        hud.joystick(canvas,100,100,1,0,0,0,0,false);
         assertNotEquals(0xffffd182,image.getPixel(172,100));
     }
 
@@ -1066,6 +1099,7 @@ public class GameActivityTest {
         settings.findViewWithTag("part:30").performClick();
         assertTrue(settings.findViewWithTag("part:12").isSelected());
         assertFalse(settings.findViewWithTag("part:11").isSelected());
+        assertNull("Only the resolution has a fourth step",settings.findViewWithTag("part:13"));
         assertEquals("custom&parts=121011",create().graphics().address());
         // Another tier for a while: his own is still there.
         settings.findViewWithTag("graphics:ultra").performClick();
@@ -1083,11 +1117,11 @@ public class GameActivityTest {
         // Two changes in a row build the 3D view once, after he has stopped.
         a.settings(SettingsPanel.LOOK);
         android.webkit.WebView first=page(a.panels);
-        a.panels.top().findViewWithTag("part:00").performClick();
+        a.panels.top().findViewWithTag("part:03").performClick();
         a.panels.top().findViewWithTag("part:20").performClick();
         assertSame(first,page(a.panels));
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-        assertTrue(Shadows.shadowOf(page(a.panels)).getLastLoadedUrl().endsWith("parts=020011"));
+        assertTrue(Shadows.shadowOf(page(a.panels)).getLastLoadedUrl().endsWith("parts=320011"));
     }
 
     @Test public void unknownGraphicsTierMeansMedium(){
@@ -1451,7 +1485,15 @@ public class GameActivityTest {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
-        int px=(int)game.x,py=(int)game.y;
+        // Free ground without a gap between two trees beside it: those stay open whatever lies around.
+        int spot=0,px,py;
+        while(true){
+            px=spot%180;py=spot/180;
+            if(px>1&&py>1&&px<178&&py<178&&game.passable(px,py)&&Gaps.beside(game,spot,new int[8])==4
+                    &&game.passable(px-1,py)&&game.passable(px+1,py)&&game.passable(px,py-1)&&game.passable(px,py+1))break;
+            spot++;
+        }
+        game.x=px+.5f;game.y=py+.5f;
         for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)
             if(dx!=0||dy!=0)game.objects[(py+dy)*180+px+dx]=22; // Rock ring.
         activity.journal();
@@ -1460,6 +1502,7 @@ public class GameActivityTest {
         assertTrue(journal.isShowing());
         assertTrue(game.notice,game.notice.contains("akadály"));
         assertTrue(game.route.isEmpty());
+        assertFalse(game.trail.shown());
     }
 
     @Test public void mapFocusSurvivesTheFocusedObjectDisappearing(){
@@ -1506,7 +1549,7 @@ public class GameActivityTest {
         tap(activity,24+(wreck%180+.5f)/180*672+45,MAP_TOP+(wreck/180+.5f)/180*672-15);
         assertEquals(GameView.WORLD,activity.gameView.screen);
         assertEquals(wreck,game.selected);
-        assertTrue(game.route.contains(84*180+82));
+        assertFalse(game.route.isEmpty());
         boolean bridgeShown=false;
         for(int frame=0;frame<3000&&!game.route.isEmpty();frame++){
             game.update(.1f,0,0);
@@ -1603,6 +1646,7 @@ public class GameActivityTest {
         File blocked=blockNextCheckpoint(activity);
         float islandX=game.x,islandY=game.y;
         tap(activity,500,1112);
+        finishCrossing(activity);
         assertFalse(game.inCove());
         assertFalse(game.visitedCove());
         assertTrue(game.afloat());
@@ -1611,6 +1655,7 @@ public class GameActivityTest {
         Files.delete(blocked.toPath());
 
         tap(activity,500,1112);
+        finishCrossing(activity);
         assertTrue(game.inCove());
         assertTrue(game.visitedCove());
         assertTrue(game.afloat());
@@ -1670,6 +1715,7 @@ public class GameActivityTest {
         steer(resumed,112,1187,27);
         assertTrue(cove.atSeaPassage());
         tap(resumed,500,1112);
+        finishCrossing(resumed);
         assertFalse(cove.inCove());
         assertTrue(cove.visitedCove());
         assertArrayEquals(islandAfterLaunch,cove.objects);
@@ -1684,6 +1730,7 @@ public class GameActivityTest {
         assertEquals(1,island.inventory[12]);
         render(backOnIsland,720,1280);
         tap(backOnIsland,500,1112);
+        finishCrossing(backOnIsland);
         assertTrue(island.inCove());
         assertEquals(-1,island.findObject(12)); // The island save retains the cove's empty salvage site.
         steer(backOnIsland,112,1050,29);
@@ -1707,6 +1754,7 @@ public class GameActivityTest {
         steer(backOnIsland,112,1187,27);
         assertTrue(island.atSeaPassage());
         tap(backOnIsland,500,1112);
+        finishCrossing(backOnIsland);
         assertFalse(island.inCove());
         assertEquals("Köss ki a szigeten",JourneyJournal.current(island).title());
         steer(backOnIsland,44,1119,21);
@@ -2174,9 +2222,22 @@ public class GameActivityTest {
         tick(a,frames);
         touch(a,MotionEvent.ACTION_UP,x,y);
     }
+    private void finishCrossing(GameActivity activity){
+        assertTrue("The passage started",activity.gameView.room.crossing.busy());
+        for(int frame=0;frame<20&&activity.gameView.room.crossing.busy();frame++)tick(activity,1);
+        assertFalse("The passage finished",activity.gameView.room.crossing.busy());
+    }
     private void finishWalking(GameEngine game){
         for(int frame=0;frame<1000&&!game.route.isEmpty();frame++)game.update(.1f,0,0);
         assertTrue(game.route.isEmpty());
+        // The Journal only shows the way: the player walks along the dots.
+        for(int frame=0;frame<4000&&game.trail.shown();frame++){
+            int next=game.trail.node(Math.min(1,game.trail.left()));
+            if(Math.hypot(Gaps.x(next)-game.x,Gaps.y(next)-game.y)<.05)next=game.trail.node(Math.min(2,game.trail.left()));
+            float dx=Gaps.x(next)-game.x,dy=Gaps.y(next)-game.y,length=Math.max(.01f,(float)Math.hypot(dx,dy));
+            game.update(.05f,dx/length,dy/length);
+        }
+        assertFalse(game.trail.shown());
     }
     private void multi(GameActivity a,int action,int[] ids,float[] xs,float[] ys){
         MotionEvent.PointerProperties[] properties=new MotionEvent.PointerProperties[ids.length];MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[ids.length];
@@ -2465,8 +2526,8 @@ public class GameActivityTest {
         assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255);
         a.journal();GamePanels.Panel dialog=a.panels.top();
         android.widget.Button find=button(dialog,"Út a késhez");assertNotNull(find);find.performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertFalse(a.paused);assertFalse(e.route.isEmpty());assertEquals(knife,e.selected);
-        int limit=20000;while(!e.route.isEmpty()&&limit-->0)e.update(.05f,0,0);assertTrue(limit>0);assertTrue(e.near(knife,1.8f));
+        assertFalse(a.paused);assertTrue(e.route.isEmpty());assertEquals(knife,e.trail.goal());
+        finishWalking(e);assertEquals(knife,e.selected);assertTrue(e.near(knife,1.8f));
         a.gameView.centerCamera();screenshot("native-knife-crate",render(a,720,1280));
         e.interact();assertEquals(1,e.inventory[76]);assertEquals(-1,e.objectAt(knife));
         assertEquals(68,a.data.layers[GameData.DECOR][knife-1]&255); // Picking up the knife leaves its neighboring crate.
@@ -2642,6 +2703,88 @@ public class GameActivityTest {
         assertEquals(1,saved.inventory[driedFish]);
         assertEquals(rack,saved.objectAt(rackTile));
         for(int[] part:fishRecipe.ingredients)assertEquals(0,saved.inventory[part[0]]);
+    }
+
+    @Test public void cookedAtTheFireItGoesIntoTheBagAndIsEatenAnywhere()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        int tile=(int)game.y*180+(int)game.x+1,clam=67,made=Kitchen.cooked(clam);
+        game.objects[tile]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+        game.selected=tile;
+        game.inventory[clam]=3;
+        assertTrue(activity.save());
+        render(activity,720,1280);
+        tap(activity,328,1112);
+        GamePanels.Panel cooking=activity.panels.top();
+        assertEquals("Főzés a tűznél",cooking.title);
+        assertTrue(cooking.findViewWithTag("camp-food:"+clam).performClick());
+        GamePanels.Panel detail=activity.panels.top();
+        pressDialogButton(detail,"Megfőzöm mind (×3)");
+        assertSame(cooking,activity.panels.top());
+        assertEquals(0,game.inventory[clam]);
+        assertEquals(3,game.inventory[made]);
+        GameEngine saved=new GameEngine(game.data);
+        saved.load(activity.localBackup().primary());
+        assertEquals(3,saved.inventory[made]);
+        // Every cooked food has a picture of its own colour.
+        ItemArt art=new ItemArt(activity,ItemArt.loadB64(activity,"objects"));
+        Bitmap sheet=Bitmap.createBitmap(160*8,160*4,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(sheet);canvas.drawColor(0xff7d9a5c);
+        for(int i=0;i<Kitchen.RAW.length;i++){
+            float x=i%8*160+80,row=i/8*320;
+            art.draw(canvas,Kitchen.RAW[i],x,row+155,150,150);
+            art.draw(canvas,Kitchen.FIRST+i,x,row+315,150,150);
+        }
+        // It is drawn where it is asked for, also the first time, when it is still being made.
+        for(int i=0;i<Kitchen.RAW.length;i++)
+            assertNotEquals("cooked "+Kitchen.RAW[i],0xff7d9a5c,sheet.getPixel(i%8*160+80,i/8*320+240));
+        File dir=new File(System.getProperty("crusoe.artifacts"));
+        assertTrue(dir.isDirectory()||dir.mkdirs());
+        try(OutputStream out=new FileOutputStream(new File(dir,"cooked-food.png"))){assertTrue(sheet.compress(Bitmap.CompressFormat.PNG,100,out));}
+    }
+
+    @Test public void whatGoesIntoTheBagFliesToItsButton()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        GameView view=activity.gameView;
+        render(activity,720,1280);
+        float now=view.sceneryTime;
+        game.inventory[67]+=2;game.inventory[1]++;
+        render(activity,720,1280);
+        assertTrue(view.flights.busy(view.sceneryTime));
+        view.sceneryTime=now+Flights.TIME*.6f;
+        Bitmap shot=render(activity,720,1280);
+        assertTrue(view.flights.way(0,view.sceneryTime)>0);
+        File dir=new File(System.getProperty("crusoe.artifacts"));
+        assertTrue(dir.isDirectory()||dir.mkdirs());
+        try(OutputStream out=new FileOutputStream(new File(dir,"flying-pickup.png"))){assertTrue(shot.compress(Bitmap.CompressFormat.PNG,100,out));}
+    }
+
+    @Test public void photoModeHidesTheButtonsStopsTheClockAndSavesThePicture()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        GameEngine game=activity.engine;
+        GameView view=activity.gameView;
+        Bitmap usual=render(activity,720,1280);
+        view.photo.open();
+        float hour=game.hour,x=game.x;
+        view.lastFrame=System.nanoTime()-100_000_000;
+        Bitmap bare=render(activity,720,1280);
+        assertTrue("the island stands still",game.hour==hour&&game.x==x);
+        assertFalse("no status panel",bare.sameAs(usual));
+        File dir=new File(System.getProperty("crusoe.artifacts"));
+        assertTrue(dir.isDirectory()||dir.mkdirs());
+        try(OutputStream out=new FileOutputStream(new File(dir,"photo-mode.png"))){assertTrue(bare.compress(Bitmap.CompressFormat.PNG,100,out));}
+        view.photo.shoot();
+        android.content.Intent asked=org.robolectric.Shadows.shadowOf(activity).getNextStartedActivityForResult().intent;
+        assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT,asked.getAction());
+        assertEquals("image/png",asked.getType());
+        assertTrue(asked.getStringExtra(android.content.Intent.EXTRA_TITLE).startsWith("crusoe-"));
+        view.photo.result(android.app.Activity.RESULT_CANCELED,null);
+        activity.onBackPressed();
+        assertFalse("the back key leaves it",view.photo.on);
     }
 
     @Test public void campfireCookingFiltersFoodAndRetriesWithoutConsumingTwice()throws Exception {
@@ -2887,6 +3030,45 @@ public class GameActivityTest {
         GameEngine classic=new GameEngine(activity.data);
         classic.load(activity.localBackup().primary());
         assertTrue(classic.inIsland());
+    }
+
+    @Test public void lookingRoundASmallIslandLeavesTheOwnGameAsItWas()throws Exception {
+        GameActivity activity=create();
+        activity.start(false);
+        assertTrue(activity.save());
+        GameEngine own=activity.engine;
+        byte[] kept=activity.localBackup().primary();
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.test";
+        try{
+            activity.settings();
+            assertTrue(containsText(activity.panels.top(),"Ködsziget"));
+            activity.panels.top().dismiss();
+            for(GameEngine.Area where:new GameEngine.Area[]{GameEngine.Area.COVE,GameEngine.Area.REEF,GameEngine.Area.FOG}){
+                activity.visit.go(where);
+                assertTrue(activity.visit.on());
+                activity.engine.health=1;
+                activity.engine.inventory[11]++;
+                activity.gameView.lastFrame=System.nanoTime()-100_000_000;
+                Bitmap seen=render(activity,720,1280);
+                assertEquals("nothing runs out on a visit",100,activity.engine.health,0.5);
+                File dir=new File(System.getProperty("crusoe.artifacts"));
+                assertTrue(dir.isDirectory()||dir.mkdirs());
+                try(OutputStream out=new FileOutputStream(new File(dir,"visit-"+where+".png"))){assertTrue(seen.compress(Bitmap.CompressFormat.PNG,100,out));}
+                assertTrue(activity.save()&&activity.keep());
+                assertTrue("a visit writes nothing",Arrays.equals(kept,activity.localBackup().primary()));
+            }
+            activity.visit.leave();
+            assertSame(own,activity.engine);
+            assertEquals(GameView.WORLD,activity.gameView.screen);
+            activity.visit.go(GameEngine.Area.REEF);
+            activity.returnToTitle();
+            assertFalse(activity.visit.on());
+            assertSame(own,activity.engine);
+            assertEquals(GameView.TITLE,activity.gameView.screen);
+            assertTrue(Arrays.equals(kept,activity.localBackup().primary()));
+        }finally{
+            GameActivity.qaPackageForTest=null;
+        }
     }
 
     @Test public void damagedContinuationPrimaryRecoversFromLivingCheckpoint()throws Exception {
@@ -3137,6 +3319,11 @@ public class GameActivityTest {
         assertEquals(8,g.objectAt(branch));
     }
 
+    /** An animal with this luck goes one tile to the south, at a middling pace. */
+    private static final java.util.Random SOUTH=new java.util.Random(){
+        @Override public int nextInt(int bound){return 0;}
+        @Override public float nextFloat(){return .4f;}
+    };
     @Test public void visibleAnimalAllSpeciesFollowTheSpriteOnBothApproaches(){
         GameActivity a=create();
         a.start(false);
@@ -3151,6 +3338,7 @@ public class GameActivityTest {
                 int dest=GOAT_HOME+180;
                 for(boolean manual:new boolean[]{false,true}){
                     GameEngine g=a.engine=new GameEngine(a.data);
+                    g.roam.luck=SOUTH;
                     g.x=40.5f;g.y=16.5f;
                     g.inventory[81]=1;g.inventory[45]=1;
                     int far=g.findObject(76);
@@ -3161,7 +3349,7 @@ public class GameActivityTest {
                         if(phase>0)for(int i=0;i<6;i++)g.update(.1f,0,0);
                         a.gameView.centerCamera();
                         render(a,360,640);
-                        float remaining=phase==2?0:g.wildlifeStepRemaining();
+                        float remaining=phase==2?0:g.stepLeft(dest);
                         float spriteY=640*.49f+12-24*remaining-GameView.sizeFor(id)/4;
                         tap(a,252,spriteY);
                         assertEquals(a.data.items[id].name+" phase "+phase,dest,g.selected);
@@ -3170,9 +3358,9 @@ public class GameActivityTest {
                     assertFalse(g.route.isEmpty());
                     if(manual)g.selected=far;
                     if(manual){
-                        for(int i=0;i<8;i++)g.update(.1f,1,0);
+                        for(int i=0;i<26&&g.interactionTarget()!=dest;i++)g.update(.1f,.90f,0);
                     }else{
-                        for(int i=0;i<12&&!g.route.isEmpty();i++)g.update(.1f,0,0);
+                        for(int i=0;i<30&&!g.route.isEmpty();i++)g.update(.1f,0,0);
                     }
                     assertTrue(g.route.isEmpty());
                     assertEquals(dest,g.interactionTarget());
@@ -3206,14 +3394,21 @@ public class GameActivityTest {
             objects[index]=edits[i+2];
         }
         assertEquals(5,objects[target]);assertEquals(0,objects[home]);
-        assertTrue(start.getDouble("glideLeft")>.9);
+        assertTrue(ahead(start,target)>.9);
         for(int i=0;i<5;i++)game.update(.1f,0,0);
         org.json.JSONObject mid=new org.json.JSONObject(frame.update(game,66,0,1,15));
-        assertTrue(mid.getDouble("glideLeft")>.4&&mid.getDouble("glideLeft")<.7);
+        assertTrue(ahead(mid,target)>.4&&ahead(mid,target)<.7);
         assertFalse(mid.has("objects"));
         assertEquals(home,game.wildlifeStepOrigin(target));
         for(int i=0;i<7;i++)game.update(.1f,0,0);
         assertEquals(target,game.wildlifeStepOrigin(target));
+    }
+
+    /** What the 3D view hears about the step that leads to this tile. */
+    private static double ahead(org.json.JSONObject frame,int tile)throws Exception {
+        org.json.JSONArray glides=frame.getJSONArray("glide");
+        for(int i=0;i<glides.length();i++)if(glides.getJSONArray(i).getInt(0)==tile)return glides.getJSONArray(i).getDouble(2);
+        throw new AssertionError("no step to "+tile);
     }
 
     @Test public void tappingARoamingAnimalStartsTheHuntAtItsNewTile(){

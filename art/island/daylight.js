@@ -17,7 +17,10 @@ export function daylight() {
     const phase = new Vector3(1, 1, 0);
     // How much of the fog lies over the sea and the sky (mist.js).
     const veil = { value: 0 };
+    // How bright flat ground is, 1 at a clear noon: for the marks that are painted on it without any light of their own.
+    const ground = new Color(1, 1, 1);
     return {
+        ground: { value: ground },
         direction: { value: direction },
         tone: { value: tone },
         phase: { value: phase },
@@ -46,6 +49,8 @@ export function daylight() {
             if (weather === 2 || weather === 3) fog.color.lerp(wet.copy(rainNight).lerp(rainDay, day), .5 + .2 * (1 - day));
             veil.value = [0, 0, .8, .9, 1, 0][weather] ?? 0;
             tone.copy(cool).lerp(warm, day).lerp(clear, high);
+            for (const [k, noon] of [['r', 3.151], ['g', 3.073], ['b', 2.765]])
+                ground[k] = Math.min(1, (fill.color[k] * fill.intensity + sun.color[k] * sun.intensity * direction.y) / noon);
         },
     };
 }

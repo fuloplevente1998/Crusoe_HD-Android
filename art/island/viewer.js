@@ -15,15 +15,20 @@ import { gradeRenderer } from './grade.js';
 import { fireClock, updateFirelight } from './fire.js';
 import { heldLight } from './lamp.js';
 import { arms } from './arms.js';
+import { deeds } from './deeds.js';
 import { marks } from './marks.js';
 import { strands } from './strands.js';
 import { minigames } from './field.js';
 import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
+import { hazeOf, islets, mood } from './islets.js';
 import { homestead } from './homestead.js';
+import { caveRoom } from './cave-room.js';
 import { hutRoom } from './hut-room.js';
+import { TILES } from './cave-plan.js';
 import { shadowTrail } from './shadow-trail.js';
 import { finishCastaway, groundedWalk, lowerWardrobe } from './castaway.js';
+import { satchel } from './satchel.js';
 import { outfits } from './outfit.js';
 import { sculptRobinson } from './robinson.js';
 import { presence } from './presence.js';
@@ -31,12 +36,17 @@ import { daylight } from './daylight.js';
 import { clearLift, fitBoth, followCamera, followFocus, travelHeading } from './follow.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createMap, scenery, isPalm, decoration, randomAt } from './world.js';
+import { rawOf } from './cooked.js';
+import { animals, campIds, createMap, decoration, finds, isLandmark, isPalm, randomAt, scenery } from './world.js';
 import { sky, TILE } from './landscape.js';
 import { gait } from './gait.js';
+import { waymarks } from './waymarks.js';
+import { nativeLink } from './native.js';
+import { fetchStones } from './soils.js';
+import { mirror } from './glint.js';
 import { footprints, settleShadow } from './footprints.js';
 import { overhead } from './overhead.js';
-import { decodeMap, liveObjects } from './live.js';
+import { decodeMap, liveObjects, makeObject } from './live.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#sea'),
@@ -45,7 +55,7 @@ const canvas = $('#sea'),
 const key = new Set();
 const stick = new T.Vector2();
 const time = { value: 0 };
-const light = daylight();
+const light = daylight(), indoors = new T.Color(1, 1, 1);
 // A bluer sky and warmer bounce than before, with more of the light coming
 // from the sun: shadows read as cool shade instead of a grey wash.
 const fill = new T.HemisphereLight(0xd3e9ff, 0xe8bf94, 1.47);
@@ -249,10 +259,12 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, living, prints, contact, lamp, places, home, hut, deck = 0;
-const groundAt = (x, z) => hut?.inside ? hut.floor : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
+let legs, living, alone = 0, prints, contact, lamp, places, relics, home, hut, rooms, caves, carry, deck = 0;
+const groundAt = (x, z) => hut?.inside ? hut.floorAt(x, z) : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
-const aim = new T.Vector3(),
+// What is about him, for the way he stands.
+const about = { hat: false, dressed: false, lamp: false, bird: false, inside: false, wet: false, hour: 12 };
+const here = new T.Vector3(), aim = new T.Vector3(),
     offset = new T.Vector3();
 function update3D(dt) {
     const { x, z, face, moving } = player;
@@ -263,6 +275,9 @@ function update3D(dt) {
     hero.position.set(x * TILE, h - 0.012, z * TILE);
     hero.visible = !first;
     hero.rotation.y = ANDROID_GAME ? player.heading : face;
+    // The camera stays where he is for the game, also when he steps toward something.
+    here.copy(hero.position);
+    hands?.stand(dt, moving, hero);
     const weight = T.MathUtils.damp(walk.getEffectiveWeight(), Number(moving), 13, dt);
     walk.setEffectiveWeight(weight);
     idle.setEffectiveWeight(1 - weight);
@@ -270,22 +285,37 @@ function update3D(dt) {
     walk.time = legs.clip() * walk.getClip().duration;
     living.rest();
     mixer.update(dt);
-    living.stand(dt, moving, !player.afloat);
-    legs.update(dt, moving, !player.afloat);
-    living.live(dt, !!play || first);
-    lamp?.update(dt, world.hearth);
+    // While he only stands he has his own ways (stances.js), but not in the middle of something, nor while something ails him.
+    const asked = !!play || first || hands?.kind > 0;
+    if (asked) alone = hands?.ails ? 11 : 1;
+    else alone -= dt;
+    about.lamp = !!lamp?.on;
+    about.inside = !!hut?.inside;
+    about.hour = scenePart.hour;
+    about.wet = player.weather > 1;
+    living.stand(dt, moving, !player.afloat, alone < 0, about);
+    hands?.bend(dt);
+    legs.update(dt, moving, !player.afloat, player.running);
+    living.live(dt, asked);
+    lamp?.update(dt, world.hearth, groundAt);
     if (play) act(dt);
+    if (hands) {
+        // For what one hand can do he keeps it in the other.
+        if (lamp && hands.both) lamp.lent = true;
+        else if (lamp && !play) lamp.lent = false;
+        hands.hold(dt, lamp?.on && !hands.both);
+    }
     if (hut?.inside) hut.animate(dt, lamp);
     perf.lap('Crusoe és minijáték');
     home?.animate(dt);
     perf.lap('társak és tábor');
     settleShadow(contact, hero, groundAt, player.afloat);
-    prints.shine(time.value);
-    aim.copy(hero.position);
+    prints.shine(time.value, hut?.inside ? indoors : light.ground.value, hut?.inside ? 0 : mirror.rain.value, contact);
+    aim.copy(here);
     aim.y += first ? 1.96 : atWreck ? 2.26 : 1.18;
     offset.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     if (ANDROID_GAME) {
-        followFocus(focus, hero.position, tilt, dt);
+        followFocus(focus, here, tilt, dt);
         // Rise over a hill or a boulder at once, come back down slowly.
         const needed = clearLift(focus, yaw, lift, camera.aspect < 1, sceneTop, zoom);
         raised = sudden ? needed : T.MathUtils.damp(raised, needed, needed > raised ? 5.5 : 1.6, dt);
@@ -302,9 +332,12 @@ function update3D(dt) {
             : player.weather === 2 ? 1.35 : 1;
         // Keep the clearer horizon limited to fair weather.
         const visibility = weatherFog === 1 ? quality.fairFog : Math.max(1, quality.fairFog);
-        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog * visibility;
+        scene.fog.density = (camera.aspect < 1 ? .011 : .012) * tilt * weatherFog * visibility * (player.weather === 4 ? 1 : hazeOf(map.area));
         world.focus.copy(hero.position);
         world.focus.y += 1.15;
+        // The minigames and fights (act) have put theirs already.
+        if (!scenePart.field && !hut?.inside) dots?.draw(time.value, camera, hero.position);
+        signs?.flush();
     } else if (first) {
         camera.position.copy(aim);
         camera.lookAt(aim.sub(offset));
@@ -346,6 +379,17 @@ function update3D(dt) {
     perf.lap('kamera');
     // A ground check can reuse the index buffer. Count only actual rewrites.
     const indexBefore = perf.on && world.ground.geometry.index.version;
+    yields = link && !paint && fits();
+    // With another engine the page translates its own shaders only once it has to draw after all.
+    held = link && !yields && translating();
+    if (held) return;
+    if (yields) {
+        items?.detail(camera, renderer.domElement.height);
+        air?.update(hero.position, time.value, dt, player.weather);
+        linked = link.step(world, built, time.value, mirror.rain.value, hut?.told);
+        perf.lap('átadás');
+        return;
+    }
     const plantGroups = world.center(x, z, ANDROID_GAME ? camera : null, sun, renderer.domElement.height, scene.fog.density);
     // All but the medium tier reuse the shadow map for every other frame.
     const every = quality.shadowEvery;
@@ -374,16 +418,22 @@ function update3D(dt) {
 
 // The minigames and the fights (field.js, fight.js) with the arms they need.
 const trail = shadowTrail();
-let play, scenePart = {};
+let play, hands, limbs, scenePart = {};
+const armsOf = () => limbs ??= arms(hero);
+// The signs over the island are one draw call, whoever puts them there.
+let signs, dots;
+function signsOf() {
+    if (!signs) scene.add((signs = marks()).mesh);
+    return signs;
+}
 function act(dt) {
-    const { field, fight } = scenePart, { game, war, mark, strand, arms } = play;
+    const { field, fight } = scenePart, { game, war, strand, arms } = play;
     const pose = field ? game.pose(field) : fight ? war.pose(fight) : null;
     if (lamp) lamp.lent = !!pose;
     // He looks up at a crown, and along the arrow.
     arms.update(dt, pose, field?.tool === 3 ? .52 : 0, fight?.swing);
     game.update(field, world);
     war.update(field ? null : fight, world);
-    mark.flush();
     strand.flush();
 }
 
@@ -426,7 +476,7 @@ async function start() {
         leafPicture();
         plantShape('southPalm');
     }
-    const gltf = await loading;
+    const [gltf] = await Promise.all([loading, ANDROID_GAME && fetchStones(quality)]);
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
     softenIsland(kit);
@@ -442,13 +492,15 @@ async function start() {
         if (['Linen', 'Boots', 'Rucksack'].includes(mesh.name)) mesh.visible = false;
         if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
     });
+    carry = satchel(hero);
+    carry(0);
     scene.add(hero);
     const shade = document.createElement('canvas');
     shade.width = shade.height = 64;
     const ctx = shade.getContext('2d');
     const shadow = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
-    shadow.addColorStop(0, '#2d1602bb');
-    shadow.addColorStop(1, '#371d0500');
+    shadow.addColorStop(0, '#3f290a99');
+    shadow.addColorStop(1, '#3f290a00');
     ctx.fillStyle = shadow;
     ctx.fillRect(0, 0, 64, 64);
     contact = new T.Mesh(
@@ -461,7 +513,7 @@ async function start() {
         }),
     );
     hero.add(contact);
-    legs = gait(hero, groundAt);
+    legs = gait(hero, groundAt, true);
     living = presence(hero, legs);
     prints = footprints();
     scene.add(prints.mesh);
@@ -480,10 +532,13 @@ async function start() {
     });
     sun.shadow.normalBias = 0.014;
     sun.shadow.bias = -0.00015;
-    scene.add(sky(time, light), sun, sun.target, fill);
+    const dome = sky(time, light);
+    scene.add(dome, sun, sun.target, fill);
+    own.push(dome);
     if (quality.ultra) {
         air = atmosphere(light);
         scene.add(air.root);
+        own.push(air.root);
     }
     if (ANDROID_GAME) {
         connectGame();
@@ -496,6 +551,18 @@ async function start() {
     visit(stops[0]);
     frame(performance.now());
     $('#error').hidden = true;
+}
+// Another engine draws (native.js): the page only says what there is to see. What that engine
+// does not know yet is drawn here as always, and for a second longer, so that it does not flicker.
+// `paint`: the game wants the picture from the page. `why` is for the measurements.
+let link, linked, held = false, yields = false, paint = false, why = '', strangeAt = -1e9;
+const own = [], drew = { native: 0, page: 0, whys: new Map() };
+function fits() {
+    const odd = link.strange(world);
+    if (odd) { why = odd; strangeAt = time.value; }
+    if (time.value - strangeAt < 1) return false;
+    why = '';
+    return true;
 }
 let tried;
 function variants() {
@@ -530,7 +597,7 @@ function variants() {
 }
 // Everything that lies, stands or walks on the tiles (live.js).
 let items, built = {};
-const warmUp = model => post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
+const warmUp = model => link ? link.prepare(model, world) : post ? post.prepare(model, camera, scene) : renderer.compile(model, camera, scene);
 // The first thing of its kind can hold a phone up for a tenth of a second. Behind the title
 // screen, the 2D view or an open panel nobody sees that, so the rest is built there.
 // All shaders of the first picture, translated side by side where the phone can do that.
@@ -555,6 +622,7 @@ function whileIdle() {
     }
 }
 function connectGame() {
+    if (new URLSearchParams(location.search).has('native')) link = nativeLink({ scene, camera, hero, sun, fill, light, own });
     const dressBody = lowerWardrobe(hero), sewOn = outfits(hero);
     const bandana = hero.getObjectByName('Bandana');
     function dress([head, top, feet, legs]) {
@@ -565,8 +633,8 @@ function connectGame() {
     }
     // Built when the first minigame or fight begins.
     function stage() {
-        const tools = { hero, mark: marks(), strand: strands(), arms: arms(hero) };
-        scene.add(tools.mark.mesh, tools.strand.mesh);
+        const tools = { hero, mark: signsOf(), strand: strands(), arms: armsOf(), make: id => makeObject(id, kit, world) };
+        scene.add(tools.strand.mesh);
         return { ...tools, game: minigames(scene, tools), war: fights(scene, tools) };
     }
     addEventListener('resize', size);
@@ -574,8 +642,10 @@ function connectGame() {
         window.islandStatus = -1;
     });
     // Only the test app asks for these (PerfReport.java).
-    window.startPerf = () => perf.start(renderer.getContext());
-    window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.label ?? quality.name}`);
+    window.startPerf = () => { drew.native = drew.page = 0; drew.whys.clear(); return perf.start(renderer.getContext()); };
+    // Who drew the pictures of the measurement, and what the native engine could not.
+    const engines = () => !link ? '' : `, új motor: ${drew.native} kép` + (drew.page ? `, régi: ${drew.page} (${[...drew.whys].map(([k, n]) => `${k} ${n}`).join(', ')})` : '');
+    window.stopPerf = () => perf.stop(`${canvas.width}×${canvas.height}, ${quality.label ?? quality.name}${engines()}`);
     window.startTrials = () => { tried = trials(variants()); };
     window.trialReport = () => tried?.report() ?? '';
     window.startWalk = path => {
@@ -584,10 +654,23 @@ function connectGame() {
     window.trialLeg = () => tried?.leg ?? '';
     window.trialSparing = () => !!tried?.sparing;
     window.endWalk = () => { if (tried?.lead) { window.stopPerf(); tried = undefined; } };
+    window.nativeWhy = () => why;
     window.pickIsland = (x, y) => tried?.lead && !tried.done ? -1 : hut?.inside ? -1 : items?.pick(camera, x, y) ?? -1;
-    // `beat`: milliseconds from one picture to the next (FramePace.java).
-    window.drawIsland = (state, beat) => {
+    // The picture on the screen once more, for the time another page needs to get ready.
+    window.islandPicture = () => {
+        if (!world || yields) return '';
+        const { shadowMap } = renderer, { autoUpdate } = shadowMap;
+        shadowMap.autoUpdate = false;
+        if (post) post.render(scene, camera, sun, time.value, hero.position, player.weather);
+        else renderer.render(scene, camera);
+        shadowMap.autoUpdate = autoUpdate;
+        return renderer.domElement.toDataURL('image/jpeg', .9);
+    };
+    // `beat`: milliseconds from one picture to the next (FramePace.java). `own`: the page shall draw, whatever else could.
+    window.drawIsland = (state, beat, own = false) => {
+        paint = own;
         if (window.islandStatus !== 1) return false;
+        if (world) lamp?.release(world.hearth);
         if (tried?.lead && !tried.done) state = tried.lead(state);
         perf.begin(state.x, state.z);
         // The page is made ready before the 3D button is pressed, with the island as
@@ -609,6 +692,7 @@ function connectGame() {
             world = scenery(map, kit, time, light.tone, light);
             items = liveObjects(map, world, kit, warmUp);
             places = discoveries(map, world, kit);
+            relics = islets(map, world);
             home = homestead(map, world, hero);
             scene.add(world.root);
         }
@@ -618,31 +702,59 @@ function connectGame() {
         fireClock.value = time.value;
         perf.lap('új terület');
         // In or out of his hut the picture changes at once: no gliding from one to the other.
-        if (state.room) hut ??= hutRoom(scene, hero, renderer.getContext());
+        if (state.room || state.cave) {
+            const next = state.cave ? caves ??= caveRoom(scene, hero, renderer.getContext()) : rooms ??= hutRoom(scene, hero, renderer.getContext());
+            if (hut !== next) hut?.leave();
+            hut = next;
+        }
+        // The rock and all that is in it take a while: made in small steps on his way to a cave.
+        else if (built.area === 'island' && !hut?.inside && !tried) {
+            const near = TILES.findIndex(([x, z]) => Math.hypot(x - state.x, z - state.z) < 26);
+            if (near >= 0) {
+                caves ??= caveRoom(scene, hero, renderer.getContext());
+                const flip = near & 1;
+                if (!caves.made?.[flip] && caves.prepare(flip, 4)) { (caves.made ??= [])[flip] = true; warmUp(caves.root); }
+            }
+        }
         if (hut?.update(state, world)) {
             focus.set(Infinity, Infinity, Infinity);
             sudden = true;
             player.course = undefined;
+            legs?.placed();
         }
         items.update(state, camera.aspect < 1);
         perf.lap('tárgyak és állatok');
         places.update(state);
+        relics.update(state.x, state.z, state.beacon);
         home.update(state);
         perf.lap('társak és tábor');
         dress(state.wear);
+        carry(state.satchel, state.wear[1] >= 0);
+        about.hat = state.wear[0] >= 0;
+        about.dressed = state.wear[1] >= 0;
+        about.bird = state.parrot !== undefined;
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         if (tried?.turn && !tried.done) yaw += tried.turn;
         if ((state.field || state.fight) && !play) play = stage();
+        // What his hands are doing. In a minigame and in a fight they have something else to do.
+        if (state.deed && !hands) hands = deeds(scene, { hero, arms: armsOf() }, {
+            make: id => makeObject(id, kit, world), shown: id => !campIds.has(id) && !isLandmark(id) && !animals.has(finds[rawOf(id)]), meat: id => animals.has(finds[rawOf(id)]),
+        });
+        if (state.field || state.fight?.draw || state.fight?.swing !== undefined) hands?.stop();
+        else hands?.update(state.deed, world);
+        if (state.way?.length) dots ??= waymarks(signsOf());
+        dots?.update(state.way, map, world);
         scenePart = state;
         light.update(state.hour, sun, fill, scene.fog, state.weather ?? 0);
+        mood(built.area, light, sun, fill, scene.fog);
         player.weather = state.weather ?? 0;
-        if (translating()) return 'wait';
+        if (!link && translating()) return 'wait';
         if (state.lamp) lamp ??= heldLight(hero, kit);
         lamp?.carry(state.lamp ?? 0);
         const now = performance.now();
         // Change only the WebGL drawing buffer. HUD and touch coordinates stay native.
         if (tried?.frame && !tried.done) tried.frame();
-        else if (resolution.sample(now-last, beat)) {
+        else if (!yields && resolution.sample(now-last, beat)) {
             perf.lap('Crusoe és minijáték');
             renderer.setPixelRatio(baseRatio * resolution.scale);
             perf.lap('felbontás váltása');
@@ -654,13 +766,19 @@ function connectGame() {
         player.z = state.z;
         player.face = state.face;
         player.moving = state.moving;
+        player.running = state.running === true;
         player.afloat = state.afloat;
         player.raftArt = state.raftArt;
         time.value += dt;
         update3D(dt);
+        if (held) return 'wait';
         perf.end(renderer.info.render, resolution.scale);
         idler ??= setTimeout(whileIdle, 300);
-        return true;
+        if (link) {
+            drew[yields ? 'native' : 'page']++;
+            if (!yields) drew.whys.set(why, (drew.whys.get(why) ?? 0) + 1);
+        }
+        return yields ? linked : true;
     };
     window.islandStatus = 1;
 }

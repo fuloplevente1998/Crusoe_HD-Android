@@ -58,6 +58,8 @@ test('every item, structure and vessel has a sculpted model in the place of the 
         // Growing plants have the height of the 2D view (visible.test.mjs).
         // The plain raft lost the mast of the exported model; its deck keeps the width.
         if (name === 'raft') assert.ok(g.boundingBox.max.y < 1.1 && Math.abs(g.boundingBox.max.x - g.boundingBox.min.x - 2.36) < .3, 'raft has no mast');
+        // The hut has a door as high as he is (hut-room.test.mjs).
+        else if (name === 'cabin') assert.ok(size > 1.3 * was && size < 1.5 * was, 'the hut is large enough to go in');
         else if (!grown[name]) assert.ok(size > .86 * was && size < 1.12 * was, `${name} keeps its size (${(size / was).toFixed(2)})`);
         assert.ok(Math.abs(g.boundingBox.min.y - old.boundingBox.min.y) < .26, `${name} stands on the ground (${(g.boundingBox.min.y - old.boundingBox.min.y).toFixed(2)})`);
         const limit = ['ship', 'wreck'].includes(name) ? 40000 : camp[name] ? 16000 : 7800;

@@ -15,11 +15,18 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/ItemArtMap.java \
   app/src/main/java/hu/crusoe/standalone/PerfMeter.java \
   app/src/main/java/hu/crusoe/standalone/GameEngine.java \
+  app/src/main/java/hu/crusoe/standalone/IslandQuests.java app/src/main/java/hu/crusoe/standalone/IslandCrossing.java app/src/main/java/hu/crusoe/standalone/TextsIsland.java \
+  app/src/main/java/hu/crusoe/standalone/IslandGathering.java \
+  app/src/main/java/hu/crusoe/standalone/KeeperStory.java \
+  app/src/main/java/hu/crusoe/standalone/IslandStory.java \
+  app/src/main/java/hu/crusoe/standalone/IslandCrafting.java \
+  app/src/main/java/hu/crusoe/standalone/CampRest.java \
   app/src/main/java/hu/crusoe/standalone/BuildingGround.java \
+  app/src/main/java/hu/crusoe/standalone/ShoreChanges.java \
   app/src/main/java/hu/crusoe/standalone/SurvivalRules.java \
   app/src/main/java/hu/crusoe/standalone/RecoverySpawns.java \
   app/src/main/java/hu/crusoe/standalone/IslandCamera.java \
-  app/src/main/java/hu/crusoe/standalone/IslandTrail.java \
+  app/src/main/java/hu/crusoe/standalone/IslandTrail.java app/src/main/java/hu/crusoe/standalone/Trail.java app/src/main/java/hu/crusoe/standalone/Gaps.java app/src/main/java/hu/crusoe/standalone/GapTable.java app/src/main/java/hu/crusoe/standalone/Bulk.java app/src/main/java/hu/crusoe/standalone/BulkTable.java \
   app/src/main/java/hu/crusoe/standalone/JourneyJournal.java \
   app/src/main/java/hu/crusoe/standalone/QuestCatalog.java \
   app/src/main/java/hu/crusoe/standalone/QuestManager.java \
@@ -29,20 +36,20 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/FogIsland.java \
   app/src/main/java/hu/crusoe/standalone/WeatherSystem.java \
   app/src/main/java/hu/crusoe/standalone/ExpansionState.java \
-  app/src/main/java/hu/crusoe/standalone/Exposure.java \
+  app/src/main/java/hu/crusoe/standalone/Exposure.java app/src/main/java/hu/crusoe/standalone/Deed.java \
   app/src/main/java/hu/crusoe/standalone/FirstDay.java \
-  app/src/main/java/hu/crusoe/standalone/Discoveries.java \
+  app/src/main/java/hu/crusoe/standalone/Discoveries.java app/src/main/java/hu/crusoe/standalone/CaveRoom.java app/src/main/java/hu/crusoe/standalone/HutWalls.java app/src/main/java/hu/crusoe/standalone/Doorway.java \
   app/src/main/java/hu/crusoe/standalone/Hints.java \
   app/src/main/java/hu/crusoe/standalone/DawnEvents.java \
-  app/src/main/java/hu/crusoe/standalone/Homestead.java app/src/main/java/hu/crusoe/standalone/Achievements.java app/src/main/java/hu/crusoe/standalone/Friday.java \
+  app/src/main/java/hu/crusoe/standalone/Homestead.java app/src/main/java/hu/crusoe/standalone/Kitchen.java app/src/main/java/hu/crusoe/standalone/Flights.java app/src/main/java/hu/crusoe/standalone/Reactions.java app/src/main/java/hu/crusoe/standalone/FridayTalk.java app/src/main/java/hu/crusoe/standalone/Keepsakes.java app/src/main/java/hu/crusoe/standalone/Washed.java app/src/main/java/hu/crusoe/standalone/Achievements.java app/src/main/java/hu/crusoe/standalone/Friday.java \
   app/src/main/java/hu/crusoe/standalone/SeaLife.java app/src/main/java/hu/crusoe/standalone/Canoe.java app/src/main/java/hu/crusoe/standalone/Hut.java app/src/main/java/hu/crusoe/standalone/HutRoom.java app/src/main/java/hu/crusoe/standalone/Challenge.java \
   app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java \
   app/src/main/java/hu/crusoe/standalone/HarvestGame.java \
   app/src/main/java/hu/crusoe/standalone/Pool.java app/src/main/java/hu/crusoe/standalone/Palm.java \
-  app/src/main/java/hu/crusoe/standalone/Combat.java \
+  app/src/main/java/hu/crusoe/standalone/Combat.java app/src/main/java/hu/crusoe/standalone/Wary.java app/src/main/java/hu/crusoe/standalone/Roam.java \
   app/src/main/java/hu/crusoe/standalone/SoundMix.java \
   app/src/main/java/hu/crusoe/standalone/SoundScene.java \
-  tests/FieldChecks.java tests/CombatChecks.java tests/ExposureChecks.java tests/FirstDayChecks.java tests/DiscoveryChecks.java tests/HomesteadChecks.java tests/FridayChecks.java tests/SeaChecks.java tests/SoundChecks.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java tests/QuestChecks.java tests/ExpansionChecks.java
+  tests/FieldChecks.java tests/CaveChecks.java tests/HutWallChecks.java tests/DoorwayChecks.java tests/TrailChecks.java tests/GapChecks.java tests/BulkChecks.java tests/WaryChecks.java tests/RoamChecks.java tests/CombatChecks.java tests/ExposureChecks.java tests/FirstDayChecks.java tests/DiscoveryChecks.java tests/HomesteadChecks.java tests/IslandChecks.java tests/FridayChecks.java tests/SeaChecks.java tests/SoundChecks.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java tests/QuestChecks.java tests/ExpansionChecks.java
 bash scripts/test_respawn.sh
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.EngineChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests SurvivalChecks app/src/main/assets/world.pack
@@ -52,9 +59,18 @@ bash scripts/test_respawn.sh
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.ExposureChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.FirstDayChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.DiscoveryChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.CaveChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.HutWallChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.DoorwayChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.BulkChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.HomesteadChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.IslandChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.FridayChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.SeaChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.SoundChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.FieldChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.CombatChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.TrailChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.GapChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.WaryChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.RoamChecks app/src/main/assets/world.pack

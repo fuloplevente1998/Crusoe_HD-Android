@@ -108,7 +108,7 @@ Ha a dagály a kijelölt út közben érkezik, a játék a felső ösvényre ir�
 
 Az Uszadék-öböl készletének összeszedése és a szigetre visszatérés után a Napló a kalózhajó kellékeihez ad útmutatást. A navigációs eszközök után sorrendben megmutatja a vitorlához hiányzó műhelyt vagy anyagot, majd a hajótest hozzávalóit. A roncs felkeresését az anyagok begyűjtése után ajánlja. A szigeti térképen a puskapor, a szextáns és a megtalálható térképtárgy külön jelölőt kapott.
 
-A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat. Ha az útpont gyalog nem érhető el, a Napló nyitva marad, és kiírja, mi hiányzik hozzá. A tárolóba tett különleges eszközt a Napló nem javasolja újra begyűjteni.
+A **Napló** tetején az állásodhoz illő lépés jelenik meg. A sátor és a tutaj készítésénél láthatod az éppen hiányzó anyagokat, eszközöket és helyfeltételeket. A naplóból megnyithatod a megfelelő receptet, térképet vagy a gyalogos útvonalat. Ha az útpont gyalog nem érhető el, a Napló nyitva marad, és kiírja, mi hiányzik hozzá. A tárolóba tett különleges eszközt a Napló nem javasolja újra begyűjteni. Az **Út a …** gomb megmutatja az utat: a célig fénylő pöttyök vezetnek a talajon, a minitérképen és a térképen, a célt karika jelöli. Crusoét te vezeted, az út letérés után is onnan indul, ahol áll. A célnál magától eltűnik, előbb a Napló **Az út elrejtése** gombjával kapcsolhatod ki. Mentésbe nem kerül.
 
 Az Uszadék-öbölben a napló az ott maradt készletet számolja. A gyűjtést később is folytathatod. Ha összeszedted a készletet és visszakötöttél a szigeten, a naplóban útba ejtheted a sátrat vagy megnyithatod a térképet a következő úti célhoz.
 
@@ -131,6 +131,7 @@ A kókuszdobálás, a horgászat és a hálózás ott zajlik, ahol állsz, 2D-be
 ## Vadászat és védekezés
 
 - **Íj.** Ha van íjad és nyilad, a nyolc mezőn belüli állatnál megjelenik a **Vadászat** gomb. Tartsd nyomva: az íj megfeszül, a kör az állatra szűkül. Engedd el, amikor a legkisebb. Egy köteg tíz lövésre elég, a gomb mellett látod, mennyi nyilad van. A kis állatokhoz egy jó lövés elég, a jaguárhoz három, az alligátorhoz négy.
+- **Az állatok észrevesznek.** Felkapják a fejüket, feléd fordulnak, és minél gyorsabban közelítesz, annál idegesebbek. Futva nagyjából három mezőről elmenekülnek, cikcakkban, néhány mezőnyire. Utána kifulladva megállnak, figyelnek, majd megnyugszanak és hazasétálnak. Félig döntött karral vagy fák, sziklák mögül közelebb jutsz. A kiválasztott (megkoppintott) állat megvár, és ha állva feszíted az íjat, alig vesznek észre. A támadó állatok csak a tartásukkal jelzik, hogy figyelnek: a jaguár lelapul, a kígyó felágaskodik.
 - **Ütés.** A melletted álló támadót bozótvágóval, fejszével, késsel vagy kalapáccsal elűzheted. A kígyó egy ütésre elszalad, a jaguár és az alligátor kettőre. Ha épp a támadás előtt ütsz, egy is elég.
 - **Figyelmeztetés.** Támadás előtt piros gyűrű szűkül az állatra, fölötte felkiáltójel áll. Ilyenkor üthetsz, vagy elléphetsz.
 

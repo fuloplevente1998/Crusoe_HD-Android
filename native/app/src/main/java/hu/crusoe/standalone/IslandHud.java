@@ -11,16 +11,20 @@ final class IslandHud {
     private final RectF area=new RectF();
     private float right, middle, step, tabs, mapX, mapY;
     private Bitmap source, base;
-    private final Bitmap menuIcons, actionIcons;
+    private final Bitmap menuIcons, actionIcons, doorIcons;
+    /** He is at a cave or in one: its mouth stands for the door. */
+    boolean cave;
     private final NightVeil torch=new NightVeil();
     private final ItemArt itemArt;
+    private final TrailArt trail=new TrailArt();
     private final Rect cell=new Rect();
     private final Paint image=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Paint brass=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint enamel=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint honey=new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    IslandHud(Bitmap menuIcons,Bitmap actionIcons,ItemArt itemArt){
+    IslandHud(Bitmap menuIcons,Bitmap actionIcons,Bitmap doorIcons,ItemArt itemArt){
+        this.doorIcons=doorIcons;
         this.menuIcons=menuIcons;
         this.actionIcons=actionIcons;
         this.itemArt=itemArt;
@@ -121,7 +125,7 @@ final class IslandHud {
         c.drawRoundRect(at-11,74.5f,at+11,79.5f,3,3,enamel);
     }
 
-    void joystick(Canvas c,float x,float y,float stickX,float stickY,float dx,float dy,float yaw){
+    void joystick(Canvas c,float x,float y,float stickX,float stickY,float dx,float dy,float yaw,boolean running){
         c.save();
         c.translate(x,y);
         c.drawCircle(0,0,81,fill(0x88102f30));
@@ -135,9 +139,15 @@ final class IslandHud {
         if(dx*dx+dy*dy>=.0005f*.0005f){
             c.save();
             c.rotate((float)Math.toDegrees(Math.atan2(dy,dx)+yaw));
-            path.rewind();path.moveTo(84,0);path.lineTo(65,-11);path.lineTo(65,11);path.close();
-            c.drawPath(path,line(INK,4));
-            c.drawPath(path,fill(GOLD));
+            if(running){
+                // The pushed knob reaches as far as 64.
+                chevron(c,80);
+                chevron(c,95);
+            }else{
+                path.rewind();path.moveTo(84,0);path.lineTo(65,-11);path.lineTo(65,11);path.close();
+                c.drawPath(path,line(INK,4));
+                c.drawPath(path,fill(GOLD));
+            }
             c.restore();
         }
         c.translate(stickX*34,stickY*34);
@@ -146,6 +156,12 @@ final class IslandHud {
         c.drawCircle(0,0,24,fill(INK));
         compass(c,0,0);
         c.restore();
+    }
+
+    private void chevron(Canvas c,float tip){
+        path.rewind();path.moveTo(tip-11,-9);path.lineTo(tip,0);path.lineTo(tip-11,9);
+        c.drawPath(path,line(INK,7));
+        c.drawPath(path,line(GOLD,3.5f));
     }
 
     private void disc(Canvas c,float radius){
@@ -171,9 +187,32 @@ final class IslandHud {
         c.drawCircle(0,0,radius,line(0xffcd9954,radius*.055f));
     }
 
-    void menu(Canvas c){
+    /** What flies into the satchel, over everything else of the screen. */
+    void flights(Canvas c,Flights flights,float now,float fromX,float fromY){
+        float toX=right,toY=middle-step;
+        for(int i=0;i<Flights.MOST;i++){
+            float t=flights.way(i,now);
+            if(t<0)continue;
+            // Off with a little hop, then ever faster into the bag.
+            float u=t*t*(2-t),x=fromX+(toX-fromX)*u,y=fromY+(toY-fromY)*u-(float)Math.sin(Math.PI*t)*90;
+            float size=76*(1-.45f*u)*Math.min(1,.35f+4*t); // Out of his hand it grows first, so that it does not hide him.
+            c.drawCircle(x,y,size*.55f,fill(0xa8102e2e));
+            c.drawCircle(x,y,size*.55f,line(0xfff3bd65,2));
+            itemArt.draw(c,flights.item(i),x,y+size*.4f,size*.8f,size*.8f);
+            String more="+"+flights.count(i);
+            pen.setStyle(Paint.Style.FILL);pen.setTextSize(26);pen.setFakeBoldText(true);pen.setTextAlign(Paint.Align.LEFT);
+            pen.setColor(0xff102f30);c.drawText(more,x+size*.42f+2,y-size*.25f+2,pen);
+            pen.setColor(GOLD);c.drawText(more,x+size*.42f,y-size*.25f,pen);
+            pen.setFakeBoldText(false);
+        }
+    }
+
+    void menu(Canvas c){menu(c,0);}
+    /** `bump` swells the satchel as something lands in it. */
+    void menu(Canvas c,float bump){
         for(int i=0;i<3;i++){
             c.save();c.translate(right,middle+(i-1)*step);c.scale(tabs,tabs);
+            if(i==0&&bump>0)c.scale(1+.18f*bump,1+.18f*bump);
             c.drawCircle(0,4,R+4,fill(0x73061215));
             c.drawCircle(0,0,R+3,fill(0xff402514));
             c.drawCircle(0,0,R+1,brass);
@@ -241,7 +280,8 @@ final class IslandHud {
                 }
             }
         }
-        int goal=game.selected>=0?game.selected:game.route.isEmpty()?-1:game.route.peekLast();
+        trail.map(c,game.trail,x,y,unit,1.7f,(int)(MAP/unit*2));
+        int goal=game.selected>=0?game.selected:game.route.isEmpty()?game.trail.goal():game.route.peekLast();
         if(goal>=0){
             float dx=x+game.visibleX(goal)*unit,dy=y+game.visibleY(goal)*unit;
             float distance=(float)Math.hypot(dx,dy);
@@ -253,10 +293,48 @@ final class IslandHud {
         shape(c,fill(GOLD),0,-19,12,13,0,7,-12,13);
         shape(c,line(INK,2.6f),0,-19,12,13,0,7,-12,13,0,-19);
         c.restore();
+        // Where he stands, in the numbers along the edge of the big map.
+        int here=(int)game.y*180+(int)game.x;
+        if(here!=placeTile){placeTile=here;place=place(game);}
+        pen.setTypeface(null);pen.setTextSize(15);
+        float half=pen.measureText(place)/2+9;
+        area.set(-14-half,MAP-13,-14+half,MAP+10);
+        c.drawRoundRect(area,11,11,fill(INK));
+        c.drawRoundRect(area,11,11,line(GOLD,1.6f));
+        fill(0xffffedc4).setTextAlign(Paint.Align.CENTER);
+        c.drawText(place,-14,MAP+4,pen);
+        pen.setTextAlign(Paint.Align.LEFT);
         c.translate(54,54);disc(c,19);
         shape(c,line(GOLD,2.5f),-7,7,7,-7,7,3);
         c.drawLine(-3,-7,7,-7,pen);
         c.restore();
+    }
+    private int placeTile=-1;
+    private String place="";
+    /** His coordinates: tiles from the western and from the northern edge of the map. */
+    static String place(GameEngine game){return (int)game.x+" · "+(int)game.y;}
+
+    /** Lines over the big map with their numbers at the edge, every so many tiles. */
+    void grid(Canvas c,float left,float top,float side,int size){
+        int every=size>=100?20:size>=40?10:5;
+        float unit=side/size;
+        for(int i=every;i<size;i+=every){
+            float at=i*unit;
+            line(0x3d102f30,2.4f);
+            c.drawLine(left+at,top,left+at,top+side,pen);c.drawLine(left,top+at,left+side,top+at,pen);
+            line(0x52fff3d0,1);
+            c.drawLine(left+at,top,left+at,top+side,pen);c.drawLine(left,top+at,left+side,top+at,pen);
+        }
+        pen.setTypeface(null);pen.setTextSize(15);
+        for(int i=every;i<size;i+=every){
+            String number=Integer.toString(i);
+            float at=i*unit,wide=pen.measureText(number);
+            for(int pass=0;pass<2;pass++){
+                if(pass==0)line(0xd0102f30,3.4f);else fill(0xffffedc4);
+                c.drawText(number,left+at-wide/2,top+17,pen);
+                c.drawText(number,left+6,top+at+5,pen);
+            }
+        }
     }
 
     void action(Canvas c,float x,float y,float width,float height,String name){
@@ -308,8 +386,10 @@ final class IslandHud {
             default -> -1;
         };
         if(index>=0)icon(c,actionIcons,3,index,r-6);
+        else if(name.equals("Belépés")||name.equals("Kilépés")||name.equals("Barlang"))icon(c,doorIcons,2,(cave?2:0)+(name.equals("Kilépés")?1:0),r-6);
         else if(name.equals("Ütés"))itemArt.draw(c,GameEngine.MACHETE_ITEM,0,r*.62f,r*1.24f,r*1.24f);
-        else if(name.equals("Fáklya"))torch.torch(c,-2,8,r/34,0);
+        else if(name.equals("Fáklya")||name.equals("Eloltás"))torch.torch(c,-2,8,r/34,0,true);
+        else if(name.equals("Meggyújtás"))torch.torch(c,-2,8,r/34,0,false);
         else if(name.equals("Sátor bontása")){
             itemArt.draw(c,GameEngine.TENT_ITEM,0,r-10,2*r-16,2*r-16);
         }

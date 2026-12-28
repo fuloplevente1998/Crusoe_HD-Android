@@ -236,7 +236,7 @@ final class VoyageChecks {
     private void walkTo(int tile){
         boolean[] danger=wildlifeDanger();
         for(int attempt=0;attempt<3;attempt++){
-            if(!game.navigate(tile%WIDTH,tile/WIDTH)||game.route.stream().anyMatch(step->danger[step]))break;
+            if(!game.navigate(tile%WIDTH,tile/WIDTH)||game.route.stream().anyMatch(step->!Gaps.knot(step)&&danger[step]))break;
             for(int frame=0;!game.route.isEmpty()&&frame<20000;frame++){
                 float previousHealth=game.health;
                 game.update(.1f,0,0);
@@ -415,9 +415,10 @@ final class VoyageChecks {
             if(distance<.015f)return;
             // An animal may step in his way after the route was made: let it move on.
             for(int wait=0;wait<200&&!game.afloat()&&!game.isDead()&&!game.passable(tile%WIDTH,tile/WIDTH);wait++)game.update(.05f,0,0);
-            float speed=game.energy>0?2.8f:1.4f;
-            float previousHealth=game.health;
-            game.update(Math.min(.1f,distance/speed),dx/distance,dy/distance);
+            // On foot he walks, as one does with a long way to go: a run would leave him without energy.
+            float speed=game.afloat()?2.8f:game.energy>0?SurvivalRules.WALK_SPEED:SurvivalRules.TIRED_SPEED;
+            float stick=game.afloat()?1:.9f,previousHealth=game.health;
+            game.update(Math.min(.1f,distance/speed),dx/distance*stick,dy/distance*stick);
             if(game.health<previousHealth)recoverWhileTravelling();
         }
         throw new AssertionError("Stopped before tile "+tile+" with "+game.health+" life. "+game.notice);

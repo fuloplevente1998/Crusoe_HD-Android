@@ -21,7 +21,9 @@ test('medium keeps the light and buffers of 0.14-test143 and sees farther', () =
     });
     assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
         tree: 112, southPalm: 112, strandGrass: 46, bamboo: 86, meadow: 54,
-        wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54 });
+        wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54,
+        // Bare ground and swamp (wilds.js).
+        straw: 40, thorn: 40, reed: 60, lily: 46, fallen: 76, hummock: 66, snag: 90 });
 });
 
 test('the parts of the custom tier add up to the four tiers', () => {
@@ -30,7 +32,11 @@ test('the parts of the custom tier add up to the four tiers', () => {
         assert.ok(custom && label.endsWith(parts));
         assert.deepEqual(rest, tiers[tier], tier);
     }
-    for (const parts of ['', '11111', '1111111', '311111', undefined]) assert.equal(customTier(parts), tiers.medium);
+    for (const parts of ['', '11111', '1111111', '411111', '131111', undefined]) assert.equal(customTier(parts), tiers.medium);
+    const { pixelRatio, pixels, scales, label, ...rest } = customTier('322222'), { label: _, ...same } = customTier('222222');
+    // A phone of three pixels to a CSS pixel, and a large one of four, get every pixel of their screen.
+    assert.ok(pixelRatio >= 4 && pixels > 1440 * 3200 && scales[0] === 1);
+    assert.deepEqual({ ...rest, pixelRatio: 2, pixels: 2600000, scales: tiers.ultra.scales }, same);
     const mixed = customTier('201020');
     assert.ok(!mixed.ultra && !mixed.lush && mixed.pixels === tiers.ultra.pixels && mixed.shadowMap === 1024);
     assert.equal(mixed.ranges.tree, tiers.ultra.ranges.tree);
@@ -96,4 +102,20 @@ test('a tree keeps its leaves until it is small on the screen', () => {
     // The third model has one leaf in two or three. From 22 on one saw palms and trunks change
     // their shape a dozen tiles away (test165 to test181).
     for (const { name, detail } of Object.values(tiers)) for (const kind of ['tree', 'bamboo']) assert.ok(detail[kind][1] <= 15, `${name} ${kind}`);
+});
+
+test('the native engine draws every tier with the light of ultra', () => {
+    for (const [name, tier] of Object.entries(tiers)) {
+        const { ultra, mirrors, pixels, pixelRatio, ...rest } = pickTier(`?quality=${name}&native=123`), { ultra: had, pixels: few, pixelRatio: coarse, ...own } = tier;
+        assert.ok(ultra);
+        assert.equal(mirrors, had, name);
+        assert.ok(pixels >= few && pixelRatio >= Math.max(name === 'low' ? 1.25 : 1.5, coarse), name);
+        assert.deepEqual(rest, own);
+    }
+    assert.equal(pickTier('?quality=custom&parts=201020&native=1').mirrors, false);
+    // Low is for weak chips.
+    assert.equal(pickTier('?quality=low&native=1').pixelRatio, 1.25);
+    // High differs from ultra in its plants, not in how sharp it is; his own tier has the size he chose.
+    assert.equal(pickTier('?quality=high&native=1').pixelRatio, tiers.ultra.pixelRatio);
+    assert.equal(pickTier('?quality=custom&parts=111111&native=1').pixelRatio, tiers.medium.pixelRatio);
 });

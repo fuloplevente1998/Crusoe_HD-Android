@@ -16,16 +16,20 @@ final class IslandFrame {
     /** Share of the usual distance, and whether his head keeps its place on the screen. */
     float zoom=1;
     boolean head;
+    /** Nothing lies over the island: what he does can be seen. */
+    boolean open;
     private boolean cove, lowTide, shortcut;
     private int areaId = -1;
     private byte[] objects;
-    private String finds, home;
+    private String finds, home, way;
     // At most 128 sparse edits. Index is in the compact map, not the
     // 180-wide native grid. A reset always sends the complete snapshot.
     private final byte[] edits = new byte[128 * 3];
     private long nextScan;
     private int wildlifeTurn;
     private static final long OBJECT_INTERVAL_MS = 100;
+    /** Farther from him than this no animal moves (Roam, Wary). */
+    private static final int ANIMALS = 14;
 
     private static String terrain(GameEngine game) {
         int size = game.mapSize();
@@ -50,9 +54,10 @@ final class IslandFrame {
     }
 
     String update(GameEngine game, long now, float yaw, float tilt, float viewRows) {
-        boolean inside = game.homestead.room.inside();
+        CaveRoom cave = game.finds.cave;
+        boolean inside = game.indoors();
         StringBuilder json = new StringBuilder(192);
-        json.append("{\"x\":").append(inside ? game.homestead.room.islandX() : game.x - .5f).append(",\"z\":").append(inside ? game.homestead.room.islandZ() : game.y - .5f)
+        json.append("{\"x\":").append(cave.inside() ? cave.islandX() : inside ? game.homestead.room.islandX() : game.x - .5f).append(",\"z\":").append(cave.inside() ? cave.islandZ() : inside ? game.homestead.room.islandZ() : game.y - .5f)
                 .append(",\"hour\":").append(game.hour)
                 .append(",\"weather\":").append(game.weather())
                 .append(",\"forecast\":").append(game.forecastWeather())
@@ -60,6 +65,7 @@ final class IslandFrame {
                 // Native walking phase advances with actual travel, including partial stick input.
                 .append(",\"stride\":").append(game.animation / 8f)
                 .append(",\"moving\":").append(game.walking && !game.afloat())
+                .append(",\"running\":").append(game.runs())
                 .append(",\"afloat\":").append(game.afloat())
                 .append(",\"raftArt\":").append(game.raftArt())
                 .append(",\"lamp\":").append(game.exposure.lamp())
@@ -67,6 +73,7 @@ final class IslandFrame {
                 .append(",\"yaw\":").append(yaw).append(",\"tilt\":").append(tilt)
                 .append(",\"lift\":").append(lift)
                 .append(",\"zoom\":").append(zoom).append(",\"head\":").append(head)
+                .append(",\"satchel\":").append(Satchel.fullness(game.inventory))
                 .append(",\"viewRows\":").append(viewRows).append(",\"wear\":[");
         for (int slot = 0; slot < 4; slot++) {
             if (slot > 0) json.append(',');
@@ -74,24 +81,36 @@ final class IslandFrame {
         }
         json.append(']');
         if (placement != null) placement.write(json);
+        // Whether the lighthouse he sees is the ruin or burns again (lighthouse.js).
+        if (game.inFog() && game.expansion.endgame(ExpansionState.END_LIGHTHOUSE)) json.append(",\"beacon\":true");
+        // What his hands are doing (deeds.js). It starts there when a new one is seen.
+        Deed deed = game.deed;
+        if (deed.age(now, open) >= 0)
+            json.append(",\"deed\":[").append(deed.count).append(',').append(deed.kind).append(',').append(deed.item)
+                .append(',').append(inside ? -1 : deed.tile).append(',').append(deed.tool).append(']');
         SceneFrame.write(json, game, field, look);
         game.homestead.parrot(json);
         game.homestead.company(json);
         game.homestead.room.write(json);
+        cave.write(json);
         // Animals glide between tiles; without this the 3D view could only
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();
         if(!glides.isEmpty()){
-            json.append(",\"glideLeft\":").append(game.wildlifeStepRemaining())
-                .append(",\"glide\":[");
+            json.append(",\"glide\":[");
             boolean first=true;
             for(var step:glides.entrySet()){
                 if(!first)json.append(',');
                 first=false;
-                json.append('[').append(step.getKey()).append(',').append(step.getValue()).append(']');
+                // How much of it is ahead, and how it goes: 1 it comes from another step, 2 it goes on, 4 it runs.
+                int tile=step.getKey();
+                boolean runs=game.wary.left(tile)>=0;
+                json.append('[').append(tile).append(',').append(step.getValue()).append(',').append(game.stepLeft(tile))
+                    .append(',').append(runs?4+game.wary.joined(tile):game.roam.joined(tile)).append(']');
             }
             json.append(']');
         }
+        game.wary.write(json);
         int size = game.mapSize();
         boolean reset = source != game || areaId != game.areaId() || (cove && lowTide != game.coveLowTide())
                 || (game.inReef() && shortcut != game.reefShortcutOpen());
@@ -106,19 +125,26 @@ final class IslandFrame {
             json.append(",\"terrain\":\"").append(terrain(game)).append('"');
             objects = new byte[size * size];
             Arrays.fill(objects, (byte) -1);
-            finds = home = null;
+            finds = home = way = null;
         }
+        // The dots of the way to a goal (Trail.java), whenever they change.
+        String trail = game.trail.told();
+        if (!trail.equals(way)) json.append(",\"way\":").append(way = trail);
         // Deliver the destination object in the same frame as the first step.
-        if (reset || now >= nextScan || wildlifeTurn != game.wildlifeTurn()) {
+        boolean all = reset || now >= nextScan;
+        if (all || wildlifeTurn != game.wildlifeTurn()) {
             wildlifeTurn = game.wildlifeTurn();
-            nextScan = now + OBJECT_INTERVAL_MS;
+            if (all) nextScan = now + OBJECT_INTERVAL_MS;
+            // Every animal has a rhythm of its own, so one of them sets out at almost any time: only around him, then.
+            int left = all ? 0 : Math.max(0, (int) game.x - ANIMALS), right = all ? size : Math.min(size, (int) game.x + ANIMALS + 1);
+            int top = all ? 0 : Math.max(0, (int) game.y - ANIMALS), bottom = all ? size : Math.min(size, (int) game.y + ANIMALS + 1);
             String places = game.finds.places();
             if (!places.equals(finds)) json.append(",\"finds\":").append(finds = places);
             String homestead = game.homestead.places();
             if (!homestead.equals(home)) json.append(",\"home\":").append(home = homestead);
             int used = 0;
-            for (int y = 0, i = 0; y < size; y++) {
-                for (int x = 0; x < size; x++, i++) {
+            for (int y = top; y < bottom; y++) {
+                for (int x = left, i = y * size + x; x < right; x++, i++) {
                     byte value = (byte) (game.objectAt(y * 180 + x) + 1);
                     if (objects[i] != value) {
                         objects[i] = value;

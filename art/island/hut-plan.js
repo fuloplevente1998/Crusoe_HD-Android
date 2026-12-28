@@ -26,9 +26,9 @@ export const WALL = 2.92, RIDGE = 4.62, FALL = .52;
 export const roofAt = z => RIDGE - FALL * abs(z);
 export const hut = plan(7, 5, { name: 'hut', top: WALL, ridge: RIDGE, sideAt: () => 7 * CELL / 2, beside: [.75, 1.15], far: [4.4, 4.3], more: 3.2, chest: [6, 0, 0] });
 // Openings: the wall they are in, the middle along that wall in x or z, half the width, the
-// heights. The first is the door.
+// heights. The first is the door, as large as from outside (HOUSE in camp-homes.js).
 const hole = (wall, along) => ({ wall, along, half: .53, low: 3 * ROW, high: 8 * ROW });
-hut.openings = [{ wall: 2, along: hut.middle(3, 4)[0], half: .56, low: 0, high: 8 * ROW, door: true },
+hut.openings = [{ wall: 2, along: hut.middle(3, 4)[0], half: .62, low: 0, high: 9 * ROW, door: true },
     hole(0, hut.middle(2, 0)[0]), hole(1, hut.middle(6, 2)[1]), hole(2, hut.middle(1, 4)[0]), hole(2, hut.middle(5, 4)[0]), hole(3, hut.middle(0, 2)[1])];
 
 // ---- the tent ---------------------------------------------------------------------

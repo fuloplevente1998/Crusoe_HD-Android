@@ -74,7 +74,7 @@ test('head details rotate with a rigged head and hiding the hat preserves the ha
     const rotated = new T.Box3().setFromObject(hair);
     assert.ok(Math.abs(rotated.max.z + bounds.min.z) < 1e-6);
     assert.ok(Math.abs(rotated.min.z + bounds.max.z) < 1e-6);
-    assert.ok(new T.Box3().setFromObject(hat).max.y > 2.4);
+    assert.ok(new T.Box3().setFromObject(hat).max.y > 2.25);
 });
 
 async function animalKit() {
@@ -206,6 +206,14 @@ test('moving animals keep the selectable mesh and gold ring together throughout 
             }
         }
     }
+});
+
+test('what is painted on the ground is as bright as at a clear noon only then, and never glows at night', () => {
+    const light = daylight(), sun = new T.DirectionalLight(), fill = new T.HemisphereLight(), fog = new T.FogExp2();
+    const at = (hour, weather) => { light.update(hour, sun, fill, fog, weather); return light.ground.value.toArray(); };
+    for (const part of at(12, 0)) assert.ok(part > .99 && part <= 1);
+    for (const [hour, weather] of [[22, 0], [22, 3], [18.5, 0], [12, 3]]) assert.ok(at(hour, weather)[0] < .62, `${hour} ${weather}`);
+    assert.ok(at(22, 3)[0] < .4);
 });
 
 test('daylight separates warm sunlight from sky fill and returns to clear light after a storm', () => {

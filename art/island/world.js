@@ -7,15 +7,18 @@ import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landsca
 import { crownTexture, prepareFoliage, reachOf, sway } from './foliage.js';
 import { cutLeaves, cutShadow, paintLeaf, readLeaf } from './leaf-cards.js';
 import { leafSheet } from './leaf-paint.js';
-import { farPlants, horizonPlants, plantNames, plantShape } from './plant-shapes.js';
-import { isTree } from './trees.js';
-import { biomeAt, treeIn } from './biomes.js';
-import { boulder, stoneSurface } from './boulder.js';
+import { farPlants, horizonPlants, isTree, plantNames, plantShape } from './plant-shapes.js';
+import './trees.js';
+import './wild-trees.js';
+import { biomeAt, biomes, regionAt, treeIn } from './biomes.js';
+import { boulder, lean, mossAt, stoneSurface } from './boulder.js';
 import { stoneRelief } from './stone-paint.js';
-import { crafted, craftLight, craftPaint, craftVertex } from './craft.js';
+import { barkPaint, contactPaint, crafted, craftLight, craftPaint, craftVertex } from './craft.js';
 import { wrack } from './structures.js';
 import { quality } from './quality.js';
 import { plantLush } from './lush.js';
+import { barren } from './soils.js';
+import { plantBarren, plantShade, plantSwamp, wildKind } from './wilds.js';
 import { finishLeaves } from './surface.js';
 import { beastShape } from './beasts.js';
 import { itemShape } from './items.js';
@@ -183,6 +186,8 @@ export const growing = new Set([6, 7, 38]);
 export const seenAfar = id => isLandmark(id) || id === 6 || id === 38;
 // Beside Robinson everything has the proportions of the 2D view: he can walk
 // into the tent and the hut, and the logs reach to his chest.
+// The hut stands almost straight: its walls reach over the tiles beside it (HutWalls.java), on every map alike.
+export const HUT = 10, hutTurn = (x, z) => Math.sin(z * 180 + x) * .2;
 export function itemScale(id) {
     if (campIds.has(id) || growing.has(id) || id === 94 || id === 138) {
         return { 9: 1.35, 10: 1.35, 137: 1.35, 15: 1.15, 85: 1.15, 16: 1.25, 129: 1.3, 130: 1.3, 131: 1.2 }[id] ?? 1;
@@ -247,7 +252,7 @@ export function scenery(map, kit, time, tone, sky) {
         const kind = plant ? decoration(plant, t, random(x, z)) : null;
         return kind === 'canopy' || kind === 'palm' || kind === 'bamboo' || kind === 'chest' || kind === 'log' || kind === 'rock';
     };
-    const { ground, sea, height, field, surf, hearth, leaves, shadeRoots, shadeCanopy } = landscape(map, time, tone, focus, tall, sky, () => chips ??= stoneRelief());
+    const { ground, sea, height, field, surf, bogs, hearth, leaves, shadeRoots, shadeCanopy } = landscape(map, time, tone, focus, tall, sky, () => chips ??= stoneRelief());
     const root = new T.Group();
     root.add(ground, sea);
     const instances = new Map();
@@ -256,6 +261,8 @@ export function scenery(map, kit, time, tone, sky) {
     const plantMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
     const stillMat = plantMat.clone();
     const weathered = stillMat.clone();
+    // `paint` tells the native engine which pattern it is (native.js); copies keep it.
+    weathered.userData = { paint: 1 };
     weathered.onBeforeCompile = shader => {
         shader.uniforms.hearth = { value: hearth };
         shader.uniforms.firePower = firePower;
@@ -274,8 +281,7 @@ export function scenery(map, kit, time, tone, sky) {
             noise + shader.fragmentShader.replace(
             '#include <color_fragment>', `#include <color_fragment>
             ${craftPaint}
-            // Contact with the ground.
-            diffuseColor.rgb*=mix(vec3(.62,.57,.54),vec3(1.05,1.03,1.),smoothstep(-.04,.26,grainPoint.y+.08*(broad-.5)));
+            ${contactPaint}
             totalEmissiveRadiance += vec3(1.,.285,.036)*firelight*firePower*(.36+diffuseColor.rgb);
             `);
         craftLight(shader);
@@ -318,6 +324,7 @@ export function scenery(map, kit, time, tone, sky) {
     const prowling = aboveGrass(stillMat.clone());
     prowling.onBeforeCompile = stillMat.onBeforeCompile;
     const breathing = stillMat.clone();
+    breathing.userData = { breathes: true };
     breathing.onBeforeCompile = (shader) => {
         shader.uniforms.seconds = time;
         shader.vertexShader =
@@ -334,25 +341,16 @@ export function scenery(map, kit, time, tone, sky) {
     };
     const coat = coats();
     const bark = stillMat.clone();
+    bark.userData = { paint: 5 };
     bark.onBeforeCompile = (shader) => {
         shader.vertexShader = 'varying vec3 woodPos;\n' + shader.vertexShader.replace(
             '#include <begin_vertex>', '#include <begin_vertex>\nwoodPos=position;');
         shader.fragmentShader = 'varying vec3 woodPos;\n' + noise + shader.fragmentShader.replace(
             '#include <color_fragment>', `#include <color_fragment>
-            // Object space keeps the split fibres attached to each rotated trunk.
-            vec2 grain = vec2(woodPos.x,woodPos.y+.74*woodPos.z);
-            float drift = noise(grain * vec2(4.,8.));
-            vec2 uv = vec2(grain.x,grain.y+.079*drift);
-            float ridge = noise(uv * vec2(7.,46.));
-            float fibre = noise(uv * vec2(13.,115.));
-            float detail = 1.-smoothstep(.013,.056,length(fwidth(grain)));
-            float split = smoothstep(.57,.76,ridge+.19*(fibre-.5));
-            float shell = 1.-smoothstep(.64,.68,abs(woodPos.x));
-            diffuseColor.rgb *= mix(1.,.75+.46*drift+.49*(fibre-.5)-.55*split,detail*shell);
-            diffuseColor.rgb *= mix(.72,1.08,smoothstep(.0,.44,woodPos.y));
-            `);
+${barkPaint}`);
     };
     const stone = stillMat.clone();
+    stone.userData = { paint: 4 };
     // Boulders are closed: let the far side cast the shadow, or the round
     // face toward the sun shadows itself in thin stripes.
     stone.side = T.FrontSide;
@@ -404,7 +402,7 @@ export function scenery(map, kit, time, tone, sky) {
                 tint *= 1. + vec3(.38,.17,-.28)*hue;
             #else
                 // Keep the flowers and the bark distinct from the cool inner leaves.
-                vec3 tint = mix(vec3(.14,.46,.88), vec3(1.52,1.48,.93),foliage.z);
+                vec3 tint = mix(vec3(.14,.46,.88), vec3(1.34,1.45,.90),foliage.z);
                 tint *= 1. + vec3(.64,.22,-.38)*hue;
                 // Shift the shaded lower crown toward blue-green, keeping the
                 // original orange fruit and flowers on the unpainted branch.
@@ -439,8 +437,8 @@ export function scenery(map, kit, time, tone, sky) {
                     float ridges = smoothstep(.34,.95,furrow)-smoothstep(.51,.91,-furrow);
                     vec3 bark = plain*(.68 + .86*paint.r + .27*paint.g
                         + .31*ridges*(1.-smoothstep(.02,.08,fwidth(ridge))));
-                    float moss = (1.-smoothstep(.0,1.1,leaf.y))*smoothstep(.32,.68,paint.r);
-                    diffuseColor.rgb = mix(mix(bark,vec3(.057,.134,.043),.78*moss),plain,depthFade);
+                    float moss = (1.-smoothstep(.0,.7,leaf.y))*smoothstep(.40,.72,paint.r);
+                    diffuseColor.rgb = mix(mix(bark,vec3(.080,.135,.045),.45*moss),plain,depthFade);
                 #else
                     vec2 paint = texture2D(leaves,(leaf.xz + leaf.y*vec2(.48,-.64))*.46).rg;
                     float grain = cos(leaf.x*19.-leaf.z*14.+sin(leaf.y*4.));
@@ -505,6 +503,7 @@ export function scenery(map, kit, time, tone, sky) {
             else if (name === 'rock' && scale>.24) shadeCanopy(x,z,1.59*scale,.86);
         }
         transform.updateMatrix();
+        if (name === 'rock' && scale > .24) lean(transform.matrix, mossAt(map, x, z));
         instances.get(name).push({ x, z, reach: reachOf(x * TILE, z * TILE, isTree(name) || name === 'southPalm'), matrix: transform.matrix.clone() });
     }
     // The heart of the crown of the palm on a tile, and its scale (see `place`).
@@ -533,21 +532,25 @@ export function scenery(map, kit, time, tone, sky) {
         if (!bridge && !ford && !isWater(t) && base !== 'chest') {
             // Keep path centres and the tidal crossing free of tall grass.
             const edge = plant || rock;
-            if (edge && r > (forest ? .22 : .39)) {
+            if (barren(t)) plantBarren(place, random, { x, z, a, r, t, blocked: !!edge, bare: id === -1 });
+            else if (edge && r > (forest ? .22 : .39)) {
                 place('strandGrass', x + .37 * Math.cos(a), z + .37 * Math.sin(a),
                     1.18 + .57 * r, a);
             }
         }
         // On the reef the existing log itself becomes the deck.
         if (bridge && map.area !== 'reef') place('bridge', x, z, 1, 0, 0.29);
+        const region = map.area === 'island' && plant && plant !== 18 && plant !== 35 && regionAt(map.area, x, z);
+        const wild = region && wildKind(map.cell, region === biomes.swamp ? 'swamp' : region === biomes.highland ? 'highland' : '', base, { x, z, t, chance: random(x * 3 + 7, z * 5 + 1) });
+        if (wild) place(wild, x, z, wild === 'thorn' ? 1.25 + .5 * r : wild === 'snag' ? .72 + .4 * r : .86 + .34 * r, a, Math.max(-.27, y - .045));
         if (plant) {
             const name = base === 'chest' ? 'southChest' : base === 'palm' ? 'southPalm' : base;
             const scale = base === 'fronds' ? .24 + .06*r
                 : base === 'palm' ? 0.74 + 0.28 * r
                 : base === 'bamboo' ? (forest ? 1.14 : .74) + .56 * r
                 : forest && base === 'canopy' ? 1.04 + .44 * r : .82 + .36 * r;
-            place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
-            if (!isWater(t) && base !== 'chest') {
+            if (!wild) place(name, x, z, scale, a, Math.max(-0.27, y - 0.045));
+            if (!isWater(t) && base !== 'chest' && !barren(t)) {
                 const fern = forest && random(Math.floor(x/3), Math.floor(z/3)) > .32;
                 place(fern ? 'fern' : r < .5 ? 'fronds' : 'flower',
                     x + .31 * Math.cos(a), z + .34 * Math.sin(a), fern ? .68 + .46*r : .73, a);
@@ -557,7 +560,11 @@ export function scenery(map, kit, time, tone, sky) {
                     // the target tile of any item clear.
                     place('flower', x-.32*Math.sin(a), z+.32*Math.cos(a), .87+.34*r, a+1.6);
                 }
-                if (base === 'palm') place('fronds', x, z, .78 + .45*r, a);
+                if (base === 'palm' && !wild) {
+                    place('fronds', x, z, .78 + .45*r, a);
+                    const { beside } = biome;
+                    if (beside && r < beside[1]) place(beside[0], x - .05 * Math.cos(a), z + .05 * Math.sin(a), .92 + .45 * r, a);
+                }
                 if (base === 'canopy' && !forest) place('fronds', x, z, .75 + .38*r, a);
                 if (forest && base === 'canopy') {
                     place('fronds', x - .34*Math.cos(a), z - .34*Math.sin(a), 1.16 + r*.54, a);
@@ -567,7 +574,7 @@ export function scenery(map, kit, time, tone, sky) {
         }
         if (rock && !isWater(t)) {
             place('rock', x, z, 0.88 + r * (t === 7 ? 1.36 : 0.73), a, y - 0.08);
-            for (let j = 0; j < 4; j++) {
+            for (let j = 0; j < (barren(t) ? 0 : 4); j++) {
                 const angle = a + j * 1.57;
                 const px = x + 0.32 * Math.sin(angle),
                     pz = z + 0.32 * Math.cos(angle);
@@ -582,12 +589,15 @@ export function scenery(map, kit, time, tone, sky) {
             if (forest && biome.wet && r > .53) {
                 // Deep roots behind the boulder, clustered bamboo along the sides.
                 place('bamboo', x - .26, z + .18, .99 + r*.37, a);
-            } else if (r > .41) place('fronds', x + .33, z - .27, .58 + r*.46, a);
+            } else if (r > .41 && !barren(t)) place('fronds', x + .33, z - .27, .58 + r*.46, a);
         }
         if (quality.lush && !isWater(t) && !bridge && !ford) {
             plantLush(place, random, { x, z, a, r, base, rock, forest,
-                meadow: forest || t === 1, sand: t === 0, open: !plant && !rock, bare: id === -1 });
+                meadow: forest || t === 1, sand: t === 0, open: !plant && !rock, bare: id === -1, barren: barren(t) });
         }
+        if (map.area === 'fog' && t === 1 && x < 17 && z > 7 && z < 29 && !plant && !rock && id === -1) plantShade(place, random, { x, z, a, r });
+        if (t > 11 && t < 15 && !bridge) plantSwamp(place, random, { x, z, a, r, plant, blocked: !!(plant || rock), bare: id === -1,
+            near: [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => !isWater(map.cell(x + dx, z + dz)?.[0] ?? t)).length });
         if (!ANDROID_GAME && id >= 0 && id !== 95) {
             const name = detailModels[id] ?? finds[id];
             if (!name) throw Error('Nincs modell: ' + id);
@@ -697,7 +707,7 @@ export function scenery(map, kit, time, tone, sky) {
         if (reduced && moves) prepareFoliage(reduced, name, rangeOf(name));
         // Stones and plants cast the shadow of their second model. It has the same
         // leaves with the same outlines on fewer folds, finer than a texel of the map.
-        const casts = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera'].includes(name);
+        const casts = !['groundcover', 'tuft', 'fronds', 'strandGrass', 'meadow', 'wrack', 'turf', 'creeper', 'strew', 'monstera', 'straw', 'thorn', 'reed', 'lily', 'lilyFlower'].includes(name);
         const mesh = new T.InstancedMesh(name === 'rock' ? withShade(geometry, boulder(exported, 3))
             : casts && moves && reduced ? withShade(geometry, reduced) : geometry, material, list.length);
         mesh.castShadow = casts;
@@ -903,7 +913,8 @@ export function scenery(map, kit, time, tone, sky) {
         prowling.dispose();
         field.dispose();
         surf.dispose();
+        bogs.dispose();
         leaves.dispose();
     }
-    return { root, ground, center, bare, indoors, plants, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
+    return { size, instances, meshes, limitsOf, rangeOf, unit, root, ground, sea, surf, bogs, field, center, bare, cleared: () => cleared, indoors, plants, dispose, height, crown, hearth, breathing, stillMat, coat, weathered, lying, standing, prowling, deck, bark, stone, focus, clearing, sight };
 }

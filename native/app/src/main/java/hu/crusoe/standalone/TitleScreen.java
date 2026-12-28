@@ -21,6 +21,8 @@ final class TitleScreen {
     private final RectF[] targets=new RectF[7];
     private SaveSummary summary;
     private String summaryKey="";
+    /** As it was drawn last: starting a new adventure keeps its first save at once. */
+    private boolean saved;
 
     TitleScreen(GameActivity activity,Bitmap art){
         this.activity=activity;
@@ -69,10 +71,42 @@ final class TitleScreen {
         c.save();
         c.scale(UNIT,UNIT);
         RectF full=new RectF(-edge.left/UNIT,-edge.top/UNIT,w+edge.right/UNIT,h+edge.bottom/UNIT);
-        boolean save=activity.hasSave();
+        boolean save=saved=activity.hasSave();
         // Too low for the tall layout as well: small landscape windows and square screens.
         if(w>h||h<600)beside(c,w,h,full,save);else below(c,w,h,full,save);
         language(c,w-14-94,14);
+        c.restore();
+    }
+
+    /** The same painting and name without the buttons, until the island is there: `ready` fills the bar, `words` lets it come. */
+    void loading(Canvas c,float width,float height,RectF edge,float ready,float words,boolean slow){
+        float w=width/UNIT,h=height/UNIT;
+        c.save();
+        c.scale(UNIT,UNIT);
+        RectF full=new RectF(-edge.left/UNIT,-edge.top/UNIT,w+edge.right/UNIT,h+edge.bottom/UNIT);
+        float x=18,wide=w-36,y;
+        if(w>h||h<600){
+            x=Math.min(28,w*.06f);wide=Math.min(384,w-2*x);y=(88+h)/2;
+            besidePicture(c,full,x+wide);
+            logo(c,x,88,46,false);
+        }else{
+            float bottom=h-16,card=bottom-17-14-64-14-178,first=bottom-17-8-48-10-66-14-66;
+            belowPicture(c,w,full,(saved?card:first-34)-32);
+            logo(c,x,saved?card-16:first-50,66,true);
+            y=(saved?card:first)+40;
+        }
+        if(words>0){
+            int layer=c.saveLayerAlpha(null,Math.round(255*words));
+            text(c,"A sziget betöltése…",x,y,17,IVORY,wide);
+            box.set(x,y+16,x+wide,y+24);
+            p.setColor(0xff102e2e);
+            c.drawRoundRect(box,4,4,p);
+            box.right=x+Math.max(8,wide*ready);
+            p.setColor(GOLD);
+            c.drawRoundRect(box,4,4,p);
+            if(slow)text(c,"Koppints, ha addig 2D-ben kezdenéd.",x,y+54,15,SOFT,wide);
+            c.restoreToCount(layer);
+        }
         c.restore();
     }
 
@@ -80,15 +114,7 @@ final class TitleScreen {
         // The painting ends behind the title, so Robinson stays whole on short screens too.
         float x=18,width=w-36,bottom=h-16;
         float row=bottom-17-14-64,card=row-14-178,gear=bottom-17-8-48,first=gear-10-66-14-66;
-        float tall=Math.max(360,(save?card:first-34)-32),dusk=tall*.52f,zoom=(tall-full.top)/art.getHeight(),wide=art.getWidth()*zoom;
-        float left=Math.max(full.right-wide,Math.min(full.left,w*.64f-HERO*zoom));
-        p.setColor(0xff000000|NIGHT);
-        c.drawRect(full,p);
-        paint(c,left,full.top,wide,tall-full.top);
-        p.setShader(new LinearGradient(0,dusk,0,tall,
-            new int[]{NIGHT,0x8c000000|NIGHT,0xff000000|NIGHT},new float[]{0,.45f,.98f},Shader.TileMode.CLAMP));
-        c.drawRect(full.left,dusk,full.right,tall+1,p);
-        p.setShader(null);
+        belowPicture(c,w,full,(save?card:first-34)-32);
         version(c,w/2,bottom-3,true);
         if(save){
             small(c,row,x,width,64);
@@ -102,18 +128,21 @@ final class TitleScreen {
             logo(c,x,first-50,66,true);
         }
     }
+    private void belowPicture(Canvas c,float w,RectF full,float ends){
+        float tall=Math.max(360,ends),dusk=tall*.52f,zoom=(tall-full.top)/art.getHeight(),wide=art.getWidth()*zoom;
+        float left=Math.max(full.right-wide,Math.min(full.left,w*.64f-HERO*zoom));
+        p.setColor(0xff000000|NIGHT);
+        c.drawRect(full,p);
+        paint(c,left,full.top,wide,tall-full.top);
+        p.setShader(new LinearGradient(0,dusk,0,tall,
+            new int[]{NIGHT,0x8c000000|NIGHT,0xff000000|NIGHT},new float[]{0,.45f,.98f},Shader.TileMode.CLAMP));
+        c.drawRect(full.left,dusk,full.right,tall+1,p);
+        p.setShader(null);
+    }
 
     private void beside(Canvas c,float w,float h,RectF full,boolean save){
-        float zoom=Math.max(full.width()/art.getWidth(),full.height()/art.getHeight());
-        float wide=art.getWidth()*zoom,tall=art.getHeight()*zoom;
-        paint(c,full.left+(full.width()-wide)*.72f,full.top+(full.height()-tall)*.5f,wide,tall);
         float x=Math.min(28,w*.06f),width=Math.min(384,w-2*x);
-        float solid=x+width-full.left,span=full.width();
-        p.setShader(new LinearGradient(full.left,0,full.right,0,
-            new int[]{0xf0000000|NIGHT,0xcc000000|NIGHT,NIGHT},
-            new float[]{0,Math.min(.8f,solid*.85f/span),Math.min(1,solid*1.4f/span)},Shader.TileMode.CLAMP));
-        c.drawRect(full,p);
-        p.setShader(null);
+        besidePicture(c,full,x+width);
         logo(c,x,88,46,false);
         // The language switch needs the corner on narrow windows.
         if(w>x+width+120)version(c,x+width,78,false);
@@ -128,6 +157,17 @@ final class TitleScreen {
             restore(c,x,first+100,width,60);
             quiet(c,x,first+166,width);
         }
+    }
+    private void besidePicture(Canvas c,RectF full,float words){
+        float zoom=Math.max(full.width()/art.getWidth(),full.height()/art.getHeight());
+        float wide=art.getWidth()*zoom,tall=art.getHeight()*zoom;
+        paint(c,full.left+(full.width()-wide)*.72f,full.top+(full.height()-tall)*.5f,wide,tall);
+        float solid=words-full.left,span=full.width();
+        p.setShader(new LinearGradient(full.left,0,full.right,0,
+            new int[]{0xf0000000|NIGHT,0xcc000000|NIGHT,NIGHT},
+            new float[]{0,Math.min(.8f,solid*.85f/span),Math.min(1,solid*1.4f/span)},Shader.TileMode.CLAMP));
+        c.drawRect(full,p);
+        p.setShader(null);
     }
 
     private void paint(Canvas c,float left,float top,float width,float height){

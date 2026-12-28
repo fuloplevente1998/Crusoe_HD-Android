@@ -13,7 +13,7 @@ const nearest = angle => atan2(sin(angle), cos(angle));
 
 // ---- skin, curls and bark cloth ------------------------------------------
 // Robinson's own shader, with two more materials and the light of the nearest fire.
-const paint = /* glsl */ `
+export const fridayPaint = /* glsl */ `
     if (made==${TAPA}) {
         // Painted bark cloth: rows of triangles and diamonds above the hem, small flowers higher up.
         vec2 at=part.xy;
@@ -47,8 +47,7 @@ const paint = /* glsl */ `
         float r=length(away), wind=sin(atan(away.y,away.x)+r*15.), tuft=1.-smoothstep(.10,.80,r);
         diffuseColor.rgb*=1.+closeUp*(1.2*tuft+.45*wind*smoothstep(.05,.3,r)-.55);
         rise=closeUp*(.55*tuft+.16*wind); shine=vec2(0.,16.); edge=0.;
-    }
-    #include <alphamap_fragment>`;
+    }`;
 const skins = new WeakMap();
 export function skinOf(hero, world) {
     const source = hero.getObjectByName('Beach')?.material;
@@ -64,8 +63,8 @@ export function skinOf(hero, world) {
             shader.uniforms.fireGlow = fire.glow;
             shader.vertexShader = 'uniform vec3 fireAt; varying vec3 toFire;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
                 toFire=(viewMatrix*vec4(fireAt,1.)).xyz-mvPosition.xyz;`);
-            shader.fragmentShader = 'uniform float fireGlow; varying vec3 toFire;\n' + shader.fragmentShader
-                .replace('#include <alphamap_fragment>', paint)
+            shader.fragmentShader = '#define PALE_RIM\nuniform float fireGlow; varying vec3 toFire;\n' + shader.fragmentShader
+                .replace('#include <alphamap_fragment>', fridayPaint + '\n#include <alphamap_fragment>')
                 .replace('#include <lights_physical_fragment>', `
                 // The pale rim of sky that suits Robinson would lie on him like dust.
                 totalEmissiveRadiance-=vec3(.44,.49,.51)*rim*(made==12?.16:.42)*dayTone*(made==${CURLS}?.92:.62);
@@ -75,6 +74,8 @@ export function skinOf(hero, world) {
                 }
                 #include <lights_physical_fragment>`);
         };
+        // For the native engine (native.js).
+        material.userData = { fire, paint: 3 };
         skins.set(source, { material, fire });
     }
     return skins.get(source);
@@ -84,6 +85,7 @@ export function skinOf(hero, world) {
 let ground;
 function blob() {
     ground ??= [new T.PlaneGeometry(1.30, .86), new T.ShaderMaterial({
+        name: 'blob',
         vertexShader: 'varying vec2 at; void main(){ at=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
         fragmentShader: 'varying vec2 at; void main(){ float r=1.-min(1.,length(at)); gl_FragColor=vec4(.030,.013,.004,.66*r*sqrt(r)); }',
         transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -80,

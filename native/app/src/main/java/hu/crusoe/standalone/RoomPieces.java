@@ -9,6 +9,7 @@ import android.graphics.LightingColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import java.util.Random;
 
@@ -157,14 +158,17 @@ class RoomPieces extends SeaScenes {
 
     // ---- the furniture
 
-    Piece thing(int thing,int turn,int letters,int medals){
+    Piece thing(int thing,int turn,int letters,int medals,int keeps){
         return switch(thing){
             case HutRoom.BED->turn==0?piece(-10,-74,120,254,c->bedDown(c,true)):turn==2?piece(-10,-150,120,254,c->{c.translate(0,-DEEP);bedDown(c,false);})
                 :piece(turn==3?-14:-114,-90,228,192,c->{if(turn==1)mirror(c);bedAcross(c);});
             case HutRoom.TABLE->piece(-14,-80,128,176,c->{if(turn==1)mirror(c);table(c,turn);});
-            case HutRoom.SHELF->piece(-14,-160,128,256,c->{if(turn==1)mirror(c);if(turn==0)shelfFront(c,letters);else if(turn==2)shelfBack(c,letters);else shelfSide(c,letters);});
+            case HutRoom.SHELF->piece(-14,-160,128,256,c->{if(turn==1)mirror(c);
+                if(turn==0){shelfFront(c,letters,keeps);treasures(c,keeps,18,-121,22);}
+                else if(turn==2){shelfBack(c,letters);treasures(c,keeps,20,-76,20);}
+                else{shelfSide(c,letters);treasures(c,keeps,20,-88,9);}});
             case HutRoom.LAMP->smooth(-40,-10,80,200,c->{for(int i=0;i<3;i++)line(c,-6+i*6,4,0,16,INK,2.6f);rope(c,4,0,0,.6f,40,0,86);lantern(c,82,108,turn==1);});
-            case HutRoom.TROPHIES->piece(-30,-210,160,270,c->trophies(c,turn,medals));
+            case HutRoom.TROPHIES->piece(-30,-210,160,270,c->{if(turn==0)slungOar(c,keeps);trophies(c,turn,medals);catches(c,turn,keeps);});
             default->piece(-14,-14,228,196,c->mat(c,turn));
         };
     }
@@ -248,7 +252,7 @@ class RoomPieces extends SeaScenes {
             if(letters<5){c.save();c.translate(78,y-4);c.scale(.8f,.8f);conch(c);c.restore();}
         }else{for(int i=0;i<4;i++)book(c,10+i*11,y,28+i*7%3*4,i+row);thing(c,76,y,.55f,3);}
     }
-    private void shelfFront(Canvas c,int letters){
+    private void shelfFront(Canvas c,int letters,int keeps){
         shadow(c,0,14,102,46);
         path.rewind();path.addRect(8,-116,92,32,Path.Direction.CW);p.setShader(null);p.setColor(0xff4a2c16);c.drawPath(path,p);
         for(int i=0;i<6;i++)line(c,8+i*14,-116,8+i*14,32,0x66201008,1.6f);
@@ -258,7 +262,9 @@ class RoomPieces extends SeaScenes {
             path.rewind();path.moveTo(4,y);path.lineTo(96,y-(row==1?1:0));path.lineTo(96,y+7);path.lineTo(4,y+8);path.close();edge=path;form(c,0xffc8955a,2,1.3f);
         }
         path.rewind();path.moveTo(8,-132);path.lineTo(92,-132);path.lineTo(98,-112);path.lineTo(2,-112);path.close();edge=path;form(c,0xffc48a4c,3,1.4f);
-        c.save();c.translate(30,-118);c.scale(.8f,.8f);conch(c);c.restore();c.save();c.translate(70,-117);c.scale(.42f,.42f);bold=1.5f;glass(c,1.6f,true);bold=1;c.restore();
+        // The shell and the flask make room for what he brings home.
+        if((keeps&(Keepsakes.CHEST|Keepsakes.LENS))==0){c.save();c.translate(30,-118);c.scale(.8f,.8f);conch(c);c.restore();}
+        if((keeps&(Keepsakes.CRYSTAL|Keepsakes.SHELL))==0){c.save();c.translate(70,-117);c.scale(.42f,.42f);bold=1.5f;glass(c,1.6f,true);bold=1;c.restore();}
         for(int i=0;i<2;i++){post(c,6+i*88,40,154,10);lash(c,6+i*88,-106,7,false);lash(c,6+i*88,-30,7,false);}
     }
     /** From behind: only what stands on its top shows over it. */
@@ -310,6 +316,84 @@ class RoomPieces extends SeaScenes {
         p.setShader(null);p.setColor(0xff4a3020);c.drawCircle(19,-98,2.7f,p);line(c,34,-84,37,-82,0xff6a4a30,1.8f);line(c,22,-85,33,-81,0x886a4a30,1.3f);
         tube(12,-106,10,24,-130,9,10,-140,7,-2,-126,4.4f,4,-114,1.6f);Path horn=new Path(path);form(c,0xffcbb591,3,1.4f);
         c.save();c.clipPath(horn);for(int i=0;i<8;i++){double a=Math.toRadians(20-i*32);float x=11+13*(float)Math.cos(a),y=-124+14*(float)Math.sin(a);line(c,11,-124,x+(x-11)*.4f,y+(y+124)*.4f,0x88604428,1.5f);}c.restore();
+    }
+    /** The finds that stand on top of the shelf, side by side from x, y. */
+    private void treasures(Canvas c,int keeps,float x,float y,float apart){
+        soft(2.4f);p.setShader(null);p.setColor(0x66140a06);
+        for(int i=0;i<4;i++)if((keeps>>i&1)!=0){box.set(x+i*apart-9,y-3,x+i*apart+12,y+3);c.drawOval(box,p);}
+        soft(0);
+        if((keeps&Keepsakes.CHEST)!=0){
+            // The lid stands open behind the gold.
+            path.rewind();path.moveTo(x-9,y-12);path.lineTo(x-8,y-20);path.quadTo(x,y-25,x+8,y-20);path.lineTo(x+9,y-12);path.close();edge=path;form(c,0xff7a4826,2,1.2f);
+            for(int i=0;i<7;i++){float gx=x-6+i*2,gy=y-12.5f-(i%2)*2.4f;p.setShader(null);p.setColor(0xff8a5a10);c.drawCircle(gx,gy,2.9f,p);p.setColor(0xfff2c23c);c.drawCircle(gx-.3f,gy-.4f,2.2f,p);p.setColor(0xfffff2b0);c.drawCircle(gx-.9f,gy-1.1f,.8f,p);}
+            path.rewind();path.moveTo(x-10,y-12);path.lineTo(x+10,y-12);path.lineTo(x+9,y);path.lineTo(x-9,y);path.close();edge=path;form(c,0xffa0622e,2.4f,1.3f);
+            for(int i=-1;i<2;i+=2){line(c,x+i*6,y-12,x+i*5.6f,y,INK,3.2f);line(c,x+i*6,y-11.4f,x+i*5.6f,y-.6f,0xffd9b04a,1.9f);}
+            box.set(x-2.2f,y-10.5f,x+2.2f,y-5.4f);p.setShader(null);p.setColor(INK);c.drawRect(box,p);box.inset(.8f,.8f);p.setColor(0xfff0cc68);c.drawRect(box,p);
+        }
+        x+=apart;
+        if((keeps&Keepsakes.LENS)!=0){
+            path.rewind();path.moveTo(x-6,y);path.lineTo(x+6,y);path.quadTo(x+1.6f,y-2,x+1.4f,y-6);path.lineTo(x-1.4f,y-6);path.quadTo(x-1.6f,y-2,x-6,y);path.close();edge=path;form(c,0xffc8983c,1.6f,1.1f);
+            path.rewind();path.addCircle(x,y-14,9.4f,Path.Direction.CW);edge=path;form(c,0xffd9a83e,2,1.3f);
+            shader(new RadialGradient(x-2.4f,y-17,9,new int[]{0xfff4ffff,0xff9adcec,0xff3a88a8},null,Shader.TileMode.CLAMP));c.drawCircle(x,y-14,6.8f,p);p.setShader(null);
+            // The rings that were ground into it.
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.8f);p.setColor(0x66ffffff);c.drawCircle(x,y-14,4.8f,p);c.drawCircle(x,y-14,2.8f,p);p.setStyle(Paint.Style.FILL);
+        }
+        x+=apart;
+        if((keeps&Keepsakes.CRYSTAL)!=0)for(int i:new int[]{0,2,1}){
+            float tall=i==1?23:i==0?14:11,wide=i==1?4.2f:3.4f;
+            c.save();c.translate(x+(i-1)*5.4f,y);c.rotate((i-1)*15);
+            path.rewind();path.moveTo(-wide,1);path.lineTo(-wide,-tall*.68f);path.lineTo(-wide*.1f,-tall);path.lineTo(wide,-tall*.70f);path.lineTo(wide,1);path.close();edge=path;form(c,i==1?0xffb79af2:0xff9478dc,1.8f,1.2f);
+            // One face takes the light, the next one lies in the shade.
+            path.rewind();path.moveTo(-wide*.75f,0);path.lineTo(-wide*.75f,-tall*.66f);path.lineTo(-wide*.1f,-tall*.94f);path.lineTo(-wide*.1f,0);path.close();p.setShader(null);p.setColor(0x88f4ecff);c.drawPath(path,p);
+            c.restore();
+        }
+        x+=apart;
+        if((keeps&Keepsakes.SHELL)!=0){
+            path.rewind();path.moveTo(x-12,y);path.cubicTo(x-11,y-16,x+11,y-16,x+12,y);path.quadTo(x,y+3,x-12,y);path.close();edge=path;Path dome=new Path(path);form(c,0xff7a8c42,2.6f,1.4f);
+            c.save();c.clipPath(dome);
+            for(int i=-1;i<2;i++){path.rewind();path.moveTo(x+i*8-3.6f,y-6);path.lineTo(x+i*7-2,y-10.4f);path.lineTo(x+i*7+2,y-10.4f);path.lineTo(x+i*8+3.6f,y-6);path.lineTo(x+i*8+2,y-2.4f);path.lineTo(x+i*8-2,y-2.4f);path.close();p.setShader(null);p.setColor(0x66d8d880);c.drawPath(path,p);stroke(c,path,0xaa3c4a1e,1.1f);}
+            c.restore();line(c,x-11,y-.6f,x+11,y-.6f,0xffc8b87a,2);
+        }
+    }
+    /** The oar of the canoe, slung behind the trophies: its blade and its grip show. */
+    private void slungOar(Canvas c,int keeps){
+        if((keeps&Keepsakes.OAR)==0)return;
+        c.save();c.translate(50,-116);c.rotate(-47);
+        soft(3);line(c,-74,5,70,5,0x66140a06,7);soft(0);
+        wood(c,-78,0,56,0,6,0xffc08c50);
+        path.rewind();path.moveTo(46,-2.6f);path.cubicTo(56,-11,76,-11,86,-5);path.quadTo(89,0,86,5);path.cubicTo(76,11,56,11,46,2.6f);path.close();edge=path;form(c,0xffcf9e62,3,1.5f);
+        line(c,50,0,80,0,0x885a3416,1.3f);line(c,66,-7.4f,78,-6.6f,0x66fff0c0,1.6f);
+        c.restore();
+    }
+    /** The catches that hang by the board of trophies. */
+    private void catches(Canvas c,int turn,int keeps){
+        if(turn==2)return;
+        c.save();
+        if(turn!=0){c.translate(turn==1?WIDE:0,DEEP/2);c.skew(-(turn==1?1:-1)*LEAN/WALL,0);c.translate(-50,26);}
+        if((keeps&Keepsakes.FISH)!=0){
+            // Dried whole, on two cords from a stick.
+            soft(3);p.setShader(null);p.setColor(0x55140a06);box.set(16,-26,86,-2);c.drawOval(box,p);soft(0);
+            for(int i=0;i<2;i++){float at=34+i*28;line(c,at,-42,at,-20,0xff3c2412,2.6f);line(c,at,-42,at,-20,0xffc8a060,1.4f);}
+            wood(c,20,-42,80,-43,4.4f,0xffa87440);
+            path.rewind();path.moveTo(66,-18);path.quadTo(76,-22,86,-32);path.quadTo(81,-18,86,-5);path.quadTo(76,-14,66,-15);path.close();edge=path;form(c,0xff6e7f78,2,1.3f);
+            path.rewind();path.moveTo(38,-27);path.quadTo(46,-37,60,-24);path.close();edge=path;form(c,0xff66766e,1.6f,1.1f);
+            path.rewind();path.moveTo(14,-15);path.cubicTo(24,-33,54,-31,71,-17);path.cubicTo(54,-3,26,-2,14,-15);path.close();edge=path;Path body=new Path(path);form(c,0xff9fb0a2,4,1.6f);
+            c.save();c.clipPath(body);
+            shader(new LinearGradient(0,-30,0,-3,new int[]{0xcc3f5a62,0x223f5a62,0x99f0dcb0},null,Shader.TileMode.CLAMP));c.drawRect(12,-34,74,0,p);p.setShader(null);
+            for(int row=0;row<3;row++)for(int i=0;i<7;i++){float sx=32+i*5.4f+row%2*2.7f,sy=-21+row*4.6f;curve(c,sx,sy-2,sx+2.6f,sy,sx,sy+2,0x66324a4a,1);}
+            curve(c,28,-27,32,-16,28,-6,0xaa324038,1.6f);c.restore();
+            p.setShader(null);p.setColor(INK);c.drawCircle(21.6f,-17.4f,2.5f,p);p.setColor(0xfff4e8c0);c.drawCircle(21,-18,.9f,p);
+            for(int i=0;i<2;i++){float at=34+i*28;line(c,at-1,-28,at+1,-5,0xff3c2412,3);line(c,at-1,-28,at+1,-5,0xffd0aa68,1.7f);}
+        }
+        if(turn==0&&(keeps&Keepsakes.FEATHER)!=0){
+            c.save();c.translate(96,-88);c.rotate(9);
+            path.rewind();path.moveTo(0,-4);path.cubicTo(-9,-24,-8,-48,1,-68);path.cubicTo(9,-48,8,-22,0,-4);path.close();edge=path;Path vane=new Path(path);form(c,0xffd2382a,3,1.4f);
+            c.save();c.clipPath(vane);
+            for(int i=0;i<9;i++){float at=-10-i*6.4f;line(c,0,at,-8,at-7,0x66701410,1);line(c,0,at,8,at-7,0x66ffb070,1);}
+            p.setShader(null);p.setColor(0x99f0b83a);c.drawRect(-10,-24,10,-17,p);c.restore();
+            line(c,0,4,1,-64,0xfff6ecd0,1.6f);c.restore();
+        }
+        c.restore();
     }
     /** The medals he has earned, on a cord. */
     private void medals(Canvas c,float x,float y,int count,int across){

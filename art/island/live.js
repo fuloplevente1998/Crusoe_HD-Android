@@ -1,7 +1,9 @@
 import * as T from 'three';
-import { animals, campIds, createMap, detailModels, finds, growing, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
-import { faceTravel, poseAnimal, startAnimal, wildlifeGeometry } from './wildlife.js';
+import { cooked, rawOf } from './cooked.js';
+import { animals, campIds, createMap, detailModels, finds, growing, HUT, hutTurn, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
+import { faceTravel, poseAnimal, startAnimal, watchHim, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
+import { smoke } from './smoke.js';
 import { TILE } from './landscape.js';
 import { quality } from './quality.js';
 import { crafted } from './craft.js';
@@ -69,6 +71,11 @@ function keepPickSurface(model, geometry, fixed = false) {
 const built = new Set(), shapers = new Map();
 
 export function makeObject(id, kit, world) {
+    if (rawOf(id) !== id) {
+        const model = makeObject(rawOf(id), kit, world);
+        model.geometry = cooked(model.geometry, id);
+        return model;
+    }
     built.add(id);
     const name = finds[id];
     const variant = detailModels[id];
@@ -99,7 +106,7 @@ export function makeObject(id, kit, world) {
         };
         shapers.set(id, model.userData.shape);
     }
-    if (id === 16) model.add(flame.clone());
+    if (id === 16) model.add(flame.clone(), smoke());
     return model;
 }
 
@@ -123,6 +130,7 @@ const selection = new T.Mesh(
     new T.MeshBasicMaterial({ color: 0xf6dfae, side: T.DoubleSide, transparent: true, opacity: .8, depthWrite: false }),
 );
 selection.geometry.rotateX(-Math.PI / 2);
+selection.name = 'Selection';
 
 // Every item of a kind shares its far shapes, on every island.
 const farShapes = new Map(), shapeKey = (id, level) => id * 4 + level;
@@ -143,7 +151,7 @@ export function liveObjects(map, world, kit, ready) {
         // What lies loose points anywhere, and is a little sunk into the sand or the shallow water.
         const lies = !!restPose[finds[id]];
         if (lies) model.position.y -= world.height(tx, tz) < .025 ? .16 : .035;
-        model.rotation.y = id === 18 || id === 19 ? 0.18 : lies ? (index * 2.399) % (2 * Math.PI) : Math.sin(index) * 0.64;
+        model.rotation.y = id === 18 || id === 19 ? 0.18 : lies ? (index * 2.399) % (2 * Math.PI) : id === HUT ? hutTurn(tx, tz) : Math.sin(index) * 0.64;
         // Keep one cut face readable when the follow camera looks north.
         if (id === 11 || id === 93) {
             const turn = model.rotation.y;
@@ -188,17 +196,26 @@ export function liveObjects(map, world, kit, ready) {
     const lights = groundLights(world), lit = id => !isLandmark(id) && !animals.has(finds[id]);
     let lastCenter, lastRadius, lastSector, waiting;
     const walking = new Set(), fall = falls(), dropped = new Set();
-    let poseFrame = 0;
+    let poseFrame = 0, posed = 0;
     // The lights on the ground breathe slowly and follow whatever moves.
     function glow({ x, z, hour }) {
         fall.step();
         lights.update(visible.values(), x, z, lit);
         lights.shine(performance.now() * .001 % 6283.2, hour < 6 || hour > 19 ? 1 : 0);
     }
-    function animate({ glide, glideLeft, selected }) {
-        const seconds = performance.now() * .001;
-        const left = T.MathUtils.clamp(glideLeft ?? 0, 0, 1);
+    function animate({ x, z, glide, glideLeft, selected, watch }) {
+        const seconds = performance.now() * .001, dt = Math.min(.1, seconds - posed);
+        posed = seconds;
         poseFrame++;
+        // Who has noticed him (Wary.java).
+        for (const model of walking) model.userData.motion.want = 0;
+        if (watch) for (let i=0; i<watch.length; i++) {
+            const model = visible.get(Math.floor(watch[i][0]/180)*map.size + watch[i][0]%180);
+            if (!model?.userData.motion) continue;
+            model.userData.motion.want = watch[i][1];
+            walking.add(model);
+        }
+        for (const model of walking) watchHim(model, x*TILE, z*TILE, dt);
         if (glide) for (let i=0; i<glide.length; i++) {
             const dest = glide[i][0], origin = glide[i][1];
             const dx = dest % 180, dz = Math.floor(dest / 180);
@@ -206,14 +223,18 @@ export function liveObjects(map, world, kit, ready) {
             const model = visible.get(dz * map.size + dx);
             const motion = model?.userData.motion;
             if (!motion || dest === origin) continue;
+            // Each has a step of its own: how much of it is ahead, and how it goes (IslandFrame.java).
+            const how = glide[i][3] ?? 0;
+            const left = T.MathUtils.clamp(glide[i][2] ?? glideLeft ?? 0, 0, 1);
             const gx = dx + (ox - dx) * left, gz = dz + (oz - dz) * left;
             const ground = world.height(gx, gz);
             model.position.set(gx*TILE, Math.max(.025,ground), gz*TILE);
             if (dest === selected) selection.position.set(gx*TILE, Math.max(0,ground) + .1, gz*TILE);
-            faceTravel(model, origin, dx-ox, dz-oz, motion.frame >= 0);
+            motion.runs = (how & 4) > 0;
+            faceTravel(model, origin, dx-ox, dz-oz, motion.frame >= 0, (how & 1) > 0);
             walking.add(model);
             motion.frame = poseFrame;
-            poseAnimal(model, seconds, 1-left);
+            poseAnimal(model, seconds, 1-left, how & 3);
             layOn(model, slopeAt(world.height, gx, gz, TILE));
         }
         // A dropped end frame, a new turn or a paused view must settle at
@@ -257,6 +278,8 @@ export function liveObjects(map, world, kit, ready) {
         const small = Math.round((portrait ? 48 : 40) * quality.objects);
         const radius = Math.round((portrait ? 70 : 64) * quality.objects);
         const sector = Math.round((state.yaw ?? 0) * 8 / Math.PI);
+        const rests = center === lastCenter && radius === lastRadius && sector === lastSector;
+        let settled = !objects;
         if (objects) {
             if (!state.objectDelta) waiting = null;
             const raw = atob(objects);
@@ -270,11 +293,21 @@ export function liveObjects(map, world, kit, ready) {
                     if (id >= 0 && !animals.has(finds[id]) && !growing.has(id) && !isLandmark(id) && !campIds.has(id)
                         && Math.hypot(index % map.size - x, Math.floor(index / map.size) - z) < 2.5) dropped.add(index);
                 }
+                // At almost any time some animal sets out. Its mesh goes along, and nothing else has changed.
+                if (rests && glide) {
+                    moveAnimals(glide);
+                    settled = true;
+                    for (let i = 0; i < raw.length && settled; i += 3) {
+                        const index = raw.charCodeAt(i)*256 + raw.charCodeAt(i+1), id = map.cells[index][3];
+                        settled = (visible.get(index)?.userData.id ?? -1) === id;
+                    }
+                }
             } else {
                 for (let i = 0; i < map.cells.length; i++) map.cells[i][3] = raw.charCodeAt(i) - 1;
             }
-        } else if (center === lastCenter && radius === lastRadius && sector === lastSector) {
-            if (glide || walking.size) animate(state);
+        }
+        if (rests && settled) {
+            if (glide || state.watch || walking.size) animate(state);
             glow(state);
             return;
         }

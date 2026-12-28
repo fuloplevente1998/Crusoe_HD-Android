@@ -127,39 +127,41 @@ function southPalm(far) {
         const t = i / 8;
         return V(1.48 * t * t - .28 * Math.sin(t * Math.PI), t ? 5.25 * t : -.25, -.22 * Math.sin(4 * t));
     });
-    const ring = t => Math.abs(Math.sin(t * 50));
-    out.tube(trunk, t => .135 + .13 * (1 - t) ** 2.4 + (far ? 0 : .014 * ring(t)), 0xc49566,
-        { sides: far ? 6 : 11, steps: far ? 8 : 48, tone: t => far ? .95 : .72 + .38 * ring(t) });
+    // Each year's collar stands out over the next one, with a dark line under it.
+    const steps = 45, ring = t => Math.round(t * steps) % 3;
+    out.tube(trunk, t => .135 + .13 * (1 - t) ** 2.4 + (far ? .006 : .009 * ring(t)), 0xba7c48,
+        { sides: far ? 6 : 11, steps: far ? 8 : steps, tone: t => far ? .95 : [.66, 1, 1.14][ring(t)] });
     const top = V(1.48, 5.22, .166), count = 17;
     for (let i = 0; i < count; i++) {
         const age = i / (count - 1), swing = Math.sin(age * 2.6);
         out.leaf('palm', top, radial(i * 2.39996 + .3).setY(lerp(1.15, -.12, age ** .8)), lerp(2.5, 3.25, swing), .78, {
-            droop: lerp(.34, .5, age) + .06 * random(), fold: .62, steps: far ? 5 : 9, tone: 1.1,
-            colour: [0x8fb63e, 0x62a63c, 0x429640, 0x2c8449, 0x286f3c][Math.min(4, Math.floor(age * 5))], twist: .5 * (random() - .5) });
+            droop: lerp(.38, .60, age) + .06 * random(), fold: .62, steps: far ? 5 : 9, tone: 1.1,
+            colour: [0x9ac545, 0x6cb441, 0x4ca344, 0x37914a, 0x2f7f42][Math.min(4, Math.floor(age * 5))], twist: .5 * (random() - .5) });
     }
     if (!horizon) for (let i = 0; i < 5; i++) {
-        const nut = radial(i * 1.26).multiplyScalar(.2).add(top).setY(5 - .05 * (i % 2));
-        out.tube([nut.clone().setY(nut.y + .14), nut, nut.clone().setY(nut.y - .14)], t => .13 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)),
-            0x8a5a2c, { sides: far ? 4 : 7, steps: far ? 3 : 6 });
+        const nut = radial(i * 1.257).multiplyScalar(.275).add(top).setY(4.90 - .10 * (i % 2));
+        out.tube([nut.clone().setY(nut.y + .17), nut, nut.clone().setY(nut.y - .17)], t => .148 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)),
+            i % 3 ? 0x8a8a34 : 0x9a6a34, { sides: far ? 4 : 7, steps: far ? 3 : 6, tone: t => 1.1 - .35 * t });
     }
     return out;
 }
 
-// Arching culms with fans of narrow leaves from the middle up.
+// Upright jointed culms with hanging tufts of narrow leaves from the middle up.
 function bamboo(far) {
     const out = new Shape(), random = rng(9);
-    for (let i = 0; i < 7; i++) {
-        const a = i * 2.39996, foot = radial(a).multiplyScalar(.1 + .055 * i), height = 2.35 + .75 * random();
-        const lean = radial(a + .4 * (random() - .5)).multiplyScalar(.35 + .4 * random());
-        const at = t => foot.clone().addScaledVector(lean, t ** 2.6).setY(-.1 + (height + .1) * t - .18 * t ** 5);
-        const node = t => smoothstep(Math.abs(((t * 6) % 1) - .5), .34, .5);
-        out.tube([0, .3, .55, .8, 1].map(at), t => .052 - .034 * t + .008 * node(t), [0x9dbb48, 0xb3c654, 0x7fa840][i % 3],
-            { sides: far ? 3 : 5, steps: far ? 3 : 12, tone: t => far ? 1 : .8 + .35 * node(t) });
+    for (let i = 0; i < 6; i++) {
+        const a = i * 2.39996, foot = radial(a).multiplyScalar(.10 + .055 * i), height = 2.55 + .75 * random();
+        const lean = radial(a + .4 * (random() - .5)).multiplyScalar(.16 + .20 * random());
+        const at = t => foot.clone().addScaledVector(lean, t ** 2).setY(-.1 + (height + .1) * t);
+        // Five joints: a pale ring that stands out, with the dark seam under it.
+        const steps = 15, joint = t => Math.round(t * steps) % 3;
+        out.tube([0, .5, 1].map(at), t => .060 - .032 * t + (far ? 0 : [.009, 0, 0][joint(t)]), [0x9cc04a, 0xb0ca55, 0x86b044][i % 3],
+            { sides: far ? 3 : 5, steps: far ? 3 : steps, tone: t => far ? 1 : [1.20, 1, .80][joint(t)] });
         for (let k = 0; k < 6; k++) {
-            const t = .4 + .12 * k, p = at(t);
+            const t = .40 + .12 * k, p = at(t);
             for (let j = 0; j < 4; j++) {
-                out.leaf('strap', p, radial(a + k * 2.2 + (j - 1.5) * .55).setY(.35 - .12 * j + .3 * t), (.66 + .16 * random()) * (1.05 - .25 * t), .066,
-                    { droop: .45, steps: far ? 1 : 2, flat: true, colour: pick([0x7cbb45, 0x93cb4c, 0x5da544, 0x4b9848], random()), tone: .9 + .28 * t });
+                out.leaf('strap', p, radial(a + k * 2.2 + (j - 1.5) * .62).setY(.62 - .16 * j + .35 * t), (.70 + .16 * random()) * (1.08 - .30 * t), .060,
+                    { droop: .74, steps: far ? 1 : 2, flat: true, colour: pick([0x7cbb45, 0x93cb4c, 0x5da544, 0x4b9848], random()), tone: .92 + .28 * t });
             }
         }
     }
@@ -183,8 +185,8 @@ function rosette(out, cell, count, { reach, lift, half, droop, colours, steps, s
     return out;
 }
 
-const fern = far => rosette(new Shape(), 'fern', 11, { reach: [.95, 1.12], lift: [2.2, .55], half: .235, droop: [.35, .55],
-    colours: [0x7cc04a, 0x3fa34e, 0x2b8a55, 0x58ad45], steps: far ? 3 : 7 });
+const fern = far => rosette(new Shape(), 'fern', 11, { reach: [1.05, 1.18], lift: [2.6, .72], half: .25, droop: [.42, .72],
+    colours: [0x86cc4a, 0x4cb04c, 0x339a50, 0x62b846], steps: far ? 3 : 7 });
 
 function fronds(far) {
     const out = rosette(new Shape(), 'banana', 8, { reach: [1.75, 1.35], lift: [2.8, .8], half: .27, droop: [.18, .5],
@@ -200,13 +202,13 @@ function fronds(far) {
 }
 
 function flower(far) {
-    const out = rosette(new Shape(), 'strap', 12, { reach: [.55, .62], lift: [1.8, .4], half: .062, droop: [.3, .6],
-        colours: [0x59a943, 0x3a9450, 0x86bf4a], steps: far ? 2 : 5 });
+    const out = rosette(new Shape(), 'leaflet', 10, { reach: [.42, .56], lift: [1.5, .32], half: .115, droop: [.25, .45],
+        colours: [0x59b043, 0x3f9d4a, 0x86c54a], steps: far ? 2 : 4 });
     for (let i = 0; i < 4; i++) {
-        const d = radial(i * 1.7 + .4), tip = d.clone().multiplyScalar(.22 + .06 * i).setY(.52 + .11 * i);
-        if (!horizon) out.tube([V(), d.clone().multiplyScalar(.1).setY(.3), tip], () => .011, 0x6d9040, { sides: 3, steps: far ? 2 : 4 });
-        out.patch('flower', tip, d.clone().setY(.95), i, .32, () => V(d.x * .4, 1, d.z * .4).normalize(),
-            [0xff7ab0, 0xffc648, 0xf05a4a, 0xffe9d2][i], () => 1.35);
+        const d = radial(i * 1.7 + .4), tip = d.clone().multiplyScalar(.22 + .06 * i).setY(.44 + .10 * i);
+        if (!horizon) out.tube([V(), d.clone().multiplyScalar(.1).setY(.3), tip], () => .011, 0x6d9040, { sides: 3, steps: far ? 1 : 4 });
+        out.patch('flower', tip, d.clone().setY(.95), i, .37, () => V(d.x * .4, 1, d.z * .4).normalize(),
+            [0xf57ab8, 0xffc93c, 0xee3a2c, 0xffe9d2][i], () => 1.3);
     }
     return out;
 }
@@ -269,16 +271,24 @@ const shapes = {
     turf: () => grass(8, .46, .85, [0x5b9a30, 0x74ab38, 0x468a34]),
     groundcover: () => grass(5, .42, .42, [0x4f9438, 0x3b8a44, 0x76a83c]),
 };
+export const isTree = name => /^tree|Tree$/.test(name);
 export const plantNames = Object.keys(shapes);
 export const farPlants = ['southPalm', 'bamboo', 'flower', 'fronds', 'fern'];
 // Of so many leaves the horizon keeps one, grown to cover the same share.
-const sparse = { bamboo: 3, treeAlmond: 3, treeTall: 3, treePandanus: 3, treeRain: 2, treeSlim: 2, treeFlame: 2 };
+const sparse = { bamboo: 3, treeAlmond: 3, treeTall: 3, treePandanus: 3, treeRain: 2, treeSlim: 2, treeFlame: 2,
+    treeMangrove: 3, treeCypress: 2, treeThirsty: 2, windTree: 2, mossTree: 2 };
 export const horizonPlants = ['southPalm', ...Object.keys(sparse), 'treeFern', 'treeBanana', 'treeRavenala', 'fern', 'fronds', 'flower'];
 // trees.js adds the broadleaf trees. All of them have a far version.
 export function addTrees(trees) {
     Object.assign(shapes, trees);
     plantNames.push(...Object.keys(trees));
     farPlants.push(...Object.keys(trees));
+}
+/** wilds.js adds what grows on bare ground and in the swamp. Only those of `coarse` have a second model for the distance. */
+export function addWilds(more, coarse) {
+    Object.assign(shapes, more);
+    plantNames.push(...Object.keys(more));
+    farPlants.push(...coarse);
 }
 const built = new Map();
 export function drawPlant(name, far) {

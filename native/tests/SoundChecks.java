@@ -12,12 +12,13 @@ public final class SoundChecks {
     /** Writes down what the scene asks for. */
     private static final class Ears implements SoundScene.Out {
         final List<String> heard=new ArrayList<>();
+        final List<Float> gains=new ArrayList<>(); // beside `heard`
         final Map<String,Float> loops=new HashMap<>();
         final Set<String> pieces=new LinkedHashSet<>();
         float loudest;
         @Override public void play(String name,float gain,float pan,float rate,float delay){
             check(gain>=0&&gain<=1.6f&&Math.abs(pan)<=1.01f&&rate>.4f&&rate<1.7f&&delay>=0,name+" "+gain+" "+pan+" "+rate);
-            heard.add(name);
+            heard.add(name);gains.add(gain);
         }
         @Override public void loop(String name,float level,float pan){
             check(level>=0&&level<=1.4f&&Math.abs(pan)<=1,name+" "+level+" "+pan);
@@ -40,6 +41,7 @@ public final class SoundChecks {
         Path sounds=Path.of(args[0]).resolveSibling("sound");
         mixer();
         scenes(data);
+        walls(data);
         files(data,sounds);
         System.out.println("Sound checks passed: "+checks);
     }
@@ -120,6 +122,41 @@ public final class SoundChecks {
             if(x>=0&&y>=0&&x<180&&y<180)e.objects[y*180+x]=0;
         }
     }
+    /** Under a roof the world outside is quieter: the rain on it, the fire and the beasts. */
+    private static void walls(GameData data)throws Exception{
+        GameEngine e=new GameEngine(data);
+        e.hour=10;e.expansion.weatherOverride=WeatherSystem.RAIN;
+        clear(e);
+        int at=(int)e.y*180+(int)e.x,place=at+1;
+        e.objects[place]=(byte)(Exposure.HUT+1);
+        e.objects[at-1]=(byte)(16+1); // a campfire outside
+        e.objects[at+180*3]=(byte)(48+1); // a snake close by
+        Ears ears=new Ears();
+        SoundScene scene=new SoundScene(ears,new Random(9));
+        listen(scene,e,WORLD,30);
+        float rain=ears.of("rain"),fire=ears.of("fire"),wind=ears.of("wind"),snake=loudest(ears,"snake");
+        check(rain>.9f&&fire>.3f&&wind>.3f&&snake>0,"outside: "+rain+" "+fire+" "+wind+" "+snake);
+        HutRoom room=e.homestead.room;
+        for(int i=0;i<20;i++){e.health=e.food=e.water=100;e.update(.05f,0,0);} // the hut is found
+        room.go();
+        for(int i=0;i<40;i++)room.tick(DT,0,0);
+        check(room.inside(),"in the hut");
+        ears.heard.clear();ears.gains.clear();
+        listen(scene,e,WORLD,30);
+        check(ears.of("rain")<rain*.6f&&ears.of("rain")>rain*.4f,"the rain on the roof: "+ears.of("rain"));
+        check(ears.of("fire")<fire*.4f&&ears.of("wind")<wind*.4f,"the fire and the wind stay outside");
+        check(loudest(ears,"snake")<snake*.4f,"the beasts too");
+        room.go();
+        for(int i=0;i<80;i++)room.tick(DT,0,0);
+        listen(scene,e,WORLD,2);
+        check(!room.inside()&&ears.of("rain")==rain&&ears.of("fire")==fire,"out again, as before");
+    }
+    private static float loudest(Ears ears,String name){
+        float most=0;
+        for(int i=0;i<ears.heard.size();i++)if(ears.heard.get(i).equals(name))most=Math.max(most,ears.gains.get(i));
+        return most;
+    }
+
     private static void scenes(GameData data)throws Exception{
         GameEngine e=new GameEngine(data);
         e.hour=10;e.expansion.weatherOverride=WeatherSystem.SUNNY;
@@ -143,7 +180,7 @@ public final class SoundChecks {
         }
         int steps=0;
         for(String h:ears.heard)if(h.startsWith("step_"))steps++;
-        double expected=way/SoundScene.cycle(2.8f)*2;
+        double expected=way/SoundScene.cycle(2.8f,0)*2;
         check(Math.abs(steps-expected)<4,"steps "+steps+" for "+expected);
         check(ears.any("step_"+ground),"on "+ground);
         e.x=x0;
@@ -153,6 +190,20 @@ public final class SoundChecks {
         e.x+=30;scene.frame(e,WORLD,0,DT);
         check(!ears.any("step_"),"moved, not walked");
         e.x=x0;scene.frame(e,WORLD,0,DT);
+
+        // The legs of the 3D view (gait.js: cycle and duty) and the ear take the same steps.
+        check(Math.abs(SoundScene.cycle(1.4f,0)*2.56f-2.5490f)<.002&&Math.abs(SoundScene.duty(1.4f,0)-.5146f)<.002
+            &&Math.abs(SoundScene.duty(3.4f,1)-.2563f)<.002,"cycle "+SoundScene.cycle(1.4f,0)*2.56f+" duty "+SoundScene.duty(1.4f,0)+" "+SoundScene.duty(3.4f,1));
+        // Worn out he walks slowly: his steps are softer, lower, and one foot drags.
+        float[] loud=new float[2];int[] heard=new int[2];
+        for(int tired=0;tired<2;tired++){
+            e.energy=tired==0?80:0;
+            listen(scene,e,WORLD,.5f);ears.gains.clear();ears.heard.clear();
+            for(int i=0;i<300;i++){e.x+=1.4f*DT*(i/60%2==0?1:-1);scene.frame(e,WORLD,0,DT);}
+            for(int i=0;i<ears.heard.size();i++)if(ears.heard.get(i).startsWith("step_")){heard[tired]++;loud[tired]=Math.max(loud[tired],ears.gains.get(i));}
+        }
+        check(heard[1]>=2*heard[0]-2&&loud[1]<.85f*loud[0],"worn out: "+heard[0]+" and "+heard[1]+", "+loud[0]+" and "+loud[1]);
+        e.energy=80;e.x=x0;listen(scene,e,WORLD,.5f);
 
         // Every ground of the island has recorded steps.
         Set<String> grounds=new TreeSet<>();

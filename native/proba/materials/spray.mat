@@ -1,0 +1,58 @@
+// Foam on the water and spray above it (sea-life.js): three rows of `list` each, thrown once and flying by themselves.
+material {
+    name : spray,
+    parameters : [ { type : float4[132], name : list, precision : high }, { type : float3, name : eye, precision : high } ],
+    requires : [ custom0 ], variables : [ { name : at, precision : high }, look ],
+    shadingModel : unlit, blending : transparent, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        int i = int(getCustom0().r*255.+.5)*3;
+        highp vec4 origin = materialParams.list[i], way = materialParams.list[i+1];
+        highp float seconds = materialParams.list[i+2].x;
+        vec2 corner = getPosition().xy;
+        float lies = step(origin.w,0.), life = mix(.95,2.,lies), size = abs(origin.w);
+        highp float age = (seconds-way.w)/life, s = age*life;
+        material.at = vec4(corner,0.,0.);
+        material.look = vec4(age,lies,fract(way.w*7.31+origin.x),materialParams.list[i+2].y);
+        highp vec3 p = origin.xyz+vec3(way.x,0.,way.z)*s*mix(1.,.35,lies);
+        if (origin.w == 0. || age < 0. || age > 1.) material.worldPosition = vec4(getWorldFromViewMatrix()[3].xyz,1.);
+        else if (lies > .5) {
+            p.y = .042*sin(dot(p.xz,vec2(.31,.18))+seconds*1.35)+.026*sin(dot(p.xz,vec2(-.21,.35))-seconds*1.07)+.15;
+            p.xz += corner*size*(.45+.85*sqrt(age));
+            material.worldPosition = getWorldFromModelMatrix()*vec4(p,1.);
+        } else {
+            p.y += way.y*s-4.2*s*s;
+            highp vec4 middle = getViewFromWorldMatrix()*(getWorldFromModelMatrix()*vec4(p,1.));
+            middle.xy += corner*size*(.55+.75*age);
+            material.worldPosition = getWorldFromViewMatrix()*middle;
+        }
+    }
+}
+fragment {
+    highp float hash(highp vec2 p) { highp vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+    float noise(highp vec2 p) {
+        highp vec2 i = floor(p); vec2 f = p-i;
+        f *= f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+    }
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp vec2 at = variable_at.xy;
+        vec3 look = variable_look.xyz;
+        float r = length(at), a, left = 1.-look.x;
+        if (r > 1.) discard;
+        if (look.y > .5) {
+            float ring = smoothstep(look.x*.9-.25,look.x*.9+.15,r)*(1.-smoothstep(.62,1.,r));
+            a = ring*smoothstep(.34,.70,noise(at*3.4+look.z*40.)+.30*left)*left*.80;
+        } else {
+            // A handful of drops in each patch, fewer and fewer.
+            highp vec2 q = at*3.2+look.z*30.;
+            vec2 cell = fract(q)-.5;
+            float drop = 1.-smoothstep(.10,.34,length(cell-.24*(vec2(hash(floor(q)),hash(floor(q)+7.))-.5)));
+            a = (drop*step(.30+.5*look.x,hash(floor(q)+3.))+.34*(1.-r)*left)*(1.-r*r)*min(1.,left*2.2);
+        }
+        material.baseColor = vec4(mix(vec3(.90,.97,1.),vec3(.22,.32,.48),variable_look.w)*a,a);
+    }
+}

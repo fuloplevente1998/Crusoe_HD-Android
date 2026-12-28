@@ -54,12 +54,15 @@ final class ThumbControls {
 
     float mainX(){return width-(wide?170:123);}
     float mainY(){return height-(wide?122:215);}
+    /** The torch has a place of its own: it is there as long as he has one, and never moves. */
+    private float torchX(){return wide?width-58:mainX();}
+    private float torchY(){return height-(wide?66:76);}
     private float smallX(int slot){return mainX()+ARC[slot*2];}
     private float smallY(int slot){return mainY()+ARC[slot*2+1];}
 
     /** The action of the big button: a blow at an attacker beside him, the bow while
      *  one comes near or he picked an animal, otherwise the nearest thing. Without a
-     *  bow the hunt only explains what is missing. Packing up a tent stays small. */
+     *  bow the hunt only explains what is missing. Packing up a tent and the torch stay small. */
     static int main(GameEngine game,List<GameView.WorldAction> actions){
         for(int i=0;i<actions.size();i++)if(actions.get(i).tool()==GameView.STRIKE)return i;
         for(int i=0;i<actions.size();i++){
@@ -67,7 +70,7 @@ final class ThumbControls {
             if(action.tool()==HarvestGame.BOW&&game.combat.armed()&&(game.combat.drawing||game.combat.threat(3)==action.target()
                     ||game.selected==action.target()))return i;
         }
-        for(int i=0;i<actions.size();i++)if(actions.get(i).tool()!=GameView.PACK_TENT)return i;
+        for(int i=0;i<actions.size();i++)if(actions.get(i).tool()!=GameView.PACK_TENT&&actions.get(i).tool()!=GameView.SWITCH)return i;
         return -1;
     }
 
@@ -80,6 +83,10 @@ final class ThumbControls {
         double closest=SMALL+14;
         for(int i=0,slot=0;i<actions.size()&&slot*2<ARC.length;i++){
             if(i==main)continue;
+            if(actions.get(i).tool()==GameView.SWITCH){
+                if(Math.hypot(x-torchX(),(y-torchY()-9)*.88f)<=closest)return actions.get(i);
+                continue;
+            }
             // The label below the disc belongs to the button.
             double away=Math.hypot(x-smallX(slot),(y-smallY(slot)-9)*.88f);
             if(away<=closest){closest=away;found=actions.get(i);}
@@ -89,12 +96,13 @@ final class ThumbControls {
     }
 
     void draw(Canvas c,float travelX,float travelY,float yaw){
-        hud.joystick(c,stickX,stickY,view.joyX,view.joyY,travelX,travelY,yaw);
+        hud.joystick(c,stickX,stickY,view.joyX,view.joyY,travelX,travelY,yaw,view.activity.engine.running());
         GameEngine game=view.activity.engine;
         List<GameView.WorldAction> actions=view.worldActions;
         int main=main(game,actions);
         for(int i=0,slot=0;i<actions.size()&&slot*2<ARC.length;i++){
             if(i==main)continue;
+            if(actions.get(i).tool()==GameView.SWITCH){button(c,game,actions.get(i),torchX(),torchY(),SMALL,18);continue;}
             button(c,game,actions.get(i),smallX(slot),smallY(slot),SMALL,18);
             slot++;
         }

@@ -35,6 +35,22 @@
       "sha256": "3982edc61bb81836de605a7cd0c498e22a8431204e631e231818b1b4e81e4851"
     },
     {
+      "path": "app/src/main/assets/art/robinson-deeds.png",
+      "role": "Nyolc munkapóz a mozdulatokhoz",
+      "width": 1408,
+      "height": 176,
+      "bytes": 157699,
+      "sha256": "de29ee25c5feaa37ef59ea1d9b2837bfc300f05c4dcf949e67d77be3334a4ec3"
+    },
+    {
+      "path": "app/src/main/assets/art/robinson-deeds-clothing.png",
+      "role": "Színezhető viseleti rétegek a munkapózokhoz",
+      "width": 704,
+      "height": 440,
+      "bytes": 40296,
+      "sha256": "88df6d24b37a6632838b7c0608d8cd98b570fbb855a76ea9aac367c8cdd15dc1"
+    },
+    {
       "path": "app/src/main/assets/art/title.png",
       "role": "Főmenü illusztrációja",
       "width": 1672,
@@ -81,6 +97,30 @@
       "height": 1254,
       "bytes": 1887998,
       "sha256": "425e6b31fc88da9d3218c94b832a133880a488da33bec90e4c3d7a545b05104f"
+    },
+    {
+      "path": "../art/island/cave-rock.jpg",
+      "role": "A 3D-s barlang sziklájának mintázata (a felhasználó ChatGPT-képe)",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 122486,
+      "sha256": "8f00bf360c940cf4da2c81e0859a9143f7ecea1e85422a4da0582b9d821e3978"
+    },
+    {
+      "path": "../art/island/cave-sand.jpg",
+      "role": "A 3D-s barlang homokjának mintázata (a felhasználó ChatGPT-képe)",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 104244,
+      "sha256": "606038d88f7c4389569d6a0ece2a1f35cad3f8ca9470d25e97d7db87e50051c7"
+    },
+    {
+      "path": "../art/island/ground-stones.jpg",
+      "role": "A fő sziget kavicsos, köves és repedezett talajának mintázata (a felhasználó Muse-képéből, három rétegben)",
+      "width": 512,
+      "height": 512,
+      "bytes": 119803,
+      "sha256": "57314bc2acf5d68bdd0693dee206c608314537c06696f057cfc0b8a8a0025c23"
     }
   ]
 }

@@ -140,4 +140,12 @@ public final class FramePaceTest {
         beat.sent(false,8);
         assertTrue(beat.pass());
     }
+    @Test public void aTouchDoesNotWaitForTheBeat(){
+        FramePace pace=new FramePace();
+        pace.screen(120,30);
+        pace.sent(0);
+        assertFalse(pace.due(10_000_000));
+        pace.hurry();
+        assertTrue(pace.due(10_000_000));
+    }
 }

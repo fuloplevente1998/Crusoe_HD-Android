@@ -74,7 +74,7 @@ A homok a víz alatt folytatódik (`shore.js`). A tenger a vízvonalnál átlát
 
 ## Járás
 
-A lépés hossza a megtett útból jön, így a talp nem csúszik (`gait.js`). Teljes sebességnél hosszú, nyugodt lépésekkel halad: percenként 180-at lép a korábbi 259 helyett, kisebb láb- és karlendítéssel. A sétatempó és a játékbeli sebesség nem változott. A láb térdben hajlik, és a talp a lejtő magasságára kerül. Homokon és földön halványuló lábnyom marad (`footprints.js`).
+A lépés hossza a megtett útból jön, így a talp nem csúszik (`gait.js`). Teljes sebességnél hosszú, nyugodt lépésekkel halad: percenként 180-at lép a korábbi 259 helyett, kisebb láb- és karlendítéssel. A sétatempó és a játékbeli sebesség nem változott. Félig döntött karral vagy fáradtan (másodpercenként 3,6 egységig) valódi séta, az egyik talp mindig a földön; 5,2 egységtől futás, a kettő között gyorsan átvált. A letett talp induláskor, kanyarban és megálláskor is a helyén marad, megállás után apró lépéssel áll rendesen. A csípő és a váll egymás ellen fordul, a fej minden lépésnél kissé biccent és oldalra dől; a kamera ettől nem mozog. A láb térdben hajlik, és a talp a lejtő magasságára kerül. Homokon és földön halványuló lábnyom marad (`footprints.js`).
 
 ## Gyors nézetváltás
 

@@ -15,7 +15,7 @@ const { smoothstep, clamp } = T.MathUtils;
 const few = quality.name === 'low';
 
 // ---- the turtle ---------------------------------------------------------------
-const FLESH = 0x6f7a55, SCALE = 0x474d3a, EDGE = 0xd9cf9c;
+const FLESH = 0x7fa04e, SCALE = 0x4f6a36, EDGE = 0xe6d79c;
 // The outline of the shell: broad shoulders, drawn out behind. `q` is 0 on the crest and 1 at the rim.
 const rim = a => [.515 * sin(a) * (1 - .13 * cos(a) ** 2 * (cos(a) < 0 ? 1.5 : .5)) * (1 + .045 * sin(a) ** 2), .64 * cos(a) + (cos(a) < 0 ? -.05 * cos(a) ** 4 : 0)];
 const dome = q => .165 + .335 * sqrt(max(0, 1 - q ** 2.3)) * (1 - .06 * q);
@@ -27,7 +27,7 @@ function scute(s, corners, seed, nv = 2) {
         const at = (u % 1) * n, i = floor(at), f = at - i, [a, b] = [flat[i], flat[(i + 1) % n]];
         const x = mx + (a[0] + (b[0] - a[0]) * f - mx) * v * .945, z = mz + (a[1] + (b[1] - a[1]) * f - mz) * v * .945;
         return onShell(atan2(x, z), min(1.02, hypot(x, z)), .017 * (1 - v ** 3) + .004);
-    }, n * (n > 4 ? 1 : 2), nv, (x, y, z, u, v) => mix(mix(0x8a6a35, 0x4e4526, v * .8), 0xc79f4f, (.5 + .5 * sin(u * TAU * 5 + seed * 2)) * v * .75), 'shell', { flip: true });
+    }, n * (n > 4 ? 1 : 2), nv, (x, y, z, u, v) => mix(mix(0x8c9440, 0x55652c, v * .8), 0xb9bd58, (.5 + .5 * sin(u * TAU * 5 + seed * 2)) * v * .75), 'shell', { flip: true });
 }
 function shell(s) {
     s.sheet((u, v) => { const a = u % 1 * TAU; return v === 0 ? [0, dome(0), 0] : v > .95 ? onShell(a, .97, -.075) : onShell(a, min(1.03, v / .9 * 1.03)); }, 22, 7, (x, y, z, u, v) => v > .9 ? 0xb9a566 : 0x2f2a18, 'shell', { flip: true });
@@ -132,6 +132,7 @@ const LONG = 2.15 * TILE, WIDTH = 2.7;
 export const night = { value: 0 };
 let marks;
 const bed = () => new T.ShaderMaterial({
+    name: 'nest', userData: { long: LONG },
     uniforms: { night, dug: { value: 0 } },
     vertexShader: `varying vec2 at; varying vec2 sun;
         void main(){ at=uv;

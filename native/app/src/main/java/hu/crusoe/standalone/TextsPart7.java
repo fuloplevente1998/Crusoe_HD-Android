@@ -125,6 +125,54 @@ final class TextsPart7 {
             "Friday comes along if you go home. He is curious what the world is like beyond the sea.");
         map.put("Péntek a partról integet. A sziget az otthona, és mindig visszavár.",
             "Friday waves from the shore. The island is his home, and you are always welcome back.");
+        map.put("Péntek: „Vigyázz, ott mozog valami!”",
+            "Friday: “Careful, something is moving there!”");
+        map.put("Péntek: „Sebes vagy. Pihenj, majd én figyelek.”",
+            "Friday: “You are hurt. Rest, I will keep watch.”");
+        map.put("Péntek: „Alig állsz a lábadon. Ülj le egy percre.”",
+            "Friday: “You can barely stand. Sit down for a minute.”");
+        map.put("Péntek: „Nagy vihar ez. Húzódjunk fedél alá!”",
+            "Friday: “A big storm. Let us get under a roof!”");
+        map.put("Péntek: „Csillog, amit hoztál. Tedd el jól!”",
+            "Friday: “What you brought is shining. Keep it safe!”");
+        map.put("Péntek: „Jön az eső. A növényeknek jó, a tűznek nem.”",
+            "Friday: “Rain is coming. Good for the plants, bad for the fire.”");
+        map.put("Péntek: „Ilyen ködben maradj a part közelében.”",
+            "Friday: “In a fog like this, stay near the shore.”");
+        map.put("Péntek: „Meleg van. Igyál, mielőtt megszomjazol.”",
+            "Friday: “It is hot. Drink before you get thirsty.”");
+        map.put("Péntek: „Sötét van. Tűz mellett biztonságosabb.”",
+            "Friday: “It is dark. It is safer by a fire.”");
+        map.put("Péntek: „Szép fogás! Süssük meg a tűznél.”",
+            "Friday: “A fine catch! Let us roast it on the fire.”");
+        map.put("Péntek: „Jó, hogy itt vagy.”",
+            "Friday: “It is good that you are here.”");
+        map.put("Péntek: „A tenger ma is hoz valamit. Nézzünk le a partra.”",
+            "Friday: “The sea brings something today too. Let us look on the shore.”");
+        map.put("Péntek: „Az én népem szerint aki tüzet rak, nincs egyedül.”",
+            "Friday: “My people say that whoever makes a fire is not alone.”");
+        map.put("Fotó mód","Photo mode");
+        map.put("Húzd a képet a körbenézéshez","Drag the picture to look around");
+        map.put("Kép elmentve","Picture saved");
+        map.put("Nem sikerült menteni a képet.","The picture could not be saved.");
+        map.put("Deszkák és egy kötél egy hajóról. Jól jönnek még.",
+            "Planks and a rope from a ship. They will come in handy.");
+        map.put("Vitorlavászon és szögek sodródtak partra.",
+            "Sailcloth and nails have drifted ashore.");
+        map.put("Farönkök és bambusz, a vihar törte és hozta.",
+            "Logs and bamboo, broken and brought by the storm.");
+        map.put("A hínárban kagylók és egy tengeri csillag maradt.",
+            "Shells and a starfish were left in the seaweed.");
+        map.put("Egy szétázott zsákban még ehető a szárított hal.",
+            "In a soaked sack the dried fish is still good.");
+        map.put("A vihar partra sodort valamit","The storm has washed something ashore");
+        map.put("Partra mosott holmi","Washed ashore");
+        map.put("Nincs itt semmi, amit felvehetnél.","There is nothing here to pick up.");
+        map.put("Nem sikerült menteni.","Saving failed.");
+        map.put("Szigetek","Islands");
+        map.put("Csak nézelődés: a saját mentésed nem változik. Visszatérés a Szünet menüből.","Just looking: your own save stays as it is. Come back from the pause menu.");
+        map.put("Látogatás: semmi nem mentődik. Vissza: Szünet menü.","A visit: nothing is saved. Back: pause menu.");
+        map.put("Vissza a saját játékomba","Back to my own game");
         map.put("Otthon","Home");
         map.put("Ágy levelekből","Bed of leaves");
         map.put("Asztal","Table");
@@ -173,6 +221,9 @@ final class TextsPart7 {
         map.put("Evezz ki Péntekkel a kenuján.","Paddle out with Friday in his canoe.");
         map.put("Rendezd be teljesen a kunyhódat.","Furnish your hut completely.");
         map.put("Belépés","Enter");
+        map.put("A sziget betöltése…","Loading the island…");
+        map.put("Koppints, ha addig 2D-ben kezdenéd.","Tap to begin in 2D meanwhile.");
+        map.put("Az új grafika betöltése…","Loading the new graphics…");
         map.put("Kilépés","Go out");
         map.put("Forgatás","Turn");
         map.put("Áthelyezés","Move");
@@ -222,5 +273,22 @@ final class TextsPart7 {
         map.put("Nincs nálad ágy.","You have no bed with you.");
         map.put("A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.","Your bed is in its place! The long rest is shorter here from now on.");
         map.put("Ezt a szabadban építheted meg. Előbb lépj ki.","You can build this in the open. Step outside first.");
+        // The way to a goal of the Journal (Trail.java).
+        map.put("Fénylő pöttyök mutatják az utat. A Naplóban elrejtheted őket.","Glowing dots show the way. You can hide them in the Journal.");
+        map.put("Az út elrejtése","Hide the path");
+        map.put("Megérkeztél.","You have arrived.");
+        map.put("Előbb köss ki. Az utat a szárazföldön mutatom.","Dock first. I can show the way on dry land.");
+        // The animals notice him (Wary.java).
+        map.put("Ha elkészíted, a tarisznyádba kerül, és bárhol megeheted.","Once cooked it goes into your bag, and you can eat it anywhere.");
+        map.put("Főtt ","Boiled ");
+        map.put("Sült ","Roasted ");
+        map.put("Megfőzöm","Boil it");
+        map.put("Megsütöm","Roast it");
+        map.put("Megfőzöm mind","Boil all");
+        map.put("Megsütöm mind","Roast all");
+        map.put("Sütve is mérgező. Jobb, ha nem eszed meg.","Poisonous even when roasted. Better not to eat it.");
+        map.put("A tűznél főtt, még gőzölög. Bárhol megeheted.","Boiled at the fire, still steaming. You can eat it anywhere.");
+        map.put("A tűzön sült, illatos falat. Bárhol megeheted.","Roasted on the fire, a fragrant bite. You can eat it anywhere.");
+        map.put("Az állat észrevett. Lassan vagy fák mögül közelebb jutsz hozzá.","The animal has seen you. Go slowly or stay behind trees to get closer.");
     }
 }

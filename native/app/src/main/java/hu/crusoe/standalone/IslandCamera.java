@@ -163,6 +163,15 @@ final class IslandCamera {
     float zoom(){return zoom+(fieldZoom-zoom)*smooth(inField);}
     void setZoom(float value){if(Float.isFinite(value))zoom=Math.max(NEAREST,Math.min(FARTHEST,value));}
 
+    /** The measuring tour of the test app goes round him by itself. */
+    void turn(float radians){
+        if(!settled())return;
+        heading=(float)Math.IEEEremainder(heading+radians,2*Math.PI);
+        manualHold=LOOK_HOLD_SECONDS;
+        chaseRate=0;
+        cancelFollow();
+    }
+
     /** A drag of the finger: sideways it goes round him, down it climbs. */
     void look(float dx,float dy){
         if(!settled())return;

@@ -1,0 +1,69 @@
+material {
+    name : stone,
+    parameters : [
+@PARAMS
+@SPOTS
+        { type : sampler2d, name : relief }
+    ],
+    requires : [ tangents, custom0 ],
+    variables : [ { name : place, precision : high }, stood, paintOf, own, shown ],
+    constants : [ { name : light, type : bool, default : false } ],
+    instanced : true, shadingModel : unlit, blending : masked, maskThreshold : 0.06, alphaToCoverage : true, culling : back,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    #include "plant.vert.glsl"
+    void materialVertex(inout MaterialVertexInputs material) {
+        Plant p = plantOf(materialParams.first+getInstanceIndex());
+        vec4 color = getCustom0();
+        highp vec3 t = getPosition().xyz;
+        vec2 shown = shownOf(p);
+        if (shown.x >= shown.y) t = vec3(0.);
+        highp vec3 world = p.at+p.x*t.x+p.y*t.y+p.z*t.z;
+        vec3 own = material.worldNormal;
+        material.worldNormal = normalize(p.x*own.x/dot(p.x,p.x)+p.y*own.y/dot(p.y,p.y)+p.z*own.z/dot(p.z,p.z));
+        material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
+        material.place = vec4(world,t.y);
+        material.stood = vec4(t*vec3(length(p.x),length(p.y),length(p.z))*.36+fract(p.at.x*.37+p.at.z*.61),fract(sin(dot(p.at.xz,vec2(12.99,78.23)))*437.58));
+        material.paintOf = vec4(1.5*color.rgb*color.rgb,0.);
+        material.own = vec4(own,clamp(dot(p.x,p.y)/(length(p.x)*length(p.y))*2000.,0.,1.));
+        material.shown = vec4(shown,normalize(p.x.xz));
+    }
+}
+fragment {
+    #define LIGHT materialConstants_light
+    #include "common.glsl"
+    #include "stone.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float turn = ditherAt();
+        if (turn < variable_shown.x || turn >= variable_shown.y) discard;
+        // A boulder between the camera and Crusoe opens up around him (world.js).
+        highp vec3 hero = materialParams.focus-materialParams.eye, seen = variable_place.xyz-materialParams.eye;
+        highp float deep = max(.1,dot(hero,materialParams.ahead)), away = dot(seen,materialParams.ahead);
+        seen -= hero*(away/deep);
+        float gap = length(vec2(length(seen.xz)*1.12,seen.y*.72)), cover = (1.-smoothstep(.75,1.35,gap))*smoothstep(.35,.9,deep-away);
+        cover = max(cover,1.-smoothstep(1.2,2.8,away));
+        float alpha = clamp(1.04-cover+.3*(turn-.5)*step(.004,cover),0.,1.);
+        if (alpha < .06) discard;
+        material.baseColor = vec4(0.,0.,0.,.06+(alpha-.5)*.001);
+#if !defined(VARIANT_DEPTH)
+        highp vec3 place = variable_place.xyz, q = variable_stood.xyz;
+        float y = variable_place.w, kind = variable_stood.w;
+        vec2 turned = variable_shown.zw;
+        vec3 own = normalize(variable_own.xyz), color = variable_paintOf.rgb;
+        float chip, moss, wet;
+        vec3 slope;
+        color = stoneOf(color,q,own,turned,y,kind,vec2(variable_own.w,place.y),slope,chip,moss,wet);
+        color *= 1.-.25*materialParams.weather.x;
+        vec3 n = normalize(normalize(vertex_worldNormal)-slope*(.95-.35*moss)), sun = materialParams.sunDir;
+        vec3 view = normalize(materialParams.eye-place), direct = materialParams.sunColor*sunAt(place,normalize(vertex_worldNormal));
+        // Wet stone mirrors the sky at a flat angle and the sun where it faces it; dry stone and moss stay dull.
+        color += max(wet,.6*materialParams.weather.x*(1.-moss))*.34*pow(1.-clamp(dot(n,view),0.,1.),3.)*vec3(.80,.92,1.);
+        float toward = clamp(dot(n,sun),0.,1.);
+        vec3 c = color*(direct*toward+skyLight(n));
+        c += direct*3.*pow(clamp(dot(n,normalize(sun+view)),0.,1.),18.)*max(mix(.008+.018*chip,.15+.05*chip,materialParams.weather.x)*(1.-moss),(.22+.16*chip)*wet*(1.-.5*moss));
+        material.emissive = vec4(inAir(c,place,1.),0.);
+#endif
+    }
+}

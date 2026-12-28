@@ -1,0 +1,33 @@
+// Pollen in the sun, fireflies at night (air.js).
+material {
+    name : mote,
+    parameters : [ { type : float4, name : weather }, { type : float, name : seconds, precision : high }, { type : float3, name : focus, precision : high }, { type : float3, name : eye, precision : high }, { type : float3, name : side, precision : high }, { type : float3, name : up, precision : high } ],
+    requires : [ custom0 ], variables : [ at, paint ],
+    shadingModel : unlit, blending : add, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec4 seed = getCustom0();
+        highp float seconds = materialParams.seconds, t = seconds*(.5+seed.w)+seed.x*40.;
+        highp vec3 focus = materialParams.focus, box = vec3(26.,5.,26.), around = vec3(focus.x,2.7,focus.z), corner = getPosition().xyz;
+        highp vec3 p = seed.xyz*box+vec3(.5*sin(t*.7)+.32*seconds,.35*sin(t*.9+seed.z*9.),.5*cos(t*.6));
+        p = around+mod(p-around+.5*box,box)-.5*box;
+        float day = materialParams.weather.z, night = 1.-smoothstep(.05,.5,day), blink = smoothstep(.25,.95,sin(t*1.7+seed.y*30.));
+        // Fireflies stay low and blink in their own time.
+        p.y = mix(p.y,.3+p.y*.38,night);
+        vec3 pollen = vec3(1.,.84,.5)*(.16+.30*day*(1.-materialParams.weather.w))*(.5+.5*sin(t*2.));
+        vec2 rim = abs(p.xz-focus.xz)/13.;
+        material.paint = vec4(mix(pollen,vec3(1.5,1.9,.42)*blink*step(seed.w,.45),night)*(1.-.8*materialParams.weather.y)*(1.-smoothstep(.75,1.,max(rim.x,rim.y))),1.);
+        material.at = vec4(corner.xy*2.,0.,0.);
+        p += (materialParams.side*corner.x+materialParams.up*corner.y)*mix(.055+.05*seed.w,.34,night);
+        material.worldPosition = getWorldFromModelMatrix()*vec4(p,1.);
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float r = dot(variable_at.xy,variable_at.xy);
+        material.baseColor = vec4(r > 1. ? vec3(0.) : variable_paint.rgb*(exp(-r*9.)+.22*(1.-r)*(1.-r)),0.);
+    }
+}

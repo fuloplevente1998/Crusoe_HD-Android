@@ -43,7 +43,7 @@ public final class FieldChecks {
 
     public static void main(String[] args)throws Exception {
         try(InputStream in=new FileInputStream(args[0])){data=new GameData(in);}
-        coconuts();stones();rod();net();pools();sessions();
+        coconuts();stones();rod();varied();net();pools();sessions();
         System.out.println("Field checks passed: "+passed);
     }
 
@@ -175,6 +175,77 @@ public final class FieldChecks {
         check(rod.finished&&!rod.won&&rod.rodTimeExpired(),"The round ends at 45 seconds");
     }
 
+    /** What a round looks like changes from one to the next, and none of it takes anything from the player. */
+    private static void varied(){
+        int right=0;
+        boolean[] styles=new boolean[3];
+        double[][] took=new double[2][59];int[][] many=new int[2][59];
+        for(int seed=0;seed<200;seed++){
+            HarvestGame rod=new HarvestGame(HarvestGame.ROD,-1,seed,1),same=new HarvestGame(HarvestGame.ROD,-1,seed,1);
+            check(rod.side==same.side&&rod.style==same.style&&rod.reward==same.reward,"A round stays the same round");
+            if(rod.side>0)right++;
+            styles[rod.style]=true;
+            for(int helped=0;helped<2;helped++){
+                HarvestGame game=new HarvestGame(HarvestGame.ROD,-1,seed,1);
+                hook(game);
+                float from=game.elapsed,before=0;
+                while(game.phase==HarvestGame.REEL&&!game.finished){
+                    if(game.held&&game.tension>.7f)game.release();else if(!game.held&&game.tension<.3f)game.press();
+                    if(helped==1)game.drag(-Math.signum(game.run()),0);
+                    check(Math.abs(game.run())<=1.001&&game.fight()>=0&&game.fight()<=1,"The fish keeps its bounds");
+                    check(helped==1||game.steer()==0,"Without a drag there is no help");
+                    float at=(float)Math.hypot(game.fishU-game.bobU,game.fishV-game.bobV);
+                    check(at<.8f&&Math.abs(at-before)<.2f,"It swims, it does not leap from place to place");
+                    before=at;
+                    game.update(.05f);
+                }
+                took[helped][game.reward]+=game.elapsed-from;many[helped][game.reward]++;
+                check(game.phase==HarvestGame.LAND&&!game.finished&&!game.won,"The fish comes out of the water before the card");
+                game.letGo();
+                float held=0;
+                while(!game.finished){check(game.lifted()>=held,"It is only lifted");held=game.lifted();game.update(.05f);}
+                check(game.won,"And then it is his");
+            }
+        }
+        check(right>70&&right<130&&styles[0]&&styles[1]&&styles[2],"The water lies now to the left, now to the right: "+right);
+        for(int fish:new int[]{HarvestGame.BROWN,HarvestGame.BLUE,HarvestGame.YELLOW,HarvestGame.PUFFER}){
+            double plain=took[0][fish]/many[0][fish],led=took[1][fish]/many[1][fish];
+            System.out.printf("Fish %d: %.1f s on the line, %.1f s when he pulls against it%n",fish,plain,led);
+            // With the first rules every fish took 10.7 to 11.7 seconds, played the same way.
+            check(plain<11.3&&led<plain-1,"No fish takes longer than before, and pulling against it helps");
+        }
+        // A fish that is on the hook at the last second is still his.
+        HarvestGame late=new HarvestGame(HarvestGame.ROD,-1,4,1);
+        while(late.elapsed<33||late.phase!=HarvestGame.BITE)late.update(.05f);
+        late.press();reelIn(late);
+        check(late.won||late.rodTimeExpired(),"The round ends one way or the other");
+
+        // Each way the coconuts hang can be won with stones to spare, by aiming between two.
+        int[] spare=new int[3];boolean calm=false,windy=false;
+        for(int seed=0;seed<90;seed++){
+            HarvestGame game=new HarvestGame(HarvestGame.COCONUT,0,seed,1);
+            float moved=0;
+            for(int i=0;i<60;i++){game.update(.05f);moved=Math.max(moved,Math.abs(game.hangsAt(0)-game.nutU[0]));}
+            calm|=moved==0;windy|=moved>.05f;
+            check(moved<.14f,"The crown swings, it does not fly about");
+            while(!game.finished){
+                double bestU=0,bestV=0;int most=-1;
+                for(int a=0;a<game.nutHits.length;a++)for(int b=a;b<game.nutHits.length;b++){
+                    if(game.nutHits[a]==2||game.nutHits[b]==2)continue;
+                    double u=(game.nutU[a]+game.nutU[b])/2,v=(game.nutV[a]+game.nutV[b])/2;int worth=0;
+                    for(int n=0;n<game.nutHits.length;n++)if(game.nutHits[n]<2&&Math.hypot(u-game.nutU[n],v-game.nutV[n])<.25f)worth+=2+game.nutHits[n];
+                    if(worth>most){most=worth;bestU=u;bestV=v;}
+                }
+                throwAt(game,bestU,bestV);
+                run(game,.4f);
+            }
+            check(game.won&&game.total>=5,"A good eye wins, seed "+seed+", hung "+game.style);
+            spare[game.style]+=10-game.attempts;
+        }
+        check(calm&&windy,"Some days are calm, some windy");
+        System.out.println("Stones left over: "+java.util.Arrays.toString(spare));
+    }
+
     private static void net(){
         HarvestGame net=new HarvestGame(HarvestGame.NET,-1,5,1);
         check(net.reward==59||net.reward==60||net.reward==2,"The net has its three original prizes");
@@ -288,7 +359,7 @@ public final class FieldChecks {
         for(int turn=0;turn<16;turn++){
             float x=palm%180+.5f+(float)Math.cos(turn*Math.PI/8)*2.5f,y=palm/180+.5f+(float)Math.sin(turn*Math.PI/8)*2.5f;
             double[] heart=Palm.heart(palm);
-            double look=Palm.behind(palm,x,y),ahead=-(heart[0]-x)*Math.sin(look)-(heart[1]-y)*Math.cos(look),
+            double look=Palm.behind(palm,x,y,turn%2*2-1),ahead=-(heart[0]-x)*Math.sin(look)-(heart[1]-y)*Math.cos(look),
                 aside=(heart[0]-x)*Math.cos(look)-(heart[1]-y)*Math.sin(look);
             check(Math.hypot(heart[0]-x,heart[1]-y)<1.2||ahead>0&&Math.abs(aside)<.75,"The camera sees the crown beside him: "+ahead+", "+aside);
         }

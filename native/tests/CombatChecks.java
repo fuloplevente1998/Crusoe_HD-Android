@@ -41,7 +41,7 @@ public final class CombatChecks {
 
     public static void main(String[] args)throws Exception {
         try(InputStream in=new FileInputStream(args[0])){data=new GameData(in);}
-        bow();arrows();prey();settling();blows();frightened();saved();
+        bow();foundAgain();arrows();prey();settling();blows();frightened();saved();
         System.out.println("Combat checks passed: "+passed);
     }
 
@@ -72,7 +72,7 @@ public final class CombatChecks {
         check(shoot(e,goat,.6f,0)&&e.combat.downed==goat,"The second one brings it down");
         e=field(4,4);arm(e,1);goat=beast(e,4);
         check(shoot(e,goat,.3f,1)&&e.combat.misses==1&&e.combat.downed<0,"An arrow from the edge of a wide ring goes wide");
-        check(e.combat.scared(goat)&&e.combat.stuck>0&&e.objectAt(goat)==4,"The missed goat takes fright");
+        check(e.combat.scared(goat)&&e.combat.lost.size()==1&&e.objectAt(goat)==4,"The missed goat takes fright, and the arrow stands in the ground");
 
         e=field(4,7);arm(e,1);
         check(e.combat.prey()==beast(e,4)&&e.combat.draw(beast(e,4)),"Seven tiles away the bow still reaches");
@@ -88,8 +88,41 @@ public final class CombatChecks {
             e=field(each.getKey(),3);arm(e,1);
             int count=0;
             while(e.combat.downed<0&&count<9){shoot(e,beast(e,each.getKey()),1.1f,0);count++;}
-            check(count==each.getValue(),data.items[each.getKey()].name+" falls to "+count+" full arrows");
+            int whole=each.getValue();
+            check(count==(whole>1?whole-1:1),data.items[each.getKey()].name+" falls to "+count+" full arrows when the first one comes as a surprise");
+            // One that has seen him takes as many as ever.
+            e=field(each.getKey(),3);arm(e,1);
+            int beast=beast(e,each.getKey());
+            check(e.combat.unaware(beast),"Nobody has seen him yet");
+            for(int i=0;i<40&&e.combat.unaware(beast);i++){e.x+=i%2==0?.25f:-.25f;e.wary.update(.05f);}
+            beast=beast(e,each.getKey());
+            check(!e.combat.unaware(beast),"Running about is noticed");
+            count=0;
+            while(e.combat.downed<0&&count<9){shoot(e,beast(e,each.getKey()),1.1f,0);count++;}
+            check(count==whole,data.items[each.getKey()].name+" falls to "+count+" full arrows");
         }
+    }
+
+    /** What went wide can be picked up again, and never makes more arrows than there were. */
+    private static void foundAgain()throws Exception {
+        GameEngine e=field(42,3);arm(e,1);
+        int beast=beast(e,42);
+        for(int i=0;i<4;i++)check(shoot(e,beast,.3f,1),"Shot "+i);
+        check(e.combat.arrows()==6&&e.combat.lost.size()==4,"Four arrows stand in the ground");
+        Combat.Lost arrow=e.combat.lost.get(0);
+        float x=e.x;
+        e.x=arrow.x()-.4f;e.y=arrow.y();
+        e.combat.draw(beast);e.combat.update(.02f);
+        check(e.combat.arrows()==6,"Not while he aims");
+        e.combat.letGo();e.combat.update(.02f);
+        check(e.combat.arrows()==10&&e.combat.lost.isEmpty()&&e.expansion.arrows==0&&e.inventory[ARROWS]==1,"Ten arrows are a whole bundle again");
+        GameEngine loaded=new GameEngine(data);loaded.load(e.encodeSave());
+        check(loaded.combat.arrows()==10&&loaded.combat.lost.isEmpty(),"And can be saved");
+        e.x=x;
+        for(int i=0;i<9;i++)shoot(e,beast,.3f,1);
+        check(e.combat.lost.size()==Combat.KEPT,"No more than six are kept");
+        e.combat.reset();
+        check(e.combat.lost.isEmpty(),"Another map has none of them");
     }
 
     private static void arrows()throws Exception {
@@ -213,8 +246,8 @@ public final class CombatChecks {
         check(fled>0,"Frightened jaguars run away and stay frightened as they go: "+fled);
         e=field(44,3);arm(e,1);
         int boar=beast(e,44);
-        shoot(e,boar,1.1f,0);
-        check(e.combat.vigour(boar)==.5f,"A wounded boar");
+        shoot(e,boar,.6f,0);
+        check(e.combat.vigour(boar)==.75f,"A wounded boar");
         wait(e,61);
         check(e.combat.vigour(boar)==1,"Wounds heal when it is left alone");
     }

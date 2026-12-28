@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TILE } from './landscape.js';
+import './mist.js';
 import { boulder } from './boulder.js';
 import { crafted } from './craft.js';
 import { Sculpt, mix } from './sculpt.js';
@@ -73,14 +74,24 @@ function dark() {
     outline.lineTo(WIDE, -.4);
     const geometry = new T.ShapeGeometry(outline, 14);
     hollow = new T.Mesh(geometry, new T.ShaderMaterial({
-        vertexShader: 'varying vec2 at; void main(){ at=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        name: 'hollow', fog: true, uniforms: T.UniformsUtils.clone(T.UniformsLib.fog),
+        vertexShader: `varying vec2 at;
+            #include <fog_pars_vertex>
+            void main(){
+                at=position.xy;
+                vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+                gl_Position=projectionMatrix*mvPosition;
+                #include <fog_vertex>
+            }`,
         fragmentShader: `varying vec2 at;
+            #include <fog_pars_fragment>
             void main(){
                 // A last grey of the stone at the rim, blackness further in.
                 float rim=smoothstep(.45,1.05,length(vec2(at.x/${WIDE.toFixed(2)},(at.y-.8)/1.12)));
                 float ground=1.-smoothstep(-.05,.42,at.y);
                 gl_FragColor=vec4(mix(vec3(.006,.007,.010),vec3(.060,.052,.044),max(rim*.55,ground*.8)),1.);
                 #include <colorspace_fragment>
+                #include <fog_fragment>
             }`,
     }));
     return hollow;

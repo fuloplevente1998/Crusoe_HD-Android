@@ -134,4 +134,53 @@ public class FridayViewTest {
         String frame=new IslandFrame().update(game,0,0,1,15);
         assertTrue(frame.contains("[5,"+camp+",3,0]")&&frame.contains("[6,"+(camp+1)+",1,1]"));
     }
+
+    private void islandAction(){
+        view.updateWorldActions();
+        for(GameView.WorldAction action:view.worldActions)if(action.tool()==GameView.ISLANDS){
+            activity.performWorldAction(action);
+            return;
+        }
+        fail("missing island action");
+    }
+
+    @Test public void islandSheetUsesTheJournalAndLocalButtons(){
+        int[] f=game.expansion.home;
+        f[Friday.STEP]=Friday.MET;
+        f[Friday.CAMP]=158*180+37;
+        f[Friday.SHORE]=163*180+24;
+        stand(friday().camp()+1);
+        activity.journal();
+        press("Szigetek");
+        assertTrue(says(activity.panels.top(),"kunyhót"));
+        press("Vállalom");
+        assertEquals(1,game.islands.state[IslandQuests.TIDES]);
+        game.enterReef();
+        stand(QuietReef.HARBOR_TILE);
+        int shells=game.inventory[67];
+        islandAction();
+        press("Gyűjtés");
+        assertEquals(shells+2,game.inventory[67]);
+        game.area=GameEngine.Area.FOG;
+        game.expansion.endgameFlags|=ExpansionState.END_LIGHTHOUSE;
+        game.islands.state[IslandQuests.KEEPER]=KeeperStory.CAMP;
+        game.inventory[ExpansionCatalog.HERB_TEA]=1;
+        stand(FogIsland.CAMP_TILE+180);
+        islandAction();
+        press("A következő hajótöröttnek");
+        press("Mégsem");
+        assertEquals(1,game.inventory[ExpansionCatalog.HERB_TEA]);
+        activity.panels.dismissAll();
+        islandAction();
+        press("A következő hajótöröttnek");
+        press("A kikötőhöz");
+        assertEquals(KeeperStory.HARBOR,KeeperStory.stage(game));
+        assertEquals(0,game.inventory[ExpansionCatalog.HERB_TEA]);
+        Texts.english=true;
+        try{
+            activity.journal();
+            press("Islands");
+            assertTrue(says(activity.panels.top(),"directions to the harbor"));
+        }finally{Texts.english=false;}
+    }
 }

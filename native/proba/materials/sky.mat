@@ -1,0 +1,74 @@
+// sky() of landscape.js: the clouds move, the ridges come as two lines, a flock banks over the water.
+material {
+    name : sky,
+    parameters : [
+@PARAMS
+        { type : sampler2d, name : ridges }, { type : float, name : veil }
+    ],
+    variables : [ { name : ray, precision : high } ],
+    shadingModel : unlit, blending : opaque, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        material.ray = vec4(getPosition().xyz,1.);
+        material.worldPosition = getWorldFromModelMatrix()*vec4(getPosition().xyz+materialParams.eye,1.);
+    }
+}
+fragment {
+    #include "common.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp vec3 r = normalize(variable_ray.xyz);
+        highp float time = materialParams.seconds;
+        float y = max(r.y,0.), overcast = materialParams.weather.y, day = materialParams.weather.z, high = materialParams.weather.w, dusk = day*(1.-high);
+        vec3 sunDir = materialParams.sunDir;
+        // Noon, dusk and night palettes for the horizon, the middle sky and the zenith.
+        vec3 low = mix(vec3(.05,.11,.2),mix(vec3(1.,.55,.3),vec3(1.,.904,.645),high),day);
+        vec3 mid = mix(vec3(.025,.07,.16),mix(vec3(.46,.42,.6),vec3(.095,.648,.908),high),day);
+        vec3 top = mix(vec3(.008,.025,.075),mix(vec3(.07,.13,.38),vec3(.016,.273,.661),high),day);
+        vec3 col = mix(low,mid,smoothstep(0.,.21+.12*dusk,y));
+        col = mix(col,top,smoothstep(.15,.83,y));
+        highp float glow = max(dot(r,sunDir),0.);
+        col += vec3(.9,.36,.12)*dusk*glow*glow*glow*(1.-smoothstep(0.,.35,y));
+        float night = 1.-smoothstep(.05,.45,day);
+        if (night > 0.) {
+            highp vec3 cell = floor(r*150.);
+            highp float seed = fract(sin(dot(cell,vec3(12.99,78.23,37.71)))*43758.55);
+            float star = step(.991,seed)*(1.-smoothstep(.12,.3,length(fract(r*150.)-.5)))*(.5+40.*(seed-.991));
+            col += vec3(.85,.9,1.)*star*(.6+.4*sin(time*2.3+dot(cell,vec3(1.7,3.1,2.3))))*night*smoothstep(.04,.3,y)*(1.-overcast)*1.6;
+        }
+        highp vec2 drift = r.xz/(y+.035)*.84+vec2(time*.013,16.);
+        float n = fbm(drift), cover = mix(.54,.36,overcast);
+        float cloud = smoothstep(cover,cover+.11,n)*smoothstep(.019,.12,y);
+        float clouded = max(cloud,overcast*.35*smoothstep(.0,.2,y));
+        if (clouded > 0.) {
+            float thick = smoothstep(cover+.04,cover+.3,n), lit = clamp(.5+2.2*(n-fbm(drift+sunDir.xz*.12)),0.,1.);
+            vec3 base = mix(vec3(.6,.72,.82),vec3(.5,.53,.6),overcast);
+            vec3 cloudColor = mix(mix(vec3(.754,.91,.98),base,thick),mix(vec3(1.,.985,.864),vec3(1.,.62,.42),dusk),lit*(1.-.6*overcast));
+            cloudColor = mix(vec3(.05,.08,.14),cloudColor,smoothstep(0.,.35,day));
+            col = mix(col,mix(cloudColor,vec3(.62,.67,.72)*mix(.15,1.,day),overcast*.55),clouded);
+        }
+        col += mix(vec3(.71,.39,.135)*pow(glow,12.)+vec3(1.,.84,.5)*pow(glow,520.),vec3(.12,.16,.22)*pow(glow,40.),night)*(1.-.8*overcast);
+        // The moon: a pale disc with a few darker seas.
+        if (night > 0.) col = mix(col,vec3(.95,.97,1.)*(.82+.18*noise(r.xy*900.))*2.2,smoothstep(.9988,.9993,glow)*night*(1.-cloud)*(1.-overcast));
+        // Two volcanic ridges, one behind the other: violet at dusk, ink blue at night.
+        float haze = smoothstep(.0,.13,y);
+        vec3 hills = mix(vec3(.11,.16,.26),mix(vec3(.85,.55,.62),vec3(1.),high),day);
+        highp float turn = atan(r.z,r.x);
+        vec2 ridge = textureLod(materialParams_ridges,vec2(turn/6.2831853+.5,.5),0.).rg;
+        col = mix(col,mix(vec3(.58,.8,.82),vec3(.21,.49,.59),haze)*hills,smoothstep(y,y+.003,ridge.x));
+        col = mix(col,mix(vec3(.31,.66,.67),vec3(.06,.35,.4),haze)*hills*mix(.7,1.,high),smoothstep(y,y+.002,ridge.y));
+        if (abs(r.y-.148) < .1) for (int i = 0; i < 5; i++) {
+            float k = float(i);
+            highp float azimuth = mod(time*.039+3.01+.073*k,6.283)-3.1415;
+            highp vec2 q = vec2(turn,r.y)-vec2(azimuth+3.08,.148+.054*sin(1.7*k)+.017*sin(time*.95+k));
+            q.x = mod(q.x+3.1416,6.2832)-3.1416;
+            float wing = abs(q.x)*54., line = .007*sin(wing*2.7)+.009*wing*sin(3.2*time+k);
+            col = mix(col,vec3(.055,.175,.209),day*(1.-smoothstep(.00045,.0023,abs(q.y-line)))*(1.-smoothstep(.7,1.,wing)));
+        }
+        col *= materialParams.tone;
+        col = mix(col,materialParams.fog.rgb,materialParams.veil*mix(1.,.72,smoothstep(.05,.7,y)));
+        material.baseColor = vec4(col+sunlitAir(72.),1.);
+    }
+}

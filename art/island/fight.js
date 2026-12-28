@@ -2,18 +2,12 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TILE } from './landscape.js';
 import { RING, SIGHT, ALERT, BAR } from './marks.js';
+import { heldTools, part } from './held-tools.js';
 import { bend } from './strands.js';
 
 // The bow, its arrows, the signs over the animals and the blows of a fight.
 // Combat.java decides, SceneFrame.java tells, this draws.
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-function part(geometry, hex) {
-    const g = geometry.index ? geometry.toNonIndexed() : geometry, c = new T.Color(hex), colours = new Float32Array(g.attributes.position.count * 3);
-    for (let i = 0; i < colours.length; i += 3) c.toArray(colours, i);
-    g.setAttribute('color', new T.BufferAttribute(colours, 3));
-    g.deleteAttribute('uv');
-    return g;
-}
 // Along +z, the point at the origin.
 function arrowShape() {
     const parts = [
@@ -23,34 +17,28 @@ function arrowShape() {
     for (let i = 0; i < 3; i++) parts.push(part(new T.PlaneGeometry(.075, .20).rotateX(Math.PI / 2).translate(.05, 0, -.82).rotateZ(i * 2.094), 0xc8482f));
     return mergeGeometries(parts);
 }
-// Along +y from the hand.
-const blades = {
-    machete: () => [part(new T.CylinderGeometry(.026, .030, .20, 8).translate(0, .04, 0), 0x5a3820),
-        part(new T.BoxGeometry(.012, .62, .10).translate(0, .44, .012), 0xc3cbc8), part(new T.ConeGeometry(.052, .12, 4).scale(.16, 1, 1).translate(0, .80, .012), 0xc3cbc8)],
-    knife: () => [part(new T.CylinderGeometry(.024, .027, .17, 8).translate(0, .03, 0), 0x5a3820),
-        part(new T.BoxGeometry(.012, .25, .065).translate(0, .235, .008), 0xc3cbc8), part(new T.ConeGeometry(.034, .10, 4).scale(.2, 1, 1).translate(0, .41, .008), 0xc3cbc8)],
-    axe: () => [part(new T.CylinderGeometry(.022, .028, .78, 8).translate(0, .28, 0), 0x8a5a32),
-        part(new T.BoxGeometry(.05, .15, .24).translate(0, .60, .07), 0x8f9894), part(new T.BoxGeometry(.018, .20, .06).translate(0, .60, .21), 0xd6dcd8)],
-    hammer: () => [part(new T.CylinderGeometry(.022, .026, .58, 8).translate(0, .20, 0), 0x8a5a32),
-        part(new T.BoxGeometry(.10, .11, .26).translate(0, .50, 0), 0x8f9894)],
-};
 const inHand = { 96: 'machete', 5: 'axe', 76: 'knife', 77: 'hammer' };
 
 export function fights(scene, kit) {
-    const { mark, strand, arms, hero } = kit, matte = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, transparent: true });
-    const arrow = new T.Mesh(arrowShape(), matte), tools = {};
+    const { mark, strand, arms, hero } = kit, matte = new T.MeshLambertMaterial({ name: 'fading', vertexColors: true, side: T.DoubleSide, transparent: true });
+    const arrow = new T.Mesh(arrowShape(), matte), tools = heldTools(scene);
     // The way of the blade, fading out behind it.
     const sweep = new T.RingGeometry(.66, 1.42, 24, 1, 0, 1.25), fade = new Float32Array(sweep.attributes.position.count * 4);
     for (let i = 0; i < fade.length / 4; i++) fade.set([1, .97, .87, (1 - i % 25 / 24) ** 1.6 * (i < 25 ? .1 : 1)], i * 4);
     sweep.setAttribute('color', new T.BufferAttribute(fade, 4));
-    const trace = new T.Mesh(sweep, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }));
+    const trace = new T.Mesh(sweep, new T.MeshBasicMaterial({ name: 'flat', vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }));
     for (const mesh of [arrow, trace]) {
         mesh.frustumCulled = false;
         mesh.visible = false;
         scene.add(mesh);
     }
     trace.renderOrder = 7;
-    const from = V(), to = V(), hold = V(), way = V(), side = V(), a = V(), b = V(), k = V(), up = V(), Z = V(0, 0, 1), turn = new T.Quaternion();
+    // The ones that went wide stand in the ground until he finds them (Combat.java).
+    const lost = new T.InstancedMesh(arrow.geometry, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 6), matrix = new T.Matrix4(), turn = new T.Quaternion(), big = V(1.35, 1.35, 1.35);
+    lost.frustumCulled = false;
+    lost.count = 0;
+    scene.add(lost);
+    const from = V(), to = V(), hold = V(), way = V(), side = V(), a = V(), b = V(), k = V(), up = V(), Z = V(0, 0, 1);
     let world;
     const ground = (x, z) => Math.max(0, world.height(x, z));
 
@@ -59,7 +47,7 @@ export function fights(scene, kit) {
         arrow.quaternion.setFromUnitVectors(Z, way.copy(direction).normalize());
     }
     // The bow stands upright in the stretched hand, its string goes back to the other one.
-    function bow([x, z, size, ring, strain]) {
+    function bow([x, z, size, ring, strain, unaware]) {
         to.set(x * TILE, ground(x, z) + Math.min(1.1, .34 * size * TILE * .5), z * TILE);
         hold.copy(arms.left);
         way.subVectors(to, hold).normalize();
@@ -80,7 +68,7 @@ export function fights(scene, kit) {
         matte.opacity = 1;
         arrow.scale.setScalar(1);
         pointing(a.copy(notch).addScaledVector(way, .92), k.copy(way));
-        mark.add(SIGHT, to, .34 + ring * TILE * .5, strain >= 1 ? 0xffd27a : 0xfff3cf, strain);
+        mark.add(SIGHT, to, .34 + ring * TILE * .5, unaware ? 0xa6e07a : strain >= 1 ? 0xffd27a : 0xfff3cf, strain);
     }
     function shot([x0, z0, x1, z1, t, alpha]) {
         from.set(x0 * TILE, ground(x0, z0) + 1.55, z0 * TILE);
@@ -99,23 +87,9 @@ export function fights(scene, kit) {
         // A streak behind it, so that the eye can follow.
         if (t < 1) strand.add(way.copy(a).addScaledVector(k.normalize(), -1.2), b.copy(way).addScaledVector(k, -2.2), .021, 0xffffff);
     }
-    function weapon(item) {
-        const name = inHand[item] ?? 'machete';
-        if (!tools[name]) {
-            tools[name] = new T.Mesh(mergeGeometries(blades[name]()), new T.MeshLambertMaterial({ vertexColors: true }));
-            tools[name].frustumCulled = false;
-            tools[name].castShadow = true;
-            scene.add(tools[name]);
-        }
-        return tools[name];
-    }
     function blow(t, item) {
-        const tool = weapon(item), forearm = arms.forearm;
-        tool.visible = true;
-        tool.position.copy(arms.right);
-        // It goes on the way of the forearm, turned forward in the fist.
-        forearm.getWorldQuaternion(tool.quaternion);
-        tool.quaternion.multiply(turn.setFromAxisAngle(a.set(1, 0, 0), -.55));
+        // Turned forward in the fist.
+        tools.show(inHand[item] ?? 'machete', arms, -.55);
         // As fast as the arm (arms.js).
         const swing = T.MathUtils.smoothstep(t, .02, .42), gone = T.MathUtils.smoothstep(t, .35, .75);
         trace.visible = swing > 0 && gone < 1;
@@ -130,9 +104,17 @@ export function fights(scene, kit) {
         pose: fight => fight.draw ? 'draw' : fight.swing !== undefined ? 'blow' : null,
         update(fight, map) {
             arrow.visible = trace.visible = false;
-            for (const tool of Object.values(tools)) tool.visible = false;
+            tools.hide();
+            lost.count = 0;
+            lost.visible = false;
             if (!fight) return;
             world = map;
+            for (const [x, z, x0, z0] of fight.lost ?? []) {
+                turn.setFromUnitVectors(Z, k.set(x - x0, -1.15 * Math.hypot(x - x0, z - z0), z - z0).normalize());
+                lost.setMatrixAt(lost.count++, matrix.compose(a.set(x * TILE, ground(x, z) + .05, z * TILE), turn, big));
+            }
+            lost.visible = lost.count > 0;
+            lost.instanceMatrix.needsUpdate = true;
             for (const [x, z, size, windup, flash, left] of fight.beasts) {
                 const y = ground(x, z), high = size * TILE * .5;
                 if (windup > 0) {

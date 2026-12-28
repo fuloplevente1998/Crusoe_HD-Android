@@ -24,6 +24,29 @@ export function arms(hero) {
         return { side, bone, forearm: hero.getObjectByName(forearm), rest, along: Y.clone().applyQuaternion(rest), out, hand: new T.Vector3() };
     });
     let pose = null, weight = 0;
+    // Where each hand is led to, as he sees it, and how much.
+    const led = sides.map(() => ({ to: new T.Vector3(), weight: 0 }));
+    const chest = sides[0].bone.parent, face = new T.Quaternion(), to = new T.Vector3(), pole = new T.Vector3();
+    const upperLong = sides[0].forearm.position.length(), lowerLong = .41;
+    function reach({ bone, forearm, rest, along, out, hand }, { to: goal, weight }) {
+        if (weight < .004) return;
+        chest.updateWorldMatrix(true, false);
+        chest.getWorldQuaternion(face).invert();
+        to.copy(goal).applyMatrix4(hero.matrixWorld).sub(hand.copy(bone.position).applyMatrix4(chest.matrixWorld)).applyQuaternion(face);
+        const far = Math.min(Math.max(to.length(), .16), (upperLong + lowerLong) * .995);
+        to.normalize();
+        // The elbow gives down and outward.
+        pole.set(out * .62, -.72, .30).addScaledVector(to, -(out * .62 * to.x - .72 * to.y + .30 * to.z)).normalize();
+        const cos = (upperLong * upperLong + far * far - lowerLong * lowerLong) / (2 * upperLong * far);
+        upper.copy(to).multiplyScalar(cos).addScaledVector(pole, Math.sqrt(Math.max(0, 1 - cos * cos)));
+        lower.copy(to).multiplyScalar(far).addScaledVector(upper, -upperLong).normalize();
+        turn.setFromUnitVectors(along, upper).multiply(rest);
+        bone.quaternion.slerp(turn, weight);
+        lower.applyQuaternion(back.copy(turn).invert());
+        forearm.quaternion.slerp(turn.setFromUnitVectors(Y, lower), weight);
+        forearm.updateWorldMatrix(true, false);
+        hand.set(0, lowerLong, .02).applyMatrix4(forearm.matrixWorld);
+    }
     const blend = (name, side, i, out) => {
         const [x, y, z] = (poses[name][side] ?? poses.draw[side])[i];
         return out.set(x, y, z);
@@ -33,6 +56,22 @@ export function arms(hero) {
         right: sides[0].hand, left: sides[1].hand,
         forearm: sides[0].forearm,
         get weight() { return weight; },
+        /** Leads the hands to two points of the world (deeds.js), after the clips and the legs. */
+        lead(dt, right, much, left, more) {
+            for (const [i, goal, wanted] of [[0, right, much], [1, left, more]]) {
+                led[i].weight = damp(led[i].weight, wanted, 26, dt);
+                if (wanted > 0) hero.worldToLocal(led[i].to.copy(goal));
+                reach(sides[i], led[i]);
+            }
+        },
+        /** Lets go of them. */
+        rest(dt) {
+            for (const [i, hand] of led.entries()) if (hand.weight) {
+                hand.weight = damp(hand.weight, 0, 14, dt);
+                if (hand.weight < .004) hand.weight = 0;
+                reach(sides[i], hand);
+            }
+        },
         // After the clips, the legs and the lamp have moved him. `tilt` raises both arms, `blow` runs from 0 to 1.
         update(dt, next, tilt = 0, blow = 0) {
             if (next && next !== pose) { pose = next; }

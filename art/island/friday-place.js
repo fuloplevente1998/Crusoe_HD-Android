@@ -27,6 +27,7 @@ const STEPS = 9, STRIDE = .60;
 let sole;
 function printMaterial() {
     return new T.ShaderMaterial({
+        name: 'sole',
         uniforms: { night },
         vertexShader: `attribute float faint; varying vec2 at; varying vec2 sun; varying float fresh;
             void main(){ at=(uv*2.-1.)*vec2(.72,1.12); fresh=faint;
@@ -93,11 +94,13 @@ let flame, patch, halo;
 const glowing = body => ({ uniforms: { power: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, ...body });
 export function warm(heightAt, tx, tz, wide, high) {
     patch ??= new T.ShaderMaterial(glowing({
+        name: 'warm',
         vertexShader: 'varying vec2 at; void main(){ at=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
         fragmentShader: 'uniform float power; varying vec2 at; void main(){ float r=1.-min(1.,length(at)); gl_FragColor=vec4(mix(vec3(1.,.22,.02),vec3(1.,.36,.07),r)*power*r*r*(.35+.65*r),1.);\n#include <colorspace_fragment>\n}',
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -40,
     }));
     halo ??= new T.ShaderMaterial(glowing({
+        name: 'halo',
         vertexShader: 'varying vec2 at; void main(){ at=position.xy; vec4 middle=modelViewMatrix*vec4(0.,0.,0.,1.); float size=length(modelMatrix[0].xyz); middle.xyz*=1.-min(.4,.55*size/length(middle.xyz)); gl_Position=projectionMatrix*(middle+vec4(position.xy*size,0.,0.)); }',
         fragmentShader: 'uniform float power; varying vec2 at; void main(){ float r=1.-min(1.,length(at)); gl_FragColor=vec4(mix(vec3(1.,.20,.02),vec3(1.,.50,.14),r)*power*r*r*r,1.);\n#include <colorspace_fragment>\n}',
     }));

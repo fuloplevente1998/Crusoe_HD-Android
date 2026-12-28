@@ -18,7 +18,7 @@ async function man() {
     const hero = gltf.scene.getObjectByName('Robinson');
     refineCastaway(hero);
     sculptRobinson(hero);
-    const legs = gait(hero, () => 0), living = presence(hero, legs), mixer = new T.AnimationMixer(hero);
+    const legs = gait(hero, () => 0), living = presence(hero, legs, () => .2), mixer = new T.AnimationMixer(hero);
     mixer.clipAction(T.AnimationClip.findByName(gltf.animations, 'Idle')).play();
     return { hero, legs, living, frame(dt, moving = false, busy = false) {
         living.rest();
@@ -73,6 +73,6 @@ test('the head leads into a turn', async () => {
     for (let i = 0; i < 30; i++) frame(1 / 30, true, false);
     const rest = way();
     for (let i = 0; i < 10; i++) { hero.rotation.y += .1; hero.position.z += .1; frame(1 / 30, true); }
-    const now = way(), turned = Math.atan2(now.x, now.z) - Math.atan2(rest.x, rest.z);
+    const now = way(), turned = Math.atan2(rest.z * now.x - rest.x * now.z, rest.x * now.x + rest.z * now.z);
     assert.ok(turned > 1.1, `the body turned 1.0, the head ${turned}`);
 });

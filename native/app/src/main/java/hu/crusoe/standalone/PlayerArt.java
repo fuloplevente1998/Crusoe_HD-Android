@@ -21,21 +21,56 @@ final class PlayerArt {
 
     // The base atlas has blue knee-length cloth baked into every pose.
     private final LightingColorFilter bareLegs=new LightingColorFilter(0xffff9955,0xff361b0b);
-    private final LightingColorFilter wrap=new LightingColorFilter(0xff71472e,0xff120800);
     private final Bitmap poses, clothing;
     private final Rect source=new Rect();
     private final RectF target=new RectF();
     private final Paint spritePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Paint toolPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final SatchelArt satchel;
     private final Path curve=new Path();
     private final LightingColorFilter[] materials=new LightingColorFilter[GARMENT_COLORS.length];
 
-    PlayerArt(Bitmap poses,Bitmap clothing){
+    PlayerArt(Bitmap poses,Bitmap clothing,Bitmap satchel){
         this.poses=poses;
         this.clothing=clothing;
+        this.satchel=new SatchelArt(satchel);
         for(int i=0;i<materials.length;i++)materials[i]=new LightingColorFilter(GARMENT_COLORS[i],i>=4&&i<12?0xff150f07:0);
         toolPaint.setStrokeCap(Paint.Cap.ROUND);
         toolPaint.setStrokeJoin(Paint.Join.ROUND);
+    }
+
+    // The eight poses of his work (robinson-deeds.png, build_deed_atlas.py): bending down, a thing in the
+    // palm, the hand at the mouth, drinking, the axe up and down, the hammer up and down.
+    static final int BEND=0, HOLD=1, BITE=2, SIP=3, RAISE=4, HIT=5, LIFT=6, KNOCK=7;
+    /** The hand of every pose in shares of its cell. */
+    static final float[][] HANDS={{.591f,.823f},{.719f,.388f},{.591f,.291f},{.573f,.149f},{.606f,.176f},{.711f,.742f},{.433f,.364f},{.574f,.837f}};
+    static final int SIZE=106;
+    private Bitmap deeds,deedClothing;
+    void deeds(Bitmap poses,Bitmap clothing){deeds=poses;deedClothing=clothing;}
+    boolean works(){return deeds!=null;}
+
+    /** One of them in his saved wardrobe, turned to the right or mirrored. */
+    void work(Canvas canvas,GameEngine game,int pose,float x,float y,boolean mirror){
+        target.set(x-SIZE*.5f,y-SIZE,x+SIZE*.5f,y);
+        if(mirror){
+            canvas.save();
+            canvas.scale(-1,1,x,y);
+        }
+        int load=Satchel.fullness(game.inventory);
+        satchel.behindWork(canvas,pose,load,x-SIZE*.5f,y-SIZE);
+        spritePaint.setColorFilter(null);
+        drawCell(canvas,deeds,0,pose,deeds.getHeight());
+        // Trousers, footwear, top, hat; the hide wrap stands on the fifth row.
+        int size=deedClothing.getWidth()/8;
+        for(int layer=3;layer>=0;layer--){
+            int item=game.wornItem(layer);
+            if(item<99||item>=99+materials.length)continue;
+            spritePaint.setColorFilter(materials[item-99]);
+            drawCell(canvas,deedClothing,item==104?4:layer,pose,size);
+        }
+        spritePaint.setColorFilter(null);
+        satchel.overWork(canvas,pose,x-SIZE*.5f,y-SIZE);
+        if(mirror)canvas.restore();
     }
 
     void walk(Canvas canvas,GameEngine game,float x,float y){
@@ -53,8 +88,10 @@ final class PlayerArt {
         float lean=(float)(1-Math.cos(2*phase))*.5f;
         canvas.save();
         canvas.translate(x,y);
-        canvas.scale(1,1-.009f*lean);
-        canvas.skew(-.017f*sway,0);
+        boolean running=game.runs();
+        canvas.scale(1,1-(running?.018f:.009f)*lean);
+        float forward=row==2?(mirror?-1:1):row==1||row==3?(mirror?-.55f:.55f):0;
+        canvas.skew(-.017f*sway-(running?.10f*forward:0),0);
         draw(canvas,game,row,(int)game.animation,0,0,106,mirror);
         canvas.restore();
     }
@@ -65,25 +102,25 @@ final class PlayerArt {
             canvas.save();
             canvas.scale(-1,1,x,y);
         }
+        int load=Satchel.fullness(game.inventory);
+        float step=frame==IDLE?0:(float)Math.cos(frame*Math.PI/2)*1.1f;
+        satchel.behind(canvas,row,load,x,y,step);
         spritePaint.setColorFilter(null);
         drawCell(canvas,poses,row,frame,poses.getWidth()/COLUMNS);
         int sizeOfClothingCell=clothing.getWidth()/(2*COLUMNS);
         // Trousers first, so the shoe edge is visible on the ankle.
         int legs=game.wornItem(3);
-        if(legs<0||legs==104){
-            // Mask the old shorts, then restore a short wrap above the knees.
+        if(legs==104){
+            // Bare legs in place of the torn blue shorts, for the short hide wrap.
             spritePaint.setColorFilter(bareLegs);
             drawCell(canvas,clothing,ROWS+row,COLUMNS+frame,sizeOfClothingCell);
-            if(legs<0){
-                spritePaint.setColorFilter(wrap);
-                drawCell(canvas,clothing,2*ROWS+row,frame,sizeOfClothingCell);
-            }
         }
         garment(canvas,legs,3,row,frame,sizeOfClothingCell);
         garment(canvas,game.wornItem(2),2,row,frame,sizeOfClothingCell);
         garment(canvas,game.wornItem(1),1,row,frame,sizeOfClothingCell);
         garment(canvas,game.wornItem(0),0,row,frame,sizeOfClothingCell);
         spritePaint.setColorFilter(null);
+        satchel.over(canvas,row,load,x,y,step);
         if(mirror)canvas.restore();
     }
 

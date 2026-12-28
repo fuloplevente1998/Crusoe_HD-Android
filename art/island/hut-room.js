@@ -9,6 +9,7 @@ import { hutMore } from './hut-more.js';
 import { hut, planOf } from './hut-plan.js';
 import { shellShape } from './hut-shell.js';
 import { leaveOut } from './hut-walls.js';
+import { roomHero } from './room-hero.js';
 import { TILE } from './landscape.js';
 import { seated } from './raft-mate.js';
 import { tentMore } from './tent-more.js';
@@ -28,7 +29,7 @@ export function floorAt(height, tx, tz, plan = hut) {
 }
 
 export function hutRoom(scene, hero, gl) {
-    const root = new T.Group(), depths = nearBuffer(gl), view = roomCamera(), feet = new T.Vector3(), matrix = new T.Matrix4();
+    const root = new T.Group(), depths = nearBuffer(gl), him = roomHero(hero, depths), view = roomCamera(), feet = new T.Vector3(), matrix = new T.Matrix4();
     const shade = (mesh, part = 0) => {
         // The sun sees the simpler shape behind the full one.
         mesh.castShadow = mesh.receiveShadow = true;
@@ -41,7 +42,7 @@ export function hutRoom(scene, hero, gl) {
     };
     // The shell of each room, once it has been seen.
     const shells = new Map();
-    let plan = hut, shell, walls, more, goesOn, stuff, dark, ghost, flame, veil, guest, world, hide, room = null, layout, seconds = 0, power = 0, refit = 0, blocks = [], hanging = null, opaque = [], spot = null;
+    let plan = hut, shell, walls, more, goesOn, stuff, dark, ghost, flame, veil, guest, world, hide, room = null, layout, seconds = 0, power = 0, refit = 0, blocks = [], hanging = null;
     root.name = 'hut room';
     root.visible = false;
 
@@ -79,13 +80,13 @@ export function hutRoom(scene, hero, gl) {
         stuff.material = insideMaterial(next);
     }
     // Everything he does not carry is one mesh, made again when something has been moved.
-    function arrange({ things, held, guest: cell, letters, medals }) {
-        const next = JSON.stringify([plan.name, things.filter(([thing]) => thing !== held), cell, letters, medals]);
+    function arrange({ things, held, guest: cell, letters, medals, keeps }) {
+        const next = JSON.stringify([plan.name, things.filter(([thing]) => thing !== held), cell, letters, medals, keeps]);
         if (next === layout) return;
         layout = next;
         const standing = things.filter(([thing]) => thing !== held), lamp = standing.find(([thing]) => thing === LAMP);
         for (const mesh of [stuff, dark]) mesh.geometry.dispose();
-        const made = furnish(cell >= 0 ? [...standing, [STOOL, cell % plan.wide, floor(cell / plan.wide), 0]] : standing, { letters, medals }, plan);
+        const made = furnish(cell >= 0 ? [...standing, [STOOL, cell % plan.wide, floor(cell / plan.wide), 0]] : standing, { letters, medals, keeps }, plan);
         stuff.geometry = made.geometry;
         dark.geometry = made.shade;
         stuff.visible = dark.visible = !!made.geometry.attributes.position;
@@ -95,15 +96,7 @@ export function hutRoom(scene, hero, gl) {
     // Robinson is drawn with the room, and grows faint where the camera has no other place to be.
     function own() {
         depths.take(root);
-        depths.take(hero);
-        hero.traverse(({ isMesh, material }) => {
-            // The spot under his feet is made for sand.
-            if (isMesh && material.isMeshBasicMaterial && material.polygonOffset && !spot) { spot = [material, material.color.clone()]; material.color.setRGB(.22, .24, .32); }
-            if (!isMesh || material.transparent || opaque.some(([m]) => m === material)) return;
-            opaque.push([material, material.color?.clone(), material.opacity, material.alphaHash]);
-            material.alphaHash = true;
-            material.needsUpdate = true;
-        });
+        him.take();
         world?.root.traverse(o => { if (o.userData.company) depths.take(o); });
     }
     function leave() {
@@ -111,16 +104,7 @@ export function hutRoom(scene, hero, gl) {
         room = null;
         hide.leave();
         depths.end();
-        for (const [material, color, opacity, hashed] of opaque) {
-            if (color) material.color.copy(color);
-            material.opacity = opacity;
-            material.alphaHash = hashed;
-            material.needsUpdate = true;
-        }
-        opaque = [];
-        if (spot) spot[0].color.copy(spot[1]);
-        spot = null;
-        hero.visible = true;
+        him.leave();
         root.visible = false;
         if (guest) guest.model.visible = false;
         glow.lamp.value = glow.hand.value = power = 0;
@@ -136,11 +120,14 @@ export function hutRoom(scene, hero, gl) {
     }
     const gold = new T.Color(.85, .74, .66), rain = new T.Color(.70, .76, .80), late = new T.Color(.23, .30, .44);
     const tinted = new T.Color(), lantern = new T.Color(1.62, 1.12, .74), skin = new T.Color(1.52, 1.33, 1.06), plain = new T.Color();
-    let dim = 0;
+    let dim = 0, seen = 1, above = false;
     return {
         root, view,
         get inside() { return !!room; },
         get floor() { return root.position.y; },
+        floorAt: () => root.position.y,
+        // For the native engine (native-room.js).
+        get told() { return room && { at: root.position, tint: tinted, seen, spot: him.spot, above, hide }; },
         // Says whether he has just gone in or out. `now` is the world the state belongs to.
         update(state, now) {
             const was = !!room;
@@ -199,7 +186,7 @@ export function hutRoom(scene, hero, gl) {
             // The lantern on his skin and clothes.
             const near = hanging ? power / (1 + .05 * ((feet.x - hanging[0]) ** 2 + (feet.z - hanging[1]) ** 2)) : 0;
             tinted.copy(plain).lerp(lantern, max(near, min(.7, 3 * (lamp?.power ?? 0))));
-            for (const [material, color] of opaque) if (color) material.color.copy(color).multiply(tinted);
+            him.tint(tinted);
             if (guest?.model.visible) {
                 const [x, z] = plan.middle(room.guest % plan.wide, floor(room.guest / plan.wide));
                 // He sits toward the middle of the room, and looks up at his friend.
@@ -213,7 +200,8 @@ export function hutRoom(scene, hero, gl) {
         camera(camera, focus, state, moving, dt) {
             view.update(camera, root.position, feet, focus, state, { moving, held: room.held >= 0, blocks, lamp: hanging, plan }, dt);
             leaveOut(walls.geometry, view.out);
-            const { x, y, z } = camera.position, above = state.tilt < 1;
+            const { x, y, z } = camera.position;
+            above = state.tilt < 1;
             const rest = above ? null : goesOn.of(view.out);
             more.visible = !!rest;
             if (rest) more.geometry = rest;
@@ -222,9 +210,8 @@ export function hutRoom(scene, hero, gl) {
             for (let i = 0; i < 4; i++) veil.material.uniforms.there.value.setComponent(i, view.out[i] ? 0 : 1);
             shell.userData.open = above && y - root.position.y > plan.top;
             shell.geometry.setDrawRange(0, shell.userData.open ? shell.geometry.userData.open : shell.geometry.userData.full);
-            const seen = above ? 1 : smoothstep(hypot(x - hero.position.x, z - hero.position.z), .50, 1.05) * lerp(1, 0, smoothstep(view.peek, .25, .7));
-            hero.visible = seen > .04;
-            for (const [material] of opaque) material.opacity = seen;
+            seen = above ? 1 : smoothstep(hypot(x - hero.position.x, z - hero.position.z), .50, 1.05) * lerp(1, 0, smoothstep(view.peek, .25, .7));
+            him.fade(seen);
             hide.update(camera.position, above);
         },
         leave,

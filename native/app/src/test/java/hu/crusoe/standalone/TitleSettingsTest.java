@@ -207,6 +207,27 @@ public class TitleSettingsTest {
         assertNotNull(button(a.panels.top(),"Visszaállítás"));
     }
 
+    /** The way of the emulator's run (native/proba/tools/emulator.sh) into both rooms. */
+    @Test public void theTestPageLeadsIntoTheHutTheTentAndACave()throws Exception {
+        GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
+        GameActivity a=create("hu");
+        a.gameView.screen=GameView.WORLD;
+        for(String home:new String[]{"Teszt: Kunyhó","Teszt: Sátor"}){
+            a.settings(SettingsPanel.TESTS);
+            button(a.panels.top(),home).performClick();
+            for(int i=0;i<60;i++)a.engine.homestead.room.tick(1/30f,0,0);
+            assertTrue(home,a.engine.homestead.room.inside());
+            StringBuilder told=new StringBuilder();
+            a.engine.homestead.room.write(told);
+            assertEquals(home,home.endsWith("Sátor"),told.indexOf("\"tent\":1")>0);
+        }
+        // And into a cave, with a light, from wherever he is.
+        a.settings(SettingsPanel.TESTS);
+        button(a.panels.top(),"Teszt: Barlang").performClick();
+        for(int i=0;i<60;i++)a.engine.finds.cave.tick(1/30f,0,0);
+        assertTrue(a.engine.finds.cave.inside()&&!a.engine.homestead.room.inside()&&a.engine.finds.hasLight());
+    }
+
     @Test public void testToolsHaveTheirOwnTab()throws Exception {
         GameActivity.qaPackageForTest="hu.crusoe.standalone.fresh.qatest";
         GameActivity a=create("hu");

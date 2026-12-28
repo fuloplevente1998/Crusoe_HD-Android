@@ -1,0 +1,46 @@
+material {
+    name : sea,
+    parameters : [
+@PARAMS
+        { type : mat4, name : mirrorNow, precision : high },
+        { type : mat4, name : mirrorLast, precision : high },
+        { type : float, name : mirrorReady },
+        { type : sampler2d, name : mirror },
+        { type : sampler2d, name : surf },
+        { type : float, name : width },
+        { type : float, name : veil },
+        { type : float3, name : sandbar },
+        { type : float3, name : turquoise },
+        { type : float3, name : deep }
+    ],
+    requires : [ tangents ],
+    variables : [ { name : place, precision : high } ],
+    shadingModel : unlit, blending : transparent, depthWrite : true, culling : none,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec3 world = getPosition().xyz;
+        world.y += .042*sin(dot(world.xz,vec2(.31,.18))+materialParams.seconds*1.35)+.026*sin(dot(world.xz,vec2(-.21,.35))-materialParams.seconds*1.07);
+        material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
+        material.place = vec4(world,1.);
+    }
+}
+fragment {
+    #include "common.glsl"
+#if !defined(VARIANT_DEPTH) && !defined(VARIANT_HAS_SSR)
+    #include "mirror.glsl"
+    #include "water.glsl"
+#endif
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4(0.,0.,0.,1.);
+#if !defined(VARIANT_DEPTH)
+        highp vec3 point = variable_place.xyz;
+        vec4 water = waterOf(point,materialParams.tone);
+        // On a clear day none of the haze lies over the open water (mist.js).
+        material.baseColor.a = water.a;
+        material.emissive = vec4(inHaze(water.rgb,point,0.,materialParams.veil),0.)*water.a;
+#endif
+    }
+}

@@ -172,4 +172,31 @@ public class FightViewTest {
         assertEquals(0,fight.getDouble("swing"),.01);
         assertTrue(fight.getJSONArray("beasts").getJSONArray(0).getDouble(5)<1);
     }
+
+    @Test public void theIslandShowsWhoHasSeenHimAndWhoRuns()throws Exception {
+        activity=launch();
+        activity.start(false);
+        view=activity.gameView;game=activity.engine;game.hour=10;
+        // The goat of the western meadow (WaryChecks tries all of them).
+        int goat=154*180+60;
+        assertEquals(4,game.objectAt(goat));
+        game.x=60.5f;game.y=157.5f;
+        IslandFrame frame=new IslandFrame();
+        assertFalse(new JSONObject(frame.update(game,0,0,1,15)).has("watch"));
+        game.combat.scare(goat,1);
+        game.update(.05f,0,0);
+        JSONObject seen=new JSONObject(frame.update(game,33,0,1,15));
+        JSONArray step=null,steps=seen.getJSONArray("glide");
+        for(int i=0;i<steps.length();i++)if(steps.getJSONArray(i).getInt(1)==goat)step=steps.getJSONArray(i);
+        assertNotNull(step);
+        assertEquals(1,step.getDouble(2),.2);
+        assertEquals("it runs",4,step.getInt(3)&4);
+        // The new tile comes in the same frame.
+        assertTrue(seen.has("objects"));
+        JSONArray watch=seen.getJSONArray("watch").getJSONArray(0);
+        assertEquals(step.getInt(0),watch.getInt(0));
+        assertTrue(watch.getDouble(1)>.8);
+        view.centerCamera();
+        screenshot("wary-goat",render(720,1500));
+    }
 }

@@ -1,0 +1,27 @@
+// The glow around the lamp or the torch in his hand (lamp.js).
+material {
+    name : glow,
+    parameters : [ { type : float3, name : seat, precision : high }, { type : float, name : size }, { type : float, name : share }, { type : float3, name : side, precision : high }, { type : float3, name : up, precision : high }, { type : float, name : near } ],
+    requires : [ custom0 ], variables : [ at ],
+    shadingModel : unlit, blending : add, culling : none, depthWrite : false,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    #include "near.glsl"
+    void materialVertex(inout MaterialVertexInputs material) {
+        vec2 corner = getPosition().xy;
+        material.at = vec4(corner*2.,0.,0.);
+        highp vec4 there = getWorldFromModelMatrix()*vec4(materialParams.seat+(materialParams.side*corner.x+materialParams.up*corner.y)*materialParams.size,1.);
+        if (materialParams.near > .5) bringNear(there);
+        material.worldPosition = there;
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float r = length(variable_at.xy);
+        vec4 c = r < .18 ? mix(vec4(1.,.875,.612,.8),vec4(1.,.714,.329,.533),r/.18) : r < .5 ? mix(vec4(1.,.714,.329,.533),vec4(1.,.541,.165,.169),(r-.18)/.32)
+            : mix(vec4(1.,.541,.165,.169),vec4(1.,.478,.094,0.),min(1.,(r-.5)*2.));
+        material.baseColor = vec4(c.rgb*c.a*materialParams.share,0.);
+    }
+}

@@ -44,16 +44,17 @@ final class IslandStandby {
         view.postDelayed(load,LOAD_DELAY_MS);
     }
 
-    /** The page has loaded. On the title screen this is the untouched island: usually the very ground of the saved game. */
+    /** The page has loaded. On the title screen it gets the saved game, where and as it goes on. */
     void ready(IslandRenderer renderer){
         if(renderer!=spare)return;
-        seen=view.activity.engine;area=seen.areaId();
+        seen=view.activity.upcoming();area=seen.areaId();
         given=spare.warm(seen);
     }
 
     /** Each frame of the 2D world: build the map he walks on, once it has settled. */
     void tick(GameEngine game,long now){
         if(spare==null){prepare();return;}
+        spare.hide();
         if(seen!=game||area!=game.areaId()){
             seen=game;area=game.areaId();
             settledAt=now;
@@ -93,4 +94,5 @@ final class IslandStandby {
         spare=null;given=false;seen=null;
     }
     boolean loaded(){return spare!=null&&spare.loaded();}
+    void rest(){if(spare!=null)spare.rest();}
 }

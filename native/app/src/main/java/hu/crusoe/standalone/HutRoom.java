@@ -78,9 +78,11 @@ final class HutRoom {
 
     // ---- in and out
 
-    void go(){
+    void go(){go(home.hut.action()==Hut.ENTER||home.tent.action()!=Hut.ENTER?home.hut:home.tent);}
+    /** Out, or into this one. */
+    void go(Hut one){
         if(going)return;
-        if(!inside)beside(home.hut.action()==Hut.ENTER||home.tent.action()!=Hut.ENTER?home.hut:home.tent);
+        if(!inside)beside(one);
         going=true;game.stop();
     }
     /** Every frame while the game runs, after GameEngine.update. */
@@ -272,6 +274,6 @@ final class HutRoom {
         }
         json.append("],\"held\":").append(held).append(",\"fits\":").append(fits()?1:0)
             .append(",\"lit\":").append(lit()?1:0).append(",\"guest\":").append(guest())
-            .append(",\"letters\":").append(home.sea.letters()).append(",\"medals\":").append(home.medals.count()).append('}');
+            .append(",\"letters\":").append(home.sea.letters()).append(",\"medals\":").append(home.medals.count()).append(",\"keeps\":").append(Keepsakes.of(home.medals)).append('}');
     }
 }

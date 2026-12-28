@@ -115,6 +115,9 @@ android {
         all {
             systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
             systemProperty 'crusoe.artifacts', rootProject.file('artifacts').absolutePath
+            // Whole classes beside each other; what they write bears names of its own.
+            maxParallelForks = Math.max(1, Math.min(3, Runtime.runtime.availableProcessors() - 1))
+            maxHeapSize = '2g'
         }
     } }
 }
@@ -140,6 +143,16 @@ if (rewardedAds) {
         implementation 'com.google.android.gms:play-services-ads:24.9.0'
         implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
     }
+}
+
+// The native 3D engine (native/proba/tools/game.sh). Without it the page draws the 3D view.
+def nativeEngine = providers.environmentVariable('CRUSOE_NATIVE').getOrElse('')
+if (nativeEngine) {
+    ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'].each { abi ->
+        if (!file("$nativeEngine/jniLibs/$abi/libisland.so").isFile()) throw new GradleException("CRUSOE_NATIVE has no libisland.so for $abi.")
+    }
+    android.sourceSets.main.assets.srcDir("$nativeEngine/assets")
+    android.sourceSets.main.jniLibs.srcDir("$nativeEngine/jniLibs")
 }
 
 // The game supplies terrain at runtime. Only the local renderer and original model kit go in the APK.

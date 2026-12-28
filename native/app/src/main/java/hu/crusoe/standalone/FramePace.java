@@ -51,6 +51,9 @@ final class FramePace {
         due=now+(every-Math.min(every-1,late))*refresh;
     }
 
+    /** The next refresh is due: he touches the screen after a calm while with fewer pictures. */
+    void hurry(){due=Long.MIN_VALUE;}
+
     /** Milliseconds to wait before asking for the next refresh, so that the one asked for is due. */
     long rest(long now){
         if(every==1||due==Long.MIN_VALUE)return 0;

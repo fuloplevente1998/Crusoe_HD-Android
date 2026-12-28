@@ -10,16 +10,248 @@ public final class ExpansionChecks {
     private static void check(boolean ok,String what){
         checks++;if(!ok)throw new AssertionError(what);
     }
+    /** Food from the fire: into the satchel, eaten anywhere, and what it does to a save. */
+    /** What comes into the bag flies to its button, with how many. */
+    private static void satchel(GameData data){
+        GameEngine e=new GameEngine(data);
+        Flights flights=new Flights();
+        flights.look(e,1,0);
+        check(!flights.busy(1),"nothing new at the start");
+        e.inventory[1]+=2;
+        flights.look(e,2,.5f);
+        check(flights.busy(2)&&flights.way(0,2.2f)<0&&flights.way(0,2.8f)>0,"only when the hand got there");
+        check(flights.item(0)==1&&flights.count(0)==2,"two of it");
+        e.inventory[1]++;e.inventory[3]++;
+        flights.look(e,2.1f,.5f);
+        check(flights.count(0)==3&&flights.item(1)==3&&flights.count(1)==1,"the same kind joins the one not yet off");
+        e.inventory[1]--;
+        flights.look(e,2.2f,0);
+        check(flights.count(0)==3,"what he uses up flies nowhere");
+        flights.look(e,4,0);
+        check(flights.way(0,4)<0&&flights.bump(2.5f+Flights.TIME+.3f)>=0,"arrived");
+        flights.look(e,9,0);
+        check(!flights.busy(9),"and at rest");
+        for(int id=1;id<12;id++)e.inventory[id]++;
+        flights.look(e,10,0);
+        int shown=0;
+        for(int i=0;i<Flights.MOST;i++)if(flights.way(i,10+Flights.GAP*i+.1f)>=0)shown++;
+        check(shown==Flights.MOST,"a load shows only its first few");
+        GameEngine other=new GameEngine(data);other.inventory[5]+=4;
+        flights.look(other,11,0);
+        check(!flights.busy(11),"a loaded game brings nothing new");
+    }
+
+    /** A storm leaves something on the shore, and it keeps through a save. */
+    /** A coast redrawn between versions: what an older save left there moves, nothing is lost. */
+    private static void redrawnCoast(GameData data)throws Exception {
+        GameEngine old=new GameEngine(data);
+        old.visit(GameEngine.Area.COVE);old.visit=false;
+        byte[] world=old.currentObjects();
+        int sea=-1,shore=-1;
+        for(int ty=1;ty<old.mapSize()-1&&sea<0;ty++)for(int tx=1;tx<old.mapSize()-1;tx++){
+            int i=ty*180+tx;
+            if(world[i]==0&&world[i+1]==0&&old.waterTile(tx,ty)&&old.passable(tx+1,ty)&&!old.waterTile(tx+1,ty)){
+                sea=i;shore=i+1;break;
+            }
+        }
+        world[sea]=(byte)(GameEngine.POT_ITEM+1);
+        world[shore]=(byte)(GameEngine.RAFT_ITEM+1);
+        GameEngine loaded=new GameEngine(data);
+        loaded.load(old.encodeSave());
+        int pots=0,rafts=0;
+        byte[] after=loaded.currentObjects();
+        for(int i=0;i<after.length;i++){
+            if((after[i]&255)==GameEngine.POT_ITEM+1){
+                pots++;check(!loaded.waterTile(i%180,i/180),"a pot left on the new water comes ashore");
+            }
+            if((after[i]&255)==GameEngine.RAFT_ITEM+1){
+                rafts++;check(loaded.waterTile(i%180,i/180),"a raft left on the new land slides back to the water");
+            }
+        }
+        check(pots==1&&rafts==1,"nothing is lost when the coast changes");
+    }
+
+    private static void visits(GameData data){
+        for(GameEngine.Area where:new GameEngine.Area[]{GameEngine.Area.COVE,GameEngine.Area.REEF,GameEngine.Area.FOG}){
+            boolean walked=false;
+            for(int[] way:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
+                GameEngine e=new GameEngine(data);
+                e.visit(where);
+                float x=e.x,y=e.y;
+                check(e.visit&&!e.inIsland()&&!e.afloat(),"a visit stands on "+where);
+                for(int i=0;i<10;i++)e.update(.05f,way[0],way[1]);
+                walked|=Math.hypot(e.x-x,e.y-y)>.3;
+            }
+            check(walked,"one can walk off on "+where);
+        }
+    }
+    private static void washed(GameData data)throws Exception{
+        GameEngine e=new GameEngine(data);
+        Washed washed=e.homestead.washed;
+        e.hour=10;
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        washed.update();
+        check(washed.tile()<0,"calm seas bring nothing");
+        e.expansion.weatherOverride=WeatherSystem.STORM;
+        washed.update();
+        check(washed.tile()<0,"not while it blows");
+        GameEngine again=new GameEngine(data);
+        again.load(e.encodeSave());
+        check((again.expansion.sea[Washed.KIND]&Washed.STORM)!=0,"the storm is remembered");
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        washed.update();
+        int tile=washed.tile();
+        check(tile>=0&&e.homestead.sea.beach(tile)==false&&washed.news()!=null,"something lies on the sand");
+        again=new GameEngine(data);again.load(e.encodeSave());
+        check(again.homestead.washed.tile()==tile&&again.homestead.washed.kind()==washed.kind(),"it keeps through a save");
+        e.expansion.weatherOverride=WeatherSystem.STORM;washed.update();
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;washed.update();
+        check(washed.tile()==tile,"one thing at a time");
+        check(washed.action()==0,"not from afar");
+        e.x=tile%180+.5f;e.y=tile/180+.5f;
+        check(washed.action()==Washed.TAKE&&e.storyAction()==Washed.TAKE,"the button where it lies");
+        int[] loot=Washed.LOOT[washed.kind()];
+        int had=e.inventory[loot[0]];
+        washed.take(()->{});
+        check(e.inventory[loot[0]]==had+loot[1]&&washed.tile()<0&&washed.action()==0,"into the bag");
+        for(int[] pile:Washed.LOOT)for(int i=0;i<pile.length;i+=2)check(pile[i]<data.items.length&&pile[i+1]>0,"real things");
+        Texts.english=true;
+        for(String line:Washed.TAKEN)check(!Texts.t(line).equals(line),"in English too: "+line);
+        Texts.english=false;
+    }
+
+    /** The hut remembers what he has earned. */
+    private static void keepsakes(GameData data){
+        GameEngine e=new GameEngine(data);
+        check(Keepsakes.of(e.homestead.medals)==0,"a bare beginning");
+        e.expansion.home[Homestead.MEDALS]=1<<2|1<<6;
+        check(Keepsakes.of(e.homestead.medals)==(Keepsakes.FISH|Keepsakes.CHEST),"the first catch and the chest");
+        e.expansion.home[Homestead.MEDALS]=(1<<Achievements.COUNT)-1;
+        check(Keepsakes.of(e.homestead.medals)==127,"all of them");
+    }
+
+    /** Friday says something when the two are together, and not all the time. */
+    private static void words(GameData data){
+        GameEngine e=new GameEngine(data);
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        FridayTalk talk=new FridayTalk();
+        int before=e.noticeRevision;
+        for(int i=0;i<200;i++)talk.tick(e,.1f);
+        check(e.noticeRevision==before,"nobody to speak yet");
+        int camp=(int)e.y*180+(int)e.x+2;
+        e.expansion.home[Friday.STEP]=Friday.MET;
+        e.expansion.home[Friday.CAMP]=camp+1;e.expansion.home[Friday.SHORE]=camp+1;
+        e.say("Valami történt.");
+        for(int i=0;i<50;i++)talk.tick(e,.1f);
+        check(e.notice.equals("Valami történt."),"not over what was just said");
+        for(int i=0;i<20;i++)talk.tick(e,.1f);
+        check(e.notice.startsWith("Péntek: "),"then he speaks");
+        String first=e.notice;int said=e.noticeRevision;
+        for(int i=0;i<400;i++)talk.tick(e,.1f);
+        check(e.noticeRevision==said,"and keeps quiet for a while");
+        for(int i=0;i<100;i++)talk.tick(e,.1f);
+        check(e.noticeRevision>said&&!e.notice.equals(first),"then something else");
+        e.expansion.weatherOverride=WeatherSystem.STORM;
+        check(FridayTalk.LINES[talk.pick(e)].contains("vihar"),"of the storm");
+        e.x+=12;
+        check(!FridayTalk.together(e),"too far to hear him");
+        Texts.english=true;
+        for(String line:FridayTalk.LINES)check(Texts.t(line).startsWith("Friday: "),"in English too: "+line);
+        Texts.english=false;
+    }
+
+    /** Standing about, he shows now and then what ails him. */
+    private static void ailments(GameData data){
+        GameEngine e=new GameEngine(data);
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        Reactions shows=new Reactions();
+        for(int i=0;i<200;i++)shows.tick(e,.1f);
+        check(e.deed.kind==Deed.NONE,"nothing ails him");
+        e.walking=true;shows.tick(e,.1f);e.walking=false;
+        e.energy=0;
+        for(int i=0;i<24;i++)shows.tick(e,.1f);
+        check(e.deed.kind==Deed.NONE,"not at once");
+        shows.tick(e,.2f);
+        check(e.deed.kind==Deed.PANT,"out of breath");
+        int count=e.deed.count;
+        e.deed.undo();
+        for(int i=0;i<60;i++)shows.tick(e,.1f);
+        check(e.deed.count==count,"and only now and then");
+        for(int i=0;i<40;i++)shows.tick(e,.1f);
+        check(e.deed.count>count,"again after a while");
+        e.deed.undo();e.walking=true;
+        for(int i=0;i<200;i++)shows.tick(e,.1f);
+        check(e.deed.kind==Deed.NONE,"not on his way");
+        e.walking=false;e.energy=80;e.expansion.wet=100;
+        for(int i=0;i<200;i++)shows.tick(e,.1f);
+        check(e.deed.kind==Deed.SHAKE,"wet through");
+    }
+
+    private static void kitchen(GameData data)throws Exception{
+        int pairs=0;
+        for(int id=0;id<data.items.length;id++){
+            boolean needsFire=data.items[id].attributes[1]==GameEngine.CAMPFIRE_ITEM;
+            check(needsFire==(Kitchen.cooked(id)>=0),"what needs the fire can be cooked: "+data.items[id].name);
+            if(!needsFire)continue;
+            pairs++;
+            GameData.Item raw=data.items[id],made=data.items[Kitchen.cooked(id)];
+            check(Kitchen.raw(Kitchen.cooked(id))==id,"pair of "+raw.name);
+            check(made.name.matches("(Sült|Főtt) .*")&&made.name.endsWith(raw.name.substring(1)),made.name);
+            check(made.english.matches("(Roasted|Boiled) .*"),made.english);
+            check(made.attributes[1]==0&&made.attributes[3]==raw.attributes[3]&&made.attributes[4]==raw.attributes[4]
+                &&made.attributes[6]==raw.attributes[6],"same effect, no fire: "+made.name);
+        }
+        check(pairs==Kitchen.RAW.length&&data.items[144].name.equals("Sült fehér gomba")&&data.items[148].name.equals("Főtt rák"),"pairs "+pairs);
+
+        GameEngine e=new GameEngine(data);
+        int at=(int)e.y*180+(int)e.x,fire=-1;
+        for(int to:new int[]{at+1,at-1,at+180,at-180})if(fire<0&&e.passable(to%180,to/180))fire=to;
+        e.objects[fire]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+        int clam=67,made=Kitchen.cooked(clam);
+        e.inventory[clam]=3;e.food=50;e.water=50;e.health=50;
+        try{Kitchen.cook(e,fire,clam,2,()->{throw new java.io.IOException("full");});check(false,"a failed save must be heard of");}
+        catch(java.io.IOException expected){check(e.inventory[clam]==3&&e.inventory[made]==0,"nothing is cooked without a save");}
+        check(Kitchen.cook(e,at+5*180,clam,1,()->{}).startsWith("Menj vissza"),"no fire, no cooking");
+        check(Kitchen.cook(e,fire,0,1,()->{}).contains("nem kell"),"a mango is not cooked");
+        check(Kitchen.cook(e,fire,clam,2,()->{}).equals("+2 Főtt kagyló")&&e.inventory[clam]==1&&e.inventory[made]==2,"two of three");
+        check(e.deed.kind==Deed.COOK&&e.deed.item==made,"it turns over the fire first");
+        // The save says so with a new number, and only then.
+        byte[] cooked=e.encodeSave();
+        check(java.nio.ByteBuffer.wrap(cooked).getInt()==0x43535641,"CSV11");
+        GameEngine loaded=new GameEngine(data);loaded.load(cooked);
+        check(loaded.inventory[made]==2&&loaded.inventory[clam]==1&&Arrays.equals(loaded.encodeSave(),cooked),"cooked food is saved");
+        e.objects[fire]=0;
+        check(e.consumptionRequirement(clam).startsWith("Szükséges")&&e.consumptionRequirement(made).isEmpty(),"away from the fire only the cooked one");
+        float food=e.food;
+        check(e.eat(made).equals("Elfogyasztottad: Főtt kagyló")&&e.food==food+data.items[clam].attributes[3],"eaten on the way");
+        e.eat(made);e.objects[fire]=(byte)(GameEngine.CAMPFIRE_ITEM+1);
+        e.inventory[ExpansionCatalog.HERB]=1;
+        byte[] tenth=e.encodeSave();
+        check(java.nio.ByteBuffer.wrap(tenth).getInt()==0x43535640,"CSV10 again once the cooked food is gone");
+        e.inventory[made]=1;
+        check(e.encodeSave().length==tenth.length+2*4*Kitchen.RAW.length,"CSV10 keeps its 144 items, CSV11 has both lists longer");
+        e.inventory[made]=0;
+        GameEngine older=new GameEngine(data);older.load(tenth);
+        check(older.inventory[ExpansionCatalog.HERB]==1&&older.inventory[made]==0,"a save of before loads");
+    }
+
     public static void main(String[] args)throws Exception{
         GameData data=new GameData(Files.newInputStream(Path.of(args[0])));
 
         // Catalog: original 120/45 preserved, 24 new items, 19 new recipes, HU+EN.
-        check(data.items.length==144,"144 items");
+        check(data.items.length==160,"144 items and 16 cooked foods");
+        kitchen(data);
+        satchel(data);
+        ailments(data);
+        words(data);
+        keepsakes(data);
+        washed(data);
+        visits(data);redrawnCoast(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);
         Set<String> names=new HashSet<>();
-        for(int id=0;id<144;id++){
+        for(int id=0;id<160;id++){
             check(names.add(data.items[id].name),"distinct name "+id);
             check(!data.items[id].description.isBlank(),"description "+id);
             check(ItemArtMap.artKey(id).equals("none")==(id==95),"art key "+id);

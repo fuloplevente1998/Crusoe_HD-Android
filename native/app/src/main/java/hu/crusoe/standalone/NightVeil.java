@@ -68,10 +68,10 @@ final class NightVeil {
         if(lamp==Exposure.NO_LIGHT||game.afloat())return;
         int facing=game.playerFacing();
         float side=facing>=3&&facing<=5?-1:1,hand=x+side*25,height=y-46;
-        if(lamp==Exposure.TORCH)torch(c,hand,height,1,time);
+        if(lamp==Exposure.TORCH)torch(c,hand,height,1,time,true);
         else art.draw(c,ExpansionCatalog.LANTERN,hand,height+22,34,34);
     }
-    void torch(Canvas c,float x,float y,float size,float time){
+    void torch(Canvas c,float x,float y,float size,float time,boolean burning){
         c.save();c.translate(x,y);c.scale(size,size);
         line.setStyle(Paint.Style.STROKE);
         line.setColor(0xff3d2413);line.setStrokeWidth(7);c.drawLine(-2,20,2,-14,line);
@@ -79,7 +79,7 @@ final class NightVeil {
         line.setColor(0xffc79a52);line.setStrokeWidth(8);c.drawLine(1.6f,-11,2.4f,-17,line);
         line.setStyle(Paint.Style.FILL);
         float sway=1.6f*(float)Math.sin(time*7);
-        for(int i=0;i<3;i++){
+        for(int i=0;i<3&&burning;i++){
             line.setColor(i==0?0xffff6a1c:i==1?0xffffb02e:0xfffff0a0);
             float r=8.5f-i*2.6f,lift=(17-i*4)*(1+.10f*(float)Math.sin(time*(9+i*2)));
             c.drawCircle(3,-20,r,line);

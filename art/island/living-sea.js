@@ -9,9 +9,9 @@ import { nest, night, turtle, turtleShape } from './sea-turtle.js';
 // The living sea and the shore: the turtle and her nest, what the tide leaves, Friday's
 // canoe and Friday on the raft, what shows of the furnished hut, and what swims around the
 // raft. homestead.js builds and drops them, one new thing in a frame.
-export const TURTLE = 8, NEST = 9, BOTTLE = 10, PADDLE = 11, CANOE = 12, DECOR = 13;
+export const TURTLE = 8, NEST = 9, BOTTLE = 10, PADDLE = 11, CANOE = 12, DECOR = 13, FLOTSAM = 14;
 // Tiles from Robinson at which they show; small things go out of sight sooner.
-export const reach = { [TURTLE]: 30, [NEST]: 22, [BOTTLE]: 20, [PADDLE]: 20, [DECOR]: 30 };
+export const reach = { [TURTLE]: 30, [NEST]: 22, [BOTTLE]: 20, [PADDLE]: 20, [DECOR]: 30, [FLOTSAM]: 24 };
 
 export function livingSea(map, world, hero, tools) {
     const { root, levels } = tools, swimming = seaLife(world, root), built = new Set();
@@ -25,12 +25,18 @@ export function livingSea(map, world, hero, tools) {
             [NEST]: ([, tile, stage, way]) => nest(world, tools, tile, stage, way),
             [BOTTLE]: ([, tile]) => washedUp(tools, 'bottle', tile),
             [PADDLE]: ([, tile]) => washedUp(tools, 'paddle', tile),
+            [FLOTSAM]: ([, tile, kind]) => { const name = 'flotsam' + kind; return ready(name, () => shoreShape(name)) && washedUp(tools, name, tile); },
             [CANOE]: ([, tile, fixed, way]) => { const name = 'canoe' + (fixed ? 1 : 0); return ready(name, () => shoreShape(name)) && washedUp(tools, name, tile, way); },
             [DECOR]: ([, tile, bits]) => ready('decor' + (bits & OUTSIDE), () => bits & OUTSIDE && decorShape(bits & OUTSIDE)) && decor(world, map, tools, tile, bits, night),
         },
         // Tiles without wild plants.
         bare(kind, tile, a, b, clear) {
-            if (kind === DECOR || !(kind >= TURTLE && kind <= CANOE)) return;
+            // Around his hut the ground is trodden, as far as nothing grows there that is in the way (HutWalls.java).
+            if (kind === DECOR) {
+                for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) { const cell = map.cell(tile % 180 + x, Math.floor(tile / 180) + z); if (cell && !cell[1] && !cell[2]) clear(tile + x + 180 * z); }
+                return;
+            }
+            if (!(kind >= TURTLE && kind <= CANOE || kind === FLOTSAM)) return;
             clear(tile);
             if (kind !== NEST && kind !== CANOE) return;
             const x = Math.round(Math.cos(b * Math.PI / 4)), z = Math.round(Math.sin(b * Math.PI / 4));

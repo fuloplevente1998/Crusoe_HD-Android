@@ -1,0 +1,6 @@
+• Gyalog léphetsz be a kunyhóba, sátorba és barlangba, és így szállhatsz fel a tutajra is.
+• Az irányítókar végén Crusoe fut. A futás több erőt fogyaszt.
+• Természetesebb 3D-s test és háromféle teltségű tarisznya 2D-ben és 3D-ben.
+• A fáklya a kézben marad, külön eloltható és újragyújtható.
+• Jobb rálátás a barlangban, 3D-előtöltés a főmenüben és festett betöltőkép.
+A korábbi mentések folytathatók.

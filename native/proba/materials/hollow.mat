@@ -1,0 +1,35 @@
+// The dark in the mouth of a cave (hollow() of discoveries.js), kind 6 of native.js. It is no light of its own:
+// the haze and the sunlit air lie before it as before the rock around.
+material {
+    name : hollow,
+    parameters : [
+@PARAMS
+        { type : float, name : near }
+    ],
+    variables : [ { name : place, precision : high }, at ],
+    shadingModel : unlit, blending : opaque, culling : none,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    #include "near.glsl"
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp mat4 model = getWorldFromModelMatrix();
+        highp vec4 there = model*vec4(getPosition().xyz,1.);
+        material.place = vec4((getUserWorldFromWorldMatrix()*there).xyz,1.);
+        material.at = vec4(getPosition().xy,0.,0.);
+        // Seen from its front only.
+        if (dot(model[2].xyz,materialParams.eye-material.place.xyz) < 0.) there = vec4(model[3].xyz,1.);
+        if (materialParams.near > .5) bringNear(there);
+        material.worldPosition = there;
+    }
+}
+fragment {
+    #include "common.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec2 at = variable_at.xy;
+        float rim = smoothstep(.45,1.05,length(vec2(at.x/.84,(at.y-.8)/1.12))), ground = 1.-smoothstep(-.05,.42,at.y);
+        vec3 c = mix(vec3(.006,.007,.010),vec3(.060,.052,.044),max(rim*.55,ground*.8));
+        material.baseColor = vec4(inAir(c,variable_place.xyz,1.),1.);
+    }
+}

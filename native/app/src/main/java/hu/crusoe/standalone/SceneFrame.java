@@ -28,7 +28,7 @@ final class SceneFrame {
             x=(float)crown[0];y=(float)crown[1];
         }
         aim(json,x-game.x,y-game.y);
-        json.append(",\"field\":{\"tool\":").append(field.tool).append(",\"look\":").append(round(look)).append(",\"seconds\":").append(round(field.elapsed));
+        json.append(",\"field\":{\"tool\":").append(field.tool).append(",\"look\":").append(round(look)).append(",\"side\":").append(field.side).append(",\"seconds\":").append(round(field.elapsed));
         if(field.tool==HarvestGame.COCONUT)coconuts(json,field);
         else if(field.tool==HarvestGame.ROD)rod(json,field,pool);
         else net(json,field,pool);
@@ -41,7 +41,7 @@ final class SceneFrame {
         for(int i=0;i<field.nutHits.length;i++){
             if(i>0)json.append(',');
             float shake=field.nutHits[i]==1?(float)Math.sin(field.nutAge[i]*26)*Math.max(.12f,1-field.nutAge[i]*1.4f):0;
-            list(json,field.nutU[i],field.nutV[i],field.nutHits[i],field.nutFall[i],field.nutRemaining(i),aiming&&field.wouldHit(i)?1:0,shake);
+            list(json,field.hangsAt(i),field.nutV[i],field.nutHits[i],field.nutFall[i],field.nutRemaining(i),aiming&&field.wouldHit(i)?1:0,shake);
         }
         json.append(']');
         if(aiming)list(json.append(",\"pull\":"),field.aimU(),field.aimV(),field.dragX,field.dragY);
@@ -52,6 +52,10 @@ final class SceneFrame {
         list(json.append(",\"bob\":"),pool.worldX(field.bobU)-.5,pool.worldY(field.bobV)-.5,field.castFlight(),field.dip());
         list(json.append(",\"fish\":"),pool.worldX(field.fishU)-.5,pool.worldY(field.fishV)-.5,field.fishTurn);
         list(json.append(",\"line\":"),Math.min(1,field.reeled),field.tension);
+        json.append(",\"catch\":").append(field.reward);
+        if(field.jump>=0)json.append(",\"jump\":").append(round(field.jump));
+        if(field.phase==HarvestGame.LAND)json.append(",\"lift\":").append(round(field.lifted()));
+        if(field.puffed()>0)json.append(",\"puff\":").append(round(field.puffed()));
     }
     private static void net(StringBuilder json,HarvestGame field,Pool pool){
         json.append(",\"shoal\":[");
@@ -82,10 +86,17 @@ final class SceneFrame {
         }
         if(fight.drawing)aim(json,game.visibleX(fight.target)-game.x,game.visibleY(fight.target)-game.y);
         else if(fight.swing<.4f)aim(json,fight.swingX,fight.swingY);
-        if(beasts.length()==0&&!fight.drawing&&fight.flight<0&&fight.stuck<=0&&fight.swing>=.4f)return;
+        StringBuilder lost=new StringBuilder();
+        for(Combat.Lost arrow:fight.lost){
+            if(Math.hypot(arrow.x()-game.x,arrow.y()-game.y)>16)continue;
+            if(lost.length()>0)lost.append(',');
+            list(lost,arrow.x()-.5,arrow.y()-.5,arrow.fromX()-.5,arrow.fromY()-.5);
+        }
+        if(beasts.length()==0&&lost.length()==0&&!fight.drawing&&fight.flight<0&&fight.stuck<=0&&fight.swing>=.4f)return;
         json.append(",\"fight\":{\"beasts\":[").append(beasts).append(']');
+        if(lost.length()>0)json.append(",\"lost\":[").append(lost).append(']');
         if(fight.drawing)list(json.append(",\"draw\":"),game.visibleX(fight.target)-.5,game.visibleY(fight.target)-.5,
-            GameView.sizeFor(game.objectAt(fight.target))/48,fight.ring(),fight.strain());
+            GameView.sizeFor(game.objectAt(fight.target))/48,fight.ring(),fight.strain(),fight.unaware(fight.target)?1:0);
         if(fight.flight>=0||fight.stuck>0)list(json.append(",\"arrow\":"),fight.fromX-.5,fight.fromY-.5,fight.toX-.5,fight.toY-.5,
             fight.flight>=0?fight.flight:1,fight.flight>=0?1:Math.min(1,fight.stuck*2));
         if(fight.swing<.4f){

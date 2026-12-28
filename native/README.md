@@ -1,5 +1,7 @@
 # Crusoe – saját motoros Android-játék
 
+**1.1 a fejlesztői ágon.** Gyalogos belépés, séta és futás, új 3D-s testalkat, telődő tarisznya és kézben maradó fáklya. [Kiadási jegyzetek](docs/releases/1.1.md)
+
 **0.8.** Az Uszadék-öböl keleti gázlója apálykor járható. Dagálykor a felső ösvényen lehet kerülni. Az óra és a térkép mutatja a következő váltást. [Árapály az öbölben](docs/CONTROLS.md#árapály-az-öbölben)
 
 **0.7.10-native-alpha.** A napló az aktuális játékállásból mutatja a következő lépést a kezdőparttól az Uszadék-öbölből való visszatérésig. A kapcsolódó útvonal, recept vagy térkép közvetlenül megnyitható. [Napló](docs/CONTROLS.md#napló)

@@ -8,6 +8,9 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | [broken-raft.png](../app/src/main/assets/art/broken-raft.png) | A törött tutaj festett, átlátszó tárgyképe | 384 × 228 |
 | [robinson.png](../app/src/main/assets/art/robinson.png) | Nyolcirányú járás és álló póz. A hatodik sor íjász- és horgászpóza már nem használt | 1584 × 1056 |
 | [robinson-clothing.png](../app/src/main/assets/art/robinson-clothing.png) | Színezhető fejfedő, felső, lábbeli, hosszú és rövid alsóruha | 1584 × 1584 |
+| [robinson-deeds.png](../app/src/main/assets/art/robinson-deeds.png) | Nyolc munkapóz: lehajol, tart, harap, iszik, emel, lecsap, felemel, kopogtat (`build_deed_atlas.py`) | 1408 × 176 |
+| [robinson-deeds-clothing.png](../app/src/main/assets/art/robinson-deeds-clothing.png) | Ugyanezek színezhető ruhái: fejfedő, felső, lábbeli, nadrág, ágyékkötő | 704 × 440 |
+| [satchel.png](../app/src/main/assets/art/satchel.png) | A hátára vett tarisznya hátulról, félig oldalról és oldalról, Muse nyolcirányú képéből (`build_satchel_atlas.py`) | 288 × 120 |
 | [title.png](../app/src/main/assets/art/title.png) | Főmenü illusztrációja | 1672 × 941 |
 | [terrain.png](../app/src/main/assets/art/terrain.png) | 16 tereptextúra | 1254 × 1254 |
 | [fauna.png.b64](../app/src/main/assets/art/fauna.png.b64) | 16 hal- és állatrajz, cellánként margóval újracsomagolva (`build_fauna_atlas.py`) | 1254 × 1254 |
@@ -16,6 +19,9 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | [supplies.png](../app/src/main/assets/art/supplies.png) | 16 alapanyag- és eszközikon | 1254 × 1254 |
 | `camp.webp`, `expansion1.webp`, `expansion2.webp`, `worn1.webp`, `worn2.webp` | Tábori és bővítési tárgyak, ruhák, madarak, óriáskígyó, sima tutaj, vitorla, kövek, óriásrönk; előállítás: [art/items](../../art/items/README.md) | 1254 × 1254 |
 | `painted/*.webp` (102 fájl) | Az újabb 2D-dolgok festett képei: barlang, kőrakás, Péntek és tábora, kecskék, papagáj, veteményes, teknős, kenuk, delfin, a 20 érem és a 16 történetkép. Betöltő: `Painted.java`, forráslapok: [art/items/painted](../../art/items/painted), vágás: `scripts/build_painted_art.py` | darabonként, legfeljebb 768 × 512 |
+| [cave-rock.jpg, cave-sand.jpg](../../art/island) | A bejárható 3D-s barlang kő- és homokmintája, a felhasználó ChatGPT-vel generált képeiből ismételhetőre vágva. A termek és a tárgyak rajza kódból készül, a felhasználó Muse-képei szerint |  |
+| [ground-stones.jpg](../../art/island) | A 3D-s talaj kavics-, köves föld- és repedésmintája, egy képben három rétegként: a kavics és a szórt kő kódból rajzolt, szabálytalan, sötét darabok (a 2D talaj mintájára), a repedezett szikla a felhasználó Muse-képéből ismételhetőre vágva | 512 × 512 |
+| Állatok és növények a 3D-ben ([beasts.js](../../art/island/beasts.js), [leaf-paint.js](../../art/island/leaf-paint.js), [trees.js](../../art/island/trees.js)) | A felhasználó Muse-zal készített 28 képes csomagja a minta. A képek nincsenek a repóban és a játékban: a modellek és a levélképek kódból készülnek. | – |
 
 A fájlok SHA-256 ellenőrzőösszege: [artwork-manifest.json](artwork-manifest.json).
 

@@ -7,12 +7,17 @@ import { quality } from './quality.js';
 // are mirrored. Built once per species, on first sight.
 export const ball = (centre, radii, blend = .1) => ({ centre, radii: Array.isArray(radii) ? radii : [radii, radii, radii], blend });
 export const limb = (from, to, start, end, blend = .08) => ({ from, to, start, end, blend });
+// A limb bent and swollen in the middle: how far [x, y, z] it leaves the straight way there, and how much thicker it is.
+export const muscle = (from, to, start, end, blend, belly) => ({ from, to, start, end, blend, belly });
 // The same volume scooped out of what came before it.
 export const carve = part => ({ ...part, cut: true });
+// A line along the surface: a furrow as `deep` as that, or a cord under the skin when it is negative.
+// It fades at both ends. `ink` is for who paints it (anatomy.js).
+export const furrow = (path, wide, deep, ink = 0) => ({ path, wide, deep, ink });
 
 const prepare = p => p.centre
         ? { round: true, c: p.centre, r: p.radii, i: p.radii.map(v => 1 / v), blend: p.blend }
-        : { a: p.from, d: p.to.map((v, k) => v - p.from[k]), l: 1 / (p.to.reduce((sum, v, k) => sum + (v - p.from[k]) ** 2, 0) || 1), s: p.start, g: p.end - p.start, blend: p.blend };
+        : { a: p.from, d: p.to.map((v, k) => v - p.from[k]), l: 1 / (p.to.reduce((sum, v, k) => sum + (v - p.from[k]) ** 2, 0) || 1), s: p.start, g: p.end - p.start, blend: p.blend, m: p.belly };
 function reach(p, x, y, z) {
     if (p.round) {
         const a = (x - p.c[0]) * p.i[0], b = (y - p.c[1]) * p.i[1], c = (z - p.c[2]) * p.i[2], n = Math.sqrt(a * a + b * b + c * c);
@@ -22,13 +27,31 @@ function reach(p, x, y, z) {
     const a = x - p.a[0], b = y - p.a[1], c = z - p.a[2];
     const t = Math.max(0, Math.min(1, (a * p.d[0] + b * p.d[1] + c * p.d[2]) * p.l));
     const e = a - t * p.d[0], f = b - t * p.d[1], g = c - t * p.d[2];
+    if (p.m) { const k = 4 * t * (1 - t); return Math.sqrt((e - k * p.m[0]) ** 2 + (f - k * p.m[1]) ** 2 + (g - k * p.m[2]) ** 2) - p.s - t * p.g - k * p.m[3]; }
     return Math.sqrt(e * e + f * f + g * g) - p.s - t * p.g;
 }
 // Distance to a single part, on the side of the body where it is given.
 export const distanceTo = part => { const p = prepare(part); return (x, y, z) => reach(p, x, y, z); };
 
+// How much of a furrow there is at a place, 0 to 1.
+export function drawn({ path, wide }) {
+    const n = path.length - 1, middle = [0, 1, 2].map(k => path.reduce((sum, p) => sum + p[k], 0) / (n + 1));
+    const far = (Math.max(...path.map(p => Math.hypot(...p.map((v, k) => v - middle[k])))) + 2.6 * wide) ** 2;
+    const bits = path.slice(1).map((q, i) => { const p = path[i], d = q.map((v, k) => v - p[k]); return [...p, ...d, 1 / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1)]; });
+    return (x, y, z) => {
+        if ((x - middle[0]) ** 2 + (y - middle[1]) ** 2 + (z - middle[2]) ** 2 > far) return 0;
+        let best = 1e9, at = 0;
+        for (let i = 0; i < n; i++) {
+            const [px, py, pz, dx, dy, dz, l] = bits[i], a = x - px, b = y - py, c = z - pz, t = Math.max(0, Math.min(1, (a * dx + b * dy + c * dz) * l));
+            const d = (a - t * dx) ** 2 + (b - t * dy) ** 2 + (c - t * dz) ** 2;
+            if (d < best) { best = d; at = (i + t) / n; }
+        }
+        return Math.exp(-best / (wide * wide)) * (1 - (2 * at - 1) ** 4);
+    };
+}
+
 export function field(parts) {
-    const list = parts.map(p => ({ ...prepare(p), cut: p.cut }));
+    const list = parts.filter(p => !p.path).map(p => ({ ...prepare(p), cut: p.cut })), lines = parts.filter(p => p.path).map(p => [drawn(p), p.deep]);
     return (x, y, z) => {
         x = Math.abs(x);
         let best = 1e9;
@@ -37,16 +60,20 @@ export function field(parts) {
             const h = Math.max(p.blend - Math.abs(best - d), 0) / p.blend;
             best = p.cut ? Math.max(best, d) + h * h * p.blend * .25 : Math.min(best, d) - h * h * p.blend * .25;
         }
+        if (Math.abs(best) < .05) for (const [on, deep] of lines) best += deep * on(x, y, z);
         return best;
     };
 }
+
+// The grain of his own body and hair on each graphics setting.
+export const fine = size => size * ({ low: 1.3, medium: 1.12, ultra: 1 }[quality.name] ?? 1);
 
 // Surface nets, then one step onto the true surface. colour(x, y, z, normal).
 export function skin(sculpt, parts, colour, kind = 'fur', cell = .042) {
     if (quality.name === 'low') cell *= 1.18;
     if (sculpt.rough) cell *= sculpt.rough > 1 ? 1.75 : 1.5;
     const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
-    for (const p of parts) for (let k = 0; k < 3 && !p.cut; k++) {
+    for (const p of parts) for (let k = 0; k < 3 && !p.cut && !p.path; k++) {
         const [a, b] = p.centre ? [p.centre[k] - p.radii[k], p.centre[k] + p.radii[k]]
             : [Math.min(p.from[k] - p.start, p.to[k] - p.end), Math.max(p.from[k] + p.start, p.to[k] + p.end)];
         low[k] = Math.min(low[k], a); high[k] = Math.max(high[k], b);

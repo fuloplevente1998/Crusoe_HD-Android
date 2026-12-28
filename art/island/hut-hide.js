@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { outward } from './hut-plan.js';
 import { TILE } from './landscape.js';
-import { isTree } from './trees.js';
+import { isTree } from './plant-shapes.js';
 
 // A room is larger than the hut or the tent looks from outside, so it stands where other things are.
 // 1. The room and all that is in it take the first share of the depth buffer, the island the
@@ -14,7 +14,8 @@ export const nearShare = { value: 0 };
 const nothing = () => {};
 
 export function nearBuffer(gl) {
-    const near = () => gl.depthRange(0, SHARE), far = () => gl.depthRange(SHARE, 1), touched = new Map();
+    // `room` is for the native engine (native.js), which has no such ranges.
+    const near = Object.assign(() => gl.depthRange(0, SHARE), { room: true }), far = () => gl.depthRange(SHARE, 1), touched = new Map();
     return {
         // Everything drawable below `root` belongs to the room from now on.
         take(root) {
@@ -61,6 +62,8 @@ function views({ openings, placeOf, beyond }) {
                 planes[i * 12 + k * 3] = n.x; planes[i * 12 + k * 3 + 1] = n.y; planes[i * 12 + k * 3 + 2] = n.z;
             }
         },
+        /** Of the openings that show something: twelve numbers each. */
+        open: () => openings.flatMap((_, i) => shut[i] ? [] : [...planes.subarray(i * 12, i * 12 + 12)]),
         unseen(x, y, z, r) {
             x -= eye.x; y -= eye.y; z -= eye.z;
             next: for (let i = 0; i < planes.length; i += 12) {
@@ -79,7 +82,7 @@ export function hiding(world, plan) {
     // The plants are chosen again only after some movement, single things in every frame.
     const plants = views(plan), things = views(plan), hidden = new Map(), p = new Vector3(), centre = new Vector3(), crown = new Vector3();
     let x = 0, y = 0, z = 0;
-    const away = (px, pz) => Math.hypot(Math.max(0, Math.abs(px - x) - plan.reachX - .3), Math.max(0, Math.abs(pz - z) - plan.reachZ - .3));
+    const away = (px, pz) => Math.hypot(Math.max(0, Math.abs(px - x) - plan.reachX - .3), Math.max(0, Math.abs(pz - z - (plan.midZ ?? 0)) - plan.reachZ - .3));
     const room = {
         // From above, on the way to the map view, everything is seen.
         travel: .3, above: false,
@@ -126,6 +129,6 @@ export function hiding(world, plan) {
             hidden.clear();
             world.indoors?.(null);
         },
-        hidden,
+        hidden, room, planes: things.open,
     };
 }

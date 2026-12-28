@@ -14,8 +14,12 @@ final class TextsPart4 {
         map.put("Vizes ruhában fázol, és gyengülsz. Keress tüzet vagy menedéket!",
             "You are cold in wet clothes and growing weaker. Find a fire or shelter!");
         map.put("Kialudt a fáklyád. Tábortűznél gyújthatsz másikat.","Your torch has gone out. You can light another at a campfire.");
-        map.put("Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik.",
-            "You lit a torch. It burns for six game hours, less in the rain.");
+        map.put("Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik. A gombjával el is olthatod.",
+            "You lit a torch. It burns for six game hours, less in the rain. Its button puts it out.");
+        map.put("Eloltás","Put out");
+        map.put("Meggyújtás","Light");
+        map.put("Újra ég a fáklyád.","Your torch burns again.");
+        map.put("Eloltottad a fáklyát. Így nem fogy, bármikor újra meggyújthatod.","You put the torch out. It lasts until you light it again.");
         map.put("Fáklyához tábortűz, egy ág és egy száraz fű kell.","A torch needs a campfire, a branch and some dry grass.");
         map.put("A fáklyát nem sikerült menteni. Próbáld újra.","The torch could not be saved. Try again.");
         map.put("Fáklya","Torch");
@@ -65,6 +69,8 @@ final class TextsPart4 {
         map.put("Rejtekhely","Stash");
         map.put("Kincs","Treasure");
         map.put("Átkutatás","Search");
+        map.put("Előbb nézz szét az előző teremben.","Look around the chamber before this one first.");
+        map.put("A láda be van szorulva. Előbb nézz szét az előző teremben.","The chest is stuck. Look around the chamber before this one first.");
         map.put("Ásás","Dig");
         map.put("A kapitány kincse","The captain's treasure");
         map.put("Sötét nyílás a sziklafalban: egy barlang! Bejelöltem a térképen.",
@@ -124,6 +130,12 @@ final class TextsPart4 {
         map.put("Várd a kapást","Wait for a bite");
         map.put("Kapás! Nyomd meg a gombot","A bite! Press the button");
         map.put("Húzd be a halat","Pull the fish in");
+        map.put("Megvan!","Got it!");
+        map.put("Kifogtad","Caught");
+        map.put("Ugrik a hal! Most könnyebb","It leaps! Pull now");
+        map.put("Oldalra húz! Tarts ellen a nyíl felé","It runs! Pull toward the arrows");
+        map.put("Észre sem vett. Kétszeres találat!","It never saw you. Double hit!");
+        map.put("Megtaláltad a nyilad.","You found your arrow.");
         map.put("Engedj a zsinóron!","Ease off the line!");
         map.put("Még ne! Várj, amíg elmerül az úszó","Not yet! Wait until the float goes under");
         map.put("Elment. Várd a következő kapást","It got away. Wait for the next bite");

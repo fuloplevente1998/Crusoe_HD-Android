@@ -1,0 +1,33 @@
+// Butterflies around him (air.js).
+material {
+    name : butterfly,
+    parameters : [ { type : float3, name : tone }, { type : float, name : seconds, precision : high }, { type : float3, name : focus, precision : high }, { type : float3, name : eye, precision : high }, { type : float3, name : side, precision : high }, { type : float3, name : up, precision : high } ],
+    requires : [ custom0 ], variables : [ at, paint ],
+    shadingModel : unlit, blending : opaque, culling : none, depthWrite : true,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec4 seed = getCustom0();
+        highp float seconds = materialParams.seconds, t = seconds*(.35+.25*seed.w)+seed.x*60.;
+        highp vec3 focus = materialParams.focus, box = vec3(24.,2.,24.), around = vec3(focus.x,1.,focus.z), corner = getPosition().xyz;
+        vec3 way = vec3(2.4*sin(t)+1.1*sin(t*2.7),.45*sin(t*3.1)+.22*sin(t*7.),2.4*cos(t*.8)+1.1*cos(t*2.3));
+        vec3 forward = normalize(vec3(2.4*cos(t)+2.97*cos(t*2.7),0.,-1.92*sin(t*.8)-2.53*sin(t*2.3))), right = vec3(forward.z,0.,-forward.x);
+        highp vec3 home = seed.xyz*vec3(24.,1.,24.);
+        home = around+mod(home-around+.5*box,box)-.5*box;
+        float beat = .25+1.05*abs(sin(seconds*(9.+4.*seed.w)+seed.y*20.)), size = .105+.05*seed.z;
+        highp vec3 p = home+way*.8+vec3(0.,.6,0.)+size*(right*corner.x*cos(beat)+vec3(0.,1.,0.)*abs(corner.x)*sin(beat)+forward*corner.z);
+        material.paint = vec4(seed.w < .33 ? vec3(.02,.22,.86) : seed.w < .66 ? vec3(1.,.36,.03) : vec3(1.,.82,.16),1.);
+        material.at = vec4(corner.xz,0.,0.);
+        material.worldPosition = getWorldFromModelMatrix()*vec4(p,1.);
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec2 q = variable_at.xy;
+        float edge = smoothstep(.62,.92,length(q*vec2(.86,1.1)));
+        vec3 c = mix(variable_paint.rgb*1.25,vec3(.02,.015,.02),max(edge,1.-smoothstep(.02,.09,abs(q.x))));
+        material.baseColor = vec4(mix(c,vec3(.95),1.-smoothstep(.04,.08,distance(abs(q),vec2(.80,.42))))*materialParams.tone,1.);
+    }
+}

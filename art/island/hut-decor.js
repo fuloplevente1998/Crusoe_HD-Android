@@ -6,27 +6,29 @@ import { warm } from './friday-place.js';
 import { TILE } from './landscape.js';
 import { layOn, slopeAt } from './relief.js';
 import { Sculpt, mix, smooth, tone } from './sculpt.js';
-import { itemScale } from './world.js';
+import { HOUSE } from './camp-homes.js';
+import { HUT, hutTurn, itemScale } from './world.js';
 
 // What Robinson has furnished his own hut with, as far as it shows outside. In the frame of
-// the hut (`cabin` in camp-homes.js): the door is in the south wall, at z = .9.
+// the hut (`cabin` in camp-homes.js): the door is in the south wall. OUT is from there to the wall's
+// front face, which the pieces below are drawn for at z = 1.02.
 export const TABLE = 2, LANTERN = 8, TROPHY = 16, MAT = 32, OUTSIDE = TABLE | LANTERN | TROPHY | MAT;
 const TAU = Math.PI * 2, { sin, cos, PI, abs, min, max, floor } = Math;
-const LIGHT = [.475, .985, 1.36], HUT = 10;
+const OUT = HOUSE.front - 1.02, LIGHT = [.70, 1.185, 1.36 + OUT];
 
 // A forked post beside the door, the lantern on its arm.
 function post(s) {
     const [x, , z] = LIGHT;
-    s.tube([[x + .02, -.10, z - .13], [x - .005, .60, z - .14], [x + .01, 1.20, z - .12], [x + .02, 1.36, z - .11]], t => .040 - .010 * t, (t, u) => mix(0xb79c78, 0x8a6b4c, .5 + .5 * sin(u * 19 + t * 11)), 'wood', { sides: 8, steps: 7 });
-    s.tube(smooth([[x + .012, 1.10, z - .125], [x + .005, 1.24, z - .05], [x, 1.30, z + .02], [x, 1.32, z + .05]], 6), t => .024 - .008 * t, 0xa58763, 'wood', { sides: 6, steps: 5 });
-    lash(s, [x + .010, 1.12, z - .125], [0, 1, 0], .040, 3, .012);
-    cord(s, [[x, 1.31, z], [x, LIGHT[1] + .24, z]], .008);
+    s.tube([[x + .02, -.10, z - .13], [x - .005, .70, z - .14], [x + .01, 1.40, z - .12], [x + .02, 1.56, z - .11]], t => .040 - .010 * t, (t, u) => mix(0xb79c78, 0x8a6b4c, .5 + .5 * sin(u * 19 + t * 11)), 'wood', { sides: 8, steps: 7 });
+    s.tube(smooth([[x + .012, 1.30, z - .125], [x + .005, 1.44, z - .05], [x, 1.50, z + .02], [x, 1.52, z + .05]], 6), t => .024 - .008 * t, 0xa58763, 'wood', { sides: 6, steps: 5 });
+    lash(s, [x + .010, 1.32, z - .125], [0, 1, 0], .040, 3, .012);
+    cord(s, [[x, 1.51, z], [x, LIGHT[1] + .24, z]], .008);
     lantern(s, LIGHT, .82);
     for (const [a, r] of [[.3, .055], [2.4, .045], [4.4, .050]]) s.ball([x + .02 + .07 * sin(a), .02, z - .13 + .07 * cos(a)], [r, r * .7, r], 0x918b84, 'stone', { nu: 8, nv: 6 });
 }
 // A bench below the window, with a jug and a wooden bowl on it.
 function bench(s) {
-    s.at([.86, 0, 1.24], null, 1, b => {
+    s.at([1.06, 0, 1.24 + OUT], null, 1, b => {
         both(d => b.at([0, .335, d * .070], [0, 0, .004 * d], 1, q => q.box([0, 0, 0], [.62, .036, .132], tone(OAK, d > 0 ? 1.0 : .88), 'wood', { worn: .3 })));
         both(e => {
             both(d => log(b, [e * .255, -.03, d * .115], [e * .225, .33, d * .070], .024, WOOD, { sides: 7, steps: 1 }));
@@ -64,10 +66,10 @@ export function mask(t) {
     cord(t, [[-.05, .22, .0], [0, .30, -.02], [.05, .22, .0]], .009);
     t.box([0, -.20, .030], [.09, .018, .012], pale, 'wood');
 }
-const trophy = s => s.at([0, 1.80, 1.115], [-.10, 0, 0], .92, mask);
+const trophy = s => s.at([0, 2.77, 1.115 + OUT], [-.10, 0, 0], .92, mask);
 // A woven mat, rolled up and tied, leaning beside the door.
 function mat(s) {
-    s.at([-.452, .02, 1.235], [-.20, .1, .055], 1, m => {
+    s.at([-.70, .02, 1.235 + OUT], [-.20, .1, .055], 1, m => {
         const long = .74, stripe = y => { const k = (y / long * 9) % 1; return y < .05 || y > long - .05 ? 0xc2432c : k < .28 ? 0x2f8c84 : k < .40 ? 0xf3e6c8 : 0xd9b468; };
         m.lathe([[.050, 0], ...row12(i => [.074, .012 + (long - .024) * i / 11]), [.050, long]], (x, y) => stripe(y), 'straw', { sides: 14, bump: a => 1 + .035 * cos(a) });
         for (const y of [0, long]) m.lathe(y ? [[.066, y - .004], [.050, y + .004], [.036, y - .006], [.018, y + .004], [0, y - .004]] : [[0, .004], [.066, .004]], (x, h, z, u, v) => Math.round(v * 4) % 2 ? 0x8a6a34 : 0xe3c886, 'straw', { sides: 14 });
@@ -93,7 +95,7 @@ export function decor(world, map, { heightAt, levels, put }, tile, bits, night) 
     things.material = world.standing ?? things.material;
     // Just as live.js puts up the hut itself.
     things.position.set(tx * TILE, heightAt(tx, tz), tz * TILE);
-    things.rotation.y = sin(tz * map.size + tx) * .64;
+    things.rotation.y = hutTurn(tx, tz);
     layOn(things, slopeAt(world.height, tx, tz, TILE));
     things.scale.setScalar(itemScale(HUT));
     model.add(things);

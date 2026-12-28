@@ -9,13 +9,13 @@ const soft = new Set([0, 2, 3, 7, 8, 10, 15]);
 export function footprints() {
     const marks = new T.InstancedBufferAttribute(new Float32Array(most).fill(-1e3), 1);
     const material = new T.ShaderMaterial({
-        uniforms: { seconds: { value: 0 }, light: { value: 1 } },
+        uniforms: { seconds: { value: 0 }, light: { value: new T.Color(1, 1, 1) } },
         vertexShader: `
             attribute float born; uniform float seconds; varying vec2 at; varying float age;
             void main(){ at=uv*2.-1.; age=(seconds-born)/${life.toFixed(1)};
                 gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }`,
         fragmentShader: `
-            varying vec2 at; varying float age;
+            uniform vec3 light; varying vec2 at; varying float age;
             void main(){
                 if (age > 1.) discard;
                 // Sole, heel and the big toe; the sand is pushed up around them.
@@ -23,7 +23,7 @@ export function footprints() {
                 float d=min(min(sole,heel),length((at-vec2(-.26,.82))/vec2(.22,.16)));
                 float inside=1.-smoothstep(.72,1.,d), rim=smoothstep(.86,1.02,d)*(1.-smoothstep(1.02,1.34,d));
                 float left=1.-smoothstep(.35,1.,age);
-                gl_FragColor=vec4(mix(vec3(.13,.075,.03),vec3(1.,.86,.62),rim),left*(.60*inside+.22*rim));
+                gl_FragColor=vec4(light*mix(vec3(.13,.075,.03),vec3(1.,.86,.62),rim),left*(.60*inside+.22*rim));
                 #include <colorspace_fragment>
             }`,
         transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -40,
@@ -40,7 +40,12 @@ export function footprints() {
     let next = 0;
     return {
         mesh,
-        shine(seconds) { material.uniforms.seconds.value = seconds; },
+        // Neither a print nor the shade at his feet may be brighter than the ground at night or in the rain.
+        shine(seconds, light, rain, shade) {
+            material.uniforms.seconds.value = seconds;
+            material.uniforms.light.value.copy(light).multiplyScalar(1 - .6 * rain);
+            shade.material.color.copy(material.uniforms.light.value);
+        },
         clear() { marks.array.fill(-1e3); marks.needsUpdate = true; },
         press(map, height, x, z, heading, side, seconds) {
             const cell = map.cell(x / TILE, z / TILE);

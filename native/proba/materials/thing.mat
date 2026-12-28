@@ -1,0 +1,192 @@
+material {
+    name : thing,
+    parameters : [
+@PARAMS
+        { type : sampler2d, name : deltas, precision : high }, { type : float[10], name : weights }, { type : int, name : points },
+        { type : float, name : above },
+        // How much rim of sky, light of his fire, light of the ground fire, and how it opens up around Crusoe (1 a hut, 2 a raft).
+        { type : float4, name : own }, { type : float3, name : fireAt, precision : high },
+        { type : float4[60], name : bones, precision : high },
+        { type : sampler2d, name : relief },
+        // In a room: whether it belongs there, how much of him is seen, and the light on him less one.
+        { type : float, name : near }, { type : float4, name : lamplit }
+    ],
+    // custom3: where on its part a point is, and 32 times its group of patterns with its material (native.js).
+    requires : [ tangents, custom0, custom1, custom2, custom3 ],
+    variables : [ { name : place, precision : high }, paintOf, { name : warm, precision : high }, { name : part, precision : high }, stood ],
+    constants : [ { name : moves, type : bool, default : false }, { name : morphs, type : bool, default : false }, { name : opens, type : bool, default : false }, { name : fades, type : bool, default : false }, { name : light, type : bool, default : false } ],
+    shadingModel : unlit, blending : opaque, doubleSided : true, culling : none,
+    variantFilter : [ skinning, vsm, fog, ssr, stereo, shadowReceiver ], featureLevel : 1
+}
+vertex {
+    #include "near.glsl"
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec3 world = getPosition().xyz;
+        vec3 n = material.worldNormal;
+        if (materialConstants_morphs) {
+            // An animal: up to ten poses, added up.
+            for (int t = 0; t < 10; t++) if (materialParams.weights[t] != 0.) {
+                int k = t*materialParams.points+getVertexIndex();
+                world += materialParams.weights[t]*texelFetch(materialParams_deltas,ivec2(k&1023,k>>10),0).xyz;
+            }
+        }
+        else if (!materialConstants_moves && materialParams.own.x > 0.) {
+            // An animal that stands still breathes (world.js).
+            highp float cycle = materialParams.seconds*2.71;
+            float angle = .18*sin(.6*cycle)*smoothstep(.15,.43,world.z);
+            world.y += sin(cycle)*.029*max(world.y,0.);
+            world.xz = mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*world.xz;
+        }
+        if (materialConstants_moves) {
+            uvec4 which = uvec4(getCustom1()+.5);
+            vec4 much = getCustom2();
+            highp vec4 a = vec4(0.), b = vec4(0.), c = vec4(0.);
+            for (int i = 0; i < 4; i++) {
+                int k = int(which[i])*3;
+                a += much[i]*materialParams.bones[k];
+                b += much[i]*materialParams.bones[k+1];
+                c += much[i]*materialParams.bones[k+2];
+            }
+            highp vec4 p = vec4(world,1.);
+            world = vec3(dot(a,p),dot(b,p),dot(c,p));
+            n = normalize(vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n)));
+        }
+        material.worldNormal = n;
+        highp vec4 there = getWorldFromModelMatrix()*vec4(world,1.);
+        highp vec3 place = (getUserWorldFromWorldMatrix()*there).xyz, back = materialParams.eye-place;
+        material.place = vec4(place,1.);
+        // A find lies in front of the blades of grass around it (pickups.js).
+        there.xyz += back*min(.3,length(back)*materialParams.above);
+        if (materialParams.near > .5) bringNear(there);
+        else if (materialParams.near < 0.) {
+            // The coconuts he throws at show through the leaves (field.js).
+            highp vec4 seen = getViewFromWorldMatrix()*there;
+            seen.xyz *= max(.1,1.-materialParams.near/seen.z);
+            there = getWorldFromViewMatrix()*seen;
+        }
+        material.worldPosition = there;
+        vec4 color = getCustom0();
+        material.paintOf = vec4(1.5*color.rgb*color.rgb,color.a);
+        // What he has built or finds takes the light of the fire (world.js); animals and he himself do not.
+        material.warm = vec4(0.);
+        material.warm.y = getPosition().y;
+        highp vec4 part = getCustom3();
+        float group = floor(part.w/32.);
+        material.stood = vec4(0.);
+        if (!materialConstants_moves && group == 4.) {
+            highp mat4 stand = getWorldFromModelMatrix();
+            highp vec2 spot = (getUserWorldFromWorldMatrix()*stand[3]).xz;
+            vec3 wide = vec3(length(stand[0].xyz),length(stand[1].xyz),length(stand[2].xyz));
+            part.xyz = part.xyz*wide*.36+fract(spot.x*.37+spot.y*.61);
+            material.warm.zw = normalize(stand[0].xz);
+            material.stood = vec4(normalize(transpose(mat3(stand))*n),fract(sin(dot(spot,vec2(12.99,78.23)))*437.58));
+        }
+        material.part = part;
+        if (materialParams.own.z*materialParams.fire.z > 0.) {
+            highp vec2 off = place.xz-materialParams.fire.xy;
+            float d2 = dot(off,off)+world.y*world.y;
+            material.warm.x = materialParams.fire.z*max(0.,1.-d2/22.)/(1.+2.5*d2);
+        }
+    }
+}
+fragment {
+    #define LIGHT materialConstants_light
+    #include "common.glsl"
+    #include "paint.glsl"
+    #include "stone.glsl"
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4(0.,0.,0.,1.);
+        highp vec3 place = variable_place.xyz;
+        if (materialConstants_opens) {
+            // A sightline to Crusoe, as through plants (plant.mat).
+            vec3 hero = materialParams.focus-materialParams.eye, from = place-materialParams.eye;
+            float deep = max(.1,dot(hero,materialParams.ahead)), away = dot(from,materialParams.ahead), side, cover;
+            vec3 off = from-hero*(away/deep);
+            side = length(off.xz);
+            if (materialParams.own.w > 1.5) cover = variable_warm.y > .52 ? (1.-smoothstep(.39,.73,length(vec2(side,off.y*.51))))*smoothstep(.08,.51,deep-away) : 0.;
+            else cover = max((1.-smoothstep(.8,1.45,length(vec2(side*1.12,off.y*.68))))*smoothstep(.45,1.1,deep-away),1.-smoothstep(1.2,3.2,away));
+            float alpha = clamp(1.04-cover+.3*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*step(.004,cover),0.,1.);
+            if (alpha < .06) discard;
+            material.baseColor.a = .06+(alpha-.5)*.001;
+        }
+        // Too close to the eye he gives way (hut-room.js).
+        if (materialConstants_fades && materialParams.lamplit.w < ditherAt()) discard;
+#if !defined(VARIANT_DEPTH)
+        vec3 n = normalize(vertex_worldNormal), color = variable_paintOf.rgb, sun = materialParams.sunDir;
+        if (!gl_FrontFacing) n = -n;
+        float rough = variable_paintOf.a;
+        // The painted pattern of its surface: what the page's shaders do (paint.glsl, stone.glsl).
+        highp vec3 part = variable_part.xyz;
+        int code = int(variable_part.w+.5), group = code/32, sort = code-32*group;
+        vec3 own = n, view = normalize(materialParams.eye-place), sunlight = materialParams.sunColor, c = vec3(0.);
+        float gloss = 0.;
+        vec2 shine = vec2(0.,20.);
+        float edge = 0.;
+        if (group > 0 && group < 4) {
+            Painted p = craftOf(color,part,float(sort),group,variable_warm.y);
+            color = p.color;
+            n = embossed(n,place,.0075*p.rise);
+            // On skin and clothes the shine makes the surface smoother instead.
+            if (group > 1) rough = mix(rough,.26,.7*min(1.,p.shine.x));
+            else { shine = p.shine; edge = p.edge; }
+        } else if (group == 5) color = barkOf(color,part);
+        else if (group == 4) {
+            float chip, moss, wet;
+            vec3 slope;
+            color = stoneOf(color,part,normalize(variable_stood.xyz),variable_warm.zw,variable_warm.y,variable_stood.w,vec2(0.,9.),slope,chip,moss,wet);
+            n = normalize(n-slope*(.95-.35*moss));
+            gloss = 3.*mix(.008+.018*chip,.15+.05*chip,materialParams.weather.x)*(1.-moss);
+        } else if (group > 7) {
+            int kind = group-8;
+            float detail = 1.-smoothstep(.012,.05,length(fwidth(part))), height;
+            color = paintCoat(color,vec4(part,float(sort)),float(kind),detail,height);
+            n = coatNormal(n,place,height,coatBump[kind]*detail,1.);
+            // Fur and feathers keep a rim of light, scales and shells a wet glint.
+            float facing = clamp(dot(n,view),0.,1.), lit = clamp(dot(n,sun)+.35,0.,1.);
+            c += color*sunlight*PI*coatRim[kind]*pow(1.-facing,2.6)*lit;
+            vec3 sheen = normalize(mix(own,n,.3));
+            c += sunlight*PI*(sort == 11 ? .9 : coatGlint[kind])*pow(clamp(dot(sheen,normalize(sun+view)),0.,1.),24.)*clamp(dot(sheen,sun)*4.,0.,1.);
+        }
+        color *= 1.-(group == 4 ? .25 : .22)*materialParams.weather.x;
+        if (materialConstants_fades) color *= materialParams.lamplit.rgb;
+        vec3 whole = color;
+        if (materialConstants_moves && group == 2) {
+            float rim = 1.-clamp(dot(n,view),0.,1.);
+            color *= 1.-.55*rim*rim*(1.-.5*clamp(.25+.75*n.y,0.,1.));
+        }
+        vec3 direct = sunlight*(materialParams.own.w < 0. ? 1. : sunAt(place,own)), sky = skyLight(n);
+        float glance = clamp(dot(n,normalize(sun+view)),0.,1.), lit = clamp(dot(n,sun),0.,1.), form = 1.;
+        // On Robinson the light of the sky comes over the left shoulder of the eye (modelling of refine.js).
+        if (materialConstants_moves && group == 2) {
+            form = mix(.38,1.46,smoothstep(-.25,1.,dot((getViewFromWorldMatrix()*vec4(n,0.)).xyz,vec3(-.52,.62,.59))));
+            if (sort == 21) form = mix(1.,form,.15);
+            sky *= form;
+            lit *= mix(1.,form,.4);
+        }
+        c += color*(direct*lit+sky);
+        if (group == 4) c += direct*gloss*pow(glance,18.);
+        else c += direct*3.*pow(glance,20.)*(rough > 0. ? .10*(1.-rough) : .02);
+        if (group == 1) {
+            // craftLight() of craft.js: a highlight of the sun and a rim of sky.
+            float side = 1.-clamp(dot(n,view),0.,1.);
+            c += direct*PI*mix(vec3(1.),color*2.4,sort == 3 ? .8 : .25)*shine.x*.42*pow(glance,shine.y);
+            c += edge*side*side*side*(.35+.9*color)*vec3(.80,.94,1.08);
+        }
+        if (materialConstants_moves) {
+            // dressCastaway() of refine.js: warm light from the sand and a soft rim of sky.
+            float rim = 1.-clamp(dot(n,view),0.,1.);
+            // Robinson's own rim comes from above only, and his outline is dark (skyRim of refine.js).
+            if (group == 2) c += (whole*vec3(.24,.18,.13)*form+(vec3(.30,.32,.33)+.63*whole)*rim*rim*clamp(.25+.75*n.y,0.,1.)*.20)*materialParams.tone;
+            else c += (color*vec3(.24,.18,.13)+(vec3(.44,.49,.51)+.63*color)*rim*rim*(rough > .99 ? .16 : .42))*materialParams.tone*materialParams.own.x;
+            if (materialParams.own.y > .001) {
+                highp vec3 to = materialParams.fireAt-place;
+                float way = dot(to,to), lit = clamp(.18+.82*dot(n,to*inversesqrt(way)),0.,1.);
+                c += color*vec3(1.,.40,.10)*materialParams.own.y*lit*lit/(1.+.16*way);
+            }
+        }
+        c += vec3(1.,.285,.036)*variable_warm.x*(.36+color);
+        material.emissive = vec4(inAir(c,place,1.),0.);
+#endif
+    }
+}

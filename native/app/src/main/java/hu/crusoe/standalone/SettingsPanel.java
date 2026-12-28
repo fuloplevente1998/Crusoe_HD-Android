@@ -143,6 +143,7 @@ final class SettingsPanel {
             LinearLayout speed=page.card("Mérés",0);
             speed.addView(text("Indítsd el, és játssz 90 másodpercig ott, ahol akadni szokott. Az eredmény magától megjelenik, másold ki és küldd el.",15,SOFT));
             measure(speed);
+            islands(page);
             return;
         }
         LinearLayout list=page.card("Teszt",0);
@@ -151,6 +152,10 @@ final class SettingsPanel {
         test(list,"Teszt: Ködsziget",a::openQaFogTest);
         test(list,"Teszt: Időjárás és végjáték",a::openQaWeatherTest);
         test(list,"Teszt: Küldetések",a::openQaQuestTest);
+        test(list,"Teszt: Kunyhó",()->goInside(Exposure.HUT));
+        test(list,"Teszt: Sátor",()->goInside(GameEngine.TENT_ITEM));
+        test(list,"Teszt: Barlang",this::goIntoCave);
+        islands(page);
         LinearLayout tools=page.card("Mérés és mentés",1);
         measure(tools);
         test(tools,a.quickSaves()?"Teszt: Csak alvás-mentés":"Teszt: Gyorsmentés",()->{
@@ -162,11 +167,43 @@ final class SettingsPanel {
         a.settingButton(tools,"Teszt: Horgászbotkopás",a::wearOutRod);
     }
 
+    /** QA-only: one stands beside him, and he goes in. */
+    private void goInside(int home){
+        GameEngine e=a.engine;
+        if(!e.inIsland()||e.afloat())return;
+        e.homestead.room.out();
+        e.objects[((int)e.y-1)*180+(int)e.x]=(byte)(home+1);
+        (home==Exposure.HUT?e.homestead.hut:e.homestead.tent).update();
+        e.homestead.room.go();
+    }
+
+    /** QA-only: he stands before the first cave with a lantern, and goes in. */
+    private void goIntoCave(){
+        GameEngine e=a.engine;
+        if(!e.inIsland()||e.afloat())return;
+        a.gameView.room.out();
+        int door=Discoveries.doorstep(Discoveries.caveTile(0));
+        e.x=door%180+.5f;e.y=door/180+.5f;
+        e.inventory[ExpansionCatalog.LANTERN]=Math.max(1,e.inventory[ExpansionCatalog.LANTERN]);
+        e.finds.cave.go();
+    }
+
+    /** The small islands, to look at, in test apps only. */
+    private void islands(Columns page){
+        if(!a.measures())return;
+        LinearLayout list=page.card("Szigetek",0);
+        list.addView(text("Csak nézelődés: a saját mentésed nem változik. Visszatérés a Szünet menüből.",15,SOFT));
+        test(list,"Uszadék-öböl",()->a.visit.go(GameEngine.Area.COVE));
+        test(list,"Csendes-zátony",()->a.visit.go(GameEngine.Area.REEF));
+        test(list,"Ködsziget",()->a.visit.go(GameEngine.Area.FOG));
+    }
     private void measure(LinearLayout list){
         test(list,a.gameView.perf.running?"Teszt: FPS-mérés leállítása":"Teszt: FPS-mérés indítása",a.perfReport::toggle);
+        test(list,a.spotTour.button(),a.spotTour::toggle);
         test(list,a.perfReport.walkButton(),a.perfReport::walk);
-        test(list,"Teszt: Grafikus próba (90 mp)",a.perfReport::tryParts);
+        test(list,"Teszt: Grafikus próba",a.perfReport::tryParts);
         test(list,a.perfReport.skyButton(),a.perfReport::nextSky);
+        if(NativeIsland.possible(a))test(list,a.perfReport.engineButton(),a.perfReport::nextEngine);
         if(a.perfReport.hasLast())test(list,"Teszt: Utolsó mérés eredménye",a.perfReport::showLast);
     }
 
@@ -488,8 +525,10 @@ final class SettingsPanel {
 
         private void pauseActions(){
             actions.addView(action("Játék folytatása",true,true,()->panel.cancel()));
-            if(a.quickSaves())others.addView(action("Mentés most",false,true,()->{panel.dismiss();a.saveNow();}));
-            if(a.bonusAvailable())others.addView(action("Jutalom bónusz",false,true,()->{panel.dismiss();a.openBonus();}));
+            if(a.gameView.screen==GameView.WORLD)others.addView(action("Fotó mód",false,true,()->{panel.dismiss();a.gameView.photo.open();}));
+            if(a.visit.on())others.addView(action("Vissza a saját játékomba",false,true,()->{panel.dismiss();a.visit.leave();}));
+            if(a.quickSaves()&&!a.visit.on())others.addView(action("Mentés most",false,true,()->{panel.dismiss();a.saveNow();}));
+            if(a.bonusAvailable()&&!a.visit.on())others.addView(action("Jutalom bónusz",false,true,()->{panel.dismiss();a.openBonus();}));
             others.addView(action("Főmenü",false,true,()->{panel.dismiss();a.leaveToTitle();}));
             actions.addView(others);
         }

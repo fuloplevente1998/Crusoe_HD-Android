@@ -288,6 +288,7 @@ public final class EngineChecks {
                 if(blocked[0]>=0||e.route.size()<6)return;
                 // A resting animal on its home tile is solid and sits just ahead of the walker.
                 Integer[] ahead=e.route.toArray(new Integer[0]);
+                if(Gaps.knot(ahead[2]))return;
                 blocked[0]=ahead[2];
                 oldSeed[0]=seeds[blocked[0]];
                 seeds[blocked[0]]=(byte)(blockingAnimal(e)+1);
@@ -495,27 +496,59 @@ public final class EngineChecks {
         GameEngine tired=new GameEngine(data);
         tired.x=startX;tired.y=startY;tired.energy=0;
         tired.update(.1f,1,0);
-        check(Math.abs(tired.x-startX-.14f)<.0001f&&tired.energy==0,
+        check(Math.abs(tired.x-startX-.14f)<.0001f&&tired.energy==0&&!tired.running(),
             "Exhaustion limits full-stick walking to 1.4 tiles per second");
         game.update(.1f,.1f,0);
         check(game.x==startX&&!game.walking,"Joystick movement stays still inside the dead zone");
         game.update(.1f,.5f,0);
         float slow=game.x-startX,slowFrame=game.animation;
         game.x=startX;game.animation=0;
-        game.update(.1f,1,0);
+        game.update(.1f,.90f,0);
+        check(Math.abs(game.x-startX-.15f)<.001f&&!game.running()&&!game.runs(), "A near-full stick still walks at 1.5 tiles per second");
         check(slow>0&&game.x-startX>slow&&game.animation>slowFrame,
             "Partial joystick travel walks and animates slower than full travel");
-        game.x=startX;game.y=startY;
-        for(int i=0;i<20;i++)game.update(.05f,1,1);
+        float beforeRun=game.energy;
+        game.update(.1f,.95f,0);
+        check(game.running()&&Math.abs(game.x-startX-.49f)<.001f&&beforeRun-game.energy>.01f,
+            "At the end of the stick Crusoe runs 3.4 tiles per second and spends extra energy");
+        game.update(.1f,.88f,0);
+        check(game.running(),"The sprint persists inside the hysteresis band");
+        game.update(.1f,.81f,0);
+        check(!game.running(),"Dropping below the lower threshold ends the sprint");
+        game.update(.1f,.88f,0);
+        check(!game.running(),"The middle band cannot restart a sprint");
+        game.x=startX;game.y=startY;game.stop();
+        check(game.navigate((int)startX+1,(int)startY),"A neighbouring clear tile has a route");
+        game.update(.1f,0,0);
+        check(!game.running()&&!game.runs()&&Math.abs(game.x-startX-.15f)<.005f,"He walks to a tile close by");
+        GameEngine far=new GameEngine(data);
+        search:for(int y=(int)far.y-14;y<=far.y+14;y++)for(int x=(int)far.x-14;x<=far.x+14;x++)
+            if(x>0&&y>0&&Math.hypot(x-far.x,y-far.y)>9&&far.navigate(x,y))break search;
+        check(!far.route.isEmpty(),"There is a longer way from the start");
+        int end=far.route.peekLast();float fastest=0,spent=0;boolean walksIn=false;
+        for(int i=0;i<900&&!far.route.isEmpty();i++){
+            float beforeX=far.x,beforeY=far.y,energy=far.energy;
+            far.update(1f/60,0,0);
+            float pace=(float)Math.hypot(far.x-beforeX,far.y-beforeY)*60;
+            fastest=Math.max(fastest,pace);
+            if(far.runs()&&pace>2.5f)spent=Math.max(spent,energy-far.energy);
+            if(far.walking)walksIn=!far.runs()&&pace<=SurvivalRules.WALK_SPEED+.01f;
+            check(!far.running(),"A tapped way is never the tiring run");
+        }
+        check(Math.hypot(end%180+.5-far.x,end/180+.5-far.y)<1&&Math.abs(fastest-SurvivalRules.ROUTE_SPEED)<.02f&&walksIn,
+            "He takes a long tapped way at an easy run and walks the last of it: "+fastest);
+        check(spent<SurvivalRules.WALKING_ENERGY_PER_SECOND*2/60,"The easy run costs what the tapped way always did");
+        game.x=startX;game.y=startY;game.stop();
+        for(int i=0;i<10;i++)game.update(.05f,1,1);
         float diagX=game.x,diagY=game.y;game.update(.1f,1,1);
-        check(game.playerFacing()==1&&Math.abs(Math.hypot(game.x-diagX,game.y-diagY)-.28)<.01,
-            "Diagonal walking has its own facing and the same top speed");
+        check(game.playerFacing()==1&&Math.abs(Math.hypot(game.x-diagX,game.y-diagY)-.34)<.01,
+            "Diagonal running has its own facing and the same top speed");
         // Sharp U-turn: velocity arcs through a slowdown instead of snapping.
         float prevX=game.x,prevY=game.y,maxStep=0;boolean slowed=false;
         for(int i=0;i<30;i++){game.update(1f/60,-1,-1);
             float step=(float)Math.hypot(game.x-prevX,game.y-prevY);
             maxStep=Math.max(maxStep,step);if(step<.035f)slowed=true;prevX=game.x;prevY=game.y;}
-        check(slowed&&maxStep<=2.8f/60+.001f,"Sharp turn slows down and never exceeds top speed");
+        check(slowed&&maxStep<=3.4f/60+.001f,"Sharp turn slows down and never exceeds top speed");
         check(game.x<diagX&&game.y<diagY,"A held diagonal reversal actually changes travel direction");
         int facing=game.playerFacing();game.update(.1f,0,0);
         check(!game.walking&&game.playerFacing()==facing,"Releasing the joystick holds the last facing while idle");
@@ -903,6 +936,7 @@ public final class EngineChecks {
         check(!g.navigate(119,41),"Second rock still blocks Compass until cleared");
         approach(g,rockNorth);g.selected=rockNorth;
         check(g.interact().contains("+1 Sziklatömb")&&g.objectAt(rockNorth)==-1,"Second Compass-route rock clears");
+        g.health=100; // The jaguars on the way may have caught him before.
         approach(g,compass);g.selected=compass;
         check(g.interact().contains("Iránytű")&&g.inventory[80]==1,"Compass becomes reachable and collectible");
 
@@ -1293,10 +1327,10 @@ public final class EngineChecks {
         // step interval, so the animal never jumps a whole tile at once.
         check(game.wildlifeGlides().getOrDefault(moved,-1)==home,
             "The 3D view receives the animal's glide origin");
-        float remainingAtStep=game.wildlifeStepRemaining();
+        float remainingAtStep=game.stepLeft(moved);
         game.update(.3f,0,0);
-        check(game.wildlifeStepRemaining()<remainingAtStep
-                &&game.wildlifeStepRemaining()>0
+        check(game.stepLeft(moved)<remainingAtStep
+                &&game.stepLeft(moved)>0
                 &&game.wildlifeGlides().containsKey(moved),
             "The animal is still mid-glide a third of a second after stepping");
 
@@ -1789,6 +1823,12 @@ public final class EngineChecks {
         check(placed>0,"Building sweep placed structures on the "+name);
     }
 
+    /** The steps of the planned way from tile to tile, before it is made straight. */
+    private static int walk(GameEngine game){
+        java.util.ArrayDeque<Integer> tiles=new java.util.ArrayDeque<>();
+        Gaps.route(game,new int[]{game.route.peekLast()},tiles);
+        return tiles.size();
+    }
     static void reefMapChecks()throws Exception {
         // Regression: every reef cell must be readable on every layer;
         // GameView builds the reef minimap in its constructor at startup,
@@ -1813,22 +1853,22 @@ public final class EngineChecks {
             "Abandoned camp, log and empty signal site use existing item ids");
         check(reef.navigate(QuietReef.CAMP_TILE%180,QuietReef.CAMP_TILE/180),
             "Harbor to abandoned camp is walkable");
-        int harborToCamp=reef.route.size();reef.stop();
+        int harborToCamp=walk(reef);reef.stop();
         reef.x=QuietReef.CAMP_TILE%180+.5f;reef.y=QuietReef.CAMP_TILE/180+.5f;
         check(reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180),
             "Camp to northern bluff is walkable by the long western path");
-        int campToSignal=reef.route.size();reef.stop();
+        int campToSignal=walk(reef);reef.stop();
         check(!reef.passable(QuietReef.SHORTCUT_X,QuietReef.SHORTCUT_Y),
             "The log shortcut is not walkable before it is opened");
         reef.x=QuietReef.ARRIVAL_X+.5f;reef.y=QuietReef.ARRIVAL_Y+.5f;
         check(reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180),
             "Harbor to bluff works without the shortcut");
-        int longRoute=reef.route.size();reef.stop();
+        int longRoute=walk(reef);reef.stop();
         reef.setReefShortcutOpen(true);
         check(reef.passable(QuietReef.SHORTCUT_X,QuietReef.SHORTCUT_Y)
             &&reef.navigate(QuietReef.SIGNAL_TILE%180,QuietReef.SIGNAL_TILE/180)
-            &&reef.route.contains(QuietReef.SHORTCUT_TILE)
-            &&reef.route.size()<longRoute,
+            &&java.util.stream.IntStream.range(0,Gaps.TILES).anyMatch(t->QuietReef.shortcutTile(t%180,t/180)&&Gaps.onWay(reef,t))
+            &&walk(reef)<longRoute,
             "Opened log shortcut shortens the harbor-to-bluff walk");
         reef.stop();
         reef.x=QuietReef.SIGNAL_TILE%180+.5f;reef.y=QuietReef.SIGNAL_TILE/180+.5f;
