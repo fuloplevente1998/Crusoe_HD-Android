@@ -258,6 +258,8 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
     }
     return {
         get kind() { return now?.kind ?? 0; },
+        /** Whether it only shows what ails him. */
+        get ails() { return !!now && ails(now.kind); },
         /** Whether it takes both hands. */
         get both() { return [CHOP, SAW, CUT, MAKE, COOK].includes(now?.kind); },
         /** The hands belong to the game (field.js, fight.js), or the island has changed. */

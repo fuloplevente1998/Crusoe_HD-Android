@@ -257,9 +257,11 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, living, prints, contact, lamp, places, home, hut, rooms, caves, carry, deck = 0;
+let legs, living, alone = 0, prints, contact, lamp, places, home, hut, rooms, caves, carry, deck = 0;
 const groundAt = (x, z) => hut?.inside ? hut.floorAt(x, z) : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
+// What is about him, for the way he stands.
+const about = { hat: false, dressed: false, lamp: false, bird: false, inside: false, wet: false, hour: 12 };
 const here = new T.Vector3(), aim = new T.Vector3(),
     offset = new T.Vector3();
 function update3D(dt) {
@@ -281,10 +283,18 @@ function update3D(dt) {
     walk.time = legs.clip() * walk.getClip().duration;
     living.rest();
     mixer.update(dt);
-    living.stand(dt, moving, !player.afloat);
+    // While he only stands he has his own ways (stances.js), but not in the middle of something, nor while something ails him.
+    const asked = !!play || first || hands?.kind > 0;
+    if (asked) alone = hands?.ails ? 11 : 1;
+    else alone -= dt;
+    about.lamp = !!lamp?.on;
+    about.inside = !!hut?.inside;
+    about.hour = scenePart.hour;
+    about.wet = player.weather > 1;
+    living.stand(dt, moving, !player.afloat, alone < 0, about);
     hands?.bend(dt);
     legs.update(dt, moving, !player.afloat, player.running);
-    living.live(dt, !!play || first || hands?.kind > 0);
+    living.live(dt, asked);
     lamp?.update(dt, world.hearth, groundAt);
     if (play) act(dt);
     if (hands) {
@@ -716,6 +726,9 @@ function connectGame() {
         perf.lap('társak és tábor');
         dress(state.wear);
         carry(state.satchel, state.wear[1] >= 0);
+        about.hat = state.wear[0] >= 0;
+        about.dressed = state.wear[1] >= 0;
+        about.bird = state.parrot !== undefined;
         ({ yaw, tilt, viewRows, lift = 1, zoom = 1, head = false } = state);
         if (tried?.turn && !tried.done) yaw += tried.turn;
         if ((state.field || state.fight) && !play) play = stage();

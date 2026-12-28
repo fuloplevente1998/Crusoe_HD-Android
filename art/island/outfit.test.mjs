@@ -226,3 +226,27 @@ test('his head is worn smaller, the face, the headband and the hair alike', asyn
     assert.ok(share > .42 && share < .56, `head ${share}`);
     assert.ok(band.min.y > face.min.y && band.max.y < hair.max.y && wide(band) < wide(hair), 'the headband on the head, under the hair');
 });
+
+test('the trim of a sleeve comes along when he lifts his arms', async () => {
+    const { hero } = await castaway();
+    const dress = lowerWardrobe(hero), sew = outfits(hero), a = new T.Vector3(), b = new T.Vector3();
+    hero.updateMatrixWorld(true);
+    for (const [name, way] of [['ArmL', -1], ['ArmR', 1]]) hero.getObjectByName(name).quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), way * -2.0));
+    hero.updateMatrixWorld(true);
+    for (const top of [99, 100, 101, 102]) {
+        dress(-1, -1, top);
+        sew(top, -1, -1);
+        const mesh = hero.getObjectByName('Sewn-top'), { index, attributes: { position } } = mesh.geometry;
+        mesh.skeleton.update();
+        let lifted = 0;
+        for (let i = 0; i < index.count; i += 3) for (const k of [1, 2]) {
+            const [p, q] = [index.getX(i), index.getX(i + k)], before = a.fromBufferAttribute(position, p).distanceTo(b.fromBufferAttribute(position, q));
+            // In the armpit cloth and stitches give; around the arm they do not.
+            if (position.getY(p) > 1.3 || position.getY(q) > 1.3) continue;
+            const now = mesh.getVertexPosition(p, a).distanceTo(mesh.getVertexPosition(q, b));
+            assert.ok(now < before + .14, `${top}: a thread of ${before} is drawn out to ${now}`);
+            lifted = Math.max(lifted, a.y);
+        }
+        assert.ok(lifted > 1.6, `the arms are up: ${lifted}`);
+    }
+});

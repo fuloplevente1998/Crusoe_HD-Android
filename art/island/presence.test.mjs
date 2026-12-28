@@ -18,7 +18,7 @@ async function man() {
     const hero = gltf.scene.getObjectByName('Robinson');
     refineCastaway(hero);
     sculptRobinson(hero);
-    const legs = gait(hero, () => 0), living = presence(hero, legs), mixer = new T.AnimationMixer(hero);
+    const legs = gait(hero, () => 0), living = presence(hero, legs, () => .2), mixer = new T.AnimationMixer(hero);
     mixer.clipAction(T.AnimationClip.findByName(gltf.animations, 'Idle')).play();
     return { hero, legs, living, frame(dt, moving = false, busy = false) {
         living.rest();

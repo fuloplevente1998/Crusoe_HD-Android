@@ -58,6 +58,7 @@ A források a `native/app/src/main/java/hu/crusoe/standalone/` csomagban vannak.
 | A felvett tárgy repülése a tarisznya gombjába | [Flights.java](../app/src/main/java/hu/crusoe/standalone/Flights.java), rajz: `IslandHud.flights` |
 | A tűz füstje, a nyárson sülő étel | [smoke.js](../../art/island/smoke.js), natív: [veil.mat](../proba/materials/veil.mat) 15; nyárs: `deeds.js`, `DeedView.overFire` |
 | Crusoe reakciói (liheg, fázik, lerázza a vizet) | [Reactions.java](../app/src/main/java/hu/crusoe/standalone/Reactions.java), mozdulat: `deeds.js`, `DeedView` |
+| Crusoe állásai, ha nincs dolga (csípőre tett kéz, karba tett kéz, nyújtózás stb.; nem mentett) | [stances.js](../../art/island/stances.js): a testtartások táblája, mikor melyik jöhet (`may`), hogyan lóg a karja; légzés, pislogás, nézelődés: [presence.js](../../art/island/presence.js), `stances.test.mjs`, `presence.test.mjs` |
 | Péntek megjegyzései | [FridayTalk.java](../app/src/main/java/hu/crusoe/standalone/FridayTalk.java) |
 | A kunyhó emléktárgyai | [Keepsakes.java](../app/src/main/java/hu/crusoe/standalone/Keepsakes.java), `RoomPieces`, [hut-furniture.js](../../art/island/hut-furniture.js) |
 | Fotó mód | [PhotoMode.java](../app/src/main/java/hu/crusoe/standalone/PhotoMode.java), indítás: `SettingsPanel` szünet menü |

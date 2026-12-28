@@ -37,7 +37,7 @@ export function footAt(phase, speed, run = runs(speed)) {
     };
 }
 
-const turn = new T.Quaternion(), parent = new T.Quaternion(), local = new T.Quaternion();
+const turn = new T.Quaternion(), parent = new T.Quaternion(), local = new T.Quaternion(), spun = new T.Quaternion();
 // Turn a bone about an axis of the hero, on top of the clip.
 export function turnBone(hero, object, axis, angle) {
     parent.identity();
@@ -80,6 +80,8 @@ export function gait(hero, ground, plants = false) {
             footRest: c.quaternion.clone(), ankle: c.position.clone(),
             hip: new T.Vector3(), target: new T.Vector3(), knee: new T.Vector3(), turned: new T.Quaternion(),
             down: true, on: false, spotX: 0, spotZ: 0, offX: 0, offZ: 0, step: 1, fromX: 0, fromZ: 0, up: 0,
+            // Where he puts it down to stand, away from its place in the rest pose, and how far the toes point out (stances.js).
+            standX: 0, standZ: 0, standOut: 0, out: 0,
         };
     });
     const arms = ['L', 'R'].map((side, i) => ({ arm: bone('Arm' + side), forearm: bone('Forearm' + side), way: i ? 1 : -1 }));
@@ -132,7 +134,7 @@ export function gait(hero, ground, plants = false) {
         let sink = 0;
         for (const leg of legs) {
             const now = footAt(phase + leg.half, speed, run);
-            let a = leg.ankle.x, b = leg.ankle.z + ball + weight * travel * (ahead - now.along);
+            let a = leg.ankle.x + (1 - weight) * leg.standX, b = leg.ankle.z + ball + (1 - weight) * leg.standZ + weight * travel * (ahead - now.along);
             if (plants) {
                 plant(leg, now, a, b, dt, moving, planted, jumped, sin, cos);
                 a += leg.offX;
@@ -144,6 +146,9 @@ export function gait(hero, ground, plants = false) {
             leg.target.set(a, floor + raise * now.lift + leg.up + ball * Math.sin(heel) + rise * Math.cos(heel),
                 b - ball * Math.cos(heel) + rise * Math.sin(heel));
             leg.turned.setFromAxisAngle(X, heel);
+            // The toes turn while the foot is in the air.
+            if (leg.step < 1 || weight > .5) leg.out = damp(leg.out, moving ? 0 : leg.standOut, 12, dt);
+            if (leg.out > .002) leg.turned.premultiply(spun.setFromAxisAngle(Y, leg.side * leg.out * (1 - weight)));
             if (now.down && !leg.down && weight > .5) state.landed?.(x + a * cos + b * sin, z - a * sin + b * cos, heading, leg.side);
             leg.down = now.down;
             leg.firm = (now.down || weight < .5) && leg.step >= 1;
@@ -171,7 +176,8 @@ export function gait(hero, ground, plants = false) {
             target.copy(hip).addScaledVector(e1, long);
             const along = (upper * upper - lower * lower + long * long) / (2 * long), out = Math.sqrt(Math.max(0, upper * upper - along * along));
             // The knee bends forward, square to the line from hip to ankle.
-            e2.set(leg.side * .12, 0, 1).addScaledVector(e1, -(leg.side * .12 * e1.x + e1.z)).normalize();
+            const open = leg.side * (.12 + .6 * leg.out * (1 - weight));
+            e2.set(open, 0, 1).addScaledVector(e1, -(open * e1.x + e1.z)).normalize();
             knee.copy(hip).addScaledVector(e1, along).addScaledVector(e2, out);
             const upperTurn = frame(hip, knee, Z, leg.upperTurn ??= new T.Quaternion()).multiply(leg.thighRest);
             const lowerTurn = frame(knee, target, Z, leg.lowerTurn ??= new T.Quaternion()).multiply(leg.shinRest);
