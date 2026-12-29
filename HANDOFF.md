@@ -2,6 +2,8 @@
 
 ## Beolvasztás és következő feladatok
 
+**Grafikai fokozatok (`claude/graphics-tier-scaling`, PR #196, test241; telefonon még nem próbált).** A Közepes ugyanolyan éles, mint 1.23-ban, de a növényeket 10%-kal közelebbig rajzolja, ragyogás nélkül, az álló növények árnyéka minden 4. képnél. A Magas a Közepes képméretét kapja (eddig az Ultráét), tükröződéssel és ragyogással, árnyék minden 3. képnél. Az Ultra nem változott.
+
 **1.23 a mainen (kiadás).** Az 1.21 óta a 161–178-as tárgyak saját 3D-modellje és a futás irányításának javítása került be (felemelt ujj mindig megállít, a kar követi a túltolt ujjat, `RunButton.follow`); újdonságlista: `native/docs/releases/1.23.md`. Próbának a test212 való; Muse a Play-csomagot csak a felhasználó próbája után publikálja.
 
 **1.21 a mainen (kiadás).** Tartalma: a tárgyak átnézése, fáklya a tarisznyában, a látvány apróságai, Muse 13 ötletes bővítése 3D-vel, Alvás és Pihenés, séta a megérintett útra, a futás gombja a menetirányban. Újdonságlista: `native/docs/releases/1.21.md`. A felhasználó a test210-et kapta meg próbára; a Muse a Play-csomagot csak a felhasználó próbája után publikálja. Telefonon még nem próbált részek: lásd lent. Az 1.21-ben menthető játékot a régebbi verziók nem biztos, hogy megnyitják. A `native-v1.21` kiadás az 52539068487 (`github`) futás APK-ja; a Playre való AAB (teszt reklámmal) ugyanennek a melléklete. A mainről csak `github` címkével indíts buildet: a `play` futás is közzétenné a kiadást.

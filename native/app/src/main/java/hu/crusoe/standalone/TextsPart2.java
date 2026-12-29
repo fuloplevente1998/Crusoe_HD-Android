@@ -74,8 +74,8 @@ final class TextsPart2 {
             "Surroundings: sea, forest, weather. Effects: footsteps, animals, actions. If music is already playing on the phone, the game does not start its own.");
         map.put("Rövid rezgés érintéskor","A short buzz on touch");
         map.put("Nyelv · Language","Language · Nyelv");
-        map.put("Alapbeállítás: kiegyensúlyozott látvány, kisebb felbontással és közelebbi látótávval. Kevésbé melegít.","Default: a balanced picture with a lower resolution and a shorter view distance. Runs cooler.");
-        map.put("Az Ultra vize, fényei és esője, kisebb felbontással és ritkább aljnövényzettel. Kb. 80%-a az Ultra terhelésének.","The water, light and rain of Ultra, with a lower resolution and thinner undergrowth. About 80% of the load of Ultra.");
+        map.put("Alapbeállítás: kiegyensúlyozott látvány és sebesség.","Default: a balance of looks and speed.");
+        map.put("Az Ultra vize, fényei és esője, kisebb felbontással és ritkább aljnövényzettel. Könnyebb, mint az Ultra.","The water, light and rain of Ultra, with a lower resolution and thinner undergrowth. Lighter than Ultra.");
         map.put("Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít.","Reflecting water, sun rays, richer plants and rain. Runs warmer.");
         map.put("Még nincs mentett kaland.","No saved adventure yet.");
         map.put("A mentés adatai nem olvashatók.","The save cannot be read.");
