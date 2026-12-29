@@ -66,7 +66,6 @@ final class TextsPart3 {
         map.put("Szükségem lesz rá, amikor hajóval vitorlázom.","I will need it when I sail by ship.");
         map.put("Szükséges eszköz: ","Required tool: ");
         map.put("Szükséges: ","Required: ");
-        map.put("Szőnyeg a házamba.","A carpet for my house.");
         map.put("Sátor bontása","Take down tent");
         map.put("Sérült mentésfájl","Damaged save file");
         map.put("Sérült vagy olvashatatlan","Damaged or unreadable");

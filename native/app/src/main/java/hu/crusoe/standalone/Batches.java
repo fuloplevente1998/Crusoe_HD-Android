@@ -57,7 +57,7 @@ final class Batches {
         if(!game.consumptionRequirement(item).isEmpty())return 0;
         int[] effects=game.data.items[item].attributes;
         if(effects[6]<0)return 1;
-        float food=GameEngine.nutritionEffect(effects[3]),water=GameEngine.nutritionEffect(effects[4]),health=effects[6];
+        float food=Meals.food(game,item),water=Meals.water(game,item),health=effects[6];
         int count=1;
         while(count<game.inventory[item]&&(wanted(game.food,food,count)||wanted(game.water,water,count)
                 ||wanted(game.health,health,count)))count++;

@@ -239,6 +239,43 @@ public final class ItemUseChecks {
         }
     }
 
+    private static void kitchen()throws Exception{
+        int snake=48,crab=41,shell=67,redCap=31,mango=0,made=Kitchen.cooked(snake),broth=Kitchen.cooked(crab);
+        GameEngine e=game();
+        put(e,GameEngine.CAMPFIRE_ITEM);
+        for(int item:new int[]{snake,crab,shell,redCap,mango,made,broth})e.inventory[item]=9;
+        int fed=data.items[snake].attributes[3];
+        check(Meals.food(e,snake)==fed&&Meals.water(e,crab)==GameEngine.nutritionEffect(data.items[crab].attributes[4])&&Meals.help(e,snake).isEmpty(),"a fire alone gives what it always did");
+        int spit=put(e,GameEngine.ROASTING_SPIT_ITEM);
+        check(Meals.food(e,snake)==Math.round(fed*1.25f)&&Meals.food(e,made)==Meals.food(e,snake),"a quarter more, raw or roasted before");
+        check(Meals.food(e,crab)==data.items[crab].attributes[3]&&Meals.food(e,mango)==data.items[mango].attributes[3],"nothing for what is boiled, or not of the fire");
+        check(Meals.food(e,redCap)==GameEngine.nutritionEffect(data.items[redCap].attributes[3])&&Meals.help(e,redCap).isEmpty(),"poison stays poison");
+        hear(Meals.help(e,snake));
+        put(e,GameEngine.POT_ITEM);
+        check(Meals.water(e,crab)==GameEngine.nutritionEffect(data.items[crab].attributes[4])+5&&Meals.water(e,broth)==Meals.water(e,crab)&&Meals.water(e,snake)==GameEngine.nutritionEffect(data.items[snake].attributes[4]),"a pot for what is boiled");
+        hear(Meals.help(e,crab));
+        e.food=10;e.water=10;
+        check(e.consumptionPreview(snake).contains("Élelem 10 → "+(10+Math.round(fed*1.25f))),"the window says the same: "+e.consumptionPreview(snake));
+        e.eat(snake);check(e.food==10+Math.round(fed*1.25f),"and so it is");
+        float water=e.water;e.eat(broth);check(e.water==water+Meals.water(e,broth),"the broth");
+        e.food=40;e.water=e.health=100;
+        int most=Batches.mostToEat(e,snake);
+        check(40+(most-1)*Meals.food(e,snake)<100&&(most==e.inventory[snake]||40+most*Meals.food(e,snake)>=100),"no more than fills him: "+most);
+        e.objects[spit]=0;check(Meals.food(e,snake)==fed,"without the spit as before");
+        // Away from the fire the spit is only a spit.
+        GameEngine a=game();put(a,GameEngine.ROASTING_SPIT_ITEM);a.inventory[made]=1;
+        check(Meals.food(a,made)==fed,"no fire");
+
+        // Beds: the large one is quicker than the others.
+        GameEngine b=game();int tent=put(b,GameEngine.TENT_ITEM);
+        check(b.restMinutes(tent)==3,"on the ground");
+        int bed=put(b,GameEngine.SINGLE_BED_ITEM);check(b.restMinutes(tent)==2,"a bed");
+        put(b,GameEngine.DOUBLE_BED_ITEM);check(b.restMinutes(tent)==1,"a large one");
+        b.objects[bed]=0;b.selected=tent;check(b.campPreview(tent).contains("1 perc")&&b.restMinutes(tent)==1,"told so");
+        // The shelf of the hut is a chest: whoever stands at it opens the store of the camp (RoomView).
+        check(b.canOpenCampStorage(tent),"the store");
+    }
+
     /** Saves of before the stores existed: the four slots were zeros, a skin was always a full one. */
     private static void oldSaves()throws Exception{
         GameEngine e=game();
@@ -258,6 +295,7 @@ public final class ItemUseChecks {
         promises();
         water();
         promisedAtSea();
+        kitchen();
         oldSaves();
         boolean before=Texts.english;
         Texts.english=true;

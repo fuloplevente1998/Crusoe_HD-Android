@@ -25,8 +25,8 @@ final class BagGroups {
             if(game.inventory[item]<=0)continue;
             int[] effects=game.data.items[item].attributes;
             if(effects[1]<0||effects[6]<0||!game.consumptionRequirement(item).isEmpty())continue;
-            float gain=gain(game.food,GameEngine.nutritionEffect(effects[3]))
-                +gain(game.water,GameEngine.nutritionEffect(effects[4]))+gain(game.health,effects[6]);
+            float gain=gain(game.food,Meals.food(game,item))
+                +gain(game.water,Meals.water(game,item))+gain(game.health,effects[6]);
             if(gain>most){most=gain;best=item;}
         }
         return best;

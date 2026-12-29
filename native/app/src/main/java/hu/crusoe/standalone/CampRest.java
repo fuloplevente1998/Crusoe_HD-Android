@@ -25,7 +25,12 @@ final class CampRest {
 
     // Native camp upgrades. The original flag still grants an eight-hour rest.
     int restMinutes(int tile){
-        return hasBedOrShelter(tile)?2:3;
+        return hasDoubleBed(tile)?1:hasBedOrShelter(tile)?2:3;
+    }
+    /** The large bed stands beside him, or in the hut he sleeps in. */
+    private boolean hasDoubleBed(int tile){
+        return game.contextAvailable(DOUBLE_BED_ITEM)
+            ||game.objectAt(tile)==Exposure.HUT&&game.inIsland()&&game.homestead.hut.has(HutRoom.BED)&&game.expansion.bigBed==1;
     }
     private boolean hasBedOrShelter(int tile){
         return game.contextAvailable(SINGLE_BED_ITEM)||game.contextAvailable(DOUBLE_BED_ITEM)

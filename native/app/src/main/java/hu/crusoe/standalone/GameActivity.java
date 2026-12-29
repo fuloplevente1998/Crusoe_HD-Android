@@ -935,6 +935,8 @@ public final class GameActivity extends Activity {
         boolean harmful=data.items[id].attributes[6]<0;
         content.addView(label(engine.consumptionPreview(id),17,harmful?0xffe5a18a:0xffb7d2a1));
         if(harmful)content.addView(label("Vigyázat: ez a tárgy életet vesz el!",17,0xffe5a18a));
+        String help=Meals.help(engine,id);
+        if(!help.isEmpty())content.addView(label(help,15,GamePanels.GOLD));
         content.addView(label("Ha elkészíted, a tarisznyádba kerül, és bárhol megeheted.",15,Color.LTGRAY));
         int most=Kitchen.most(engine,id);String verb=Kitchen.boiled(id)?"Megfőzöm":"Megsütöm";
         Button one=sheetButton(actions,verb,true),all=most>1?sheetButton(actions,verb+" mind (×"+most+")",false):null;

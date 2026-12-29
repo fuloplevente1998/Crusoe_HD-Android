@@ -73,7 +73,7 @@ final class HungarianTexts {
         "Furcsa hal. Még sosem láttam ilyet!", // 57 Sárga hal
         "Hmm, furcsán néz ki. Remélem, nem mérgező.", // 58 Gömbhal
         "Lehet, hogy kicsi hal, de hogy bűzlik!", // 59 Aranyhal
-        "Szőnyeg a házamba.", // 60 Szőnyeg
+        "Szőnyeg a házamba. Bent a kunyhóban lerakva otthonosabb lesz, és lassabban fáradsz.", // 60 Szőnyeg
         "Hé! Gyere ide, zöld szörnyeteg!", // 61 Zöld leguán
         "Micsoda pompás madár!", // 62 Tukán
         "Elegáns madár…", // 63 Vörös íbisz
@@ -95,12 +95,12 @@ final class HungarianTexts {
         "Aha! Most már rögzíthetem a hajómat, amikor akarom.", // 79 Horgony
         "Fantasztikus! Most már meghatározhatom a helyzetemet a szigeten, és ha minden jól megy, megszökhetek!", // 80 Iránytű
         "Íjásznak és ügyes vadásznak érzem magam ezzel az íjjal!", // 81 Íj
-        "Ezzel főzhetek!", // 82 Nyárs
+        "Tűzrakóhely mellé való. Amit ott a nyárson sütsz és helyben megeszel, negyedével laktatóbb.", // 82 Nyárs
         "Ez a háló nagyon hasznos lesz apró halak fogásához.", // 83 Háló
         "Egy kis tutaj, amit biztosan kalózok hagytak itt. Talán átkelhetek a mocsarakon, ha megjavítom.", // 84 Törött tutaj
-        "Most már van egy nagy, kényelmes ágyam.", // 85 Kétszemélyes ágy
+        "Nagy, kényelmes ágy. Mellette a hosszú pihenés csak 1 perc. A kunyhóba is beviheted.", // 85 Kétszemélyes ágy
         "Ah, egy tű! Ezzel ruhát készíthetek.", // 86 Tű
-        "Főzzünk!", // 87 Fazék
+        "Gyógytea főzéséhez kell. Tűzrakóhely mellett a benne főtt, ott megevett étel +5 vizet is ad.", // 87 Fazék
         "Ezzel fazekat készíthetek.", // 88 Fazekaskorong
         "Ez tökéletes lesz deszkák készítéséhez.", // 89 Gyalú
         "Fúj! De szükségem van erre a gilisztára a horgászathoz.", // 90 Giliszta

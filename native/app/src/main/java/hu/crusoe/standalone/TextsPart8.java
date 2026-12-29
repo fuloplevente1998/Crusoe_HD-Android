@@ -29,5 +29,18 @@ final class TextsPart8 {
         map.put("Az esővízgyűjtőből és a hordóból vehetsz, eső után is.","Take it from the rain collector or the barrel, also after the rain.");
         map.put("A halcsapdában két barna hal vár. +2 Barna hal","Two brown fish are waiting in the trap. +2 Brown fish");
         map.put(" · A horgászbot megrepedt. A javítókészlettel rendbe hoztad."," · The fishing rod cracked. You mended it with the repair kit.");
+        map.put("Tűzrakóhely mellé való. Amit ott a nyárson sütsz és helyben megeszel, negyedével laktatóbb.",
+            "It belongs beside a campfire. What you roast on the spit and eat right there fills you a quarter more.");
+        map.put("Gyógytea főzéséhez kell. Tűzrakóhely mellett a benne főtt, ott megevett étel +5 vizet is ad.",
+            "You need it to brew herbal tea. Beside a campfire, food boiled in it and eaten there gives +5 water too.");
+        map.put("Szőnyeg a házamba. Bent a kunyhóban lerakva otthonosabb lesz, és lassabban fáradsz.",
+            "A rug for my house. Put it down inside the hut: it feels more like home and you tire more slowly.");
+        map.put("Nagy, kényelmes ágy. Mellette a hosszú pihenés csak 1 perc. A kunyhóba is beviheted.",
+            "A large, comfortable bed. Beside it a long rest takes only 1 minute. You can take it into the hut too.");
+        map.put("A nyárson sült falat itt a tűznél laktatóbb: +25% élelem.","Roasted on the spit it fills you more here by the fire: +25% food.");
+        map.put("A fazékban főtt étel leve itt a tűznél +5 vizet ad.","The broth from the pot gives +5 water here by the fire.");
+        map.put("Itt már van szőnyeg. Ezt a szabadban rakhatod le.","There is a rug here already. You can put this one down outdoors.");
+        map.put("Nincs nálad szőnyeg.","You have no rug with you.");
+        map.put("A helyére került a szőnyeged! Otthonosabb lett a kunyhó, és lassabban fáradsz.","Your rug is in its place! The hut feels more like home, and you tire more slowly.");
     }
 }

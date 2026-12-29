@@ -1224,10 +1224,10 @@ public final class GameEngine {
         String need=consumptionRequirement(id);if(!need.isEmpty())return need;
         float previousFood=food,previousWater=water,previousHealth=health;
         IslandStory.StorySnapshot before=story.storySnapshot();
-        GameData.Item item=data.items[id];inventory[id]--;
+        GameData.Item item=data.items[id];int eaten=Meals.food(this,id),drunk=Meals.water(this,id);inventory[id]--;
         if(id==ExpansionCatalog.WATER_SKIN)expansion.emptySkins=Math.min(MAX_ITEM_AMOUNT,expansion.emptySkins+1);
         // -1 in the original nutrition columns means no effect, not -1 point.
-        food=clamp(food+nutritionEffect(item.attributes[3]));water=clamp(water+nutritionEffect(item.attributes[4]));
+        food=clamp(food+eaten);water=clamp(water+drunk);
         health=clamp(health+item.attributes[6]);
         recordQuestEvent(QuestManager.EV_EAT,id);
         try{
@@ -1264,8 +1264,8 @@ public final class GameEngine {
     private static String signed(int value){return value>0?"+"+value:Integer.toString(value);}
     public String consumptionEffects(int id){
         GameData.Item item=data.items[id];
-        return "Élelem "+signed(nutritionEffect(item.attributes[3]))+" · Víz "
-                +signed(nutritionEffect(item.attributes[4]))+" · Élet "+signed(item.attributes[6]);
+        return "Élelem "+signed(Meals.food(this,id))+" · Víz "
+                +signed(Meals.water(this,id))+" · Élet "+signed(item.attributes[6]);
     }
 
     /**
@@ -1279,8 +1279,8 @@ public final class GameEngine {
     /** Where his needs would stand after eating that many. */
     String consumptionPreview(int id,int count){
         GameData.Item item=data.items[id];
-        return "Élelem "+statText(food)+" → "+statText(clamp(food+count*nutritionEffect(item.attributes[3])))
-                +" · Víz "+statText(water)+" → "+statText(clamp(water+count*nutritionEffect(item.attributes[4])))
+        return "Élelem "+statText(food)+" → "+statText(clamp(food+count*Meals.food(this,id)))
+                +" · Víz "+statText(water)+" → "+statText(clamp(water+count*Meals.water(this,id)))
                 +" · Élet "+statText(health)+" → "+statText(clamp(health+count*item.attributes[6]));
     }
     public String survivalWarning(){

@@ -12,6 +12,7 @@ final class Hut {
     /** storyAction() of GameEngine. */
     static final int ENTER=43;
     static final String[] NAMES={"Ágy levelekből","Asztal","Polc","Lámpás","Trófeák a falon","Gyékényszőnyeg"};
+    static final int CARPET=60;
     static final int[][] COSTS={{8,4,7,6},{37,2,36,2},{37,2,13,2},{38,1,Homestead.ROPE,1,121,1},{36,2,8,2,Homestead.ROPE,1},{7,6,6,3}};
     static final int COUNT=6, ALL=(1<<COUNT)-1;
     /** The tent has a sleeping bag in place of the bed, a wicker chest for the shelf, and a lantern. */
@@ -70,16 +71,19 @@ final class Hut {
         },save);
     }
 
-    /** A bed made in the ordinary way is put down in here: it becomes the bed of the hut. */
+    /** A bed or a rug made in the ordinary way is put down in here: it becomes the one of the hut. */
     String bring(int item,GameEngine.SaveCommit save)throws IOException {
-        if(tent||item!=GameEngine.SINGLE_BED_ITEM&&item!=GameEngine.DOUBLE_BED_ITEM)return home.tell("Ezt a szabadban rakhatod le. Előbb lépj ki.");
-        if(has(HutRoom.BED))return home.tell("Itt már van ágy. Ezt a szabadban rakhatod le.");
-        if(game.inventory[item]<1)return home.tell("Nincs nálad ágy.");
-        int place=home.room.freePlace(HutRoom.BED);
+        int thing=item==GameEngine.SINGLE_BED_ITEM||item==GameEngine.DOUBLE_BED_ITEM?HutRoom.BED:item==CARPET?HutRoom.RUG:-1;
+        boolean bed=thing==HutRoom.BED;
+        if(tent||thing<0)return home.tell("Ezt a szabadban rakhatod le. Előbb lépj ki.");
+        if(has(thing))return home.tell(bed?"Itt már van ágy. Ezt a szabadban rakhatod le.":"Itt már van szőnyeg. Ezt a szabadban rakhatod le.");
+        if(game.inventory[item]<1)return home.tell(bed?"Nincs nálad ágy.":"Nincs nálad szőnyeg.");
+        int place=home.room.freePlace(thing);
         if(place<0)return home.tell("Nincs neki hely. Előbb rakj arrébb valamit.");
         int[] state=game.expansion.sea;
-        return home.doing("A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.",()->{
-            game.inventory[item]--;state[THINGS]|=1<<HutRoom.BED;state[HutRoom.field(false,HutRoom.BED)]=place+1;
+        return home.doing(bed?"A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.":"A helyére került a szőnyeged! Otthonosabb lett a kunyhó, és lassabban fáradsz.",()->{
+            game.inventory[item]--;state[THINGS]|=1<<thing;state[HutRoom.field(false,thing)]=place+1;
+            if(bed)game.expansion.bigBed=item==GameEngine.DOUBLE_BED_ITEM?1:0;
         },save);
     }
 }

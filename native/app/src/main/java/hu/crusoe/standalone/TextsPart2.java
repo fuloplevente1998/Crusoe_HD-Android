@@ -47,7 +47,6 @@ final class TextsPart2 {
         map.put("Ezzel a remek horgászbottal a halaknak esélyük sincs.","With this fine rod, the fish stand no chance.");
         map.put("Ezzel bármilyen fát elvághatok!","With this I can cut any tree!");
         map.put("Ezzel fazekat készíthetek.","I can make pots with this.");
-        map.put("Ezzel főzhetek!","I can cook with this!");
         map.put("Ezúttal nem sikerült. Próbáld újra.","It did not work this time. Try again.");
         map.put("Folytatás","Continue");
         map.put("Mentett kaland","Saved adventure");
@@ -111,7 +110,6 @@ final class TextsPart2 {
         map.put("Fúj! De szükségem van erre a gilisztára a horgászathoz.","Yuck! But I need this worm for fishing.");
         map.put("Füstöt láttam a zátony mögött. Mire a partra értem, már elült. ","I saw smoke behind the reef. By the time I reached shore, it had died down. ");
         map.put("FŐMENÜ","MAIN MENU");
-        map.put("Főzzünk!","Let us cook!");
         map.put("Főzés","Cook");
         map.put("Főzés a tűznél","Cooking at the fire");
         map.put("Google-fiók ellenőrzése…","Checking Google account…");
@@ -275,7 +273,6 @@ final class TextsPart2 {
         map.put("Mire használhatnám? Talán ha lenne egy bozótvágóm…","What could I use it for? Maybe if I had a machete…");
         map.put("Miért ne, elég ehetőnek látszik.","Why not, it looks edible enough.");
         map.put("Most ","Now ");
-        map.put("Most már van egy nagy, kényelmes ágyam.","Now I have a big, comfortable bed.");
         map.put("Most már van egy nagyon hasznos fejszém.","Now I have a very useful axe.");
         map.put("Most, hogy megjavítottam, itt az ideje egy napnak a mangrovemocsarakban.","Now that I repaired it, time for a day in the mangrove marshes.");
         map.put("Most, hogy újjáépítettem a hajót, elhagyhatom ezt a szigetet…","Now that I rebuilt the ship, I can leave this island…");
