@@ -11,7 +11,7 @@ final class CampActions {
         int item=engine.objectAt(target);
         if(engine.canRestAt(target))return "Pihenés";
         if(engine.waters.holds(target))return "Vizet veszek";
-        if(item==ExpansionCatalog.FISH_TRAP||item==ExpansionCatalog.TREASURE)return "Használat";
+        if(item==ExpansionCatalog.FISH_TRAP||item==ExpansionCatalog.SALT_PAN||item==ExpansionCatalog.TREASURE)return "Használat";
         if(item==18||item==84)return "Építés";
         if(GameEngine.isWorkshop(item))return "Készítés";
         if(item==11)return "Favágás";

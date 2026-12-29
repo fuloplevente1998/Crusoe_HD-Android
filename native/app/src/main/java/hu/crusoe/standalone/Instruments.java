@@ -14,7 +14,7 @@ final class Instruments {
     private Instruments(){}
 
     private static boolean carries(GameEngine game,int item){return game.inventory[item]>0||IslandCrafting.inNavigationKit(item)&&game.inventory[ExpansionCatalog.NAV_KIT]>0;}
-    static boolean compass(GameEngine game){return carries(game,GameEngine.COMPASS_ITEM);}
+    static boolean compass(GameEngine game){return carries(game,GameEngine.COMPASS_ITEM)||StarWatch.guides(game);}
     static boolean map(GameEngine game){return carries(game,GameEngine.ISLAND_MAP_ITEM);}
     private static boolean one(int[] of,int item){for(int id:of)if(id==item)return true;return false;}
 

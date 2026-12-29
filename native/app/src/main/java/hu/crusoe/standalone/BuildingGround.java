@@ -17,7 +17,7 @@ final class BuildingGround {
             ||id==GameEngine.POT_ITEM||id==50||id==60||id==34||id==117||id==88
             ||id==ExpansionCatalog.RAIN_COLLECTOR||id==ExpansionCatalog.DRYING_RACK
             ||id==ExpansionCatalog.BIG_CHEST||id==ExpansionCatalog.HAMMOCK
-            ||id==ExpansionCatalog.FISH_TRAP||id==ExpansionCatalog.SHELTER;
+            ||id==ExpansionCatalog.FISH_TRAP||id==ExpansionCatalog.SHELTER||id==ExpansionCatalog.SALT_PAN;
     }
 
     /** Items that stand on dry building ground once placed: the tent,

@@ -94,6 +94,10 @@ final class FridayPanel {
                 offer(content,WORKS[work],true,save->friday.ask(work,save),null);
             }
         }
+        if(friday.tradeReady()){
+            content.addView(activity.label("Péntek a faragványaidra néz. Cserélne.",15,GamePanels.IVORY));
+            offer(content,"Faragvány cseréje",true,friday::tradeCarving,null);
+        }
         if(step==Friday.BONFIRE)SeaPanel.talk(activity,content);
         show("Péntek",content);
     }

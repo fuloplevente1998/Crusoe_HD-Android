@@ -720,15 +720,18 @@ public final class GameActivity extends Activity {
                     engine.say(result);message(result);
                 }
                 case 5,6,7->{String result=engine.observeGlowingPath(()->saveCurrent(engine));engine.say(result);message(result);}
-                case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN->HomesteadPanel.act(this,engine.storyAction());
+                case Homestead.FEED,Homestead.CATCH,Homestead.MILK,Homestead.PEN,Homestead.GARDEN,Homestead.CHEESE->HomesteadPanel.act(this,engine.storyAction());
                 case Friday.LOOK,Friday.HEARTH,Friday.TALK,Friday.LIGHT->FridayPanel.open(this,engine.storyAction());
                 case SeaLife.WATCH,SeaLife.READ,Canoe.LOOK,Canoe.BOAT,Hut.ENTER,Washed.TAKE->SeaPanel.open(this,engine.storyAction());
-                case Discoveries.CAVE_ACTION->{if(!gameView.room.enterCave())FindPanel.search(this);}
+                case Discoveries.CAVE_ACTION->{if(!gameView.room.enterCave()){if(engine.finds.newAtCave())FindPanel.search(this);else NovaPanel.lake(this);}}
                 case Discoveries.STASH_ACTION,Discoveries.DIG_ACTION->FindPanel.search(this);
                 case 8->sail(true);
                 case 9->sail(false);
                 case 10->{String result=engine.repairLighthouse(()->saveCurrent(engine));engine.say(result);message(result);}
                 case 11->{String result=engine.signalRescueShip(()->saveCurrent(engine));engine.say(result);message(result);}
+                case 13->{String result=engine.tendLighthouse(()->saveCurrent(engine));engine.say(result);message(result);}
+                case 14->{String result=engine.gatherPool(()->saveCurrent(engine));engine.say(result);message(result);}
+                case NovaDeeds.HIVE,NovaDeeds.STARS,NovaDeeds.BRIDGE->NovaPanel.act(this,engine.storyAction());
                 case 12->{String result=engine.drinkSpring(()->saveCurrent(engine));engine.say(result);message(result);}
                 case 3->choice("Döntés a kikötőben",
                     "A jelzésre fény válaszolt. Hazatérsz, vagy maradsz még a szigeten?",
@@ -925,6 +928,7 @@ public final class GameActivity extends Activity {
         if(cards.isEmpty()){
             listing.addView(label("Nincs nálad tűzön elkészíthető étel.",16,GamePanels.IVORY));
         }else inventoryPanels.addCards(listing,cards,false);
+        NovaPanel.experiment(this,tile,listing,()->showCampfireFood(tile,listing));
     }
 
     private void campfireFoodDetails(int tile,int id,LinearLayout listing){

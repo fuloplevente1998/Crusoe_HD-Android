@@ -418,13 +418,25 @@ final class IslandHud {
         c.drawRoundRect(left,top,right,bottom,r,r,line(Paper.LEATHER,1.5f));
     }
 
+    /** The buttons of the second wave show the thing they are about; -1 for all others. */
+    private static int thing(String name){
+        return switch(name){
+            case "Kaptár" -> ExpansionCatalog.HONEY;
+            case "Csillagles" -> ExpansionCatalog.STAR_CHART;
+            case "Kötélhíd" -> RopeBridges.ROPE;
+            case "Apálytócsa" -> 73;
+            case "Sajt kivétele" -> ExpansionCatalog.GOAT_CHEESE;
+            case "Guanógyűjtés" -> ExpansionCatalog.GUANO;
+            default -> -1;
+        };
+    }
     private void actionIcon(Canvas c,String name,float r){
         int index=switch(name){
             case "Pihenés","Pihenő","Felkelés" -> 0;
             case "Levágás","Favágás","Bozótvágó" -> 1;
             case "Főzés" -> 2;
             case "Kikötés","Felszállás","Átkelés" -> 3;
-            case "Horgászat","Horgászat ★" -> 4;
+            case "Horgászat","Horgászat ★","Horgászás" -> 4;
             case "Hálózás" -> 5;
             case "Vadászat" -> 6;
             case "Tároló" -> 7;
@@ -440,6 +452,7 @@ final class IslandHud {
         else if(name.equals("Ütés"))itemArt.draw(c,GameEngine.MACHETE_ITEM,0,r*.62f,r*1.24f,r*1.24f);
         else if(name.equals("Fáklya")||name.equals("Eloltás"))torch.torch(c,-2,8,r/34,0,true);
         else if(name.equals("Meggyújtás"))torch.torch(c,-2,8,r/34,0,false);
+        else if(thing(name)>=0)itemArt.draw(c,thing(name),0,r*.62f,r*1.24f,r*1.24f);
         else if(HutIcons.draw(c,name,r-6)){/* the lantern, the shutters */}
         else if(name.equals("Sátor bontása")){
             itemArt.draw(c,GameEngine.TENT_ITEM,0,r-10,2*r-16,2*r-16);

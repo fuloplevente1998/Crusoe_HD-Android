@@ -57,7 +57,7 @@ public final class SeaChecks {
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
-        turtle();bottles();company();canoe();hut();bed();room();tent();challenge();saves();texts();
+        turtle();bottles();letters();company();canoe();hut();bed();room();tent();challenge();saves();texts();
         System.out.println("SeaChecks OK "+checks);
     }
 
@@ -94,11 +94,27 @@ public final class SeaChecks {
             stand(e,b);button(e,SeaLife.READ,"Palackposta");
             both(e,s::open);
             check(s.letters()==n+1&&s.bottle()<0,"read "+n);
-            check(Integer.bitCount(e.expansion.placesKnown)-known==(n==2||n==5||n==8?1:0),"a drawing with some "+n);
+            check(Integer.bitCount(e.expansion.placesKnown)-known==(n==2||n==5||n==8||n==11?1:0),"a drawing with some "+n);
             hold(e,day+1,10,1);check(s.bottle()<0,"not every day");
         }
-        hold(e,80,10,2);check(s.bottle()<0&&s.next()<0,"ten letters");
+        hold(e,80,10,2);check(s.bottle()<0&&s.next()<0,"fourteen letters");
         idle(e,s::open);
+    }
+    /** The second wave of bottles: fourteen letters, each translated, and the treasure letter carries a drawing. */
+    private static void letters()throws Exception{
+        check(SeaLife.LETTERS_TEXT.length==14,"fourteen letters, not "+SeaLife.LETTERS_TEXT.length);
+        boolean english=Texts.english;
+        Texts.english=true;
+        for(int i=0;i<SeaLife.LETTERS_TEXT.length;i++){
+            String letter=SeaLife.LETTERS_TEXT[i];
+            check(Texts.has(letter),"a translation for letter "+i);
+            check(!Texts.t(letter).equals(letter)&&!Texts.t(letter).matches(".*[őűáéíóöúüŐŰÁÉÍÓÖÚÜ].*"),"letter "+i+" in English");
+        }
+        Texts.english=english;
+        java.lang.reflect.Field maps=SeaLife.class.getDeclaredField("MAPS");maps.setAccessible(true);
+        int withMaps=maps.getInt(null);
+        check(withMaps==(1<<2|1<<5|1<<8|1<<11),"the drawings ride with letters 2, 5, 8 and 11");
+        check((withMaps>>11&1)==1,"the treasure letter (11) carries a drawing");
     }
     private static void company()throws Exception{
         GameEngine e=game();
@@ -379,7 +395,7 @@ public final class SeaChecks {
         s.sea[Hut.THINGS]=5;int[] block=s.encode();
         check(block.length==88&&block[0]==5,"layout 5");
         ExpansionState t=new ExpansionState();t.decode(block);check(Arrays.equals(t.encode(),block),"there and back");
-        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,256},{Hut.TENT_THINGS,64|2},{Challenge.KIND,9},{Challenge.PROGRESS,1},{Hut.TENT_THINGS,2},{Hut.TENT_THINGS+1,49},{Hut.TENT_THINGS+1,(3*3)*4+1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{Washed.AT,180*180+1},{Washed.KIND,Washed.LOOT.length},{Washed.KIND,-1},{SeaLife.BOTTLE,-1}};
+        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,16384},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,256},{Hut.TENT_THINGS,64|2},{Challenge.KIND,9},{Challenge.PROGRESS,1},{Hut.TENT_THINGS,2},{Hut.TENT_THINGS+1,49},{Hut.TENT_THINGS+1,(3*3)*4+1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{Washed.AT,180*180+1},{Washed.KIND,Washed.LOOT.length},{Washed.KIND,-1},{SeaLife.BOTTLE,-1}};
         for(int[] b:bad){
             int[] f=block.clone();f[56+b[0]]=b[1];
             boolean refused=false;

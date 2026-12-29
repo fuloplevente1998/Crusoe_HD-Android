@@ -30,6 +30,7 @@ public final class GameView extends View {
     static final int BUOY=0xfff0a565;
     public final GameActivity activity;
     public final ItemArt itemArt;
+    final NovaView nova;
     /** Set while the player picks a tile for a building or camp gear. */
     Placement placement;
     public int screen=TITLE;
@@ -283,7 +284,7 @@ public final class GameView extends View {
         Painted.open(activity);
         Bitmap terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"),load("satchel.png"));playerArt.deeds(load("robinson-deeds.png"),load("robinson-deeds-clothing.png"));
-        itemArt=new ItemArt(activity,objects);
+        itemArt=new ItemArt(activity,objects);nova=new NovaView(itemArt);
         photo=new PhotoMode(this,activity);
         HudArt.open(getContext());
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),load("doors.webp"),load("deeds.webp"),itemArt);
@@ -601,6 +602,7 @@ public final class GameView extends View {
                     &&decoration==0&&id<0)sprite(c,objects,1,px,py,65,60);
                 finds.onTile(c,e.finds,i,px,py);
                 if(e.inIsland())homestead(c,e.homestead,i,px,py);
+                nova.onTile(c,e,i,px,py,TILE,sceneryTime);
                 if(id>=0){
                     int origin=e.wildlifeStepOrigin(i);
                     if(origin!=i){
@@ -734,7 +736,7 @@ public final class GameView extends View {
         if(id==18||id==19)return 285;if(id==9||id==10)return 195;if(id==17)return 122;if(id==38)return 145;
         if(id==GameEngine.RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT)return 123;
         if(id==ExpansionCatalog.SHELTER)return 195;
-        if(id==ExpansionCatalog.RAIN_COLLECTOR||id==ExpansionCatalog.DRYING_RACK||id==ExpansionCatalog.BIG_CHEST||id==ExpansionCatalog.HAMMOCK||id==ExpansionCatalog.FISH_TRAP)return 110;
+        if(id==ExpansionCatalog.RAIN_COLLECTOR||id==ExpansionCatalog.DRYING_RACK||id==ExpansionCatalog.BIG_CHEST||id==ExpansionCatalog.HAMMOCK||id==ExpansionCatalog.FISH_TRAP||id==ExpansionCatalog.SALT_PAN)return 110;
         if(id==ExpansionCatalog.TREASURE)return 86;
         if(id>=ExpansionCatalog.FIRST_ID)return 52;
         if(id==84||id==93)return 150;if(id==6)return 115;if(id==16)return 120;

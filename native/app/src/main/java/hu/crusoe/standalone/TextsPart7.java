@@ -54,6 +54,14 @@ final class TextsPart7 {
             "“We saw an island where a fire burned at night. Three of us swore to come back and see who had lit it.”");
         map.put("„Ha ezt olvasod, valaki gondolt rád, pedig nem is ismert. Add tovább.”",
             "“If you are reading this, someone thought of you without even knowing you. Pass it on.”");
+        map.put("„A ködös sziget tornyát őrzöm, negyven éve. Minden este meggyújtom a lámpát, minden reggel letörlöm a lencsét. Aki ezt olvassa, tudja meg: a fény nem magától ég. Valakinek szolgálnia kell.”",
+            "“I have kept the tower on the foggy island for forty years. Every evening I light the lamp, every morning I wipe the lens. Whoever reads this, know: the light does not burn by itself. Someone has to serve it.”");
+        map.put("„Amit a kapitány a nagy szigeten elásott, az csak a fele volt. A másik felét én rejtettem el, mielőtt a hajó továbbment. A hátoldalra lerajzoltam, amit tudok. A többi a szerencséd dolga.”",
+            "“What the captain buried on the great island was only half of it. I hid the other half before the ship sailed on. I have drawn what I know on the back. The rest is up to your luck.”");
+        map.put("„Ez már az ötödik palackom. Az első négyet a kapitány halászta ki. Most abban bízom, hogy a tenger gyorsabb nála.”",
+            "“This is my fifth bottle. The captain fished out the first four. Now I trust that the sea is faster than him.”");
+        map.put("„A sziget pálmáin vadméhek laknak, a mézük sűrű és sötét. Füsttel közelíts, különben te leszel a vendég, nem a méz.”",
+            "“Wild bees live on the palms of the island, and their honey is thick and dark. Come with smoke, or you will be the guest, not the honey.”");
         map.put("Törött evező","Broken paddle");
         map.put("Félig a homok alatt egy evező hever, a nyelén faragott hal. Péntek leguggol, végighúzza rajta az ujját, és elmosolyodik: ő faragta.",
             "A paddle lies half under the sand, a fish carved on its shaft. Friday crouches, runs a finger along it and smiles: he carved it.");

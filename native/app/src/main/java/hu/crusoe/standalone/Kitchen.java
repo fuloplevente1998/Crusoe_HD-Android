@@ -5,25 +5,32 @@ import java.io.IOException;
 /**
  * What is roasted or boiled at the fire goes into the satchel and may be eaten anywhere. Only the
  * foods that need the fire have a cooked pair: same effect, same picture with another colour.
- * The pairs follow the expansion items (ids 144-159); a save that holds one is a CSV11.
+ * The pairs follow the expansion items (ids 144-159); a save that holds one is a CSV11. The blind fish came
+ * later, so its pair stands apart, at the end of the catalogue.
  */
 final class Kitchen {
     static final int FIRST=ExpansionCatalog.FIRST_ID+ExpansionCatalog.ITEM_COUNT;
     /** cooked.js has the same row. */
     static final int[] RAW={30,31,32,33,41,47,48,49,64,65,67,68,70,72,73,74};
+    static final int PAIRS=RAW.length+1;
 
-    static boolean isCooked(int item){return item>=FIRST&&item<FIRST+RAW.length;}
+    private static final int BLIND=ExpansionCatalog.VAKHAL, BLIND_COOKED=ExpansionCatalog.COOKED_VAKHAL;
+
+    static boolean isCooked(int item){return item>=FIRST&&item<FIRST+RAW.length||item==BLIND_COOKED;}
+    /** Its place among the pairs. */
+    static int pair(int cooked){return cooked==BLIND_COOKED?RAW.length:cooked-FIRST;}
     /** What it was made of; anything else is itself. */
-    static int raw(int item){return isCooked(item)?RAW[item-FIRST]:item;}
+    static int raw(int item){return item==BLIND_COOKED?BLIND:isCooked(item)?RAW[item-FIRST]:item;}
     /** -1: this is not cooked. */
     static int cooked(int item){
+        if(item==BLIND)return BLIND_COOKED;
         for(int i=0;i<RAW.length;i++)if(RAW[i]==item)return FIRST+i;
         return -1;
     }
     /** Shells and the crab are boiled, mushrooms and meat are roasted. */
     static boolean boiled(int item){
         int raw=raw(item);
-        return raw==41||raw>=64&&raw!=73;
+        return raw==41||raw>=64&&raw!=73&&raw!=BLIND;
     }
 
     static GameData.Item item(int id,GameData.Item[] items){

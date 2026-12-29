@@ -62,7 +62,9 @@ public final class GameData {
         // pack and the original ids/recipes stay byte-identical.
         for(int i=0;i<ExpansionCatalog.ITEMS.length;i++)packed[ExpansionCatalog.FIRST_ID+i]=made(ExpansionCatalog.ITEMS[i]);
         packed[ExpansionCatalog.TORCH]=made(ExpansionCatalog.TORCH_ITEM);
-        for(int id=Kitchen.FIRST;id<ExpansionCatalog.TORCH;id++)packed[id]=Kitchen.item(id,packed);
+        for(int i=0;i<ExpansionCatalog.ITEMS2.length;i++)packed[ExpansionCatalog.EXTRA_FIRST+i]=made(ExpansionCatalog.ITEMS2[i]);
+        // The cooked foods last: one of them is made of a second-wave item.
+        for(int id=0;id<packed.length;id++)if(Kitchen.isCooked(id))packed[id]=Kitchen.item(id,packed);
         items=packed;
         for(int i=0;i<ExpansionCatalog.RECIPES.length;i++){
             ExpansionCatalog.RecipeDef def=ExpansionCatalog.RECIPES[i];

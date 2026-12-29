@@ -382,7 +382,7 @@ public final class ItemUseChecks {
         check(Arrays.equals(old.encodeSave(),twelve)&&old.expansion.torch==3.5f,"CSV12 round trip");
         e.inventory[ExpansionCatalog.TORCH]=3;
         byte[] thirteen=e.encodeSave();
-        check(ByteBuffer.wrap(thirteen).getInt()==0x43535643&&thirteen.length==twelve.length+2*4+4*2+4,"CSV13");
+        check(ByteBuffer.wrap(thirteen).getInt()==0x43535643&&thirteen.length==twelve.length+2*4*(ExpansionCatalog.TOTAL_ITEMS-ExpansionCatalog.TORCH)+4*2+4,"CSV13");
         old=new GameEngine(data);old.load(thirteen);
         check(Arrays.equals(old.encodeSave(),thirteen)&&old.inventory[ExpansionCatalog.TORCH]==3&&old.expansion.torch==3.5f,"torches in the bag");
         e.inventory[ExpansionCatalog.TORCH]=0;

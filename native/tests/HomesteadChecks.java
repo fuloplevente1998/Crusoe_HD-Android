@@ -138,7 +138,7 @@ public final class HomesteadChecks {
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
-        hints();rainbow();stars();parrot();pen();garden();medals();saves();texts();
+        hints();rainbow();stars();parrot();pen();cheese();garden();medals();saves();texts();
         System.out.println("HomesteadChecks OK "+checks);
     }
 
@@ -250,6 +250,61 @@ public final class HomesteadChecks {
         int wild=0;for(int y=0;y<2;y++)for(int x=0;x<3;x++)if(e.objectAt(pen+y*180+x)==Homestead.GOAT)wild++;
         check(wild==3&&h.pen()<0&&h.goats()==0&&e.inventory[8]==8&&e.inventory[Homestead.ROPE]==2,"taken down");
         idle(e,s->h.remove(true,s));
+    }
+
+    private static void cheese()throws Exception{
+        // A save without the second-wave block loads as it was, and the cheese rides in layout 6.
+        ExpansionState old=new ExpansionState();
+        check(old.encode().length==21&&old.encode()[0]==1,"an old save has no nova block");
+        ExpansionState wave=new ExpansionState();
+        wave.nova[Nova.CHEESE_DAY]=5;wave.nova[Nova.CHEESE_GOATS]=2;
+        int[] block=wave.encode();
+        check(block[0]==6,"layout 6 once a cheese is on its way");
+        ExpansionState back=new ExpansionState();back.decode(block);
+        check(back.nova[Nova.CHEESE_DAY]==5&&back.nova[Nova.CHEESE_GOATS]==2,"the cheese is in the save");
+        back.decode(old.encode());
+        check(back.nova[Nova.CHEESE_DAY]==0&&back.nova[Nova.CHEESE_GOATS]==0,"an old save clears the cheese");
+
+        GameEngine e=new GameEngine(data);
+        Homestead h=e.homestead;
+        int start=(int)e.y*180+(int)e.x;
+        stand(e,start);clearing(e,true);
+        give(e,Homestead.PEN_COST);
+        both(e,s->h.build(true,s));
+        int pen=h.pen();
+        idle(e,h::setCheese);idle(e,h::takeCheese);
+        for(int goats=1;goats<=2;goats++){
+            stand(e,start);e.objects[start+1]=(byte)(Homestead.GOAT+1);e.inventory[Homestead.ROPE]=1;
+            both(e,h::catchGoat);
+            check(h.goats()==goats,"goat "+goats);
+        }
+        stand(e,pen+180*2+1);
+        idle(e,h::setCheese);
+        check(e.storyAction()==Homestead.MILK,"milk first");
+        both(e,h::milk);
+        both(e,h::setCheese);
+        check(h.cheeseRipening()&&h.cheeseDay()==e.day&&e.expansion.nova[Nova.CHEESE_GOATS]==2,"set to ripen");
+        check(e.storyAction()==Homestead.PEN,"the pen while it ripens");
+        idle(e,h::setCheese);
+        idle(e,h::takeCheese);
+        e.day++;
+        idle(e,h::takeCheese);
+        check(e.storyAction()!=Homestead.CHEESE,"not ripe the next day");
+        e.day++;
+        check(e.storyAction()==Homestead.CHEESE&&hear(e.storyActionLabel()).equals("Sajt kivétele"),"ripe on the second day");
+        both(e,h::takeCheese);
+        check(e.inventory[ExpansionCatalog.GOAT_CHEESE]==2,"one cheese for every goat");
+        check(!h.cheeseRipening()&&e.expansion.nova[Nova.CHEESE_GOATS]==0,"taken out");
+        idle(e,h::takeCheese);
+        // A second round, and a full satchel refuses it whole.
+        both(e,h::milk);
+        both(e,h::setCheese);
+        e.day+=2;
+        e.inventory[ExpansionCatalog.GOAT_CHEESE]=GameEngine.MAX_ITEM_AMOUNT;
+        idle(e,h::takeCheese);
+        e.inventory[ExpansionCatalog.GOAT_CHEESE]=GameEngine.MAX_ITEM_AMOUNT-2;
+        both(e,h::takeCheese);
+        check(e.inventory[ExpansionCatalog.GOAT_CHEESE]==GameEngine.MAX_ITEM_AMOUNT,"up to the brim, not over it");
     }
 
     private static void garden()throws Exception{

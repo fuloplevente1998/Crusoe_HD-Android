@@ -235,7 +235,7 @@ final class SoundScene {
      *  and on the beach the waves wash over the sand next to the sea. */
     static boolean awash(GameEngine e){
         int terrain=e.mapTile(GameData.TERRAIN,(int)e.x,(int)e.y);
-        if(e.inIsland()&&IslandTrail.hasFootbridge((int)e.x,(int)e.y)||e.inReef()&&QuietReef.shortcutTile((int)e.x,(int)e.y))return false;
+        if(e.inIsland()&&(IslandTrail.hasFootbridge((int)e.x,(int)e.y)||RopeBridges.crosses(e,(int)e.x,(int)e.y))||e.inReef()&&QuietReef.shortcutTile((int)e.x,(int)e.y))return false;
         if(terrain==4)return true;
         if(terrain!=0&&terrain!=8)return false;
         for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
@@ -246,7 +246,7 @@ final class SoundScene {
     }
 
     static String ground(GameEngine e,int x,int y){
-        if(e.inIsland()&&IslandTrail.hasFootbridge(x,y)||e.inReef()&&QuietReef.shortcutTile(x,y))return "wood";
+        if(e.inIsland()&&(IslandTrail.hasFootbridge(x,y)||RopeBridges.crosses(e,x,y))||e.inReef()&&QuietReef.shortcutTile(x,y))return "wood";
         int terrain=e.mapTile(GameData.TERRAIN,x,y);
         if(isWater(terrain))return "wade";
         if(terrain==7||e.mapTile(GameData.ROCKS,x,y)>0)return "stone";

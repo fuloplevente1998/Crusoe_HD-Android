@@ -3,7 +3,6 @@ import { rounds, share } from './rounds.js';
 import * as T from 'three';
 import { firePower } from './fire.js';
 import { coats } from './coat.js';
-import { SALT_PAN, SALT_PAN_FULL } from './expansion-plan.js';
 import { landscape, TILE, isWater, isRockDecor, noise, palette } from './landscape.js';
 import { crownTexture, prepareFoliage, reachOf, sway } from './foliage.js';
 import { cutLeaves, cutShadow, paintLeaf, readLeaf } from './leaf-cards.js';
@@ -157,11 +156,10 @@ export const finds = {
     132: 'hammock', 133: 'fishTrap', 134: 'lantern', 135: 'repairKit',
     136: 'waterskin', 137: 'shelter', 138: 'sailRaft', 139: 'navKit',
     140: 'signalPart', 141: 'expeditionPack', 142: 'lens', 143: 'treasureChest',
-    // The second expansion (expansion-plan.js).
-    [SALT_PAN]: 'saltPan', [SALT_PAN_FULL]: 'saltPanFull',
+    163: 'saltPan', // From salt-pan.js; what has dried in it comes on top (expansion.js).
 };
 
-export const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 140, 142, 143, SALT_PAN, SALT_PAN_FULL]);
+export const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 140, 142, 143, 163]);
 // These GLB names retain the pilot prefix for compatibility with the generator.
 export const detailModels = { 5: 'southHatchet', 9: 'southTent', 94: 'southRaft' };
 const weatheredNames = new Set([

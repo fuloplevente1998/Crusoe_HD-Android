@@ -15,6 +15,7 @@ final class ActionSheet {
     /** The cell of this button, or -1 if it has none here. Two buttons arrive already in the player's language. */
     static int of(String name){
         if(name.equals("Megszólítás"))return of("Péntek");
+        if(name.equals("Torony gondozása"))return of("Világítótorony javítása");
         if(name.equals("Vizet veszek")||name.equals("Tömlő megtöltése"))return of("Ivás a forrásból");
         if(name.equals(TextsIsland.islands()))return 1;
         if(name.equals(TextsIsland.sailLabel(true))||name.equals(TextsIsland.sailLabel(false)))return 2;
