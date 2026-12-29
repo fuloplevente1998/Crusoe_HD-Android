@@ -168,8 +168,8 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     l.settings.rain = l.moment.wet > .01f;
     l.settings.rate = int(std::round(1000 / beat));
     l.settings.hertz = hertz;
-    // The shadows of the plants are some fifty milliseconds old at the most.
-    l.settings.every = l.settings.rate > 50 ? 3 : 2;
+    // The shadows of the plants are some fifty milliseconds old at the most; a lower tier lets them be older (Land::every).
+    l.settings.every = std::max(l.moment.land.every, l.settings.rate > 50 ? 3 : 2);
     // With fewer pictures for a while the chip has time: the size stays as it was, or it would jump when he sets off again.
     l.calm = calm;
     // Never more than the screen has. The trial holds it still, at the size a dense place runs at.

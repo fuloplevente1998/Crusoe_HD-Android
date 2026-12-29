@@ -75,7 +75,7 @@ final class TextsPart2 {
         map.put("Rövid rezgés érintéskor","A short buzz on touch");
         map.put("Nyelv · Language","Language · Nyelv");
         map.put("Alapbeállítás: kiegyensúlyozott látvány és sebesség.","Default: a balance of looks and speed.");
-        map.put("Az Ultra vize, fényei és esője, ritkább aljnövényzettel. Könnyebb, mint az Ultra.","The water, light and rain of Ultra, with thinner undergrowth. Lighter than Ultra.");
+        map.put("Az Ultra vize, fényei és esője, kisebb felbontással és ritkább aljnövényzettel. Könnyebb, mint az Ultra.","The water, light and rain of Ultra, with a lower resolution and thinner undergrowth. Lighter than Ultra.");
         map.put("Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít.","Reflecting water, sun rays, richer plants and rain. Runs warmer.");
         map.put("Még nincs mentett kaland.","No saved adventure yet.");
         map.put("A mentés adatai nem olvashatók.","The save cannot be read.");
