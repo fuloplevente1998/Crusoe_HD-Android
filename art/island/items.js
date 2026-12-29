@@ -11,12 +11,13 @@ import { grown } from './items-grown.js';
 import { homes } from './camp-homes.js';
 import { works } from './camp-work.js';
 import { ships } from './camp-ships.js';
+import { pans } from './salt-pan.js';
 
 // Every pick-up of the island by its model name. A model is built when it
 // first comes into range and then shared.
 export const items = { ...food, ...sea, ...tools, ...wild, ...cloth };
 // Buildings and growing plants are modelled in place, at their true size.
-export const camp = { ...homes, ...works, ...ships, ...grown };
+export const camp = { ...homes, ...works, ...ships, ...grown, ...pans };
 const ready = new Map();
 
 // Same place, size and footing as the exported model it replaces.
