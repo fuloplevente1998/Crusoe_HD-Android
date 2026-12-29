@@ -138,3 +138,21 @@ test('through a door his feet arrive with him', async () => {
         assert.ok(Math.abs(at.x - 1.9 - leg.ankle.x) < .02 && Math.abs(at.y) < .01, `${leg.side}: ${at.toArray().map(v => v.toFixed(2))}`);
     }
 });
+
+// Seen on the phone: he sat in the air, his feet on the ground and his seat well above it.
+for (const [name, hill] of [['on the flat', 0], ['facing uphill', .2], ['facing downhill', -.2]]) {
+    test(`sitting ${name}, his seat is on the ground and his knees are up`, async () => {
+        const ground = (x, z) => hill * z;
+        const { hero, legs, frame } = await walker(ground);
+        legs.sit = 1;
+        for (let i = 0; i < 60; i++) frame(1 / 60, false, false);
+        const at = name => hero.getObjectByName(name).getWorldPosition(new T.Vector3());
+        const hips = at('Hips'), seat = hips.y - ground(hips.x, hips.z - .06);
+        assert.ok(seat > 0 && seat < .15, `hips ${seat.toFixed(3)} over the ground`);
+        for (const side of ['L', 'R']) {
+            const knee = at('Shin' + side), foot = at('Foot' + side);
+            assert.ok(knee.y - ground(knee.x, knee.z) > .2, `the knee ${side} is up`);
+            assert.ok(Math.abs(foot.y - ground(foot.x, foot.z)) < .2, `the foot ${side} is on the ground`);
+        }
+    });
+}
