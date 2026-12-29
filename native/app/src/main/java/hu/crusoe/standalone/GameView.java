@@ -282,7 +282,7 @@ public final class GameView extends View {
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"),load("satchel.png"));playerArt.deeds(load("robinson-deeds.png"),load("robinson-deeds-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         photo=new PhotoMode(this,activity);
-        hud=new IslandHud(load("menu.webp"),load("actions.webp"),load("doors.webp"),itemArt);
+        hud=new IslandHud(load("menu.webp"),load("actions.webp"),load("doors.webp"),load("deeds.webp"),itemArt);
         thumbs=new ThumbControls(this,hud);
         field=new FieldView(this,hud);fight=new FightView(this,hud);
         maps=new MapImages(activity.data);

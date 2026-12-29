@@ -33,8 +33,8 @@ final class InventoryPanels {
             highlighted?activity.panels.shaded(0xff886332,0xff393220,13,GamePanels.GOLD)
                 :activity.panels.shaded(0xff1d433f,0xff102f30,13,0xff45665b),null));
         card.addView(icon(id,40));
-        TextView title=activity.label(activity.data.items[id].name,14,GamePanels.IVORY);
-        title.setPadding(0,0,0,0);title.setGravity(Gravity.CENTER);card.addView(title);
+        TextView title=new CardName(activity,Texts.t(activity.data.items[id].name),14,GamePanels.IVORY);
+        title.setGravity(Gravity.CENTER);card.addView(title);
         int tint=highlighted?GamePanels.GOLD:style==CardStyle.MISSING?0xffe6bc9a:0xffbddbc9;
         TextView status=activity.label(subtitle,12,tint);
         status.setPadding(0,activity.dp(1),0,0);status.setGravity(Gravity.CENTER);card.addView(status);

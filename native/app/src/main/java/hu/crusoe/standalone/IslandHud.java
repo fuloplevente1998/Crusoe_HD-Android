@@ -11,7 +11,7 @@ final class IslandHud {
     private final RectF area=new RectF();
     private float right, middle, step, tabs, mapX, mapY;
     private Bitmap source, base;
-    private final Bitmap menuIcons, actionIcons, doorIcons;
+    private final Bitmap menuIcons, actionIcons, doorIcons, deedIcons;
     /** He is at a cave or in one: its mouth stands for the door. */
     boolean cave;
     private final NightVeil torch=new NightVeil();
@@ -23,7 +23,8 @@ final class IslandHud {
     private final Paint enamel=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint honey=new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    IslandHud(Bitmap menuIcons,Bitmap actionIcons,Bitmap doorIcons,ItemArt itemArt){
+    IslandHud(Bitmap menuIcons,Bitmap actionIcons,Bitmap doorIcons,Bitmap deedIcons,ItemArt itemArt){
+        this.deedIcons=deedIcons;
         this.doorIcons=doorIcons;
         this.menuIcons=menuIcons;
         this.actionIcons=actionIcons;
@@ -416,6 +417,8 @@ final class IslandHud {
             default -> -1;
         };
         if(index>=0)icon(c,actionIcons,3,index,r-6);
+        else if(ActionSheet.of(name)>=0)icon(c,deedIcons,ActionSheet.ACROSS,ActionSheet.of(name),r-6);
+        else if(name.equals("Ajtó kinyitása"))icon(c,doorIcons,2,1,r-6);
         else if(name.equals("Belépés")||name.equals("Kilépés")||name.equals("Barlang"))icon(c,doorIcons,2,(cave?2:0)+(name.equals("Kilépés")?1:0),r-6);
         else if(name.equals("Ütés"))itemArt.draw(c,GameEngine.MACHETE_ITEM,0,r*.62f,r*1.24f,r*1.24f);
         else if(name.equals("Fáklya")||name.equals("Eloltás"))torch.torch(c,-2,8,r/34,0,true);

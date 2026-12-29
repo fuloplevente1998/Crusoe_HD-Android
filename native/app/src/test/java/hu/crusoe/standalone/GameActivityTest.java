@@ -373,7 +373,7 @@ public class GameActivityTest {
         assertEquals(32400,a.data.layers[0].length);
     }
     @Test public void hudMetersKeepEmptyHalfAndFullValuesDistinct(){
-        IslandHud hud=new IslandHud(null,null,null,null);
+        IslandHud hud=new IslandHud(null,null,null,null,null);
         Bitmap image=Bitmap.createBitmap(120,50,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(image);
         int color=0xff70c6d1;
@@ -596,7 +596,7 @@ public class GameActivityTest {
     }
 
     @Test public void joystickMarkerTracksScreenTravelDuringCameraRotation(){
-        IslandHud hud=new IslandHud(null,null,null,null);
+        IslandHud hud=new IslandHud(null,null,null,null,null);
         Bitmap image=Bitmap.createBitmap(200,200,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(image);
         hud.joystick(canvas,100,100,1,0,.04f,0,0,false);
