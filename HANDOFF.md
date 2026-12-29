@@ -2,6 +2,8 @@
 
 ## Beolvasztás és következő feladatok
 
+**1.21 munkában.** A felhasználó kérése: a tárgyak átnézésének minden pontja, a korábban kimaradt apróságok és a tarisznyába tehető, útközben készíthető fáklya kerüljön be, utána **1.21 kiadás a mainről** (nem tesztverzió; a felhasználó kap APK-t, a Muse publikálja a Play-csomagot; a felhasználó próbája előtt ne publikáljon). Az új rajzokat előbb képen mutasd meg. Ágensek saját munkamásolatban: `targyak-funkciok` (szabályok) és `latvany-aprosagok` (kunyhólámpa, zsalu, szivárvány, hullócsillag). Kész: „Stabil 60, lágyabb kép” kapcsoló (`GraphicsSettings.softSixty`, `Pace.soft`; alapból ki, csak az új motorban), telefonon még nem próbált.
+
 **Ülés és belépés (`claude/filament-proba`, test209 után; tesztbuildben még nincs).** (1) Rövid pihenőnél Crusoe feneke a földre ér, a talaj lejtését követve, a térde felfelé hajlik (`art/island/gait.js`, teszt: `gait.test.mjs`). (2) A kunyhó és a sátor belseje (váz, bútorok) a sziget betöltésekor készül el, nem az első belépéskor (`hut-room.js` `prepare`, `hut-furniture.js` `makeAll`); szerveren mérve a betöltés kb. 0,6 mp-cel hosszabb, a belépő képkocka kunyhónál 766→248, sátornál 343→23 ms. Telefonon még nem próbált.
 
 **Tárgyak funkciói (döntésre vár).** A felhasználó kérte: minden szerezhető és építhető tárgynak legyen haszna. Kódolvasás szerint haszon nélküli: hordó, szőnyeg, nyárs, javítókészlet, vitorlás tutaj (csak a képe más), cápa (vadászat gomb, de nem vadászható); az esővízgyűjtő nem tárol vizet; a víztömlő nem tölthető újra; a Hajózási készlet elhasználja az iránytűt és a térképet. Javasolt sorrend: hibák → vízkészlet (gyűjtő → hordó → tömlő, új mentett állapot) → be nem tartott ígéretek → konyha, ruhák, hajós eszközök.

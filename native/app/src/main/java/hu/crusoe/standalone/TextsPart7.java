@@ -308,5 +308,8 @@ final class TextsPart7 {
         map.put("Sötét","Dark");
         map.put("Napszak","By hour");
         map.put("Egész térkép","Whole map");
+        map.put("Stabil 60, lágyabb kép","Steady 60, softer picture");
+        map.put("Be","On");
+        map.put("Meleg telefonon inkább lágyabb lesz a kép, mint akadozó. Hűvös telefonon nem változtat.","On a hot phone the picture gets softer rather than stutter. On a cool phone nothing changes.");
     }
 }

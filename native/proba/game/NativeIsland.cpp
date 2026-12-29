@@ -101,10 +101,11 @@ Link& of(jlong link) { return *reinterpret_cast<Link*>(link); }
 #define CALL(type, name) extern "C" JNIEXPORT type JNICALL Java_hu_crusoe_standalone_NativeIsland_##name
 
 // 0 when this phone cannot.
-// `light`: for a weak chip, as long as this link lives.
-CALL(jlong, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan, jboolean light) {
+// `light`: for a weak chip, `soft`: a softer picture rather than fewer of them, as long as this link lives.
+CALL(jlong, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan, jboolean light, jboolean soft) {
     auto* l = new Link;
     l->pace.light(light);
+    l->pace.soft(soft);
     proba::Trial::LIGHT = light;
     l->manager = env->NewGlobalRef(manager);
     l->assets = AAssetManager_fromJava(env, l->manager);
