@@ -348,9 +348,9 @@ final class Homestead {
     }
     String water(GameEngine.SaveCommit save)throws IOException {
         if(garden()<0||!thirsty())return tell("A veteményes most nem kér vizet.");
-        if(game.inventory[RAINWATER]<1)return tell("Az öntözéshez esővíz kell. Az esővízgyűjtő ad, vagy várj egy esőre.");
+        if(game.waters.forGarden()<1)return tell("Az öntözéshez esővíz kell: a tarisznyádból vagy a szigeten álló hordódból. Vagy várj egy esőre.");
         return doing("Megöntözted a veteményest.",()->{
-            game.inventory[RAINWATER]--;
+            game.waters.waterGarden();
             for(int i=0;i<BEDS;i++)state()[BED+i]|=WET;
         },save);
     }

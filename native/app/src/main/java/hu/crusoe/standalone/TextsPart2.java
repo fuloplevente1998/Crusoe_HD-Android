@@ -28,7 +28,6 @@ final class TextsPart2 {
         map.put("Eredmény","Result");
         map.put("Eszköz: ","Tool: ");
         map.put("Eszközök · megmaradnak","Tools · kept");
-        map.put("Ez a hordó nem sokat mutat, de bőven elég vizet tárol.","This barrel does not look like much, but stores plenty of water.");
         map.put("Ez a háló nagyon hasznos lesz apró halak fogásához.","This net will be very useful for catching small fish.");
         map.put("Ez a kaland véget ért. Töltsd vissza az utolsó mentést, vagy indíts új kalandot.","This adventure has ended. Reload the last save or start a new adventure.");
         map.put("Ez az! Egy hordó igazi puskapor! Biztosan kalózok hagyták itt!","That is it! A barrel of real gunpowder! Pirates must have left it!");

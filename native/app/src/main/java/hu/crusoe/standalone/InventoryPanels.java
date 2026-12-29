@@ -83,13 +83,20 @@ final class InventoryPanels {
         }
         list.addView(grid,new LinearLayout.LayoutParams(-1,-2));
     }
+    /** In the satchel, also when it is only an empty water skin. */
+    private boolean carried(int id){return activity.engine.inventory[id]>0||emptySkins(id)>0;}
+    private int emptySkins(int id){return id==ExpansionCatalog.WATER_SKIN?activity.engine.expansion.emptySkins:0;}
+    private String amount(int id){
+        int full=activity.engine.inventory[id];
+        return full==0&&emptySkins(id)>0?"üres × "+emptySkins(id):"× "+full;
+    }
     private void updateBagSummary(TextView summary){
         int kinds=0,total=0,worn=0;
         for(int id=0;id<activity.engine.inventory.length;id++){
             boolean equipped=activity.engine.isWorn(id);
             if(equipped)worn++;
-            if(activity.engine.inventory[id]>0||equipped)kinds++;
-            total+=activity.engine.inventory[id];
+            if(carried(id)||equipped)kinds++;
+            total+=activity.engine.inventory[id]+emptySkins(id);
         }
         summary.setText(Texts.english ? kinds+" types  ·  "+total+" in bag  ·  "+worn+" worn"
             : kinds+" féle  ·  "+total+" db a táskában  ·  "+worn+" viselve");
@@ -106,11 +113,11 @@ final class InventoryPanels {
         content.addView(summary);
         content.addView(groups());
         boolean carries=false;
-        for(int id=0;id<activity.data.items.length;id++)if(activity.engine.inventory[id]>0||activity.engine.isWorn(id)){
+        for(int id=0;id<activity.data.items.length;id++)if(carried(id)||activity.engine.isWorn(id)){
             carries=true;
             if(bagGroup!=BagGroups.ALL&&BagGroups.group(activity.engine,id)!=bagGroup)continue;
             final int item=id;boolean worn=activity.engine.isWorn(id);
-            String status=worn?"Viselve":"× "+activity.engine.inventory[id];
+            String status=worn?"Viselve":amount(id);
             ItemCard card=itemCard(id,status,worn?CardStyle.HIGHLIGHT:CardStyle.NORMAL);card.setTag("inventory:"+id);
             badge(card,false,worn?Paper.TEAL:Paper.RUST);
             card.setContentDescription(Texts.t(activity.data.items[id].name+", "+status));
@@ -174,6 +181,12 @@ final class InventoryPanels {
         TextView count=activity.label("Nálad: "+activity.engine.inventory[id],17,GamePanels.GOLD);
         overview.addView(count);content.addView(overview);
         content.addView(activity.label(activity.data.items[id].description,16,Color.LTGRAY));
+        TextView empties=activity.label("",15,GamePanels.GOLD);
+        Runnable skins=()->{
+            empties.setVisibility(emptySkins(id)>0?View.VISIBLE:View.GONE);
+            empties.setText(Texts.t("Üres tömlő")+": "+emptySkins(id));
+        };
+        empties.setTag("empty-skins");skins.run();content.addView(empties);
         if(activity.engine.isClothing(id)){
             boolean worn=activity.engine.isWorn(id);
             content.addView(activity.label(activity.engine.clothingProtection(id),16,Color.LTGRAY));
@@ -223,9 +236,10 @@ final class InventoryPanels {
                 count.setText(Texts.t("Nálad: "+activity.engine.inventory[id]));
                 eat.setEnabled(activity.engine.consumptionRequirement(id).isEmpty());
                 offer.run();
-                ((TextView)card.getChildAt(2)).setText("× "+activity.engine.inventory[id]);
-                card.setContentDescription(Texts.t(activity.data.items[id].name)+", × "+activity.engine.inventory[id]);
-                if(activity.engine.inventory[id]==0)card.setVisibility(View.GONE);
+                skins.run();
+                ((TextView)card.getChildAt(2)).setText(Texts.t(amount(id)));
+                card.setContentDescription(Texts.t(activity.data.items[id].name+", "+amount(id)));
+                if(!carried(id))card.setVisibility(View.GONE);
                 activity.checkGameOver(true);
             });
         }

@@ -63,7 +63,7 @@ final class HungarianTexts {
         "Azok a teknősök biztosan nagyon öregek.", // 47 Teknős
         "Brrr, én innen elmegyek!", // 48 Zöld kígyó
         "Hűha, az az óriáskígyó hatalmas… a szeme szinte hipnotikus!", // 49 Óriáskígyó
-        "Ez a hordó nem sokat mutat, de bőven elég vizet tárol.", // 50 Hordó
+        "Húsz adag vizet tárol. Esőben ide folyik, ami a szigeten álló, teli esővízgyűjtőből kicsordul. Tömlőt is tölthetsz belőle.", // 50 Hordó
         "Milyen aranyos kis papagáj. Mondj valamit!", // 51 Zöld papagáj
         "Biztosan jobban horgászik nálam.", // 52 Sirály
         "Szép madár vagy, de ne edd meg az összes halamat, hallod!", // 53 Pelikán

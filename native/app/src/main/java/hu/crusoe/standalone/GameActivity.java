@@ -574,6 +574,12 @@ public final class GameActivity extends Activity {
             gameView.invalidate();
             return;
         }
+        if(action.tool()==GameView.FILL){
+            try{engine.say(engine.waters.fill(action.target(),()->saveCurrent(engine)));sound.play("fish_bite",1,0,1,0);}
+            catch(IOException e){engine.say("A műveletet nem sikerült menteni. Próbáld újra.");}
+            gameView.invalidate();
+            return;
+        }
         if(action.tool()==GameView.SWITCH){
             engine.exposure.switchTorch();
             sound.play(engine.exposure.burning()?"fire_light":"step_sand",.7f,0,1,0);

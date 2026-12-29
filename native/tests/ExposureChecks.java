@@ -167,7 +167,7 @@ public final class ExposureChecks {
         check(block.length==40&&block[0]==3&&!state.isDefault(),"layout 3");
         ExpansionState again=new ExpansionState();again.decode(block);
         check(again.wet==43.21f&&again.torch==1.5f&&again.rodCatches==1&&Arrays.equals(again.encode(),block),"round trip");
-        for(int[] bad:new int[][]{{24,10_001},{24,-1},{25,601},{39,1}}){
+        for(int[] bad:new int[][]{{24,10_001},{24,-1},{25,601},{36,6},{36,-1},{37,21},{38,-1},{38,1_000_001},{39,2}}){
             int[] broken=block.clone();broken[bad[0]]=bad[1];
             boolean refused=false;
             try{new ExpansionState().decode(broken);}catch(IllegalArgumentException e){refused=true;}

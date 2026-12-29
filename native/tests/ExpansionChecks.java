@@ -503,11 +503,14 @@ public final class ExpansionChecks {
         int collector=rain.findObject(ExpansionCatalog.RAIN_COLLECTOR);
         check(collector>=0,"collector placed");
         rain.x=collector%180+.5f;rain.y=collector/180+1.5f;rain.selected=collector;
+        check(rain.interact(()->{}).contains("üres"),"nothing in it before it has rained");
+        rain.advanceTime(1);rain.selected=collector;
         String collected=rain.interact(()->{});
         check(rain.inventory[ExpansionCatalog.RAINWATER]>=1,"rain collected: "+collected);
         rain.expansion.weatherOverride=WeatherSystem.SUNNY;
+        rain.selected=collector;
         String dry=rain.interact(()->{});
-        check(dry.contains("száraz")||dry.contains("eső"),"dry collector message: "+dry);
+        check(dry.contains("üres"),"one hour, one portion: "+dry);
 
         GameEngine trapCamp=new GameEngine(data);
         int trap=ExpansionCatalog.FISH_TRAP;

@@ -49,8 +49,6 @@ final class TextsPart5 {
         map.put("építőanyag","material");
         map.put("vetnivaló","to sow");
         map.put("A veteményes most nem kér vizet.","The garden needs no water now.");
-        map.put("Az öntözéshez esővíz kell. Az esővízgyűjtő ad, vagy várj egy esőre.",
-            "Watering takes rainwater. A rain collector gives some, or wait for the rain.");
         map.put("Megöntözted a veteményest.","You watered the garden.");
         map.put("Még semmi sem érett be.","Nothing is ripe yet.");
         map.put("Ennyi termés nem fér a tarisznyádba.","Your bag cannot hold that much.");

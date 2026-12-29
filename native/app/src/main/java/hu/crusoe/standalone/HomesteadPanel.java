@@ -118,7 +118,7 @@ final class HomesteadPanel {
         content.addView(beds);
         content.addView(activity.label("Három öntözött vagy esős nap után érik be.",14,Color.LTGRAY));
         if(home.ripe())button(actions,"Betakarítás",true).setOnClickListener(v->{deed(home::harvest);activity.panels.dismissAll();});
-        if(home.thirsty())button(actions,Texts.t("Öntözés")+" · 1 "+Texts.t(game.data.items[Homestead.RAINWATER].name)+" ("+game.inventory[Homestead.RAINWATER]+")",!home.ripe()).setOnClickListener(v->{
+        if(home.thirsty())button(actions,Texts.t("Öntözés")+" · 1 "+Texts.t(game.data.items[Homestead.RAINWATER].name)+" ("+game.waters.forGarden()+")",!home.ripe()).setOnClickListener(v->{
             boolean dry=home.thirsty();
             deed(home::water);
             if(dry&&home.thirsty()){activity.message(game.notice);return;}

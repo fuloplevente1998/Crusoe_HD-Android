@@ -172,7 +172,6 @@ final class TextsPart4 {
             "The fish trap has already given a fish today. Check it again tomorrow.");
         map.put("A halcsapdában egy barna hal vár. +1 Barna hal","A brown fish is waiting in the trap. +1 Brown fish");
         map.put("A tarisznyád tele van esővízzel.","Your backpack is full of rainwater.");
-        map.put("Az esővízgyűjtő száraz. Esőben megtelik.","The rain collector is dry. It fills up in the rain.");
         map.put("Fejlesztett láda: a Tároló gombbal nyithatod meg, nagyobb kapacitással.",
             "Reinforced chest: open it with the Storage button, it holds more.");
         map.put("Expedíció a Ködszigetre","Expedition to Fog Island");

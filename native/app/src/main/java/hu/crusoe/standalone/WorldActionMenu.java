@@ -20,6 +20,8 @@ final class WorldActionMenu {
             String missing=e.harvestRequirement(action.tool(),tile);
             if(!missing.isEmpty())return Texts.t(missing);
         }
+        if((action.tool()==INTERACT||action.tool()==FILL)&&view.placement==null&&e.waters.holds(tile))
+            return Texts.t(view.activity.data.items[e.objectAt(tile)].name)+" · "+e.waters.level(tile);
         return Texts.t(action.tool()==HarvestGame.COCONUT?"Kókuszpálma":view.activity.data.items[view.placement!=null?view.placement.item:e.objectAt(tile)].name);
     }
 
@@ -36,7 +38,7 @@ final class WorldActionMenu {
             case HarvestGame.BOW -> game.withinReach(a.target())||game.combat.armed()&&game.combat.inSight(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
-            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM,SWITCH,ISLANDS,CROSSING,REST -> true; // Already gated by the engine.
+            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM,SWITCH,ISLANDS,CROSSING,REST,FILL -> true; // Already gated by the engine.
             default -> game.harvestRequirement(a.tool(),a.target()).isEmpty();
         };
     }
@@ -96,6 +98,7 @@ final class WorldActionMenu {
         if(engine.nearWater(5))view.worldActions.add(new WorldAction(HarvestGame.ROD,-1,engine.fishingSpotQuality()==2?"Horgászat ★":"Horgászat"));
         if(engine.nearWater(4))view.worldActions.add(new WorldAction(HarvestGame.NET,-1,"Hálózás"));
         if(!selectedPalm&&engine.near(palm,1.8f))view.worldActions.add(new WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
+        if(!selectedPalm&&engine.waters.canFill(target))view.worldActions.add(new WorldAction(FILL,target,"Tömlő megtöltése"));
         if(!selectedPalm&&engine.canPackTent(target))view.worldActions.add(new WorldAction(PACK_TENT,target,"Sátor bontása"));
         if(!selectedPalm&&engine.canPackCampItem(target))view.worldActions.add(new WorldAction(PACK_TENT,target,"Felvétel"));
         if((!selectedPalm||engine.selected==target)&&engine.canOpenCampStorage(target)

@@ -10,6 +10,7 @@ public final class GameEngine {
     final IslandStory story=new IslandStory(this);
     final IslandQuests islands=new IslandQuests(this);
     private final IslandCrafting crafting=new IslandCrafting(this);
+    final WaterStore waters=new WaterStore(this);
     private final CampRest campRest=new CampRest(this);
     private static final int SAVE_V1 = 0x43535631; // CSV1
     private static final int SAVE_V2 = 0x43535632; // CSV2
@@ -403,6 +404,7 @@ public final class GameEngine {
         if(hours<=0)return;
         float previousHour=hour;
         int previousWeather=weather();
+        waters.rain(hours);
         // Original Java ME data.ad.s() reloads all eligible BIGislandObjects at 04:00,
         // once while the in-game hour equals four; keep this clock boundary.
         boolean crossesFour=previousHour<4
@@ -938,17 +940,7 @@ public final class GameEngine {
         if(id==PIRATE_SHIP)return "A hajó elkészült. Megnyithatod a kaland összegzését.";
         if(id==RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT)
             return "A Felszállás gombbal használhatod a tutajt.";
-        if(id==ExpansionCatalog.RAIN_COLLECTOR){
-            if(weather()==WeatherSystem.RAIN||weather()==WeatherSystem.STORM){
-                if(inventory[ExpansionCatalog.RAINWATER]>=MAX_ITEM_AMOUNT)
-                    return "A tarisznyád tele van esővízzel.";
-                inventory[ExpansionCatalog.RAINWATER]++;
-                recordQuestEvent(QuestManager.EV_PICKUP,ExpansionCatalog.RAINWATER);
-                deed.begin(Deed.GET,ExpansionCatalog.RAINWATER,index,0);
-                selected=-1;return "+1 Esővíz";
-            }
-            return "Az esővízgyűjtő száraz. Esőben megtelik.";
-        }
+        if(waters.holds(index))return waters.take(index);
         if(id==ExpansionCatalog.FISH_TRAP){
             // One catch per day, tracked by the trap's saved day marker.
             if(expansion.fishTrapDay==day)return "A halcsapda ma már adott halat. Holnap újra megnézheted.";
@@ -1222,6 +1214,7 @@ public final class GameEngine {
         float previousFood=food,previousWater=water,previousHealth=health;
         IslandStory.StorySnapshot before=story.storySnapshot();
         GameData.Item item=data.items[id];inventory[id]--;
+        if(id==ExpansionCatalog.WATER_SKIN)expansion.emptySkins=Math.min(MAX_ITEM_AMOUNT,expansion.emptySkins+1);
         // -1 in the original nutrition columns means no effect, not -1 point.
         food=clamp(food+nutritionEffect(item.attributes[3]));water=clamp(water+nutritionEffect(item.attributes[4]));
         health=clamp(health+item.attributes[6]);
@@ -1904,7 +1897,7 @@ public final class GameEngine {
     }
 
     private void recoverAtCamp(boolean keepBackpack){
-        if(!keepBackpack){Arrays.fill(inventory,0);expansion.rodCatches=0;}
+        if(!keepBackpack){Arrays.fill(inventory,0);expansion.rodCatches=expansion.emptySkins=0;}
         if(afloat)currentObjects()[(int)y*180+(int)x]=(byte)(raftArt()+1);
         byte[][] worlds={objects,coveObjects,reefObjects,fogObjects};
         byte[][] seeds={data.layers[GameData.OBJECTS],DriftwoodCove.initialObjects(),

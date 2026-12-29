@@ -266,7 +266,6 @@ final class TextsPart3 {
         map.put("Lassan, füst nélkül ég; tartósításhoz is jó.","Burns slow and smokeless; good for preserving.");
         map.put("Nap és szél szárította; sokáig eláll.","Dried by sun and wind; keeps for long.");
         map.put("Meleg, keserű tea; erőt ad a gyógyuláshoz.","Warm bitter tea that helps recovery.");
-        map.put("Tiszta esővíz gyűjtőből.","Clean rainwater from a collector.");
         map.put("Füstön tartósított hal, laktató.","Smoke-preserved fish, very filling.");
         map.put("Szárított gyümölcs méz nélkül is édes.","Dried fruit, sweet even without honey.");
         map.put("Vászon és bambusz: esőben megtelik vízzel.","Canvas and bamboo: fills with water when it rains.");
