@@ -82,6 +82,7 @@ public final class GameEngine {
     final FirstDay firstDay=new FirstDay(this);
     final Discoveries finds=new Discoveries(this);
     final Homestead homestead=new Homestead(this);
+    final NovaDeeds wave=new NovaDeeds(this);
     final Combat combat=new Combat(this);
     final Trail trail=new Trail(this);
     final Wary wary=new Wary(this);
@@ -950,19 +951,7 @@ public final class GameEngine {
             deed.begin(Deed.GET,40,index,0);
             selected=-1;return two?"A halcsapdában két barna hal vár. +2 Barna hal":"A halcsapdában egy barna hal vár. +1 Barna hal";
         }
-        if(id==ExpansionCatalog.SALT_PAN){
-            // One tray of salt per sunny day, tracked in the Nova block.
-            if(weather()!=WeatherSystem.SUNNY&&weather()!=WeatherSystem.HEAT)
-                return "A sólepárlóban még víz áll. Napos időben só marad benne.";
-            if(expansion.nova[Nova.PAN_DAY]==day)return "A sólepárlóból ma már szedtél sót. Holnap újra megpróbálhatod.";
-            if(inventory[ExpansionCatalog.SALT]>=MAX_ITEM_AMOUNT)
-                return "Ebből már nem fér több a tarisznyádba: "+data.items[ExpansionCatalog.SALT].name;
-            expansion.nova[Nova.PAN_DAY]=day;
-            inventory[ExpansionCatalog.SALT]++;
-            recordQuestEvent(QuestManager.EV_PICKUP,ExpansionCatalog.SALT);
-            deed.begin(Deed.GET,ExpansionCatalog.SALT,index,0);
-            selected=-1;return "A sólepárlóban friss só várt. +1 Só";
-        }
+        if(id==ExpansionCatalog.SALT_PAN)return wave.saltPan(index);
         if(id==ExpansionCatalog.BIG_CHEST)
             return "Fejlesztett láda: a Tároló gombbal nyithatod meg, nagyobb kapacitással.";
         if(id==ExpansionCatalog.HAMMOCK||id==ExpansionCatalog.SHELTER)
@@ -1559,69 +1548,9 @@ public final class GameEngine {
     String startReefAdventure(SaveCommit save)throws IOException{
         return story.startReefAdventure(save);
     }
-    /** Second-wave story actions, below every first-wave one. */
-    static final int ACTION_HIVE=46, ACTION_STARS=47, ACTION_BRIDGE=48;
-    int storyAction(){
-        int action=story.storyAction();
-        if(action!=0||afloat||isDead()||!inIsland())return action;
-        for(int hive=0;hive<3;hive++)if(near(WildHive.tile(hive),1.8f)&&WildHive.ready(this,hive))return ACTION_HIVE;
-        for(int site=0;site<RopeBridges.SITES;site++)
-            if((near(RopeBridges.endTile(site,0),1.8f)||near(RopeBridges.endTile(site,1),1.8f))&&RopeBridges.canBuild(this,site))return ACTION_BRIDGE;
-        if(StarWatch.clearNight(this)&&(inventory[22]>0||inventory[ExpansionCatalog.NAV_KIT]>0)&&!StarWatch.allFound(this))return ACTION_STARS;
-        return 0;
-    }
-    String storyActionLabel(){
-        return switch(storyAction()){
-            case ACTION_HIVE->"Kaptár";
-            case ACTION_STARS->"Csillagles";
-            case ACTION_BRIDGE->"Kötélhíd építése";
-            default->story.storyActionLabel();
-        };
-    }
-    private int[] novaBackup(){return expansion.nova.clone();}
-    private void novaRestore(int[] backup){System.arraycopy(backup,0,expansion.nova,0,backup.length);}
-    String harvestHive(SaveCommit save)throws IOException{
-        int hive=-1;
-        for(int h=0;h<3;h++)if(near(WildHive.tile(h),1.8f)){hive=h;break;}
-        if(hive<0)return "Nincs kaptár a közeledben.";
-        int[] bag=inventory.clone();float hp=health;int[] nova=novaBackup();
-        String result=WildHive.harvest(this,hive);
-        try{save.commit();}
-        catch(IOException e){System.arraycopy(bag,0,inventory,0,bag.length);health=hp;novaRestore(nova);throw e;}
-        return result;
-    }
-    String observeStars(SaveCommit save)throws IOException{
-        int[] bag=inventory.clone();int[] nova=novaBackup();
-        String result=StarWatch.observe(this);
-        if(StarWatch.allFound(this)&&inventory[ExpansionCatalog.STAR_CHART]==0){
-            inventory[ExpansionCatalog.STAR_CHART]++;
-            result+=" Az utolsó képpel összeállt az ég térképe: elkészült a csillagtérképed.";
-        }
-        String note=StarWatch.fridayNote(StarWatch.found(this));
-        try{save.commit();}
-        catch(IOException e){System.arraycopy(bag,0,inventory,0,bag.length);novaRestore(nova);throw e;}
-        if(note!=null)say(note);
-        return result;
-    }
-    String buildBridge(SaveCommit save)throws IOException{
-        int site=-1;
-        for(int s=0;s<RopeBridges.SITES;s++)
-            if(near(RopeBridges.endTile(s,0),1.8f)||near(RopeBridges.endTile(s,1),1.8f)){site=s;break;}
-        if(site<0)return "Nincs hídépítő hely a közeledben.";
-        int[] bag=inventory.clone();int[] nova=novaBackup();
-        String result=RopeBridges.build(this,site);
-        try{save.commit();}
-        catch(IOException e){System.arraycopy(bag,0,inventory,0,bag.length);novaRestore(nova);throw e;}
-        return result;
-    }
-    String experimentCook(int tile,SaveCommit save)throws IOException{
-        int[] bag=inventory.clone();int[] nova=novaBackup();
-        String result=DiscoveryCooking.tryCook(this,tile);
-        if(result==null)return "Most nincs nálad olyan alapanyag, amit érdemes lenne együtt kipróbálni.";
-        try{save.commit();}
-        catch(IOException e){System.arraycopy(bag,0,inventory,0,bag.length);novaRestore(nova);throw e;}
-        return result;
-    }
+    /** Those of the second wave come after every first-wave one. */
+    int storyAction(){int action=story.storyAction();return action!=0?action:wave.action();}
+    String storyActionLabel(){return story.storyAction()!=0?story.storyActionLabel():NovaDeeds.label(wave.action());}
     String readCoveLog(SaveCommit save)throws IOException{
         return story.readCoveLog(save);
     }
@@ -2033,7 +1962,7 @@ public final class GameEngine {
         if(start<0){home=Area.ISLAND;start=findWalkable(home,objects,7,147,hour);}
         area=home;afloat=false;selected=-1;stop();
         x=start%180+.5f;y=start/180+.5f;
-        health=100;food=100;water=100;energy=100;
+        health=100;food=100;water=100;energy=100;expansion.nova[Nova.ILL]=0;
     }
 
     private int replacementSpawn(Area map,byte[] world,int tile){

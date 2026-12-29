@@ -5,18 +5,8 @@ package hu.crusoe.standalone;
  * than either alone, discovered at the fire and remembered in the journal.
  * State lives in Nova: DISHES is one bit per dish, in table order.
  *
- * An honest note on the results. No new item id may be taken, so a dish can
- * only be discovered if the existing catalogue already holds a food that
- * honestly is that dish, only richer:
- *   dish 2 (banana, pineapple, papaya) -> 128 Preserved fruit. A tropical
- *     fruit medley worked over at the fire; the catalogue's own preserved
- *     fruit (food 30, water 10) is worth more than the three fruits raw
- *     (food 14 together), so the discovery pays. This one is whole.
- *   dish 0 (crab, clam), dish 1 (egg, white mushroom) and dish 3 (green
- *     snake, potato) each got an item of their own in the catalogue
- *     (175 Seafood pot, food 35/water 5; 176 Mushroom omelette, food 25;
- *     177 Snake and potato stew, food 40), because no existing food is
- *     honestly any of them.
+ * Banana, pineapple and papaya give the preserved fruit the game always had;
+ * the other three dishes are things of their own in the catalogue.
  */
 final class DiscoveryCooking {
     static final int DISHES=4;
@@ -49,12 +39,11 @@ final class DiscoveryCooking {
         return Integer.bitCount(game.expansion.nova[Nova.DISHES]&0xf);
     }
 
-    /** The names of the dishes he already knows, for the journal page. */
-    static String[] knownDishes(GameEngine game){
-        String[] out=new String[discoveredCount(game)];
-        int n=0;
-        for(int i=0;i<DISHES;i++)if(discovered(game,i))out[n++]=NAMES[i];
-        return out;
+    /** What goes into it, in the player's language, for the journal page. */
+    static String recipe(GameEngine game,int dish){
+        StringBuilder out=new StringBuilder();
+        for(int item:INGREDIENTS[dish])out.append(out.length()>0?" + ":"").append(Texts.t(game.data.items[item].name));
+        return out.toString();
     }
 
     private static boolean hasPair(GameEngine game,int dish){

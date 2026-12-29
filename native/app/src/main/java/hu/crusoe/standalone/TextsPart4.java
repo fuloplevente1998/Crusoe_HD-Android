@@ -206,8 +206,8 @@ final class TextsPart4 {
         map.put("Ennyi méz és viasz nem fér a tarisznyádba.","That much honey and wax does not fit in your satchel.");
         map.put("A fáklya füstje elkábította a méheket. +2 Méz, +1 Viasz",
             "The torch smoke dazed the bees. +2 Honey, +1 Beeswax");
-        map.put("Füst nélkül a méhek szétszéledtek rajtad: csípések mindenütt, és a fejed is zúg.",
-            "Without smoke the bees swarmed all over you: stings everywhere, and your head is buzzing.");
+        map.put("Füst nélkül a méhek szétszéledtek rajtad: csípések mindenütt, és a fejed is zúg. Égő fáklyával gyere vissza.",
+            "Without smoke the bees swarmed all over you: stings everywhere, and your head is buzzing too. Come back with a burning torch.");
         // Star watching: names.
         map.put("A Horgony","The Anchor");
         map.put("A Vitorla","The Sail");

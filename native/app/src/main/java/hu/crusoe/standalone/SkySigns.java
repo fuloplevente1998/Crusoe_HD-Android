@@ -49,9 +49,9 @@ final class SkySigns {
         float shown=Math.min(1,since/COMES)*Math.min(1,(GONE-since)/(GONE-STAYS))*Math.max(0,sun);
         return weather==WeatherSystem.CLOUDY?.75f*shown:shown;
     }
-    private static boolean clear(GameEngine game){int weather=game.weather();return (weather==WeatherSystem.SUNNY||weather==WeatherSystem.HEAT)&&!game.inFog();}
+    static boolean clear(GameEngine game){int weather=game.weather();return (weather==WeatherSystem.SUNNY||weather==WeatherSystem.HEAT)&&!game.inFog();}
     /** The day on whose evening this night began. */
-    private static int night(GameEngine game){return game.hour<12?game.day-1:game.day;}
+    static int night(GameEngine game){return game.hour<12?game.day-1:game.day;}
     private static int roll(int night,int what){
         long h=(night*2654435761L+what*40503L)*0x9E3779B97F4A7C15L;
         return (int)Math.floorMod((h^h>>>29)>>>11,1000);

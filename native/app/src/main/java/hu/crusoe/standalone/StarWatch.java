@@ -1,12 +1,12 @@
 package hu.crusoe.standalone;
 
 /**
- * Watching the night sky: twelve constellations to find, one clear night at
- * a time. Pure logic and state: the caller offers the action at night and
- * saves afterwards; when the twelfth is found the caller hands over the
- * STAR_CHART item (chartEarned says when it is due).
+ * Watching the night sky: twelve constellations to find, one every clear
+ * night, with the sextant. Pure logic and state: NovaDeeds offers the action,
+ * saves afterwards, and hands over the STAR_CHART with the twelfth.
  *
- * State lives in Nova: STARS is one bit per constellation, in NAMES order.
+ * State lives in Nova: STARS is one bit per constellation, in NAMES order,
+ * STAR_NIGHT the night of the last find.
  */
 final class StarWatch {
     static final int COUNT=12;
@@ -32,9 +32,7 @@ final class StarWatch {
 
     /** A clear night: between 21:00 and 04:00, and no cloud, rain, storm or fog. */
     static boolean clearNight(GameEngine game){
-        boolean night=game.hour>=21||game.hour<4;
-        int weather=game.weather();
-        return night&&(weather==WeatherSystem.SUNNY||weather==WeatherSystem.HEAT);
+        return (game.hour>=21||game.hour<4)&&SkySigns.clear(game);
     }
 
     static boolean found(GameEngine game,int index){
@@ -47,8 +45,15 @@ final class StarWatch {
 
     static boolean allFound(GameEngine game){return found(game)==COUNT;}
 
-    /** True once every constellation is found and the star chart is due. */
-    static boolean chartEarned(GameEngine game){return allFound(game);}
+    /** The sky has shown him this night's constellation already. */
+    static boolean seenTonight(GameEngine game){return game.expansion.nova[Nova.STAR_NIGHT]==SkySigns.night(game)+1;}
+
+    static boolean offered(GameEngine game){
+        return clearNight(game)&&!allFound(game)&&!seenTonight(game)
+            &&(game.inventory[Instruments.SEXTANT]>0||game.inventory[ExpansionCatalog.NAV_KIT]>0);
+    }
+    /** With the finished chart the stars of a clear night lead him: they show the camp, and he is as quick as by day. */
+    static boolean guides(GameEngine game){return game.inventory[ExpansionCatalog.STAR_CHART]>0&&clearNight(game);}
 
     /**
      * Finds the next constellation and returns what he says about it. Which
@@ -59,11 +64,13 @@ final class StarWatch {
     static String observe(GameEngine game){
         if(!clearNight(game))return "Most nem látszanak a csillagok: felhő, eső vagy pára takarja az eget.";
         if(allFound(game))return "Mind a tizenkét csillagképet ismered már. Az ég többé nem idegen.";
+        if(seenTonight(game))return "Ma éjjel már felfedeztél egy csillagképet. A következő tiszta éjszakán keresd a többit.";
         int start=Math.floorMod(game.day*31+11,COUNT);
         for(int step=0;step<COUNT;step++){
             int index=(start+step)%COUNT;
             if(found(game,index))continue;
             game.expansion.nova[Nova.STARS]|=1<<index;
+            game.expansion.nova[Nova.STAR_NIGHT]=SkySigns.night(game)+1;
             return "Új csillagkép: "+NAMES[index]+". "+LORE[index];
         }
         return "Most nem látszanak a csillagok: felhő, eső vagy pára takarja az eget.";

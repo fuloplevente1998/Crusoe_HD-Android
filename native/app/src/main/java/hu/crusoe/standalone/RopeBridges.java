@@ -3,7 +3,7 @@ package hu.crusoe.standalone;
 /**
  * Two fixed rope-bridge sites across rock gorges of the main island. Pure
  * data and state: building and paying live here; making the deck walkable
- * is one hook in GameEngine.passable (see crosses).
+ * is one line in GameEngine.passable (see crosses).
  *
  * The sites were picked from the map data by walking the passable grid:
  *   site 0: (61,145) to (63,145), deck (62,145). The long rock ridge west
@@ -48,6 +48,9 @@ final class RopeBridges {
     /** A shore tile of the site (end 0 or 1), for reach checks. */
     static int endTile(int site,int end){return ENDS[site][end*2+1]*180+ENDS[site][end*2];}
 
+    /** The tile in the middle of the deck. */
+    static int deckTile(int site){return DECK[site][0];}
+
     static boolean built(GameEngine game,int site){
         return (game.expansion.nova[Nova.BRIDGES]>>site&1)!=0;
     }
@@ -79,12 +82,8 @@ final class RopeBridges {
     }
 
     /**
-     * The passable hook: true when x,y is the deck of a bridge already
-     * built. GameEngine.passable(Area, byte[], int, int, float) only needs
-     * one line near its top, after the area check:
-     *   if(map==Area.ISLAND&&RopeBridges.crosses(this,tx,ty))return true;
-     * The deck tiles are rock, so the hook must run before the wall test;
-     * nothing else in passable has to change.
+     * True when x,y is the deck of a bridge already built. The deck tiles
+     * are rock, so GameEngine.passable asks this before its wall test.
      */
     static boolean crosses(GameEngine game,int x,int y){
         int tile=y*180+x;

@@ -46,7 +46,6 @@ final class Discoveries {
     private static final int STASH2_PIECE=0;
     /** The cave whose deepest chamber hides the second piece, once the first chest is dug. */
     private static final int PIECE_CAVE=3;
-    /** The bottle letter that carries the third piece: the one SeaLife adds at the end of its letters. */
     /** The treasure letter among the second-wave bottles: index 11, the one with the drawing (SeaLife MAPS). */
     private static final int BOTTLE_LETTER=11;
     private static final int PIECE2_STASH=1, PIECE2_CAVE=2, PIECE2_BOTTLE=4;
@@ -74,7 +73,7 @@ final class Discoveries {
     private final GameEngine game;
     private float wait;
     private String news;
-    /** The second map's stashes he has been told about since they last filled.
+    /** The second map's stashes he has been told about.
      *  Not saved: after a load he may be told once more, as with the turtle. */
     private final boolean[] told2=new boolean[STASHES2];
     /** The cave he has walked into, in the 3D view. */
@@ -172,11 +171,8 @@ final class Discoveries {
     int pieceCount2(){return Integer.bitCount(pieces2());}
     boolean mapComplete2(){return pieceCount2()==MAP2_PIECES;}
     boolean dug2(){return state().nova[Nova.DUG2]!=0;}
-    /** Emptied and not yet refilled: like a cave, a second-map stash fills again after REFILL_DAYS,
-     *  but its piece is given only once, so a later opening brings the small things alone. */
-    private boolean stash2Done(int stash){
-        return (state().nova[Nova.STASH2]>>stash&1)!=0&&game.day-state().nova[Nova.STASH2_DAY]<REFILL_DAYS;
-    }
+    /** Somebody hid it once: like those of the first map it does not fill again. */
+    private boolean stash2Done(int stash){return (state().nova[Nova.STASH2]>>stash&1)!=0;}
     static int stash2Tile(int stash){return STASH2_TILES[stash];}
     /** Once he has stood before the dark he may light a torch by day too. */
     boolean wantsTorch(){return (state().findFlags&DARK_SEEN)!=0&&cavesDone()<CAVES;}
@@ -228,8 +224,7 @@ final class Discoveries {
                 :"Egymásra rakott kövek: valaki elrejtett itt valamit. Bejelöltem a térképen.";
         }
         for(int i=0;i<STASHES2;i++){
-            if(stash2Done(i)){told2[i]=false;continue;}
-            if(told2[i]||away(STASH2_TILES[i])>SIGHT)continue;
+            if(stash2Done(i)||told2[i]||away(STASH2_TILES[i])>SIGHT)continue;
             told2[i]=true;
             news="Egymásra rakott kövek: valaki elrejtett itt valamit.";
         }
@@ -249,13 +244,14 @@ final class Discoveries {
     /** The action offered where he stands, 0 for none. */
     int action(){
         if(!game.inIsland())return 0;
-        int cave=nearCave();
-        if(cave>=0&&(caveDepth(cave)<DEPTH||refilled(cave)))return CAVE_ACTION;
+        if(newAtCave()||cave.lakeCalls())return CAVE_ACTION;
         for(int i=0;i<STASHES;i++)if(!stashDone(i)&&game.near(STASH_TILES[i],REACH))return STASH_ACTION;
         for(int i=0;i<STASHES2;i++)if(!stash2Done(i)&&game.near(STASH2_TILES[i],REACH))return STASH_ACTION;
         return mapComplete()&&!dug()&&game.near(CROSS_TILE,REACH)?DIG_ACTION
             :mapComplete2()&&!dug2()&&game.near(CROSS2_TILE,REACH)?DIG_ACTION:0;
     }
+    /** A chamber he has not seen yet, or things the water has washed in since. */
+    boolean newAtCave(){int cave=nearCave();return cave>=0&&(caveDepth(cave)<DEPTH||refilled(cave));}
     static int caveTile(int cave){return CAVE_TILES[cave];}
     int nearCave(){
         for(int i=0;i<CAVES;i++)if(game.near(CAVE_TILES[i],REACH))return i;
@@ -328,7 +324,7 @@ final class Discoveries {
         return take(new Find(STASH,0,"Rejtekhely",piece
             ?"A kövek alatt egy olajos bőrtok lapul. Egy másik térkép darabja van benne!"
             :"A kövek alatt egy hajótörött holmija lapul. Neki már nem kell.",STASH2_FINDS[stash],piece,2),2,
-            ()->{state().nova[Nova.STASH2]|=1<<stash;state().nova[Nova.STASH2_DAY]=game.day;
+            ()->{state().nova[Nova.STASH2]|=1<<stash;
                 if(piece)state().nova[Nova.PIECES2]|=PIECE2_STASH;},save);
     }
     private Find dig(GameEngine.SaveCommit save)throws IOException {

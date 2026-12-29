@@ -30,6 +30,7 @@ public final class GameView extends View {
     static final int BUOY=0xfff0a565;
     public final GameActivity activity;
     public final ItemArt itemArt;
+    private final NovaView nova;
     /** Set while the player picks a tile for a building or camp gear. */
     Placement placement;
     public int screen=TITLE;
@@ -283,7 +284,7 @@ public final class GameView extends View {
         Painted.open(activity);
         Bitmap terrain=load("terrain.png");objects=ItemArt.loadB64(activity,"objects");home=new TitleScreen(activity,load("title.png"));
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"),load("satchel.png"));playerArt.deeds(load("robinson-deeds.png"),load("robinson-deeds-clothing.png"));
-        itemArt=new ItemArt(activity,objects);
+        itemArt=new ItemArt(activity,objects);nova=new NovaView(itemArt);
         photo=new PhotoMode(this,activity);
         HudArt.open(getContext());
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),load("doors.webp"),load("deeds.webp"),itemArt);
@@ -601,6 +602,7 @@ public final class GameView extends View {
                     &&decoration==0&&id<0)sprite(c,objects,1,px,py,65,60);
                 finds.onTile(c,e.finds,i,px,py);
                 if(e.inIsland())homestead(c,e.homestead,i,px,py);
+                nova.onTile(c,e,i,px,py,TILE,sceneryTime);
                 if(id>=0){
                     int origin=e.wildlifeStepOrigin(i);
                     if(origin!=i){

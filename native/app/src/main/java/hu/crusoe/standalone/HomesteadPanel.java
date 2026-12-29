@@ -122,12 +122,12 @@ final class HomesteadPanel {
                 }
             });
             cell.addView(centred(activity.label(crop==0?"Üres ágyás":game.data.items[Homestead.CROPS[crop]].name,14,GamePanels.IVORY)));
-            if(crop>0)cell.addView(centred(activity.label(Texts.t(STAGES[stage])+(stage==Homestead.RIPE?"":"\n"+Texts.t(home.wet(i)?"megöntözve":"vizet kér")),13,stage==Homestead.RIPE?0xff9fd58a:SKY)));
+            if(crop>0)cell.addView(centred(activity.label(Texts.t(STAGES[stage])+(stage==Homestead.RIPE?"":"\n"+Texts.t(home.wet(i)?"megöntözve":"vizet kér"))+(home.rich(bed)?"\n"+Texts.t("trágyázva"):""),13,stage==Homestead.RIPE?0xff9fd58a:SKY)));
             else button(cell,"Vetés",false).setOnClickListener(v->seeds(bed));
             beds.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
         }
         content.addView(beds);
-        content.addView(activity.label("Három öntözött vagy esős nap után érik be.",14,Color.LTGRAY));
+        content.addView(activity.label("Három öntözött vagy esős nap után érik be. Guanóval trágyázva ágyásonként hatot szedhetsz négy helyett.",14,Color.LTGRAY));
         if(home.ripe())button(actions,"Betakarítás",true).setOnClickListener(v->{deed(home::harvest);activity.panels.dismissAll();});
         if(home.thirsty())button(actions,Texts.t("Öntözés")+" · 1 "+Texts.t(game.data.items[Homestead.RAINWATER].name)+" ("+game.waters.forGarden()+")",!home.ripe()).setOnClickListener(v->{
             boolean dry=home.thirsty();
@@ -136,6 +136,8 @@ final class HomesteadPanel {
             activity.sound.play("splash",.7f,0,1.2f,0);
             again();
         });
+        int guano=game.inventory[ExpansionCatalog.GUANO];
+        if(home.wantsGuano()&&guano>0)button(actions,Texts.t("Trágyázás")+" · 1 "+Texts.t(game.data.items[ExpansionCatalog.GUANO].name)+" ("+guano+")",false).setOnClickListener(v->{deed(home::fertilise);again();});
         button(actions,"Rendben",!home.ripe()&&!home.thirsty()).setOnClickListener(v->activity.panels.dismissAll());
         remove(actions,false);
         show("Veteményes",content,actions);

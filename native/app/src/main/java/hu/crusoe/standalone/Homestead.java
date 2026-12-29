@@ -12,7 +12,7 @@ final class Homestead {
     /** The fields of ExpansionState.home. The last ones are kept free. */
     static final int TRUST=0, FED_DAY=1, PEN_TILE=2, GOATS=3, MILK_DAY=4, GARDEN_TILE=5, BED=6, MEDALS=9, FLAGS=10, FIELDS=16;
     static final int PERCH_SEEN=1, HARVESTED=2;
-    static final int TAME=3, MOST_GOATS=3, BEDS=3, RIPE=3, HARVEST=4;
+    static final int TAME=3, MOST_GOATS=3, BEDS=3, RIPE=3, HARVEST=4, RICH_HARVEST=6;
     /** storyAction() of GameEngine. 35 to 44 belong to Friday, the sea, the canoe, the hut and the washed-up things. */
     static final int FEED=30, CATCH=31, MILK=32, PEN=33, GARDEN=34, CHEESE=45;
     /** What the parrot sits on until it follows him. */
@@ -90,7 +90,7 @@ final class Homestead {
     boolean blocks(int tile){return get(PEN_TILE)>0&&within(tile,pen(),WIDE,DEEP)||friday.blocks(tile)||canoe.blocks(tile);}
     /** Ground that is taken already. */
     boolean covers(int tile){
-        return tile==PERCH_TILE||blocks(tile)||friday.covers(tile)||sea.covers(tile)||washed.covers(tile)||canoe.covers(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
+        return tile==PERCH_TILE||NovaDeeds.covers(tile)||blocks(tile)||friday.covers(tile)||sea.covers(tile)||washed.covers(tile)||canoe.covers(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
     }
     private static boolean within(int tile,int corner,int wide,int deep){
         int x=tile%180-corner%180,y=tile/180-corner/180;
@@ -372,7 +372,7 @@ final class Homestead {
                 state()[PEN_TILE]=state()[GOATS]=0;
                 int left=goats;
                 for(int y=0;y<DEEP;y++)for(int x=0;x<WIDE&&left>0;x++,left--)game.objects[corner+y*180+x]=(byte)(GOAT+1);
-            }else{state()[GARDEN_TILE]=0;Arrays.fill(state(),BED,BED+BEDS,0);}
+            }else{state()[GARDEN_TILE]=nova()[Nova.RICH_BEDS]=0;Arrays.fill(state(),BED,BED+BEDS,0);}
         },save);
     }
 
@@ -395,21 +395,39 @@ final class Homestead {
             for(int i=0;i<BEDS;i++)state()[BED+i]|=WET;
         },save);
     }
+    // ---- guano: one handful for all that grows, and each of those beds gives half as much again
+
+    boolean rich(int bed){return (nova()[Nova.RICH_BEDS]>>bed&1)!=0;}
+    /** The beds a handful would do good to: something grows there and has had none yet. */
+    private int hungry(){
+        int beds=0;
+        for(int i=0;i<BEDS;i++)if(garden()>=0&&crop(i)>0&&stage(i)<RIPE&&!rich(i))beds|=1<<i;
+        return beds;
+    }
+    boolean wantsGuano(){return hungry()!=0;}
+    String fertilise(GameEngine.SaveCommit save)throws IOException {
+        int beds=hungry();
+        if(beds==0)return tell("A veteményesben most nincs mit trágyázni.");
+        if(game.inventory[ExpansionCatalog.GUANO]<1)return tell("Nincs nálad guanó. A barlang mélyén, a földalatti tónál gyűjtheted.");
+        return doing("Guanót szórtál a veteményesbe. Ami most nő, abból ágyásonként hatot szedhetsz négy helyett.",()->{
+            game.inventory[ExpansionCatalog.GUANO]--;nova()[Nova.RICH_BEDS]|=beds;
+        },save);
+    }
     boolean ripe(){for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE)return true;return false;}
     String harvest(GameEngine.SaveCommit save)throws IOException {
         if(!ripe())return tell("Még semmi sem érett be.");
         int[] items=new int[2*BEDS];
         int n=0;
-        for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE){items[n++]=CROPS[crop(i)];items[n++]=HARVEST;}
+        for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE){items[n++]=CROPS[crop(i)];items[n++]=rich(i)?RICH_HARVEST:HARVEST;}
         items=Arrays.copyOf(items,n);
-        for(int i=0;i<n;i+=2)if(game.inventory[items[i]]>GameEngine.MAX_ITEM_AMOUNT-HARVEST*BEDS)return tell("Ennyi termés nem fér a tarisznyádba.");
+        for(int i=0;i<n;i+=2)if(game.inventory[items[i]]>GameEngine.MAX_ITEM_AMOUNT-(nova()[Nova.RICH_BEDS]>0?RICH_HARVEST:HARVEST)*BEDS)return tell("Ennyi termés nem fér a tarisznyádba.");
         int[] crops=items;
         String told=doing(game.finds.list(crops),()->{
             for(int i=0;i<crops.length;i+=2)for(int k=0;k<crops[i+1];k++){
                 game.inventory[crops[i]]++;
                 game.recordQuestEvent(QuestManager.EV_PICKUP,crops[i]);
             }
-            for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE)bed(i,0,0,wet(i));
+            for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE){bed(i,0,0,wet(i));nova()[Nova.RICH_BEDS]&=~(1<<i);}
             state()[FLAGS]|=HARVESTED;
         },save);
         game.quests.hear(QuestManager.EV_PICKUP,crops[0]);

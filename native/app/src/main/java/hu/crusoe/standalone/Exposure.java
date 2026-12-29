@@ -91,9 +91,10 @@ final class Exposure {
     }
     /** Where he cannot do without: at the mouth of a cave he lights the torch by himself. */
     void needLight(){if(hasTorch()&&!hasLantern())burn(true);}
-    boolean canSee(){return !dark()||lamp()!=NO_LIGHT||firelit();}
+    /** The light of the lighthouse falls on all of Fog Island. */
+    boolean canSee(){return !dark()||lamp()!=NO_LIGHT||firelit()||game.inFog()&&game.story.beaconLit();}
     /** He feels his way in the dark. On the water nothing is in his way. */
-    float pace(){return game.afloat()||canSee()?1:DARK_PACE;}
+    float pace(){return game.afloat()||canSee()||StarWatch.guides(game)?1:DARK_PACE;}
 
     boolean soaked(){return game.expansion.wet>=SOAKED;}
     /** How much of the cold his clothes let through. */
@@ -168,14 +169,14 @@ final class Exposure {
         if(game.expansion.wet<20)toldWet=toldCold=false;
         if(illness()<15)toldIll=false;
         if(quiet<PATIENCE)return;
-        if(illness()>=40&&!toldIll){
+        if(ill()&&!toldIll){
             toldIll=true;
-            game.say("Köhögsz és reszketsz: megfáztál. Péntek gyógynövényt mutatott — a gyógytea, mézzel még inkább, segít.");
+            game.say("Köhögsz és reszketsz: megfáztál, és hamarabb elfáradsz. A gyógytea segít, mézzel még inkább.");
             return;
         }
         if(dark()&&!toldDark&&!game.afloat()){
             toldDark=true;
-            if(!canSee())game.say("Besötétedett. Fény nélkül lassabban haladsz: maradj tűz mellett, vagy vigyél fáklyát, lámpást.");
+            if(pace()<1)game.say("Besötétedett. Fény nélkül lassabban haladsz: maradj tűz mellett, vagy vigyél fáklyát, lámpást.");
         }else if(freezing&&!toldCold){
             toldCold=toldWet=true;
             game.say("Vizes ruhában fázol, és gyengülsz. Keress tüzet vagy menedéket!");
@@ -186,7 +187,7 @@ final class Exposure {
     }
     /** Behind the weather in the status panel: the one thing that matters most now. */
     String status(){
-        String state=cold()?"fázol":illness()>=50?"beteg vagy":soaked()?"átáztál":!canSee()?"sötét van"
+        String state=cold()?"fázol":ill()?"beteg vagy":soaked()?"átáztál":!canSee()?"sötét van"
             :byFire()&&(dark()||game.expansion.wet>0)?"tűz melegít":"";
         // There is no sunshine at night.
         String sky=game.weather()==WeatherSystem.SUNNY&&dark()?"Csillagos ég":game.weatherName();
@@ -209,6 +210,9 @@ final class Exposure {
         if(byFire()||sheltered()||roof(game.objectAt(tile)))game.expansion.wet=0;
         else game.expansion.wet=rained?100:Math.max(0,game.expansion.wet-60);
         if(burning())game.expansion.torch=0;
+        // A dry night cures, one in the rain does the opposite.
+        if(game.expansion.wet<20)changeIllness(-30);
+        else if(soaked())changeIllness(10);
     }
     /** He sleeps badly in wet clothes. */
     float restFactor(int tile){
@@ -221,13 +225,14 @@ final class Exposure {
     boolean canLightCarried(){return needsTorch()&&game.inventory[ExpansionCatalog.TORCH]>0;}
     private boolean canBindOne(){return byFire()&&game.inventory[BRANCH]>0&&game.inventory[DRY_GRASS]>0;}
     /**
-     * The button: from the late afternoon on, or for a dark cave, while no torch burns. Without one in
+     * The button: from the late afternoon on, for a dark cave or for its smoke at a hive, while no torch burns. Without one in
      * the satchel a campfire, a branch and dry grass do as well.
      */
     boolean canLightTorch(){
         boolean carried=canLightCarried();
-        return needsTorch()&&game.inventory[ExpansionCatalog.LANTERN]==0&&(carried||canBindOne())
-            &&(game.hour>=17||game.hour<5||game.finds.wantsTorch()
+        boolean bees=carried&&game.wave.hive()>=0;
+        return needsTorch()&&(game.inventory[ExpansionCatalog.LANTERN]==0||bees)&&(carried||canBindOne())
+            &&(bees||game.hour>=17||game.hour<5||game.finds.wantsTorch()
                 ||carried&&(dark()||game.finds.cave.inside()||game.finds.nearCave()>=0));
     }
     String lightTorch(GameEngine.SaveCommit save)throws IOException {

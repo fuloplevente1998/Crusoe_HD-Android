@@ -207,7 +207,7 @@ final class Friday {
     }
     /** A carving he would take, or -1. He collects what Crusoe makes. */
     int carving(){for(int item:new int[]{ExpansionCatalog.CARVED_BIRD,ExpansionCatalog.CARVED_GOAT,ExpansionCatalog.CARVED_SHIP})if(game.inventory[item]>0)return item;return -1;}
-    boolean tradeReady(){return friend()&&carving()>=0&&game.day>=game.expansion.nova[Nova.TRADE_DAY]+7;}
+    boolean tradeReady(){return friend()&&carving()>=0&&(game.expansion.nova[Nova.TRADE_DAY]==0||game.day>=game.expansion.nova[Nova.TRADE_DAY]+7);}
     /** A carving for goods from his own gathering, once a week. */
     String tradeCarving(GameEngine.SaveCommit save)throws IOException {
         if(action()!=TALK||!tradeReady())return home.tell("Péntek most nem cserél faragványt.");

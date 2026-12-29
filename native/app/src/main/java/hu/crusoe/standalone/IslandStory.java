@@ -173,10 +173,13 @@ final class IslandStory {
         String done="A világítótorony fénye újra forog a köd fölött.";
         game.say(done);return done;
     }
-    /** Fuel left in the lamp, in days: what tending stored, less the days since. */
+    /** Repaired and burning: it lights the nights of Fog Island. */
+    boolean beaconLit(){return game.expansion.endgame(ExpansionState.END_LIGHTHOUSE)&&lighthouseFuel()>0;}
+    /** Fuel left in the lamp, in days: what tending stored, less the days since. A tower repaired before
+     *  there was any tending burns on until he first tends it. */
     int lighthouseFuel(){
         int day=game.expansion.nova[Nova.LIGHT_DAY];
-        if(day<=0)return 0;
+        if(day<=0)return game.expansion.endgame(ExpansionState.END_LIGHTHOUSE)?1:0;
         return Math.max(0,game.expansion.nova[Nova.LIGHT_FUEL]-(game.day-day));
     }
     /** The keeper's round: charcoal in the lamp and a clean lens buy three more nights of light. */
@@ -186,20 +189,22 @@ final class IslandStory {
         if(!game.expansion.endgame(ExpansionState.END_LIGHTHOUSE))
             return "Előbb állítsd helyre a világítótornyot.";
         if(lighthouseFuel()>=3)return "A lámpa tele van, a lencse tiszta. A torony ma éjjel is világít.";
-        if(game.inventory[ExpansionCatalog.CHARCOAL]<1)
-            return "A torony gondozásához faszén kell a lámpába.";
+        // Wax burns in the lamp as well as charcoal.
+        int fuel=game.inventory[ExpansionCatalog.CHARCOAL]>0?ExpansionCatalog.CHARCOAL:ExpansionCatalog.WAX;
+        if(game.inventory[fuel]<1)return "A torony gondozásához faszén vagy viasz kell a lámpába.";
         int previousDay=game.expansion.nova[Nova.LIGHT_DAY],previousFuel=game.expansion.nova[Nova.LIGHT_FUEL];
-        game.inventory[ExpansionCatalog.CHARCOAL]--;
+        game.inventory[fuel]--;
         game.expansion.nova[Nova.LIGHT_DAY]=game.day;
         game.expansion.nova[Nova.LIGHT_FUEL]=3;
         try{save.commit();}
         catch(IOException e){
-            game.inventory[ExpansionCatalog.CHARCOAL]++;
+            game.inventory[fuel]++;
             game.expansion.nova[Nova.LIGHT_DAY]=previousDay;
             game.expansion.nova[Nova.LIGHT_FUEL]=previousFuel;
             throw e;
         }
-        String done="Faszenet tettél a lámpába és letörölted a lencsét. A torony három éjjelen át világít.";
+        String done=fuel==ExpansionCatalog.WAX?"Viaszt tettél a lámpába és letörölted a lencsét. A torony három éjjelen át világít."
+            :"Faszenet tettél a lámpába és letörölted a lencsét. A torony három éjjelen át világít.";
         game.say(done);return done;
     }
     String signalRescueShip(SaveCommit save)throws IOException {
@@ -207,8 +212,6 @@ final class IslandStory {
             return "A jelzést a Ködsziget világítótornyából adhatod.";
         if(!game.expansion.endgame(ExpansionState.END_LIGHTHOUSE))
             return "Előbb állítsd helyre a világítótornyot.";
-        if(lighthouseFuel()<=0)
-            return "A lámpa kialudt. Előbb gondozd a tornyot: faszén kell a lámpába.";
         if(game.expansion.endgame(ExpansionState.END_RESCUE_SIGNAL))
             return "A mentőhajó már tudja, hol keressen. A játék folytatódhat.";
         StorySnapshot before=storySnapshot();
@@ -465,7 +468,8 @@ final class IslandStory {
         if(game.inFog()){
             if(game.near(FogIsland.LIGHTHOUSE_TILE,1.8f)){
                 if(!game.expansion.endgame(ExpansionState.END_LIGHTHOUSE))return 10;
-                return lighthouseFuel()<=1?13:11;
+                // The rescue ship never has to wait for the lamp.
+                return lighthouseFuel()<=1&&game.expansion.endgame(ExpansionState.END_RESCUE_SIGNAL)?13:11;
             }
             if(FogIsland.nearSpring((int)game.x,(int)game.y))return 12;
             if(game.near(FogIsland.HARBOR_TILE,1.8f))return 9;
@@ -483,24 +487,33 @@ final class IslandStory {
             if(game.near(QuietReef.HARBOR_TILE,1.8f))return 3;
         }
         if(DriftwoodCove.lowTide(game.hour))
-            for(int tile:QuietReef.POOL_TILES)if(game.near(tile,1.8f))return 14;
+            {int pool=nearPool();if(pool>=0&&!poolSearched(pool))return 14;}
         return 0;
+    }
+    /** The pool beside him, one he has not searched today before all others, or -1. */
+    private int nearPool(){
+        int found=-1;
+        for(int i=0;i<QuietReef.POOL_TILES.length;i++)if(game.near(QuietReef.POOL_TILES[i],1.8f)&&(found<0||poolSearched(found)))found=i;
+        return found;
+    }
+    boolean poolSearched(int pool){
+        int[] nova=game.expansion.nova;
+        return nova[Nova.POOL_DAY]==game.day&&(nova[Nova.POOLS]>>pool&1)!=0;
     }
     /** What the ebb left in one southern pool: a crab, a clam, a starfish or a shell, once a day each. */
     String gatherPool(SaveCommit save)throws IOException {
         if(!game.inReef())return "Az apálytócsák a Csendes-zátony déli partján vannak.";
         if(!DriftwoodCove.lowTide(game.hour))return "Dagálykor a tócsák víz alatt vannak. Apálykor nézz vissza.";
-        int pool=-1;
-        for(int i=0;i<QuietReef.POOL_TILES.length;i++)if(game.near(QuietReef.POOL_TILES[i],1.8f)){pool=i;break;}
+        int pool=nearPool();
         if(pool<0)return "Menj egy apálytócsa mellé a déli parton.";
         int[] nova=game.expansion.nova;
         int prevDay=nova[Nova.POOL_DAY],prevPools=nova[Nova.POOLS];
-        if(prevDay!=game.day){nova[Nova.POOL_DAY]=game.day;nova[Nova.POOLS]=0;}
-        if((nova[Nova.POOLS]>>pool&1)!=0)return "Ezt a tócsát ma már átkutattad.";
+        if(poolSearched(pool))return "Ezt a tócsát ma már átkutattad.";
         int[] finds={41,67,73,70};
         int item=finds[(pool+game.day)%finds.length];
         if(game.inventory[item]>=GameEngine.MAX_ITEM_AMOUNT)
             return "Ebből már nem fér több a tarisznyádba: "+game.data.items[item].name;
+        if(prevDay!=game.day){nova[Nova.POOL_DAY]=game.day;nova[Nova.POOLS]=0;}
         nova[Nova.POOLS]|=1<<pool;
         game.inventory[item]++;
         try{save.commit();}

@@ -23,6 +23,7 @@ final class HintPanel {
                 if(game.inventory[item]+game.campAmount(item)==0)activity.addRecipeMapButton(row,item,"hint-map:");
             }
         }
+        NovaPanel.dishes(activity,content);
         activity.panels.show("Mit hol találok?",content,null,true,()->{});
     }
 }

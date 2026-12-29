@@ -213,7 +213,7 @@ public final class ExpansionChecks {
             check(made.attributes[1]==0&&made.attributes[3]==raw.attributes[3]&&made.attributes[4]==raw.attributes[4]
                 &&made.attributes[6]==raw.attributes[6],"same effect, no fire: "+made.name);
         }
-        check(pairs==Kitchen.RAW.length&&data.items[144].name.equals("Sült fehér gomba")&&data.items[148].name.equals("Főtt rák"),"pairs "+pairs);
+        check(pairs==Kitchen.PAIRS&&data.items[ExpansionCatalog.COOKED_VAKHAL].name.equals("Sült vakhal")&&data.items[144].name.equals("Sült fehér gomba")&&data.items[148].name.equals("Főtt rák"),"pairs "+pairs);
 
         GameEngine e=new GameEngine(data);
         int at=(int)e.y*180+(int)e.x,fire=-1;

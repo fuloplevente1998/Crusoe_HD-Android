@@ -132,10 +132,16 @@ final class CaveRoom {
 
     // ---- the lake in the fourth chamber
 
+    /** The 2D view has no chambers to walk in: there the window of the lake is open instead (WavePanel). */
+    boolean window;
+    /** He stands before the cave of the lake, knows the way down, and has something to do there today. */
+    boolean lakeCalls(){
+        return game.finds.nearCave()==LAKE_CAVE&&game.finds.caveDepth(LAKE_CAVE)>=Discoveries.DEPTH&&(!fishedToday()||guanoReady());
+    }
     /** He stands on the shore of the underground lake. */
-    boolean atLake(){return deepOpen()&&Math.hypot((mirrored()?-x:x)-LAKE[0],z-LAKE[1])<REACH;}
+    boolean atLake(){return window||deepOpen()&&Math.hypot((mirrored()?-x:x)-LAKE[0],z-LAKE[1])<REACH;}
     /** He stands where the guano lies. */
-    boolean atGuano(){return deepOpen()&&Math.hypot((mirrored()?-x:x)-GUANO[0],z-GUANO[1])<REACH;}
+    boolean atGuano(){return window||deepOpen()&&Math.hypot((mirrored()?-x:x)-GUANO[0],z-GUANO[1])<REACH;}
     /** The lake gives one blind fish a day. */
     boolean fishedToday(){return game.expansion.nova[Nova.LAKE_DAY]==game.day;}
     /** The bats gather the guano again in three days. */
@@ -153,7 +159,7 @@ final class CaveRoom {
         if(game.inventory[ExpansionCatalog.VAKHAL]>=GameEngine.MAX_ITEM_AMOUNT)
             return "Ebből már nem fér több a tarisznyádba: "+game.data.items[ExpansionCatalog.VAKHAL].name;
         if(game.energy<CASTING)return "Túl fáradt vagy hozzá. Előbb pihenj egyet.";
-        boolean[] broke={false};
+        boolean[] broke={false,false};
         ExpansionState.Snapshot before=game.expansion.snapshot();
         int[] bag=game.inventory.clone();float energy=game.energy;
         game.savingStory(()->{
@@ -162,12 +168,14 @@ final class CaveRoom {
             game.inventory[ExpansionCatalog.VAKHAL]++;
             game.recordQuestEvent(QuestManager.EV_PICKUP,ExpansionCatalog.VAKHAL);
             if(++game.expansion.rodCatches>=SurvivalRules.CATCHES_PER_ROD){
-                game.inventory[HarvestGame.ROD]--;game.expansion.rodCatches=0;broke[0]=true;
+                // The repair kit saves the rod here too, as in GameEngine.finishHarvest.
+                broke[1]=game.inventory[ExpansionCatalog.REPAIR_KIT]>0;broke[0]=!broke[1];
+                game.inventory[broke[1]?ExpansionCatalog.REPAIR_KIT:HarvestGame.ROD]--;game.expansion.rodCatches=0;
             }
         },()->{game.expansion.restore(before);System.arraycopy(bag,0,game.inventory,0,bag.length);game.energy=energy;},save);
         game.deed.begin(Deed.GET,ExpansionCatalog.VAKHAL,-1,0);
         return "A sötét vízben vakhal akadt a horogra. +1 "+game.data.items[ExpansionCatalog.VAKHAL].name
-            +(broke[0]?" · A horgászbot eltört.":"");
+            +(broke[0]?" · A horgászbot eltört.":broke[1]?" · A horgászbot megrepedt. A javítókészlettel rendbe hoztad.":"");
     }
 
     /** Guano from the foot of the wall, two at a time, and again in three days. */

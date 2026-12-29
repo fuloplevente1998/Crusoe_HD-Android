@@ -44,7 +44,7 @@ final class TextsPart5 {
         map.put("Felszámoltad a veteményest.","You cleared the garden.");
         map.put("Ehhez nincs vetnivalód.","You have nothing to sow for that.");
         map.put("Elvetetted. Három öntözött vagy esős nap után érik be.","Sown. It ripens after three watered or rainy days.");
-        map.put("Három öntözött vagy esős nap után érik be.","It ripens after three watered or rainy days.");
+        map.put("Három öntözött vagy esős nap után érik be. Guanóval trágyázva ágyásonként hatot szedhetsz négy helyett.","It ripens after three watered or rainy days. Fertilised with guano, each bed gives six instead of four.");
         map.put("építőanyag","material");
         map.put("vetnivaló","to sow");
         map.put("A veteményes most nem kér vizet.","The garden needs no water now.");

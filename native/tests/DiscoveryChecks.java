@@ -132,12 +132,10 @@ public final class DiscoveryChecks {
             &&second.notice.startsWith("Új térképdarab: 1/3"),"the first piece: "+second.notice);
         check(!second.finds.nextHint().isEmpty(),"the second hunt now points somewhere");
 
-        // Four days later the stash is full again, but the piece is not given twice.
+        // Somebody hid it once: four days later it is still empty.
         second.day+=Discoveries.REFILL_DAYS;
         stand(second,stashA);
-        check(second.storyAction()==Discoveries.STASH_ACTION&&!second.finds.emptied(stashA),"the stash refills");
-        Discoveries.Find again=second.finds.search(()->{});
-        check(again.anything()&&!again.piece()&&second.finds.pieceCount2()==1,"no second piece from the same stash");
+        check(second.storyAction()==0&&second.finds.emptied(stashA)&&second.finds.pieceCount2()==1,"the stash does not refill");
 
         // The cave piece refuses before the first chest is dug, and comes after.
         second.inventory[ExpansionCatalog.LANTERN]=1;
