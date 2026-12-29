@@ -58,7 +58,7 @@ export const hive = ({ empty = false, up = .34 } = {}) => s => {
     const top = LOW + HIGH, stem = top + up;
     s.at([0, LOW, 0], null, 1, k => body(k, empty));
     // A broken piece of stem, wedged below the crown, and the cord around it.
-    s.at([0, stem + .13, 0], [0, .5, empty ? -.20 : -.42], 1, k => {
+    s.at([0, stem + .13, 0], [0, -.67, empty ? -.20 : -.42], 1, k => {
         log(k, [-.62, 0, 0], [.54, 0, 0], .135, WOODY, { steps: 5, sides: 11, top: .120, rough: .09 });
         for (const x of [-.48, -.30, .17, .36]) lash(k, [x, 0, 0], [1, 0, 0], .118, 1, .020, tone(WOODY, .74));
         lash(k, [-.04, 0, 0], [1, 0, 0], .132, 3, .024, 0x9d7443);

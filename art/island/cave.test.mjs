@@ -77,8 +77,9 @@ test('rock and things are whole, light enough for the native engine and closed a
     let steps = 0;
     while (!stuff.step()) steps++;
     assert.ok(steps > 100, 'made in small steps: ' + steps);
-    const shut = stuff.of({ depth: 0, fresh: 0, flip: 0 }), done = stuff.of({ depth: 3, fresh: 0, flip: 0 }), washed = stuff.of({ depth: 3, fresh: 1, flip: 0 }), other = stuff.of({ depth: 0, fresh: 0, flip: 1 });
-    assert.equal(shut.length, 3);
+    const shut = stuff.of({ depth: 0, fresh: 0, flip: 0 }), done = stuff.of({ tile: 53 * 180 + 120, depth: 3, fresh: 0, flip: 0 }), washed = stuff.of({ depth: 3, fresh: 1, flip: 0 }), other = stuff.of({ depth: 0, fresh: 0, flip: 1 });
+    assert.equal(shut.length, 4, 'three chambers, and the lake or the rock before it');
+    assert.equal(stuff.of({ tile: 13170, depth: 3, fresh: 0, flip: 0 })[3], shut[3], 'only one cave has a lake');
     for (const g of [...shut, ...done, ...other]) { whole(g); assert.ok(g.index.count < 120000, String(g.index.count)); assert.equal(g.attributes.light.count, g.attributes.position.count); }
     done.forEach((g, i) => assert.notEqual(g, shut[i], 'searched ' + i));
     assert.ok(washed[0] === shut[0] && washed[2] === done[2], 'the sea brings something into the first chamber');

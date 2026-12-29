@@ -24,7 +24,8 @@ import { discoveries } from './discoveries.js';
 import { hazeOf, islets, mood } from './islets.js';
 import { homestead } from './homestead.js';
 import { expansion } from './expansion.js';
-import { panModels } from './salt-pan.js';
+import { withoutBridges } from './expansion-plan.js';
+import { panModel } from './salt-pan.js';
 import { skySigns } from './sky-signs.js';
 import { caveRoom } from './cave-room.js';
 import { hutRoom } from './hut-room.js';
@@ -486,7 +487,7 @@ async function start() {
     const [gltf] = await Promise.all([loading, ANDROID_GAME && fetchStones(quality)]);
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
-    kit.add(...panModels());
+    kit.add(panModel());
     softenIsland(kit);
     hero = kit.getObjectByName('Robinson');
     refineCastaway(hero);
@@ -691,6 +692,7 @@ function connectGame() {
         if (world) lamp?.release(world.hearth);
         if (tried?.lead && !tried.done) state = tried.lead(state);
         perf.begin(state.x, state.z);
+        if (state.terrain) state.terrain = withoutBridges(state.terrain, state.area);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.
         if (state.terrain && state.terrain === built.terrain && state.area === built.area) {
@@ -750,7 +752,7 @@ function connectGame() {
         items.update(state, camera.aspect < 1);
         perf.lap('tárgyak és állatok');
         places.update(state);
-        relics.update(state.x, state.z, state.beacon);
+        relics.update(state.x, state.z, state.beacon, state.beaconOut);
         home.update(state);
         more.update(state);
         perf.lap('társak és tábor');

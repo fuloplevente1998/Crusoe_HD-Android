@@ -16,7 +16,10 @@ export function banks(ground) {
     const top = x => max(...[-.8, -.4, 0, .4, .8].map(k => ground(x, k * WIDE))), ends = { west: top(-HALF) + .06, east: top(HALF) + .06 };
     for (let x = -HALF; x <= HALF; x += .1) {
         const short = top(x) + .07 - deckAt(ends, x);
-        if (short > 0) { const t = .5 + .5 * x / HALF; if (t < .5) ends.west += short / (1 - t); else ends.east += short / t; }
+        if (short <= 0) continue;
+        const t = .5 + .5 * x / HALF, k = short / (t * t + (1 - t) ** 2);
+        ends.west += k * (1 - t);
+        ends.east += k * t;
     }
     return ends;
 }
