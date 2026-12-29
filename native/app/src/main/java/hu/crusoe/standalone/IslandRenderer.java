@@ -43,7 +43,8 @@ final class IslandRenderer {
     private boolean blank=true;
     /** Finished native pictures since they were last taken over, and how many it takes until one of them is surely on the screen. */
     private int taken;
-    private static final int SEEN = 3, FADE = 32;
+    // Six: on a phone the picture was once black for a moment with three.
+    private static final int SEEN = 6, FADE = 32;
     private static final long STALE_MS = 250;
     private float shownYaw;
     private final FramePace pace=new FramePace();
