@@ -47,6 +47,7 @@ public final class GameView extends View {
     final PlayerArt playerArt;
     final NightVeil night=new NightVeil();
     final GuideCard guide=new GuideCard();
+    private final HudExtras extras=new HudExtras();
     final Flights flights=new Flights();
     final PhotoMode photo;
     private final Reactions reactions=new Reactions();
@@ -199,8 +200,8 @@ public final class GameView extends View {
     void plate(Canvas c,String words,float y){
         p.setTypeface(body);p.setTextSize(22);
         float half=p.measureText(Texts.t(words))/2+18;
-        box(c,logicalWidth/2-half,y-30,logicalWidth/2+half,y+12,18,0xd2102e2e);
-        centered(c,words,logicalWidth/2,y,22,GOLD);
+        hud.slip(c,logicalWidth/2-half,y-30,logicalWidth/2+half,y+12,18,240);
+        centered(c,words,logicalWidth/2,y,22,Paper.INK);
     }
 
     /** The two-handed controls look over his shoulder, the classic ones from high up. */
@@ -265,7 +266,7 @@ public final class GameView extends View {
         return y>=0&&y<100&&x>=controlsLeft()+525&&x<controlsLeft()+720;
     }
     boolean onHud(float x,float y){
-        return hud.tab(x,y)>=0||hud.mapHit(x,y)||onControls(x,y)||statusBounds.contains(x,y)||noticeBounds.contains(x,y)||guide.bounds.contains(x,y);
+        return hud.tab(x,y)>=0||hud.mapHit(x,y)||onControls(x,y)||statusBounds.contains(x,y)||noticeBounds.contains(x,y)||guide.bounds.contains(x,y)||extras.hit(x,y);
     }
     int joyPointer=-1;
     private int tapPointer=-1,resultPointer=-1;
@@ -282,6 +283,7 @@ public final class GameView extends View {
         playerArt=new PlayerArt(load("robinson.png"),load("robinson-clothing.png"),load("satchel.png"));playerArt.deeds(load("robinson-deeds.png"),load("robinson-deeds-clothing.png"));
         itemArt=new ItemArt(activity,objects);
         photo=new PhotoMode(this,activity);
+        HudArt.open(getContext());
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),load("doors.webp"),load("deeds.webp"),itemArt);
         thumbs=new ThumbControls(this,hud);
         field=new FieldView(this,hud);fight=new FightView(this,hud);
@@ -308,6 +310,7 @@ public final class GameView extends View {
         super.onDraw(canvas);
         int width=getWidth()-getPaddingLeft()-getPaddingRight(),height=getHeight()-getPaddingTop()-getPaddingBottom();if(width<=0||height<=0)return;
         if(screen!=TITLE&&screen!=DEAD)activity.checkGameOver();
+        Paper.follow(activity);
         // Reserve room only in the map projection. The island continues behind the floating tabs.
         if(screen==MAP)height=Math.max(1,height-activity.panels.mapInset());
         boolean wideMap=screen==MAP&&width>height;
@@ -344,8 +347,8 @@ public final class GameView extends View {
                 if(!words.isEmpty()){
                     p.setTypeface(body);p.setTextSize(20);
                     float half=p.measureText(words)/2+18,low=logicalHeight*.62f;
-                    box(canvas,logicalWidth/2f-half,low-28,logicalWidth/2f+half,low+12,18,0xd2102e2e);
-                    centered(canvas,words,logicalWidth/2f,low,20,GOLD);
+                    hud.slip(canvas,logicalWidth/2f-half,low-28,logicalWidth/2f+half,low+12,18,240);
+                    centered(canvas,words,logicalWidth/2f,low,20,Paper.INK);
                 }
                 float kept=activity.daySave.shown();
                 if(kept>0&&!photo.on){
@@ -621,7 +624,7 @@ public final class GameView extends View {
                     if(e.inIsland()&&i==e.homestead.hut.tile()&&e.homestead.hut.things()>0)seaArt.place(c,13,e.homestead.hut.things(),0,px,py,sceneryTime);
                     if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=Texts.t(activity.data.items[id].name);p.setTypeface(body);p.setTextSize(17);float half=p.measureText(name)/2+14;
                         float labelBottom=py-(id==84?size*.73f:size);
-                        box(c,px-half,labelBottom-31,px+half,labelBottom-1,10,0xdd102e2e);centered(c,name,px,labelBottom-10,17,GOLD);}
+                        hud.slip(c,px-half,labelBottom-31,px+half,labelBottom-1,10,235);centered(c,name,px,labelBottom-10,17,Paper.INK);}
                 }
                 if(!e.inReef()&&!e.inFog()&&i==e.passageTile())drawBuoy(c,px,py);
             }
@@ -764,28 +767,31 @@ public final class GameView extends View {
         float bottom=barY+22;
         if(!warning.isEmpty())bottom+=24*lineCount(warning,inner,18);
         hud.statusPanel(c,width,bottom);
-        text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/zoneWidth),GOLD);
-        text(c,time,split?32:clockX,split?69:45,20,WHITE);
+        text(c,zone,32,45,split?17:Math.min(17,17*(clockX-42)/zoneWidth),Paper.INK);
+        text(c,time,split?32:clockX,split?69:45,20,Paper.INK);
         String sky=Texts.t(e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.exposure.status():e.exposure.status());
         p.setTextSize(17);
-        text(c,sky,32,barY-39,Math.min(17,17*inner/p.measureText(sky)),e.exposure.cold()?0xffffb09a:e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
+        text(c,sky,32,barY-39,Math.min(17,17*inner/p.measureText(sky)),e.exposure.cold()?Paper.BAD:e.inCove()&&e.coveLowTide()?Paper.AMBER:Paper.WATER);
         c.save();c.translate(controlsLeft(),0);
         if(screen==WORLD)hud.cameraControls(c);
         boolean overhead=island==null||island.camera.returning();
         boolean loading=island!=null&&!island.shows()&&!curtain.up();
-        if(screen==WORLD)centered(c,overhead?"3D":"2D",572,loading?63:67,25,INK);
+        if(screen==WORLD)centered(c,overhead?"3D":"2D",572,loading?63:67,25,Paper.INK);
         if(screen==WORLD&&loading)hud.loading(c,sceneryTime);
         c.restore();
         String[] labels={"ÉLET","ÉLELEM","VÍZ","ERŐ"};float[] values={e.health,e.food,e.water,e.energy};int[] colors={0xffdd8c75,0xffd9b76b,0xff70c6d1,0xff9ab988};
         for(int i=0;i<4;i++){
             float stride=(inner+12)/4;
             float x=32+i*stride,w=stride-12;
-            text(c,labels[i],x,barY-10,wide?16:15,0xfff5e9cf);
+            text(c,labels[i],x,barY-10,wide?16:15,Paper.INK);
             hud.meter(c,x,barY,w,values[i],colors[i]);
         }
-        if(!warning.isEmpty())wrapped(c,warning,32,barY+33,inner,18,GOLD,3);
+        if(!warning.isEmpty())wrapped(c,warning,32,barY+33,inner,18,Paper.BAD,3);
         statusBounds.set(0,0,16+width,bottom);
+        extras.clear();
         if(screen==HARVEST)return;
+        extras.look(activity,sceneryTime);
+        bottom+=extras.slip(c,16,bottom+8,width);
         if(noticeOwner!=e||shownNoticeRevision!=e.noticeRevision){
             noticeOwner=e;
             shownNoticeRevision=e.noticeRevision;
@@ -803,12 +809,13 @@ public final class GameView extends View {
             float size=19,top=bottom+8,left=16;
             int lines=Math.min(wide?6:9,lineCount(e.notice,inner,size));
             noticeBounds.set(left,top,left+width,top+12+lines*(size+6));
-            box(c,left,top,left+width,noticeBounds.bottom,13,0xc9102e2e);
-            wrapped(c,e.notice,left+16,top+23,inner,size,WHITE,lines);
+            hud.slip(c,left,top,left+width,noticeBounds.bottom,13,238);
+            wrapped(c,e.notice,left+16,top+23,inner,size,Paper.INK,lines);
         }
         hud.minimap(c,e,maps.current(e));
         flights.look(e,sceneryTime,e.deed.touch());
         hud.menu(c,flights.bump(sceneryTime));
+        if(screen==WORLD&&placement==null)extras.eat(c,itemArt,hud.eatX(),hud.eatY());
         updateWorldActions();
         hud.cave=this.room.cavern();
         fight.hud(c);
@@ -825,8 +832,8 @@ public final class GameView extends View {
             float cx=worldActionMenu.actionLeft(i)+worldActionMenu.actionWidth()/2,base=worldActionMenu.actionTop(worldActions.size()-1)-6;
             p.setTypeface(body);p.setTextSize(20);
             float half=Math.min(worldActionMenu.actionWidth()/2,Math.max(44,p.measureText(name)/2+18));
-            box(c,cx-half,base-32,cx+half,base,16,0xe7102e2e);
-            centered(c,name,cx,base-9,Math.min(20,(half*2-12)*20/p.measureText(name)),WHITE);
+            hud.slip(c,cx-half,base-32,cx+half,base,16,240);
+            centered(c,name,cx,base-9,Math.min(20,(half*2-12)*20/p.measureText(name)),Paper.INK);
         }
         // Joystick uses its own pointer; a second finger can press the action button.
         hud.joystick(c,112,stickY(),joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw(),e.running());
@@ -840,7 +847,7 @@ public final class GameView extends View {
             // Reserve the entire icon circle and an inset at the rounded right edge.
             float labelLeft=left+ACTION_HEIGHT, labelRight=left+widthAction-12;
             float font=Math.min(22,22*(labelRight-labelLeft)/p.measureText(Texts.t(action.label())));
-            centered(c,action.label(),(labelLeft+labelRight)/2,top+32+font*.33f,font,INK);
+            centered(c,action.label(),(labelLeft+labelRight)/2,top+32+font*.33f,font,Paper.INK);
         }
     }
 
@@ -962,6 +969,8 @@ public final class GameView extends View {
         GameEngine e=activity.engine;
         runner.stop();
         if(hud.mapHit(x,y)){placement=null;openMap(-1);return;}
+        if(extras.eat.contains(x,y)){activity.inventoryPanels.eatSomething();extras.forget();return;}
+        if(extras.slip.contains(x,y)){placement=null;e.stop();activity.crafting();return;}
         int tab=hud.tab(x,y);
         if(tab>=0){
             placement=null;

@@ -111,7 +111,7 @@ final class ThumbControls {
         GameView.WorldAction action=actions.get(main);
         button(c,game,action,mainX(),mainY(),MAIN,22);
         String name=view.targetName(action);
-        if(name!=null)label(c,name,mainX(),mainY()-MAIN-34,19,Math.min(300,2*(width-mainX()-10)),0xe7102e2e);
+        if(name!=null)label(c,name,mainX(),mainY()-MAIN-34,19,Math.min(300,2*(width-mainX()-10)));
     }
 
     private void button(Canvas c,GameEngine game,GameView.WorldAction action,float x,float y,float radius,float font){
@@ -122,11 +122,11 @@ final class ThumbControls {
         hud.actionDisc(c,action.label(),item,radius);
         c.restore();
         boolean drawn=action.tool()==HarvestGame.BOW&&game.combat.drawing;
-        label(c,Texts.t(drawn?"Engedd el":action.label()),x,y+radius-10,font,radius*2+46,0xf2102e2e);
+        label(c,Texts.t(drawn?"Engedd el":action.label()),x,y+radius-10,font,radius*2+46);
     }
 
-    /** A dark pill with its text, `top` is its upper edge. */
-    private void label(Canvas c,String text,float x,float top,float font,float most,int color){
+    /** A cream pill with its text, `top` is its upper edge. */
+    private void label(Canvas c,String text,float x,float top,float font,float most){
         Paint p=view.p;
         p.setTypeface(GamePanels.BODY);
         p.setTextSize(font);
@@ -134,8 +134,8 @@ final class ThumbControls {
         p.setTextSize(size);
         float half=Math.max(font+6,p.measureText(text)/2+11);
         x=Math.min(x,width-half-6);
-        hud.pill(c,x-half,top,x+half,top+font+10,color);
-        p.setShader(null);p.setColor(0xfffff6df);p.setTypeface(GamePanels.BODY);p.setTextSize(size);
+        hud.pill(c,x-half,top,x+half,top+font+10,Paper.CARD);
+        p.setShader(null);p.setColor(Paper.INK);p.setTypeface(GamePanels.BODY);p.setTextSize(size);
         c.drawText(text,x-p.measureText(text)/2,top+5+font*.5f+size*.36f,p);
     }
 

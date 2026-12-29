@@ -1,18 +1,27 @@
 # A Crusoe saját ablakai
 
-A [jóváhagyott látványterv](crusoe-panels-mockup.png) balról jobbra a Beállításokat, a Készítést és a helyzetfüggő műveletgombokat mutatja. A sötétzöld kártyákat világos, talpas betűtípus és borostyánszínű gombszegély kíséri. A terven látható pálya és a receptnél szereplő mennyiségek a kompozíciót szemléltetik. A játékban a meglévő grafika és a játékállásból számolt értékek jelennek meg.
+A felület pergamen és bőr: krémszínű lapok, varrott bőrkeret, krém közepű kerek gombok kivágott ikonokkal. A felhasználó Muse-mockupjai alapján, „C” gombváltozattal jóváhagyva. A színek egy helyen vannak (`Paper.java`), a rajzolt anyagok az `art/hud/*.webp` fájlok (`HudArt.java`; a `native/scripts/build_hud_art.py` készíti az eredeti képekből, az eredetik nincsenek a repóban). A kivágott ikonlapokat a `native/scripts/cut_icon_sheets.py` állítja elő. A [régi, sötétzöld látványterv](crusoe-panels-mockup.png) már csak előzmény.
+
+## Világos és sötét
+
+Ugyanaz a rajz sötétítve, krém felirattal (`Paper.night`, `HudArt.tint`). **Beállítások → Játék → Felület:** Napszak (alap: a játékbeli éjszakában sötét), Világos, Sötét. A választás a `game-settings` `hudLook` kulcsa (0/1/2), nem a mentésé. Új felületi szín a `Paper` mezőiből jöjjön, a régi világos szövegszíneket `Paper.ink` fordítja a lap tintájára.
 
 ## Ablakok és visszajelzések
 
 - **Recept- és tárgyrészletek.** A rövid adatlap a tartalomhoz igazodik, így a Nyárs feltételei és az Elkészítés gomb egyben látszanak. A gombok külön helyet kapnak az adatlap alján. Hosszabb receptnél a feltételek görgethetők, és a műveletgomb a helyén marad.
-- **Készítés, Tarisznya, Napló és részleteik.** Az alsó panel fölött látható a sziget. A panel teljes magassága a rendelkezésre álló helyhez igazodik. A hosszú lista a címsor alatt görgethető. A Készítés és a Tarisznya tömör tárgykártyái a rendelkezésre álló szélességtől és betűmérettől függően kettő–hat oszlopba rendeződnek. Normál betűmérettel 360 dp szélességen négy, 450 dp-n öt, 540 dp-n hat oszlop fér el. Az oszlopszám a nyitott panel átméretezésekor is frissül. A bezárás vagy az Android vissza művelete a korábbi panelhez, majd a játékhoz tér vissza.
-- **Visszajelzések.** Az alsó panelek fejlécében a főmenü iránytűje látható. Aranykeret emeli ki a viselt tárgyakat és az elkészíthető recepteket. Az állapot szövegesen is olvasható. A Napló napi feladatainál a keskeny sáv a számláló arányát mutatja, teljesítéskor aranyszínű.
+- **Készítés, Tarisznya, Napló és részleteik.** Az alsó panel fölött látható a sziget. A panel teljes magassága a rendelkezésre álló helyhez igazodik. A hosszú lista a címsor alatt görgethető. A Készítés és a Tarisznya tömör tárgykártyái a rendelkezésre álló szélességtől és betűmérettől függően kettő–hat oszlopba rendeződnek. Normál betűmérettel 320 és 360 dp szélességen négy, 450 dp-n hat oszlop fér el. Az oszlopszám a nyitott panel átméretezésekor is frissül. A bezárás vagy az Android vissza művelete a korábbi panelhez, majd a játékhoz tér vissza.
+- **Visszajelzések.** Az alsó panelek fejlécében a főmenü iránytűje látható. A viselt tárgyat és az elkészíthető darabszámot sarokjelvény mutatja. Az állapot szövegesen is olvasható. A Napló napi feladatainál a keskeny sáv a számláló arányát mutatja, teljesítéskor aranyszínű.
 - **Beállítások.** Teljes képernyős lap három füllel (`SettingsPanel.java`). A lap háttere a kijelzőkivágás alá is ér, a gombjai nem. Az utoljára használt fül nyílik meg egy mentési vagy Drive-lépés után. A tesztcsomagban negyedik, **Teszt** fül is van, a kiadott játékban nincs.
 - **Szünet és megerősítések.** Középen nyíló kártyák. A mentéscsere mindkét változat idejét megmutatja, és külön gombot ad a megengedett műveletekhez.
 - **Szövegdoboz és folyamatjelzés.** A rövid üzenet a játék saját szövegdobozában jelenik meg. A mentés ellenőrzése és visszaállítása közben ugyanehhez a felülethez tartozó folyamatpanel blokkolja az új műveleteket.
 - **Műveletgombok.** A játéktér alján különálló, rövid feliratú gombok jelennek meg az elérhető műveletekhez. A gombok között látható a pálya.
 
 ## A játék közben
+
+- **Kitűzött recept** (`PinnedRecipe`, `CardPin`): a receptkártya gombostűje egy receptet tesz a játékképernyőre, az állapotpanel alá, a meglévő és a szükséges mennyiséggel; koppintásra a Készítés nyílik. A `game-settings` `pinnedRecipe` kulcsa, nem a mentésé.
+- **Gyors evés** (`HudExtras`): 35 alatti ételnél vagy víznél kerek gomb jelenik meg; a Tarisznya fejlécében mindig ott van. Egy darabot fogyaszt abból, ami most a legtöbbet ad (`BagGroups.bestMeal`), ártalmas ételt nem.
+- **Tarisznya csoportjai:** Mind, Étel, Eszköz, Alapanyag, Ruha (`BagGroups`); nem mentődik.
+- **Készítés:** „Mind” és „Elkészíthető” fül, mindkettőn a darabszámmal.
 
 - A tarisznya a hordott készletet jelzi Crusoe hátán. Lapos 0–7 tárgynál, félig telt 8–23 között, tömött 24-től. A készletpanel továbbra is ugyanazzal a gombbal nyílik.
 - A kar peremén az iránynyilat két nyílhegy váltja fel, amíg Crusoe fut.

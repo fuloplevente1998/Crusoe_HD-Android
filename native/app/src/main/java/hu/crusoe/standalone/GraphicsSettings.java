@@ -199,12 +199,12 @@ final class GraphicsSettings {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setFocusable(true);
         StateListDrawable background=new StateListDrawable();
-        background.addState(new int[]{android.R.attr.state_selected},activity.panels.shaded(0xff2b5a50,0xff173f3b,13,0xff537266));
-        background.addState(new int[]{},activity.panels.shaded(0xff204b45,0xff113331,13,0xff537266));
+        background.addState(new int[]{android.R.attr.state_selected},activity.panels.surface(Paper.BRIGHT,13,Paper.TEAL));
+        background.addState(new int[]{},activity.panels.surface(Paper.CARD,13,Paper.TAN));
         card.setBackground(background);
         StateListDrawable frame=new StateListDrawable();
         GradientDrawable gold=activity.panels.surface(Color.TRANSPARENT,13,Color.TRANSPARENT);
-        gold.setStroke(activity.dp(3),GamePanels.GOLD);
+        gold.setStroke(activity.dp(3),Paper.TEAL);
         frame.addState(new int[]{android.R.attr.state_selected},gold);
         card.setForeground(new RippleDrawable(ColorStateList.valueOf(0x44edc37e),frame,
             activity.panels.surface(Color.WHITE,13,Color.TRANSPARENT)));
@@ -218,7 +218,7 @@ final class GraphicsSettings {
         card.addView(picture,new LinearLayout.LayoutParams(-1,activity.dp(58)));
         Button name=settings.segment(NAMES[tier]);
         name.setBackground(null);
-        name.setTextColor(GamePanels.IVORY);
+        name.setTextColor(Paper.INK);
         // The card takes the touch.
         name.setClickable(false);
         name.setFocusable(false);

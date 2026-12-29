@@ -31,7 +31,7 @@ final class JournalPanel {
         LinearLayout guide=new LinearLayout(activity);
         guide.setOrientation(LinearLayout.VERTICAL);
         guide.setPadding(activity.dp(13),activity.dp(8),activity.dp(13),activity.dp(10));
-        guide.setBackground(activity.panels.shaded(0xff244e45,0xff123532,16,0xff84906a));
+        guide.setBackground(Paper.slip(activity.getResources().getDisplayMetrics().density,Paper.CARD,Paper.TAN,16));
         content.addView(guide);
         guide.addView(activity.label(entry.title(),20,0xffefcf94));
         guide.addView(activity.label(entry.guidance(),16,Color.WHITE));

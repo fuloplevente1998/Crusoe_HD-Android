@@ -293,5 +293,19 @@ final class TextsPart7 {
         map.put("A tűznél főtt, még gőzölög. Bárhol megeheted.","Boiled at the fire, still steaming. You can eat it anywhere.");
         map.put("A tűzön sült, illatos falat. Bárhol megeheted.","Roasted on the fire, a fragrant bite. You can eat it anywhere.");
         map.put("Az állat észrevett. Lassan vagy fák mögül közelebb jutsz hozzá.","The animal has seen you. Go slowly or stay behind trees to get closer.");
+        map.put("Mind","All");
+        map.put("Étel","Food");
+        map.put("Eszköz","Tool");
+        map.put("Alapanyag","Material");
+        map.put("Ruha","Clothes");
+        map.put("Ebben a csoportban nincs semmi.","Nothing in this group.");
+        map.put("Gyors evés","Quick bite");
+        map.put("Most nincs mit ennie.","Nothing to eat right now.");
+        map.put("Recept levétele a képernyőről","Take the recipe off the screen");
+        map.put("Recept kitűzése a képernyőre","Pin the recipe to the screen");
+        map.put("Felület","Interface");
+        map.put("Világos","Light");
+        map.put("Sötét","Dark");
+        map.put("Napszak","By hour");
     }
 }

@@ -19,9 +19,6 @@ final class GamePanels extends FrameLayout {
     static final int IVORY = 0xfff5e9cf;
     static final Typeface BODY = Typeface.create("serif", Typeface.NORMAL);
     static final Typeface HEADING = Typeface.create("serif", Typeface.BOLD);
-    private static final int INK = 0xff102e2e;
-    private static final int EDGE = 0xffa98453;
-    private static final int DISABLED = 0xff304743;
 
     private final GameActivity activity;
     private final GameView scene;
@@ -39,11 +36,11 @@ final class GamePanels extends FrameLayout {
         notice = new TextView(activity);
         notice.setVisibility(GONE);
         notice.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
-        notice.setTextColor(IVORY);
+        notice.setTextColor(Paper.INK);
         notice.setTextSize(15);
         notice.setTypeface(BODY);
         notice.setPadding(dp(14), dp(10), dp(14), dp(10));
-        notice.setBackground(surface(INK, 12, EDGE));
+        notice.setBackground(surface(Paper.CARD, 12, Paper.TAN));
         LayoutParams position = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
             Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         position.setMargins(dp(20), dp(noticeTopMarginDp(false)), dp(20), 0);
@@ -113,6 +110,8 @@ final class GamePanels extends FrameLayout {
         LayoutParams position = (LayoutParams) notice.getLayoutParams();
         position.topMargin = dp(noticeTopMarginDp(getWidth() > getHeight()));
         notice.setLayoutParams(position);
+        notice.setTextColor(Paper.INK);
+        notice.setBackground(surface(Paper.CARD, 12, Paper.TAN));
         notice.setText(Texts.t(text));
         notice.setVisibility(VISIBLE);
         postDelayed(clearNotice, 3500);
@@ -133,11 +132,11 @@ final class GamePanels extends FrameLayout {
         button.setPadding(dp(12), dp(6), dp(12), dp(6));
         button.setTextColor(new ColorStateList(
             new int[][]{{-android.R.attr.state_enabled}, {android.R.attr.state_selected}, {}},
-            new int[]{0xffa6b6ad, INK, primary ? INK : IVORY}));
+            new int[]{0xff9a8a69, Paper.CREAM, primary ? Paper.CREAM : Paper.INK}));
         android.graphics.drawable.StateListDrawable background = new android.graphics.drawable.StateListDrawable();
-        background.addState(new int[]{-android.R.attr.state_enabled}, surface(DISABLED, 14, 0xff59716a));
-        if (!primary) background.addState(new int[]{android.R.attr.state_selected}, surface(GOLD, 14, GOLD));
-        background.addState(new int[]{}, surface(primary ? GOLD : 0xff193b38, 14, GOLD));
+        background.addState(new int[]{-android.R.attr.state_enabled}, surface(Paper.DULL, 14, 0xffc9b68d));
+        if (!primary) background.addState(new int[]{android.R.attr.state_selected}, surface(Paper.TEAL, 14, Paper.TAN));
+        background.addState(new int[]{}, surface(primary ? Paper.TEAL : Paper.CARD, 14, Paper.TAN));
         button.setBackgroundTintList(null);
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x447f6e4a), background, null));
         return button;
@@ -161,6 +160,13 @@ final class GamePanels extends FrameLayout {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    /** The round ground a drawing stands on. */
+    private static void disc(android.graphics.Canvas canvas, float size, int ground) {
+        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(ground);
+        canvas.drawCircle(size / 2, size / 2, size / 2, paint);
+    }
+
     private static final String[] TABS = {"Tarisznya", "Készítés", "Térkép", "Napló"};
     private FrameLayout mapDock;
 
@@ -168,7 +174,7 @@ final class GamePanels extends FrameLayout {
         LinearLayout row = new LinearLayout(activity);
         row.setTag("panel-navigation");
         row.setPadding(dp(6),dp(3),dp(6),dp(4));
-        row.setBackground(shaded(0xff143d38,0xff092725,16,0xff836239));
+        row.setBackground(shaded(Paper.STRAP,Paper.HIDE,16,Paper.HIDE));
         for (int i=0; i<TABS.length; i++) {
             int tab=i;
             TextView control = new TextView(activity) {
@@ -176,6 +182,8 @@ final class GamePanels extends FrameLayout {
                     super.onDraw(canvas);
                     canvas.save();
                     canvas.translate((getWidth()-dp(25))/2f,dp(2));
+                    // The map's compass is brass and needs the dark ground.
+                    disc(canvas,dp(25),tab==2?Paper.TEAL:Paper.CARD);
                     scene.drawPanelIcon(canvas,tab,dp(25));
                     canvas.restore();
                 }
@@ -191,9 +199,9 @@ final class GamePanels extends FrameLayout {
             if(android.os.Build.VERSION.SDK_INT>=26)
                 control.setAutoSizeTextTypeUniformWithConfiguration(9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             control.setSelected(i==active);
-            control.setTextColor(i==active ? GOLD : IVORY);
+            control.setTextColor(i==active ? Paper.INK : Paper.CREAM);
             control.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44edc37e),
-                surface(i==active ? 0xff345344 : Color.TRANSPARENT,11,i==active ? EDGE : Color.TRANSPARENT),null));
+                surface(i==active ? Paper.PARCHMENT : Color.TRANSPARENT,11,i==active ? Paper.TAN : Color.TRANSPARENT),null));
             control.setOnClickListener(v -> {
                 if (tab==active) return;
                 activity.feedback();
@@ -218,22 +226,15 @@ final class GamePanels extends FrameLayout {
         }
         if (open) {
             // Match the bottom-sheet card the other tabs sit in (#145): same
-            // side/bottom inset, shaded surface, gold edge and rope border,
-            // instead of a full-width strip flush with the screen bottom.
+            // side/bottom inset and leather edge, instead of a full-width strip.
             mapDock=new FrameLayout(activity) {
-                final PanelRope rope = new PanelRope(getResources().getDisplayMetrics().density);
-                @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
-                    super.dispatchDraw(canvas);
-                    rope.draw(canvas,dp(2),dp(2),getWidth()-dp(2),getHeight()-dp(2),dp(19));
-                }
                 @Override protected void onMeasure(int widthSpec, int heightSpec) {
                     int width = Math.min(MeasureSpec.getSize(widthSpec), dp(520));
                     super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightSpec);
                 }
             };
             mapDock.setTag("map-navigation-dock");
-            mapDock.setPadding(dp(3),dp(3),dp(3),dp(3));
-            mapDock.setBackground(shaded(0xff184440,0xff092426,21,GOLD));
+            mapDock.setBackground(new Paper.Frame(getResources().getDisplayMetrics().density,false));
             mapDock.addView(navigation(2),new LayoutParams(LayoutParams.MATCH_PARENT,dp(56)));
             // A 3D WebView may already sit underneath the scene.
             LayoutParams position=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT,
@@ -266,6 +267,12 @@ final class GamePanels extends FrameLayout {
         private final Runnable onCancel;
         Runnable onReveal;
         private final View page;
+        private LinearLayout header;
+
+        /** A small button of this window's own, beside its title. */
+        void headerAction(View action) {
+            header.addView(action, header.getChildCount() - (onCancel == null ? 0 : 1));
+        }
 
         Panel(String title, View page) {
             super(activity);
@@ -297,11 +304,6 @@ final class GamePanels extends FrameLayout {
             int tab = bottom && actions==null ? java.util.Arrays.asList(TABS).indexOf(title) : -1;
             boolean menu = bottom || title.equals("Pihenő");
             card = new LinearLayout(activity) {
-                final PanelRope rope = menu ? new PanelRope(getResources().getDisplayMetrics().density) : null;
-                @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
-                    super.dispatchDraw(canvas);
-                    if (rope!=null) rope.draw(canvas,dp(2),dp(2),getWidth()-dp(2),getHeight()-dp(2),dp(19));
-                }
                 @Override protected void onMeasure(int widthSpec, int heightSpec) {
                     boolean wide = MeasureSpec.getSize(widthSpec) > MeasureSpec.getSize(heightSpec);
                     int width = Math.min(MeasureSpec.getSize(widthSpec), dp(520));
@@ -313,15 +315,14 @@ final class GamePanels extends FrameLayout {
             };
             card.setOrientation(LinearLayout.VERTICAL);
             card.setClickable(true);
-            // Keep the divider within the existing bottom sheet inset.
-            card.setPadding(dp(3), dp(3) - (bottom ? dp(1) : 0), dp(3), dp(3));
-            card.setBackground(menu ? shaded(0xff184440, 0xff092426, 21, GOLD) : surface(INK, 21, EDGE));
-            LinearLayout header = new LinearLayout(activity);
+            card.setBackground(new Paper.Frame(getResources().getDisplayMetrics().density, true));
+            header = new LinearLayout(activity);
             header.setGravity(Gravity.CENTER_VERTICAL);
             header.setPadding(dp(16), 0, dp(5), 0);
             if (menu) {
                 View compass = new View(activity) {
                     @Override protected void onDraw(android.graphics.Canvas canvas) {
+                        disc(canvas, getWidth(), Paper.TEAL);
                         activity.gameView.drawMenuCompass(canvas, getWidth());
                     }
                 };
@@ -330,7 +331,7 @@ final class GamePanels extends FrameLayout {
             TextView heading = new TextView(activity);
             if (menu) heading.setPaddingRelative(dp(10), 0, 0, 0);
             heading.setText(Texts.t(title));
-            heading.setTextColor(menu ? GOLD : IVORY);
+            heading.setTextColor(Paper.INK);
             heading.setTextSize(23);
             heading.setTypeface(HEADING);
             if (android.os.Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
@@ -338,7 +339,7 @@ final class GamePanels extends FrameLayout {
             if (onCancel != null) {
                 Button close = button("×", false);
                 close.setTextSize(23);
-                if (menu) close.setTextColor(GOLD);
+                close.setTextColor(Paper.INK);
                 close.setContentDescription(Texts.t("Bezárás"));
                 close.setBackground(surface(Color.TRANSPARENT, 12, Color.TRANSPARENT));
                 close.setOnClickListener(v -> cancel());
@@ -349,7 +350,7 @@ final class GamePanels extends FrameLayout {
             if (menu) {
                 View rule = new View(activity);
                 rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{0x00edc37e, GOLD, 0x00edc37e}));
+                    new int[]{0x00b9955c, Paper.TAN, 0x00b9955c}));
                 card.addView(rule, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(1)));
             }
             ScrollView scroll = new ScrollView(activity);

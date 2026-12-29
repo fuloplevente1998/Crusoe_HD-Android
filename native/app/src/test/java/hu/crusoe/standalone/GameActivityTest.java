@@ -2296,7 +2296,7 @@ public class GameActivityTest {
         for(String kind:new String[]{"inventory","recipe"}){
             if(kind.equals("inventory"))activity.inventory();else activity.crafting();
             View card=activity.panels.top().findViewWithTag(kind+":5");
-            for(int[] size:new int[][]{{320,640,3},{360,800,4},{450,900,5},{800,360,6},{360,800,4}}){
+            for(int[] size:new int[][]{{320,640,4},{360,800,4},{450,900,6},{800,360,6},{360,800,4}}){
                 Bitmap image=renderPanels(activity,size[0],size[1]);
                 ViewGroup row=(ViewGroup)card.getParent();
                 assertEquals(size[2],row.getChildCount());
@@ -2641,7 +2641,7 @@ public class GameActivityTest {
 
         GameData.Recipe fabric=game.data.recipe(118);
         for(int[] item:fabric.ingredients)game.inventory[item[0]]=item[1];
-        pressDialogButton(panel,"Csak az elkészíthetők");
+        assertTrue(panel.findViewWithTag("craft-ready").performClick());
         panel=activity.panels.top();
         assertTrue(panel.findViewWithTag("recipe:118").performClick());
         pressDialogButton(activity.panels.top(),"Elkészítés");

@@ -11,7 +11,7 @@ import java.io.*;
 import java.util.*;
 
 public final class GameActivity extends Activity {
-    private final InventoryPanels inventoryPanels=new InventoryPanels(this);
+    final InventoryPanels inventoryPanels=new InventoryPanels(this);
     private final JournalPanel journalPanel=new JournalPanel(this);
     public GameData data;
     public GameEngine engine;
@@ -485,7 +485,7 @@ public final class GameActivity extends Activity {
 
     int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     LinearLayout list(){LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(4),dp(14),dp(14));return list;}
-    TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(Texts.t(text));t.setTextSize(size);t.setTextColor(color);t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
+    TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(Texts.t(text));t.setTextSize(size);t.setTextColor(Paper.ink(color));t.setTypeface(GamePanels.BODY);t.setPadding(0,dp(6),0,dp(6));return t;}
 
     void panelVisibilityChanged(boolean showing){
         paused=!foreground||showing;
@@ -1062,7 +1062,7 @@ public final class GameActivity extends Activity {
     void progressBar(LinearLayout parent,String tag,int value,int target){
         LinearLayout track=new LinearLayout(this);
         track.setTag(tag);
-        track.setBackground(panels.surface(0xff345851,3,Color.TRANSPARENT));
+        track.setBackground(panels.surface(Paper.DULL,3,Paper.TAN));
         LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(-1,dp(5));
         bar.bottomMargin=dp(6);
         parent.addView(track,bar);
@@ -1070,7 +1070,7 @@ public final class GameActivity extends Activity {
         track.setWeightSum(target);
         if(progress>0){
             View fill=new View(this);
-            fill.setBackground(panels.surface(progress==target?0xff91c8ad:GamePanels.GOLD,3,Color.TRANSPARENT));
+            fill.setBackground(panels.surface(progress==target?Paper.GOOD:Paper.RUST,3,Color.TRANSPARENT));
             track.addView(fill,new LinearLayout.LayoutParams(0,-1,progress));
         }
     }

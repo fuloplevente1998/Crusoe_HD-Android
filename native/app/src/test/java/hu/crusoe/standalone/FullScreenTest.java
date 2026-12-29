@@ -90,8 +90,11 @@ public class FullScreenTest {
         activity.pauseMenu();
         Bitmap page=phone("teljes-piheno",false,false);
         int margin=page.getWidth()-3;
-        for(int y:new int[]{HOLE/2,HOLE*2+300})
-            assertEquals("the pause page reaches under the cutout, at "+y,page.getPixel(margin,y),page.getPixel(3,y));
+        // Its leather edge runs down both sides: the grain differs, the island must not show.
+        for(int y:new int[]{HOLE/2,HOLE*2+300})for(int x:new int[]{3,margin}){
+            int edge=page.getPixel(x,y);
+            assertTrue("the pause page reaches under the cutout, at "+x+","+y,Color.red(edge)>Color.green(edge)&&Color.green(edge)>=Color.blue(edge));
+        }
         activity.panels.top().cancel();
         activity.inventory();
         phone("teljes-tarisznya",true,false);

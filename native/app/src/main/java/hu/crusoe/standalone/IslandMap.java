@@ -28,7 +28,6 @@ final class IslandMap {
     private static final float MAP_SIDE=672;
     private final Path mapClip=new Path();
     private final ReliefMap reliefMap=new ReliefMap();
-    private final PanelRope mapRope=new PanelRope(1.7f);
     private final RectF mapBack=new RectF();
     boolean backAt(float x, float y){
         return mapBack.contains(x,y);
@@ -42,15 +41,15 @@ final class IslandMap {
     }
     // The atlas is a legend. Only the current area accepts route targets.
     private void atlasEntry(Canvas c,Bitmap terrain,String name,boolean active,float x,float y,float width){
-        view.box(c,x,y,x+width,y+73,12,active?GOLD:0xff43665c);
-        view.box(c,x+3,y+3,x+width-3,y+70,10,active?0xff354b36:INK);
+        view.box(c,x,y,x+width,y+73,12,active?Paper.TEAL:Paper.TAN);
+        view.box(c,x+3,y+3,x+width-3,y+70,10,active?Paper.BRIGHT:Paper.CARD);
         view.dest.set(x+10,y+11,x+61,y+62);
         view.p.setColor(WHITE);
         c.drawBitmap(terrain,null,view.dest,view.p);
         view.p.setTextSize(21);
         view.p.setTypeface(view.body);
         float size=21*Math.min(1,(width-85)/view.p.measureText(Texts.t(name)));
-        view.text(c,name,x+72,y+43,size,active?GOLD:WHITE);
+        view.text(c,name,x+72,y+43,size,Paper.INK);
     }
 
     void drawMap(Canvas c){
@@ -61,21 +60,22 @@ final class IslandMap {
         GameEngine e=view.activity.engine;
         int size=e.mapSize();
         float cardTop=top-(wide?14:100),cardRight=right+(wide?374:14),cardBottom=bottom+(wide?14:102);
-        view.box(c,left-14,cardTop,cardRight,cardBottom,32,0xffa38e62);
-        view.box(c,left-12,cardTop+2,cardRight-2,cardBottom-2,30,INK);
-        mapRope.draw(c,left-11,cardTop+3,cardRight-3,cardBottom-3,29);
+        view.hud.sheet(c,left-22,cardTop-8,cardRight+8,cardBottom+8);
         float titleX=wide?right+34:left+14,titleY=wide?top+90:top-59;
-        if(relief)view.hud.compass(c,titleX+22,titleY-10);
+        if(relief){
+            view.p.setColor(Paper.TEAL);c.drawCircle(titleX+22,titleY-10,29,view.p);
+            view.hud.compass(c,titleX+22,titleY-10);
+        }
         String title=Texts.t(e.inFog()?"KÖDSZIGET":e.inReef()?"CSENDES-ZÁTONY":e.inCove()?"USZADÉK-ÖBÖL":"A SZIGET");
-        view.text(c,title,titleX+(relief?58:0),titleY,wide&&relief?25:29,GOLD);
+        view.text(c,title,titleX+(relief?58:0),titleY,wide&&relief?25:29,Paper.INK);
         view.p.setTextSize(29);
-        view.text(c,IslandHud.place(e),wide?titleX:titleX+(relief?76:18)+view.p.measureText(title),wide?titleY+64:titleY,19,0xffffedc4);
-        view.text(c,e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.weatherName():e.weatherName(),titleX,titleY+34,19,e.inCove()&&e.coveLowTide()?GOLD:0xff9ddbdd);
+        view.text(c,IslandHud.place(e),wide?titleX:titleX+(relief?76:18)+view.p.measureText(title),wide?titleY+64:titleY,19,Paper.MUTED);
+        view.text(c,e.inCove()?DriftwoodCove.tideStatus(e.hour)+" · "+e.weatherName():e.weatherName(),titleX,titleY+34,19,e.inCove()&&e.coveLowTide()?Paper.AMBER:Paper.WATER);
         if(wide)mapBack.set(titleX,bottom-110,cardRight-34,bottom-30);
         else mapBack.set(right-165,top-86,right,top-14);
-        view.box(c,mapBack.left,mapBack.top,mapBack.right,mapBack.bottom,22,0xff234943);
-        view.centered(c,"VISSZA",mapBack.centerX(),mapBack.centerY()+8,22,WHITE);
-        view.box(c,left-2,top-2,right+2,bottom+2,20,0xffb49b69);
+        view.hud.slip(c,mapBack.left,mapBack.top,mapBack.right,mapBack.bottom,22,255);
+        view.centered(c,"VISSZA",mapBack.centerX(),mapBack.centerY()+8,22,Paper.INK);
+        view.box(c,left-2,top-2,right+2,bottom+2,20,Paper.TAN);
         view.dest.set(left,top,right,bottom);
         mapClip.rewind();
         mapClip.addRoundRect(view.dest,18,18,Path.Direction.CW);
@@ -165,17 +165,17 @@ final class IslandMap {
         if(relief&&mapNotice==null){
             float cx=wide?titleX+152:left+side/2,cy=wide?top+226:bottom+31;
             view.hud.mapArrow(c,cx-129,cy,0);
-            view.text(c,e.afloat()?"Tutaj":"Robinson",cx-99,cy+7,21,WHITE);
-            view.p.setColor(GOLD);c.drawCircle(cx+37,cy,7,view.p);
-            view.text(c,"Célpont",cx+56,cy+7,21,WHITE);
+            view.text(c,e.afloat()?"Tutaj":"Robinson",cx-99,cy+7,21,Paper.INK);
+            view.p.setColor(Paper.RUST);c.drawCircle(cx+37,cy,7,view.p);
+            view.text(c,"Célpont",cx+56,cy+7,21,Paper.INK);
             view.wrapped(c,e.afloat()?"A narancssárga bója az átjáró.":"Koppints a célra az induláshoz.",
-                    wide?titleX:cx-150,cy+(wide?64:43),wide?304:440,20,WHITE,3);
+                    wide?titleX:cx-150,cy+(wide?64:43),wide?304:440,20,Paper.INK,3);
             return;
         }
         String hint=e.afloat()?"A fehér pont a tutajod, a narancssárga bója az átjáró."
             :"A fehér pont Robinson. Koppints a célodra vagy egy arany jelölőre az induláshoz.";
         view.wrapped(c,mapNotice==null?hint:mapNotice,titleX,wide?top+200:bottom+32,
-                wide?304:644,wide?24:21,mapNotice==null?WHITE:GOLD,wide?10:3);
+                wide?304:644,wide?24:21,mapNotice==null?Paper.INK:Paper.AMBER,wide?10:3);
     }
     void navigateFromMap(float x,float y){
         float side=MAP_SIDE,left=mapLeft(),top=mapTop();
