@@ -11,7 +11,7 @@ const PALE = 0xf6cf8c, WOOD = 0xdc9a4e, RUST = 0x9c5524, DARK = 0x2a150a;
 
 /** `half` of its length without the splinter, `tall` how far that reaches. `bark` four shades, `green` those of the moss,
  *  `patches` of moss [along, angle, long, wide], `ferns` [x, z, size, turn], `stubs` of limbs [along, angle, size], `twig` [along, angle, size]. */
-export function fallenTrunk(s, { half = .76, radius = .42, plates = 16, steps = 14, seed = 1, tall = .44, bark, furrow, green, patches, ferns, stubs, twig }) {
+export function fallenTrunk(s, { half = .79, radius = .42, plates = 16, steps = 14, seed = 1, tall = .44, bark, furrow, green, patches, ferns, stubs, twig }) {
     // From afar with fewer plates, not with every second line of the same ones. A quarter turn is always a line.
     const far = s.rough, count = far ? far > 1 ? 4 : 8 : plates, sides = count * 3, rows = far ? far > 1 ? 4 : 6 : steps;
     const sheet = (point, nu, nv, colour, options) => s.sheet(point, nu * (far + 1), nv * (far + 1), colour, 'wood', options);
