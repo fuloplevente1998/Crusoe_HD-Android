@@ -7,7 +7,7 @@ import { hiding, nearBuffer } from './hut-hide.js';
 import { dusk, fitting, ghostMaterial, glow, insideMaterial, shadeMaterial, veilMaterial, veilShape } from './hut-light.js';
 import { hutMore } from './hut-more.js';
 import { hut, planOf } from './hut-plan.js';
-import { shellShape } from './hut-shell.js';
+import { leafShape, shellShape, swung } from './hut-shell.js';
 import { leaveOut } from './hut-walls.js';
 import { roomHero } from './room-hero.js';
 import { TILE } from './landscape.js';
@@ -42,7 +42,7 @@ export function hutRoom(scene, hero, gl) {
     };
     // The shell of each room, once it has been seen.
     const shells = new Map();
-    let plan = hut, shell, walls, more, goesOn, stuff, dark, ghost, flame, veil, guest, world, hide, room = null, layout, seconds = 0, power = 0, refit = 0, blocks = [], hanging = null;
+    let plan = hut, shell, walls, more, goesOn, stuff, dark, ghost, flame, veil, leaf, dusks, swing = 0, guest, world, hide, room = null, layout, seconds = 0, power = 0, refit = 0, blocks = [], hanging = null;
     root.name = 'hut room';
     root.visible = false;
 
@@ -57,7 +57,11 @@ export function hutRoom(scene, hero, gl) {
         flame.renderOrder = 61;
         dark.frustumCulled = ghost.frustumCulled = flame.frustumCulled = veil.frustumCulled = false;
         ghost.matrixAutoUpdate = ghost.visible = veil.visible = false;
-        root.add(stuff, dark, ghost, flame, veil);
+        leaf = new T.Mesh(leafShape().open, insideMaterial());
+        leaf.receiveShadow = true;
+        leaf.matrixAutoUpdate = leaf.visible = false;
+        leaf.renderOrder = -5;
+        root.add(stuff, dark, ghost, flame, veil, leaf);
         scene.add(root);
     }
     function choose(next) {
@@ -72,11 +76,14 @@ export function hutRoom(scene, hero, gl) {
             own.goesOn = next.tent ? tentMore : hutMore;
             own.walls.frustumCulled = false;
             own.walls.renderOrder = -5;
+            // With the door closed there is no dusk to be seen in it.
+            own.dusk = next.tent ? own.veil : veilShape({ ...next, openings: next.openings.filter(o => !o.door) });
             shells.set(next, own);
             root.add(own.shell, own.walls, own.more);
         }
         plan = next;
-        ({ shell, walls, more, goesOn, veil: veil.geometry } = shells.get(next));
+        dusks = shells.get(next);
+        ({ shell, walls, more, goesOn } = dusks);
         stuff.material = insideMaterial(next);
     }
     // Everything he does not carry is one mesh, made again when something has been moved.
@@ -109,11 +116,23 @@ export function hutRoom(scene, hero, gl) {
         if (guest) guest.model.visible = false;
         glow.lamp.value = glow.hand.value = power = 0;
     }
+    // The leaf of the door swings open or closed, `k` of the way.
+    function turn(k) {
+        const { open, closed } = leafShape();
+        swing = k;
+        leaf.geometry = k ? closed : open;
+        // Closed it keeps the sun out too.
+        leaf.castShadow = k > 0;
+        if (k && k < 1) swung(leaf.matrix, smoothstep(k, 0, 1)); else leaf.matrix.identity();
+        leaf.matrixWorldNeedsUpdate = true;
+        hide.close(k === 1);
+        veil.geometry = k === 1 ? dusks.dusk : dusks.veil;
+    }
     // What comes in from the sky: like honey while the sun is low, little and blue at night, dull in the rain.
     function under(hour, weather) {
         const low = 1 - smoothstep(sin((hour - 6.5) * Math.PI / 12), .02, .5);
         const night = darkness(hour);
-        glow.sky.value.setRGB(1, 1, 1).lerp(gold, low).lerp(rain, weather > 1 ? .7 : 0).lerp(late, night);
+        glow.sky.value.setRGB(1, 1, 1).lerp(gold, low).lerp(rain, weather > 1 ? .7 : 0).lerp(late, night).multiplyScalar(1 - .16 * swing);
         // On him it falls the same way. The low sun has coloured him already.
         plain.setScalar(1 - .12 * low).lerp(late, .7 * night).multiply(skin);
         dim = dusk(hour);
@@ -144,6 +163,7 @@ export function hutRoom(scene, hero, gl) {
                 root.visible = true;
                 root.updateMatrixWorld();
                 hide.enter(root.position);
+                turn(room.shut ? 1 : 0);
                 depths.begin();
                 own();
                 view.cut();
@@ -172,6 +192,7 @@ export function hutRoom(scene, hero, gl) {
         // After Robinson has been moved and posed.
         animate(dt, lamp) {
             seconds += dt;
+            if (swing !== (room.shut ? 1 : 0)) turn(room.shut ? min(1, swing + dt / .45) : max(0, swing - dt / .45));
             if (refit++ % 20 === 0) own();
             if (refit % 6 === 0) goesOn.prepare();
             feet.copy(hero.position).sub(root.position);
@@ -198,8 +219,9 @@ export function hutRoom(scene, hero, gl) {
             }
         },
         camera(camera, focus, state, moving, dt) {
-            view.update(camera, root.position, feet, focus, state, { moving, held: room.held >= 0, blocks, lamp: hanging, plan }, dt);
+            view.update(camera, root.position, feet, focus, state, { moving, held: room.held >= 0, blocks, lamp: hanging, plan, shut: !!room.shut }, dt);
             leaveOut(walls.geometry, view.out);
+            leaf.visible = !plan.tent && !view.out[2];
             const { x, y, z } = camera.position;
             above = state.tilt < 1;
             const rest = above ? null : goesOn.of(view.out);

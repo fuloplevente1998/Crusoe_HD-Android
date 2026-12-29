@@ -6,7 +6,7 @@ import { BED, furnish, LAMP, pieceShape, placed, RUG, SHELF, TABLE, TROPHIES } f
 import { nearShare } from './hut-hide.js';
 import { CELL, hut as plan } from './hut-plan.js';
 import { floorAt, hutRoom } from './hut-room.js';
-import { shellShape } from './hut-shell.js';
+import { leafShape, shellShape, swung } from './hut-shell.js';
 import { inPicture } from './room-view.test-helper.mjs';
 
 // The hut from the inside: where HutRoom.java has its cells, light, and gone without a trace.
@@ -220,4 +220,31 @@ test('the hut remembers: finds on the shelf, catches by the trophies', () => {
         g.computeBoundingBox();
         assert.ok(g.boundingBox.max.y < 2.6 && g.boundingBox.max.x < .75 && g.boundingBox.min.x > -.75, 'within the wall of the cell');
     }
+});
+
+test('the door closes: the leaf fills the opening, and nothing is seen or lit through it', () => {
+    const { open, closed } = leafShape(), [door] = openings, box = new T.Box3().setFromBufferAttribute(closed.attributes.position);
+    assert.ok(box.min.x < -door.half && box.max.x > door.half && box.min.y < .02 && box.max.y > door.high, 'over the whole opening');
+    // Half way it turns about its hinge, and arrives where the open one stands.
+    const there = new T.Box3().setFromBufferAttribute(closed.attributes.position).applyMatrix4(swung(new T.Matrix4(), 1)), out = new T.Box3().setFromBufferAttribute(closed.clone().applyMatrix4(swung(new T.Matrix4(), 0)).attributes.position), wanted = new T.Box3().setFromBufferAttribute(open.attributes.position);
+    assert.ok(there.min.distanceTo(box.min) < 1e-6 && out.min.distanceTo(wanted.min) < .02 && out.max.distanceTo(wanted.max) < .02);
+    assert.ok(drawn(closed) < 1500, `${drawn(closed)}`);
+
+    // He stands before it and looks out: past him to the shore, then at the closed leaf.
+    const { run, inside, world, hero } = hut(), box2 = new T.Mesh(new T.BoxGeometry(.5, .5, .5), new T.MeshBasicMaterial()), state = { x: 40, z: 61.05, yaw: Math.PI, hour: 22 };
+    box2.position.set(40 * TILE, 1.5, 65 * TILE); world.root.add(box2);
+    const leaf = () => meshes(inside.root).find(m => m.geometry === open || m.geometry === closed), dusk = () => meshes(inside.root).find(m => m.material.name === 'dusk').geometry.index.count;
+    run({ ...state, room: room() }, 2);
+    assert.ok(leaf().geometry === open && box2.layers.mask === 1 && !hero.visible);
+    const sheets = dusk();
+    run({ ...state, room: room({ shut: 1 }) }, .2);
+    assert.ok(leaf().geometry === closed && box2.layers.mask === 1, 'on its way');
+    run({ ...state, room: room({ shut: 1 }) }, 2);
+    assert.ok(leaf().castShadow && box2.layers.mask === 0 && hero.visible, 'closed: nothing to look out at');
+    assert.equal(dusk(), sheets - 6);
+    run({ ...state, room: room() }, 2);
+    assert.ok(leaf().geometry === open && !leaf().castShadow && box2.layers.mask === 1, 'open again');
+    // The next time he comes in it is open.
+    run({ ...state, room: room({ shut: 1 }) }, 1); run({ x: 40, z: 62 }); run({ ...state, room: room() }, .1);
+    assert.equal(leaf().geometry, open);
 });

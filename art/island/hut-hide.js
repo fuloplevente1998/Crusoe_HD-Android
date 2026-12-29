@@ -40,7 +40,8 @@ export function nearBuffer(gl) {
 }
 
 // Four planes from the eye through the edges of every opening.
-function views({ openings, placeOf, beyond }) {
+// Behind a closed door nothing is seen.
+function views({ openings, placeOf, beyond }, door) {
     const shut = openings.map(() => false);
     const planes = new Float64Array(openings.length * 12), eye = new Vector3(), a = new Vector3(), b = new Vector3(), n = new Vector3();
     const corner = openings.flatMap(o => [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([u, h]) => {
@@ -52,7 +53,7 @@ function views({ openings, placeOf, beyond }) {
         look(from, x, y, z) {
             eye.copy(from);
             // From outside of a wall that is left out she does not look through its openings.
-            for (let i = 0; i < openings.length; i++) shut[i] = beyond(openings[i].wall, eye.x - x, eye.y - y, eye.z - z) > .02;
+            for (let i = 0; i < openings.length; i++) shut[i] = openings[i].door && door.shut || beyond(openings[i].wall, eye.x - x, eye.y - y, eye.z - z) > .02;
             for (let i = 0; i < openings.length; i++) for (let k = 0; k < 4; k++) {
                 a.copy(corner[i * 4 + k]).sub(eye); a.x += x; a.y += y; a.z += z;
                 b.copy(corner[i * 4 + (k + 1) % 4]).sub(eye); b.x += x; b.y += y; b.z += z;
@@ -80,7 +81,7 @@ function views({ openings, placeOf, beyond }) {
 const wide = { rock: 1.35, bamboo: 1.9, fern: 1, fronds: 1, monstera: 1, southChest: 1, giantLog: 1.6, log: 1.2 };
 export function hiding(world, plan) {
     // The plants are chosen again only after some movement, single things in every frame.
-    const plants = views(plan), things = views(plan), hidden = new Map(), p = new Vector3(), centre = new Vector3(), crown = new Vector3();
+    const door = { shut: false }, plants = views(plan, door), things = views(plan, door), hidden = new Map(), p = new Vector3(), centre = new Vector3(), crown = new Vector3();
     let x = 0, y = 0, z = 0;
     const away = (px, pz) => Math.hypot(Math.max(0, Math.abs(px - x) - plan.reachX - .3), Math.max(0, Math.abs(pz - z - (plan.midZ ?? 0)) - plan.reachZ - .3));
     const room = {
@@ -117,6 +118,7 @@ export function hiding(world, plan) {
     }
     return {
         enter(at) { x = at.x; y = at.y; z = at.z; things.look(p.set(x, y + 2, z), x, y, z); plants.look(p, x, y, z); room.above = false; world.indoors?.(room); },
+        close(shut) { if (shut !== door.shut) { door.shut = shut; world.indoors?.(room); } },
         // With the camera where it is in this frame.
         update(eye, above = false) {
             if (above !== room.above) { room.above = above; world.indoors?.(room); }

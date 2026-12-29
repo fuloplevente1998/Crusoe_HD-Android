@@ -146,6 +146,9 @@ public final class SoundChecks {
         check(ears.of("rain")<rain*.6f&&ears.of("rain")>rain*.4f,"the rain on the roof: "+ears.of("rain"));
         check(ears.of("fire")<fire*.4f&&ears.of("wind")<wind*.4f,"the fire and the wind stay outside");
         check(loudest(ears,"snake")<snake*.4f,"the beasts too");
+        float open=ears.of("wind"),roof=ears.of("rain");
+        room.y=4.4f;room.swing();listen(scene,e,WORLD,2);
+        check(room.shut()&&ears.of("wind")<open*.8f&&ears.of("rain")==roof,"quieter with the door closed: "+ears.of("wind"));
         room.go();
         for(int i=0;i<80;i++)room.tick(DT,0,0);
         listen(scene,e,WORLD,2);

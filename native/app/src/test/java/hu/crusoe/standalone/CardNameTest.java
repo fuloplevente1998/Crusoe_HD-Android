@@ -40,7 +40,7 @@ public class CardNameTest {
             for(int line=0;layout!=null&&line<layout.getLineCount()-1;line++){
                 int end=layout.getLineEnd(line);
                 char last=text.charAt(end-1);
-                if(!Character.isWhitespace(last)&&last!='\u200B')torn.add(text);
+                if(!Character.isWhitespace(last)&&last!=CardName.PARTING)torn.add(text);
             }
         }
         assertEquals("[]",torn.toString());

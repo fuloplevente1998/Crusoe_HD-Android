@@ -7,7 +7,7 @@ import java.util.List;
 /** The hut from the inside on the screen: its buttons, its 2D picture, and the dark moment at the door. */
 final class RoomView {
     /** Targets of GameView.ROOM. */
-    static final int OUT=0, DOWN=1, TURN=2, CANCEL=3, CRAFT=4, MEDALS=5, FURNISH=6, TALK=7, SEARCH=8, LIFT=10;
+    static final int OUT=0, DOWN=1, TURN=2, CANCEL=3, CRAFT=4, MEDALS=5, FURNISH=6, TALK=7, SEARCH=8, DOOR=9, LIFT=10;
     /** Room for the big button and the small ones around it. */
     private static final int MOST=4;
     private static final int DARK=0x07120f;
@@ -29,8 +29,10 @@ final class RoomView {
     /** He could walk into the cave he stands at. */
     boolean atCave(){
         GameEngine game=view.activity.engine;
-        return game.storyAction()==Discoveries.CAVE_ACTION&&view.island!=null&&view.island.overheadAlpha()<255&&game.finds.hasLight();
+        return game.storyAction()==Discoveries.CAVE_ACTION&&solid()&&game.finds.hasLight();
     }
+    /** Seen in 3D, or on the way to it. */
+    private boolean solid(){return view.island!=null&&view.island.overheadAlpha()<255;}
     /** What stands for the door on the buttons: that of a cave. */
     boolean cavern(){return cave().inside()||!room().inside()&&view.activity.engine.storyAction()==Discoveries.CAVE_ACTION;}
     /** Where he is, in tiles: on the island, or in the room. */
@@ -60,6 +62,9 @@ final class RoomView {
         }
         int hut=room.place().tile();
         if(room.atDoor())into.add(action(OUT,"Kilépés"));
+        // Only the 3D room has a door to close. It takes the place of no other button.
+        boolean door=room.atDoor()&&!room.tent()&&solid();
+        if(door)into.add(action(DOOR,room.shut()?"Ajtó kinyitása":"Ajtó becsukása"));
         if(room.atGuest())into.add(action(TALK,"Beszélgetés"));
         if((room.near(HutRoom.BED)||!room.place().has(HutRoom.BED))&&game.interactionTarget()==hut&&game.canRestAt(hut))
             into.add(new GameView.WorldAction(GameView.INTERACT,hut,"Pihenés"));
@@ -68,7 +73,7 @@ final class RoomView {
         if(room.near(HutRoom.TABLE))into.add(action(CRAFT,"Készítés"));
         if(room.near(HutRoom.TROPHIES))into.add(action(MEDALS,"Eredmények"));
         int thing=room.beside();
-        while(into.size()>MOST-(thing>=0?2:1))into.remove(into.size()-1);
+        while(into.size()>MOST+(door?1:0)-(thing>=0?2:1))into.remove(into.size()-1);
         if(thing>=0)into.add(action(LIFT+thing,"Áthelyezés"));
         into.add(action(FURNISH,"Berendezés"));
     }
@@ -82,6 +87,7 @@ final class RoomView {
         HutRoom room=room();
         switch(what){
             case OUT->{if(cave().inside())cave().go();else room.go();}
+            case DOOR->{room.swing();activity.sound.play("step_wood",.9f,0,room.shut()?.7f:.85f,0);}
             case SEARCH->FindPanel.inCave(activity);
             case DOWN->{
                 boolean fits=room.fits();

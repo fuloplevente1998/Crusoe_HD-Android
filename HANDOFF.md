@@ -2,7 +2,7 @@
 
 ## Beolvasztás és következő feladatok
 
-**Gombikonok, ép szavak (`claude/filament-proba`, a következő tesztbuildbe).** A kéz-ikonos műveletgombok saját képet kaptak (a felhasználó Muse-ikonjai: `art/deeds.webp`, `ActionSheet`); a tarisznya és a készítés kártyáin a nevek nem törnek szó közepén (`CardName`). Folyamatban: csukható kunyhóajtó (grafikus ügynök; a gombneve „Ajtó becsukása” / „Ajtó kinyitása” legyen). Jóváhagyott, de tervre vár: kisebb tarisznya/HUD (Muse mockup), tarisznyaszűrő, recept kitűzése és darabszáma, gyors evés, lámpás, ablaktábla, szivárvány, hullócsillag, állatnevek, esti mese.
+**Gombikonok, ép szavak (`claude/filament-proba`, a következő tesztbuildbe).** A kéz-ikonos műveletgombok saját képet kaptak (a felhasználó Muse-ikonjai: `art/deeds.webp`, `ActionSheet`); a tarisznya és a készítés kártyáin a nevek nem törnek szó közepén (`CardName`). A kunyhó ajtaja belülről becsukható (3D; „Ajtó becsukása” / „Ajtó kinyitása”, nem mentődik, kilépéskor kinyílik, csukva halkabb a kinti zaj). Jóváhagyott, de tervre vár: kisebb tarisznya/HUD (Muse mockup), tarisznyaszűrő, recept kitűzése és darabszáma, gyors evés, lámpás, ablaktábla, szivárvány, hullócsillag, állatnevek, esti mese.
 
 **Több darab egyszerre (`claude/filament-proba`, a következő tesztbuildbe).** Készítésnél, sütésnél és fogyasztásnál „− / + / Max” gombsor. Minden darab az egy darab szabályán megy át, mentés egyszer (sikertelen mentés mindent visszaad); ami lerakással készül (sátor, tűz, építmény, tutaj), egyesével marad. Fogyasztásnál a Max addig ér, amíg a táplált érték(ek) be nem telnek; ártalmas ételből egy. Új mentett állapot nincs.
 

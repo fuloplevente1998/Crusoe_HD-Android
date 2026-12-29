@@ -167,6 +167,7 @@ public final class SeaChecks {
         HutRoom r=e.homestead.room;
         for(float t=0;t<seconds;t+=.02f){e.food=e.water=e.health=100;e.update(.02f,0,0);r.tick(.02f,dx,dy);if(!e.notice.isEmpty())told.add(e.notice);}
     }
+    private static String told(HutRoom r){StringBuilder json=new StringBuilder();r.write(json);return json.toString();}
     private static void room()throws Exception{
         GameEngine e=game();
         HutRoom r=e.homestead.room;
@@ -207,6 +208,18 @@ public final class SeaChecks {
         back.load(saved);check(back.homestead.hut.count()==0,"the older save");
         r.go();walk(e,0,0,1);check(!r.inside()&&e.x==x&&e.y==y,"out again");
         r.go();walk(e,0,0,1);check(r.inside(),"in again");
+        // The door closes from the inside, and only for as long as he is in there.
+        byte[] ajar=e.encodeSave();
+        r.x=3.5f;r.y=1.5f;r.swing();check(!r.shut(),"too far from the door");
+        r.y=4.4f;check(!told(r).contains("shut"),"it stands open");
+        r.swing();check(r.shut()&&told(r).contains(",\"shut\":1"),"closed");
+        check(Arrays.equals(ajar,e.encodeSave()),"nothing of it is saved");
+        r.swing();check(!r.shut(),"open again");
+        r.swing();walk(e,0,-1,.2f);check(r.shut()&&r.inside(),"closed behind him");
+        r.y=4.4f;r.go();check(!r.shut(),"going out opens it");walk(e,0,0,1);check(!r.inside(),"out");
+        r.go();walk(e,0,0,1);check(r.inside()&&!r.shut(),"open when he comes in");
+        r.y=4.4f;r.swing();walk(e,0,1,1);check(!r.inside()&&!r.shut(),"he pushes it open");
+        r.go();walk(e,0,0,1);
         walk(e,0,1,1);check(!r.inside(),"he walks out of the door");
         r.go();walk(e,0,0,1);e.objects[place]=0;walk(e,0,0,2);check(!r.inside()||e.homestead.hut.tile()<0,"nothing keeps him in a hut that is gone");
         // Friday looks in on every other evening.

@@ -225,6 +225,8 @@ final class TextsPart7 {
         map.put("Koppints, ha addig 2D-ben kezdenéd.","Tap to begin in 2D meanwhile.");
         map.put("Az új grafika betöltése…","Loading the new graphics…");
         map.put("Kilépés","Go out");
+        map.put("Ajtó becsukása","Close door");
+        map.put("Ajtó kinyitása","Open door");
         map.put("Forgatás","Turn");
         map.put("Áthelyezés","Move");
         map.put("Beszélgetés","Talk");

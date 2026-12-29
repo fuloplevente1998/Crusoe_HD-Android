@@ -147,6 +147,34 @@ public class SeaViewTest {
         assertFalse(room.inside());
         picture(view,"otthon-2d",720,1280);
     }
+    @Test public void theDoorOfTheHutCloses()throws Exception{
+        int at=(int)game.y*180+(int)game.x,place=-1;
+        for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&game.passable(t%180,t/180)&&game.objectAt(t)<0)place=t;
+        game.objects[place]=(byte)(Exposure.HUT+1);
+        later(1);
+        act();frames(40);
+        HutRoom room=game.homestead.room;
+        room.x=3.5f;room.y=4.4f;
+        view.updateWorldActions();
+        for(GameView.WorldAction action:view.worldActions)assertFalse("the 2D room has none",action.label().startsWith("Ajtó"));
+        int others=view.worldActions.size();
+        IslandRenderer island=new IslandRenderer(view);
+        java.lang.reflect.Field alpha=IslandRenderer.class.getDeclaredField("overheadAlpha");
+        alpha.setAccessible(true);alpha.setInt(island,0);view.island=island;
+        try{
+            view.updateWorldActions();
+            assertEquals("no other button gives way",others+1,view.worldActions.size());
+            assertEquals("Kilépés",view.worldActions.get(0).label());
+            press("Ajtó becsukása",true);assertTrue(room.shut());
+            press("Ajtó kinyitása",true);assertFalse(room.shut());
+            press("Ajtó becsukása",true);
+            press("Kilépés",true);assertFalse("it opens by itself",room.shut());
+        }finally{view.island=null;}
+        boolean was=Texts.english;
+        Texts.english=true;
+        try{assertEquals("Close door",Texts.t("Ajtó becsukása"));assertEquals("Open door",Texts.t("Ajtó kinyitása"));}
+        finally{Texts.english=was;}
+    }
     @Test public void theTentIsARoomOfItsOwn()throws Exception{
         int at=(int)game.y*180+(int)game.x,place=-1;
         for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&game.passable(t%180,t/180)&&game.objectAt(t)<0)place=t;

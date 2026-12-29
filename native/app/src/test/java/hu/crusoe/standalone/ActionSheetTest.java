@@ -6,7 +6,7 @@ import org.junit.Test;
 
 public class ActionSheetTest {
     @Test public void everyButtonThatUsedToShowTheHandHasACellOfItsOwn(){
-        String[] names={"Beszélgetés","Szigetek","Hajózás a zátonyra","Berendezés","Áthelyezés","Lerakás","Forgatás","Ide teszem",
+        String[] names={"Beszélgetés",TextsIsland.islands(),TextsIsland.sailLabel(false),"Berendezés","Áthelyezés","Lerakás","Forgatás","Ide teszem",
             "Eredmények","Megnézés","Használat","Átkutatás","Ásás","Ivás a forrásból","Megfigyelés","Döntés","Hajónapló-lap",
             "Jelzőtűz","Mentőhajó jelzése","Rönk átfordítása","Világítótorony javítása","Expedíció a Ködszigetre",
             "Visszaút a zátonyra","Ajtó becsukása"};
@@ -14,9 +14,14 @@ public class ActionSheetTest {
     }
 
     @Test public void theTwoTranslatedButtonsKeepTheirPicturesInEnglish(){
-        assertEquals(1,ActionSheet.of("Islands"));
-        assertEquals(2,ActionSheet.of("Sail to the island"));
-        assertEquals(2,ActionSheet.of("Hajózás a szigetre"));
+        boolean before=Texts.english;
+        for(boolean english:new boolean[]{false,true}){
+            Texts.english=english;
+            assertEquals(1,ActionSheet.of(TextsIsland.islands()));
+            assertEquals(2,ActionSheet.of(TextsIsland.sailLabel(true)));
+            assertEquals(2,ActionSheet.of(TextsIsland.sailLabel(false)));
+        }
+        Texts.english=before;
         assertEquals(-1,ActionSheet.of("Felvétel"));
     }
 }
