@@ -251,7 +251,6 @@ final class TextsPart1 {
         map.put("Brrr, én innen elmegyek!","Brrr, I am leaving!");
         map.put("Burgonyának látszik. Meg kell főznöm.","It looks like a potato. I must cook it.");
         map.put("Bőrcipő, megvédi a lábamat a kövektől.","Leather shoes, they protect my feet from stones.");
-        map.put("Bőrsapka a nap és az eső ellen.","Leather cap against sun and rain.");
         map.put("CSENDES-ZÁTONY","QUIET REEF");
         map.put("Csak az elkészíthetők","Only craftable");
         map.put("Csak egy lapos kő. Még jól jöhet.","Just a flat stone. It may come in handy.");

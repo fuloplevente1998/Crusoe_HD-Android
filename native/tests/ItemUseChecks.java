@@ -276,6 +276,35 @@ public final class ItemUseChecks {
         check(b.canOpenCampStorage(tent),"the store");
     }
 
+    private static void wear(GameEngine e,int... items)throws Exception{
+        for(int slot=0;slot<4;slot++)if(e.wornItem(slot)>=0)e.toggleClothing(e.wornItem(slot),()->{});
+        for(int item:items){e.inventory[item]=1;check(e.toggleClothing(item,()->{}),"puts on "+item);}
+    }
+    private static float thirst(GameEngine e){e.water=100;for(int i=0;i<100;i++)e.update(.1f,0,0);return 100-e.water;}
+    private static float soaked(GameEngine e){e.expansion.wet=0;for(int i=0;i<100;i++)e.update(.1f,0,0);return e.expansion.wet;}
+
+    private static void clothes()throws Exception{
+        GameEngine e=game();e.hour=9;
+        wear(e);float mild=thirst(e);
+        e.expansion.weatherOverride=WeatherSystem.HEAT;
+        float hot=thirst(e);
+        check(Math.abs(hot/mild-1.15f)<.005,"the heat: "+hot/mild);
+        wear(e,113);check(Math.abs(thirst(e)/mild-1.1125f)<.005,"a straw hat takes a quarter of it");
+        wear(e,113,99,103,108);check(Math.abs(thirst(e)/mild-1)<.005,"all four take all of it");
+        wear(e,111,102,106,107);check(Math.abs(thirst(e)/mild-1.15f)<.005,"leather and wool nothing");
+        e.expansion.weatherOverride=WeatherSystem.RAIN;
+        wear(e);float bare=soaked(e);
+        wear(e,99);check(Math.abs(soaked(e)/bare-.88f)<.005,"any piece 12 percent, as before");
+        for(int hide:new int[]{100,102,107,111}){wear(e,hide);check(Math.abs(soaked(e)/bare-.8f)<.005,"leather 20: "+hide);}
+        wear(e,111,102,107);check(Math.abs(soaked(e)/bare-.4f)<.005,"three of leather");
+        wear(e,114,101,105,110);check(e.exposure.chill()==0,"wool and fur as before");
+        wear(e,114,100,106,110);check(e.exposure.chill()==0,"the pirate coat and the wool trousers are warm too");
+        wear(e,113,99);check(e.exposure.chill()==1,"cotton is not");
+        int told=0;
+        for(int item=99;item<=114;item++)if(e.isClothing(item)){check(!hear(Clothes.about(item)).isEmpty(),"good for something: "+item);told++;}
+        check(told==16,"every piece: "+told);
+    }
+
     /** Saves of before the stores existed: the four slots were zeros, a skin was always a full one. */
     private static void oldSaves()throws Exception{
         GameEngine e=game();
@@ -296,6 +325,7 @@ public final class ItemUseChecks {
         water();
         promisedAtSea();
         kitchen();
+        clothes();
         oldSaves();
         boolean before=Texts.english;
         Texts.english=true;

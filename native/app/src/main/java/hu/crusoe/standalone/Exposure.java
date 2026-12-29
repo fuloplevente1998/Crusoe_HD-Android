@@ -14,8 +14,6 @@ final class Exposure {
     /** Tiles around a campfire: what it warms, what it lights, where no big cat comes. */
     static final float WARM=2.6f, LIT=4.2f;
     static final int GUARDED=3;
-    /** Wool coat, fur trousers, fur boots, fur hat. */
-    private static final int[] WARM_CLOTHES={101,105,110,114};
     private static final float LOOK=.25f;
 
     private final GameEngine game;
@@ -96,12 +94,8 @@ final class Exposure {
     float pace(){return game.afloat()||canSee()?1:DARK_PACE;}
 
     boolean soaked(){return game.expansion.wet>=SOAKED;}
-    /** How much of the cold his clothes let through, 0 with wool and fur from head to foot. */
-    float chill(){
-        int worn=0;
-        for(int slot=0;slot<4;slot++)for(int item:WARM_CLOTHES)if(game.wornItem(slot)==item)worn++;
-        return 1-worn/4f;
-    }
+    /** How much of the cold his clothes let through. */
+    float chill(){return Clothes.chill(game);}
     boolean cold(){
         return soaked()&&(dark()||game.weather()==WeatherSystem.STORM)&&!byFire()&&!sheltered()&&chill()>0;
     }
@@ -113,11 +107,7 @@ final class Exposure {
         boolean rain=raining(weather);
         if(byFire())return rain&&!sheltered()?-3:-6;
         if(sheltered())return -1.7f;
-        if(rain){
-            int worn=0;
-            for(int slot=0;slot<4;slot++)if(game.wornItem(slot)>=0)worn++;
-            return (weather==WeatherSystem.STORM?2.5f:1.4f)*(1-.12f*worn);
-        }
+        if(rain)return (weather==WeatherSystem.STORM?2.5f:1.4f)*Clothes.wetting(game);
         if(dark())return -.5f;
         return weather==WeatherSystem.HEAT?-2.8f:weather==WeatherSystem.SUNNY?-1.7f:-.9f;
     }

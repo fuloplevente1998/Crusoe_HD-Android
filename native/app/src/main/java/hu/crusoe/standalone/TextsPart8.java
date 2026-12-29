@@ -42,5 +42,10 @@ final class TextsPart8 {
         map.put("Itt már van szőnyeg. Ezt a szabadban rakhatod le.","There is a rug here already. You can put this one down outdoors.");
         map.put("Nincs nálad szőnyeg.","You have no rug with you.");
         map.put("A helyére került a szőnyeged! Otthonosabb lett a kunyhó, és lassabban fáradsz.","Your rug is in its place! The hut feels more like home, and you tire more slowly.");
+        map.put("Bőrsapka az eső ellen.","A leather cap against the rain.");
+        map.put("Meleg, és 20%-kal lassítja az ázást.","Warm, and slows getting wet by 20%.");
+        map.put("Hőségben a többletszomjúság negyedét elveszi.","In the heat it takes away a quarter of the extra thirst.");
+        map.put("20%-kal lassítja az ázást, a többi ruha csak 12%-kal.","Slows getting wet by 20%, other clothes only by 12%.");
+        map.put("Meleg: átázva, hideg éjszakán kevésbé fázol benne.","Warm: soaked on a cold night, you are less cold in it.");
     }
 }

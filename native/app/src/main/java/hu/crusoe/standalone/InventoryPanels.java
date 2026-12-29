@@ -190,6 +190,8 @@ final class InventoryPanels {
         if(activity.engine.isClothing(id)){
             boolean worn=activity.engine.isWorn(id);
             content.addView(activity.label(activity.engine.clothingProtection(id),16,Color.LTGRAY));
+            String good=Clothes.about(id);
+            if(!good.isEmpty())content.addView(activity.label(good,16,Color.LTGRAY));
             if(worn)content.addView(activity.label("Viselve",15,GamePanels.GOLD));
             activity.sheetButton(actions,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
                 try {

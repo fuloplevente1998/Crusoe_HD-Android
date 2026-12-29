@@ -124,7 +124,7 @@ final class HungarianTexts {
         "Könnyű pamutcipő.", // 108 Pamutcipő
         "Szalma lábbeli, a parton is jó szolgálatot tesz.", // 109 Szalma lábbeli
         "Meleg szőrmecipő.", // 110 Szőrmecipő
-        "Bőrsapka a nap és az eső ellen.", // 111 Bőrsapka
+        "Bőrsapka az eső ellen.", // 111 Bőrsapka
         "Egyszerű kalap, árnyékot ad a fejemnek.", // 112 Kalap
         "Szalmakalap a tűző nap ellen.", // 113 Szalmakalap
         "Meleg szőrmesapka.", // 114 Szőrmesapka
