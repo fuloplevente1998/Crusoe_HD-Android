@@ -31,12 +31,12 @@ export function fallenTrunk(s, { half = .76, radius = .42, plates = 16, steps = 
     // The bark: long plates, a dark furrow on both sides of each and a crack where the next one begins.
     // The crack runs aslant, and no two neighbours break at the same place: no rows as in a wall.
     const slant = (k, side) => (side > 1 ? 1 : -1) * (noise(k, 7) > .5 ? .09 : -.09), step = 2 * half / rows;
-    const plate = (k, x, side) => floor((x + (side ? slant(k, side) : 0) + half) * (1.25 + .9 * noise(k, seed + 2)) + noise(k, seed) * 3.7);
+    const plate = (k, x, side) => floor((x + (side ? slant(k, side) : 0) + half) * (1.7 + 1.1 * noise(k, seed + 2)) + noise(k, seed) * 3.7);
     const cracked = (k, x, side) => plate(k, x + step * .5, side) !== plate(k, x - step * .5, side);
     const wave = (k, x) => .05 * sin(x * 4.1 + k * 2.1 + seed) + .06 * sin(x * 1.9 + seed);
     const shell = (j, x) => {
         const k = floor(j / 3) % count, side = j % 3, a = j / sides * TAU;
-        return thick(x) * (1 + .03 * sin(a * 2 + x * 3 + seed) + .022 * sin(a * 3 - x * 5)) - (side ? cracked(k, x, side) ? .026 : -.040 * noise(k + 3, plate(k, x, side) + seed) : .050);
+        return thick(x) * (1 + .03 * sin(a * 2 + x * 3 + seed) + .022 * sin(a * 3 - x * 5)) - (side ? cracked(k, x, side) ? .032 : -.040 * noise(k + 3, plate(k, x, side) + seed) : .050);
     };
     sheet((u, v) => {
         const j = round(u * sides) % sides, a = j / sides * TAU, x = lower(a, j) + (upper(a, j) - lower(a, j)) * v, side = j % 3, k = floor(j / 3) % count;
@@ -44,24 +44,26 @@ export function fallenTrunk(s, { half = .76, radius = .42, plates = 16, steps = 
         return place(x, turn, v > 0 && v < 1 ? shell(j, x) : thick(x) * (v ? .97 : 1.02));
     }, sides, rows, (x, y, z, u, v) => {
         const j = round(u * sides) % sides, side = j % 3, k = floor(j / 3) % count, own = plate(k, x, side), n = noise(k, own + seed), a = j / sides * TAU;
-        const wood = !side ? tone(furrow, far ? 1.5 : 1) : cracked(k, x, side) && !far ? tone(bark[k % 4], .55) : tone(bark[floor(n * 4)], (side > 1 ? .70 : 1.10) + .40 * noise(j, round(x * 9)));
+        const wood = !side ? tone(furrow, far ? 1.3 : 1) : cracked(k, x, side) && !far ? tone(bark[k % 4], .48) : tone(bark[floor(n * 4)], (side > 1 ? .70 : 1.10) + .40 * noise(j, round(x * 9)));
         const moss = cos(a) * .8 + .4 * sin(x * 4.7 + seed) + .3 * sin(a * 3 + x * 5) - (green.much ?? 1);
         return moss > 0 ? mix(wood, green[j % 3], min(.85, moss * 2.4) * (side ? 1 : .6)) : wood;
     }, { flip: true });
 
+    // From afar every second ring of it will do.
+    const rings = far ? [0, 1, 3, 5] : [0, 1, 2, 3, 4, 5], ring = v => rings[round(v * (rings.length - 1))];
     // Torn wood from the rim inward: streaks along the fibre, pale at the points and dark in the hollow.
-    const streak = (j, i) => .72 + .50 * noise(j, i + seed) - (j % 2 ? .20 : 0);
+    const streak = (j, i) => .84 + .46 * noise(j, i + seed) - (j % 2 ? .20 : 0);
     sheet((u, v) => {
-        const j = round(u * sides) % sides, a = j / sides * TAU, i = round(v * 5), x = lower(a, j);
+        const j = round(u * sides) % sides, a = j / sides * TAU, i = ring(v), x = lower(a, j);
         const rough = 1 + .07 * (j % 2 ? 1 : -1) * (i > 0 && i < 5);
         return place([x, x + .03, -half + .06, -half + .20, -half + .42, -half + .60][i], a, thick(x) * [1.02, .85, .76, .68, .52, 0][i] * rough);
-    }, sides, 5, (x, y, z, u, v) => { const j = round(u * sides) % sides, i = round(v * 5); return tone([PALE, PALE, 0xc07c38, 0x5e3015, DARK, 0x120804][i], streak(j, min(i, 2))); });
+    }, sides, rings.length - 1, (x, y, z, u, v) => { const j = round(u * sides) % sides, i = ring(v); return tone([PALE, PALE, 0xc07c38, 0x5e3015, DARK, 0x120804][i], streak(j, min(i, 2))); });
     // The other end broke off across the fibre: a steep wall behind the splinter, down to a floor of stumps.
     const floorAt = half * .80;
     sheet((u, v) => {
-        const j = round(u * sides) % sides, a = j / sides * TAU, i = round(v * 5), x = upper(a, j), deep = (x - floorAt) * (.45 + .3 * noise(j, 6));
+        const j = round(u * sides) % sides, a = j / sides * TAU, i = ring(v), x = upper(a, j), deep = (x - floorAt) * (.45 + .3 * noise(j, 6));
         return place([x, x - .03, floorAt + deep, floorAt + .06 * noise(j, 2), floorAt + .05 * noise(j, 8), floorAt][i], a, thick(x) * [.97, .87, .84, .78, .38, 0][i] * (1 + .05 * (j % 2 ? 1 : -1) * (i > 1 && i < 4)));
-    }, sides, 5, (x, y, z, u, v) => { const j = round(u * sides) % sides, i = round(v * 5); return tone([PALE, PALE, 0xeab468, RUST, 0x7c4420, 0x7c4420][i], streak(j, i)); }, { flip: true });
+    }, sides, rings.length - 1, (x, y, z, u, v) => { const j = round(u * sides) % sides, i = ring(v); return tone([PALE, PALE, 0xeab468, RUST, 0x7c4420, 0x7c4420][i], streak(j, i)); }, { flip: true });
     // Splinters stand up from that floor and out of the rim of the hollow. A flat wedge each: three corners at the foot, one point.
     if (!far) for (let i = 0; i < 30; i++) {
         const low = i > 21, a = i * 2.39996 + seed, x = low ? -half + .02 : floorAt - .02, r = radius * (low ? .84 : .80 * sqrt((i + 1) / 22)), long = low ? -.10 - .14 * noise(i, seed) : .10 + .24 * noise(i + 5, seed) + .10 * max(0, cos(a)), wide = .060;
@@ -71,13 +73,13 @@ export function fallenTrunk(s, { half = .76, radius = .42, plates = 16, steps = 
 
     // Moss lies on it in thick patches with a ragged edge.
     patches.forEach(([along, angle, long, wide], n) => {
-        const around = far ? far > 1 ? 6 : 8 : 18, rings = far ? 1 : 3;
+        const around = far ? far > 1 ? 6 : 8 : 18, rounds = far ? 1 : 3;
         const lump = (j, i) => noise(j + 31 * i, n + seed);
         sheet((u, v) => {
-            const j = round(u * around) % around, i = round(v * rings), b = j / around * TAU, out = v * (.80 + .25 * sin(b * 3 + n * 2) + (i === rings ? (j % 2 ? .30 : -.12) : .12 * lump(j, i)));
+            const j = round(u * around) % around, i = round(v * rounds), b = j / around * TAU, out = v * (.80 + .25 * sin(b * 3 + n * 2) + (i === rounds ? (j % 2 ? .30 : -.12) : .12 * lump(j, i)));
             const x = along + long * out * cos(b), a = angle + wide * out * sin(b);
-            return place(x, a, thick(x) + (i < rings ? .030 + .030 * (i ? lump(j, i) : .5) : -.035));
-        }, around, rings, (x, y, z, u, v) => { const j = round(u * around) % around, i = round(v * rings); return i === rings ? green[2] : mix(green[1], green[3], i ? 1.7 * lump(j, i) - .3 : .6); });
+            return place(x, a, thick(x) + (i < rounds ? (far ? .100 : .030 + .030 * (i ? lump(j, i) : .5)) : far ? -.005 : -.035));
+        }, around, rounds, (x, y, z, u, v) => { const j = round(u * around) % around, i = round(v * rounds); return i === rounds ? green[2] : mix(green[1], green[3], i ? 1.7 * lump(j, i) - .3 : .6); });
     });
     // What is left of its limbs, torn off as well.
     for (const [along, angle, size] of stubs) {
@@ -94,11 +96,11 @@ export function fallenTrunk(s, { half = .76, radius = .42, plates = 16, steps = 
     }
     // Ferns grow at its foot and on its back. One leaf with a notched edge makes a frond.
     ferns.forEach(([x, z, size, turn, high], n) => {
-        const foot = high ? place(x, z, thick(x) - .02) : [x, .01, z], many = far ? 4 : 7;
+        const foot = high ? place(x, z, thick(x) - .02) : [x, .01, z], many = far ? 3 : 7;
         for (let i = 0; i < many; i++) {
             const a = turn + (i / many - .5) * (high ? TAU : 3.9), long = size * (.8 + .4 * noise(i, n + seed)), colour = green[4 + (i + n) % 2];
             s.leaf(foot, [sin(a), .95, cos(a)], long, long * .21, (p, q, o, u, v) => tone(colour, (u === .5 ? .70 : 1.08) * (.62 + .55 * v)), {
-                droop: .62, fold: .35, steps: 9, shape: t => far ? sin(PI * min(1, t * .9 + .1)) : t > .99 ? 0 : (round(t * 9) % 2 ? 1 : .38) * sqrt(max(0, 1 - t * .92)) * min(1, .3 + t * 5),
+                droop: .62, fold: .35, steps: far ? 5 : 9, shape: t => far ? sin(PI * min(1, t * .9 + .1)) : t > .99 ? 0 : (round(t * 9) % 2 ? 1 : .38) * sqrt(max(0, 1 - t * .92)) * min(1, .3 + t * 5),
             });
         }
     });
