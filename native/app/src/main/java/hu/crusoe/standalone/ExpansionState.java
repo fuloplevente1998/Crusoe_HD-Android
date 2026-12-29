@@ -32,6 +32,10 @@ final class ExpansionState {
     int caves, stashes, placesKnown, findFlags;
     /** Arrows left in the opened bundle (Combat). */
     int arrows;
+    /** Portions of rain in the collector and in the barrel, and water skins he has drunk up (WaterStore). */
+    int collector, barrel, emptySkins;
+    /** 1: the bed he took into the hut is a double one (CampRest). */
+    int bigBed;
     final int[] caveDays=new int[Discoveries.CAVES];
     /** The parrot, the pen, the garden and the medals (Homestead names the fields). */
     final int[] home=new int[Homestead.FIELDS];
@@ -39,11 +43,11 @@ final class ExpansionState {
     final int[] sea=new int[SeaLife.FIELDS];
 
     record Snapshot(int[] counters,long[] unique,int flags,int eventDay,int eventKind,int override,int trapDay,
-                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch,int guide,int[] finds,int arrows,int[] home,int[] sea) {}
+                    int rodCatches,int sleepArea,int sleepTile,float wet,float torch,int guide,int[] finds,int arrows,int[] stores,int[] home,int[] sea) {}
     Snapshot snapshot(){
         return new Snapshot(new int[]{pickups,crafts,eats,rests,sails,minigames,
             expeditions,distanceHundredths,areasVisited},craftedUnique.clone(),
-            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch,guide,finds(),arrows,home.clone(),sea.clone());
+            endgameFlags,lastEventDay,lastEventKind,weatherOverride,fishTrapDay,rodCatches,sleepArea,sleepTile,wet,torch,guide,finds(),arrows,stores(),home.clone(),sea.clone());
     }
     void restore(Snapshot s){
         pickups=s.counters()[0];crafts=s.counters()[1];eats=s.counters()[2];
@@ -55,7 +59,7 @@ final class ExpansionState {
         lastEventKind=s.eventKind();weatherOverride=s.override();fishTrapDay=s.trapDay();
         rodCatches=s.rodCatches();sleepArea=s.sleepArea();sleepTile=s.sleepTile();
         wet=s.wet();torch=s.torch();guide=s.guide();
-        finds(s.finds(),0);arrows=s.arrows();
+        finds(s.finds(),0);arrows=s.arrows();stores(s.stores(),0);
         System.arraycopy(s.home(),0,home,0,home.length);
         System.arraycopy(s.sea(),0,sea,0,sea.length);
     }
@@ -71,6 +75,9 @@ final class ExpansionState {
         caves=from[at];stashes=from[at+1];placesKnown=from[at+2];findFlags=from[at+3];
         System.arraycopy(from,at+4,caveDays,0,caveDays.length);
     }
+    /** Slots 36 to 39. */
+    private int[] stores(){return new int[]{collector,barrel,emptySkins,bigBed};}
+    private void stores(int[] from,int at){collector=from[at];barrel=from[at+1];emptySkins=from[at+2];bigBed=from[at+3];}
     private static int clampCount(int value){return Math.max(0,Math.min(MAX_COUNT,value));}
     void countPickup(){pickups=clampCount(pickups+1);}
     void countCraft(int item){
@@ -92,7 +99,7 @@ final class ExpansionState {
     boolean endgame(int flag){return (endgameFlags&flag)!=0;}
 
     /** Layout 3 is only written while one of its own fields says something. */
-    private boolean eventful(){return hundredths(wet)>0||hundredths(torch)>0||guide!=0||arrows!=0||(caves|stashes|placesKnown|findFlags)!=0;}
+    private boolean eventful(){return hundredths(wet)>0||hundredths(torch)>0||guide!=0||arrows!=0||(collector|barrel|emptySkins|bigBed)!=0||(caves|stashes|placesKnown|findFlags)!=0;}
     /** Layout 4, likewise. */
     private boolean settled(){for(int value:home)if(value!=0)return true;return false;}
     /** Layout 5, likewise. */
@@ -110,7 +117,7 @@ final class ExpansionState {
         for(int i=0;i<3;i++){out[14+i*2]=(int)craftedUnique[i];out[15+i*2]=(int)(craftedUnique[i]>>>32);}
         out[20]=fishTrapDay;
         if(survivalState){out[21]=rodCatches;out[22]=sleepArea;out[23]=sleepTile;}
-        if(eventful){out[24]=hundredths(wet);out[25]=hundredths(torch);out[26]=guide;System.arraycopy(finds(),0,out,27,8);out[35]=arrows;}
+        if(eventful){out[24]=hundredths(wet);out[25]=hundredths(torch);out[26]=guide;System.arraycopy(finds(),0,out,27,8);out[35]=arrows;System.arraycopy(stores(),0,out,36,4);}
         if(settled)System.arraycopy(home,0,out,LENGTH_3,home.length);
         if(sailed)System.arraycopy(sea,0,out,LENGTH_4,sea.length);
         return out;
@@ -131,9 +138,11 @@ final class ExpansionState {
             if((data[27]&~0xff)!=0||(data[28]&~0x3f)!=0||(data[29]&~0x3ff)!=0||(data[30]&~7)!=0
                     ||data[31]<0||data[32]<0||data[33]<0||data[34]<0)
                 throw new IllegalArgumentException("expansion finds");
-            // Kept free for later states: a newer save must not be read as an older one.
             if(data[35]<0||data[35]>=Combat.SHOTS)throw new IllegalArgumentException("expansion arrows");
-            for(int i=36;i<LENGTH_3;i++)if(data[i]!=0)throw new IllegalArgumentException("expansion reserve");
+            // Four zeros in every save from before the water store.
+            if(data[36]<0||data[36]>WaterStore.COLLECTOR_HOLDS||data[37]<0||data[37]>WaterStore.BARREL_HOLDS
+                    ||data[38]<0||data[38]>GameEngine.MAX_ITEM_AMOUNT||data[39]<0||data[39]>1)
+                throw new IllegalArgumentException("expansion stores");
         }
         if(settled&&!Homestead.valid(data,LENGTH_3))throw new IllegalArgumentException("expansion home");
         if(sailed&&!SeaLife.valid(Arrays.copyOfRange(data,LENGTH_4,LENGTH_5)))throw new IllegalArgumentException("expansion sea");
@@ -155,7 +164,7 @@ final class ExpansionState {
         fishTrapDay=data[20];
         rodCatches=legacy?0:data[21];sleepArea=legacy?-1:data[22];sleepTile=legacy?-1:data[23];
         wet=eventful?data[24]/100f:0;torch=eventful?data[25]/100f:0;guide=eventful?data[26]:0;
-        finds(eventful?data:new int[8],eventful?27:0);arrows=eventful?data[35]:0;
+        finds(eventful?data:new int[8],eventful?27:0);arrows=eventful?data[35]:0;stores(eventful?data:new int[4],eventful?36:0);
         for(int i=0;i<home.length;i++)home[i]=settled?data[LENGTH_3+i]:0;
         for(int i=0;i<sea.length;i++)sea[i]=sailed?data[LENGTH_4+i]:0;
     }

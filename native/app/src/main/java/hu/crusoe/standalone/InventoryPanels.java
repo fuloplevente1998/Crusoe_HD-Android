@@ -83,13 +83,20 @@ final class InventoryPanels {
         }
         list.addView(grid,new LinearLayout.LayoutParams(-1,-2));
     }
+    /** In the satchel, also when it is only an empty water skin. */
+    private boolean carried(int id){return activity.engine.inventory[id]>0||emptySkins(id)>0;}
+    private int emptySkins(int id){return id==ExpansionCatalog.WATER_SKIN?activity.engine.expansion.emptySkins:0;}
+    private String amount(int id){
+        int full=activity.engine.inventory[id];
+        return full==0&&emptySkins(id)>0?"üres × "+emptySkins(id):"× "+full;
+    }
     private void updateBagSummary(TextView summary){
         int kinds=0,total=0,worn=0;
         for(int id=0;id<activity.engine.inventory.length;id++){
             boolean equipped=activity.engine.isWorn(id);
             if(equipped)worn++;
-            if(activity.engine.inventory[id]>0||equipped)kinds++;
-            total+=activity.engine.inventory[id];
+            if(carried(id)||equipped)kinds++;
+            total+=activity.engine.inventory[id]+emptySkins(id);
         }
         summary.setText(Texts.english ? kinds+" types  ·  "+total+" in bag  ·  "+worn+" worn"
             : kinds+" féle  ·  "+total+" db a táskában  ·  "+worn+" viselve");
@@ -106,11 +113,11 @@ final class InventoryPanels {
         content.addView(summary);
         content.addView(groups());
         boolean carries=false;
-        for(int id=0;id<activity.data.items.length;id++)if(activity.engine.inventory[id]>0||activity.engine.isWorn(id)){
+        for(int id=0;id<activity.data.items.length;id++)if(carried(id)||activity.engine.isWorn(id)){
             carries=true;
             if(bagGroup!=BagGroups.ALL&&BagGroups.group(activity.engine,id)!=bagGroup)continue;
             final int item=id;boolean worn=activity.engine.isWorn(id);
-            String status=worn?"Viselve":"× "+activity.engine.inventory[id];
+            String status=worn?"Viselve":amount(id);
             ItemCard card=itemCard(id,status,worn?CardStyle.HIGHLIGHT:CardStyle.NORMAL);card.setTag("inventory:"+id);
             badge(card,false,worn?Paper.TEAL:Paper.RUST);
             card.setContentDescription(Texts.t(activity.data.items[id].name+", "+status));
@@ -174,9 +181,17 @@ final class InventoryPanels {
         TextView count=activity.label("Nálad: "+activity.engine.inventory[id],17,GamePanels.GOLD);
         overview.addView(count);content.addView(overview);
         content.addView(activity.label(activity.data.items[id].description,16,Color.LTGRAY));
+        TextView empties=activity.label("",15,GamePanels.GOLD);
+        Runnable skins=()->{
+            empties.setVisibility(emptySkins(id)>0?View.VISIBLE:View.GONE);
+            empties.setText(Texts.t("Üres tömlő")+": "+emptySkins(id));
+        };
+        empties.setTag("empty-skins");skins.run();content.addView(empties);
         if(activity.engine.isClothing(id)){
             boolean worn=activity.engine.isWorn(id);
             content.addView(activity.label(activity.engine.clothingProtection(id),16,Color.LTGRAY));
+            String good=Clothes.about(id);
+            if(!good.isEmpty())content.addView(activity.label(good,16,Color.LTGRAY));
             if(worn)content.addView(activity.label("Viselve",15,GamePanels.GOLD));
             activity.sheetButton(actions,worn?"Leveszem":"Felveszem",true).setOnClickListener(v->{
                 try {
@@ -185,6 +200,14 @@ final class InventoryPanels {
                     }
                 }catch(IOException e){activity.message("A ruházat változását nem sikerült menteni.");}
             });
+        }
+        if(id==ExpansionCatalog.TORCH){
+            boolean can=activity.engine.exposure.canLightCarried();
+            if(!can&&activity.engine.exposure.hasTorch())content.addView(activity.label(
+                "Most is van égő vagy eloltott fáklyád. A következőt akkor gyújthatod meg, ha az már majdnem leégett.",15,Color.LTGRAY));
+            Button light=activity.sheetButton(actions,"Meggyújtom",true);
+            light.setEnabled(can);
+            light.setOnClickListener(v->{activity.panels.dismissAll();activity.lightTorch();});
         }
         if(id==GameEngine.TENT_ITEM||GameEngine.isMovableCampItem(id)){
             activity.sheetButton(actions,id==GameEngine.TENT_ITEM?"Felállítás":"Lerakás",true).setOnClickListener(v->choosePlace(id,false));
@@ -223,9 +246,10 @@ final class InventoryPanels {
                 count.setText(Texts.t("Nálad: "+activity.engine.inventory[id]));
                 eat.setEnabled(activity.engine.consumptionRequirement(id).isEmpty());
                 offer.run();
-                ((TextView)card.getChildAt(2)).setText("× "+activity.engine.inventory[id]);
-                card.setContentDescription(Texts.t(activity.data.items[id].name)+", × "+activity.engine.inventory[id]);
-                if(activity.engine.inventory[id]==0)card.setVisibility(View.GONE);
+                skins.run();
+                ((TextView)card.getChildAt(2)).setText(Texts.t(amount(id)));
+                card.setContentDescription(Texts.t(activity.data.items[id].name+", "+amount(id)));
+                if(!carried(id))card.setVisibility(View.GONE);
                 activity.checkGameOver(true);
             });
         }
@@ -301,7 +325,7 @@ final class InventoryPanels {
         TextView name=activity.label(activity.data.items[id].name,15,GamePanels.IVORY);
         name.setPadding(0,0,0,0);description.addView(name);
         TextView quantity=activity.label(kind+" · "+Math.max(0,have)+" / "+need,13,have>=need?0xffb7d2a1:0xffe5a18a);
-        quantity.setPadding(0,0,0,0);description.addView(quantity);
+        quantity.setPadding(0,0,0,0);quantity.setTag("quantity:"+id);description.addView(quantity);
         String hint=have<need?Hints.of(activity.engine,id):"";
         if(!hint.isEmpty()){
             TextView where=activity.label(hint,13,0xffc9d6c4);
@@ -309,6 +333,12 @@ final class InventoryPanels {
         }
         row.addView(description,new LinearLayout.LayoutParams(0,-2,1));content.addView(row);
         return row;
+    }
+    /** The same row for another number of pieces: "Nálad / szükséges · 7 / 6". */
+    static void need(LinearLayout row,int id,int need,int have,String kind){
+        TextView quantity=row.findViewWithTag("quantity:"+id);
+        quantity.setText(Texts.t(kind+" · "+Math.max(0,have)+" / "+need));
+        quantity.setTextColor(Paper.ink(have>=need?0xffb7d2a1:0xffe5a18a));
     }
     void recipeDetails(GameData.Recipe recipe,boolean readyOnly,int workshop){
         LinearLayout content=activity.list();
@@ -325,9 +355,11 @@ final class InventoryPanels {
         content.addView(overview);
         content.addView(activity.label("Alapanyagok · felhasználódnak",18,0xffefcf94));
         int[] consumed=new int[activity.data.items.length];for(int[] pair:recipe.ingredients)consumed[pair[0]]+=pair[1];
+        java.util.List<LinearLayout> materials=new ArrayList<>();
         for(int[] pair:recipe.ingredients){
             int item=pair[0],have=activity.engine.inventory[item];
             LinearLayout row=requirement(content,item,pair[1],have,"Nálad / szükséges");
+            materials.add(row);
             if(have<pair[1])addRecipeMapButton(row,item,"ingredient-map:");
         }
         if(recipe.tools.length>0)content.addView(activity.label("Eszközök · megmaradnak",18,0xffefcf94));
@@ -341,6 +373,10 @@ final class InventoryPanels {
         int[] amount={1};
         content.addView(Amounts.row(activity,Batches.mostToCraft(activity.engine,recipe.item),n->{
             amount[0]=n;Amounts.label(create,"Elkészítés",n);
+            for(int i=0;i<materials.size();i++){
+                int[] pair=recipe.ingredients[i];
+                need(materials.get(i),pair[0],pair[1]*n,activity.engine.inventory[pair[0]],"Nálad / szükséges");
+            }
         }),1);
         GamePanels.Panel detail=activity.detailPanel(activity.data.items[recipe.item].name,content,actions);
         create.setOnClickListener(v->{

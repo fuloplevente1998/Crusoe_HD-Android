@@ -204,7 +204,7 @@ final class Discoveries {
     }
     private static Find nothing(int kind,int depth,String text){return new Find(kind,depth,name(kind==NOTHING?STASH:kind),text,new int[0],false);}
 
-    static final String TOO_DARK="Koromsötét van odabent. Lámpás vagy égő fáklya kell. Fáklyát tábortűznél gyújthatsz egy ágból és egy száraz fűből.";
+    static final String TOO_DARK="Koromsötét van odabent. Lámpás vagy égő fáklya kell. Fáklyát bárhol készíthetsz egy ágból és egy száraz fűből.";
     private Find enterCave(GameEngine.SaveCommit save)throws IOException {
         int cave=nearCave(),depth=caveDepth(cave);
         if(!hasLight()){

@@ -51,7 +51,7 @@ final class Hints {
             case 80->"Az út az északkeleti öbölből indul. Két sziklát kell felrobbantanod hozzá.";
             case ExpansionCatalog.RESIN->"Barlangokban és a Ködszigeten találsz, ott fejsze kell hozzá.";
             case ExpansionCatalog.HERB->"A Ködszigeten terem, bozótvágó kell hozzá.";
-            case ExpansionCatalog.RAINWATER->"Az esővízgyűjtő ad, amikor esik.";
+            case ExpansionCatalog.RAINWATER->"Az esővízgyűjtőből és a hordóból vehetsz, eső után is.";
             default->"";
         };
     }

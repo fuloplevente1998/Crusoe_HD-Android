@@ -284,8 +284,18 @@ public final class SeaChecks {
         e.inventory[bed]=2;e.inventory[16]=1;
         idle(e,save->h.bring(16,save));
         both(e,save->h.bring(bed,save));
-        check(e.inventory[bed]==1&&h.has(HutRoom.BED)&&h.count()==1&&r.fits(HutRoom.BED,r.place(HutRoom.BED))&&e.restMinutes(place)==2,"the bed stands");
+        check(e.inventory[bed]==1&&h.has(HutRoom.BED)&&h.count()==1&&r.fits(HutRoom.BED,r.place(HutRoom.BED))&&e.restMinutes(place)==1&&e.expansion.bigBed==1,"the large bed stands");
         idle(e,save->h.bring(bed,save));
+        // So does the woven rug.
+        idle(e,save->h.bring(Hut.CARPET,save));
+        e.inventory[Hut.CARPET]=2;float weary=h.ease();
+        both(e,save->h.bring(Hut.CARPET,save));
+        check(e.inventory[Hut.CARPET]==1&&h.has(HutRoom.RUG)&&h.count()==2&&h.ease()<weary&&r.fits(HutRoom.RUG,r.place(HutRoom.RUG)),"the rug lies");
+        idle(e,save->h.bring(Hut.CARPET,save));
+        GameEngine back=new GameEngine(data);back.load(e.encodeSave());
+        check(back.restMinutes(place)==1&&back.homestead.hut.has(HutRoom.RUG),"both are saved");
+        // One of the ordinary size, and a bed of before: two minutes.
+        back.expansion.bigBed=0;check(back.restMinutes(place)==2,"a small bed");
     }
     private static void hut()throws Exception{
         GameEngine e=game();

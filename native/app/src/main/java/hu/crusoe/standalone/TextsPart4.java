@@ -13,14 +13,12 @@ final class TextsPart4 {
             "You are soaked and tire sooner. A fire dries you quickly; a tent or a roof keeps the rain off.");
         map.put("Vizes ruhában fázol, és gyengülsz. Keress tüzet vagy menedéket!",
             "You are cold in wet clothes and growing weaker. Find a fire or shelter!");
-        map.put("Kialudt a fáklyád. Tábortűznél gyújthatsz másikat.","Your torch has gone out. You can light another at a campfire.");
         map.put("Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik. A gombjával el is olthatod.",
             "You lit a torch. It burns for six game hours, less in the rain. Its button puts it out.");
         map.put("Eloltás","Put out");
         map.put("Meggyújtás","Light");
         map.put("Újra ég a fáklyád.","Your torch burns again.");
         map.put("Eloltottad a fáklyát. Így nem fogy, bármikor újra meggyújthatod.","You put the torch out. It lasts until you light it again.");
-        map.put("Fáklyához tábortűz, egy ág és egy száraz fű kell.","A torch needs a campfire, a branch and some dry grass.");
         map.put("A fáklyát nem sikerült menteni. Próbáld újra.","The torch could not be saved. Try again.");
         map.put("Fáklya","Torch");
         map.put("Csillagos ég","Starry sky");
@@ -77,8 +75,6 @@ final class TextsPart4 {
             "A dark opening in the rock: a cave! Marked on the map.");
         map.put("Egymásra rakott kövek: valaki elrejtett itt valamit. Bejelöltem a térképen.",
             "Piled stones: somebody has hidden something here. Marked on the map.");
-        map.put("Koromsötét van odabent. Lámpás vagy égő fáklya kell. Fáklyát tábortűznél gyújthatsz egy ágból és egy száraz fűből.",
-            "It is pitch dark inside. You need a lantern or a burning torch. Light a torch at a campfire with a branch and dry grass.");
         map.put("Túl fáradt vagy hozzá. Előbb pihenj egyet.","You are too tired for that. Take a rest first.");
         map.put("Túl fáradt vagy az ásáshoz. Előbb pihenj egyet.","You are too tired to dig. Take a rest first.");
         map.put("Itt nincs mit keresni.","There is nothing to look for here.");
@@ -172,12 +168,8 @@ final class TextsPart4 {
             "The fish trap has already given a fish today. Check it again tomorrow.");
         map.put("A halcsapdában egy barna hal vár. +1 Barna hal","A brown fish is waiting in the trap. +1 Brown fish");
         map.put("A tarisznyád tele van esővízzel.","Your backpack is full of rainwater.");
-        map.put("Az esővízgyűjtő száraz. Esőben megtelik.","The rain collector is dry. It fills up in the rain.");
-        map.put("Az esővízgyűjtő csak esőben vagy vihar után ad vizet.","The rain collector gives water only in rain or after a storm.");
         map.put("Fejlesztett láda: a Tároló gombbal nyithatod meg, nagyobb kapacitással.",
             "Reinforced chest: open it with the Storage button, it holds more.");
-        map.put("Megtaláltad a Ködsziget kincsét: régi érmék és egy iránytű. +1 Kincsesláda",
-            "You found the treasure of Fog Island: old coins and a compass. +1 Treasure chest");
         map.put("Expedíció a Ködszigetre","Expedition to Fog Island");
         map.put("Visszaút a zátonyra","Back to the reef");
         map.put("Világítótorony javítása","Repair the lighthouse");
@@ -190,7 +182,6 @@ final class TextsPart4 {
         map.put("A mentőhajó megkapta a jelzést. A sziget szabadon bejárható; a kikötőből bármikor visszatérhetsz a Csendes-zátonyra.",
             "The rescue ship has seen the signal. The island is yours to explore; you can return to Quiet Reef from the harbour at any time.");
         map.put("A választást nem sikerült menteni. Próbáld újra.","The choice could not be saved. Try again.");
-        map.put("Éjjel egy láda sodródott partra a közelben.","A chest washed ashore nearby during the night.");
         map.put("A parti fákon érett gyümölcs jelent meg.","Ripe fruit has appeared on the trees by the shore.");
         map.put("Madárraj húzott át a sziget fölött; a part mentén tollak és csigaházak maradtak.",
             "A flock of birds flew over the island and left feathers and snail shells along the shore.");

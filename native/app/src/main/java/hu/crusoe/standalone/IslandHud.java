@@ -296,6 +296,7 @@ final class IslandHud {
             c.drawCircle(dx/k,dy/k,7,line(INK,5));
             c.drawCircle(dx/k,dy/k,7,line(0xffffed83,3));
         }
+        campMark(c,game,x,y,unit);
         if(Paper.night())c.drawColor(0x700a1830); // the little map is a picture of the day
         c.rotate(90+45*game.playerFacing());
         shape(c,fill(GOLD),0,-19,12,13,0,7,-12,13);
@@ -317,6 +318,22 @@ final class IslandHud {
         shape(c,line(Paper.INK,2.5f),-7,7,7,-7,7,3);
         c.drawLine(-3,-7,7,-7,pen);
         c.restore();
+    }
+    private int campFrom=-1,campTile=-1;
+    private GameEngine campOf;
+    /** With a compass he knows where his camp lies: its picture waits at the rim until it is on the little map itself. */
+    private void campMark(Canvas c,GameEngine game,float x,float y,float unit){
+        if(!Instruments.compass(game))return;
+        int here=(int)game.y*180+(int)game.x+game.mapSize()*40_000;
+        if(here!=campFrom||campOf!=game){campFrom=here;campOf=game;campTile=Instruments.camp(game);}
+        int item=campTile<0?-1:game.objectAt(campTile);
+        if(item<0)return;
+        float dx=x+(campTile%180+.5f)*unit,dy=y+(campTile/180+.5f)*unit,away=(float)Math.hypot(dx,dy);
+        if(away<=MAP-16)return;
+        float k=(MAP-22)/away;
+        c.drawCircle(dx*k,dy*k,14,fill(0xd0fff3d0));
+        c.drawCircle(dx*k,dy*k,14,line(Paper.RUST,2));
+        itemArt.draw(c,item,dx*k,dy*k+10,21,21);
     }
     private int placeTile=-1;
     private String place="";

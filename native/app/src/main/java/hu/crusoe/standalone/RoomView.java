@@ -52,6 +52,7 @@ final class RoomView {
         if(cave().inside()){
             if(cave().atFind())into.add(action(SEARCH,"Átkutatás"));
             if(cave().atMouth())into.add(action(OUT,"Kilépés"));
+            if(game.exposure.canLightTorch())into.add(new GameView.WorldAction(GameView.TORCH,-1,"Fáklya"));
             return;
         }
         if(room.held()>=0){

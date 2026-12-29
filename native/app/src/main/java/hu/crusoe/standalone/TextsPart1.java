@@ -197,7 +197,6 @@ final class TextsPart1 {
         map.put("Adatvédelem","Privacy");
         map.put("Ah, egy tű! Ezzel ruhát készíthetek.","Ah, a needle! I can make clothes with it.");
         map.put("Ah, finom lesz, ha megfőzöm fazékban a tűz felett.","Ah, it will be tasty cooked in a pot over the fire.");
-        map.put("Aha! Most már rögzíthetem a hajómat, amikor akarom.","Aha! Now I can anchor my ship whenever I want.");
         map.put("Aktuális","Current");
         map.put("Alapanyagok · felhasználódnak","Ingredients · consumed");
         map.put("Apály · dagály 00:00-kor","Low tide · high tide at 00:00");
@@ -251,7 +250,6 @@ final class TextsPart1 {
         map.put("Brrr, én innen elmegyek!","Brrr, I am leaving!");
         map.put("Burgonyának látszik. Meg kell főznöm.","It looks like a potato. I must cook it.");
         map.put("Bőrcipő, megvédi a lábamat a kövektől.","Leather shoes, they protect my feet from stones.");
-        map.put("Bőrsapka a nap és az eső ellen.","Leather cap against sun and rain.");
         map.put("CSENDES-ZÁTONY","QUIET REEF");
         map.put("Csak az elkészíthetők","Only craftable");
         map.put("Csak egy lapos kő. Még jól jöhet.","Just a flat stone. It may come in handy.");

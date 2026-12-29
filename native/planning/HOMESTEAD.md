@@ -12,10 +12,11 @@ Régi recept, cél, tárgyszám vagy járható út nem változott. Új tárgy si
 | Figyelmeztetés | Nyolc mezőn belül jelzi az aligátort, a jaguárt és a kígyókat: hang, felirat iránnyal, és a madár arra fordul. Húsz másodpercenként legfeljebb egyszer szól. A következő napszak viharát is jelzi. |
 | Karám | 3×2 mező, 8 ág, 4 bot, 2 kötél. Csak ott áll meg, ahol körben egy szabad sor marad, ezért utat nem zárhat el. Nem járható át. |
 | Kecske | Vadkecske két mezőn belül és egy kötél: „Kecske befogása”. Három fér el. |
+| Név | A szelíd papagáj és a karámbeli kecskék neve (16 betű, `CampLife`, mentés: CSV13, [ISLAND_LIFE.md](ISLAND_LIFE.md)). A karám bontásakor a kecskék neve elvész. |
 | Tej | Naponta egyszer, kecskénként +8 étel és +14 víz. |
 | Veteményes | Három ágyás egy sorban, 4 bot, 4 ág, 2 száraz fű. Járható, de más nem építhető rá. |
 | Termés | Burgonya, ananász, gyapot, gyógynövény. Egy darab kell a vetéshez, négy terem. Hajnali négykor nő egy fokozatot, ha vizes. Három fokozat után érett. Víz nélkül vár, nem pusztul el. |
-| Öntözés | Egy esővíz az egész veteménynek, az eső ingyen öntöz. |
+| Öntözés | Egy esővíz az egész veteménynek, a tarisznyából vagy a szigeten álló hordóból (`WaterStore`), az eső ingyen öntöz. |
 | Bontás | Minden alapanyag visszajár, a kecskék szabadon futnak, az elvetett növény elvész. |
 
 Építés: Készítés → „Karám és veteményes”, vagy a Naplóból. Ablakok: `HomesteadPanel.java`. Rajz: `HomesteadArt.java` (2D, ikonok, érmek) és `homestead*.js` (3D).

@@ -22,7 +22,9 @@ final class ExpansionCatalog {
         NAV_KIT=139, SIGNAL_PART=140, EXPEDITION_PACK=141,
         LIGHTHOUSE_LENS=142, TREASURE=143;
     static final int ITEM_COUNT = 24;
-    static final int TOTAL_ITEMS = FIRST_ID + ITEM_COUNT + Kitchen.RAW.length;
+    /** After the cooked foods: a bundle that is not lit yet. The burning one is ExpansionState.torch. */
+    static final int TORCH=160;
+    static final int TOTAL_ITEMS = TORCH + 1;
 
     record ItemDef(String hu,String en,String descHu,String descEn,
                    int pickupTool,int eatTool,int food,int water,int health) {}
@@ -34,25 +36,29 @@ final class ExpansionCatalog {
         new ItemDef("Faszén","Charcoal","Lassan, füst nélkül ég; tartósításhoz is jó.","Burns slow and smokeless; good for preserving.",0,-1,-1,-1,0),
         new ItemDef("Szárított hal","Dried fish","Nap és szél szárította; sokáig eláll.","Dried by sun and wind; keeps for long.",0,0,35,-1,0),
         new ItemDef("Gyógytea","Herbal tea","Meleg, keserű tea; erőt ad a gyógyuláshoz.","Warm bitter tea that helps recovery.",0,0,-1,20,25),
-        new ItemDef("Esővíz","Rainwater","Tiszta esővíz gyűjtőből.","Clean rainwater from a collector.",0,0,-1,40,0),
+        new ItemDef("Esővíz","Rainwater","Tiszta esővíz a gyűjtőből vagy a hordóból. Innivaló, teához és öntözéshez is kell.","Clean rainwater from the collector or the barrel. A drink, and good for tea and watering.",0,0,-1,40,0),
         new ItemDef("Füstölt hal","Smoked fish","Füstön tartósított hal, laktató.","Smoke-preserved fish, very filling.",0,0,50,-1,5),
         new ItemDef("Tartósított gyümölcs","Preserved fruit","Szárított gyümölcs méz nélkül is édes.","Dried fruit, sweet even without honey.",0,0,30,10,0),
-        new ItemDef("Esővízgyűjtő","Rain collector","Vászon és bambusz: esőben megtelik vízzel.","Canvas and bamboo: fills with water when it rains.",-1,-1,-1,-1,0),
+        new ItemDef("Esővízgyűjtő","Rain collector","Esőben óránként egy adag vizet gyűjt, legfeljebb ötöt. A többi a hordóba folyik, ha áll egy a szigeten.","Gathers one portion of water for every hour of rain, five at most. The rest runs into a barrel if one stands on the island.",-1,-1,-1,-1,0),
         new ItemDef("Szárítóállvány","Drying rack","Hal és gyümölcs szárítására.","For drying fish and fruit.",-1,-1,-1,-1,0),
         new ItemDef("Fejlesztett láda","Reinforced chest","Nagyobb, gyantával vízhatlanított tároló.","A larger, resin-sealed storage chest.",-1,-1,-1,-1,0),
         new ItemDef("Függőágy","Hammock","Két fa között a legjobb pihenés.","The best rest hangs between two trees.",-1,-1,-1,-1,0),
-        new ItemDef("Halcsapda","Fish trap","Sekély vízbe téve magától fog halat.","Set in shallow water it catches fish by itself.",-1,-1,-1,-1,0),
+        new ItemDef("Halcsapda","Fish trap","Naponta egyszer fog barna halat: víz melletti mezőn kettőt, máshol egyet.","Catches brown fish once a day: two on a tile beside water, one elsewhere.",-1,-1,-1,-1,0),
         new ItemDef("Lámpás","Lantern","Gyantával táplált fény a sötét órákra.","Resin-fed light for the dark hours.",0,-1,-1,-1,0),
-        new ItemDef("Javítókészlet","Repair kit","Szög, rost és gyanta: tutajhoz, menedékhez.","Nails, fibre and resin for raft and shelter.",0,-1,-1,-1,0),
-        new ItemDef("Víztömlő","Water skin","Hordozható víztároló hosszabb útra.","Portable water storage for longer trips.",0,0,-1,60,0),
+        new ItemDef("Javítókészlet","Repair kit","Szög, rost és gyanta. Ha a horgászbotod eltörne, elfogy, és a bot megmarad.","Nails, fibre and resin. When your fishing rod would break, it is used up and the rod is saved.",0,-1,-1,-1,0),
+        new ItemDef("Víztömlő","Water skin","Ivás után üres lesz, de megmarad. Esővízgyűjtőnél, hordónál vagy a Ködsziget forrásánál újratöltheted.","It is empty after you drink, but you keep it. Refill it at a rain collector, a barrel or the spring of Fog Island.",0,0,-1,60,0),
         new ItemDef("Fejlesztett menedék","Reinforced shelter","Viharban is száraz, kényelmes menedék.","A dry, comfortable shelter even in a storm.",-1,-1,-1,-1,0),
-        new ItemDef("Vitorlás tutaj","Sailing raft","Vitorlával gyorsabb és messzebbre jut.","With a sail it goes faster and farther.",-1,-1,-1,-1,0),
-        new ItemDef("Hajózási készlet","Navigation kit","Iránytű, térkép és jelzőfény egy csomagban.","Compass, map and signal light in one pack.",0,-1,-1,-1,0),
+        new ItemDef("Vitorlás tutaj","Sailing raft","A vitorlával csaknem harmadával gyorsabb a vízen.","With its sail it is nearly a third faster on the water.",-1,-1,-1,-1,0),
+        new ItemDef("Hajózási készlet","Navigation kit","Iránytű, térkép és lámpás egy csomagban: mindhármat pótolja.","Compass, map and lantern in one pack: it stands in for all three.",0,-1,-1,-1,0),
         new ItemDef("Jelzőfény-alkatrész","Signal-light part","Régi fémalkatrész a világítótoronyhoz.","An old metal part for the lighthouse.",0,-1,-1,-1,0),
         new ItemDef("Expedíciós csomag","Expedition pack","Élelem, víz és eszköz egy hosszabb útra.","Food, water and gear for a longer voyage.",0,-1,-1,-1,0),
         new ItemDef("Világítótorony-lencse","Lighthouse lens","Csiszolt üveglencse; messzire viszi a fényt.","Polished glass lens; carries light far.",0,-1,-1,-1,0),
-        new ItemDef("Kincsesláda","Treasure chest","A Ködsziget elrejtett kincse.","The hidden treasure of Fog Island.",0,-1,-1,-1,0),
+        new ItemDef("Kincsesláda","Treasure chest","A Ködsziget elrejtett kincse. Emléke a kunyhód polcán áll.","The hidden treasure of Fog Island. A keepsake of it stands on the shelf of your hut.",0,-1,-1,-1,0),
     };
+
+    static final ItemDef TORCH_ITEM=new ItemDef("Fáklya","Torch",
+        "Bárhol összekötheted egy ágból és egy száraz fűből, és bárhol meggyújthatod. Hat játékórán át világít, esőben hamarabb elalszik. Barlangban is jó.",
+        "You can tie it anywhere from a branch and some dry grass, and light it anywhere. It gives light for six game hours, less in the rain. Good in caves too.",0,-1,-1,-1,0);
 
     record RecipeDef(int item,int context,int[][] ingredients,int[][] tools) {}
     private static int[][] pairs(int... values){
@@ -85,6 +91,8 @@ final class ExpansionCatalog {
         new RecipeDef(NAV_KIT,-1,pairs(80,1,23,1,LANTERN,1),pairs()),
         new RecipeDef(SIGNAL_PART,-1,pairs(13,4,RESIN,1,CHARCOAL,1),pairs(77,1)),
         new RecipeDef(EXPEDITION_PACK,-1,pairs(DRIED_FISH,2,WATER_SKIN,1,LANTERN,1),pairs()),
+        // The campfire asks for no tool to be lit either.
+        new RecipeDef(TORCH,-1,pairs(Exposure.BRANCH,1,Exposure.DRY_GRASS,1),pairs()),
     };
 
     static boolean isStructure(int id){

@@ -406,6 +406,7 @@ final class SoundScene {
             case 87,88->"clay";
             case 123,125,127->"fire_light";
             case 144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159->"fire_light"; // Kitchen
+            case ExpansionCatalog.TORCH->"pick_wood";
             case 124,128->"pick_leaves";
             case 9,10,15,19,34,82,85,94,117,129,130,131,133,137,138->"build";
             case 11,37->"saw";

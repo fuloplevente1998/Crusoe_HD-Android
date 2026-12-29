@@ -264,7 +264,6 @@ final class TextsPart7 {
         map.put("Az út az északkeleti öbölből indul. Két sziklát kell felrobbantanod hozzá.","The way starts from the north-eastern bay. You have to blast two boulders.");
         map.put("Barlangokban és a Ködszigeten találsz, ott fejsze kell hozzá.","Found in caves and on Fog Island, where it takes an axe.");
         map.put("A Ködszigeten terem, bozótvágó kell hozzá.","Grows on Fog Island, it takes a machete.");
-        map.put("Az esővízgyűjtő ad, amikor esik.","The rain collector gives it when it rains.");
         map.put("Szerszámok","Tools");
         map.put("A hajóhoz","For the ship");
         map.put("Alapanyagok","Materials");

@@ -14,8 +14,6 @@ final class Exposure {
     /** Tiles around a campfire: what it warms, what it lights, where no big cat comes. */
     static final float WARM=2.6f, LIT=4.2f;
     static final int GUARDED=3;
-    /** Wool coat, fur trousers, fur boots, fur hat. */
-    private static final int[] WARM_CLOTHES={101,105,110,114};
     private static final float LOOK=.25f;
 
     private final GameEngine game;
@@ -96,12 +94,8 @@ final class Exposure {
     float pace(){return game.afloat()||canSee()?1:DARK_PACE;}
 
     boolean soaked(){return game.expansion.wet>=SOAKED;}
-    /** How much of the cold his clothes let through, 0 with wool and fur from head to foot. */
-    float chill(){
-        int worn=0;
-        for(int slot=0;slot<4;slot++)for(int item:WARM_CLOTHES)if(game.wornItem(slot)==item)worn++;
-        return 1-worn/4f;
-    }
+    /** How much of the cold his clothes let through. */
+    float chill(){return Clothes.chill(game);}
     boolean cold(){
         return soaked()&&(dark()||game.weather()==WeatherSystem.STORM)&&!byFire()&&!sheltered()&&chill()>0;
     }
@@ -113,11 +107,7 @@ final class Exposure {
         boolean rain=raining(weather);
         if(byFire())return rain&&!sheltered()?-3:-6;
         if(sheltered())return -1.7f;
-        if(rain){
-            int worn=0;
-            for(int slot=0;slot<4;slot++)if(game.wornItem(slot)>=0)worn++;
-            return (weather==WeatherSystem.STORM?2.5f:1.4f)*(1-.12f*worn);
-        }
+        if(rain)return (weather==WeatherSystem.STORM?2.5f:1.4f)*Clothes.wetting(game);
         if(dark())return -.5f;
         return weather==WeatherSystem.HEAT?-2.8f:weather==WeatherSystem.SUNNY?-1.7f:-.9f;
     }
@@ -129,7 +119,11 @@ final class Exposure {
         if(state.wet>0||raining(weather))state.wet=Math.max(0,Math.min(100,state.wet+soak(weather)*dt));
         if(burning()){
             state.torch=Math.max(0,state.torch-dt/18*(raining(weather)&&!sheltered()?3:1));
-            if(state.torch==0&&dark()&&quiet>=PATIENCE)game.say("Kialudt a fáklyád. Tábortűznél gyújthatsz másikat.");
+            // The next one from the satchel must not wait until something else has been read.
+            boolean spare=game.inventory[ExpansionCatalog.TORCH]>0;
+            if(state.torch==0&&(dark()||game.finds.cave.inside())&&(spare||quiet>=PATIENCE))
+                game.say(spare?"Kialudt a fáklyád. Van még a tarisznyádban: a Fáklya gombbal meggyújthatod a következőt."
+                    :"Kialudt a fáklyád. Egy ágból és egy száraz fűből bárhol készíthetsz másikat.");
         }
         boolean freezing=cold();
         if(freezing&&game.health>COLD_FLOOR)game.health=Math.max(COLD_FLOOR,game.health-.12f*chill()*dt);
@@ -187,22 +181,33 @@ final class Exposure {
         return soaked()&&!byFire()&&!roof(game.objectAt(tile))?.8f:1;
     }
 
-    /** Offered at a campfire from the late afternoon on, or for a dark cave, while no torch burns. */
+    private boolean needsTorch(){return !game.isDead()&&!game.afloat()&&game.expansion.torch<1;}
+    /** One from the satchel burns anywhere on foot, once the last one is as good as gone. */
+    boolean canLightCarried(){return needsTorch()&&game.inventory[ExpansionCatalog.TORCH]>0;}
+    private boolean canBindOne(){return byFire()&&game.inventory[BRANCH]>0&&game.inventory[DRY_GRASS]>0;}
+    /**
+     * The button: from the late afternoon on, or for a dark cave, while no torch burns. Without one in
+     * the satchel a campfire, a branch and dry grass do as well.
+     */
     boolean canLightTorch(){
-        return !game.isDead()&&!game.afloat()&&(game.hour>=17||game.hour<5||game.finds.wantsTorch())&&byFire()
-            &&game.expansion.torch<1&&game.inventory[ExpansionCatalog.LANTERN]==0
-            &&game.inventory[BRANCH]>0&&game.inventory[DRY_GRASS]>0;
+        boolean carried=canLightCarried();
+        return needsTorch()&&game.inventory[ExpansionCatalog.LANTERN]==0&&(carried||canBindOne())
+            &&(game.hour>=17||game.hour<5||game.finds.wantsTorch()
+                ||carried&&(dark()||game.finds.cave.inside()||game.finds.nearCave()>=0));
     }
     String lightTorch(GameEngine.SaveCommit save)throws IOException {
-        if(!canLightTorch())return "Fáklyához tábortűz, egy ág és egy száraz fű kell.";
+        boolean carried=canLightCarried();
+        if(!carried&&!canLightTorch())return "Fáklyához egy ág és egy száraz fű kell.";
         float before=game.expansion.torch;
         int flags=game.expansion.findFlags;
-        game.inventory[BRANCH]--;game.inventory[DRY_GRASS]--;
+        int[] bag=game.inventory.clone();
+        if(carried)game.inventory[ExpansionCatalog.TORCH]--;
+        else{game.inventory[BRANCH]--;game.inventory[DRY_GRASS]--;}
         game.expansion.torch=TORCH_HOURS;burn(true);
         try {
             save.commit();
         }catch(IOException e){
-            game.inventory[BRANCH]++;game.inventory[DRY_GRASS]++;
+            System.arraycopy(bag,0,game.inventory,0,bag.length);
             game.expansion.torch=before;game.expansion.findFlags=flags;
             throw e;
         }

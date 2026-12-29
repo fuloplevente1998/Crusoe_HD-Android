@@ -126,7 +126,7 @@ public final class HomesteadChecks {
             storm=true;
             for(int i=0;i<e.objects.length;i++)if(GameEngine.animalThreat(e.objects[i]-1)!=null)e.objects[i]=0;
             run(e,40);
-            check(told.contains("A papagáj nyugtalan: vihar közeleg."),"the storm is told");
+            check(told.contains("A papagáj nyugtalan: vihar közeleg.")||told.contains("The parrot is restless: a storm is coming."),"the storm is told");
         }
         check(storm,"there was a storm to come");
     }
@@ -272,7 +272,7 @@ public final class HomesteadChecks {
         check(Arrays.equals(back.encode(),block)&&back.arrows==2,"read back");
         back.decode(plain.encode());
         check(back.home[Homestead.TRUST]==0,"an older save clears it");
-        for(int[] bad:new int[][]{{40,4},{41,-1},{42,179},{43,1},{43,4},{45,0},{46,64},{46,5},{46,8},{49,1<<Achievements.COUNT},{50,4},{51,1},{55,1},{36,1}}){
+        for(int[] bad:new int[][]{{40,4},{41,-1},{42,179},{43,1},{43,4},{45,0},{46,64},{46,5},{46,8},{49,1<<Achievements.COUNT},{50,4},{51,1},{55,1},{36,6}}){
             int[] broken=block.clone();broken[bad[0]]=bad[1];
             boolean refused=false;
             try{new ExpansionState().decode(broken);}catch(IllegalArgumentException x){refused=true;}

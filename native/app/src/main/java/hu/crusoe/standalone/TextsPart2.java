@@ -28,7 +28,6 @@ final class TextsPart2 {
         map.put("Eredmény","Result");
         map.put("Eszköz: ","Tool: ");
         map.put("Eszközök · megmaradnak","Tools · kept");
-        map.put("Ez a hordó nem sokat mutat, de bőven elég vizet tárol.","This barrel does not look like much, but stores plenty of water.");
         map.put("Ez a háló nagyon hasznos lesz apró halak fogásához.","This net will be very useful for catching small fish.");
         map.put("Ez a kaland véget ért. Töltsd vissza az utolsó mentést, vagy indíts új kalandot.","This adventure has ended. Reload the last save or start a new adventure.");
         map.put("Ez az! Egy hordó igazi puskapor! Biztosan kalózok hagyták itt!","That is it! A barrel of real gunpowder! Pirates must have left it!");
@@ -36,7 +35,6 @@ final class TextsPart2 {
         map.put("Ez egy lián.","This is a liana.");
         map.put("Ez egyszerűen finom!","This is simply delicious!");
         map.put("Ez ijesztő.","This is scary.");
-        map.put("Ez nagyon jól jön majd a nyílt tengeren.","This will be very useful on the open sea.");
         map.put("Ez nem felszedhető tárgy.","This item cannot be picked up.");
         map.put("Ez nem fogyasztható.","This is not edible.");
         map.put("Ez nem használható ebben a minijátékban.","This cannot be used in this minigame.");
@@ -48,7 +46,6 @@ final class TextsPart2 {
         map.put("Ezzel a remek horgászbottal a halaknak esélyük sincs.","With this fine rod, the fish stand no chance.");
         map.put("Ezzel bármilyen fát elvághatok!","With this I can cut any tree!");
         map.put("Ezzel fazekat készíthetek.","I can make pots with this.");
-        map.put("Ezzel főzhetek!","I can cook with this!");
         map.put("Ezúttal nem sikerült. Próbáld újra.","It did not work this time. Try again.");
         map.put("Folytatás","Continue");
         map.put("Mentett kaland","Saved adventure");
@@ -85,7 +82,6 @@ final class TextsPart2 {
         map.put("Feltöltés most","Upload now");
         map.put("Mérés és mentés","Measuring and saving");
         map.put("Automatikus mentés a Google Drive rejtett alkalmazásmappájába. Minden telepítés külön másolatot kap. A visszaállítás kézi.","Automatic saves to a hidden Google Drive app folder. Every installation keeps its own copy. Restoring is manual.");
-        map.put("Fantasztikus! Most már meghatározhatom a helyzetemet a szigeten, és ha minden jól megy, megszökhetek!","Fantastic! Now I can determine my position on the island and, if all goes well, escape!");
         map.put("Favágás","Chop wood");
         map.put("Felszállás","Board");
         map.put("Felveszem","Wear");
@@ -112,7 +108,6 @@ final class TextsPart2 {
         map.put("Fúj! De szükségem van erre a gilisztára a horgászathoz.","Yuck! But I need this worm for fishing.");
         map.put("Füstöt láttam a zátony mögött. Mire a partra értem, már elült. ","I saw smoke behind the reef. By the time I reached shore, it had died down. ");
         map.put("FŐMENÜ","MAIN MENU");
-        map.put("Főzzünk!","Let us cook!");
         map.put("Főzés","Cook");
         map.put("Főzés a tűznél","Cooking at the fire");
         map.put("Google-fiók ellenőrzése…","Checking Google account…");
@@ -276,7 +271,6 @@ final class TextsPart2 {
         map.put("Mire használhatnám? Talán ha lenne egy bozótvágóm…","What could I use it for? Maybe if I had a machete…");
         map.put("Miért ne, elég ehetőnek látszik.","Why not, it looks edible enough.");
         map.put("Most ","Now ");
-        map.put("Most már van egy nagy, kényelmes ágyam.","Now I have a big, comfortable bed.");
         map.put("Most már van egy nagyon hasznos fejszém.","Now I have a very useful axe.");
         map.put("Most, hogy megjavítottam, itt az ideje egy napnak a mangrovemocsarakban.","Now that I repaired it, time for a day in the mangrove marshes.");
         map.put("Most, hogy újjáépítettem a hajót, elhagyhatom ezt a szigetet…","Now that I rebuilt the ship, I can leave this island…");

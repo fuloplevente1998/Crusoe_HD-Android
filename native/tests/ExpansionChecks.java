@@ -239,7 +239,7 @@ public final class ExpansionChecks {
         GameData data=new GameData(Files.newInputStream(Path.of(args[0])));
 
         // Catalog: original 120/45 preserved, 24 new items, 19 new recipes, HU+EN.
-        check(data.items.length==160,"144 items and 16 cooked foods");
+        check(data.items.length==161,"144 items, 16 cooked foods and the torch");
         kitchen(data);
         satchel(data);
         ailments(data);
@@ -251,7 +251,7 @@ public final class ExpansionChecks {
         check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
             "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);
         Set<String> names=new HashSet<>();
-        for(int id=0;id<160;id++){
+        for(int id=0;id<161;id++){
             check(names.add(data.items[id].name),"distinct name "+id);
             check(!data.items[id].description.isBlank(),"description "+id);
             check(ItemArtMap.artKey(id).equals("none")==(id==95),"art key "+id);
@@ -260,7 +260,7 @@ public final class ExpansionChecks {
             check(!def.hu().isEmpty()&&!def.en().isEmpty()
                 &&!def.descHu().isEmpty()&&!def.descEn().isEmpty(),"HU/EN "+def.hu());
         for(ExpansionCatalog.RecipeDef r:ExpansionCatalog.RECIPES){
-            check(r.item()>=120&&r.item()<144,"recipe result "+r.item());
+            check(r.item()>=120&&r.item()<144||r.item()==ExpansionCatalog.TORCH,"recipe result "+r.item());
             for(int[] pair:r.ingredients())
                 check(pair[0]>=0&&pair[0]<144&&pair[1]>0,"ingredient "+r.item());
             for(int[] pair:r.tools())
@@ -503,11 +503,14 @@ public final class ExpansionChecks {
         int collector=rain.findObject(ExpansionCatalog.RAIN_COLLECTOR);
         check(collector>=0,"collector placed");
         rain.x=collector%180+.5f;rain.y=collector/180+1.5f;rain.selected=collector;
+        check(rain.interact(()->{}).contains("üres"),"nothing in it before it has rained");
+        rain.advanceTime(1);rain.selected=collector;
         String collected=rain.interact(()->{});
         check(rain.inventory[ExpansionCatalog.RAINWATER]>=1,"rain collected: "+collected);
         rain.expansion.weatherOverride=WeatherSystem.SUNNY;
+        rain.selected=collector;
         String dry=rain.interact(()->{});
-        check(dry.contains("száraz")||dry.contains("eső"),"dry collector message: "+dry);
+        check(dry.contains("üres"),"one hour, one portion: "+dry);
 
         GameEngine trapCamp=new GameEngine(data);
         int trap=ExpansionCatalog.FISH_TRAP;

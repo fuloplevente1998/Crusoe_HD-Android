@@ -19,6 +19,8 @@ final class SurvivalRules {
     static final float IDLE_ENERGY_PER_SECOND = .005f;
     static final float STARVATION_DAMAGE_PER_SECOND = .05f;
     static final int CATCHES_PER_ROD = 3;
+    /** So much faster a raft goes with the big sail on it. */
+    static final float SAIL_FACTOR = 1.3f;
 
     private SurvivalRules() {}
 }

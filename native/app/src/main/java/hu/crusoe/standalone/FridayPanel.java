@@ -136,6 +136,7 @@ final class FridayPanel {
         offer(content,action,possible,deed,null);
         show(title,content);
     }
+    static LinearLayout scene(GameActivity activity,int scene,String text){return new FridayPanel(activity).scene(scene,text);}
     private LinearLayout scene(int scene,String text){
         LinearLayout content=activity.list();
         View picture=new View(activity){

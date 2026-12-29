@@ -287,10 +287,10 @@ final class IslandStory {
 
     // Progress and its completion notice belong to the same transaction as the action.
     record StorySnapshot(int flags,int dailyDay,int[] tasks,int[] progress,int claimed,
-                                 QuestManager.Snapshot quests,ExpansionState.Snapshot expansion,int[] islands,String notice,int revision) {}
+                                 QuestManager.Snapshot quests,ExpansionState.Snapshot expansion,int[] islands,CampLife.Snapshot life,String notice,int revision) {}
     StorySnapshot storySnapshot(){
         return new StorySnapshot(storyFlags,dailyDay,dailyTask.clone(),dailyProgress.clone(),dailyClaimed,
-            game.quests.snapshot(),game.expansion.snapshot(),game.islands.state.clone(),game.notice,game.noticeRevision);
+            game.quests.snapshot(),game.expansion.snapshot(),game.islands.state.clone(),game.life.snapshot(),game.notice,game.noticeRevision);
     }
     /** Runs a change of the story and saves it; when the save fails everything is as before. */
     void savingStory(Runnable change,Runnable undo,SaveCommit save)throws IOException {
@@ -310,7 +310,7 @@ final class IslandStory {
         dailyClaimed=snapshot.claimed();
         game.quests.restore(snapshot.quests());
         game.expansion.restore(snapshot.expansion());
-        game.islands.restore(snapshot.islands());
+        game.islands.restore(snapshot.islands());game.life.restore(snapshot.life());
         game.notice=snapshot.notice();game.noticeRevision=snapshot.revision();
     }
 
