@@ -189,11 +189,11 @@ final class SoundScene {
         // The 3D legs set off with one foot under him: from there the ear counts with them, and hears a foot when it lands.
         if(way>0&&halt>.09f){
             speed=Math.max(speed,Math.max(.6f/2.56f,.7f*way/dt));
-            stride=duty(speed,e.runs()?1:0);
+            stride=duty(speed,e.running()?1:0);
         }
         halt=way>0?0:halt+dt;
         speed+=((way>0?way/dt:0)-speed)*(1-(float)Math.exp(-(way>0?9:12)*dt));
-        runBlend+=((e.runs()?1:0)-runBlend)*(1-(float)Math.exp(-15*dt));
+        runBlend+=((e.running()?1:0)-runBlend)*(1-(float)Math.exp(-15*dt));
         if(e.afloat()!=wasAfloat){
             wasAfloat=e.afloat();
             out.play("splash",.55f,0,between(.95f,1.1f),0);

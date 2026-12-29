@@ -504,7 +504,7 @@ public final class EngineChecks {
         float slow=game.x-startX,slowFrame=game.animation;
         game.x=startX;game.animation=0;
         game.update(.1f,.90f,0);
-        check(Math.abs(game.x-startX-.15f)<.001f&&!game.running()&&!game.runs(), "A near-full stick still walks at 1.5 tiles per second");
+        check(Math.abs(game.x-startX-.15f)<.001f&&!game.running(), "A near-full stick still walks at 1.5 tiles per second");
         check(slow>0&&game.x-startX>slow&&game.animation>slowFrame,
             "Partial joystick travel walks and animates slower than full travel");
         float beforeRun=game.energy;
@@ -520,24 +520,22 @@ public final class EngineChecks {
         game.x=startX;game.y=startY;game.stop();
         check(game.navigate((int)startX+1,(int)startY),"A neighbouring clear tile has a route");
         game.update(.1f,0,0);
-        check(!game.running()&&!game.runs()&&Math.abs(game.x-startX-.15f)<.005f,"He walks to a tile close by");
+        check(!game.running()&&Math.abs(game.x-startX-.15f)<.005f,"He walks to a tile close by");
         GameEngine far=new GameEngine(data);
         search:for(int y=(int)far.y-14;y<=far.y+14;y++)for(int x=(int)far.x-14;x<=far.x+14;x++)
             if(x>0&&y>0&&Math.hypot(x-far.x,y-far.y)>9&&far.navigate(x,y))break search;
         check(!far.route.isEmpty(),"There is a longer way from the start");
-        int end=far.route.peekLast();float fastest=0,spent=0;boolean walksIn=false;
-        for(int i=0;i<900&&!far.route.isEmpty();i++){
-            float beforeX=far.x,beforeY=far.y,energy=far.energy;
+        // Over half a second at a time: a way point reached adds its last hair's breadth to one frame.
+        int end=far.route.peekLast(),frames=0;float fastest=0,walked=0;
+        for(int i=0;i<1800&&!far.route.isEmpty();i++){
+            float beforeX=far.x,beforeY=far.y;
             far.update(1f/60,0,0);
-            float pace=(float)Math.hypot(far.x-beforeX,far.y-beforeY)*60;
-            fastest=Math.max(fastest,pace);
-            if(far.runs()&&pace>2.5f)spent=Math.max(spent,energy-far.energy);
-            if(far.walking)walksIn=!far.runs()&&pace<=SurvivalRules.WALK_SPEED+.01f;
-            check(!far.running(),"A tapped way never takes the energy of the run on the button");
+            walked+=(float)Math.hypot(far.x-beforeX,far.y-beforeY);
+            if(++frames==30){fastest=Math.max(fastest,walked*2);walked=0;frames=0;}
+            check(!far.running(),"A tapped way is walked");
         }
-        check(Math.hypot(end%180+.5-far.x,end/180+.5-far.y)<1&&Math.abs(fastest-SurvivalRules.RUN_SPEED)<.02f&&walksIn,
-            "He runs a long tapped way and walks the last of it: "+fastest);
-        check(spent<SurvivalRules.WALKING_ENERGY_PER_SECOND*2/60,"A tile of the tapped way costs what it always did");
+        check(Math.hypot(end%180+.5-far.x,end/180+.5-far.y)<1&&Math.abs(fastest-SurvivalRules.WALK_SPEED)<.1f,
+            "He walks a long tapped way: "+fastest);
         game.x=startX;game.y=startY;game.stop();
         for(int i=0;i<10;i++)game.update(.05f,1,1);
         float diagX=game.x,diagY=game.y;game.update(.1f,1,1);

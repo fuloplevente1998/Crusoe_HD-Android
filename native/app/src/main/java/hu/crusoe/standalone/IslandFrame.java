@@ -65,7 +65,7 @@ final class IslandFrame {
                 // Native walking phase advances with actual travel, including partial stick input.
                 .append(",\"stride\":").append(game.animation / 8f)
                 .append(",\"moving\":").append(game.walking && !game.afloat())
-                .append(",\"running\":").append(game.runs())
+                .append(",\"running\":").append(game.running())
                 .append(",\"afloat\":").append(game.afloat())
                 .append(",\"raftArt\":").append(game.raftArt())
                 .append(",\"lamp\":").append(game.exposure.lamp())

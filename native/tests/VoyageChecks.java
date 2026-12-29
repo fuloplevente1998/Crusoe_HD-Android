@@ -85,12 +85,15 @@ final class VoyageChecks {
         landFor(game.findObject(97));
         gather(97,1);
         for(int[] source:new int[][]{{106,10,70},{58,15,70},{17,6,65},{10,8,65},{33,10,65}}){
-            embark();
             int target=source[1]*WIDTH+source[0];
-            int[] path=pathsTo(target,true);
-            landNear(target,path,6,"the coastal shell at ("+source[0]+", "+source[1]+")");
-            followAndClear(target,path);
-            pick(source[0],source[1],source[2]);
+            // Clearing his way past a prowling animal he may have picked it up already.
+            if(game.objectAt(target)==source[2]){
+                embark();
+                int[] path=pathsTo(target,true);
+                landNear(target,path,6,"the coastal shell at ("+source[0]+", "+source[1]+")");
+                followAndClear(target,path);
+                pick(source[0],source[1],source[2]);
+            }
             if(source[0]==17)visitPickup(22,12,66);
             eatIfNeeded(game);
         }
@@ -371,6 +374,8 @@ final class VoyageChecks {
                 if(around[position]>=0&&!wildlifeDanger()[around[position]]&&++detours<=40){towardTarget=around;tile=around[position];}
             }
             int item=game.objectAt(tile);
+            // Beside what he came for is near enough: it is not to be walked into.
+            if(tile==target&&!game.passable(tile%WIDTH,tile/WIDTH)&&game.near(target,1.8f))break;
             if(item>=0&&!game.passable(tile%WIDTH,tile/WIDTH)){
                 if(game.data.items[item].attributes[2]==81){
                     towardTarget=pathsTo(target,true);
@@ -379,7 +384,7 @@ final class VoyageChecks {
                 }
                 pick(tile%WIDTH,tile/WIDTH,item);
             }
-            moveToTile(tile);
+            if(!moveToTile(tile))continue;
             eatIfNeeded(game);
             require(!game.isDead()&&(int)game.x==tile%WIDTH&&(int)game.y==tile/WIDTH,
                 "Cannot cross tile "+tile+" with "+game.health+" life. "+game.notice);
@@ -420,11 +425,12 @@ final class VoyageChecks {
         check(!game.afloat(),"Disembark "+label);
     }
 
-    private void moveToTile(int tile){
+    /** False if something has grown in the way since the route was made. */
+    private boolean moveToTile(int tile){
         for(int frame=0;frame<16;frame++){
             float dx=tile%WIDTH+.5f-game.x,dy=tile/WIDTH+.5f-game.y;
             float distance=(float)Math.hypot(dx,dy);
-            if(distance<.015f)return;
+            if(distance<.015f)return true;
             // An animal may step in his way after the route was made: let it move on.
             for(int wait=0;wait<200&&!game.afloat()&&!game.isDead()&&!game.passable(tile%WIDTH,tile/WIDTH);wait++)game.update(.05f,0,0);
             // On foot he walks, as one does with a long way to go: a run would leave him without energy.
@@ -433,6 +439,8 @@ final class VoyageChecks {
             game.update(Math.min(.1f,distance/speed),dx/distance*stick,dy/distance*stick);
             if(game.health<previousHealth)recoverWhileTravelling();
         }
+        // On a long way the morning can come, and with it the grass grows again.
+        if(!game.passable(tile%WIDTH,tile/WIDTH)&&game.objectAt(tile)>=0)return false;
         throw new AssertionError("Stopped before tile "+tile+" with "+game.health+" life. "+game.notice);
     }
 
