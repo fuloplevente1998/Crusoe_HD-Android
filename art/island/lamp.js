@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fireClock, firePower, flames } from './fire.js';
 import { itemShape } from './items.js';
+import { mix, Sculpt, tone } from './sculpt.js';
 
 // What Robinson holds up in the dark: 1 the lantern, 2 a burning torch
 // (Exposure.lamp). It lights the ground through the one light of the nearest
@@ -9,24 +10,26 @@ import { itemShape } from './items.js';
 const LANTERN = 1, TORCH = 2;
 const { damp } = T.MathUtils;
 
-function painted(geometry, hex) {
-    const g = geometry.index ? geometry.toNonIndexed() : geometry, c = new T.Color(hex), n = g.attributes.position.count;
-    const colours = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) c.clone().multiplyScalar(.86 + .28 * Math.abs(Math.sin(i * 12.9))).toArray(colours, 3 * i);
-    g.setAttribute('color', new T.BufferAttribute(colours, 3));
-    g.deleteAttribute('uv');
-    return g;
-}
+const { sin, cos, PI } = Math;
+const STRAW = [0xc8aa66, 0xa08045, 0xdfca92, 0x846636];
 
-// A branch with a head of twisted dry grass, held at a third of its length.
-export function torchShape() {
-    const stick = new T.CylinderGeometry(.030, .021, .74, 8, 3).translate(0, .16, 0);
-    const at = stick.attributes.position;
-    for (let i = 0; i < at.count; i++) at.setX(i, at.getX(i) + .014 * Math.sin(at.getY(i) * 9));
-    const parts = [painted(stick, 0x7d5230)];
-    for (let i = 0; i < 4; i++) parts.push(painted(new T.TorusGeometry(.043 + .008 * Math.sin(i * 2.1), .021, 6, 12).rotateX(Math.PI / 2 + .16 * (i % 2 ? 1 : -1)).translate(0, .43 + i * .036, 0), i % 2 ? 0xb58a45 : 0x8d6a33));
-    parts.push(painted(new T.SphereGeometry(.05, 10, 6).translate(0, .57, 0), 0x3b2415));
-    return mergeGeometries(parts);
+/** The branch of a torch, held at a third of its length. */
+export function torchStick() {
+    const s = new Sculpt(3);
+    s.tube([[0, -.21, 0], [.012, .02, .008], [-.010, .24, 0], [0, .46, 0]], [.022, .032], (t, u) => tone(0x7d5230, .72 + .5 * Math.abs(sin(u * 9 + t * 14))), 'wood', { sides: 7, steps: 5 });
+    s.tube([[-.006, .12, 0], [.035, .17, .012], [.050, .215, .018]], [.014, .007], 0x6a4426, 'wood', { sides: 5, steps: 2 });
+    return s.geometry();
+}
+/** Its head: dry grass, bent over and tied with two turns of it. A burning one is black at the tips. */
+export function torchHead(burnt = false) {
+    const s = new Sculpt(5), ash = (hex, y) => burnt ? mix(hex, 0x2a180d, 2.6 * (y - .46) / .2) : hex;
+    s.lathe([[.030, .30], [.046, .335], [.040, .365], [.060, .42], [.068, .48], [.060, .54], [.034, .575], [0, .58]], (x, y, z) => ash(tone(STRAW[Math.round((Math.atan2(x, z) + PI) * 2) % 4], .45 + .30 * Math.abs(sin(Math.atan2(x, z) * 9))), y), 'straw', { sides: 14, bump: (a, y) => 1 + .07 * sin(a * 7 + y * 30) });
+    for (let i = 0; i < 40; i++) {
+        const a = i * 2.39996, up = i < 31, r = up ? i < 20 ? .050 : .060 : .036, y = up ? i < 20 ? .375 : .47 : .345, long = (up ? i < 20 ? .20 : .15 : .12) + .06 * s.random();
+        s.leaf([r * sin(a), y, r * cos(a)], [(up ? .30 : .8) * sin(a), up ? 1 : -.75, (up ? .30 : .8) * cos(a)], long, .017, (p, q) => ash(STRAW[i % 4], q), { droop: up ? .06 : -.05, steps: 2 });
+    }
+    for (const y of [.350, .368]) s.at([0, y, 0], [.10, y * 40, 0], 1, c => c.coil(.044, .010, 1.15, 0x7a4c22, 'straw', { rise: .008, steps: 8 }));
+    return s.geometry();
 }
 
 function halo() {
@@ -58,7 +61,7 @@ export function heldLight(hero, kit) {
     }
     const matte = new T.MeshLambertMaterial({ vertexColors: true });
     const held = new T.Group(), glow = halo();
-    const torch = new T.Mesh(torchShape(), matte), flame = flames();
+    const torch = new T.Mesh(mergeGeometries([torchStick(), torchHead(true)]), matte), flame = flames();
     flame.scale.setScalar(.36);
     flame.position.y = .47;
     torch.add(flame);

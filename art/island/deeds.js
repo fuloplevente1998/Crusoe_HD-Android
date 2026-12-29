@@ -23,6 +23,8 @@ export const BANG = .80, PIECE = 1.0;
 const HIGH = 1.46;
 /** So long his food turns over the fire (Deed.java: SPIT), then he takes it off. */
 export const SPIT = 2.1;
+// Nobody makes a branch: that is how the game tells of the torch he ties from one and dry grass (IslandCrafting.java), if not by its own number.
+const BRANCH = 8, TORCH = 160, ties = (kind, item) => kind === MAKE && (item === BRANCH || item === TORCH);
 // What ails him (Reactions.java): nothing in his hands, only the way he stands.
 const ails = kind => kind >= SHAKE;
 const walks = kind => kind === EAT || kind === DRINK, snatched = kind => kind === TAKE || kind === CUT || kind === GET;
@@ -234,7 +236,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
             flames?.scale.set(1, 1, 1);
             flames = map.root?.children.find(({ userData: { tx, tz } }) => tx === tile % 180 && tz === Math.floor(tile / 180))?.getObjectByName('Flames');
         }
-        if (kind === PUT || now.meat || kind === MAKE && !shown(item)) return;
+        if (kind === PUT || now.meat || ties(kind, item) || kind === MAKE && !shown(item)) return;
         thing = kind === COOK ? served(item) : make(item);
         thing.traverse(o => { o.castShadow = o.receiveShadow = true; });
         full.copy(thing.scale);
@@ -245,6 +247,19 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
         if (far) { thing.position.copy(place); thing.rotation.y = tile * 2.399 % (2 * Math.PI); }
         lain.copy(thing.quaternion);
         root.add(thing);
+    }
+    // From the hand that held it he takes it into the other one, looks at it and puts it away.
+    function torch(t, aim, other) {
+        const size = smooth(t, .06, .20) * (1 - smooth(aim.share, .45, 1)), over = smooth(t, 1.22, 1.42), c = Math.cos(hero.rotation.y), s = Math.sin(hero.rotation.y);
+        if (size < .01) return;
+        from.copy(arms.left).lerp(arms.right, other ? 0 : over);
+        // Its head leans to where the other hand winds, then up and a little forward.
+        const side = lerp(.42, .10, over), on = lerp(.10, .30, over);
+        at.set(from.x - side * c + on * s, from.y + 1, from.z + side * s + on * c);
+        for (const name of ['stick', 'grass']) {
+            const made = tools.along(name, from, at, spot.set(s, 0, c)), much = name === 'grass' ? lerp(.30, 1, smooth(t, .25, 1.15)) : 1;
+            made.scale.set(size * much, size, size * much);
+        }
     }
     // A blast is two movements, one after the other. `whole`: what is left of the thing's size.
     function part() {
@@ -349,13 +364,20 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
                 right.lerp(spot, 1 - there(t, .22, .46, 1.14, 1.36));
                 if (kind === EAT) right.y -= .10 * (there(t, .56, .64, .70, .78) + there(t, .84, .92, .98, 1.06));
             } else if (kind === MAKE) {
-                const blow = blowAt(t, [.34, .74, 1.14]);
-                ahead(.16, lerp(1.18, .74, blow), lerp(.44, .56, blow), right);
-                ahead(-.16, .72, .58, left);
+                if (ties(kind, now.item)) {
+                    // One hand holds the branch, the other winds the grass around its head.
+                    const round = t * 11;
+                    ahead(.10 + .12 * Math.cos(round), 1.06 + .05 * t, .52 + .10 * Math.sin(round), right);
+                    ahead(-.12, .74, .50, left);
+                } else {
+                    const blow = blowAt(t, [.34, .74, 1.14]);
+                    ahead(.16, lerp(1.18, .74, blow), lerp(.44, .56, blow), right);
+                    ahead(-.16, .72, .58, left);
+                    if (t < 1.24) use = 'hammer';
+                }
                 // Then he looks at it.
-                ahead(.02, 1.34, .52, spot);
+                if (ties(kind, now.item)) ahead(.40, 1.36, .34, spot); else ahead(.02, 1.34, .52, spot);
                 right.lerp(spot, smooth(t, 1.24, 1.50)).lerp(pouch, aim.share);
-                if (t < 1.24) use = 'hammer';
             } else if (kind === CHOP) {
                 const blow = blowAt(t, STROKES[CHOP]);
                 ahead(lerp(.46, -.06, blow), lerp(1.86, 1.02, blow), lerp(-.02, .70, blow), right);
@@ -396,6 +418,7 @@ export function deeds(scene, { hero, arms }, { make, shown, meat }) {
                 leg.scale.setScalar(smooth(t, .10, .26) * leftAt(t));
                 if (other) leg.position.copy(arms.left);
             }
+            if (ties(kind, now.item)) torch(t, aim, other);
             if (!thing) return;
             thing.visible = aim.item > 0;
             if (!thing.visible) return;

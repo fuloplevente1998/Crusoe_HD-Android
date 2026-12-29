@@ -169,3 +169,26 @@ test('standing about he shows what ails him, and walks out of it at once', () =>
         assert.equal(hands.kind, 0);
     }
 });
+
+test('the torch is tied without a hammer: grass comes onto the branch, and it goes into the pouch', () => {
+    const scene = new T.Scene(), hero = figure(), limbs = arms(hero), map = { height: () => 0 };
+    scene.add(hero);
+    const hands = deeds(scene, { hero, arms: limbs }, { make: () => assert.fail('no model of its own'), shown: () => true, meat: () => false });
+    let t = 0;
+    const until = end => {
+        for (; t < end; t += 1 / 60) {
+            hero.position.set(52 * TILE, 0, 110 * TILE); hero.rotation.y = 0;
+            hands.update([1, MAKE, 8, -1, 0], map); hands.stand(1 / 60, false, hero); hands.bend(1 / 60); hands.hold(1 / 60);
+        }
+        const seen = [];
+        scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.visible && o.parent.visible) seen.push(o); });
+        return seen;
+    };
+    const [stick, grass, ...more] = until(.6);
+    assert.equal(more.length, 0);
+    const thin = grass.scale.x;
+    assert.ok(stick.position.distanceTo(limbs.left) < 1e-6 && thin < .9);
+    until(1.6);
+    assert.ok(grass.scale.x > .99 && stick.position.distanceTo(limbs.right) < 1e-6);
+    assert.equal(until(2.3).length, 0);
+});
