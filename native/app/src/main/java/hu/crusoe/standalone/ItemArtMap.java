@@ -10,7 +10,7 @@ package hu.crusoe.standalone;
  * {@link #CELL} selects a cell. The broken raft has a standalone bitmap.
  * Every item has a painted picture of its own: no two share a cell, only cooked food has
  * the raw one's in another colour, and
- * nothing but the torch is drawn from plain shapes (art/items, native/docs/ARTWORK.md).
+ * nothing is drawn from plain shapes (art/items, native/docs/ARTWORK.md).
  */
 final class ItemArtMap {
     static final int BROKEN_RAFT_SHEET = 5;
@@ -48,7 +48,7 @@ final class ItemArtMap {
         assign(WORN2_SHEET, new int[][]{{93,7}}); // Giant log.
         // Cooked food is the raw one with another colour (ItemArt.cooked).
         for(int id=Kitchen.FIRST;id<ExpansionCatalog.TORCH;id++){SHEET[id]=SHEET[Kitchen.raw(id)];CELL[id]=CELL[Kitchen.raw(id)];}
-        SHEET[ExpansionCatalog.TORCH]=TORCH_SHEET; // Drawn, like the one in his hand (NightVeil.torch).
+        SHEET[ExpansionCatalog.TORCH]=TORCH_SHEET; // art/torch.webp, a picture of its own.
     }
 
     private static void assign(int sheet, int[][] pairs) {
