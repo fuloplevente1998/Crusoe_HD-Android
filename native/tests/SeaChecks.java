@@ -219,6 +219,18 @@ public final class SeaChecks {
         GameEngine dark=new GameEngine(data);dark.load(e.encodeSave());check(dark.homestead.hut.lampOut()&&dark.homestead.hut.count()==Hut.COUNT,"saved");
         r.turnLamp();check(r.lit(),"lit again");
         r.x=.3f;r.y=.3f;r.turnLamp();check(r.lit(),"out of his reach");
+        // The windows are closed with the door, in the evening from there too, and stay so.
+        r.x=3.5f;r.y=4.4f;e.hour=12;check(!r.atShutters(),"not at the door by day");
+        e.hour=20;check(r.atShutters()&&!told(r).contains("shutters"),"toward the night");
+        r.turnShutters();check(r.shutters()&&r.shut()&&told(r).contains(",\"shut\":1,\"shutters\":1"),"all closed");
+        r.swing();check(r.shutters()&&!r.shut(),"the door by itself");
+        seen.setLength(0);hut.places(seen);check(seen.toString().contains(",63,1]"),"and seen from outside: "+seen);
+        check(hut.count()==Hut.COUNT,"not a thing of his");
+        e.hour=12;check(r.atShutters()&&r.lit(),"behind them the lantern burns by day");
+        dark.load(e.encodeSave());check(dark.homestead.hut.closed()&&!dark.homestead.hut.lampOut(),"saved");
+        check(!dark.homestead.tent.closed()&&!dark.homestead.room.shut(),"but the door");
+        r.x=2.5f;r.y=1.2f;check(r.atShutters(),"at a window");
+        r.turnShutters();check(!r.shutters()&&!r.shut()&&!r.lit(),"open");
         e.hour=then;
         // The door closes from the inside, and only for as long as he is in there.
         byte[] ajar=e.encodeSave();

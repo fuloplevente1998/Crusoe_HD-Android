@@ -16,6 +16,8 @@ final class Hut {
     static final int COUNT=6, ALL=(1<<COUNT)-1;
     /** With the things in the same field: the lantern in there has been put out. An older save has it burning. */
     static final int LAMP_OUT=64;
+    /** And the shutters of the hut are closed. */
+    static final int SHUTTERS=128;
     /** The tent has a sleeping bag in place of the bed, a wicker chest for the shelf, and a lantern. */
     static final int TENT_THINGS=20, TENT_ALL=1<<HutRoom.BED|1<<HutRoom.SHELF|1<<HutRoom.LAMP;
     private static final String[] TENT_NAMES={"Hálózsák","","Fonott láda","Lámpás","",""};
@@ -30,7 +32,7 @@ final class Hut {
     private int tile=-1;
     Hut(GameEngine game,Homestead home,boolean tent){this.game=game;this.home=home;this.tent=tent;}
 
-    static boolean valid(int[] f){return (f[THINGS]&~(ALL|LAMP_OUT))==0&&(f[TENT_THINGS]&~(TENT_ALL|LAMP_OUT))==0;}
+    static boolean valid(int[] f){return (f[THINGS]&~(ALL|LAMP_OUT|SHUTTERS))==0&&(f[TENT_THINGS]&~(TENT_ALL|LAMP_OUT))==0;}
     private int field(){return tent?TENT_THINGS:THINGS;}
     private int item(){return tent?GameEngine.TENT_ITEM:Exposure.HUT;}
     int things(){return game.expansion.sea[field()]&ALL;}
@@ -38,8 +40,10 @@ final class Hut {
     boolean lampOut(){return marked(LAMP_OUT);}
     /** Kept with the next save, like every step he takes. */
     void turnLamp(){game.expansion.sea[field()]^=LAMP_OUT;}
-    /** What else is seen of it from outside: 2 the lantern is out. */
-    int look(){return has(HutRoom.LAMP)&&lampOut()?2:0;}
+    boolean closed(){return marked(SHUTTERS);}
+    void turnShutters(){if(!tent)game.expansion.sea[THINGS]^=SHUTTERS;}
+    /** What else is seen of it from outside: 1 the shutters are closed, 2 the lantern is out. */
+    int look(){return (closed()?1:0)|(has(HutRoom.LAMP)&&lampOut()?2:0);}
     boolean has(int thing){return (things()>>thing&1)!=0;}
     /** Whether there is such a thing for it at all. */
     boolean takes(int thing){return thing>=0&&thing<COUNT&&((tent?TENT_ALL:ALL)>>thing&1)!=0;}

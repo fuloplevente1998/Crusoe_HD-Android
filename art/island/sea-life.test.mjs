@@ -66,6 +66,17 @@ test('the lantern before the hut shines at night, unless he has put it out', () 
     assert.equal(meshes(root).length, 1, 'it still hangs there');
 });
 
+test('closed shutters are seen from outside, also of a hut without furniture', () => {
+    const { run, root } = island();
+    run({ ...beside, home: [[13, tile, 0, 0]] });
+    assert.equal(meshes(root).length, 0);
+    run({ ...beside, home: [[13, tile, 0, 1]] });
+    assert.equal(meshes(root).length, 1);
+    assert.ok(triangles(root) < 700, `${triangles(root)}`);
+    run({ ...beside, home: [[13, tile, 63, 1]] });
+    assert.ok(meshes(root).length <= 3 && triangles(root) < 9500, 'one mesh with the rest');
+});
+
 test('the ground around the hut is trodden, trees and boulders stay', () => {
     const cells = { [at(41, 60)]: [3, 18, 0], [at(39, 61)]: [3, 0, 1] }, cleared = [];
     const world = { root: new T.Group(), height: () => .3, stillMat: new T.MeshBasicMaterial(), weathered: new T.MeshStandardMaterial(), bare: tiles => cleared.push(...tiles.keys()) };

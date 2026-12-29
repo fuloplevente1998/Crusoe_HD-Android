@@ -72,7 +72,21 @@ final class HutRoom {
     int held(){return held;}
     boolean lit(){return place.has(LAMP)&&held!=LAMP&&!place.lampOut()&&gloomy();}
     /** Dark enough in here for the lantern. */
-    private boolean gloomy(){return Exposure.darkness(game.hour)>0;}
+    private boolean gloomy(){return Exposure.darkness(game.hour)>0||shutters();}
+    /** The shutters of the hut are closed. Unlike the door they stay so when he goes out, and are saved. */
+    boolean shutters(){return !tent()&&place.closed();}
+    /** At a window, and toward the night at the door too, he can close them all or open them again. */
+    boolean atShutters(){
+        if(tent())return false;
+        if(atDoor()&&(shutters()||game.hour>=17||game.hour<7))return true;
+        for(int window:WINDOWS)if(distance(window/4,0)<1.1)return true;
+        return false;
+    }
+    /** Closes all of the hut for the night, the door with it, or opens the windows. */
+    void turnShutters(){
+        if(!inside||going||!atShutters())return;
+        place.turnShutters();shut=shutters();
+    }
     /** He can reach the hanging lantern, and it matters whether it burns. */
     boolean atLamp(){return near(LAMP)&&gloomy();}
     /** Lights the hanging lantern or puts it out. */
@@ -277,7 +291,7 @@ final class HutRoom {
     float islandZ(){return place.tile()/180+(y-deep/2f)*CELL;}
     void write(StringBuilder json){
         if(!inside)return;
-        json.append(",\"room\":{\"tile\":").append(place.tile()).append(tent()?",\"tent\":1":shut?",\"shut\":1":"").append(",\"things\":[");
+        json.append(",\"room\":{\"tile\":").append(place.tile()).append(tent()?",\"tent\":1":shut?",\"shut\":1":"").append(shutters()?",\"shutters\":1":"").append(",\"things\":[");
         boolean first=true;
         for(int i=0;i<Hut.COUNT;i++)if(place.has(i)){
             if(!first)json.append(',');

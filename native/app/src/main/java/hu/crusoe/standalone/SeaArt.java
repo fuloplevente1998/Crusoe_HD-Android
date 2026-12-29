@@ -79,6 +79,13 @@ class SeaArt extends FridayArt {
     private static final float[] ACROSS={1,R,0,-R,-1,-R,0,R},DOWN={0,R,1,R,0,-R,-1,-R};
     /** What of the furniture shows outside the hut; look: Hut.look(). */
     private void home(Canvas c,int bits,int look,float x,float y,float clock){
+        // The painted hut has a door and no window: that is what is closed.
+        if((look&1)!=0){
+            path.rewind();path.moveTo(x-34,y-65);path.lineTo(x-12.5f,y-64.5f);path.lineTo(x-12.5f,y-23);path.lineTo(x-34,y-26.5f);path.close();
+            p.setShader(null);p.setColor(0xff7a4c2c);c.drawPath(path,p);
+            for(int i=1;i<4;i++)line(c,x-34+i*5.4f,y-65,x-34+i*5.4f,y-26.5f+i*.9f,0xff3a2012,1.1f);
+            for(int i=0;i<2;i++)line(c,x-33.5f,y-57+i*22,x-13,y-56.5f+i*23,0xffa87444,2.6f);
+        }
         if((bits&BED)!=0){Painted.shade(c,x-68,y-2,20,5);Painted.stand(c,"line",x-68,y,44);}
         if((bits&RUG)!=0)Painted.box(c,"rug",x-40,y-14,34,13);
         if((bits&TROPHY)!=0)Painted.stand(c,"trophy",x-22,y-66,25);
