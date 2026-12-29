@@ -10,12 +10,13 @@ final class ActionSheet {
         "Mentőhajó jelzése","Rönk átfordítása","Világítótorony javítása","Expedíció a Ködszigetre","Visszaút a zátonyra",
         "Ajtó becsukása","Mese",
         "Péntek","Lábnyomok","Idegen tűzhely","Közös máglya","Karám","Fejés","Veteményes","Teknős","Palackposta","Kenu",
-        "Törött evező","Partra mosott holmi"};
+        "Törött evező","Partra mosott holmi",
+        "Pihenés","Kötélhíd","Csillagles","Apálytócsa","Kaptár","Torony gondozása"};
 
     /** The cell of this button, or -1 if it has none here. Two buttons arrive already in the player's language. */
     static int of(String name){
         if(name.equals("Megszólítás"))return of("Péntek");
-        if(name.equals("Torony gondozása"))return of("Világítótorony javítása");
+        if(name.equals("Felkelés"))return of("Pihenés");
         if(name.equals("Vizet veszek")||name.equals("Tömlő megtöltése"))return of("Ivás a forrásból");
         if(name.equals(TextsIsland.islands()))return 1;
         if(name.equals(TextsIsland.sailLabel(true))||name.equals(TextsIsland.sailLabel(false)))return 2;

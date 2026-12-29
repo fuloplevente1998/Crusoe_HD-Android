@@ -171,7 +171,7 @@ final class PlaythroughChecks {
         game.x=tent%180+.5f;game.y=tent/180+1.5f;
         game.selected=tent;
         float energy=game.energy;
-        check(game.longRest(tent,()->{}).startsWith("Megpihentél")&&game.energy>energy,
+        check(game.longRest(tent,()->{}).startsWith("Kialudtad magad")&&game.energy>energy,
             "[PT #8] Hosszú pihenés sátornál tölt");
         game.health=1;game.food=0;game.water=0;
         for(int i=0;i<2000&&!game.isDead();i++)game.update(1f,0,0);

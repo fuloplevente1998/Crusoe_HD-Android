@@ -375,7 +375,7 @@ public final class EngineChecks {
         game.selected=tent;
         int day=game.day;
         while(game.day==day||game.hour<4){
-            check(game.interact().startsWith("Megpihentél"),"Wait for the vines' normal dawn regrowth at the tent");
+            check(game.interact().startsWith("Kialudtad magad"),"Wait for the vines' normal dawn regrowth at the tent");
         }
         collect(game,6,5);
         approach(game,tent);
@@ -1471,7 +1471,7 @@ public final class EngineChecks {
                     &&Arrays.equals(worldBefore,game.objects),
                 "Failed long-rest save rolls back time, survival values and the 04:00 refresh");
         }
-        check(game.longRest(flag,()->{}).startsWith("Megpihentél")
+        check(game.longRest(flag,()->{}).startsWith("Kialudtad magad")
                 &&game.hour==7&&game.day==3&&game.food==0&&game.water==0
                 &&game.energy==100&&game.health==64,
             "Long rest advances eight hours once and matches its preview");
@@ -1547,7 +1547,7 @@ public final class EngineChecks {
         int beside=structures.selected+1;
         for(int item:new int[]{GameEngine.SINGLE_BED_ITEM,GameEngine.DOUBLE_BED_ITEM}){
             structures.objects[beside]=(byte)(item+1);structures.selected=beside;
-            check(structures.interact().contains("Pihenés gombbal")
+            check(structures.interact().contains("Alvás gombbal")
                     &&structures.objectAt(beside)==item&&structures.inventory[item]==0,
                 "A placed bed points to camp rest without inventing a bed effect");
         }

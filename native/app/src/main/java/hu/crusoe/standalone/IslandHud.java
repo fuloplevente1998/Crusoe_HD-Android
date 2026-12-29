@@ -421,14 +421,8 @@ final class IslandHud {
     /** The buttons of the second wave show the thing they are about; -1 for all others. */
     private static int thing(String name){
         return switch(name){
-            case "Kaptár" -> ExpansionCatalog.HONEY;
-            case "Csillagles" -> ExpansionCatalog.STAR_CHART;
-            case "Kötélhíd" -> RopeBridges.ROPE;
-            case "Apálytócsa" -> 73;
             case "Sajt kivétele" -> ExpansionCatalog.GOAT_CHEESE;
             case "Guanógyűjtés" -> ExpansionCatalog.GUANO;
-            // Until the rest has a picture of its own; the moon stays with the sleep.
-            case "Pihenés","Felkelés" -> ExpansionCatalog.HAMMOCK;
             default -> -1;
         };
     }

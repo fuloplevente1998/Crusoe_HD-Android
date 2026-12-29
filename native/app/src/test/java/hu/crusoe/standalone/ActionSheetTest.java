@@ -11,7 +11,8 @@ public class ActionSheetTest {
             "Jelzőtűz","Mentőhajó jelzése","Rönk átfordítása","Világítótorony javítása","Expedíció a Ködszigetre",
             "Visszaút a zátonyra","Ajtó becsukása","Mese",
             "Péntek","Lábnyomok","Idegen tűzhely","Közös máglya","Karám","Fejés","Veteményes","Teknős","Palackposta","Kenu",
-            "Törött evező","Partra mosott holmi"};
+            "Törött evező","Partra mosott holmi",
+            "Pihenés","Kötélhíd","Csillagles","Apálytócsa","Kaptár","Torony gondozása"};
         for(int i=0;i<names.length;i++)assertEquals(names[i],i,ActionSheet.of(names[i]));
     }
 

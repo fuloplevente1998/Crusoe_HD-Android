@@ -172,7 +172,7 @@ final class VoyageChecks {
                     stock(6);
                     walkTo(tent);
                     game.selected=tent;
-                    require(game.interact().startsWith("Megpihentél"),"Wait in the tent for dawn supplies");
+                    require(game.interact().startsWith("Kialudtad magad"),"Wait in the tent for dawn supplies");
                 }while(game.day==day||game.hour<4);
             }
         }
