@@ -23,6 +23,7 @@ Ugyanaz a rajz sötétítve, krém felirattal (`Paper.night`, `HudArt.tint`). **
 - **Darabszám:** a − / + / Max gombokkal az alapanyagok és a főzendő étel „Nálad / szükséges” sora is a választott darabhoz igazodik (`InventoryPanels.need`).
 - **Névadás** (`CampPanel`): az „Eredmények és társak” lapon a papagájé, a karám ablakában a kecskéké. A beviteli mező a játék saját papírlapján áll, a billentyűzet kész gombja is ment.
 - **Mese** (`CampPanel`): este a tűz mellett naponta egyszer megjelenő gomb és ablak.
+- **Második hullám** (`NovaPanel`): kötélhíd terve a hozzávalókkal, a 2D nézet földalatti tava, kísérletezés a Főzés ablakban, a felfedezett ételek a „Mit hol találok?” lapon. A Naplóban a második kincsestérkép saját képet kap (`FindPanel`), a veteményes ablakában trágyázni is lehet (`HomesteadPanel`).
 - **Fáklya a tarisznyában:** az adatlapján „Meggyújtom” gomb; amíg egy másikban egy óránál több van, a gomb nem él, és az ablak megmondja, miért.
 - **Tarisznya csoportjai:** Mind, Étel, Eszköz, Alapanyag, Ruha (`BagGroups`); nem mentődik.
 - **Készítés:** „Mind” és „Elkészíthető” fül, mindkettőn a darabszámmal.

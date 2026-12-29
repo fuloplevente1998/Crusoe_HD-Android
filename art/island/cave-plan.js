@@ -1,12 +1,12 @@
 // The cave he walks in: the numbers of CaveRoom.java (cave.test.mjs compares them), in world units from the
 // middle of the mouth, x to the east and z to the south. Every second cave is a mirror image.
 const { abs, max, min, hypot, sqrt, sin } = Math;
-// The chambers: x, z, half the width, half the depth.
-export const ROOMS = [[0, -4.8, 4.1, 4.5], [.4, -17, 4.8, 5.2], [-.2, -29.4, 5.1, 5.4]];
+// The chambers: x, z, half the width, half the depth. The fourth, deepest one holds the lake.
+export const ROOMS = [[0, -4.8, 4.1, 4.5], [.4, -17, 4.8, 5.2], [-.2, -29.4, 5.1, 5.4], [0, -42.5, 5.0, 4.6]];
 // The ways between them, the first one out: x, z, x, z, half the width.
-export const WAYS = [[0, 1.6, 0, -3, 1.5], [.9, -7, .5, -14, 1.2], [-.6, -20, -.3, -26.5, 1.2]];
-// What he walks around: x, z, radius.
-export const BLOCKS = [[2.9, -6.6, .7], [-3.2, -15.4, .9], [3.4, -17.6, 1.9], [-1.9, -20.6, .45], [2.2, -21, .5], [-.1, -30.6, .95], [2.9, -31.5, 1.1], [-2.9, -31.2, 1.1]];
+export const WAYS = [[0, 1.6, 0, -3, 1.5], [.9, -7, .5, -14, 1.2], [-.6, -20, -.3, -26.5, 1.2], [-.3, -33, -.1, -38.5, 1.2]];
+// What he walks around: x, z, radius. The first of the last four is the lake itself, the rest stand in its chamber.
+export const BLOCKS = [[2.9, -6.6, .7], [-3.2, -15.4, .9], [3.4, -17.6, 1.9], [-1.9, -20.6, .45], [2.2, -21, .5], [-.1, -30.6, .95], [2.9, -31.5, 1.1], [-2.9, -31.2, 1.1], [.8, -44, 2.3], [3.6, -40.5, 1.0], [-3.8, -40.8, .8], [3.4, -46, .8]];
 // Where something is to be found.
 export const SPOTS = [[-2.1, -5.8], [-2.5, -16.2], [-.1, -29.3]];
 // The tiles of the caves (Discoveries.java), every second one a mirror image.
@@ -14,11 +14,11 @@ export const TILES = [[27, 127], [30, 73], [120, 53], [160, 45]];
 // The middle of the mouth, from the middle of its tile.
 export const FRONT = 2.2;
 // Where the shell ends and the island is seen, and how high the chambers and the ways are.
-export const MOUTH = 4.7, HIGH = [4.6, 5.7, 6.1], WAY = 3.9;
+export const MOUTH = 4.7, HIGH = [4.6, 5.7, 6.1, 6.4], WAY = 3.9;
 
 // How the island beyond is hidden (hut-hide.js): only the mouth shows any of it.
 export const cave = {
-    name: 'cave', reachX: 7, reachZ: 20.2, midZ: -15.6, ridge: 7, more: 0,
+    name: 'cave', reachX: 7, reachZ: 26.2, midZ: -21.2, ridge: 7, more: 0,
     openings: [{ wall: 2, along: 0, half: 1.75, low: -.2, high: 2.9 }],
     placeOf: ({ along, low, high }) => [along, (low + high) / 2, MOUTH],
     beyond: (wall, x, y, z) => z - MOUTH,
@@ -35,17 +35,18 @@ export function lumps(x, y, z) {
 // Both, melted together over `k`.
 const both = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; };
 
-// The sand: in low waves, up at the walls, and down where the pool is.
-const pool = BLOCKS[2];
+// The sand: in low waves, up at the walls, and down where the pool and the lake are.
+const pool = BLOCKS[2], lake = BLOCKS[8];
 export const POOL = -.07;
 export function floorAt(x, z) {
     const wet = 1 - hypot(x - pool[0], z - pool[1]) / (pool[2] + .1);
-    return .05 * lumps(x * .9, 3, z * .9) + .035 * lumps(x * 2.3, 7, z * 2.3) - (wet > 0 ? .85 * ease(min(1, wet * 1.6)) : 0);
+    const deep = 1 - hypot(x - lake[0], z - lake[1]) / (lake[2] + .1);
+    return .05 * lumps(x * .9, 3, z * .9) + .035 * lumps(x * 2.3, 7, z * 2.3) - (wet > 0 ? .85 * ease(min(1, wet * 1.6)) : 0) - (deep > 0 ? .85 * ease(min(1, deep * 1.6)) : 0);
 }
 // How far a point is from the rock: below zero in the open. Not mirrored.
 export function rockAt(x, y, z) {
     let open = 1e3;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < ROOMS.length; i++) {
         const [cx, cz, rx, rz] = ROOMS[i], a = rx * 1.10 + .55, b = HIGH[i] - 1.1, c = rz * 1.10 + .55;
         // Steeper below, a vault above.
         const u = (x - cx) / a, v = y > 1.1 ? (y - 1.1) / b : 0, w = (z - cz) / c, n = sqrt(u * u + v * v + w * w);

@@ -7,7 +7,7 @@ import java.util.List;
 /** The hut from the inside on the screen: its buttons, its 2D picture, and the dark moment at the door. */
 final class RoomView {
     /** Targets of GameView.ROOM. */
-    static final int OUT=0, DOWN=1, TURN=2, CANCEL=3, CRAFT=4, MEDALS=5, FURNISH=6, TALK=7, SEARCH=8, DOOR=9, LAMP=30, SHUTTERS=31, LIFT=10;
+    static final int OUT=0, DOWN=1, TURN=2, CANCEL=3, CRAFT=4, MEDALS=5, FURNISH=6, TALK=7, SEARCH=8, DOOR=9, LIFT=10, LAMP=30, SHUTTERS=31, FISH=32, GUANO=33;
     /** Room for the big button and the small ones around it. */
     private static final int MOST=4;
     private static final int DARK=0x07120f;
@@ -51,6 +51,8 @@ final class RoomView {
         if(busy())return;
         if(cave().inside()){
             if(cave().atFind())into.add(action(SEARCH,"Átkutatás"));
+            if(cave().atLake())into.add(action(FISH,"Horgászás"));
+            if(cave().atGuano())into.add(action(GUANO,"Guanógyűjtés"));
             if(cave().atMouth())into.add(action(OUT,"Kilépés"));
             if(game.exposure.canLightTorch())into.add(new GameView.WorldAction(GameView.TORCH,-1,"Fáklya"));
             return;
@@ -95,6 +97,14 @@ final class RoomView {
             case SHUTTERS->{room.turnShutters();activity.sound.play("step_wood",1,0,room.shutters()?.6f:.75f,0);}
             case LAMP->{room.turnLamp();activity.sound.play(room.lit()?"fire_light":"put_down",room.lit()?.45f:.35f,0,room.lit()?1.3f:1.5f,0);}
             case SEARCH->FindPanel.inCave(activity);
+            case FISH->{
+                try{String said=cave().fish(()->activity.saveCurrent(game));if(!said.isEmpty())game.say(said);}
+                catch(IOException e){game.say("A műveletet nem sikerült menteni. Próbáld újra.");}
+            }
+            case GUANO->{
+                try{String said=cave().gather(()->activity.saveCurrent(game));if(!said.isEmpty())game.say(said);}
+                catch(IOException e){game.say("A műveletet nem sikerült menteni. Próbáld újra.");}
+            }
             case DOWN->{
                 boolean fits=room.fits();
                 try{room.putDown(()->activity.saveCurrent(game));if(fits)activity.sound.play("build",.6f,0,1.1f,0);}

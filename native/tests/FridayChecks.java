@@ -126,6 +126,17 @@ public final class FridayChecks {
             check(e.inventory[item]==had+Friday.BRINGS[work][1]&&f.work()==0,"brought "+item);
             idle(e,f::take);
         }
+        // A carving for his own gathering, the first one at once and then once a week.
+        check(!f.tradeReady(),"nothing carved, nothing to trade");
+        e.inventory[ExpansionCatalog.CARVED_BIRD]=e.inventory[ExpansionCatalog.CARVED_GOAT]=1;
+        int herbs=e.inventory[ExpansionCatalog.HERB];
+        check(e.day<30&&f.tradeReady(),"he looks at the carvings");
+        both(e,f::tradeCarving);
+        check(e.inventory[ExpansionCatalog.CARVED_BIRD]==0&&e.inventory[ExpansionCatalog.HERB]==herbs+2&&!f.tradeReady(),"herbs for the bird");
+        idle(e,f::tradeCarving);
+        e.expansion.nova[Nova.TRADE_DAY]-=7;
+        check(e.expansion.nova[Nova.TRADE_DAY]<=0||f.tradeReady(),"a week later");
+        e.expansion.nova[Nova.TRADE_DAY]=0;e.inventory[ExpansionCatalog.CARVED_GOAT]=0;
         idle(e,s->f.ask(Friday.WATERING,s));
         watering(e);
 

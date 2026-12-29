@@ -195,5 +195,13 @@ final class TextsPart6 {
         map.put("Bejárás, kb. 2,5 perc, a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.","A walk of about two and a half minutes, in the dense growth. Put the phone down, he walks by himself and the game waits.");
         map.put("A grafikus próba 3D nézetben indítható.","The graphics trial starts in the 3D view.");
         map.put("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.","Graphics trial, about a minute and a half. Put the phone down, the camera turns around by itself.");
+        map.put("Egymásra rakott kövek: valaki elrejtett itt valamit.","Piled stones: someone hid something here.");
+        map.put("A kövek alatt egy olajos bőrtok lapul. Egy másik térkép darabja van benne!","Under the stones lies an oiled leather case. A piece of another map is in it!");
+        map.put("A beomlott járat mögött, ahová a víz már nem ér el, egy olajos bőrtok lapul: egy másik térkép darabja!","Behind the collapsed passage, where the water no longer reaches, lies an oiled leather case: a piece of another map!");
+        map.put("Új térképdarab: ","New map piece: ");
+        map.put("Összeállt a második kincsestérkép! A kereszt mutatja, hol áss.","The second treasure map is complete! The cross shows where to dig.");
+        map.put("A második kincs","The second treasure");
+        map.put("A homok alatt egy másik vasalt láda koppan. Régi érmék és egy hajóra való felszerelés van benne!","Under the sand another iron-bound chest knocks. Old coins and a ship's worth of gear are in it!");
+        map.put("Megtaláltad a második kincset!","You found the second treasure!");
     }
 }

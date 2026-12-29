@@ -108,5 +108,23 @@ final class TextsPart8 {
         map.put("Mese a tűznél","A story by the fire");
         map.put("Mese","Story");
         map.put("Holnap este új mese jön.","There will be a new story tomorrow evening.");
+        map.put("Kötélhíd","Rope bridge");
+        map.put("Viaszt tettél a lámpába és letörölted a lencsét. A torony három éjjelen át világít.","You put wax in the lamp and wiped the lens clean. The tower will shine for three nights.");
+        map.put("Ma éjjel már felfedeztél egy csillagképet. A következő tiszta éjszakán keresd a többit.","You have already found a constellation tonight. Look for the others on the next clear night.");
+        map.put("A sólepárlóhoz tengervíz kell. Vidd a partra, közvetlenül a víz mellé.","The salt pan needs seawater. Take it to the shore, right beside the water.");
+        map.put("A veteményesben most nincs mit trágyázni.","There is nothing to fertilise in the garden now.");
+        map.put("Nincs nálad guanó. A barlang mélyén, a földalatti tónál gyűjtheted.","You have no guano. You can gather it deep in the cave, by the underground lake.");
+        map.put("Guanót szórtál a veteményesbe. Ami most nő, abból ágyásonként hatot szedhetsz négy helyett.","You spread guano on the garden. What grows now will give six from each bed instead of four.");
+        map.put("Trágyázás","Fertilise");
+        map.put("trágyázva","fertilised");
+        map.put("Keskeny szoros zárja el az utat. Egy kötélhíddal egyenesen átjuthatsz a túloldalra.","A narrow gorge blocks the way. A rope bridge would take you straight across.");
+        map.put("A legmélyebb teremben földalatti tó fekszik. A sötét vízben vakhalak úsznak, a fal tövében guanó gyűlik.","An underground lake lies in the deepest chamber. Blind fish swim in the dark water, and guano gathers at the foot of the wall.");
+        map.put("Földalatti tó","Underground lake");
+        map.put("Kikísérletezett ételek","Dishes you came upon");
+        map.put("Ha a tűznél összeillő alapanyagok vannak nálad, a Főzés ablakban kísérletezhetsz velük.","When you have ingredients that go together at a fire, you can experiment with them in the Cooking window.");
+        map.put("Kincsestérkép","Treasure map");
+        map.put("Második kincsestérkép","Second treasure map");
+        map.put("A levél hátoldalán egy másik térkép darabja van. Új térképdarab: ","There is a piece of another map on the back of the letter. New map piece: ");
+        map.put("Három darabja van: egy kőrakás alatt, a legkeletibb barlang mélyén az első kincs után, és egy palackban.","It has three pieces: one under a cairn, one deep in the easternmost cave once the first treasure is found, and one in a bottle.");
     }
 }

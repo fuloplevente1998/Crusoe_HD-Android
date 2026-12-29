@@ -102,7 +102,7 @@ public class SeaViewTest {
         assertEquals(1,sea.letters());
         activity.journal();
         page("naplo");
-        press("Palackposta · 1/10");
+        press("Palackposta · 1/14");
         page("levelek");
         assertTrue(says(activity.panels.top(),"A kecskék megszöktek"));
     }

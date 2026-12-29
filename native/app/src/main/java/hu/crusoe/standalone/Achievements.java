@@ -64,7 +64,7 @@ final class Achievements {
             case 14->(state.home[Homestead.FLAGS]&Homestead.HARVESTED)!=0;
             case 15->state.placesVisited()==4;
             case 16->(state.sea[SeaLife.SEEN]&5)==5;
-            case 17->game.homestead.sea.letters()==SeaLife.LETTERS_TEXT.length;
+            case 17->game.homestead.sea.readFirstTen();
             case 18->game.homestead.canoe.step()==Canoe.SAILED;
             case 19->game.homestead.hut.count()==Hut.COUNT;
             default->false;

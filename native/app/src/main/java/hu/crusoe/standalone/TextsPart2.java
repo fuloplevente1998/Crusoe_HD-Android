@@ -145,6 +145,16 @@ final class TextsPart2 {
         map.put("Hol vagyok? Hol van a hajóm, az Amber Queen? Úgy tűnik, a sors erre az ismeretlen, isten háta mögötti szigetre vetett, és magamra maradtam… A feladás nem lehetőség. Túl kell élnem!","Where am I? Where is my ship, the Amber Queen? Fate cast me onto this unknown, godforsaken island, alone… Giving up is not an option. I must survive!");
         map.put("Horgászat","Fishing");
         map.put("Horgászat ★","Fishing ★");
+        // The underground lake in the fourth chamber (CaveRoom).
+        map.put("Horgászás","Fishing");
+        map.put("Guanógyűjtés","Gathering guano");
+        map.put("Horgászbot nélkül nem fogsz vakhalat.","You will not catch a blind fish without a fishing rod.");
+        map.put("Koromsötét van idelent. Lámpás vagy égő fáklya nélkül nem látszik a tó vize.","It is pitch dark down here. Without a lantern or a burning torch the lake cannot be seen.");
+        map.put("Koromsötét van idelent. Lámpás vagy égő fáklya nélkül nem találod a guanót.","It is pitch dark down here. Without a lantern or a burning torch you cannot find the guano.");
+        map.put("Ma már horgásztál a tavon. A vakhalak holnap újra harapnak.","You have already fished the lake today. The blind fish will bite again tomorrow.");
+        map.put("A sötét vízben vakhal akadt a horogra. +1 ","A blind fish took the hook in the dark water. +1 ");
+        map.put("A fal tövében guanót gyűjtöttél. +2 ","You gathered guano at the foot of the wall. +2 ");
+        map.put("Itt most csak vékony réteg maradt. A denevérek pár nap alatt újra összehordják.","Only a thin layer is left here. The bats will gather more in a few days.");
         map.put("Hosszú pihenés","Long rest");
         map.put("Hosszú pihenés · ","Long rest · ");
         map.put("Hálózás","Net fishing");

@@ -11,12 +11,12 @@ public final class ItemArt {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF target=new RectF();
-    private final Bitmap[] cooked=new Bitmap[Kitchen.RAW.length];
+    private final Bitmap[] cooked=new Bitmap[Kitchen.PAIRS];
     // The mapping itself lives in ItemArtMap so engine checks can audit it
     // without Android; this class only renders it.
     public ItemArt(Context context,Bitmap objects){
         atlases=new Bitmap[]{objects,loadB64(context,"fauna"),loadB64(context,"shore"),loadB64(context,"gear"),loadB64(context,"supplies"),
-            load(context,"broken-raft.png"),load(context,"camp.webp"),load(context,"expansion1.webp"),load(context,"expansion2.webp"),load(context,"worn1.webp"),load(context,"worn2.webp"),load(context,"torch.webp")};
+            load(context,"broken-raft.png"),load(context,"camp.webp"),load(context,"expansion1.webp"),load(context,"expansion2.webp"),load(context,"worn1.webp"),load(context,"worn2.webp"),load(context,"torch.webp"),load(context,"expansion3.webp"),load(context,"expansion4.webp")};
     }
     private static Bitmap load(Context context,String name){
         try(InputStream in=context.getAssets().open("art/"+name)){
@@ -74,7 +74,7 @@ public final class ItemArt {
     private static final int PLATE=160;
     /** The picture of the raw one after the fire: browned with the marks of the spit, or bright and steaming from the pot. */
     private Bitmap cooked(int id){
-        Bitmap made=cooked[id-Kitchen.FIRST];
+        Bitmap made=cooked[Kitchen.pair(id)];
         if(made!=null)return made;
         made=Bitmap.createBitmap(PLATE,PLATE,Bitmap.Config.ARGB_8888);
         Canvas on=new Canvas(made);
@@ -110,7 +110,7 @@ public final class ItemArt {
         }
         pen.setColor(0x66201408);pen.setStrokeWidth(PLATE*.034f);on.drawPath(steam,pen);
         pen.setColor(0xe6fff6e0);pen.setStrokeWidth(PLATE*.02f);on.drawPath(steam,pen);
-        return cooked[id-Kitchen.FIRST]=made;
+        return cooked[Kitchen.pair(id)]=made;
     }
     public Drawable icon(int id){return new Drawable(){
         @Override public void draw(Canvas canvas){Rect b=getBounds();ItemArt.this.draw(canvas,id,b.exactCenterX(),b.bottom,b.width(),b.height());}

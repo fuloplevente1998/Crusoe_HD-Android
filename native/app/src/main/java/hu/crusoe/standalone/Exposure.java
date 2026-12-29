@@ -20,7 +20,9 @@ final class Exposure {
     private float sinceLook=LOOK, fire=99;
     private boolean covered;
     private int lookedAt=-1;
-    private boolean begun, toldDark, toldWet, toldCold;
+    private boolean begun, toldDark, toldWet, toldCold, toldIll;
+    /** Whole points of illness move in the Nova block; the fraction gathers here. */
+    private float illProgress;
     /** Other messages come first: a warning about the tide must not vanish under this. */
     private int heard=-1;
     private float quiet;
@@ -89,17 +91,42 @@ final class Exposure {
     }
     /** Where he cannot do without: at the mouth of a cave he lights the torch by himself. */
     void needLight(){if(hasTorch()&&!hasLantern())burn(true);}
-    boolean canSee(){return !dark()||lamp()!=NO_LIGHT||firelit();}
+    /** The light of the lighthouse falls on all of Fog Island. */
+    boolean canSee(){return !dark()||lamp()!=NO_LIGHT||firelit()||game.inFog()&&game.story.beaconLit();}
     /** He feels his way in the dark. On the water nothing is in his way. */
-    float pace(){return game.afloat()||canSee()?1:DARK_PACE;}
+    float pace(){return game.afloat()||canSee()||StarWatch.guides(game)?1:DARK_PACE;}
 
     boolean soaked(){return game.expansion.wet>=SOAKED;}
     /** How much of the cold his clothes let through. */
     float chill(){return Clothes.chill(game);}
+    /** How ill he is, 0 to 100: it lives in the Nova block, beside the wet and the torch. */
+    int illness(){return game.expansion.nova[Nova.ILL];}
+    boolean ill(){return illness()>=30;}
+    /** A tea, a sting, a cure: whole points, at once. */
+    void changeIllness(int points){
+        game.expansion.nova[Nova.ILL]=Math.max(0,Math.min(100,illness()+points));
+    }
+    /** Slow work of the weather: soaked and freezing he falls ill, dry and warm he recovers. */
+    private void illnessDrift(float dt){
+        float rate=0;
+        if(cold())rate=.25f;
+        else if(soaked())rate=.05f;
+        else if(byFire())rate=-.4f;
+        else if(game.expansion.wet<20)rate=-.15f;
+        if(rate==0)return;
+        illProgress+=rate*dt;
+        if(illProgress>=1){changeIllness(1);illProgress-=1;}
+        else if(illProgress<=-1){changeIllness(-1);illProgress+=1;}
+    }
     boolean cold(){
         return soaked()&&(dark()||game.weather()==WeatherSystem.STORM)&&!byFire()&&!sheltered()&&chill()>0;
     }
-    float energyFactor(){return soaked()?1.6f:1;}
+    float energyFactor(){
+        float factor=soaked()?1.6f:1;
+        if(illness()>=60)factor*=1.6f;
+        else if(ill())factor*=1.3f;
+        return factor;
+    }
 
     static boolean raining(int weather){return weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM;}
     /** Change of wetness per second. Every piece of clothing keeps some of the rain off. */
@@ -127,6 +154,9 @@ final class Exposure {
         }
         boolean freezing=cold();
         if(freezing&&game.health>COLD_FLOOR)game.health=Math.max(COLD_FLOOR,game.health-.12f*chill()*dt);
+        illnessDrift(dt);
+        // Illness wears him out but, like the cold, it cannot kill by itself.
+        if(illness()>=70&&game.health>COLD_FLOOR)game.health=Math.max(COLD_FLOOR,game.health-.05f*dt);
         if(heard!=game.noticeRevision){heard=game.noticeRevision;quiet=0;}
         else quiet+=dt;
         tell(freezing);
@@ -137,10 +167,16 @@ final class Exposure {
         if(!begun){begun=true;toldDark=dark();toldWet=soaked();}
         if(!dark())toldDark=false;
         if(game.expansion.wet<20)toldWet=toldCold=false;
+        if(illness()<15)toldIll=false;
         if(quiet<PATIENCE)return;
+        if(ill()&&!toldIll){
+            toldIll=true;
+            game.say("Köhögsz és reszketsz: megfáztál, és hamarabb elfáradsz. A gyógytea segít, mézzel még inkább.");
+            return;
+        }
         if(dark()&&!toldDark&&!game.afloat()){
             toldDark=true;
-            if(!canSee())game.say("Besötétedett. Fény nélkül lassabban haladsz: maradj tűz mellett, vagy vigyél fáklyát, lámpást.");
+            if(pace()<1)game.say("Besötétedett. Fény nélkül lassabban haladsz: maradj tűz mellett, vagy vigyél fáklyát, lámpást.");
         }else if(freezing&&!toldCold){
             toldCold=toldWet=true;
             game.say("Vizes ruhában fázol, és gyengülsz. Keress tüzet vagy menedéket!");
@@ -151,7 +187,7 @@ final class Exposure {
     }
     /** Behind the weather in the status panel: the one thing that matters most now. */
     String status(){
-        String state=cold()?"fázol":soaked()?"átáztál":!canSee()?"sötét van"
+        String state=cold()?"fázol":ill()?"beteg vagy":soaked()?"átáztál":!canSee()?"sötét van"
             :byFire()&&(dark()||game.expansion.wet>0)?"tűz melegít":"";
         // There is no sunshine at night.
         String sky=game.weather()==WeatherSystem.SUNNY&&dark()?"Csillagos ég":game.weatherName();
@@ -174,6 +210,9 @@ final class Exposure {
         if(byFire()||sheltered()||roof(game.objectAt(tile)))game.expansion.wet=0;
         else game.expansion.wet=rained?100:Math.max(0,game.expansion.wet-60);
         if(burning())game.expansion.torch=0;
+        // A dry night cures, one in the rain does the opposite.
+        if(game.expansion.wet<20)changeIllness(-30);
+        else if(soaked())changeIllness(10);
     }
     /** He sleeps badly in wet clothes. */
     float restFactor(int tile){
@@ -186,13 +225,14 @@ final class Exposure {
     boolean canLightCarried(){return needsTorch()&&game.inventory[ExpansionCatalog.TORCH]>0;}
     private boolean canBindOne(){return byFire()&&game.inventory[BRANCH]>0&&game.inventory[DRY_GRASS]>0;}
     /**
-     * The button: from the late afternoon on, or for a dark cave, while no torch burns. Without one in
+     * The button: from the late afternoon on, for a dark cave or for its smoke at a hive, while no torch burns. Without one in
      * the satchel a campfire, a branch and dry grass do as well.
      */
     boolean canLightTorch(){
         boolean carried=canLightCarried();
-        return needsTorch()&&game.inventory[ExpansionCatalog.LANTERN]==0&&(carried||canBindOne())
-            &&(game.hour>=17||game.hour<5||game.finds.wantsTorch()
+        boolean bees=carried&&game.wave.hive()>=0;
+        return needsTorch()&&(game.inventory[ExpansionCatalog.LANTERN]==0||bees)&&(carried||canBindOne())
+            &&(bees||game.hour>=17||game.hour<5||game.finds.wantsTorch()
                 ||carried&&(dark()||game.finds.cave.inside()||game.finds.nearCave()>=0));
     }
     String lightTorch(GameEngine.SaveCommit save)throws IOException {
