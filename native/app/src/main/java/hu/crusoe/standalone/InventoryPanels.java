@@ -325,7 +325,7 @@ final class InventoryPanels {
         TextView name=activity.label(activity.data.items[id].name,15,GamePanels.IVORY);
         name.setPadding(0,0,0,0);description.addView(name);
         TextView quantity=activity.label(kind+" · "+Math.max(0,have)+" / "+need,13,have>=need?0xffb7d2a1:0xffe5a18a);
-        quantity.setPadding(0,0,0,0);description.addView(quantity);
+        quantity.setPadding(0,0,0,0);quantity.setTag("quantity:"+id);description.addView(quantity);
         String hint=have<need?Hints.of(activity.engine,id):"";
         if(!hint.isEmpty()){
             TextView where=activity.label(hint,13,0xffc9d6c4);
@@ -333,6 +333,12 @@ final class InventoryPanels {
         }
         row.addView(description,new LinearLayout.LayoutParams(0,-2,1));content.addView(row);
         return row;
+    }
+    /** The same row for another number of pieces: "Nálad / szükséges · 7 / 6". */
+    static void need(LinearLayout row,int id,int need,int have,String kind){
+        TextView quantity=row.findViewWithTag("quantity:"+id);
+        quantity.setText(Texts.t(kind+" · "+Math.max(0,have)+" / "+need));
+        quantity.setTextColor(Paper.ink(have>=need?0xffb7d2a1:0xffe5a18a));
     }
     void recipeDetails(GameData.Recipe recipe,boolean readyOnly,int workshop){
         LinearLayout content=activity.list();
@@ -349,9 +355,11 @@ final class InventoryPanels {
         content.addView(overview);
         content.addView(activity.label("Alapanyagok · felhasználódnak",18,0xffefcf94));
         int[] consumed=new int[activity.data.items.length];for(int[] pair:recipe.ingredients)consumed[pair[0]]+=pair[1];
+        java.util.List<LinearLayout> materials=new ArrayList<>();
         for(int[] pair:recipe.ingredients){
             int item=pair[0],have=activity.engine.inventory[item];
             LinearLayout row=requirement(content,item,pair[1],have,"Nálad / szükséges");
+            materials.add(row);
             if(have<pair[1])addRecipeMapButton(row,item,"ingredient-map:");
         }
         if(recipe.tools.length>0)content.addView(activity.label("Eszközök · megmaradnak",18,0xffefcf94));
@@ -365,6 +373,10 @@ final class InventoryPanels {
         int[] amount={1};
         content.addView(Amounts.row(activity,Batches.mostToCraft(activity.engine,recipe.item),n->{
             amount[0]=n;Amounts.label(create,"Elkészítés",n);
+            for(int i=0;i<materials.size();i++){
+                int[] pair=recipe.ingredients[i];
+                need(materials.get(i),pair[0],pair[1]*n,activity.engine.inventory[pair[0]],"Nálad / szükséges");
+            }
         }),1);
         GamePanels.Panel detail=activity.detailPanel(activity.data.items[recipe.item].name,content,actions);
         create.setOnClickListener(v->{

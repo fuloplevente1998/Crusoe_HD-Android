@@ -98,5 +98,15 @@ final class TextsPart8 {
             "Friday sings, softly, so that the fire can hear it too. You do not understand a word, yet you know it is about the way home.");
         map.put("Arról beszélgettek, mit visztek magatokkal, ha egyszer hajó jön. Péntek hosszan gondolkodik. Aztán azt mondja: téged.",
             "You talk about what you would take with you if a ship came one day. Friday thinks for a long time. Then he says: you.");
+        map.put("rikolt","screeches");
+        map.put("nyugtalan: vihar közeleg.","is restless: a storm is coming.");
+        map.put("kecske","goat");
+        map.put("nevet adok","give a name");
+        map.put("átnevezem","rename");
+        map.put("Név","Name");
+        map.put("Hogy hívják? Legfeljebb 16 betű. Üresen hagyva nem lesz neve.","What is it called? At most 16 letters. Left empty, it has no name.");
+        map.put("Mese a tűznél","A story by the fire");
+        map.put("Mese","Story");
+        map.put("Holnap este új mese jön.","There will be a new story tomorrow evening.");
     }
 }

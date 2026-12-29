@@ -572,6 +572,7 @@ public final class GameActivity extends Activity {
             lightTorch();
             return;
         }
+        if(action.tool()==GameView.TALE){CampPanel.story(this);return;}
         if(action.tool()==GameView.FILL){
             try{engine.say(engine.waters.fill(action.target(),()->saveCurrent(engine)));sound.play("fish_bite",1,0,1,0);}
             catch(IOException e){engine.say("A műveletet nem sikerült menteni. Próbáld újra.");}
@@ -940,7 +941,11 @@ public final class GameActivity extends Activity {
         Button one=sheetButton(actions,verb,true),all=most>1?sheetButton(actions,verb+" mind (×"+most+")",false):null;
         one.setEnabled(most>0);
         int[] amount={1};
-        content.addView(Amounts.row(this,most,n->{amount[0]=n;Amounts.label(one,verb,n);}),1);
+        LinearLayout raw=requirement(content,id,1,engine.inventory[id],"Nálad / szükséges");
+        content.addView(Amounts.row(this,most,n->{
+            amount[0]=n;Amounts.label(one,verb,n);
+            InventoryPanels.need(raw,id,n,engine.inventory[id],"Nálad / szükséges");
+        }),1);
         Button eat=sheetButton(actions,"Elkészítés és fogyasztás",false);
         GamePanels.Panel detail=detailPanel(data.items[id].name,content,actions);
         one.setOnClickListener(v->cook(tile,id,amount[0],detail,listing));

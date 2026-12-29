@@ -9,8 +9,6 @@ final class TextsPart5 {
     static void register(Map<String,String> map) {
         map.put("Egy zöld papagáj figyel az ágról. Talán gyümölccsel megszelídíthető.",
             "A green parrot is watching from a branch. Perhaps fruit would tame it.");
-        map.put("A papagáj rikolt","The parrot screeches");
-        map.put("A papagáj nyugtalan: vihar közeleg.","The parrot is restless: a storm is coming.");
         map.put("Beérett a termés a veteményesben.","The crop in the garden is ripe.");
         map.put("Papagáj etetése","Feed the parrot");
         map.put("Kecske befogása","Catch the goat");
@@ -22,12 +20,13 @@ final class TextsPart5 {
             "The parrot has had enough for today. Bring it fruit again tomorrow.");
         map.put("A papagáj félrebillenti a fejét. Hozz neki gyümölcsöt: mangót, banánt, papaját, bogyót vagy ananászt.",
             "The parrot tilts its head. Bring it fruit: a mango, a banana, a papaya, berries or a pineapple.");
-        map.put("Megszelídült! A papagáj ezentúl elkísér, és szól, ha veszély közeleg.",
-            "It is tame! From now on the parrot comes with you and warns you of danger.");
+        map.put("Megszelídült! A papagáj ezentúl elkísér, és szól, ha veszély közeleg. Az Eredmények és társak lapon nevet adhatsz neki.",
+            "It is tame! From now on the parrot comes with you and warns you of danger. You can name it on the Achievements and companions page.");
         map.put("A papagáj óvatosan elvette a gyümölcsöt. Bizalom: 1/3","The parrot took the fruit carefully. Trust: 1/3");
         map.put("A papagáj már a kezedből eszik. Bizalom: 2/3","The parrot eats from your hand now. Trust: 2/3");
         map.put("Nincs vadkecske a közelben.","There is no wild goat nearby.");
-        map.put("Kötélre fogtad a vadkecskét, és a karámba vezetted.","You put the wild goat on a rope and led it to the pen.");
+        map.put("Kötélre fogtad a vadkecskét, és a karámba vezetted. A karámnál nevet adhatsz neki.",
+            "You put the wild goat on a rope and led it to the pen. You can name it at the pen.");
         map.put("Ma már megfejted a kecskéket. Holnap reggel lesz új tej.",
             "You have milked the goats today. There will be more milk tomorrow morning.");
         map.put("Friss kecsketejet ittál.","You drank fresh goat's milk.");

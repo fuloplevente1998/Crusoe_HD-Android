@@ -167,12 +167,12 @@ final class Homestead {
         if(danger>=0&&before<0&&still<=0){
             // One warning, not one for every step of the animal.
             still=20;alarms++;
-            game.say(Texts.t("A papagáj rikolt")+": "+Texts.t(game.data.items[game.objectAt(danger)].name)+" "+game.finds.direction(danger)+"!");
+            game.say(game.life.parrot()+" "+Texts.t("rikolt")+": "+Texts.t(game.data.items[game.objectAt(danger)].name)+" "+game.finds.direction(danger)+"!");
         }
         int block=game.day*8+WeatherSystem.blockOf(game.hour);
         if(danger<0&&stormTold!=block&&game.weather()!=WeatherSystem.STORM&&game.forecastWeather()==WeatherSystem.STORM&&game.exposure.quiet()){
             stormTold=block;alarms++;
-            game.say("A papagáj nyugtalan: vihar közeleg.");
+            game.say(game.life.parrot()+" "+Texts.t("nyugtalan: vihar közeleg."));
         }
     }
     /** Four in the morning: what had water has grown. */
@@ -246,7 +246,7 @@ final class Homestead {
         for(int item:FRUIT)if(fruit<0&&game.inventory[item]>0)fruit=item;
         if(fruit<0)return tell("A papagáj félrebillenti a fejét. Hozz neki gyümölcsöt: mangót, banánt, papaját, bogyót vagy ananászt.");
         int gift=fruit,trust=trust()+1;
-        String told=doing(trust==TAME?"Megszelídült! A papagáj ezentúl elkísér, és szól, ha veszély közeleg."
+        String told=doing(trust==TAME?"Megszelídült! A papagáj ezentúl elkísér, és szól, ha veszély közeleg. Az Eredmények és társak lapon nevet adhatsz neki."
                 :trust==1?"A papagáj óvatosan elvette a gyümölcsöt. Bizalom: 1/3":"A papagáj már a kezedből eszik. Bizalom: 2/3",()->{
             game.inventory[gift]--;state()[TRUST]=trust;state()[FED_DAY]=game.day;state()[FLAGS]|=PERCH_SEEN;
         },save);
@@ -258,15 +258,16 @@ final class Homestead {
         int tile=wildGoat();
         if(action()!=CATCH||tile<0)return tell("Nincs vadkecske a közelben.");
         if(game.energy<12)return tell("Túl fáradt vagy hozzá. Előbb pihenj egyet.");
-        return doing("Kötélre fogtad a vadkecskét, és a karámba vezetted.",()->{
-            game.objects[tile]=0;game.inventory[ROPE]--;state()[GOATS]++;game.energy-=6;
+        return doing("Kötélre fogtad a vadkecskét, és a karámba vezetted. A karámnál nevet adhatsz neki.",()->{
+            game.objects[tile]=0;game.inventory[ROPE]--;game.life.forget(goats()+1);state()[GOATS]++;game.energy-=6;
             if(game.selected==tile)game.selected=-1;
         },save);
     }
     String milk(GameEngine.SaveCommit save)throws IOException {
         if(action()!=MILK)return tell("Ma már megfejted a kecskéket. Holnap reggel lesz új tej.");
         int goats=goats();
-        String told=doing("Friss kecsketejet ittál.",()->{
+        String from=game.life.goats();
+        String told=doing(from.isEmpty()?"Friss kecsketejet ittál.":Texts.t("Friss kecsketejet ittál.")+" ("+from+")",()->{
             state()[MILK_DAY]=game.day;
             game.food=Math.min(100,game.food+8*goats);game.water=Math.min(100,game.water+14*goats);
         },save);
@@ -328,6 +329,7 @@ final class Homestead {
         return doing(pen?goats>0?"Lebontottad a karámot, a kecskék szabadon futottak.":"Lebontottad a karámot.":"Felszámoltad a veteményest.",()->{
             for(int i=0;i<cost.length;i+=2)game.inventory[cost[i]]+=cost[i+1];
             if(pen){
+                game.life.forget(1);
                 state()[PEN_TILE]=state()[GOATS]=0;
                 int left=goats;
                 for(int y=0;y<DEEP;y++)for(int x=0;x<WIDE&&left>0;x++,left--)game.objects[corner+y*180+x]=(byte)(GOAT+1);

@@ -126,7 +126,7 @@ public final class HomesteadChecks {
             storm=true;
             for(int i=0;i<e.objects.length;i++)if(GameEngine.animalThreat(e.objects[i]-1)!=null)e.objects[i]=0;
             run(e,40);
-            check(told.contains("A papagáj nyugtalan: vihar közeleg."),"the storm is told");
+            check(told.contains("A papagáj nyugtalan: vihar közeleg.")||told.contains("The parrot is restless: a storm is coming."),"the storm is told");
         }
         check(storm,"there was a storm to come");
     }
