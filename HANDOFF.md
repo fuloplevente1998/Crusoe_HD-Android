@@ -2,7 +2,7 @@
 
 ## Beolvasztás és következő feladatok
 
-**1.23 a mainen (kiadás).** Az 1.21 óta a 161–178-as tárgyak saját 3D-modellje került be; újdonságlista: `native/docs/releases/1.23.md`. Próbának a test212 való; Muse a Play-csomagot csak a felhasználó próbája után publikálja.
+**1.23 a mainen (kiadás).** Az 1.21 óta a 161–178-as tárgyak saját 3D-modellje és a futás irányításának javítása került be (felemelt ujj mindig megállít, a kar követi a túltolt ujjat, `RunButton.follow`); újdonságlista: `native/docs/releases/1.23.md`. Próbának a test212 való; Muse a Play-csomagot csak a felhasználó próbája után publikálja.
 
 **1.21 a mainen (kiadás).** Tartalma: a tárgyak átnézése, fáklya a tarisznyában, a látvány apróságai, Muse 13 ötletes bővítése 3D-vel, Alvás és Pihenés, séta a megérintett útra, a futás gombja a menetirányban. Újdonságlista: `native/docs/releases/1.21.md`. A felhasználó a test210-et kapta meg próbára; a Muse a Play-csomagot csak a felhasználó próbája után publikálja. Telefonon még nem próbált részek: lásd lent. Az 1.21-ben menthető játékot a régebbi verziók nem biztos, hogy megnyitják. A `native-v1.21` kiadás az 52539068487 (`github`) futás APK-ja; a Playre való AAB (teszt reklámmal) ugyanennek a melléklete. A mainről csak `github` címkével indíts buildet: a `play` futás is közzétenné a kiadást.
 
