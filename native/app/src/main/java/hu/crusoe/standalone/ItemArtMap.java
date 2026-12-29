@@ -20,6 +20,8 @@ final class ItemArtMap {
     static final int WORN_SHEET = 9;
     static final int WORN2_SHEET = 10;
     static final int TORCH_SHEET = 11;
+    static final int EXPANSION3_SHEET = 12;
+    static final int EXPANSION4_SHEET = 13;
     static final int[] SHEET = new int[ExpansionCatalog.TOTAL_ITEMS], CELL = new int[ExpansionCatalog.TOTAL_ITEMS];
 
     static {
@@ -42,12 +44,15 @@ final class ItemArtMap {
         for(int id=99;id<=114;id++){SHEET[id]=WORN_SHEET;CELL[id]=id-99;}
         assign(WORN2_SHEET, new int[][]{{115,0},{116,1},{118,2},{119,3},{14,4},{45,5},{55,6}});
         SHEET[84]=BROKEN_RAFT_SHEET;
+        // Second-wave items: 161-174 on expansion3, 175-177 on expansion4.
+        for(int id=ExpansionCatalog.EXTRA_FIRST;id<=ExpansionCatalog.STAR_CHART;id++){SHEET[id]=EXPANSION3_SHEET;CELL[id]=id-ExpansionCatalog.EXTRA_FIRST;}
+        for(int id=ExpansionCatalog.SEAFOOD_POT;id<=ExpansionCatalog.SNAKE_STEW;id++){SHEET[id]=EXPANSION4_SHEET;CELL[id]=id-ExpansionCatalog.SEAFOOD_POT;}
         // Pictures that used to be recoloured neighbours: the plain raft, gull,
         // pelican, toucan, ibis, boa, finished large sail and loose stones.
         assign(EXPANSION2_SHEET, new int[][]{{94,8},{52,9},{53,10},{62,11},{63,12},{49,13},{54,14},{3,15}});
         assign(WORN2_SHEET, new int[][]{{93,7}}); // Giant log.
         // Cooked food is the raw one with another colour (ItemArt.cooked).
-        for(int id=Kitchen.FIRST;id<ExpansionCatalog.TORCH;id++){SHEET[id]=SHEET[Kitchen.raw(id)];CELL[id]=CELL[Kitchen.raw(id)];}
+        for(int id=Kitchen.FIRST;id<ExpansionCatalog.TOTAL_ITEMS;id++)if(Kitchen.isCooked(id)){SHEET[id]=SHEET[Kitchen.raw(id)];CELL[id]=CELL[Kitchen.raw(id)];}
         SHEET[ExpansionCatalog.TORCH]=TORCH_SHEET; // art/torch.webp, a picture of its own.
     }
 

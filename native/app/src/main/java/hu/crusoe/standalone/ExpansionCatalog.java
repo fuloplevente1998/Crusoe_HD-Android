@@ -24,7 +24,17 @@ final class ExpansionCatalog {
     static final int ITEM_COUNT = 24;
     /** After the cooked foods: a bundle that is not lit yet. The burning one is ExpansionState.torch. */
     static final int TORCH=160;
-    static final int TOTAL_ITEMS = TORCH + 1;
+    /** The second wave (Nova). Its ids go to the end, so no old id ever moves; ExpansionChecks pins them. */
+    static final int EXTRA_FIRST=161;
+    static final int VAKHAL=161, SALT=162, SALT_PAN=163,
+        SALTED_FISH=164, SALTED_MEAT=165, HONEY=166,
+        WAX=167, HONEY_TEA=168, GOAT_CHEESE=169,
+        GUANO=170, CARVED_BIRD=171, CARVED_GOAT=172,
+        CARVED_SHIP=173, STAR_CHART=174,
+        SEAFOOD_POT=175, MUSHROOM_OMELETTE=176, SNAKE_STEW=177;
+    /** The cooked pair of the blind fish (Kitchen makes it); the other cooked foods stand before the torch. */
+    static final int COOKED_VAKHAL=178;
+    static final int TOTAL_ITEMS=179;
 
     record ItemDef(String hu,String en,String descHu,String descEn,
                    int pickupTool,int eatTool,int food,int water,int health) {}
@@ -59,6 +69,26 @@ final class ExpansionCatalog {
     static final ItemDef TORCH_ITEM=new ItemDef("Fáklya","Torch",
         "Bárhol összekötheted egy ágból és egy száraz fűből, és bárhol meggyújthatod. Hat játékórán át világít, esőben hamarabb elalszik. Barlangban is jó.",
         "You can tie it anywhere from a branch and some dry grass, and light it anywhere. It gives light for six game hours, less in the rain. Good in caves too.",0,-1,-1,-1,0);
+    /** Second-wave items (ids EXTRA_FIRST..): salt, bees, cheese, carvings, the cave fish. */
+    static final ItemDef[] ITEMS2 = {
+        new ItemDef("Vakhal","Blind fish","A földalatti tó hala; sosem látott napfényt. Sütve a legjobb.","A fish of the underground lake; it has never seen sunlight. Best roasted.",-1,16,12,-1,0),
+        new ItemDef("Só","Salt","Nap és szél lepárolta tengeri só; tartósít és ízesít.","Sea salt left by sun and wind; preserves and seasons.",0,-1,-1,-1,0),
+        new ItemDef("Sólepárló","Salt pan","Sekély agyagtálca a parton: a tengervíz sóvá párolog benne.","A shallow clay tray on the shore: seawater evaporates into salt in it.",-1,-1,-1,-1,0),
+        new ItemDef("Sózott hal","Salted fish","Sóban tartósított hal; hosszú úton is eláll.","Fish preserved in salt; keeps on long voyages.",0,0,45,-1,0),
+        new ItemDef("Sózott hús","Salted meat","Sózott pekarihús; sűrű, laktató falat.","Salted peccary meat; a dense, filling bite.",0,0,55,-1,0),
+        new ItemDef("Méz","Honey","Vadméhek méze; édes és erőt ad.","Honey of wild bees; sweet and strengthening.",0,0,30,10,5),
+        new ItemDef("Viasz","Beeswax","Puha méhviasz a kaptárból.","Soft beeswax from the hive.",0,-1,-1,-1,0),
+        new ItemDef("Mézes tea","Honey tea","Gyógytea mézzel; a betegségre is jó.","Herbal tea with honey; good against illness too.",0,0,10,25,35),
+        new ItemDef("Kecskesajt","Goat cheese","A karámnál érlelt sajt; sokáig eláll.","Cheese ripened at the pen; keeps for long.",0,0,40,-1,0),
+        new ItemDef("Guanó","Guano","Denevérguanó a barlangból; a kert meghálálja.","Bat guano from the cave; the garden will thank you.",0,-1,-1,-1,0),
+        new ItemDef("Faragott madár","Carved bird","Ágból faragott madár; a polcra való.","A bird carved from a branch; made for the shelf.",0,-1,-1,-1,0),
+        new ItemDef("Faragott kecske","Carved goat","Ágból faragott kecske; Péntek kedvence.","A goat carved from branches; Friday's favourite.",0,-1,-1,-1,0),
+        new ItemDef("Faragott hajó","Carved ship","Deszkából faragott kis hajó.","A little ship carved from a plank.",0,-1,-1,-1,0),
+        new ItemDef("Csillagtérkép","Star chart","A megtalált csillagképek rajza egy lapra gyűjtve.","The found constellations, drawn together on one sheet.",0,-1,-1,-1,0),
+        new ItemDef("Tenger gyümölcsei fazék","Seafood pot","Rák és kagyló egy fazékban, tűzön rotyogva.","Crab and shellfish in one pot, simmering over the fire.",0,0,35,5,0),
+        new ItemDef("Gombás tojásrántotta","Mushroom omelette","Tojás és fehér gomba, serpenyőben összesütve.","Eggs and white mushroom, fried together in a pan.",0,0,25,-1,0),
+        new ItemDef("Kígyós burgonyapörkölt","Snake and potato stew","Kígyóhús burgonyával, sűrű pörköltnek főzve.","Snake meat with potato, cooked into a thick stew.",0,0,40,-1,0),
+    };
 
     record RecipeDef(int item,int context,int[][] ingredients,int[][] tools) {}
     private static int[][] pairs(int... values){
@@ -93,11 +123,18 @@ final class ExpansionCatalog {
         new RecipeDef(EXPEDITION_PACK,-1,pairs(DRIED_FISH,2,WATER_SKIN,1,LANTERN,1),pairs()),
         // The campfire asks for no tool to be lit either.
         new RecipeDef(TORCH,-1,pairs(Exposure.BRANCH,1,Exposure.DRY_GRASS,1),pairs()),
+        new RecipeDef(SALT_PAN,-1,pairs(20,2,37,1),pairs()),
+        new RecipeDef(SALTED_FISH,16,pairs(40,1,SALT,1),pairs()),
+        new RecipeDef(SALTED_MEAT,16,pairs(44,1,SALT,1),pairs()),
+        new RecipeDef(HONEY_TEA,16,pairs(HERB_TEA,1,HONEY,1),pairs(87,1)),
+        new RecipeDef(CARVED_BIRD,-1,pairs(8,1),pairs(76,1)),
+        new RecipeDef(CARVED_GOAT,-1,pairs(8,2),pairs(76,1)),
+        new RecipeDef(CARVED_SHIP,-1,pairs(37,1,8,1),pairs(76,1)),
     };
 
     static boolean isStructure(int id){
         return id==RAIN_COLLECTOR||id==DRYING_RACK||id==BIG_CHEST||id==HAMMOCK
-            ||id==FISH_TRAP||id==SHELTER||id==SAIL_RAFT;
+            ||id==FISH_TRAP||id==SHELTER||id==SAIL_RAFT||id==SALT_PAN;
     }
     private ExpansionCatalog() {}
 }

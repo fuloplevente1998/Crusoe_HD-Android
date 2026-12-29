@@ -1,23 +1,34 @@
 package hu.crusoe.standalone;
 
+import java.io.IOException;
+
 /**
- * A cave from the inside, in the 3D view: three chambers one behind the other, as deep as Discoveries counts.
+ * A cave from the inside, in the 3D view: three chambers one behind the other, as deep as Discoveries counts,
+ * and a fourth, deepest chamber with an underground lake in one of the caves (LAKE_CAVE), past the third one.
  * The 2D view keeps its window (FindPanel). While he is in there he stands before the mouth for everything else in the
- * game, so a saved game always goes on outside. Nothing of this class is saved.
+ * game, so a saved game always goes on outside. Nothing of this class is saved; the lake's days live in the Nova block.
  * Places are in units of the 3D view from the middle of the mouth, x to the east and z to the south; every second cave
  * is a mirror image. art/island/cave-plan.js has the same numbers, a test there compares them.
  */
 final class CaveRoom {
     private static final float TILE=2.56f;
     /** The chambers: x, z, half the width, half the depth. */
-    static final float[][] ROOMS={{0,-4.8f,4.1f,4.5f},{.4f,-17,4.8f,5.2f},{-.2f,-29.4f,5.1f,5.4f}};
+    static final float[][] ROOMS={{0,-4.8f,4.1f,4.5f},{.4f,-17,4.8f,5.2f},{-.2f,-29.4f,5.1f,5.4f},{0,-42.5f,5f,4.6f}};
     /** The ways between them, the first one out: x, z, x, z, half the width. */
-    static final float[][] WAYS={{0,1.6f,0,-3,1.5f},{.9f,-7,.5f,-14,1.2f},{-.6f,-20,-.3f,-26.5f,1.2f}};
-    /** What he walks around: x, z, radius. */
+    static final float[][] WAYS={{0,1.6f,0,-3,1.5f},{.9f,-7,.5f,-14,1.2f},{-.6f,-20,-.3f,-26.5f,1.2f},{-.3f,-33,-.1f,-38.5f,1.2f}};
+    /** What he walks around: x, z, radius. The first of the last four is the lake itself. */
     static final float[][] BLOCKS={{2.9f,-6.6f,.7f},{-3.2f,-15.4f,.9f},{3.4f,-17.6f,1.9f},{-1.9f,-20.6f,.45f},{2.2f,-21,.5f},
-        {-.1f,-30.6f,.95f},{2.9f,-31.5f,1.1f},{-2.9f,-31.2f,1.1f}};
+        {-.1f,-30.6f,.95f},{2.9f,-31.5f,1.1f},{-2.9f,-31.2f,1.1f},{.8f,-44,2.3f},{3.6f,-40.5f,1f},{-3.8f,-40.8f,.8f},{3.4f,-46,.8f}};
     /** Where something is to be found in each chamber: x, z. */
     static final float[][] SPOTS={{-2.1f,-5.8f},{-2.5f,-16.2f},{-.1f,-29.3f}};
+    /** The cave whose fourth chamber holds the lake (its tile is (120,53)); the others end at the third chamber. */
+    static final int LAKE_CAVE=2;
+    /** Where he stands to fish, on the shore south of the lake: x, z. */
+    static final float[] LAKE={0.8f,-41.2f};
+    /** Where the guano lies, at the foot of the wall west of the lake: x, z. */
+    static final float[] GUANO={-2.6f,-43.4f};
+    /** How much work the fishing and the gathering are, in energy. */
+    private static final float CASTING=4, SCOOPING=2;
     /** How far before the middle of the tile of a cave its mouth is. */
     static final float FRONT=2.2f;
     private static final float BODY=.36f, SPEED=4.35f, REACH=1.55f, FADE=.28f;
@@ -102,15 +113,81 @@ final class CaveRoom {
             double away=Math.hypot(px-b[0],toZ-b[1]),was=Math.hypot((mirrored()?-x:x)-b[0],z-b[1]);
             if(away<b[2]+BODY&&away<was)return false;
         }
-        for(float[] r:ROOMS){
+        for(int i=0;i<ROOMS.length;i++){
+            if(i==3&&!deepOpen())continue;
+            float[] r=ROOMS[i];
             float dx=(px-r[0])/(r[2]-BODY),dz=(toZ-r[1])/(r[3]-BODY);
             if(dx*dx+dz*dz<=1)return true;
         }
-        for(float[] w:WAYS){
+        for(int i=0;i<WAYS.length;i++){
+            if(i==3&&!deepOpen())continue;
+            float[] w=WAYS[i];
             float ax=w[2]-w[0],az=w[3]-w[1],t=Math.max(0,Math.min(1,((px-w[0])*ax+(toZ-w[1])*az)/(ax*ax+az*az)));
             if(Math.hypot(px-w[0]-t*ax,toZ-w[1]-t*az)<=w[4]-BODY)return true;
         }
         return false;
+    }
+    /** The way into the fourth chamber: only in the lake cave, and only once the third chamber is his. */
+    boolean deepOpen(){return cave==LAKE_CAVE&&game.finds.caveDepth(cave)>=Discoveries.DEPTH;}
+
+    // ---- the lake in the fourth chamber
+
+    /** He stands on the shore of the underground lake. */
+    boolean atLake(){return deepOpen()&&Math.hypot((mirrored()?-x:x)-LAKE[0],z-LAKE[1])<REACH;}
+    /** He stands where the guano lies. */
+    boolean atGuano(){return deepOpen()&&Math.hypot((mirrored()?-x:x)-GUANO[0],z-GUANO[1])<REACH;}
+    /** The lake gives one blind fish a day. */
+    boolean fishedToday(){return game.expansion.nova[Nova.LAKE_DAY]==game.day;}
+    /** The bats gather the guano again in three days. */
+    boolean guanoReady(){int day=game.expansion.nova[Nova.GUANO_DAY];return day==0||game.day-day>=3;}
+
+    /**
+     * One cast into the dark water: a blind fish, once a day, with the rod wearing as it does
+     * on the shore. No light, no fishing: in the deep chamber he sees nothing without one.
+     */
+    String fish(GameEngine.SaveCommit save)throws IOException {
+        if(!atLake())return "";
+        if(!game.finds.hasLight())return "Koromsötét van idelent. Lámpás vagy égő fáklya nélkül nem látszik a tó vize.";
+        if(game.inventory[HarvestGame.ROD]<=0)return "Horgászbot nélkül nem fogsz vakhalat.";
+        if(fishedToday())return "Ma már horgásztál a tavon. A vakhalak holnap újra harapnak.";
+        if(game.inventory[ExpansionCatalog.VAKHAL]>=GameEngine.MAX_ITEM_AMOUNT)
+            return "Ebből már nem fér több a tarisznyádba: "+game.data.items[ExpansionCatalog.VAKHAL].name;
+        if(game.energy<CASTING)return "Túl fáradt vagy hozzá. Előbb pihenj egyet.";
+        boolean[] broke={false};
+        ExpansionState.Snapshot before=game.expansion.snapshot();
+        int[] bag=game.inventory.clone();float energy=game.energy;
+        game.savingStory(()->{
+            game.expansion.nova[Nova.LAKE_DAY]=game.day;
+            game.energy=Math.max(1,game.energy-CASTING);
+            game.inventory[ExpansionCatalog.VAKHAL]++;
+            game.recordQuestEvent(QuestManager.EV_PICKUP,ExpansionCatalog.VAKHAL);
+            if(++game.expansion.rodCatches>=SurvivalRules.CATCHES_PER_ROD){
+                game.inventory[HarvestGame.ROD]--;game.expansion.rodCatches=0;broke[0]=true;
+            }
+        },()->{game.expansion.restore(before);System.arraycopy(bag,0,game.inventory,0,bag.length);game.energy=energy;},save);
+        game.deed.begin(Deed.GET,ExpansionCatalog.VAKHAL,-1,0);
+        return "A sötét vízben vakhal akadt a horogra. +1 "+game.data.items[ExpansionCatalog.VAKHAL].name
+            +(broke[0]?" · A horgászbot eltört.":"");
+    }
+
+    /** Guano from the foot of the wall, two at a time, and again in three days. */
+    String gather(GameEngine.SaveCommit save)throws IOException {
+        if(!atGuano())return "";
+        if(!game.finds.hasLight())return "Koromsötét van idelent. Lámpás vagy égő fáklya nélkül nem találod a guanót.";
+        if(!guanoReady())return "Itt most csak vékony réteg maradt. A denevérek pár nap alatt újra összehordják.";
+        if(game.inventory[ExpansionCatalog.GUANO]+2>GameEngine.MAX_ITEM_AMOUNT)
+            return "Ebből már nem fér több a tarisznyádba: "+game.data.items[ExpansionCatalog.GUANO].name;
+        if(game.energy<SCOOPING)return "Túl fáradt vagy hozzá. Előbb pihenj egyet.";
+        ExpansionState.Snapshot before=game.expansion.snapshot();
+        int[] bag=game.inventory.clone();float energy=game.energy;
+        game.savingStory(()->{
+            game.expansion.nova[Nova.GUANO_DAY]=game.day;
+            game.energy=Math.max(1,game.energy-SCOOPING);
+            game.inventory[ExpansionCatalog.GUANO]+=2;
+            game.recordQuestEvent(QuestManager.EV_PICKUP,ExpansionCatalog.GUANO);
+        },()->{game.expansion.restore(before);System.arraycopy(bag,0,game.inventory,0,bag.length);game.energy=energy;},save);
+        game.deed.begin(Deed.GET,ExpansionCatalog.GUANO,-1,0);
+        return "A fal tövében guanót gyűjtöttél. +2 "+game.data.items[ExpansionCatalog.GUANO].name;
     }
     float walked(){float now=way;way=0;return now;}
     boolean mirrored(){return (cave&1)==1;}

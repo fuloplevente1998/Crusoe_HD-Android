@@ -21,7 +21,7 @@ const ROCKY = new Set([30, 32, 33]);
 const STONES = [
     [[2.9, -6.6, [.88, .92, .80]], [3.75, -5.4, .62], [3.3, -7.9, .55], [-3.7, -3.0, .72], [-4.0, -4.2, [.95, 1.05, .9]], [-3.55, -7.6, .62], [-2.6, -8.7, .5], [2.2, -9.0, .46], [2.0, 1.2, .5], [-2.0, .6, .55], [3.5, -2.2, .55], [2.35, -7.35, .26], [-3.2, -5.1, .24]],
     [[-3.45, -15.2, [1.05, 1.15, .95]], [-4.35, -16.7, .85], [-4.5, -13.9, .7], [-4.0, -18.9, .62], [-3.0, -21.0, .5], [3.6, -21.0, .6], [3.9, -13.2, .8], [2.4, -12.3, .5]],
-    [[-4.5, -28.2, .85], [-4.7, -30.2, 1.0], [-3.7, -33.0, .8], [4.4, -28.0, .8], [4.8, -30.0, [1.05, 1.2, .95]], [4.2, -33.0, .9], [.6, -34.0, .75], [-1.6, -34.1, .7], [-3.4, -26.3, .6], [3.0, -25.9, .6]],
+    [[-4.5, -28.2, .85], [-4.7, -30.2, 1.0], [-3.7, -33.0, .8], [4.4, -28.0, .8], [4.8, -30.0, [1.05, 1.2, .95]], [4.2, -33.0, .9], [1.9, -34.6, .75], [-2.2, -34.6, .7], [-3.4, -26.3, .6], [3.0, -25.9, .6]],
 ].map((list, k) => list.map(([x, z, r, ...more]) => {
     // Against the wall, out of his way, unless he walks around it (BLOCKS).
     if (BLOCKS.some(([a, b, c]) => hypot(x - a, z - b) < c)) return [x, z, r, ...more];
@@ -194,6 +194,13 @@ function* third(s) {
         for (let i = 0; i < 13; i++) { const a = i / 13 * TAU, r = .92 + .08 * sin(i * 5), q = .24 + .10 * s.random(); h.ball([r * sin(a), .0, r * cos(a)], [q * 1.25, q * .8, q], (u, v) => mix(0x8a7a60, 0xf7ecd2, .4 - .5 * v), 'rock', { nu: 11, nv: 8, bump: rough(i * 3, .22) }); }
     });
     for (let i = 0; i < 6; i++) { const [x, y, z] = at(up), a = i * 1.05 + .4, l = .5 + .9 * s.random(); s.tube(smooth([[x + .8 * sin(a), y - .02, z + .8 * cos(a)], [x + .74 * sin(a), y - l * .5, z + .70 * cos(a)], [x + .80 * sin(a + .1), y - l, z + .74 * cos(a)]], 7), t => .018 * (1 - .7 * t), 0x6d5436, 'bark', { sides: 5, steps: 7 }); }
+    yield;
+    // The fourth chamber, deeper still: a still lake in the dark, boulders at its walls and guano at its shore.
+    const [lakeX, lakeZ, lakeR] = BLOCKS[8];
+    s.at([lakeX, POOL, lakeZ], null, 1, p => p.sheet((u, v) => { const a = -u * TAU, r = v * (lakeR + .15); return [r * sin(a), 0, r * cos(a)]; }, 30, 6, (x, y, z) => mix(0x0a6a72, 0x3fbdb0, hypot(x, z) / lakeR), 'pool'));
+    yield;
+    for (const [x, z, r] of [[3.6, -40.5, 1.0], [-3.8, -40.8, .8], [3.4, -46.0, .8]]) { boulder(s, x, z, r, 0xf2e2cc); yield; }
+    for (let i = 0; i < 6; i++) { const a = i * 2.4 + .7, r = .5 + .5 * s.random(), x = -2.6 + r * sin(a), z = -43.4 + r * cos(a); s.ball([x, floorAt(x, z) + .05, z], [.16 + .1 * s.random(), .10, .16], 0x4a3a28, 'rock', { nu: 7, nv: 5 }); }
 }
 // The iron lantern with a glass like an egg and two arms up to its lid.
 function stormLamp(l) {

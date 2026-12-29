@@ -20,7 +20,9 @@ final class Exposure {
     private float sinceLook=LOOK, fire=99;
     private boolean covered;
     private int lookedAt=-1;
-    private boolean begun, toldDark, toldWet, toldCold;
+    private boolean begun, toldDark, toldWet, toldCold, toldIll;
+    /** Whole points of illness move in the Nova block; the fraction gathers here. */
+    private float illProgress;
     /** Other messages come first: a warning about the tide must not vanish under this. */
     private int heard=-1;
     private float quiet;
@@ -96,10 +98,34 @@ final class Exposure {
     boolean soaked(){return game.expansion.wet>=SOAKED;}
     /** How much of the cold his clothes let through. */
     float chill(){return Clothes.chill(game);}
+    /** How ill he is, 0 to 100: it lives in the Nova block, beside the wet and the torch. */
+    int illness(){return game.expansion.nova[Nova.ILL];}
+    boolean ill(){return illness()>=30;}
+    /** A tea, a sting, a cure: whole points, at once. */
+    void changeIllness(int points){
+        game.expansion.nova[Nova.ILL]=Math.max(0,Math.min(100,illness()+points));
+    }
+    /** Slow work of the weather: soaked and freezing he falls ill, dry and warm he recovers. */
+    private void illnessDrift(float dt){
+        float rate=0;
+        if(cold())rate=.25f;
+        else if(soaked())rate=.05f;
+        else if(byFire())rate=-.4f;
+        else if(game.expansion.wet<20)rate=-.15f;
+        if(rate==0)return;
+        illProgress+=rate*dt;
+        if(illProgress>=1){changeIllness(1);illProgress-=1;}
+        else if(illProgress<=-1){changeIllness(-1);illProgress+=1;}
+    }
     boolean cold(){
         return soaked()&&(dark()||game.weather()==WeatherSystem.STORM)&&!byFire()&&!sheltered()&&chill()>0;
     }
-    float energyFactor(){return soaked()?1.6f:1;}
+    float energyFactor(){
+        float factor=soaked()?1.6f:1;
+        if(illness()>=60)factor*=1.6f;
+        else if(ill())factor*=1.3f;
+        return factor;
+    }
 
     static boolean raining(int weather){return weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM;}
     /** Change of wetness per second. Every piece of clothing keeps some of the rain off. */
@@ -127,6 +153,9 @@ final class Exposure {
         }
         boolean freezing=cold();
         if(freezing&&game.health>COLD_FLOOR)game.health=Math.max(COLD_FLOOR,game.health-.12f*chill()*dt);
+        illnessDrift(dt);
+        // Illness wears him out but, like the cold, it cannot kill by itself.
+        if(illness()>=70&&game.health>COLD_FLOOR)game.health=Math.max(COLD_FLOOR,game.health-.05f*dt);
         if(heard!=game.noticeRevision){heard=game.noticeRevision;quiet=0;}
         else quiet+=dt;
         tell(freezing);
@@ -137,7 +166,13 @@ final class Exposure {
         if(!begun){begun=true;toldDark=dark();toldWet=soaked();}
         if(!dark())toldDark=false;
         if(game.expansion.wet<20)toldWet=toldCold=false;
+        if(illness()<15)toldIll=false;
         if(quiet<PATIENCE)return;
+        if(illness()>=40&&!toldIll){
+            toldIll=true;
+            game.say("Köhögsz és reszketsz: megfáztál. Péntek gyógynövényt mutatott — a gyógytea, mézzel még inkább, segít.");
+            return;
+        }
         if(dark()&&!toldDark&&!game.afloat()){
             toldDark=true;
             if(!canSee())game.say("Besötétedett. Fény nélkül lassabban haladsz: maradj tűz mellett, vagy vigyél fáklyát, lámpást.");
@@ -151,7 +186,7 @@ final class Exposure {
     }
     /** Behind the weather in the status panel: the one thing that matters most now. */
     String status(){
-        String state=cold()?"fázol":soaked()?"átáztál":!canSee()?"sötét van"
+        String state=cold()?"fázol":illness()>=50?"beteg vagy":soaked()?"átáztál":!canSee()?"sötét van"
             :byFire()&&(dark()||game.expansion.wet>0)?"tűz melegít":"";
         // There is no sunshine at night.
         String sky=game.weather()==WeatherSystem.SUNNY&&dark()?"Csillagos ég":game.weatherName();

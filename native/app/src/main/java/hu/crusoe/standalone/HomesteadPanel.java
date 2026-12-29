@@ -29,6 +29,7 @@ final class HomesteadPanel {
             case Homestead.FEED->panel.deed(panel.home::feed);
             case Homestead.CATCH->panel.deed(panel.home::catchGoat);
             case Homestead.MILK->panel.deed(panel.home::milk);
+            case Homestead.CHEESE->panel.deed(panel.home::takeCheese);
             case Homestead.PEN->panel.pen();
             case Homestead.GARDEN->panel.garden();
             default->{}
@@ -83,11 +84,20 @@ final class HomesteadPanel {
         content.addView(centred(activity.label("Három kecske fér el benne. Naponta egyszer fejhetsz: a tej ételt és vizet is ad.",15,GamePanels.IVORY)));
         if(home.goats()>0)content.addView(centred(activity.label(home.milked()?"Ma már fejtél, holnap reggel lesz új tej.":"Ma még fejhetsz.",15,SKY)));
         for(int i=1;i<=home.goats();i++)CampPanel.nameButton(activity,content,i,this::pen);
+        if(home.goats()>0){
+            content.addView(centred(activity.label("A friss tejből sajtot is érlelhetsz: eltevés után két nap alatt megérik.",15,GamePanels.IVORY)));
+            if(home.cheeseRipening())content.addView(centred(activity.label(home.cheeseRipe()?"Megérett a sajt a karámnál, kiveheted.":"Sajt érlelődik a karámnál.",15,SKY)));
+        }
         if(home.goats()<Homestead.MOST_GOATS)content.addView(centred(activity.label("Vadkecskéhez kötéllel a tarisznyádban menj közel.",15,Color.LTGRAY)));
+        if(home.goats()>0&&home.milked()&&!home.cheeseRipening())
+            button(actions,"Sajt eltevése",false).setOnClickListener(v->{deed(home::setCheese);againPen();});
+        if(home.cheeseRipe())
+            button(actions,"Sajt kivétele",true).setOnClickListener(v->{deed(home::takeCheese);againPen();});
         button(actions,"Rendben",true).setOnClickListener(v->activity.panels.dismissAll());
         remove(actions,true);
         show("Karám",content,actions);
     }
+    private void againPen(){activity.panels.dismissAll();pen();}
     private void remove(LinearLayout into,boolean pen){
         String title=pen?"Karám lebontása":"Veteményes felszámolása";
         button(into,title,false).setOnClickListener(v->activity.choice(title,

@@ -25,7 +25,7 @@ public final class GameEngine {
     private static final int SAVE_V10 = 0x43535640; // CSV10: + Fog Island, new items, weather/stats/endgame
     private static final int SAVE_V11 = 0x43535641; // CSV11: CSV10 with cooked food (ids 144-159) in both item lists
     private static final int SAVE_V12=0x43535642; // CSV12: island adventures
-    private static final int SAVE_V13=0x43535643; // CSV13: CSV12 + the torch (id 160) in both item lists, names and the evening story
+    private static final int SAVE_V13=0x43535643; // CSV13: CSV12 + every item from the torch (id 160) on in both item lists, names, the evening story and the second wave (Nova)
     static final int MAX_ITEM_AMOUNT = 1_000_000;
     private static final int CLOTHING_SLOTS = 4;
     static final int BAMBOO_ITEM = 38;
@@ -194,6 +194,8 @@ public final class GameEngine {
             return IslandTrail.hasFootbridge(tx,ty)&&(world[i]==0||(world[i]&255)==RAFT_ITEM+1);
         }
         if(map==Area.ISLAND&&campGround(i))return true;
+        // A built rope bridge deck is walkable over the rock it spans.
+        if(map==Area.ISLAND&&RopeBridges.crosses(this,tx,ty))return true;
         return !wall(map,tx,ty)
             // A roaming animal can cross a trail without making it impassable.
             &&(world[i]==0||map==Area.ISLAND&&world[i]!=data.layers[GameData.OBJECTS][i]&&isRoamingSpecies((world[i]&255)-1));
@@ -948,6 +950,19 @@ public final class GameEngine {
             deed.begin(Deed.GET,40,index,0);
             selected=-1;return two?"A halcsapdában két barna hal vár. +2 Barna hal":"A halcsapdában egy barna hal vár. +1 Barna hal";
         }
+        if(id==ExpansionCatalog.SALT_PAN){
+            // One tray of salt per sunny day, tracked in the Nova block.
+            if(weather()!=WeatherSystem.SUNNY&&weather()!=WeatherSystem.HEAT)
+                return "A sólepárlóban még víz áll. Napos időben só marad benne.";
+            if(expansion.nova[Nova.PAN_DAY]==day)return "A sólepárlóból ma már szedtél sót. Holnap újra megpróbálhatod.";
+            if(inventory[ExpansionCatalog.SALT]>=MAX_ITEM_AMOUNT)
+                return "Ebből már nem fér több a tarisznyádba: "+data.items[ExpansionCatalog.SALT].name;
+            expansion.nova[Nova.PAN_DAY]=day;
+            inventory[ExpansionCatalog.SALT]++;
+            recordQuestEvent(QuestManager.EV_PICKUP,ExpansionCatalog.SALT);
+            deed.begin(Deed.GET,ExpansionCatalog.SALT,index,0);
+            selected=-1;return "A sólepárlóban friss só várt. +1 Só";
+        }
         if(id==ExpansionCatalog.BIG_CHEST)
             return "Fejlesztett láda: a Tároló gombbal nyithatod meg, nagyobb kapacitással.";
         if(id==ExpansionCatalog.HAMMOCK||id==ExpansionCatalog.SHELTER)
@@ -1217,12 +1232,16 @@ public final class GameEngine {
     String eatAndSave(int id,SaveCommit save)throws IOException {
         String need=consumptionRequirement(id);if(!need.isEmpty())return need;
         float previousFood=food,previousWater=water,previousHealth=health;
+        int previousIllness=expansion.nova[Nova.ILL];
         IslandStory.StorySnapshot before=story.storySnapshot();
         GameData.Item item=data.items[id];int eaten=Meals.food(this,id),drunk=Meals.water(this,id);inventory[id]--;
         if(id==ExpansionCatalog.WATER_SKIN)expansion.emptySkins=Math.min(MAX_ITEM_AMOUNT,expansion.emptySkins+1);
         // -1 in the original nutrition columns means no effect, not -1 point.
         food=clamp(food+eaten);water=clamp(water+drunk);
         health=clamp(health+item.attributes[6]);
+        // Herbal tea eases an illness, honey tea more so (Exposure keeps the state).
+        if(id==ExpansionCatalog.HERB_TEA)exposure.changeIllness(-35);
+        else if(id==ExpansionCatalog.HONEY_TEA)exposure.changeIllness(-70);
         recordQuestEvent(QuestManager.EV_EAT,id);
         try{
             save.commit();
@@ -1231,6 +1250,7 @@ public final class GameEngine {
             food=previousFood;
             water=previousWater;
             health=previousHealth;story.storyRestore(before);
+            expansion.nova[Nova.ILL]=previousIllness;
             throw e;
         }
         if(isDead()){stop();harvest=null;}
@@ -1467,6 +1487,12 @@ public final class GameEngine {
     String repairLighthouse(SaveCommit save)throws IOException{
         return story.repairLighthouse(save);
     }
+    String tendLighthouse(SaveCommit save)throws IOException{
+        return story.tendLighthouse(save);
+    }
+    String gatherPool(SaveCommit save)throws IOException{
+        return story.gatherPool(save);
+    }
     String signalRescueShip(SaveCommit save)throws IOException{
         return story.signalRescueShip(save);
     }
@@ -1533,11 +1559,68 @@ public final class GameEngine {
     String startReefAdventure(SaveCommit save)throws IOException{
         return story.startReefAdventure(save);
     }
+    /** Second-wave story actions, below every first-wave one. */
+    static final int ACTION_HIVE=46, ACTION_STARS=47, ACTION_BRIDGE=48;
     int storyAction(){
-        return story.storyAction();
+        int action=story.storyAction();
+        if(action!=0||afloat||isDead()||!inIsland())return action;
+        for(int hive=0;hive<3;hive++)if(near(WildHive.tile(hive),1.8f)&&WildHive.ready(this,hive))return ACTION_HIVE;
+        for(int site=0;site<RopeBridges.SITES;site++)
+            if((near(RopeBridges.endTile(site,0),1.8f)||near(RopeBridges.endTile(site,1),1.8f))&&RopeBridges.canBuild(this,site))return ACTION_BRIDGE;
+        if(StarWatch.clearNight(this)&&(inventory[22]>0||inventory[ExpansionCatalog.NAV_KIT]>0)&&!StarWatch.allFound(this))return ACTION_STARS;
+        return 0;
     }
     String storyActionLabel(){
-        return story.storyActionLabel();
+        return switch(storyAction()){
+            case ACTION_HIVE->"Kaptár";
+            case ACTION_STARS->"Csillagles";
+            case ACTION_BRIDGE->"Kötélhíd építése";
+            default->story.storyActionLabel();
+        };
+    }
+    private int[] novaBackup(){return expansion.nova.clone();}
+    private void novaRestore(int[] backup){System.arraycopy(backup,0,expansion.nova,0,backup.length);}
+    String harvestHive(SaveCommit save)throws IOException{
+        int hive=-1;
+        for(int h=0;h<3;h++)if(near(WildHive.tile(h),1.8f)){hive=h;break;}
+        if(hive<0)return "Nincs kaptár a közeledben.";
+        int[] bag=inventory.clone();float hp=health;int[] nova=novaBackup();
+        String result=WildHive.harvest(this,hive);
+        try{save.commit();}
+        catch(IOException e){System.arraycopy(bag,0,inventory,0,bag.length);health=hp;novaRestore(nova);throw e;}
+        return result;
+    }
+    String observeStars(SaveCommit save)throws IOException{
+        int[] bag=inventory.clone();int[] nova=novaBackup();
+        String result=StarWatch.observe(this);
+        if(StarWatch.allFound(this)&&inventory[ExpansionCatalog.STAR_CHART]==0){
+            inventory[ExpansionCatalog.STAR_CHART]++;
+            result+=" Az utolsó képpel összeállt az ég térképe: elkészült a csillagtérképed.";
+        }
+        String note=StarWatch.fridayNote(StarWatch.found(this));
+        try{save.commit();}
+        catch(IOException e){System.arraycopy(bag,0,inventory,0,bag.length);novaRestore(nova);throw e;}
+        if(note!=null)say(note);
+        return result;
+    }
+    String buildBridge(SaveCommit save)throws IOException{
+        int site=-1;
+        for(int s=0;s<RopeBridges.SITES;s++)
+            if(near(RopeBridges.endTile(s,0),1.8f)||near(RopeBridges.endTile(s,1),1.8f)){site=s;break;}
+        if(site<0)return "Nincs hídépítő hely a közeledben.";
+        int[] bag=inventory.clone();int[] nova=novaBackup();
+        String result=RopeBridges.build(this,site);
+        try{save.commit();}
+        catch(IOException e){System.arraycopy(bag,0,inventory,0,bag.length);novaRestore(nova);throw e;}
+        return result;
+    }
+    String experimentCook(int tile,SaveCommit save)throws IOException{
+        int[] bag=inventory.clone();int[] nova=novaBackup();
+        String result=DiscoveryCooking.tryCook(this,tile);
+        if(result==null)return "Most nincs nálad olyan alapanyag, amit érdemes lenne együtt kipróbálni.";
+        try{save.commit();}
+        catch(IOException e){System.arraycopy(bag,0,inventory,0,bag.length);novaRestore(nova);throw e;}
+        return result;
     }
     String readCoveLog(SaveCommit save)throws IOException{
         return story.readCoveLog(save);
@@ -1578,7 +1661,16 @@ public final class GameEngine {
         for(int i=Kitchen.FIRST;i<ExpansionCatalog.TORCH;i++)if(inventory[i]>0||campStorage[i]>0)return true;
         return false;
     }
+    /** Pinned per version: the released builds wrote 160 items into CSV11 and CSV12, however many are known now. */
     private int savedItems(int version){return version>=SAVE_V13?inventory.length:version>=SAVE_V11?ExpansionCatalog.TORCH:version==SAVE_V10?Kitchen.FIRST:120;}
+    /** Something only a CSV13 can hold: an item from the torch on in the bag, the chest or on the ground, names, the story, the second wave. */
+    private boolean needsV13(){
+        if(life.touched()||expansion.novaActive())return true;
+        for(int i=ExpansionCatalog.TORCH;i<inventory.length;i++)if(inventory[i]>0||campStorage[i]>0)return true;
+        for(byte[] world:new byte[][]{objects,coveObjects,reefObjects,fogObjects})
+            for(byte b:world)if((b&255)>ExpansionCatalog.TORCH)return true;
+        return false;
+    }
     byte[] encodeSave()throws IOException {
         // Never write a save the loader would reject: validate every field
         // the loader range-checks before producing any bytes.
@@ -1606,8 +1698,7 @@ public final class GameEngine {
         // and the log-shortcut state. CSV1-CSV7 load with reef defaults.
         ensureDailyTasks();
         quests.syncStory(story.storyFlags);
-        int torch=ExpansionCatalog.TORCH;
-        boolean version13=inventory[torch]>0||campStorage[torch]>0||life.touched(),version12=version13||islands.touched(),version11=version12||cookedFood(),version10=version11||expansionTouched();
+        boolean version13=needsV13(),version12=version13||islands.touched(),version11=version12||cookedFood(),version10=version11||expansionTouched();
         boolean version9=version10||!quests.isDefault();
         boolean version8=version9||area==Area.REEF||reefShortcutOpen||story.storyFlags!=0
             ||story.dailyProgress[0]>0||story.dailyProgress[1]>0||story.dailyClaimed!=0

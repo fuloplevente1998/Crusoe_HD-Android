@@ -42,6 +42,12 @@ final class QuietReef {
     static final int CAMP_FIRE_TILE = 19 * STRIDE + 10;
     static final int CAMP_BARREL_TILE = 18 * STRIDE + 11;
     static final int SIGNAL_TILE = 5 * STRIDE + 24;
+    /** Tide pools on the southern shore: sand flats the ebb leaves behind (DriftwoodCove names the rhythm). */
+    static final int[] POOL_TILES={29*STRIDE+5,29*STRIDE+8,28*STRIDE+12,27*STRIDE+26,28*STRIDE+26,30*STRIDE+5};
+    static int poolAt(int tile){
+        for(int i=0;i<POOL_TILES.length;i++)if(POOL_TILES[i]==tile)return i;
+        return -1;
+    }
     static final int SHORTCUT_X = 24, SHORTCUT_Y = 12;
     static final int SHORTCUT_TILE = SHORTCUT_Y * STRIDE + SHORTCUT_X;
     static final int SHORTCUT_NORTH_TILE = 11 * STRIDE + 24;

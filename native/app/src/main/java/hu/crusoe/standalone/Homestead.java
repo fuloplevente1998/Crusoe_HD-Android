@@ -13,8 +13,8 @@ final class Homestead {
     static final int TRUST=0, FED_DAY=1, PEN_TILE=2, GOATS=3, MILK_DAY=4, GARDEN_TILE=5, BED=6, MEDALS=9, FLAGS=10, FIELDS=16;
     static final int PERCH_SEEN=1, HARVESTED=2;
     static final int TAME=3, MOST_GOATS=3, BEDS=3, RIPE=3, HARVEST=4;
-    /** storyAction() of GameEngine. */
-    static final int FEED=30, CATCH=31, MILK=32, PEN=33, GARDEN=34;
+    /** storyAction() of GameEngine. 35 to 44 belong to Friday, the sea, the canoe, the hut and the washed-up things. */
+    static final int FEED=30, CATCH=31, MILK=32, PEN=33, GARDEN=34, CHEESE=45;
     /** What the parrot sits on until it follows him. */
     static final int PERCH_TILE=at(34,118);
     /** The thing a crop is sown from and brings, by its number. */
@@ -76,6 +76,11 @@ final class Homestead {
     int trust(){return get(TRUST);}
     boolean tame(){return trust()==TAME;}
     boolean milked(){return get(MILK_DAY)==game.day;}
+    /** The cheese state lives in the second-wave block, not with the pen. */
+    private int[] nova(){return game.expansion.nova;}
+    int cheeseDay(){return nova()[Nova.CHEESE_DAY];}
+    boolean cheeseRipening(){return cheeseDay()>0;}
+    boolean cheeseRipe(){return cheeseRipening()&&game.day>=cheeseDay()+2;}
     int crop(int bed){return get(BED+bed)&7;}
     int stage(int bed){return get(BED+bed)>>3&3;}
     boolean wet(int bed){return (get(BED+bed)&WET)!=0;}
@@ -199,7 +204,10 @@ final class Homestead {
         if(story==0)story=washed.action();
         if(story!=0)return story;
         if(pen()>=0&&goats()<MOST_GOATS&&game.inventory[ROPE]>0&&wildGoat()>=0)return CATCH;
-        if(pen()>=0&&nearBlock(pen(),WIDE,DEEP,1.4f))return goats()>0&&!milked()?MILK:PEN;
+        if(pen()>=0&&nearBlock(pen(),WIDE,DEEP,1.4f)){
+            if(cheeseRipe())return CHEESE;
+            return goats()>0&&!milked()?MILK:PEN;
+        }
         if(garden()>=0&&nearBlock(garden(),BEDS,1,1.2f))return GARDEN;
         return !tame()&&game.near(PERCH_TILE,REACH)?FEED:Math.max(hut.action(),tent.action());
     }
@@ -209,6 +217,7 @@ final class Homestead {
             case FEED->"Papagáj etetése";
             case CATCH->"Kecske befogása";
             case MILK->"Fejés";
+            case CHEESE->"Sajt kivétele";
             case PEN->"Karám";
             case GARDEN->"Veteményes";
             case SeaLife.WATCH->"Teknős";
@@ -273,6 +282,35 @@ final class Homestead {
             game.food=Math.min(100,game.food+8*goats);game.water=Math.min(100,game.water+14*goats);
         },save);
         game.quests.hear(QuestManager.EV_PICKUP,0);
+        return told;
+    }
+    /** The day's milk, set aside instead of drunk: one cheese for every goat, ripe in two days. */
+    String setCheese(GameEngine.SaveCommit save)throws IOException {
+        if(cheeseRipening())return tell("Már érlelődik egy sajt a karámnál. Előbb vedd ki azt.");
+        if(goats()<=0)return tell("Nincs kecskéd, nincs miből sajtot készíteni.");
+        if(!milked())return tell("Előbb fejd meg a kecskéket: a sajt a friss tejből készül.");
+        int goats=goats();
+        return doing("Eltetted a sajtot érlelni a karámnál. Két nap múlva veheted ki.",()->{
+            nova()[Nova.CHEESE_DAY]=game.day;
+            nova()[Nova.CHEESE_GOATS]=goats;
+        },save);
+    }
+    String takeCheese(GameEngine.SaveCommit save)throws IOException {
+        if(!cheeseRipening())return tell("Nem érlelődik sajt a karámnál.");
+        if(!cheeseRipe())return tell("A sajt még nem érett meg: két nap kell neki.");
+        int count=nova()[Nova.CHEESE_GOATS];
+        if(count<1)count=1;
+        if(game.inventory[ExpansionCatalog.GOAT_CHEESE]>GameEngine.MAX_ITEM_AMOUNT-count)
+            return tell("Ennyi sajt nem fér a tarisznyádba.");
+        int cheese=count;
+        String told=doing("Kivetted a sajtot: +"+cheese+" "+game.data.items[ExpansionCatalog.GOAT_CHEESE].name,()->{
+            for(int i=0;i<cheese;i++){
+                game.inventory[ExpansionCatalog.GOAT_CHEESE]++;
+                game.recordQuestEvent(QuestManager.EV_PICKUP,ExpansionCatalog.GOAT_CHEESE);
+            }
+            nova()[Nova.CHEESE_DAY]=0;nova()[Nova.CHEESE_GOATS]=0;
+        },save);
+        if(pen()>=0)game.deed.begin(Deed.GET,ExpansionCatalog.GOAT_CHEESE,pen(),0);
         return told;
     }
 

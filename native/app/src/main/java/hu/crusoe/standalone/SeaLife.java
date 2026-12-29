@@ -28,9 +28,13 @@ final class SeaLife {
         "„Eladó: egy hajó, alig használt. Kis hiba: lyukas. Érdeklődni a tenger fenekén.”",
         "„Fiam, a tengert nem legyőzni kell, hanem megérteni. Fogj ki mindig egy hallal kevesebbet, mint amennyit tudnál. Apád.”",
         "„Láttunk egy szigetet, ahol éjjel tűz égett. Hárman esküdtünk meg, hogy visszatérünk, és megnézzük, ki rakta.”",
-        "„Ha ezt olvasod, valaki gondolt rád, pedig nem is ismert. Add tovább.”"};
+        "„Ha ezt olvasod, valaki gondolt rád, pedig nem is ismert. Add tovább.”",
+        "„A ködös sziget tornyát őrzöm, negyven éve. Minden este meggyújtom a lámpát, minden reggel letörlöm a lencsét. Aki ezt olvassa, tudja meg: a fény nem magától ég. Valakinek szolgálnia kell.”",
+        "„Amit a kapitány a nagy szigeten elásott, az csak a fele volt. A másik felét én rejtettem el, mielőtt a hajó továbbment. A hátoldalra lerajzoltam, amit tudok. A többi a szerencséd dolga.”",
+        "„Ez már az ötödik palackom. Az első négyet a kapitány halászta ki. Most abban bízom, hogy a tenger gyorsabb nála.”",
+        "„A vén fa odvában méhek laknak, a mézük sűrű és sötét. Füsttel közelíts, különben te leszel a vendég, nem a méz.”"};
     /** With these comes a drawing of one more place, as long as there is one. */
-    private static final int MAPS=1<<2|1<<5|1<<8;
+    private static final int MAPS=1<<2|1<<5|1<<8|1<<11;
 
     private final GameEngine game;
     private final Homestead home;

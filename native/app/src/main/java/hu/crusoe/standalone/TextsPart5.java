@@ -72,6 +72,24 @@ final class TextsPart5 {
         map.put("Vadkecskéhez kötéllel a tarisznyádban menj közel.","Go close to a wild goat with a rope in your bag.");
         map.put("Ma már fejtél, holnap reggel lesz új tej.","You have milked today, there will be more milk tomorrow morning.");
         map.put("Ma még fejhetsz.","You can still milk today.");
+        map.put("Sajt eltevése","Set cheese to ripen");
+        map.put("Sajt kivétele","Take out the cheese");
+        map.put("Már érlelődik egy sajt a karámnál. Előbb vedd ki azt.",
+            "A cheese is already ripening at the pen. Take that one out first.");
+        map.put("Nincs kecskéd, nincs miből sajtot készíteni.",
+            "You have no goats, there is nothing to make cheese from.");
+        map.put("Előbb fejd meg a kecskéket: a sajt a friss tejből készül.",
+            "Milk the goats first: the cheese is made from fresh milk.");
+        map.put("Eltetted a sajtot érlelni a karámnál. Két nap múlva veheted ki.",
+            "You set the cheese to ripen at the pen. You can take it out in two days.");
+        map.put("Nem érlelődik sajt a karámnál.","No cheese is ripening at the pen.");
+        map.put("A sajt még nem érett meg: két nap kell neki.","The cheese is not ripe yet: it needs two days.");
+        map.put("Ennyi sajt nem fér a tarisznyádba.","That much cheese does not fit in your satchel.");
+        map.put("Kivetted a sajtot: +","You took out the cheese: +");
+        map.put("A friss tejből sajtot is érlelhetsz: eltevés után két nap alatt megérik.",
+            "You can also ripen cheese from the fresh milk: it is ready two days after you set it.");
+        map.put("Sajt érlelődik a karámnál.","Cheese is ripening at the pen.");
+        map.put("Megérett a sajt a karámnál, kiveheted.","The cheese at the pen is ripe, you can take it out.");
         map.put("Három ágyás burgonyának, ananásznak, gyapotnak vagy gyógynövénynek. Az eső magától megöntözi.",
             "Three beds for potatoes, pineapples, cotton or herbs. The rain waters them by itself.");
         map.put("Karám építése","Build the pen");

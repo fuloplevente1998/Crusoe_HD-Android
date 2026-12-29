@@ -36,6 +36,8 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/FogIsland.java \
   app/src/main/java/hu/crusoe/standalone/WeatherSystem.java app/src/main/java/hu/crusoe/standalone/WaterStore.java app/src/main/java/hu/crusoe/standalone/CampLife.java app/src/main/java/hu/crusoe/standalone/Instruments.java \
   app/src/main/java/hu/crusoe/standalone/ExpansionState.java \
+  app/src/main/java/hu/crusoe/standalone/Nova.java app/src/main/java/hu/crusoe/standalone/WildHive.java app/src/main/java/hu/crusoe/standalone/StarWatch.java \
+  app/src/main/java/hu/crusoe/standalone/DiscoveryCooking.java app/src/main/java/hu/crusoe/standalone/RopeBridges.java \
   app/src/main/java/hu/crusoe/standalone/Exposure.java app/src/main/java/hu/crusoe/standalone/Clothes.java app/src/main/java/hu/crusoe/standalone/Deed.java app/src/main/java/hu/crusoe/standalone/SitRest.java \
   app/src/main/java/hu/crusoe/standalone/FirstDay.java \
   app/src/main/java/hu/crusoe/standalone/Discoveries.java app/src/main/java/hu/crusoe/standalone/CaveRoom.java app/src/main/java/hu/crusoe/standalone/HutWalls.java app/src/main/java/hu/crusoe/standalone/Doorway.java \

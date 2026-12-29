@@ -205,6 +205,23 @@ final class Friday {
         if(here()==camp()-180)return home.tell("Lépj egy kicsit arrébb, ide kerül a kunyhó.");
         return home.doing("Együtt húztátok fel a kunyhót. Péntek mától szívesen segít neked is.",()->{pay(HUT_COST);state()[STEP]=HOUSED;},save);
     }
+    /** A carving he would take, or -1. He collects what Crusoe makes. */
+    int carving(){for(int item:new int[]{ExpansionCatalog.CARVED_BIRD,ExpansionCatalog.CARVED_GOAT,ExpansionCatalog.CARVED_SHIP})if(game.inventory[item]>0)return item;return -1;}
+    boolean tradeReady(){return friend()&&carving()>=0&&game.day>=game.expansion.nova[Nova.TRADE_DAY]+7;}
+    /** A carving for goods from his own gathering, once a week. */
+    String tradeCarving(GameEngine.SaveCommit save)throws IOException {
+        if(action()!=TALK||!tradeReady())return home.tell("Péntek most nem cserél faragványt.");
+        int item=carving();
+        int[][] goods=item==ExpansionCatalog.CARVED_BIRD?new int[][]{{ExpansionCatalog.HERB,2}}
+            :item==ExpansionCatalog.CARVED_GOAT?new int[][]{{ExpansionCatalog.PRESERVED_FRUIT,1}}
+            :new int[][]{{ExpansionCatalog.RESIN,2},{13,2}};
+        for(int[] g:goods)if(game.inventory[g[0]]+g[1]>GameEngine.MAX_ITEM_AMOUNT)return home.tell("Ennyi nem fér a tarisznyádba.");
+        return home.doing("Péntek forgatja a faragványt, bólint, és cserébe a saját gyűjtéséből ad.",()->{
+            game.inventory[item]--;
+            for(int[] g:goods)game.inventory[g[0]]+=g[1];
+            game.expansion.nova[Nova.TRADE_DAY]=game.day;
+        },save);
+    }
     int fish(){int n=0;for(int item:MEAL)n+=game.inventory[item];return n;}
     String shareMeal(GameEngine.SaveCommit save)throws IOException {
         if(step()!=HOUSED||action()!=TALK)return home.tell("Nincs itt senki.");
