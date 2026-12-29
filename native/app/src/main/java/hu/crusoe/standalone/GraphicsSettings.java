@@ -22,8 +22,8 @@ final class GraphicsSettings {
     private static final String[] NAMES={"Alacsony","Közepes","Magas","Ultra","Egyedi"};
     private static final String[] HINTS={
         "Folyamatosabb játék régebbi telefonon, kevesebb részlettel.",
-        "Alapbeállítás: kiegyensúlyozott látvány és sebesség.",
-        "Az Ultra vize, fényei és esője, ritkább aljnövényzettel. Könnyebb, mint az Ultra.",
+        "Alapbeállítás: kiegyensúlyozott látvány, kisebb felbontással és közelebbi látótávval. Kevésbé melegít.",
+        "Az Ultra vize, fényei és esője, kisebb felbontással és ritkább aljnövényzettel. Kb. 80%-a az Ultra terhelésének.",
         "Tükröződő víz, fénysugarak, dúsabb növényzet és eső. Jobban melegít.",
         "Magadnak állítod össze. A legtöbbet a felbontás, a növényzet és a fények számítanak. A teljes felbontás erős telefonra való."};
     /** The parts of the custom tier in the order of quality.js, and what each can be: 0, 1 or 2, the size also 3. */

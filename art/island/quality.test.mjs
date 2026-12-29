@@ -11,19 +11,19 @@ test('the page address picks the tier, anything else is medium', () => {
     for (const search of [undefined, '', '?quality=', '?quality=extreme']) assert.equal(pickTier(search), tiers.medium);
 });
 
-test('medium keeps the light and buffers of 0.14-test143 and sees farther', () => {
+test('medium is about two thirds of ultra in buffers, shadows and reach', () => {
     const { ranges, ...medium } = tiers.medium;
     assert.deepEqual(medium, {
-        name: 'medium', pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
-        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 1, casterTiles: 9, fairFog: .5, fineGround: 105,
-        detail: { tree: [68, 13], bamboo: [76, 13], low: [92, 16], rock: [112, 34] },
+        name: 'medium', pixelRatio: 1.5, pixels: 1600000, scales: [1, .88, .75],
+        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 2, casterTiles: 8, fairFog: .52, fineGround: 95,
+        detail: { tree: [70, 14], bamboo: [78, 14], low: [94, 17], rock: [114, 36] },
         leafSheet: 2048, objects: 1, ultra: false, lush: false, shades: false,
     });
-    assert.deepEqual(ranges, { tuft: 38, flower: 60, groundcover: 28, fronds: 66, fern: 54, rock: 100,
-        tree: 112, southPalm: 112, strandGrass: 46, bamboo: 86, meadow: 54,
-        wrack: 40, bridge: 80, southChest: 42, log: 44, giantLog: 54,
+    assert.deepEqual(ranges, { tuft: 34, flower: 54, groundcover: 25, fronds: 60, fern: 49, rock: 90,
+        tree: 101, southPalm: 101, strandGrass: 41, bamboo: 77, meadow: 49,
+        wrack: 36, bridge: 72, southChest: 38, log: 40, giantLog: 49,
         // Bare ground and swamp (wilds.js).
-        straw: 40, thorn: 40, reed: 60, lily: 46, fallen: 76, hummock: 66, snag: 90 });
+        straw: 36, thorn: 36, reed: 54, lily: 41, fallen: 68, hummock: 59, snag: 81 });
 });
 
 test('the parts of the custom tier add up to the four tiers', () => {
@@ -45,6 +45,26 @@ test('the parts of the custom tier add up to the four tiers', () => {
     assert.ok(lush.lush && lush.shades && lush.ranges.turf > 0 && lush.ranges.tree === tiers.low.ranges.tree);
 });
 
+test('every part of the custom tier only grows with its digit, and the native engine gets the same sizes', () => {
+    const base = '111111';
+    const at = (part, digit) => { const p = [...base]; p[part] = digit; return p.join(''); };
+    const grows = (part, key, read = tier => tier[key]) => {
+        const values = [0, 1, 2].map(digit => read(customTier(at(part, digit))));
+        assert.ok(values[0] <= values[1] && values[1] <= values[2], `${part} ${key} ${values}`);
+    };
+    for (const key of ['pixelRatio', 'pixels']) grows(0, key);
+    for (const key of ['shadowMap', 'shadowReach', 'shadowDistance', 'casterTiles']) grows(2, key);
+    grows(3, 'ranges', tier => tier.ranges.tuft);
+    grows(4, 'ranges', tier => tier.ranges.tree);
+    grows(4, 'fineGround');
+    grows(1, 'shades', tier => +tier.shades);
+    for (const parts of ['000000', '101111', '111111', '222222', '120210']) {
+        const native = pickTier(`?quality=custom&parts=${parts}&native=1`), plain = customTier(parts);
+        assert.ok(native.ultra && native.pixels >= plain.pixels && native.pixelRatio >= plain.pixelRatio, parts);
+        assert.equal(native.shadowMap, plain.shadowMap, parts);
+    }
+});
+
 test('low draws nothing farther or finer than medium', () => {
     const { low, medium } = tiers;
     for (const name in medium.ranges) assert.ok(low.ranges[name] <= medium.ranges[name], name);
@@ -58,12 +78,28 @@ test('low draws nothing farther or finer than medium', () => {
     }
 });
 
-test('high has the ultra picture with the plants of medium, and ultra keeps everything', () => {
-    const { high, medium, ultra } = tiers;
+test('high has the ultra picture, scaled down between medium and ultra in every measure', () => {
+    const { high, medium, ultra, low } = tiers;
     assert.ok(high.ultra && !high.lush && !high.shades);
     assert.ok(ultra.ultra && ultra.lush && ultra.shades && ultra.shadowEvery === 2);
-    assert.deepEqual(high.ranges, medium.ranges);
-    assert.ok(high.pixels <= ultra.pixels && high.shadowMap <= ultra.shadowMap);
+    // Each step up may only add: low <= medium <= high <= ultra.
+    for (const key of ['pixelRatio', 'pixels', 'shadowMap', 'shadowReach', 'shadowDistance', 'casterTiles', 'fineGround', 'objects', 'leafSheet']) {
+        assert.ok(low[key] <= medium[key] && medium[key] <= high[key] && high[key] <= ultra[key], key);
+    }
+    assert.ok(medium.fairFog >= high.fairFog && high.fairFog >= ultra.fairFog);
+    assert.ok(medium.pixels < high.pixels && high.pixels < ultra.pixels);
+    for (const name in medium.ranges) {
+        assert.ok(medium.ranges[name] <= high.ranges[name] && high.ranges[name] <= ultra.ranges[name], name);
+    }
+    for (const name in medium.detail) for (const i of [0, 1]) {
+        assert.ok(medium.detail[name][i] >= high.detail[name][i] && high.detail[name][i] >= ultra.detail[name][i], name);
+    }
+});
+
+test('the native engine gets the size of its own tier, never more', () => {
+    const size = tier => pickTier(`?quality=${tier}&native=1`).pixels;
+    assert.ok(size('low') <= size('medium') && size('medium') < size('high') && size('high') < size('ultra'));
+    assert.equal(size('high'), tiers.high.pixels);
 });
 
 test('ultra planting stays off water, bridges and the centre of open tiles', async () => {
@@ -115,7 +151,7 @@ test('the native engine draws every tier with the light of ultra', () => {
     assert.equal(pickTier('?quality=custom&parts=201020&native=1').mirrors, false);
     // Low is for weak chips.
     assert.equal(pickTier('?quality=low&native=1').pixelRatio, 1.25);
-    // High differs from ultra in its plants, not in how sharp it is; his own tier has the size he chose.
-    assert.equal(pickTier('?quality=high&native=1').pixelRatio, tiers.ultra.pixelRatio);
-    assert.equal(pickTier('?quality=custom&parts=111111&native=1').pixelRatio, tiers.medium.pixelRatio);
+    // Every tier has the size of its own, high no longer the one of ultra; his own tier has the size he chose.
+    assert.equal(pickTier('?quality=high&native=1').pixelRatio, tiers.high.pixelRatio);
+    assert.equal(pickTier('?quality=custom&parts=111111&native=1').pixelRatio, tiers.high.pixelRatio);
 });
