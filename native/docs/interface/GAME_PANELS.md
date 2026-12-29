@@ -20,6 +20,10 @@ Ugyanaz a rajz sötétítve, krém felirattal (`Paper.night`, `HudArt.tint`). **
 
 - **Kitűzött recept** (`PinnedRecipe`, `CardPin`): a receptkártya gombostűje egy receptet tesz a játékképernyőre, az állapotpanel alá, a meglévő és a szükséges mennyiséggel; koppintásra a Készítés nyílik. A `game-settings` `pinnedRecipe` kulcsa, nem a mentésé.
 - **Gyors evés** (`HudExtras`): 35 alatti ételnél vagy víznél kerek gomb jelenik meg; a Tarisznya fejlécében mindig ott van. Egy darabot fogyaszt abból, ami most a legtöbbet ad (`BagGroups.bestMeal`), ártalmas ételt nem.
+- **Darabszám:** a − / + / Max gombokkal az alapanyagok és a főzendő étel „Nálad / szükséges” sora is a választott darabhoz igazodik (`InventoryPanels.need`).
+- **Névadás** (`CampPanel`): az „Eredmények és társak” lapon a papagájé, a karám ablakában a kecskéké. A beviteli mező a játék saját papírlapján áll, a billentyűzet kész gombja is ment.
+- **Mese** (`CampPanel`): este a tűz mellett naponta egyszer megjelenő gomb és ablak.
+- **Fáklya a tarisznyában:** az adatlapján „Meggyújtom” gomb; amíg egy másikban egy óránál több van, a gomb nem él, és az ablak megmondja, miért.
 - **Tarisznya csoportjai:** Mind, Étel, Eszköz, Alapanyag, Ruha (`BagGroups`); nem mentődik.
 - **Készítés:** „Mind” és „Elkészíthető” fül, mindkettőn a darabszámmal.
 
@@ -31,7 +35,7 @@ Ugyanaz a rajz sötétítve, krém felirattal (`Paper.night`, `HudArt.tint`). **
 
 Mind a négy területnek festett térképe van (`MapArt`, `art/map/*.webp`, a felhasználó Muse-képeiből); 2D és 3D nézetben ugyanaz. A kép a terület mezőit széltől szélig fedi, ezért a jelölők és a koppintás a játék koordinátáival egyeznek. Apálykor az öböl gázlója homokként látszik. A kis térkép ugyanebből a képből mutatja a környéket, bőr–réz gyűrűben. A 2D világ talaja továbbra is a `MapImages` színeiből készül: ha egy terület terepe változik, a festett térképét is újra kell készíteni.
 
-Két ujjal négyszeresig nagyítható, egy ujjal mozgatható (`MapPan`). A jelek és a nevek mérete nem változik, a rácsszámok az ablak szélén maradnak. Úticélt csak az a koppintás ad, amelyik nem mozdult el. Nagyítva az „Egész térkép” gomb állítja vissza; a térkép újranyitása mindig az egészet mutatja. Nem mentődik.
+Két ujjal négyszeresig nagyítható, egy ujjal mozgatható (`MapPan`). A jelek és a nevek mérete nem változik, a rácsszámok az ablak szélén maradnak. Úticélt csak az a koppintás ad, amelyik nem mozdult el. Térképpel a tarisznyában a saját sátor, kunyhó, menedék, láda és esővízgyűjtő is jelet kap. Nagyítva az „Egész térkép” gomb állítja vissza; a térkép újranyitása mindig az egészet mutatja. Nem mentődik.
 
 ## Kezdőlap és Beállítások
 
