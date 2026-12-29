@@ -3787,7 +3787,7 @@ public class GameActivityTest {
             game.inventory[13]=3;
             render(activity,720,1280);
             tap(activity,500,1112);
-            pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+            pressDialogButton(activity.panels.top(),"Alvás");
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(179));
             assertEquals(2,saved(activity).inventory[13]);
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
@@ -3845,10 +3845,10 @@ public class GameActivityTest {
             game.hour=22;game.health=30;game.energy=20;game.inventory[13]=3;
             render(activity,720,1280);
             tap(activity,500,1112);
-            pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+            pressDialogButton(activity.panels.top(),"Alvás");
             pressDialogButton(activity.panels.top(),"Reklám megtekintése és ébredés");
             assertFalse(activity.hasSave());
-            pressDialogButton(activity.panels.top(),"Mentés és kilépés pihenés nélkül");
+            pressDialogButton(activity.panels.top(),"Mentés és kilépés alvás nélkül");
             assertEquals(GameView.TITLE,activity.gameView.screen);
             assertTrue(activity.hasSave());
             activity.start(true);
@@ -3886,7 +3886,7 @@ public class GameActivityTest {
             game.hour=22;game.health=30;game.food=60;game.water=60;game.energy=20;
             render(activity,720,1280);
             tap(activity,500,1112);
-            pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+            pressDialogButton(activity.panels.top(),"Alvás");
             assertTrue(containsText(activity.panels.top(),"02:00"));
             assertEquals(GameView.WORLD,activity.gameView.screen);
             pressDialogButton(activity.panels.top(),"Reklám megtekintése és ébredés");
@@ -3913,7 +3913,7 @@ public class GameActivityTest {
         e.food=60;e.water=60;e.energy=10;
         render(a,720,1280);tap(a,500,1112);
         assertTrue(containsText(a.panels.top(),"3 perc"));
-        pressDialogButton(a.panels.top(),"Hosszú pihenés");
+        pressDialogButton(a.panels.top(),"Alvás");
         assertTrue(containsText(a.panels.top(),"03:00"));
         screenshot("native-night-rest",dialogImage(a.panels.top()));
         a.onPause();a.onDestroy();
@@ -3938,7 +3938,7 @@ public class GameActivityTest {
         };
         b.engine.selected=tile;
         render(b,720,1280);tap(b,500,1112);
-        pressDialogButton(b.panels.top(),"Hosszú pihenés");
+        pressDialogButton(b.panels.top(),"Alvás");
         pressDialogButton(b.panels.top(),"Reklám megtekintése és ébredés");
         assertEquals(22,b.engine.hour,0);
         pressDialogButton(b.panels.top(),"Reklám megtekintése és ébredés");
@@ -3968,10 +3968,10 @@ public class GameActivityTest {
         e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;
         e.food=60;e.water=60;e.energy=10;
         render(a,720,1280);tap(a,500,1112);
-        pressDialogButton(a.panels.top(),"Hosszú pihenés");
+        pressDialogButton(a.panels.top(),"Alvás");
         assertTrue(containsText(a.panels.top(),"03:00"));
         assertFalse(containsText(a.panels.top(),"Reklám megtekintése és ébredés"));
-        pressDialogButton(a.panels.top(),"Pihenés átugrása");
+        pressDialogButton(a.panels.top(),"Alvás átugrása");
         assertEquals(6,e.hour,0);assertEquals(5,e.day);
         assertEquals(90,e.health,0);assertEquals(100,e.energy,0);
         assertEquals(52,e.food,0);assertEquals(48,e.water,0);
@@ -3991,7 +3991,7 @@ public class GameActivityTest {
         pressDialogButton(confirm,"Mégsem");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(23,e.hour,0);assertEquals(7,e.food,0);assertEquals(11,e.water,0);assertEquals(23,e.energy,0);
         tap(a,500,1112);confirm=a.panels.top();
-        pressDialogButton(confirm,"Hosszú pihenés");
+        pressDialogButton(confirm,"Alvás");
         assertEquals(23,e.hour,0);
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(301,java.util.concurrent.TimeUnit.SECONDS);
         assertEquals(7,e.hour,0);assertEquals(3,e.day);assertEquals(100,e.energy,0);assertEquals(0,e.food,0);assertEquals(0,e.water,0);
@@ -4015,7 +4015,7 @@ public class GameActivityTest {
 
         tap(activity,500,1112);
         assertTrue(containsText(activity.panels.top(),"Erő: 20 → 30, élet: 78 → 88"));
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
+        pressDialogButton(activity.panels.top(),"Pihenés");
         assertNull(activity.panels.top());
         assertTrue(game.sit.sitting());
         sitFor(activity,14);
@@ -4029,7 +4029,7 @@ public class GameActivityTest {
 
         Files.delete(blocked.toPath());
         render(activity,720,1280);tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
+        pressDialogButton(activity.panels.top(),"Pihenés");
         sitFor(activity,16);
         GameEngine saved=new GameEngine(game.data);
         saved.load(activity.localBackup().primary());
@@ -4056,13 +4056,13 @@ public class GameActivityTest {
         File blocked=blockNextCheckpoint(activity);
         tap(activity,500,1112);
         assertTrue(containsText(activity.panels.top(),"04:00"));
-        pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+        pressDialogButton(activity.panels.top(),"Alvás");
         assertEquals(23,game.hour,0);assertEquals(2,game.day);
         assertEquals(20,game.food,0);assertEquals(30,game.water,0);
         assertEquals(23,game.energy,0);
         Files.delete(blocked.toPath());
         render(activity,720,1280);tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+        pressDialogButton(activity.panels.top(),"Alvás");
         File endBlocked=blockNextCheckpoint(activity);
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(301,java.util.concurrent.TimeUnit.SECONDS);
         assertEquals(23,game.hour,0);

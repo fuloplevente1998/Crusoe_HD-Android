@@ -27,8 +27,8 @@ final class TextsPart3 {
         map.put("Pamutfonal szövet készítéséhez.","Cotton thread for making cloth.");
         map.put("Pamutnadrág, könnyű és kényelmes.","Cotton trousers, light and comfortable.");
         map.put("Pihenés","Rest");
-        map.put("Pihenés a táborban","Rest at camp");
-        map.put("Pihenés átugrása","Skip rest");
+        map.put("Alvás vagy pihenés","Sleep or rest");
+        map.put("Alvás átugrása","Skip sleep");
         map.put("Pihenő","Resting");
         map.put("Puha anyag, tökéletes ágynak!","Soft material, perfect for a bed!");
         map.put("Reklám betöltése…","Loading ad…");
@@ -37,11 +37,10 @@ final class TextsPart3 {
         map.put("Remek! Most már bármikor rakhatok tüzet.","Great! Now I can make fire any time.");
         map.put("Rengeteg hal van errefelé. Bárcsak készíthetnék egy hálót…\nHa van hálód és burgonyád csaléteknek, állj a sekély víz elé, és válaszd a Hálózás gombot. Tartsd nyomva a gombot, húzd az ujjad a halak felé, és engedd el, amikor a háló kinyílt.","There are plenty of fish around here. If only I could make a net…\nIf you have a net and potatoes for bait, stand before shallow water and choose Net fishing. Hold the button, move your finger toward the fish, and let go when the net has opened.");
         map.put("Rezgés","Vibration");
-        map.put("Robinson pihen. Az idő akkor is telik, ha bezárod a játékot.","Robinson is resting. Time passes even if you close the game.");
+        map.put("Robinson alszik. Az idő akkor is telik, ha bezárod a játékot.","Robinson is asleep. Time passes even if you close the game.");
         map.put("Robinson életereje elfogyott. Visszatérhetsz az utolsó élő mentéshez, vagy új kalandot kezdhetsz.","Robinson health ran out. Return to the last living save or start a new adventure.");
         map.put("Rönk átfordítása","Roll the log");
-        map.put("Rövid pihenés","Short rest");
-        map.put("Rövid pihenés · 15 másodperc ülve. Erő: ","Short rest · sitting for 15 seconds. Strength: ");
+        map.put("Pihenés · 15 másodperc ülve. Erő: ","Rest · sitting for 15 seconds. Strength: ");
         map.put("SIKERES FOGÁS","SUCCESSFUL CATCH");
         map.put("SIKERES KÓKUSZSZÜRET","SUCCESSFUL COCONUT HARVEST");
         map.put("Segítség!!! Egy cápa!!!","Help!!! A shark!!!");
@@ -326,7 +325,7 @@ final class TextsPart3 {
         map.put("Élelem, víz és eszköz egy hosszabb útra.","Food, water and gear for a longer voyage.");
         map.put("Csiszolt üveglencse; messzire viszi a fényt.","Polished glass lens; carries light far.");
         map.put("Ébredéskor a játék ment, és a pályán folytathatod a kalandot.","The game saves when you wake, and you can continue on the island.");
-        map.put("Mentés és kilépés pihenés nélkül","Save and exit without resting");
+        map.put("Mentés és kilépés alvás nélkül","Save and exit without sleeping");
         map.put("A horgászbot eltört.","The fishing rod broke.");
         map.put("A tábor és a tároló megmarad. A tarisznya tartalma elvész, ha visszatérsz a táborba.","Your camp and storage remain. Your backpack contents are lost if you return to camp.");
         map.put("VISSZA A TÁBORBA","RETURN TO CAMP");

@@ -9,7 +9,7 @@ final class CampActions {
      * second "Felvétel" here would only show a message. */
     static String label(GameEngine engine,int target,int tool){
         int item=engine.objectAt(target);
-        if(engine.canRestAt(target))return "Pihenés";
+        if(engine.canRestAt(target))return "Alvás";
         if(engine.waters.holds(target))return "Vizet veszek";
         if(item==ExpansionCatalog.FISH_TRAP||item==ExpansionCatalog.SALT_PAN||item==ExpansionCatalog.TREASURE)return "Használat";
         if(item==18||item==84)return "Építés";

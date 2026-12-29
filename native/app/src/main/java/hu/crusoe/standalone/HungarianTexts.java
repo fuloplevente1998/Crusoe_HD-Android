@@ -98,7 +98,7 @@ final class HungarianTexts {
         "Tűzrakóhely mellé való. Amit ott a nyárson sütsz és helyben megeszel, negyedével laktatóbb.", // 82 Nyárs
         "Ez a háló nagyon hasznos lesz apró halak fogásához.", // 83 Háló
         "Egy kis tutaj, amit biztosan kalózok hagytak itt. Talán átkelhetek a mocsarakon, ha megjavítom.", // 84 Törött tutaj
-        "Nagy, kényelmes ágy. Mellette a hosszú pihenés csak 1 perc. A kunyhóba is beviheted.", // 85 Kétszemélyes ágy
+        "Nagy, kényelmes ágy. Mellette az alvás csak 1 perc. A kunyhóba is beviheted.", // 85 Kétszemélyes ágy
         "Ah, egy tű! Ezzel ruhát készíthetek.", // 86 Tű
         "Gyógytea főzéséhez kell. Tűzrakóhely mellett a benne főtt, ott megevett étel +5 vizet is ad.", // 87 Fazék
         "Ezzel fazekat készíthetek.", // 88 Fazekaskorong
@@ -145,7 +145,7 @@ final class HungarianTexts {
         "A roncsokkal borított parton sétálva emlékek villannak fel arról a borzalmas éjszakáról. Hajónkat elkapta egy heves vihar, és az Amber Queent a veszélyes sziklákra sodorta…",
         "Hé, mi az a tárgy ott a földön?\nÁllj a tárgy elé, és a helyzetfüggő gombbal nézd meg a lehetséges műveleteket.",
         "Ha elég tárgyat találok, talán felbecsülhetetlen szerszámokat készíthetek.\nNyisd meg a Készítést, és válaszd ki a receptet.",
-        "Ha elfáradok, aludnom kell, különben meghalok a kimerültségtől.\nA táborodnál a Pihenés gombbal pihenhetsz.",
+        "Ha elfáradok, aludnom kell, különben meghalok a kimerültségtől.\nA táborodnál az Alvás gombbal alhatsz.",
         "Ezeknek a pálmafáknak a tetején kókuszok vannak. Talán le tudok dobni néhányat.\nÁllj a kókuszos pálma elé, és válaszd a Kókusz gombot. Húzd lefelé a nagy gombot, mint egy csúzlit: a pontsor mutatja, hová repül a kő. Engedd el, és már száll is. Egy kő egy kókuszt ver le. Minden dobás egy követ visz el, és annyi kókuszt kapsz, amennyi leesik.",
         "Rengeteg hal van errefelé. Bárcsak készíthetnék egy hálót…\nHa van hálód és burgonyád csaléteknek, állj a sekély víz elé, és válaszd a Hálózás gombot. Tartsd nyomva a gombot, húzd az ujjad a halak felé, és engedd el, amikor a háló kinyílt.",
         "A távolabbi halakhoz horgászbotot kell készítened…\nHa van horgászbotod és gilisztád, állj a mély víz elé, és válaszd a Horgászat gombot. Várd meg, amíg az úszó elmerül, és nyomd meg a gombot. Tartva húzod be a halat, de lazíts, mielőtt a zsinór elszakad.",

@@ -427,12 +427,14 @@ final class IslandHud {
             case "Apálytócsa" -> 73;
             case "Sajt kivétele" -> ExpansionCatalog.GOAT_CHEESE;
             case "Guanógyűjtés" -> ExpansionCatalog.GUANO;
+            // Until the rest has a picture of its own; the moon stays with the sleep.
+            case "Pihenés","Felkelés" -> ExpansionCatalog.HAMMOCK;
             default -> -1;
         };
     }
     private void actionIcon(Canvas c,String name,float r){
         int index=switch(name){
-            case "Pihenés","Pihenő","Felkelés" -> 0;
+            case "Alvás" -> 0;
             case "Levágás","Favágás","Bozótvágó" -> 1;
             case "Főzés" -> 2;
             case "Kikötés","Felszállás","Átkelés" -> 3;

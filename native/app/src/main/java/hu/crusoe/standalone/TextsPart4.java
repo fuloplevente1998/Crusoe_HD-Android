@@ -54,8 +54,8 @@ final class TextsPart4 {
         map.put("Szerezz ennivalót","Find some food");
         map.put("Szedj gyümölcsöt, vagy dobálj kókuszt egy pálmánál.",
             "Pick fruit, or throw stones at coconuts by a palm.");
-        map.put("Pihenj le","Take a rest");
-        map.put("Válaszd a sátornál a Pihenés gombot. Reggelre kipihened magad.",
+        map.put("Aludj egyet","Get some sleep");
+        map.put("Válaszd a sátornál az Alvás gombot. Reggelre kipihened magad.",
             "Choose Rest at the tent. By morning you will be fresh.");
         map.put("Kész az első tábor! A következő célt a Naplóban találod.",
             "Your first camp is ready! The Journal shows your next goal.");

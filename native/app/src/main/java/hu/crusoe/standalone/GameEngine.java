@@ -929,7 +929,7 @@ public final class GameEngine {
         if(id==PLACEHOLDER_ITEM)return "Ez nem felszedhető tárgy.";
         if(id==17||id==9||id==10)return rest(index);
         if(id==SINGLE_BED_ITEM||id==DOUBLE_BED_ITEM)
-            return "Ágy: a Felvétel gombbal felveheted és máshol lerakhatod. Pihenni a zászlónál, a sátornál vagy a kunyhónál tudsz a Pihenés gombbal.";
+            return "Ágy: a Felvétel gombbal felveheted és máshol lerakhatod. Aludni a zászlónál, a sátornál vagy a kunyhónál tudsz az Alvás gombbal.";
         if(id==ROASTING_SPIT_ITEM||id==POT_ITEM)
             return data.items[id].name+": a Felvétel gombbal felveheted és máshol lerakhatod. Főzni a tűzrakóhely Főzés gombjával tudsz.";
         if(id==18||id==84)return "Itt építhetsz: "+data.items[id==18?19:94].name+". Nyisd meg a Készítés menüt.";
@@ -1133,7 +1133,7 @@ public final class GameEngine {
                 +(newDay?" Új nap kezdődik.":"")
                 +(crossesDawn?" Hajnalban (04:00) megújulnak a természeti készletek.":"")
                 +(longRestFood()<=0||longRestWater()<=0
-                    ?" Kevés a készleted: pihenés előtt egyél és igyál!":"");
+                    ?" Kevés a készleted: alvás előtt egyél és igyál!":"");
     }
     public boolean contextAvailable(int context){
         return crafting.contextAvailable(context);
@@ -1291,7 +1291,7 @@ public final class GameEngine {
         if(health<=10)return "Veszélyesen kevés élet! Keress biztonságot és gyógyító élelmet.";
         if(water<=10)return "Kevés a víz! Egy lédús gyümölcs segíthet.";
         if(food<=10)return "Kevés az élelem! Egyél a tarisznyádból.";
-        if(energy<=10)return "Kimerültél. Keress tábort a pihenéshez.";
+        if(energy<=10)return "Kimerültél. Keress tábort az alváshoz.";
         return "";
     }
     static float clamp(float n){return Math.max(0,Math.min(100,n));}

@@ -252,7 +252,7 @@ public class SeaViewTest {
         press("Tároló",true);activity.panels.dismissAll();
         press("Áthelyezés",true);assertTrue(room.held()>=0);press("Mégsem",true);
         room.x=1.5f;room.y=.9f;
-        press("Pihenés",true);assertTrue(says(activity.panels.top(),"2 perc"));activity.panels.dismissAll();
+        press("Alvás",true);assertTrue(says(activity.panels.top(),"2 perc"));activity.panels.dismissAll();
         room.y=3.4f;
         press("Kilépés",true);frames(40);
         assertFalse(room.inside());

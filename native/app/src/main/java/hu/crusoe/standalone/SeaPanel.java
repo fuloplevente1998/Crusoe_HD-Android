@@ -109,7 +109,7 @@ final class SeaPanel {
             ?scene(SeaArt.TENT,hut.things(),all?"Kicsi, de minden kéznél van.":"Vászonfal, földes padló. Pár dologgal kényelmesebb lenne az éjszaka.")
             :scene(SeaArt.ROOM,hut.things(),all?"Ez már nem menedék, hanem otthon."
                 :hut.count()==0?"Négy fal és egy tető. Kis munkával otthon lehetne belőle.":"Egyre otthonosabb idebent.");
-        String rest=hut.has(HutRoom.BED)?Texts.t("Hosszú pihenés itt")+": 2 "+Texts.t("perc"):Texts.t("Ággyal rövidebb a hosszú pihenés");
+        String rest=hut.has(HutRoom.BED)?Texts.t("Alvás itt")+": 2 "+Texts.t("perc"):Texts.t("Ággyal rövidebb az alvás");
         content.addView(activity.label(Texts.t("Berendezés")+" · "+hut.count()+"/"+hut.most()
             +(hut.tent?"":" · "+Texts.t("lassabban fáradsz")+": "+3*hut.count()+"%"),17,GOLD));
         content.addView(activity.label(rest,14,SKY));

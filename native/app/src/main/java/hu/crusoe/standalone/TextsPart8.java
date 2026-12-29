@@ -36,8 +36,8 @@ final class TextsPart8 {
             "You need it to brew herbal tea. Beside a campfire, food boiled in it and eaten there gives +5 water too.");
         map.put("Szőnyeg a házamba. Bent a kunyhóban lerakva otthonosabb lesz, és lassabban fáradsz.",
             "A rug for my house. Put it down inside the hut: it feels more like home and you tire more slowly.");
-        map.put("Nagy, kényelmes ágy. Mellette a hosszú pihenés csak 1 perc. A kunyhóba is beviheted.",
-            "A large, comfortable bed. Beside it a long rest takes only 1 minute. You can take it into the hut too.");
+        map.put("Nagy, kényelmes ágy. Mellette az alvás csak 1 perc. A kunyhóba is beviheted.",
+            "A large, comfortable bed. Beside it sleeping takes only 1 minute. You can take it into the hut too.");
         map.put("A nyárson sült falat itt a tűznél laktatóbb: +25% élelem.","Roasted on the spit it fills you more here by the fire: +25% food.");
         map.put("A fazékban főtt étel leve itt a tűznél +5 vizet ad.","The broth from the pot gives +5 water here by the fire.");
         map.put("Itt már van szőnyeg. Ezt a szabadban rakhatod le.","There is a rug here already. You can put this one down outdoors.");

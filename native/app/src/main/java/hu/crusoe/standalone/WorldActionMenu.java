@@ -54,7 +54,7 @@ final class WorldActionMenu {
             view.worldActions.add(new WorldAction(SWITCH,-1,engine.exposure.burning()?"Eloltás":"Meggyújtás"));
         // Last, so that the others stay where they are when it comes and goes.
         if(view.screen==WORLD&&(engine.sit.sitting()||engine.sit.offered()))
-            view.worldActions.add(new WorldAction(REST,-1,engine.sit.sitting()?"Felkelés":"Pihenő"));
+            view.worldActions.add(new WorldAction(REST,-1,engine.sit.sitting()?"Felkelés":"Pihenés"));
         view.worldActions.removeIf(action->!available(action));
     }
 

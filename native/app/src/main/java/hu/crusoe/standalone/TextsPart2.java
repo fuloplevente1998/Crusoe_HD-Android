@@ -120,7 +120,7 @@ final class TextsPart2 {
         map.put("Gyűjtsd össze az uszadékot","Collect the driftwood");
         map.put("Gép mindenféle szőnyeg készítéséhez.","A machine for making all kinds of carpets.");
         map.put("HAJÓTÖRÖTT","SHIPWRECKED");
-        map.put("Ha elfáradok, aludnom kell, különben meghalok a kimerültségtől.\nA táborodnál a Pihenés gombbal pihenhetsz.","If I get tired, I must sleep or die of exhaustion.\nRest at your camp with the Rest button.");
+        map.put("Ha elfáradok, aludnom kell, különben meghalok a kimerültségtől.\nA táborodnál az Alvás gombbal alhatsz.","If I get tired, I must sleep or die of exhaustion.\nSleep at your camp with the Sleep button.");
         map.put("Ha elég tárgyat találok, talán felbecsülhetetlen szerszámokat készíthetek.\nNyisd meg a Készítést, és válaszd ki a receptet.","If I find enough items, I may craft priceless tools.\nOpen Crafting and choose the recipe.");
         map.put("Hajónapló-lap","Ship-log page");
         map.put("Hajónapló-lap · Az északi ormok mögött védett kikötő lapul. ","Ship-log page · Behind the northern peaks lies a sheltered harbour. ");
@@ -155,8 +155,9 @@ final class TextsPart2 {
         map.put("A sötét vízben vakhal akadt a horogra. +1 ","A blind fish took the hook in the dark water. +1 ");
         map.put("A fal tövében guanót gyűjtöttél. +2 ","You gathered guano at the foot of the wall. +2 ");
         map.put("Itt most csak vékony réteg maradt. A denevérek pár nap alatt újra összehordják.","Only a thin layer is left here. The bats will gather more in a few days.");
-        map.put("Hosszú pihenés","Long rest");
-        map.put("Hosszú pihenés · ","Long rest · ");
+        map.put("Alvás","Sleep");
+        map.put("Az alvást nem sikerült menteni. Próbáld újra.","Could not save before sleeping. Please try again.");
+        map.put("Alvás · ","Sleep · ");
         map.put("Hálózás","Net fishing");
         map.put("Hé! Gyere ide, zöld szörnyeteg!","Hey! Come here, green monster!");
         map.put("Hé, ezt megehetem! De előbb meg kell főznöm.","Hey, I can eat this! But I must cook it first.");
@@ -199,7 +200,7 @@ final class TextsPart2 {
         map.put("Kevés az élelem! Egyél a tarisznyádból.","Low on food! Eat from your backpack.");
         map.put("Kikötés","Dock");
         map.put("Kikötöttél. A tutaj a part mellett maradt.","You docked. The raft stayed beside the shore.");
-        map.put("Kimerültél. Keress tábort a pihenéshez.","You are exhausted. Find a camp to rest.");
+        map.put("Kimerültél. Keress tábort az alváshoz.","You are exhausted. Find a camp to sleep.");
         map.put("Kiveszek egyet","Take out one");
         map.put("Kiveszek ×","Take out ×");
         map.put("Koppints a célra az induláshoz.","Tap the destination to set off.");
@@ -238,7 +239,7 @@ final class TextsPart2 {
         map.put("Meg kellene főznöm a tűz felett.","I should cook it over the fire.");
         map.put("Megfigyelés","Observation");
         map.put("Megjött a dagály. Visszaléptél a száraz partra.","The tide came in. You stepped back to dry shore.");
-        map.put("Megpihentél a táborban. Az erőd helyreállt.","You rested at camp. Your energy is restored.");
+        map.put("Kialudtad magad a táborban. Az erőd helyreállt.","You slept at camp. Your energy is restored.");
         map.put("Kipihented magad. Erő: ","You feel rested. Strength: ");
         map.put("Crusoe leül pihenni. Ha elindulsz, felkel.","Crusoe sits down to rest. Walk and he gets up.");
         map.put("Pihenő","Sit down");
@@ -257,7 +258,7 @@ final class TextsPart2 {
         map.put("Menj közelebb a kókuszpálmához.","Move closer to the coconut palm.");
         map.put("Menj közelebb az állathoz.","Move closer to the animal.");
         map.put("Menj közelebb: ","Move closer: ");
-        map.put("Menj vissza a táborhoz a pihenéshez.","Return to camp to rest.");
+        map.put("Menj vissza a táborhoz az alváshoz.","Return to camp to sleep.");
         map.put("Menj vissza a tűzrakóhelyhez.","Return to the fireplace.");
         map.put("Mentés","Save");
         map.put("Mentés ellenőrzése…","Checking save…");

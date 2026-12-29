@@ -79,7 +79,7 @@ final class FirstDay {
                 ?new Step(number,"Rakd le a tűzrakóhelyet","A tarisznyában van. Világít, melegít, és távol tartja a nagyvadakat.",-1)
                 :new Step(number,"Gyújts tüzet","A sátornál készítheted el, még sötétedés előtt.",game.findObject(GameEngine.TENT_ITEM));
             case FOOD -> food(number);
-            default -> new Step(number,"Pihenj le","Válaszd a sátornál a Pihenés gombot. Reggelre kipihened magad.",game.findObject(GameEngine.TENT_ITEM));
+            default -> new Step(number,"Aludj egyet","Válaszd a sátornál az Alvás gombot. Reggelre kipihened magad.",game.findObject(GameEngine.TENT_ITEM));
         };
     }
     /** "Ág 1/3 · Vitorlavászon 0/1", and the way to the nearest thing still missing. */

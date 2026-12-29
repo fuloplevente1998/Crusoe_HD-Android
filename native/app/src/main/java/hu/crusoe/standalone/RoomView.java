@@ -70,7 +70,7 @@ final class RoomView {
         if(door)into.add(action(DOOR,room.shut()?"Ajtó kinyitása":"Ajtó becsukása"));
         if(room.atGuest())into.add(action(TALK,"Beszélgetés"));
         if((room.near(HutRoom.BED)||!room.place().has(HutRoom.BED))&&game.interactionTarget()==hut&&game.canRestAt(hut))
-            into.add(new GameView.WorldAction(GameView.INTERACT,hut,"Pihenés"));
+            into.add(new GameView.WorldAction(GameView.INTERACT,hut,"Alvás"));
         if((room.atChest()||room.near(HutRoom.SHELF))&&game.canOpenCampStorage(hut))
             into.add(new GameView.WorldAction(GameView.CAMP_STORAGE,hut,"Tároló"));
         if(room.near(HutRoom.TABLE))into.add(action(CRAFT,"Készítés"));

@@ -135,7 +135,7 @@ public final class GameActivity extends Activity {
 
     void privacy(){
         LinearLayout privacy=list();
-        privacy.addView(label(ads.enabled()?"A választható jutalmazott hirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.":getString(R.string.privacy_text),16,Color.WHITE));
+        privacy.addView(label(ads.enabled()?"A választható jutalmazott hirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. Az alvás reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.":getString(R.string.privacy_text),16,Color.WHITE));
         if(ads.enabled())settingButton(privacy,"Hirdetési adatvédelem",()->ads.privacy(this));
         panel("Adatvédelem",privacy,false);
     }
@@ -649,18 +649,18 @@ public final class GameActivity extends Activity {
         }
         int tile=action.target();
         String recovery=engine.shortRestPreview();
-        choice("Pihenés a táborban",engine.campPreview(tile)+"\n\n"+recovery,
-            "Hosszú pihenés",()->{
+        choice("Alvás vagy pihenés",engine.campPreview(tile)+"\n\n"+recovery,
+            "Alvás",()->{
             if(engine.interactionTarget()!=tile||!engine.restTarget())return;
-            if(quickSaves()&&!save()){message("A pihenést nem sikerült menteni. Próbáld újra.");return;}
+            if(quickSaves()&&!save()){message("Az alvást nem sikerült menteni. Próbáld újra.");return;}
             long end=System.currentTimeMillis()+engine.restMinutes(tile)*60_000L;
             String key=quickSaves()?restKey():"";
             if(quickSaves()&&(key.isEmpty()||!restState().edit().clear().putString("save",key).putInt("tile",tile)
                     .putLong("end",end).commit())){
-                message("A pihenés időzítését nem sikerült menteni.");return;
+                message("Az alvás időzítését nem sikerült menteni.");return;
             }
             new NightRest(tile,end).show();
-        },()->{},"Rövid pihenés",()->{if(engine.interactionTarget()==tile&&engine.restTarget())sitDown();});
+        },()->{},"Pihenés",()->{if(engine.interactionTarget()==tile&&engine.restTarget())sitDown();});
     }
 
     /** Through the passage between two waters. */
@@ -806,17 +806,17 @@ public final class GameActivity extends Activity {
             clock.setPadding(dp(18),0,0,0);
             status.addView(clock);
             content.addView(status);
-            content.addView(label(quickSaves()?"Robinson pihen. Az idő akkor is telik, ha bezárod a játékot."
+            content.addView(label(quickSaves()?"Robinson alszik. Az idő akkor is telik, ha bezárod a játékot."
                 :"Ébredéskor a játék ment, és a pályán folytathatod a kalandot.",16,GamePanels.IVORY));
             if(quickSaves()&&ads.freeSkip()){
-                skip=sheetButton(content,"Pihenés átugrása",true);
+                skip=sheetButton(content,"Alvás átugrása",true);
                 skip.setOnClickListener(v->finishNow());
             }else if(ads.enabled()){
                 skip=sheetButton(content,"Reklám megtekintése és ébredés",true);
                 skip.setOnClickListener(v->requestAd());
             }
-            wake=sheetButton(content,quickSaves()?"Felébredés jutalom nélkül":"Mentés és kilépés pihenés nélkül",false);
-            panel=panels.show("Hosszú pihenés",content,false,this::clear);
+            wake=sheetButton(content,quickSaves()?"Felébredés jutalom nélkül":"Mentés és kilépés alvás nélkül",false);
+            panel=panels.show("Alvás",content,false,this::clear);
             wake.setOnClickListener(v->{if(quickSaves())panel.cancel();else finish(false);});
             tick();
         }

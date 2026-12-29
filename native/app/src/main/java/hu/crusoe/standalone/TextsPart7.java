@@ -255,13 +255,13 @@ final class TextsPart7 {
         map.put("Hálózsák","Sleeping bag");
         map.put("Fonott láda","Wicker chest");
         map.put("Menj a sátradhoz a berendezéshez.","Go to your tent to furnish it.");
-        map.put("Kész a hálózsák! Itt mostantól rövidebb a hosszú pihenés.","The sleeping bag is ready! The long rest is shorter here from now on.");
+        map.put("Kész a hálózsák! Itt mostantól rövidebb az alvás.","The sleeping bag is ready! Sleeping is shorter here from now on.");
         map.put("Otthonosabb lett a sátor. Bármikor arrébb rakhatod.","The tent feels more like home. You can move it at any time.");
         map.put("Kicsi, de minden kéznél van.","Small, but everything is at hand.");
         map.put("Vászonfal, földes padló. Pár dologgal kényelmesebb lenne az éjszaka.","Canvas walls, an earthen floor. A few things would make the night more comfortable.");
-        map.put("Hosszú pihenés itt","Long rest here");
+        map.put("Alvás itt","Sleep here");
         map.put("perc","min");
-        map.put("Ággyal rövidebb a hosszú pihenés","With a bed the long rest is shorter");
+        map.put("Ággyal rövidebb az alvás","With a bed, sleeping is shorter");
         map.put("Ha lebontod a sátrat, a berendezése veled megy.","When you take the tent down, its furnishing goes with you.");
         map.put("Sátor","Tent");
         map.put("A tábori tárolóban van.","It is in the camp storage.");
@@ -288,7 +288,7 @@ final class TextsPart7 {
         map.put("Ezt a szabadban rakhatod le. Előbb lépj ki.","You can put this down in the open. Step outside first.");
         map.put("Itt már van ágy. Ezt a szabadban rakhatod le.","There is a bed here already. You can put this one down in the open.");
         map.put("Nincs nálad ágy.","You have no bed with you.");
-        map.put("A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.","Your bed is in its place! The long rest is shorter here from now on.");
+        map.put("A helyére került az ágyad! Itt mostantól rövidebb az alvás.","Your bed is in its place! Sleeping is shorter here from now on.");
         map.put("Ezt a szabadban építheted meg. Előbb lépj ki.","You can build this in the open. Step outside first.");
         // The way to a goal of the Journal (Trail.java).
         map.put("Fénylő pöttyök mutatják az utat. A Naplóban elrejtheted őket.","Glowing dots show the way. You can hide them in the Journal.");

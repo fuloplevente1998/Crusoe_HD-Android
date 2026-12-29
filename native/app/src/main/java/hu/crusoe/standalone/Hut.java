@@ -77,7 +77,7 @@ final class Hut {
         int place=home.room.freePlace(thing);
         if(place<0)return home.tell("Nincs neki hely. Előbb rakj arrébb valamit.");
         int[] state=game.expansion.sea;
-        return home.doing(tent?thing==HutRoom.BED?"Kész a hálózsák! Itt mostantól rövidebb a hosszú pihenés.":"Otthonosabb lett a sátor. Bármikor arrébb rakhatod."
+        return home.doing(tent?thing==HutRoom.BED?"Kész a hálózsák! Itt mostantól rövidebb az alvás.":"Otthonosabb lett a sátor. Bármikor arrébb rakhatod."
             :count()==COUNT-1?"Kész az otthonod! Minden a helyén van.":"Otthonosabb lett a kunyhó, és lassabban fáradsz. Bármikor arrébb rakhatod.",()->{
             home.friday.pay(cost(thing));state[field()]|=1<<thing;state[HutRoom.field(tent,thing)]=place+1;
         },save);
@@ -93,7 +93,7 @@ final class Hut {
         int place=home.room.freePlace(thing);
         if(place<0)return home.tell("Nincs neki hely. Előbb rakj arrébb valamit.");
         int[] state=game.expansion.sea;
-        return home.doing(bed?"A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.":"A helyére került a szőnyeged! Otthonosabb lett a kunyhó, és lassabban fáradsz.",()->{
+        return home.doing(bed?"A helyére került az ágyad! Itt mostantól rövidebb az alvás.":"A helyére került a szőnyeged! Otthonosabb lett a kunyhó, és lassabban fáradsz.",()->{
             game.inventory[item]--;state[THINGS]|=1<<thing;state[HutRoom.field(false,thing)]=place+1;
             if(bed)game.expansion.bigBed=item==GameEngine.DOUBLE_BED_ITEM?1:0;
         },save);
