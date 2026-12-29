@@ -152,11 +152,8 @@ export function liveObjects(map, world, kit, ready) {
         const lies = !!restPose[finds[id]];
         if (lies) model.position.y -= world.height(tx, tz) < .025 ? .16 : .035;
         model.rotation.y = id === 18 || id === 19 ? 0.18 : lies ? (index * 2.399) % (2 * Math.PI) : id === HUT ? hutTurn(tx, tz) : Math.sin(index) * 0.64;
-        // Keep one cut face readable when the follow camera looks north.
-        if (id === 11 || id === 93) {
-            const turn = model.rotation.y;
-            model.rotation.y = Math.sign(turn || 1) * (.44 + Math.abs(turn) * .55);
-        }
+        // As in the 2D pictures the hollow end comes forward while the follow camera looks north: of a log on the left, of a giant one on the right.
+        if (id === 11 || id === 93) model.rotation.y = (id === 11 ? 1 : Math.PI - 1) + (id === 11 ? -1 : 1) * Math.abs(model.rotation.y) * .55;
         if (id === 11 && map.area === 'reef' && map.cells[index][4]) {
             // Align the opened log with the two banks. Keep its native tile and pick surface.
             keepPickSurface(model, kit.getObjectByName(finds[id]).geometry, true);
