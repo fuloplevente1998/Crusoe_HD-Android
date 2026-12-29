@@ -533,11 +533,11 @@ public final class EngineChecks {
             fastest=Math.max(fastest,pace);
             if(far.runs()&&pace>2.5f)spent=Math.max(spent,energy-far.energy);
             if(far.walking)walksIn=!far.runs()&&pace<=SurvivalRules.WALK_SPEED+.01f;
-            check(!far.running(),"A tapped way is never the tiring run");
+            check(!far.running(),"A tapped way never takes the energy of the run on the button");
         }
-        check(Math.hypot(end%180+.5-far.x,end/180+.5-far.y)<1&&Math.abs(fastest-SurvivalRules.ROUTE_SPEED)<.02f&&walksIn,
-            "He takes a long tapped way at an easy run and walks the last of it: "+fastest);
-        check(spent<SurvivalRules.WALKING_ENERGY_PER_SECOND*2/60,"The easy run costs what the tapped way always did");
+        check(Math.hypot(end%180+.5-far.x,end/180+.5-far.y)<1&&Math.abs(fastest-SurvivalRules.RUN_SPEED)<.02f&&walksIn,
+            "He runs a long tapped way and walks the last of it: "+fastest);
+        check(spent<SurvivalRules.WALKING_ENERGY_PER_SECOND*2/60,"A tile of the tapped way costs what it always did");
         game.x=startX;game.y=startY;game.stop();
         for(int i=0;i<10;i++)game.update(.05f,1,1);
         float diagX=game.x,diagY=game.y;game.update(.1f,1,1);

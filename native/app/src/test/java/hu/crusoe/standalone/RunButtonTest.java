@@ -15,23 +15,50 @@ public final class RunButtonTest {
     }
     @Test public void itAppearsAfterFiveSecondsOfWalking(){
         walk(4.8f);
-        assertFalse(button.over(0,-RunButton.ABOVE));
+        assertFalse(button.over(0,-60));
         walk(.4f);
         assertTrue(button.offered());
         assertFalse(button.over(0,-60));
-        assertTrue(button.over(0,-RunButton.ABOVE));
+        assertTrue(button.over(0,-RunButton.FAR));
         assertTrue(1*button.share(1)>=SurvivalRules.RUN_START);
-        assertTrue(.3f*button.share(.3f)>=SurvivalRules.RUN_START);
+    }
+    @Test public void itStandsOnTheSideHeWalksToAndRunsThatWay(){
+        walk(6);
+        for(float[] way:new float[][]{{0,1},{1,0},{-1,0},{0,-1}}){
+            assertFalse(button.over(way[0]*60,way[1]*60));
+            assertEquals(way[0],button.wayX(),1e-4f);
+            assertEquals(way[1],button.wayY(),1e-4f);
+            assertTrue(button.over(way[0]*RunButton.FAR,way[1]*RunButton.FAR));
+        }
+    }
+    @Test public void pullingBackWalksAgain(){
+        walk(6);
+        button.over(0,60);
+        button.over(0,RunButton.FAR);
+        assertTrue(button.over(0,RunButton.LEAVE+2));
+        assertFalse(button.over(0,60));
+        assertTrue(button.offered()&&!button.running());
+        assertTrue(1*button.share(1)<SurvivalRules.RUN_START);
+    }
+    @Test public void aThumbAlreadyFarOutStartsNoRunByItself(){
+        button.over(0,130);
+        walk(6);
+        assertFalse(button.over(0,131));
+        assertFalse(button.over(0,60));
+        assertTrue(button.over(0,130));
     }
     @Test public void liftedOnTheButtonHeRunsOnAndElsewhereHeStops(){
         walk(6);
-        button.over(0,-RunButton.ABOVE);
+        button.over(0,60);
+        button.over(0,RunButton.FAR);
         button.lift(false);
         assertFalse(button.running()||button.locked()||button.offered());
+        button.over(0,60);
         walk(6);
-        button.over(0,-RunButton.ABOVE);
+        button.over(0,RunButton.FAR);
         button.lift(true);
         assertTrue(button.running()&&button.locked());
+        assertEquals(1,button.wayY(),1e-4f);
         button.stop();
         assertFalse(button.running()||button.locked());
     }

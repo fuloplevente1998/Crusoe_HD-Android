@@ -517,7 +517,7 @@ public final class GameEngine {
         float length=(float)Math.hypot(dx,dy);
         if(length>.01){
             float pace=energy<=0?SurvivalRules.TIRED_SPEED:
-                    sprint?SurvivalRules.RUN_SPEED:afloat||lope?SurvivalRules.ROUTE_SPEED:SurvivalRules.WALK_SPEED;
+                    sprint||lope?SurvivalRules.RUN_SPEED:afloat?SurvivalRules.ROUTE_SPEED:SurvivalRules.WALK_SPEED;
             float speed=pace*exposure.pace()*combat.pace()*(afloat&&sailingRaft?SurvivalRules.SAIL_FACTOR:1)*dt;
             float stick=Math.min(1,(input-.12f)/((afloat||energy<=0)?.88f:.78f));
             float step=manual?(sprint?speed:speed*stick):Math.min(length,speed);
@@ -571,7 +571,7 @@ public final class GameEngine {
         int currentWeather=weather();
         food=Math.max(0,food-dt*SurvivalRules.FOOD_PER_SECOND);
         water=Math.max(0,water-dt*SurvivalRules.WATER_PER_SECOND*Clothes.thirst(this,currentWeather));
-        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*(sprint?SurvivalRules.RUNNING_ENERGY_FACTOR:afloat||lope||energy<=0?1:SurvivalRules.STROLL_ENERGY_FACTOR)*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor()*homestead.ease():SurvivalRules.IDLE_ENERGY_PER_SECOND));
+        energy=Math.max(0,energy-dt*(walking?SurvivalRules.WALKING_ENERGY_PER_SECOND*(sprint?SurvivalRules.RUNNING_ENERGY_FACTOR:afloat||energy<=0?1:lope?SurvivalRules.LOPE_ENERGY_FACTOR:SurvivalRules.STROLL_ENERGY_FACTOR)*WeatherSystem.energyFactor(currentWeather)*exposure.energyFactor()*homestead.ease():SurvivalRules.IDLE_ENERGY_PER_SECOND));
         if(energy<=0)sprint=false;
         if(food<=0||water<=0)health=Math.max(0,health-dt*SurvivalRules.STARVATION_DAMAGE_PER_SECOND);
         if(isDead()){stop();harvest=null;return;}

@@ -18,7 +18,7 @@ A játékhoz generált rajzok, nem az eredeti JAR-ból kinyert képek. A világ,
 | [gear.png](../app/src/main/assets/art/gear.png) | 16 szerszám- és felszerelésikon | 1254 × 1254 |
 | [supplies.png](../app/src/main/assets/art/supplies.png) | 16 alapanyag- és eszközikon | 1254 × 1254 |
 | `camp.webp`, `expansion1.webp`, `expansion2.webp`, `worn1.webp`, `worn2.webp` | Tábori és bővítési tárgyak, ruhák, madarak, óriáskígyó, sima tutaj, vitorla, kövek, óriásrönk; előállítás: [art/items](../../art/items/README.md) | 1254 × 1254 |
-| `torch.webp`, a `deeds.webp` utolsó cellája | A meg nem gyújtott fáklya és a „Mese” gomb festett képe (Muse, 2026-12; a kivágás színes pereme letisztítva) |
+| `torch.webp`, a `deeds.webp` 25–37. cellája | A meg nem gyújtott fáklya, a „Mese”, Péntek és a többi műveletgomb festett képe (Muse, 2026-12; a kivágás színes pereme letisztítva) |
 | `painted/*.webp` (102 fájl) | Az újabb 2D-dolgok festett képei: barlang, kőrakás, Péntek és tábora, kecskék, papagáj, veteményes, teknős, kenuk, delfin, a 20 érem és a 16 történetkép. Betöltő: `Painted.java`, forráslapok: [art/items/painted](../../art/items/painted), vágás: `scripts/build_painted_art.py` | darabonként, legfeljebb 768 × 512 |
 | [cave-rock.jpg, cave-sand.jpg](../../art/island) | A bejárható 3D-s barlang kő- és homokmintája, a felhasználó ChatGPT-vel generált képeiből ismételhetőre vágva. A termek és a tárgyak rajza kódból készül, a felhasználó Muse-képei szerint |  |
 | [ground-stones.jpg](../../art/island) | A 3D-s talaj kavics-, köves föld- és repedésmintája, egy képben három rétegként: a kavics és a szórt kő kódból rajzolt, szabálytalan, sötét darabok (a 2D talaj mintájára), a repedezett szikla a felhasználó Muse-képéből ismételhetőre vágva | 512 × 512 |

@@ -170,8 +170,12 @@ final class IslandHud {
         c.restore();
     }
 
-    /** Above the stick after a while of walking (RunButton): slide the thumb onto it to run. */
-    void runButton(Canvas c,float x,float y,boolean on,float seconds){
+    /** Beyond the thumb after a while of walking (RunButton): push out onto it to run that way. */
+    void runButton(Canvas c,RunButton runner,float stickX,float stickY,float bottom,float seconds){
+        boolean on=runner.running();
+        if(!on&&!runner.offered())return;
+        // It stays on the screen by the edges; the thumb reaches the run before the edge all the same.
+        float x=Math.max(40,stickX+runner.wayX()*RunButton.FAR),y=Math.min(bottom-40,stickY+runner.wayY()*RunButton.FAR);
         c.save();
         c.translate(x,y);
         if(!on){
@@ -182,7 +186,7 @@ final class IslandHud {
         c.drawCircle(0,3,37,fill(0x66041214));
         c.drawCircle(0,0,35,fill(on?Paper.TEAL:Paper.CARD));
         c.drawCircle(0,0,34,line(on?Paper.CREAM:Paper.LEATHER,2.4f));
-        c.rotate(-90);
+        c.rotate((float)Math.toDegrees(Math.atan2(runner.wayY(),runner.wayX())));
         for(float tip:new float[]{0,14}){
             path.rewind();path.moveTo(tip-12,-10);path.lineTo(tip,0);path.lineTo(tip-12,10);
             c.drawPath(path,line(on?Paper.CREAM:Paper.INK,4));
@@ -193,11 +197,13 @@ final class IslandHud {
         p.setTypeface(GamePanels.BODY);
         p.setTextSize(17);
         float half=p.measureText(name)/2;
-        pill(c,x-half-10,y+40,x+half+10,y+64,Paper.CARD);
+        // Under the button, or over it where the screen ends.
+        float top=y+64>bottom?y-64:y+40,middle=Math.max(x,half+12);
+        pill(c,middle-half-10,top,middle+half+10,top+24,Paper.CARD);
         p=fill(Paper.INK);
         p.setTypeface(GamePanels.BODY);
         p.setTextSize(17);
-        c.drawText(name,x-half,y+58,p);
+        c.drawText(name,middle-half,top+18,p);
     }
 
     private void chevron(Canvas c,float tip){
@@ -429,6 +435,8 @@ final class IslandHud {
         else if(ActionSheet.of(name)>=0)icon(c,deedIcons,ActionSheet.ACROSS,ActionSheet.of(name),r-6);
         else if(name.equals("Ajtó kinyitása"))icon(c,doorIcons,2,1,r-6);
         else if(name.equals("Belépés")||name.equals("Kilépés")||name.equals("Barlang"))icon(c,doorIcons,2,(cave?2:0)+(name.equals("Kilépés")?1:0),r-6);
+        else if(name.equals("Papagáj etetése")||name.equals("Kecske befogása"))
+            Painted.fit(c,name.equals("Kecske befogása")?"goat":"parrot",0,r*.62f,r*1.3f);
         else if(name.equals("Ütés"))itemArt.draw(c,GameEngine.MACHETE_ITEM,0,r*.62f,r*1.24f,r*1.24f);
         else if(name.equals("Fáklya")||name.equals("Eloltás"))torch.torch(c,-2,8,r/34,0,true);
         else if(name.equals("Meggyújtás"))torch.torch(c,-2,8,r/34,0,false);

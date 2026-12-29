@@ -386,7 +386,7 @@ public final class GameView extends View {
             boolean autoCamera=island!=null&&activity.autoCamera();
             if(island!=null)island.camera.setAutoFollow(autoCamera);
             boolean alone=runner.locked(),held=joyPointer>=0||alone;
-            float stickX=alone?0:joyX,stickY=alone?-1:joyY;
+            float stickX=alone?runner.wayX():joyX,stickY=alone?runner.wayY():joyY;
             float inputAngle=course.view(held,stickX,stickY,angle);
             float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
             // Only this simulation step counts as travel. Loading, landing and
@@ -398,6 +398,8 @@ public final class GameView extends View {
             boolean sprints=!inside&&!walker.afloat()&&!walker.indoors()&&walker.energy>0;
             float share=sprints?runner.share((float)Math.hypot(stickX,stickY)):1;
             float wayX=(stickX*cos+stickY*sin)*share,wayY=(stickY*cos-stickX*sin)*share;
+            // The engine holds on to a run a little under the full push: pulling back off the button ends it here.
+            if(held&&!runner.running())walker.sprint=false;
             if(activity.engine.visit)activity.visit.keep();
             float[] tour=activity.spotTour.steer();
             if(tour!=null){wayX=tour[0];wayY=tour[1];}
@@ -838,7 +840,7 @@ public final class GameView extends View {
         }
         // Joystick uses its own pointer; a second finger can press the action button.
         hud.joystick(c,112,stickY(),joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw(),e.running());
-            if(runner.offered()||runner.running())hud.runButton(c,112,stickY()-RunButton.ABOVE,runner.running(),sceneryTime);
+            hud.runButton(c,runner,112,stickY(),logicalHeight,sceneryTime);
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
             float left=worldActionMenu.actionLeft(i),top=worldActionMenu.actionTop(i);
@@ -961,7 +963,7 @@ public final class GameView extends View {
         if(!drawnAnyway)invalidate();
     }
     private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);
-        if(runner.over(dx,dy)){joyX=0;joyY=-1;return;}
+        runner.over(dx,dy);
         float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
     void tap(float x,float y){
         GameEngine e=activity.engine;

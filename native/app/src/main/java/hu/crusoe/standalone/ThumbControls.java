@@ -97,7 +97,7 @@ final class ThumbControls {
 
     void draw(Canvas c,float travelX,float travelY,float yaw){
         hud.joystick(c,stickX,stickY,view.joyX,view.joyY,travelX,travelY,yaw,view.activity.engine.running());
-        if(view.runner.offered()||view.runner.running())hud.runButton(c,stickX,stickY-RunButton.ABOVE,view.runner.running(),view.sceneryTime);
+        hud.runButton(c,view.runner,stickX,stickY,height,view.sceneryTime);
         GameEngine game=view.activity.engine;
         List<GameView.WorldAction> actions=view.worldActions;
         int main=main(game,actions);
@@ -201,7 +201,7 @@ final class ThumbControls {
 
     private void steer(float x,float y){
         float dx=x-stickX,dy=y-stickY,length=(float)Math.hypot(dx,dy),full=Math.max(58,length);
-        if(view.runner.over(dx,dy)){view.joyX=0;view.joyY=-1;return;}
+        view.runner.over(dx,dy);
         view.joyX=dx/full;view.joyY=dy/full;
     }
 

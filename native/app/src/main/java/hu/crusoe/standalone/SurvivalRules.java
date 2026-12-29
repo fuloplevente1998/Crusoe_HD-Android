@@ -9,6 +9,8 @@ final class SurvivalRules {
     static final float WALK_SPEED = 1.5f, RUN_SPEED = 3.4f, ROUTE_SPEED = 2.8f, TIRED_SPEED = 1.4f;
     // A way as long as before costs as much energy as before, though he walks it at his ease.
     static final float STROLL_ENERGY_FACTOR = WALK_SPEED / ROUTE_SPEED;
+    // A long tapped way is run at the full running speed, and still costs a tile what it always did.
+    static final float LOPE_ENERGY_FACTOR = RUN_SPEED / ROUTE_SPEED;
     // A tapped route is taken at an easy run while this many tiles are left, and ends at a walk.
     static final float LOPE_START = 6, LOPE_STOP = 1.5f;
     static final float RUN_START = .93f, RUN_STOP = .82f;
