@@ -19,7 +19,9 @@ final class DawnEvents {
         int turn=game.day/8;
         switch(kind){
             case ExpansionState.EVENT_CRATE->{
-                if(spawnOnShore(game,50))game.say("Éjjel egy láda sodródott partra a közelben.");
+                // What was in it lies there loose: a rope and a plank.
+                boolean rope=spawnOnShore(game,Homestead.ROPE),plank=spawnOnShore(game,37);
+                if(rope||plank)game.say("Éjjel egy széttört láda sodródott partra a közelben. Szedd össze, ami benne volt.");
             }
             case ExpansionState.EVENT_FRUIT->{
                 if(spawnOnShore(game,FRUIT[turn%FRUIT.length]))game.say("A parti fákon érett gyümölcs jelent meg.");

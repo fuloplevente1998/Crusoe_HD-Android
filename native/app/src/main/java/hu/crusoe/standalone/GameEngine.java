@@ -36,7 +36,7 @@ public final class GameEngine {
     static final int POT_ITEM = 87;
     static final int PLACEHOLDER_ITEM = 95; // Unused original dummy: never a pickup target.
     private static final int GUNPOWDER_ITEM = 92, SAW_ITEM = 78;
-    private static final int ANCHOR_ITEM = 79, COMPASS_ITEM = 80, ISLAND_MAP_ITEM = 23;
+    static final int ANCHOR_ITEM = 79, COMPASS_ITEM = 80, ISLAND_MAP_ITEM = 23;
     // Native long-rest model (not a newly proven original formula): the preview
     // and the execution below share these exact values.
     static final float LONG_REST_HOURS = 8;
@@ -972,11 +972,12 @@ public final class GameEngine {
             deed.gather(id,index,0);
             recordQuestEvent(QuestManager.EV_ENDGAME,ExpansionState.END_TREASURE);
             selected=-1;
-            return "Megtaláltad a Ködsziget kincsét: régi érmék és egy iránytű. +1 Kincsesláda";
+            return "Megtaláltad a Ködsziget kincsét: egy vasalt láda, tele régi érmékkel. +1 Kincsesláda";
         }
         GameData.Item item=data.items[id];
+        if(id==SHARK_ITEM)return "Cápa! Íjjal nem ejtheted el. Maradj távol tőle.";
         if(item.attributes[2]>0)return "Ehhez használd: "+data.items[item.attributes[2]].name+".";
-        int tool=id==37?0:item.attributes[0]; // The pack only knows crafted planks; driftwood ones are picked up by hand.
+        int tool=id==37||id==Homestead.ROPE?0:item.attributes[0]; // The pack only knows crafted planks and ropes; those washed ashore are picked up by hand.
         if(tool<0)return "Ehhez külön művelet kell, amely ebben a próbaváltozatban még nem érhető el.";
         if(tool>0&&inventory[tool]==0)return "Szükséges eszköz: "+data.items[tool].name
             +(campStorage[tool]>0?". A tábori tárolóban van: vedd ki a zászlónál, sátornál vagy kunyhónál.":".");

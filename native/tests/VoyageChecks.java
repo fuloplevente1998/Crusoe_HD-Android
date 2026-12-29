@@ -362,9 +362,14 @@ final class VoyageChecks {
     private void followAndClear(int target,int[] towardTarget){
         int position=(int)game.y*WIDTH+(int)game.x;
         check(towardTarget[position]>=0,"Find an interaction path");
-        int reroutes=0;
+        int reroutes=0,detours=0;
         while(towardTarget[position]!=position){
             int tile=towardTarget[position];
+            // The predators roam: what was a safe way when he set out may have one beside it now.
+            if(wildlifeDanger()[tile]){
+                int[] around=pathsTo(target,true);
+                if(around[position]>=0&&!wildlifeDanger()[around[position]]&&++detours<=40){towardTarget=around;tile=around[position];}
+            }
             int item=game.objectAt(tile);
             if(item>=0&&!game.passable(tile%WIDTH,tile/WIDTH)){
                 if(game.data.items[item].attributes[2]==81){

@@ -21,6 +21,7 @@ final class Achievements {
 
     int earned(){return game.expansion.home[Homestead.MEDALS];}
     boolean earned(int medal){return (earned()>>medal&1)!=0;}
+    boolean fogTreasure(){return game.expansion.endgame(ExpansionState.END_TREASURE);}
     int count(){return Integer.bitCount(earned());}
 
     /** Twice a second; the islands are searched for buildings less often. */

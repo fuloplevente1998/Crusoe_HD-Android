@@ -27,11 +27,14 @@ final class IslandCrafting {
     }
     int availableTool(int id){
         int amount=game.inventory[id];
+        // The compass and the map are still in the kit he packed them into.
+        if(inNavigationKit(id))amount+=game.inventory[ExpansionCatalog.NAV_KIT];
         for(int yy=Math.max(0,(int)game.y-2);yy<=Math.min(game.area.size-1,(int)game.y+2);yy++)for(int xx=Math.max(0,(int)game.x-2);xx<=Math.min(game.area.size-1,(int)game.x+2);xx++){
             int i=yy*180+xx;if(game.objectAt(i)==id&&game.near(i,2.1f))amount++;
         }
         return amount;
     }
+    static boolean inNavigationKit(int id){return id==ISLAND_MAP_ITEM||id==COMPASS_ITEM;}
     int toolAmount(int id){return id>=0&&id<game.inventory.length?availableTool(id):0;}
 
     private int[] ingredientAmounts(GameData.Recipe recipe){
@@ -58,7 +61,8 @@ final class IslandCrafting {
         return String.join(", ",parts);
     }
     private String storageHint(int id){
-        return game.campAmount(id)>0?" (tábori tárolóban: "+game.campAmount(id)+", vedd ki)":"";
+        int stored=game.campAmount(id)+(inNavigationKit(id)?game.campAmount(ExpansionCatalog.NAV_KIT):0);
+        return stored>0?" (tábori tárolóban: "+stored+", vedd ki)":"";
     }
     /** It goes on a building plot or the water's edge, not into the satchel. */
     static boolean placed(int id){
@@ -79,9 +83,6 @@ final class IslandCrafting {
         GameData.Recipe r=game.data.recipe(id);if(r==null)return "Ehhez nincs recept.";
         String need=missing(r);if(!need.isEmpty())return "Hiányzik: "+need;
         int buildAt=-1;
-        if(id==ExpansionCatalog.RAINWATER
-            &&game.weather()!=WeatherSystem.RAIN&&game.weather()!=WeatherSystem.STORM)
-            return "Az esővízgyűjtő csak esőben vagy vihar után ad vizet.";
         if(placed(id)){
             if(id==PIRATE_SHIP||id==RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT){
                 for(int i=0;i<game.objects.length;i++)if(game.objectAt(i)==r.context&&game.near(i,2.1f)){buildAt=i;break;}

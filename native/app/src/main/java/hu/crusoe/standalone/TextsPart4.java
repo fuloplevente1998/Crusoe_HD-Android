@@ -173,11 +173,8 @@ final class TextsPart4 {
         map.put("A halcsapdában egy barna hal vár. +1 Barna hal","A brown fish is waiting in the trap. +1 Brown fish");
         map.put("A tarisznyád tele van esővízzel.","Your backpack is full of rainwater.");
         map.put("Az esővízgyűjtő száraz. Esőben megtelik.","The rain collector is dry. It fills up in the rain.");
-        map.put("Az esővízgyűjtő csak esőben vagy vihar után ad vizet.","The rain collector gives water only in rain or after a storm.");
         map.put("Fejlesztett láda: a Tároló gombbal nyithatod meg, nagyobb kapacitással.",
             "Reinforced chest: open it with the Storage button, it holds more.");
-        map.put("Megtaláltad a Ködsziget kincsét: régi érmék és egy iránytű. +1 Kincsesláda",
-            "You found the treasure of Fog Island: old coins and a compass. +1 Treasure chest");
         map.put("Expedíció a Ködszigetre","Expedition to Fog Island");
         map.put("Visszaút a zátonyra","Back to the reef");
         map.put("Világítótorony javítása","Repair the lighthouse");
@@ -190,7 +187,6 @@ final class TextsPart4 {
         map.put("A mentőhajó megkapta a jelzést. A sziget szabadon bejárható; a kikötőből bármikor visszatérhetsz a Csendes-zátonyra.",
             "The rescue ship has seen the signal. The island is yours to explore; you can return to Quiet Reef from the harbour at any time.");
         map.put("A választást nem sikerült menteni. Próbáld újra.","The choice could not be saved. Try again.");
-        map.put("Éjjel egy láda sodródott partra a közelben.","A chest washed ashore nearby during the night.");
         map.put("A parti fákon érett gyümölcs jelent meg.","Ripe fruit has appeared on the trees by the shore.");
         map.put("Madárraj húzott át a sziget fölött; a part mentén tollak és csigaházak maradtak.",
             "A flock of birds flew over the island and left feathers and snail shells along the shore.");

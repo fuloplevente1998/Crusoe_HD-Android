@@ -77,6 +77,7 @@ final class WorldActionMenu {
             else if(item==ExpansionCatalog.BIG_CHEST){
                 if(engine.canOpenCampStorage(target))view.worldActions.add(new WorldAction(CAMP_STORAGE,target,"Tároló"));
             }
+            else if(item==GameEngine.SHARK_ITEM)view.worldActions.add(new WorldAction(INTERACT,target,"Megnézés"));
             else if(tool==HarvestGame.BOW)view.worldActions.add(new WorldAction(tool,target,"Vadászat"));
             else if(item==GameEngine.BAMBOO_ITEM){
                 boolean canCut=engine.inventory[GameEngine.MACHETE_ITEM]>0;

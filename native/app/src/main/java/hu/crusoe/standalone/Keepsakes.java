@@ -16,6 +16,8 @@ final class Keepsakes {
     static int of(Achievements medals){
         int kept=0;
         for(int i=0;i<MEDAL.length;i++)if(medals.earned(MEDAL[i]))kept|=1<<i;
+        // The chest of Fog Island stands there like that of the captain.
+        if(medals.fogTreasure())kept|=CHEST;
         return kept;
     }
 }

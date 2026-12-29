@@ -47,11 +47,11 @@ final class ExpansionCatalog {
         new ItemDef("Víztömlő","Water skin","Hordozható víztároló hosszabb útra.","Portable water storage for longer trips.",0,0,-1,60,0),
         new ItemDef("Fejlesztett menedék","Reinforced shelter","Viharban is száraz, kényelmes menedék.","A dry, comfortable shelter even in a storm.",-1,-1,-1,-1,0),
         new ItemDef("Vitorlás tutaj","Sailing raft","Vitorlával gyorsabb és messzebbre jut.","With a sail it goes faster and farther.",-1,-1,-1,-1,0),
-        new ItemDef("Hajózási készlet","Navigation kit","Iránytű, térkép és jelzőfény egy csomagban.","Compass, map and signal light in one pack.",0,-1,-1,-1,0),
+        new ItemDef("Hajózási készlet","Navigation kit","Iránytű, térkép és lámpás egy csomagban: mindhármat pótolja.","Compass, map and lantern in one pack: it stands in for all three.",0,-1,-1,-1,0),
         new ItemDef("Jelzőfény-alkatrész","Signal-light part","Régi fémalkatrész a világítótoronyhoz.","An old metal part for the lighthouse.",0,-1,-1,-1,0),
         new ItemDef("Expedíciós csomag","Expedition pack","Élelem, víz és eszköz egy hosszabb útra.","Food, water and gear for a longer voyage.",0,-1,-1,-1,0),
         new ItemDef("Világítótorony-lencse","Lighthouse lens","Csiszolt üveglencse; messzire viszi a fényt.","Polished glass lens; carries light far.",0,-1,-1,-1,0),
-        new ItemDef("Kincsesláda","Treasure chest","A Ködsziget elrejtett kincse.","The hidden treasure of Fog Island.",0,-1,-1,-1,0),
+        new ItemDef("Kincsesláda","Treasure chest","A Ködsziget elrejtett kincse. Emléke a kunyhód polcán áll.","The hidden treasure of Fog Island. A keepsake of it stands on the shelf of your hut.",0,-1,-1,-1,0),
     };
 
     record RecipeDef(int item,int context,int[][] ingredients,int[][] tools) {}

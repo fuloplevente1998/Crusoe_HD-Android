@@ -279,11 +279,9 @@ final class TextsPart3 {
         map.put("Hordozható víztároló hosszabb útra.","Portable water storage for longer trips.");
         map.put("Viharban is száraz, kényelmes menedék.","A dry, comfortable shelter even in a storm.");
         map.put("Vitorlával gyorsabb és messzebbre jut.","With a sail it goes faster and farther.");
-        map.put("Iránytű, térkép és jelzőfény egy csomagban.","Compass, map and signal light in one pack.");
         map.put("Régi fémalkatrész a világítótoronyhoz.","An old metal part for the lighthouse.");
         map.put("Élelem, víz és eszköz egy hosszabb útra.","Food, water and gear for a longer voyage.");
         map.put("Csiszolt üveglencse; messzire viszi a fényt.","Polished glass lens; carries light far.");
-        map.put("A Ködsziget elrejtett kincse.","The hidden treasure of Fog Island.");
         map.put("Ébredéskor a játék ment, és a pályán folytathatod a kalandot.","The game saves when you wake, and you can continue on the island.");
         map.put("Mentés és kilépés pihenés nélkül","Save and exit without resting");
         map.put("A horgászbot eltört.","The fishing rod broke.");
