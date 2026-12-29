@@ -281,7 +281,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mView->setAntiAliasing(AntiAliasing::NONE);
     mView->setMultiSampleAntiAliasingOptions({ .enabled = true, .sampleCount = SAMPLES });
     BloomOptions glow;
-    glow.enabled = mGlow && !LIGHT;
+    glow.enabled = mTierGlow && !LIGHT;
     glow.strength = .05f;
     glow.levels = 5;
     glow.resolution = 256;

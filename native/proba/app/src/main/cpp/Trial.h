@@ -184,7 +184,7 @@ private:
     filament::Texture* mNone = nullptr;        // black, for the sunlit air where there is none
     float mReach = 25, mCasters = 0, mGrey = 0;  // of the shadows, in world units; how grey the stones are
     int mShadowSize = 0;                          // texels of the shadow map
-    bool mShades = true, mMayMirror = true, mTwice = true, mGlow = true;
+    bool mShades = true, mMayMirror = true, mTwice = true, mTierGlow = true;
     void applyGlow();
     Owned* mGrown = nullptr;                      // whose the plants are
     filament::Material *mForm[2] = {}, *mLook[2] = {};

@@ -344,7 +344,7 @@ void Trial::corners() {
 // Bloom is on where the tier has it, the chip is not weak and the part is not left out.
 void Trial::applyGlow() {
     BloomOptions glow = mView->getBloomOptions();
-    glow.enabled = mGlow && mWithout != GLOW && !LIGHT;
+    glow.enabled = mTierGlow && mWithout != GLOW && !LIGHT;
     mView->setBloomOptions(glow);
 }
 
@@ -356,7 +356,7 @@ void Trial::settle(const Land& land) {
     mCasters = land.casters * TILE;
     mShades = land.shades;
     mMayMirror = land.mirrors;
-    mGlow = land.glow;
+    mTierGlow = land.glow;
     applyGlow();
     shadows(land.shadow);
     corners();
