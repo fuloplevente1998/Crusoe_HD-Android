@@ -25,7 +25,12 @@ final class CampRest {
 
     // Native camp upgrades. The original flag still grants an eight-hour rest.
     int restMinutes(int tile){
-        return hasBedOrShelter(tile)?2:3;
+        return hasDoubleBed(tile)?1:hasBedOrShelter(tile)?2:3;
+    }
+    /** The large bed stands beside him, or in the hut he sleeps in. */
+    private boolean hasDoubleBed(int tile){
+        return game.contextAvailable(DOUBLE_BED_ITEM)
+            ||game.objectAt(tile)==Exposure.HUT&&game.inIsland()&&game.homestead.hut.has(HutRoom.BED)&&game.expansion.bigBed==1;
     }
     private boolean hasBedOrShelter(int tile){
         return game.contextAvailable(SINGLE_BED_ITEM)||game.contextAvailable(DOUBLE_BED_ITEM)
@@ -53,11 +58,11 @@ final class CampRest {
         return clamp(game.health+(restedHealth(tile)-game.health)*weatherRestFactor(tile));
     }
     String campPreview(int tile){
-        String delay="Hosszú pihenés · "+restMinutes(tile)+" perc. ";
+        String delay="Alvás · "+restMinutes(tile)+" perc. ";
         if(game.objectAt(tile)==17)return delay+game.restPreview().replace("Élet: változatlan","Élet: "+statText(game.health)+" → "+statText(longRestHealth(tile)));
         return delay+"Ébredés "+(game.hour<6?"ma":"holnap")+" 06:00-kor. Élet: "+statText(game.health)+" → "+statText(longRestHealth(tile))
             +". Erő: 100. Élelem: "+statText(game.food)+" → "+statText(longRestFood())+", víz: "+statText(game.water)+" → "+statText(longRestWater())
-            +"."+(longRestFood()<=0||longRestWater()<=0?" Pihenés előtt egyél és igyál!":"");
+            +"."+(longRestFood()<=0||longRestWater()<=0?" Alvás előtt egyél és igyál!":"");
     }
 
     float longRestFood(){return Math.max(0,game.food-LONG_REST_FOOD);}
@@ -70,7 +75,7 @@ final class CampRest {
      * retried into a second time jump.
      */
     String longRest(int tile,SaveCommit save)throws IOException {
-        if(!canRestAt(tile))return "Menj vissza a táborhoz a pihenéshez.";
+        if(!canRestAt(tile))return "Menj vissza a táborhoz az alváshoz.";
         float previousX=game.x,previousY=game.y,previousHour=game.hour;
         float previousHealth=game.health,previousFood=game.food,previousWater=game.water,previousEnergy=game.energy;
         IslandStory.StorySnapshot previousStory=game.story.storySnapshot();
@@ -106,31 +111,28 @@ final class CampRest {
             System.arraycopy(previousFogObjects,0,game.fogObjects,0,game.fogObjects.length);
             throw e;
         }
-        return "Megpihentél a táborban. Az erőd helyreállt.";
+        return "Kialudtad magad a táborban. Az erőd helyreállt.";
     }
     boolean restTarget(){
         return canRestAt(game.interactionTarget());
     }
 
-    float shortRestHealth(){
-        return clamp(game.health+SHORT_REST_HEALTH);
-    }
-
     String shortRestPreview(){
-        return "Rövid pihenés · 10 másodperc. Élet: "+statText(game.health)
-            +" → "+statText(shortRestHealth())+".";
+        return "Pihenés · 15 másodperc ülve. Erő: "+statText(game.energy)+" → "+statText(clamp(game.energy+SitRest.GAIN))
+            +", élet: "+statText(game.health)+" → "+statText(clamp(game.health+SitRest.GAIN))+".";
     }
 
+    /** The end of a sit beside a camp: it also counts as a rest there, and it is saved at once. */
     boolean shortRest(int tile,SaveCommit save)throws IOException {
         if(!canRestAt(tile))return false;
-        float previousHealth=game.health;
+        float previousHealth=game.health,previousEnergy=game.energy;
         IslandStory.StorySnapshot before=game.story.storySnapshot();
-        game.health=shortRestHealth();
+        game.sit.recover();
         game.recordQuestEvent(QuestManager.EV_REST,-1);
         try {
             save.commit();
         }catch(IOException e){
-            game.health=previousHealth;game.story.storyRestore(before);
+            game.health=previousHealth;game.energy=previousEnergy;game.story.storyRestore(before);
             throw e;
         }
         return true;

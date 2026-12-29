@@ -31,7 +31,7 @@ final class JournalPanel {
         LinearLayout guide=new LinearLayout(activity);
         guide.setOrientation(LinearLayout.VERTICAL);
         guide.setPadding(activity.dp(13),activity.dp(8),activity.dp(13),activity.dp(10));
-        guide.setBackground(activity.panels.shaded(0xff244e45,0xff123532,16,0xff84906a));
+        guide.setBackground(Paper.slip(activity.getResources().getDisplayMetrics().density,Paper.CARD,Paper.TAN,16));
         content.addView(guide);
         guide.addView(activity.label(entry.title(),20,0xffefcf94));
         guide.addView(activity.label(entry.guidance(),16,Color.WHITE));
@@ -122,6 +122,11 @@ final class JournalPanel {
         content.addView(activity.label("Időjárás",18,0xffefcf94));
         content.addView(activity.label("Most: "+activity.engine.weatherName()
             +" · Következő: "+WeatherSystem.NAMES[activity.engine.forecastWeather()],15,GamePanels.IVORY));
+        String tomorrow=Instruments.tomorrow(activity.engine);
+        if(!tomorrow.isEmpty()){
+            TextView sky=activity.label(tomorrow,15,GamePanels.IVORY);
+            sky.setTag("sextant");content.addView(sky);
+        }
         String weatherWarning=WeatherSystem.warning(activity.engine.forecastWeather());
         if(!weatherWarning.isEmpty())
             content.addView(activity.label(weatherWarning,14,0xfff0c3a0));

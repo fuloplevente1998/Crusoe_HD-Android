@@ -1,3 +1,4 @@
+import { MOST } from './native.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -55,7 +56,7 @@ test('she is never right behind his head, and nothing of the cave stands between
         assert.ok(back >= NEAREST - .03, `${back} from him at ${x}, ${z}, ${yaw}`);
         all++;
         if (view.gap) { into++; assert.ok(view.gap > back - .3 && view.gap < back, 'as far as his back'); }
-        assert.ok(Math.abs(camera.position.x) < 9 && camera.position.y < 9 && camera.position.z > -39, 'within the dark around the cave');
+        assert.ok(Math.abs(camera.position.x) < 9 && camera.position.y < 9 && camera.position.z > -51, 'within the dark around the cave');
     }
     assert.ok(into > all * .1 && into < all * .7, `${into} of ${all} in the rock`);
 });
@@ -64,7 +65,8 @@ const whole = g => { for (const [name, { array }] of Object.entries(g.attributes
 test('rock and things are whole, light enough for the native engine and closed around him', () => {
     const rock = shell(.42), stuff = props(), corner = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), n = new T.Vector3();
     whole(rock);
-    assert.ok(rock.index.count < 120000);
+    // As fine as it ever gets (cave-shell.js): what is larger is left out by the native engine, and he would stand in the open.
+    assert.ok(shell(.33).index.count < MOST);
     // Its faces look into the cave.
     const { position, normal } = rock.attributes, { array } = rock.index;
     let wrong = 0;
@@ -77,9 +79,10 @@ test('rock and things are whole, light enough for the native engine and closed a
     let steps = 0;
     while (!stuff.step()) steps++;
     assert.ok(steps > 100, 'made in small steps: ' + steps);
-    const shut = stuff.of({ depth: 0, fresh: 0, flip: 0 }), done = stuff.of({ depth: 3, fresh: 0, flip: 0 }), washed = stuff.of({ depth: 3, fresh: 1, flip: 0 }), other = stuff.of({ depth: 0, fresh: 0, flip: 1 });
-    assert.equal(shut.length, 3);
-    for (const g of [...shut, ...done, ...other]) { whole(g); assert.ok(g.index.count < 120000, String(g.index.count)); assert.equal(g.attributes.light.count, g.attributes.position.count); }
+    const shut = stuff.of({ depth: 0, fresh: 0, flip: 0 }), done = stuff.of({ tile: 53 * 180 + 120, depth: 3, fresh: 0, flip: 0 }), washed = stuff.of({ depth: 3, fresh: 1, flip: 0 }), other = stuff.of({ depth: 0, fresh: 0, flip: 1 });
+    assert.equal(shut.length, 4, 'three chambers, and the lake or the rock before it');
+    assert.equal(stuff.of({ tile: 13170, depth: 3, fresh: 0, flip: 0 })[3], shut[3], 'only one cave has a lake');
+    for (const g of [...shut, ...done, ...other]) { whole(g); assert.ok(g.index.count < MOST, String(g.index.count)); assert.equal(g.attributes.light.count, g.attributes.position.count); }
     done.forEach((g, i) => assert.notEqual(g, shut[i], 'searched ' + i));
     assert.ok(washed[0] === shut[0] && washed[2] === done[2], 'the sea brings something into the first chamber');
     assert.ok(Math.abs(other[0].attributes.position.getX(9) + shut[0].attributes.position.getX(9)) < 1e-5, 'a mirror image');

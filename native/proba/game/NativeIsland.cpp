@@ -101,10 +101,11 @@ Link& of(jlong link) { return *reinterpret_cast<Link*>(link); }
 #define CALL(type, name) extern "C" JNIEXPORT type JNICALL Java_hu_crusoe_standalone_NativeIsland_##name
 
 // 0 when this phone cannot.
-// `light`: for a weak chip, as long as this link lives.
-CALL(jlong, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan, jboolean light) {
+// `light`: for a weak chip, `soft`: a softer picture rather than fewer of them, as long as this link lives.
+CALL(jlong, start)(JNIEnv* env, jclass, jobject manager, jboolean vulkan, jboolean light, jboolean soft) {
     auto* l = new Link;
     l->pace.light(light);
+    l->pace.soft(soft);
     proba::Trial::LIGHT = light;
     l->manager = env->NewGlobalRef(manager);
     l->assets = AAssetManager_fromJava(env, l->manager);
@@ -171,8 +172,8 @@ CALL(jint, packet)(JNIEnv* env, jclass, jlong link, jbyteArray bytes, jboolean d
     l.settings.every = l.settings.rate > 50 ? 3 : 2;
     // With fewer pictures for a while the chip has time: the size stays as it was, or it would jump when he sets off again.
     l.calm = calm;
-    // Never more than the screen has. The trial holds it still.
-    l.settings.leastScale = l.settings.mostScale = std::min(l.parts.small() ? .6f / l.trial->largest() : l.parts.running() ? 1 : l.pace.size(), 1 / l.trial->largest());
+    // Never more than the screen has. The trial holds it still, at the size a dense place runs at.
+    l.settings.leastScale = l.settings.mostScale = std::min(l.parts.running() ? .6f / l.trial->largest() : l.pace.size(), 1 / l.trial->largest());
     if (l.without != l.parts.part()) l.trial->without(l.without = l.parts.part());
     l.trial->mirrors(l.moment);
     l.trial->show(l.moment, l.settings);
@@ -222,7 +223,7 @@ CALL(jstring, measure)(JNIEnv* env, jclass, jlong link, jboolean begin) {
 CALL(jstring, parts)(JNIEnv* env, jclass, jlong link, jint what) {
     Link& l = of(link);
     if (what) what == 1 ? l.parts.begin() : l.parts.stop();
-    std::string told = what ? "" : l.parts.running() ? "…" + std::to_string(int(100 * l.parts.share())) : l.parts.report(l.wide * l.trial->largest(), l.high * l.trial->largest());
+    std::string told = what ? "" : l.parts.running() ? "…" + std::to_string(int(100 * l.parts.share())) : l.parts.report(l.wide * std::min(.6f, l.trial->largest()), l.high * std::min(.6f, l.trial->largest()));
     return env->NewStringUTF(told.c_str());
 }
 CALL(void, stop)(JNIEnv* env, jclass, jlong link) { end(env, &of(link)); }

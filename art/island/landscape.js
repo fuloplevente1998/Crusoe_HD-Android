@@ -11,6 +11,7 @@ import { finishGround } from './surface.js';
 
 import { regionAt } from './biomes.js';
 import { relief } from './relief.js';
+import { cleft } from './expansion-plan.js';
 import { cliffHead, cliffNormal, cliffPaint } from './cliffs.js';
 import { groundHead, groundPicture, readGround } from './ground-paint.js';
 import { clearShore, corals, seabed, seabedNormal, seeThrough, swampMist, swampWater } from './shore.js';
@@ -603,7 +604,7 @@ export function landscape(map, time, tone, focus = new T.Vector3(), tall = () =>
             if (brow - foot > 2 && hill > .6 && stoneWeight / weight > .3 && (i % step !== 1 || j % step !== 1))
                 hill += .34 * Math.sin(x * 5.3 + 2 * Math.sin(z * 3.7)) * Math.cos(z * 4.9 + x);
             const base = h;
-            h += hill;
+            h += hill - cleft(map.area, x, z);
             heights[j * samples + i] = h;
             // Only compress submerged depths below the wave trough. The ground,
             // tide, height queries and picking keep the original height samples.

@@ -159,7 +159,7 @@ final class SoundScene {
     private void shelter(GameEngine e){
         HutRoom room=e.homestead.room;
         if(e.finds.cave.inside()){walls=.2f;roof=.25f;}
-        else if(room.inside()){walls=room.tent()?.55f:.35f;roof=room.tent()?.8f:.55f;}
+        else if(room.inside()){walls=room.tent()?.55f:room.shutters()?room.shut()?.16f:.27f:room.shut()?.24f:.35f;roof=room.tent()?.8f:.55f;}
         else walls=roof=1;
     }
 
@@ -189,11 +189,11 @@ final class SoundScene {
         // The 3D legs set off with one foot under him: from there the ear counts with them, and hears a foot when it lands.
         if(way>0&&halt>.09f){
             speed=Math.max(speed,Math.max(.6f/2.56f,.7f*way/dt));
-            stride=duty(speed,e.runs()?1:0);
+            stride=duty(speed,e.running()?1:0);
         }
         halt=way>0?0:halt+dt;
         speed+=((way>0?way/dt:0)-speed)*(1-(float)Math.exp(-(way>0?9:12)*dt));
-        runBlend+=((e.runs()?1:0)-runBlend)*(1-(float)Math.exp(-15*dt));
+        runBlend+=((e.running()?1:0)-runBlend)*(1-(float)Math.exp(-15*dt));
         if(e.afloat()!=wasAfloat){
             wasAfloat=e.afloat();
             out.play("splash",.55f,0,between(.95f,1.1f),0);
@@ -217,7 +217,7 @@ final class SoundScene {
             stride%=1;
         }
         step=-step;
-        String ground=cave.inside()?"sand":ground(e,(int)e.x,(int)e.y);
+        String ground=cave.inside()?"sand":awash(e)?"wade":ground(e,(int)e.x,(int)e.y);
         float gain=(.55f+.45f*Math.min(1,speed/2.8f))*between(.82f,1.05f);
         // Worn out he puts his feet down heavily and softly, and drags the other one after.
         boolean weary=e.energy<=0;
@@ -225,14 +225,30 @@ final class SoundScene {
         out.play("step_"+ground,gain,step*.16f,weary?between(.80f,.88f):between(.92f,1.07f),0);
         if(weary)out.play("step_"+ground,gain*.4f,-step*.16f,between(.68f,.74f),.5f*cycle(speed,0)/2/Math.max(.3f,speed));
         int weather=e.weather();
-        if(!cave.inside()&&(weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM)&&!ground.equals("water")&&random.nextFloat()<.5f)
+        if(!cave.inside()&&(weather==WeatherSystem.RAIN||weather==WeatherSystem.STORM)&&!ground.equals("wade")&&random.nextFloat()<.5f)
             out.play("step_water",gain*.35f,step*.16f,between(1,1.2f),0);
     }
 
+    /** How far from the edge of the sea the waves still run up over the sand, in tiles. */
+    private static final float WASH=.35f;
+    /** Does he walk in the water, though the tile under him is land? The tidal flats lie under a film of it,
+     *  and on the beach the waves wash over the sand next to the sea. */
+    static boolean awash(GameEngine e){
+        int terrain=e.mapTile(GameData.TERRAIN,(int)e.x,(int)e.y);
+        if(e.inIsland()&&(IslandTrail.hasFootbridge((int)e.x,(int)e.y)||RopeBridges.crosses(e,(int)e.x,(int)e.y))||e.inReef()&&QuietReef.shortcutTile((int)e.x,(int)e.y))return false;
+        if(terrain==4)return true;
+        if(terrain!=0&&terrain!=8)return false;
+        for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
+            float x=e.x+dx*WASH,y=e.y+dy*WASH;
+            if(x>=0&&y>=0&&x<e.mapSize()&&y<e.mapSize()&&isWater(e.mapTile(GameData.TERRAIN,(int)x,(int)y)))return true;
+        }
+        return false;
+    }
+
     static String ground(GameEngine e,int x,int y){
-        if(e.inIsland()&&IslandTrail.hasFootbridge(x,y)||e.inReef()&&QuietReef.shortcutTile(x,y))return "wood";
+        if(e.inIsland()&&(IslandTrail.hasFootbridge(x,y)||RopeBridges.crosses(e,x,y))||e.inReef()&&QuietReef.shortcutTile(x,y))return "wood";
         int terrain=e.mapTile(GameData.TERRAIN,x,y);
-        if(isWater(terrain))return "water";
+        if(isWater(terrain))return "wade";
         if(terrain==7||e.mapTile(GameData.ROCKS,x,y)>0)return "stone";
         if(terrain==0||terrain==4||terrain==8)return "sand";
         int trees=0;
@@ -390,6 +406,7 @@ final class SoundScene {
             case 87,88->"clay";
             case 123,125,127->"fire_light";
             case 144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159->"fire_light"; // Kitchen
+            case ExpansionCatalog.TORCH->"pick_wood";
             case 124,128->"pick_leaves";
             case 9,10,15,19,34,82,85,94,117,129,130,131,133,137,138->"build";
             case 11,37->"saw";

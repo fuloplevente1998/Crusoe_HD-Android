@@ -94,6 +94,10 @@ final class FridayPanel {
                 offer(content,WORKS[work],true,save->friday.ask(work,save),null);
             }
         }
+        if(friday.tradeReady()){
+            content.addView(activity.label("Péntek a faragványaidra néz. Cserélne.",15,GamePanels.IVORY));
+            offer(content,"Faragvány cseréje",true,friday::tradeCarving,null);
+        }
         if(step==Friday.BONFIRE)SeaPanel.talk(activity,content);
         show("Péntek",content);
     }
@@ -136,6 +140,7 @@ final class FridayPanel {
         offer(content,action,possible,deed,null);
         show(title,content);
     }
+    static LinearLayout scene(GameActivity activity,int scene,String text){return new FridayPanel(activity).scene(scene,text);}
     private LinearLayout scene(int scene,String text){
         LinearLayout content=activity.list();
         View picture=new View(activity){

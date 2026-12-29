@@ -82,6 +82,10 @@ final class GraphicsSettings {
         prefs.edit().putString("graphicsParts",parts.toString()).commit();
     }
 
+    /** "autoFrames": the game may take fewer pictures a second by itself (Stamina). */
+    boolean autoFrames(){return prefs.getBoolean("autoFrames",true);}
+    /** A softer picture in place of dropped ones on a hot phone (Pace.h). Off unless he asks for it. */
+    boolean softSixty(){return prefs.getBoolean("softSixty",false);}
     /** The pictures a second he wishes for ("frameRate"). The screen makes it an even number. */
     int frames(){
         int saved=prefs.getInt("frameRate",60);
@@ -155,22 +159,46 @@ final class GraphicsSettings {
     private void pictures(SettingsPanel settings,LinearLayout card){
         float hertz=FramePace.fastest(activity.getWindowManager().getDefaultDisplay());
         ArrayList<Button> choices=new ArrayList<>();
+        // "Auto" is sixty that may become less by itself; a number stays what it says.
+        boolean auto=autoFrames()&&FramePace.most(hertz,frames())==FramePace.most(hertz,60);
         for(int wish:FRAMES){
             // On 60 Hz the middle one is the same as the fewest.
             if(wish==45&&FramePace.most(hertz,45)==FramePace.most(hertz,30))continue;
             Button choice=settings.segment(String.valueOf(FramePace.most(hertz,wish)));
             choice.setTag("frames:"+wish);
-            choice.setSelected(FramePace.most(hertz,wish)==FramePace.most(hertz,frames()));
-            choice.setOnClickListener(v->{
-                if(v.isSelected())return;
-                prefs.edit().putInt("frameRate",wish).commit();
-                for(Button other:choices)other.setSelected(other==v);
-                activity.feedback();
-            });
+            choice.setSelected(!auto&&FramePace.most(hertz,wish)==FramePace.most(hertz,frames()));
             choices.add(choice);
         }
+        Button by=settings.segment("Auto");
+        by.setTag("frames:auto");
+        by.setSelected(auto);
+        choices.add(by);
+        for(Button choice:choices)choice.setOnClickListener(v->{
+            if(v.isSelected())return;
+            int wish=v==by?60:Integer.parseInt(((String)v.getTag()).substring("frames:".length()));
+            prefs.edit().putInt("frameRate",wish).putBoolean("autoFrames",v==by).commit();
+            for(Button other:choices)other.setSelected(other==v);
+            activity.feedback();
+        });
         settings.choice(card,"FPS",choices.toArray(new Button[0]));
-        card.addView(settings.text("Kevesebb képpel kevésbé melegszik a telefon, de a mozgás kevésbé folyamatos.",14,SettingsPanel.SOFT));
+        card.addView(settings.text("Auto: ha a telefon nem bírja, egyenletesen kevesebbel megy. Szám: mindig annyi.",14,SettingsPanel.SOFT));
+        if(NativeIsland.possible(activity))soft(settings,card);
+    }
+
+    private void soft(SettingsPanel settings,LinearLayout card){
+        Button off=settings.segment("Ki"),on=settings.segment("Be");
+        off.setTag("soft:off");on.setTag("soft:on");
+        off.setSelected(!softSixty());on.setSelected(softSixty());
+        for(Button choice:new Button[]{off,on})choice.setOnClickListener(v->{
+            if(v.isSelected())return;
+            prefs.edit().putBoolean("softSixty",v==on).commit();
+            off.setSelected(v==off);on.setSelected(v==on);
+            activity.feedback();
+            // The engine takes it when the 3D view is built.
+            activity.gameView.reloadIsland();
+        });
+        settings.choice(card,"Stabil 60, lágyabb kép",off,on);
+        card.addView(settings.text("Meleg telefonon inkább lágyabb lesz a kép, mint akadozó. Hűvös telefonon nem változtat.",14,SettingsPanel.SOFT));
     }
 
     private View card(SettingsPanel settings,int tier){
@@ -190,12 +218,12 @@ final class GraphicsSettings {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setFocusable(true);
         StateListDrawable background=new StateListDrawable();
-        background.addState(new int[]{android.R.attr.state_selected},activity.panels.shaded(0xff2b5a50,0xff173f3b,13,0xff537266));
-        background.addState(new int[]{},activity.panels.shaded(0xff204b45,0xff113331,13,0xff537266));
+        background.addState(new int[]{android.R.attr.state_selected},activity.panels.surface(Paper.BRIGHT,13,Paper.TEAL));
+        background.addState(new int[]{},activity.panels.surface(Paper.CARD,13,Paper.TAN));
         card.setBackground(background);
         StateListDrawable frame=new StateListDrawable();
         GradientDrawable gold=activity.panels.surface(Color.TRANSPARENT,13,Color.TRANSPARENT);
-        gold.setStroke(activity.dp(3),GamePanels.GOLD);
+        gold.setStroke(activity.dp(3),Paper.TEAL);
         frame.addState(new int[]{android.R.attr.state_selected},gold);
         card.setForeground(new RippleDrawable(ColorStateList.valueOf(0x44edc37e),frame,
             activity.panels.surface(Color.WHITE,13,Color.TRANSPARENT)));
@@ -209,7 +237,7 @@ final class GraphicsSettings {
         card.addView(picture,new LinearLayout.LayoutParams(-1,activity.dp(58)));
         Button name=settings.segment(NAMES[tier]);
         name.setBackground(null);
-        name.setTextColor(GamePanels.IVORY);
+        name.setTextColor(Paper.INK);
         // The card takes the touch.
         name.setClickable(false);
         name.setFocusable(false);

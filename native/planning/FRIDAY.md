@@ -32,6 +32,8 @@ A 4-es elrendezés ([HOMESTEAD.md](HOMESTEAD.md)) eddig fenntartott mezői. Amí
 | 54 | a lábnyomok, később a máglya mezője + 1 |
 | 55 | a mai munka: 0 nincs, 1 hal, 2 fa, 3 gyümölcs, 4 öntözés |
 
+Faragványcsere (`tradeCarving`): barátként hetente egyszer, madárért 2 gyógynövény, kecskéért 1 tartósított gyümölcs, hajóért 2 gyanta és 2 szög. A napja a `Nova.TRADE_DAY` mező.
+
 Hogy éppen a játékos tüzénél áll-e, nem mentett állapot.
 
 Ellenőrzés: `FridayChecks` (végigjátszás, sikertelen mentés, útvonalak, beépített helyek, angol szövegek), `FridayViewTest` (ablakok), `FridayArtTest`, `friday.test.mjs`.

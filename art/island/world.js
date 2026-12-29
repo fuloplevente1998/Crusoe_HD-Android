@@ -156,9 +156,10 @@ export const finds = {
     132: 'hammock', 133: 'fishTrap', 134: 'lantern', 135: 'repairKit',
     136: 'waterskin', 137: 'shelter', 138: 'sailRaft', 139: 'navKit',
     140: 'signalPart', 141: 'expeditionPack', 142: 'lens', 143: 'treasureChest',
+    163: 'saltPan', // From salt-pan.js; what has dried in it comes on top (expansion.js).
 };
 
-export const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 140, 142, 143]);
+export const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 140, 142, 143, 163]);
 // These GLB names retain the pilot prefix for compatibility with the generator.
 export const detailModels = { 5: 'southHatchet', 9: 'southTent', 94: 'southRaft' };
 const weatheredNames = new Set([
@@ -192,7 +193,7 @@ export function itemScale(id) {
     if (campIds.has(id) || growing.has(id) || id === 94 || id === 138) {
         return { 9: 1.35, 10: 1.35, 137: 1.35, 15: 1.15, 85: 1.15, 16: 1.25, 129: 1.3, 130: 1.3, 131: 1.2 }[id] ?? 1;
     }
-    return (({ 21: 1.71, 54: 1.54, 93: 2.6, 98: 1.8, 39: 1.75, 20: 1.65, 35: 1.4, 41: 1.55, 47: 1.45, 49: 1.5,
+    return (({ 11: 1.6, 21: 1.71, 54: 1.54, 93: 2.85, 98: 1.8, 39: 1.75, 20: 1.65, 35: 1.4, 41: 1.55, 47: 1.45, 49: 1.5,
         120: 1.1, 121: 1.1, 122: 1.1, 123: 1.1, 124: 1.1, 125: 1.1,
         126: 1.1, 127: 1.1, 128: 1.1, 134: 1.0, 135: 1.1, 136: 1.1,
         139: 1.2, 141: 1.1 })[id] ?? 1.18) * findScale(id);

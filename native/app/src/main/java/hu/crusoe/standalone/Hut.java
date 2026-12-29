@@ -12,8 +12,13 @@ final class Hut {
     /** storyAction() of GameEngine. */
     static final int ENTER=43;
     static final String[] NAMES={"Ágy levelekből","Asztal","Polc","Lámpás","Trófeák a falon","Gyékényszőnyeg"};
+    static final int CARPET=60;
     static final int[][] COSTS={{8,4,7,6},{37,2,36,2},{37,2,13,2},{38,1,Homestead.ROPE,1,121,1},{36,2,8,2,Homestead.ROPE,1},{7,6,6,3}};
     static final int COUNT=6, ALL=(1<<COUNT)-1;
+    /** With the things in the same field: the lantern in there has been put out. An older save has it burning. */
+    static final int LAMP_OUT=64;
+    /** And the shutters of the hut are closed. */
+    static final int SHUTTERS=128;
     /** The tent has a sleeping bag in place of the bed, a wicker chest for the shelf, and a lantern. */
     static final int TENT_THINGS=20, TENT_ALL=1<<HutRoom.BED|1<<HutRoom.SHELF|1<<HutRoom.LAMP;
     private static final String[] TENT_NAMES={"Hálózsák","","Fonott láda","Lámpás","",""};
@@ -28,10 +33,18 @@ final class Hut {
     private int tile=-1;
     Hut(GameEngine game,Homestead home,boolean tent){this.game=game;this.home=home;this.tent=tent;}
 
-    static boolean valid(int[] f){return f[THINGS]<=ALL&&(f[TENT_THINGS]&~TENT_ALL)==0;}
+    static boolean valid(int[] f){return (f[THINGS]&~(ALL|LAMP_OUT|SHUTTERS))==0&&(f[TENT_THINGS]&~(TENT_ALL|LAMP_OUT))==0;}
     private int field(){return tent?TENT_THINGS:THINGS;}
     private int item(){return tent?GameEngine.TENT_ITEM:Exposure.HUT;}
-    int things(){return game.expansion.sea[field()];}
+    int things(){return game.expansion.sea[field()]&ALL;}
+    private boolean marked(int bit){return (game.expansion.sea[field()]&bit)!=0;}
+    boolean lampOut(){return marked(LAMP_OUT);}
+    /** Kept with the next save, like every step he takes. */
+    void turnLamp(){game.expansion.sea[field()]^=LAMP_OUT;}
+    boolean closed(){return marked(SHUTTERS);}
+    void turnShutters(){if(!tent)game.expansion.sea[THINGS]^=SHUTTERS;}
+    /** What else is seen of it from outside: 1 the shutters are closed, 2 the lantern is out. */
+    int look(){return (closed()?1:0)|(has(HutRoom.LAMP)&&lampOut()?2:0);}
     boolean has(int thing){return (things()>>thing&1)!=0;}
     /** Whether there is such a thing for it at all. */
     boolean takes(int thing){return thing>=0&&thing<COUNT&&((tent?TENT_ALL:ALL)>>thing&1)!=0;}
@@ -53,7 +66,7 @@ final class Hut {
     }
     /** Share of the weariness that is left. */
     float ease(){return tent||tile<0?1:1-EASE*count();}
-    void places(StringBuilder out){if(!tent&&tile>=0)Homestead.add(out,13,tile,things(),0);}
+    void places(StringBuilder out){if(!tent&&tile>=0)Homestead.add(out,13,tile,things(),look());}
     int action(){return game.inIsland()&&stands(tile)&&game.near(tile,1.9f)?ENTER:0;}
 
     String furnish(int thing,GameEngine.SaveCommit save)throws IOException {
@@ -64,22 +77,25 @@ final class Hut {
         int place=home.room.freePlace(thing);
         if(place<0)return home.tell("Nincs neki hely. Előbb rakj arrébb valamit.");
         int[] state=game.expansion.sea;
-        return home.doing(tent?thing==HutRoom.BED?"Kész a hálózsák! Itt mostantól rövidebb a hosszú pihenés.":"Otthonosabb lett a sátor. Bármikor arrébb rakhatod."
+        return home.doing(tent?thing==HutRoom.BED?"Kész a hálózsák! Itt mostantól rövidebb az alvás.":"Otthonosabb lett a sátor. Bármikor arrébb rakhatod."
             :count()==COUNT-1?"Kész az otthonod! Minden a helyén van.":"Otthonosabb lett a kunyhó, és lassabban fáradsz. Bármikor arrébb rakhatod.",()->{
             home.friday.pay(cost(thing));state[field()]|=1<<thing;state[HutRoom.field(tent,thing)]=place+1;
         },save);
     }
 
-    /** A bed made in the ordinary way is put down in here: it becomes the bed of the hut. */
+    /** A bed or a rug made in the ordinary way is put down in here: it becomes the one of the hut. */
     String bring(int item,GameEngine.SaveCommit save)throws IOException {
-        if(tent||item!=GameEngine.SINGLE_BED_ITEM&&item!=GameEngine.DOUBLE_BED_ITEM)return home.tell("Ezt a szabadban rakhatod le. Előbb lépj ki.");
-        if(has(HutRoom.BED))return home.tell("Itt már van ágy. Ezt a szabadban rakhatod le.");
-        if(game.inventory[item]<1)return home.tell("Nincs nálad ágy.");
-        int place=home.room.freePlace(HutRoom.BED);
+        int thing=item==GameEngine.SINGLE_BED_ITEM||item==GameEngine.DOUBLE_BED_ITEM?HutRoom.BED:item==CARPET?HutRoom.RUG:-1;
+        boolean bed=thing==HutRoom.BED;
+        if(tent||thing<0)return home.tell("Ezt a szabadban rakhatod le. Előbb lépj ki.");
+        if(has(thing))return home.tell(bed?"Itt már van ágy. Ezt a szabadban rakhatod le.":"Itt már van szőnyeg. Ezt a szabadban rakhatod le.");
+        if(game.inventory[item]<1)return home.tell(bed?"Nincs nálad ágy.":"Nincs nálad szőnyeg.");
+        int place=home.room.freePlace(thing);
         if(place<0)return home.tell("Nincs neki hely. Előbb rakj arrébb valamit.");
         int[] state=game.expansion.sea;
-        return home.doing("A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.",()->{
-            game.inventory[item]--;state[THINGS]|=1<<HutRoom.BED;state[HutRoom.field(false,HutRoom.BED)]=place+1;
+        return home.doing(bed?"A helyére került az ágyad! Itt mostantól rövidebb az alvás.":"A helyére került a szőnyeged! Otthonosabb lett a kunyhó, és lassabban fáradsz.",()->{
+            game.inventory[item]--;state[THINGS]|=1<<thing;state[HutRoom.field(false,thing)]=place+1;
+            if(bed)game.expansion.bigBed=item==GameEngine.DOUBLE_BED_ITEM?1:0;
         },save);
     }
 }

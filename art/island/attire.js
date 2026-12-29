@@ -241,8 +241,9 @@ export function attireGeometry(sculpted = false) {
 }
 
 // Surface finish of the exported paint, read once from the vertex colours:
-// brass glints, the pendant and eyes look wet, leather and skin carry a soft sheen.
+// brass glints, the pendant and eyes look wet, leather carries a soft sheen. Skin is matt.
 export function paintFinish(geometry, name) {
+    const { sculpted } = geometry.userData;
     const { color, position } = geometry.attributes;
     const finish = new Float32Array(color.count * 2);
     const c = new T.Color(), hsl = {};
@@ -253,8 +254,7 @@ export function paintFinish(geometry, name) {
         else if (hsl.h > .44 && hsl.h < .54 && hsl.s > .5) [gloss, metal] = STONE;
         else if (name === 'Face' && position.getY(i) > 1.88 && position.getY(i) < 1.99 && position.getZ(i) > .2
             && (hsl.l > .82 || hsl.l < .2)) [gloss, metal] = WET;
-        else if (hsl.h > .03 && hsl.h < .075 && hsl.s > .4 && hsl.l > .45 && hsl.l < .62) gloss = .22;
-        else if (hsl.h < .06 && hsl.l < .42 && hsl.l > .18 && hsl.s > .3) gloss = .3;
+        else if (!sculpted && hsl.h < .06 && hsl.l < .42 && hsl.l > .18 && hsl.s > .3) gloss = .3;
         finish[2 * i] = gloss;
         finish[2 * i + 1] = metal;
     }
@@ -341,7 +341,7 @@ const facePaint = `
 // After craftPaint: his skin and face, and the hair. `bare` is the paint before it.
 export const wornPaint = `
         if (made==21) {
-            diffuseColor.rgb = bare; rise = 0.; shine = vec2(.03,18.); edge = .05;
+            diffuseColor.rgb = bare; rise = 0.; shine = vec2(0.,20.); edge = 0.;
             ${facePaint}
         } else if (made==0) { diffuseColor.rgb = bare; rise = 0.; shine = vec2(0.,20.); }
         else if (made==12) rise *= .45;
@@ -371,5 +371,7 @@ export function finishShader(shader) {
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         material.specularColor = mix(material.specularColor, vec3(.045), vFinish.x);
         material.specularColor = mix(material.specularColor, diffuseColor.rgb * .9, vFinish.y);
-        material.diffuseColor *= 1. - .45 * vFinish.y;`);
+        material.diffuseColor *= 1. - .45 * vFinish.y;
+        // Skin has no shine of its own (kinds 0 and 21); only what is wet or metal on it keeps one.
+        if (made==0||made==21) { material.specularColor *= vFinish.x; material.specularF90 *= vFinish.x; }`);
 }

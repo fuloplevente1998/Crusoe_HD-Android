@@ -13,14 +13,12 @@ final class TextsPart4 {
             "You are soaked and tire sooner. A fire dries you quickly; a tent or a roof keeps the rain off.");
         map.put("Vizes ruhában fázol, és gyengülsz. Keress tüzet vagy menedéket!",
             "You are cold in wet clothes and growing weaker. Find a fire or shelter!");
-        map.put("Kialudt a fáklyád. Tábortűznél gyújthatsz másikat.","Your torch has gone out. You can light another at a campfire.");
         map.put("Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik. A gombjával el is olthatod.",
             "You lit a torch. It burns for six game hours, less in the rain. Its button puts it out.");
         map.put("Eloltás","Put out");
         map.put("Meggyújtás","Light");
         map.put("Újra ég a fáklyád.","Your torch burns again.");
         map.put("Eloltottad a fáklyát. Így nem fogy, bármikor újra meggyújthatod.","You put the torch out. It lasts until you light it again.");
-        map.put("Fáklyához tábortűz, egy ág és egy száraz fű kell.","A torch needs a campfire, a branch and some dry grass.");
         map.put("A fáklyát nem sikerült menteni. Próbáld újra.","The torch could not be saved. Try again.");
         map.put("Fáklya","Torch");
         map.put("Csillagos ég","Starry sky");
@@ -56,8 +54,8 @@ final class TextsPart4 {
         map.put("Szerezz ennivalót","Find some food");
         map.put("Szedj gyümölcsöt, vagy dobálj kókuszt egy pálmánál.",
             "Pick fruit, or throw stones at coconuts by a palm.");
-        map.put("Pihenj le","Take a rest");
-        map.put("Válaszd a sátornál a Pihenés gombot. Reggelre kipihened magad.",
+        map.put("Aludj egyet","Get some sleep");
+        map.put("Válaszd a sátornál az Alvás gombot. Reggelre kipihened magad.",
             "Choose Rest at the tent. By morning you will be fresh.");
         map.put("Kész az első tábor! A következő célt a Naplóban találod.",
             "Your first camp is ready! The Journal shows your next goal.");
@@ -77,8 +75,6 @@ final class TextsPart4 {
             "A dark opening in the rock: a cave! Marked on the map.");
         map.put("Egymásra rakott kövek: valaki elrejtett itt valamit. Bejelöltem a térképen.",
             "Piled stones: somebody has hidden something here. Marked on the map.");
-        map.put("Koromsötét van odabent. Lámpás vagy égő fáklya kell. Fáklyát tábortűznél gyújthatsz egy ágból és egy száraz fűből.",
-            "It is pitch dark inside. You need a lantern or a burning torch. Light a torch at a campfire with a branch and dry grass.");
         map.put("Túl fáradt vagy hozzá. Előbb pihenj egyet.","You are too tired for that. Take a rest first.");
         map.put("Túl fáradt vagy az ásáshoz. Előbb pihenj egyet.","You are too tired to dig. Take a rest first.");
         map.put("Itt nincs mit keresni.","There is nothing to look for here.");
@@ -172,12 +168,8 @@ final class TextsPart4 {
             "The fish trap has already given a fish today. Check it again tomorrow.");
         map.put("A halcsapdában egy barna hal vár. +1 Barna hal","A brown fish is waiting in the trap. +1 Brown fish");
         map.put("A tarisznyád tele van esővízzel.","Your backpack is full of rainwater.");
-        map.put("Az esővízgyűjtő száraz. Esőben megtelik.","The rain collector is dry. It fills up in the rain.");
-        map.put("Az esővízgyűjtő csak esőben vagy vihar után ad vizet.","The rain collector gives water only in rain or after a storm.");
         map.put("Fejlesztett láda: a Tároló gombbal nyithatod meg, nagyobb kapacitással.",
             "Reinforced chest: open it with the Storage button, it holds more.");
-        map.put("Megtaláltad a Ködsziget kincsét: régi érmék és egy iránytű. +1 Kincsesláda",
-            "You found the treasure of Fog Island: old coins and a compass. +1 Treasure chest");
         map.put("Expedíció a Ködszigetre","Expedition to Fog Island");
         map.put("Visszaút a zátonyra","Back to the reef");
         map.put("Világítótorony javítása","Repair the lighthouse");
@@ -190,7 +182,6 @@ final class TextsPart4 {
         map.put("A mentőhajó megkapta a jelzést. A sziget szabadon bejárható; a kikötőből bármikor visszatérhetsz a Csendes-zátonyra.",
             "The rescue ship has seen the signal. The island is yours to explore; you can return to Quiet Reef from the harbour at any time.");
         map.put("A választást nem sikerült menteni. Próbáld újra.","The choice could not be saved. Try again.");
-        map.put("Éjjel egy láda sodródott partra a közelben.","A chest washed ashore nearby during the night.");
         map.put("A parti fákon érett gyümölcs jelent meg.","Ripe fruit has appeared on the trees by the shore.");
         map.put("Madárraj húzott át a sziget fölött; a part mentén tollak és csigaházak maradtak.",
             "A flock of birds flew over the island and left feathers and snail shells along the shore.");
@@ -205,7 +196,87 @@ final class TextsPart4 {
             "The lights of a distant ship were seen at night, but without a signal it sailed on.");
         map.put("fázol","you are cold");
         map.put("átáztál","you are soaked");
+        map.put("beteg vagy","you are ill");
         map.put("sötét van","it is dark");
         map.put("tűz melegít","warmed by the fire");
+        // Wild hives.
+        map.put("Itt nincs kaptár.","There is no hive here.");
+        map.put("A kaptár még üres: a méheknek idő kell, mire újra megtöltik.",
+            "The hive is still empty: the bees need time to fill it again.");
+        map.put("Ennyi méz és viasz nem fér a tarisznyádba.","That much honey and wax does not fit in your satchel.");
+        map.put("A fáklya füstje elkábította a méheket. +2 Méz, +1 Viasz",
+            "The torch smoke dazed the bees. +2 Honey, +1 Beeswax");
+        map.put("Füst nélkül a méhek szétszéledtek rajtad: csípések mindenütt, és a fejed is zúg. Égő fáklyával gyere vissza.",
+            "Without smoke the bees swarmed all over you: stings everywhere, and your head is buzzing too. Come back with a burning torch.");
+        // Star watching: names.
+        map.put("A Horgony","The Anchor");
+        map.put("A Vitorla","The Sail");
+        map.put("A Teknős","The Turtle");
+        map.put("A Papagáj","The Parrot");
+        map.put("A Hullám","The Wave");
+        map.put("A Kés","The Knife");
+        map.put("A Lámpás","The Lantern");
+        map.put("A Kecske","The Goat");
+        map.put("A Pálma","The Palm");
+        map.put("A Cápauszony","The Shark Fin");
+        map.put("A Hordó","The Barrel");
+        map.put("A Hajó","The Ship");
+        // Star watching: lore.
+        map.put("Négy csillag, egy kampó: ahol ez áll az égen, ott vetett horgonyt az öreg hajó.",
+            "Four stars and a hook: where this stands in the sky, the old ship dropped anchor.");
+        map.put("Háromszög a szélben: ha a Vitorla feszül, jó útja lesz annak, aki nézi.",
+            "A triangle in the wind: when the Sail is taut, whoever watches it will sail well.");
+        map.put("Lassan úszik körbe az égen, és sosem téved el: a Teknős mindig hazatalál.",
+            "It swims slowly around the sky and never gets lost: the Turtle always finds its way home.");
+        map.put("Zöld fény a fejed fölött: a Papagáj azt rikoltja, amit a tengerészek suttogtak.",
+            "A green light above your head: the Parrot squawks what the sailors whispered.");
+        map.put("Hullámvonal a Tejút alatt: aki ezt látja, annak a víz már nem ellensége.",
+            "A wavy line under the Milky Way: for whoever sees it, the water is no longer an enemy.");
+        map.put("Egyenes penge az északi égen: a Kés mindig a hazafelé vezető utat vágja.",
+            "A straight blade in the northern sky: the Knife always cuts the way home.");
+        map.put("Egyetlen meleg fény a sötétben: a Lámpás annak világít, aki nem adja fel.",
+            "A single warm light in the dark: the Lantern shines for the one who does not give up.");
+        map.put("Szarvak a domb fölött: a Kecske ott is felmászik, ahol út nincs.",
+            "Horns above the hill: the Goat climbs even where there is no path.");
+        map.put("Öt csillag, egy korona: a Pálma alatt mindig akad árnyék és víz.",
+            "Five stars, one crown: under the Palm there is always shade and water.");
+        map.put("Éles ív a déli égen: a Cápauszony alatt csak óvatosan fürödj.",
+            "A sharp arc in the southern sky: bathe carefully under the Shark Fin.");
+        map.put("Kerek gyűrű az égen: a Hordó azt őrzi, ami a hajótöröttnek a legdrágább.",
+            "A round ring in the sky: the Barrel keeps what a castaway holds dearest.");
+        map.put("Teljes hajó a csillagokból: ha ezt megtalálod, az ég is hazavezet.",
+            "A whole ship made of stars: once you find it, the sky itself leads you home.");
+        // Star watching: messages and Friday.
+        map.put("Most nem látszanak a csillagok: felhő, eső vagy pára takarja az eget.",
+            "The stars cannot be seen now: cloud, rain or haze covers the sky.");
+        map.put("Mind a tizenkét csillagképet ismered már. Az ég többé nem idegen.",
+            "You know all twelve constellations now. The sky is a stranger no more.");
+        map.put("Új csillagkép: ","New constellation: ");
+        map.put("Péntek az eget nézi: „A nagyapám is ezeket számolta. Aki ismeri őket, sosem téved el igazán.”",
+            "Friday looks at the sky: “My grandfather counted these too. Whoever knows them never truly gets lost.”");
+        map.put("Péntek bólint: „Hat képet ismersz már. Az én népem a csillagokkal hajózott, térkép nélkül.”",
+            "Friday nods: “You know six pictures now. My people sailed by the stars, without any map.”");
+        map.put("Péntek elmosolyodik: „Most már te is úgy olvasod az eget, ahogy mi. Rajzold le, hogy megmaradjon!”",
+            "Friday smiles: “Now you read the sky the way we do. Draw it, so it stays!”");
+        // Discovery cooking.
+        map.put("Tenger gyümölcsei fazék","Seafood pot");
+        map.put("Gombás tojásrántotta","Mushroom omelette");
+        map.put("Trópusi gyümölcskeverék","Tropical fruit medley");
+        map.put("Kígyós burgonyapörkölt","Snake and potato stew");
+        map.put("Rák és kagyló egy fazékban: a leve sós, a húsa puha. Ezt érdemes megjegyezni.",
+            "Crab and clam in one pot: the broth is salty, the meat tender. Worth remembering.");
+        map.put("Tojás gombával összesütve: egyszerű, mégis ünnepi íz ezen a szigeten.",
+            "Egg fried together with mushroom: simple, yet a festive taste on this island.");
+        map.put("Banán, ananász és papaja együtt, tűznél átmelegítve: édesebb, mint nyersen bármelyik.",
+            "Banana, pineapple and papaya together, warmed at the fire: sweeter than any of them raw.");
+        map.put("Kígyóhús burgonyával: sűrű, fűszeres pörkölt lett belőle, nem is gondolná az ember.",
+            "Snake meat with potato: it turned into a thick, spiced stew, who would have thought.");
+        map.put("Újra elkészült: ","Made again: ");
+        // Rope bridges.
+        map.put("Itt nem épülhet híd.","No bridge can be built here.");
+        map.put("A kötélhíd már áll: feszes kötél, biztos deszkák.","The rope bridge already stands: taut rope, steady planks.");
+        map.put("A hídhoz hiányzik: ","The bridge still needs: ");
+        map.put("Átfeszítetted a kötélhidat a szoros fölött. Az út most percek, nem órák.",
+            "You stretched the rope bridge across the gorge. The way is minutes now, not hours.");
     }
 }

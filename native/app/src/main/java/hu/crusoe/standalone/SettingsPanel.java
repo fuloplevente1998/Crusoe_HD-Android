@@ -17,7 +17,6 @@ import java.util.ArrayList;
 final class SettingsPanel {
     static final int GAME=0,LOOK=1,SAVES=2,TESTS=3;
     static final int SOFT=0xffb4c8bd;
-    private static final int INK=0xff102e2e,WELL=0xff0a2524;
     private static final String[] TABS={"Játék","Látvány","Mentés","Teszt"};
     private static final int[] ICONS={MenuIcons.SOUND,MenuIcons.PICTURE,MenuIcons.CLOUD,MenuIcons.SLIDERS};
 
@@ -55,7 +54,7 @@ final class SettingsPanel {
     void close(){panel.dismiss();}
 
     private Button tab(int index,int count){
-        Button button=count>3?new Button(a):new IconButton(a,ICONS[index],INK);
+        Button button=count>3?new Button(a):new IconButton(a,ICONS[index],Paper.CREAM);
         plain(button,TABS[index],count>3?14:16);
         button.setMaxLines(1);
         button.setAutoSizeTextTypeUniformWithConfiguration(10,count>3?14:16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -85,7 +84,7 @@ final class SettingsPanel {
         LinearLayout sound=page.card("Hang és rezgés",0);
         TextView volumes=toggle(sound,MenuIcons.SOUND,"Hang","Hangerők: zene, környezet, hatások ›","sound");
         volumes.setTag("volumes");
-        volumes.setTextColor(GamePanels.GOLD);
+        volumes.setTextColor(Paper.AMBER);
         volumes.setMinHeight(dp(36));
         volumes.setGravity(Gravity.TOP);
         volumes.setBackground(new RippleDrawable(ColorStateList.valueOf(0x447f6e4a),null,a.panels.surface(Color.WHITE,10,Color.TRANSPARENT)));
@@ -101,7 +100,30 @@ final class SettingsPanel {
             a.setLanguage(v==english);
         });
         choice(language,"Nyelv · Language",hungarian,english);
+        look(language);
         a.cameraSettings().build(page.card(null,1));
+    }
+
+    /** Light, dark, or dark only when it is night in the game. */
+    private void look(LinearLayout card){
+        String[] names={"Napszak","Világos","Sötét"};
+        Button[] choices=new Button[names.length];
+        for(int i=0;i<names.length;i++){
+            final int look=i;
+            choices[i]=segment(names[i]);
+            choices[i].setTag("look:"+i);
+            choices[i].setSelected(prefs.getInt(Paper.LOOK,0)==i);
+            choices[i].setOnClickListener(v->{
+                if(v.isSelected())return;
+                a.feedback();
+                prefs.edit().putInt(Paper.LOOK,look).apply();
+                Paper.follow(a);
+                a.panels.dismissAll();
+                a.settings();
+                a.gameView.invalidate();
+            });
+        }
+        choice(card,"Felület",choices);
     }
 
     private void saves(Columns page,SaveSync sync,DrivePanel drive){
@@ -122,7 +144,7 @@ final class SettingsPanel {
                 @Override protected void onDraw(Canvas canvas){
                     float unit=dp(1);
                     canvas.scale(unit,unit);
-                    saved.bars(canvas,paint,0,0,getWidth()/unit);
+                    saved.bars(canvas,paint,0,0,getWidth()/unit,Paper.MUTED,Paper.DULL);
                 }
             },new LinearLayout.LayoutParams(-1,dp(30)){{topMargin=dp(6);}});
         }
@@ -203,6 +225,7 @@ final class SettingsPanel {
         test(list,a.perfReport.walkButton(),a.perfReport::walk);
         test(list,"Teszt: Grafikus próba",a.perfReport::tryParts);
         test(list,a.perfReport.skyButton(),a.perfReport::nextSky);
+        test(list,a.perfReport.twoButton(),a.perfReport::flipTwo);
         if(NativeIsland.possible(a))test(list,a.perfReport.engineButton(),a.perfReport::nextEngine);
         if(a.perfReport.hasLast())test(list,"Teszt: Utolsó mérés eredménye",a.perfReport::showLast);
     }
@@ -219,7 +242,7 @@ final class SettingsPanel {
         TextView view=new TextView(a);
         view.setText(Texts.t(text));
         view.setTextSize(size);
-        view.setTextColor(color);
+        view.setTextColor(Paper.ink(color));
         view.setTypeface(GamePanels.BODY);
         view.setLineSpacing(0,1.08f);
         view.setPadding(0,dp(2),0,dp(3));
@@ -262,7 +285,7 @@ final class SettingsPanel {
     private TextView toggle(LinearLayout card,int icon,String name,String hint,String key){
         LinearLayout row=new LinearLayout(a);
         ImageView mark=new ImageView(a);
-        mark.setImageDrawable(new MenuIcons.Icon(icon,dp(24),GamePanels.GOLD,GamePanels.GOLD,1.8f));
+        mark.setImageDrawable(new MenuIcons.Icon(icon,dp(24),Paper.INK,Paper.INK,1.8f));
         LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(dp(24),dp(48));
         left.setMarginEnd(dp(12));
         row.addView(mark,left);
@@ -270,7 +293,7 @@ final class SettingsPanel {
         words.setOrientation(LinearLayout.VERTICAL);
         Switch control=new Switch(a);
         control.setText(Texts.t(name));
-        control.setTextColor(GamePanels.IVORY);
+        control.setTextColor(Paper.INK);
         control.setTextSize(17);
         control.setTypeface(GamePanels.BODY);
         control.setShowText(false);
@@ -297,7 +320,8 @@ final class SettingsPanel {
     private Drawable knob(){
         GradientDrawable dot=new GradientDrawable();
         dot.setShape(GradientDrawable.OVAL);
-        dot.setColor(0xfffff6e0);
+        dot.setColor(Paper.CARD);
+        dot.setStroke(dp(1),Paper.TAN);
         dot.setSize(dp(24),dp(24));
         return new InsetDrawable(dot,dp(3));
     }
@@ -305,7 +329,7 @@ final class SettingsPanel {
     private Drawable track(){
         StateListDrawable track=new StateListDrawable();
         for(int on=1;on>=0;on--){
-            GradientDrawable bar=a.panels.surface(on==1?GamePanels.GOLD:0xff41605a,15,Color.TRANSPARENT);
+            GradientDrawable bar=a.panels.surface(on==1?Paper.TEAL:Paper.DULL,15,Paper.TAN);
             bar.setSize(dp(52),dp(30));
             track.addState(on==1?new int[]{android.R.attr.state_checked}:new int[]{},bar);
         }
@@ -324,9 +348,9 @@ final class SettingsPanel {
         button.setPadding(dp(6),dp(4),dp(6),dp(4));
         button.setStateListAnimator(null);
         button.setTextColor(new ColorStateList(
-            new int[][]{{android.R.attr.state_selected},{}},new int[]{INK,GamePanels.IVORY}));
+            new int[][]{{android.R.attr.state_selected},{}},new int[]{Paper.CREAM,Paper.INK}));
         StateListDrawable background=new StateListDrawable();
-        background.addState(new int[]{android.R.attr.state_selected},a.panels.shaded(0xffffda92,0xffe6aa56,13,0xffffe9bd));
+        background.addState(new int[]{android.R.attr.state_selected},a.panels.surface(Paper.TEAL,13,Paper.TAN));
         background.addState(new int[]{},a.panels.surface(Color.TRANSPARENT,13,Color.TRANSPARENT));
         button.setBackgroundTintList(null);
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x447f6e4a),background,a.panels.surface(Color.WHITE,13,Color.TRANSPARENT)));
@@ -341,7 +365,7 @@ final class SettingsPanel {
             super(activity);
             size=activity.dp(20);
             gap=activity.dp(7);
-            icon=new MenuIcons.Icon(kind,size,GamePanels.GOLD,selected,1.8f);
+            icon=new MenuIcons.Icon(kind,size,Paper.INK,selected,1.8f);
         }
         @Override public void setPadding(int left,int top,int right,int bottom){
             super.setPadding(left+activityPad(),top,right,bottom);
@@ -377,7 +401,7 @@ final class SettingsPanel {
         well.setPadding(dp(3),dp(3),dp(3),dp(3));
         // Smaller words must not push their button down.
         well.setBaselineAligned(false);
-        well.setBackground(a.panels.surface(WELL,16,Color.TRANSPARENT));
+        well.setBackground(a.panels.surface(Paper.DULL,16,Paper.TAN));
         for(Button choice:choices)well.addView(choice,new LinearLayout.LayoutParams(0,dp(40),1));
         LinearLayout.LayoutParams at=new LinearLayout.LayoutParams(-1,-2);
         at.topMargin=dp(4);
@@ -401,8 +425,8 @@ final class SettingsPanel {
 
     /** A thick track and a large knob, easier to grab than the system's. */
     void slider(SeekBar bar){
-        LayerDrawable track=new LayerDrawable(new Drawable[]{a.panels.surface(WELL,3,Color.TRANSPARENT),
-            new ClipDrawable(a.panels.surface(GamePanels.GOLD,3,Color.TRANSPARENT),Gravity.START,ClipDrawable.HORIZONTAL)});
+        LayerDrawable track=new LayerDrawable(new Drawable[]{a.panels.surface(Paper.DULL,3,Paper.TAN),
+            new ClipDrawable(a.panels.surface(Paper.TEAL,3,Color.TRANSPARENT),Gravity.START,ClipDrawable.HORIZONTAL)});
         for(int i=0;i<2;i++){
             track.setLayerHeight(i,dp(6));
             track.setLayerGravity(i,Gravity.CENTER_VERTICAL|Gravity.FILL_HORIZONTAL);
@@ -412,8 +436,8 @@ final class SettingsPanel {
         bar.setProgressDrawable(track);
         GradientDrawable knob=new GradientDrawable();
         knob.setShape(GradientDrawable.OVAL);
-        knob.setColor(0xfffff1cd);
-        knob.setStroke(dp(3),GamePanels.GOLD);
+        knob.setColor(Paper.CARD);
+        knob.setStroke(dp(3),Paper.TEAL);
         knob.setSize(dp(26),dp(26));
         bar.setThumb(knob);
         bar.setThumbOffset(dp(13));
@@ -439,7 +463,7 @@ final class SettingsPanel {
             LinearLayout card=new LinearLayout(a);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(14),dp(8),dp(14),dp(10));
-            card.setBackground(a.panels.shaded(0xff204b45,0xff113331,18,0xff537266));
+            card.setBackground(a.panels.surface(Paper.CARD,18,Paper.TAN));
             if(title!=null)card.addView(heading(title));
             put(card,column);
             return card;
@@ -479,29 +503,28 @@ final class SettingsPanel {
         final boolean paused=a.gameView.screen==GameView.WORLD;
         final TextView title=text(paused?"Pihenő":"Beállítások",25,GamePanels.IVORY);
         final LinearLayout actions=new LinearLayout(a),others=new LinearLayout(a);
-        final Button close=a.panels.button("",false),back=new IconButton(a,MenuIcons.BACK,INK);
+        final Button close=a.panels.button("",false),back=new IconButton(a,MenuIcons.BACK,Paper.INK);
         final LinearLayout tabs=new LinearLayout(a);
         final ScrollView scroll=new ScrollView(a);
         final LinearLayout footer=new LinearLayout(a);
 
         Page(){
             super(a);
-            GradientDrawable night=new GradientDrawable();
-            night.setColors(new int[]{0xff173f3b,0xff0b2827,0xff081f21});
-            setBackground(night);
+            setBackground(new Paper.Frame(a.getResources().getDisplayMetrics().density,true));
+            setWillNotDraw(false);
             title.setTypeface(GamePanels.HEADING);
             title.setGravity(Gravity.CENTER_VERTICAL);
             title.setMaxLines(1);
             if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
             close.setContentDescription(Texts.t("Bezárás"));
             close.setPadding(0,0,0,0);
-            close.setForeground(new MenuIcons.Icon(MenuIcons.CLOSE,dp(22),GamePanels.GOLD,GamePanels.GOLD,2.2f));
+            close.setForeground(new MenuIcons.Icon(MenuIcons.CLOSE,dp(22),Paper.INK,Paper.INK,2.2f));
             close.setForegroundGravity(Gravity.CENTER);
             plain(back,"Vissza",16);
-            back.setBackground(a.panels.shaded(0xff28554e,0xff163d39,14,GamePanels.GOLD));
+            back.setBackground(a.panels.surface(Paper.CARD,14,Paper.TAN));
             for(Button button:new Button[]{close,back})button.setOnClickListener(v->panel.cancel());
             tabs.setPadding(dp(5),dp(5),dp(5),dp(5));
-            tabs.setBackground(a.panels.surface(WELL,18,0xff35564f));
+            tabs.setBackground(a.panels.surface(Paper.DULL,18,Paper.TAN));
             scroll.setTag("panel-scroll");
             scroll.setVerticalFadingEdgeEnabled(true);
             footer.setGravity(Gravity.CENTER);
@@ -511,7 +534,7 @@ final class SettingsPanel {
             privacy.setAllCaps(false);
             privacy.setTypeface(GamePanels.BODY);
             privacy.setTextSize(13);
-            privacy.setTextColor(SOFT);
+            privacy.setTextColor(Paper.MUTED);
             privacy.setPaintFlags(privacy.getPaintFlags()|Paint.UNDERLINE_TEXT_FLAG);
             privacy.setMinWidth(0);
             privacy.setMinimumWidth(0);

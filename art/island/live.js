@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { cooked, rawOf } from './cooked.js';
+import { cooked, rawOf, STAND_IN } from './cooked.js';
 import { animals, campIds, createMap, detailModels, finds, growing, HUT, hutTurn, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
 import { faceTravel, poseAnimal, startAnimal, watchHim, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
@@ -71,6 +71,7 @@ function keepPickSurface(model, geometry, fixed = false) {
 const built = new Set(), shapers = new Map();
 
 export function makeObject(id, kit, world) {
+    if (id in STAND_IN) return makeObject(STAND_IN[id], kit, world);
     if (rawOf(id) !== id) {
         const model = makeObject(rawOf(id), kit, world);
         model.geometry = cooked(model.geometry, id);
@@ -152,16 +153,13 @@ export function liveObjects(map, world, kit, ready) {
         const lies = !!restPose[finds[id]];
         if (lies) model.position.y -= world.height(tx, tz) < .025 ? .16 : .035;
         model.rotation.y = id === 18 || id === 19 ? 0.18 : lies ? (index * 2.399) % (2 * Math.PI) : id === HUT ? hutTurn(tx, tz) : Math.sin(index) * 0.64;
-        // Keep one cut face readable when the follow camera looks north.
-        if (id === 11 || id === 93) {
-            const turn = model.rotation.y;
-            model.rotation.y = Math.sign(turn || 1) * (.44 + Math.abs(turn) * .55);
-        }
+        // As in the 2D pictures the hollow end comes forward while the follow camera looks north: of a log on the left, of a giant one on the right.
+        if (id === 11 || id === 93) model.rotation.y = (id === 11 ? .7 : Math.PI - .7) + (id === 11 ? -1 : 1) * Math.abs(model.rotation.y) * .3;
         if (id === 11 && map.area === 'reef' && map.cells[index][4]) {
             // Align the opened log with the two banks. Keep its native tile and pick surface.
             keepPickSurface(model, kit.getObjectByName(finds[id]).geometry, true);
             model.rotation.y = Math.PI / 2;
-            model.scale.set(2.42, .78, 1.65);
+            model.scale.set(2.42, 1.02, 2.1);
         } else layOn(model, slopeAt(world.height, tx, tz, TILE));
         model.traverse((o) => {
             o.castShadow = o.receiveShadow = o.name !== 'Flames';

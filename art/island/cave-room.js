@@ -14,7 +14,7 @@ import { roomHero } from './room-hero.js';
 // A cave from the inside (`cave` in the state, CaveRoom.java). It stands on the island where its mouth is, in front of
 // everything else (hut-hide.js), so the shore is seen through the mouth. Built when he first goes in.
 const { sin, max, min, floor } = Math, { damp, smoothstep } = T.MathUtils;
-const CHAMBERS = [0, 1, 2], gold = new T.Color(1.02, .84, .66), rain = new T.Color(.66, .74, .80), late = new T.Color(.17, .25, .42), flame = new T.Color(1.55, 1.02, .62), pale = new T.Color(.30, 1.0, .98);
+const CHAMBERS = [0, 1, 2, 3], gold = new T.Color(1.02, .84, .66), rain = new T.Color(.66, .74, .80), late = new T.Color(.17, .25, .42), flame = new T.Color(1.55, 1.02, .62), pale = new T.Color(.30, 1.0, .98);
 
 export function caveRoom(scene, hero, gl) {
     const root = new T.Group(), depths = nearBuffer(gl), him = roomHero(hero, depths), view = caveCamera(), feet = new T.Vector3(), tint = new T.Color(), day = new T.Color(), l = [0, 0, 0];

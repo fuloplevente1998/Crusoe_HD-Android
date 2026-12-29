@@ -20,6 +20,8 @@ final class WorldActionMenu {
             String missing=e.harvestRequirement(action.tool(),tile);
             if(!missing.isEmpty())return Texts.t(missing);
         }
+        if((action.tool()==INTERACT||action.tool()==FILL)&&view.placement==null&&e.waters.holds(tile))
+            return Texts.t(view.activity.data.items[e.objectAt(tile)].name)+" · "+e.waters.level(tile);
         return Texts.t(action.tool()==HarvestGame.COCONUT?"Kókuszpálma":view.activity.data.items[view.placement!=null?view.placement.item:e.objectAt(tile)].name);
     }
 
@@ -36,7 +38,7 @@ final class WorldActionMenu {
             case HarvestGame.BOW -> game.withinReach(a.target())||game.combat.armed()&&game.combat.inSight(a.target());
             case BAMBOO_TOOL_MAP -> game.near(a.target(),1.8f)&&game.findObject(GameEngine.MACHETE_ITEM)>=0;
             case RAFT -> game.raftRequirement(a.target()).isEmpty();
-            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM,SWITCH,ISLANDS,CROSSING -> true; // Already gated by the engine.
+            case SEA_PASSAGE,PACK_TENT,CAMP_STORAGE,COOK,TORCH,STORY,PLACE,CANCEL_PLACE,STRIKE,ROOM,SWITCH,ISLANDS,CROSSING,REST,FILL,TALE -> true; // Already gated by the engine.
             default -> game.harvestRequirement(a.tool(),a.target()).isEmpty();
         };
     }
@@ -50,6 +52,9 @@ final class WorldActionMenu {
         // His torch has a button as long as it lasts, only in a cave he cannot do without it.
         if(engine.exposure.hasTorch()&&!engine.isDead()&&!engine.finds.cave.inside()&&!engine.combat.drawing)
             view.worldActions.add(new WorldAction(SWITCH,-1,engine.exposure.burning()?"Eloltás":"Meggyújtás"));
+        // Last, so that the others stay where they are when it comes and goes.
+        if(view.screen==WORLD&&(engine.sit.sitting()||engine.sit.offered()))
+            view.worldActions.add(new WorldAction(REST,-1,engine.sit.sitting()?"Felkelés":"Pihenés"));
         view.worldActions.removeIf(action->!available(action));
     }
 
@@ -74,6 +79,7 @@ final class WorldActionMenu {
             else if(item==ExpansionCatalog.BIG_CHEST){
                 if(engine.canOpenCampStorage(target))view.worldActions.add(new WorldAction(CAMP_STORAGE,target,"Tároló"));
             }
+            else if(item==GameEngine.SHARK_ITEM)view.worldActions.add(new WorldAction(INTERACT,target,"Megnézés"));
             else if(tool==HarvestGame.BOW)view.worldActions.add(new WorldAction(tool,target,"Vadászat"));
             else if(item==GameEngine.BAMBOO_ITEM){
                 boolean canCut=engine.inventory[GameEngine.MACHETE_ITEM]>0;
@@ -92,6 +98,7 @@ final class WorldActionMenu {
         if(engine.nearWater(5))view.worldActions.add(new WorldAction(HarvestGame.ROD,-1,engine.fishingSpotQuality()==2?"Horgászat ★":"Horgászat"));
         if(engine.nearWater(4))view.worldActions.add(new WorldAction(HarvestGame.NET,-1,"Hálózás"));
         if(!selectedPalm&&engine.near(palm,1.8f))view.worldActions.add(new WorldAction(HarvestGame.COCONUT,palm,"Kókusz"));
+        if(!selectedPalm&&engine.waters.canFill(target))view.worldActions.add(new WorldAction(FILL,target,"Tömlő megtöltése"));
         if(!selectedPalm&&engine.canPackTent(target))view.worldActions.add(new WorldAction(PACK_TENT,target,"Sátor bontása"));
         if(!selectedPalm&&engine.canPackCampItem(target))view.worldActions.add(new WorldAction(PACK_TENT,target,"Felvétel"));
         if((!selectedPalm||engine.selected==target)&&engine.canOpenCampStorage(target)
@@ -101,6 +108,7 @@ final class WorldActionMenu {
         int fire=selectedPalm?-1:CampActions.fire(engine,target);
         if(fire>=0)view.worldActions.add(new WorldAction(COOK,fire,"Főzés"));
         if(engine.exposure.canLightTorch())view.worldActions.add(new WorldAction(TORCH,-1,"Fáklya"));
+        if(engine.life.storyTime())view.worldActions.add(new WorldAction(TALE,-1,"Mese"));
         if(IslandCrossing.here(engine))view.worldActions.add(new WorldAction(CROSSING,-1,TextsIsland.sailLabel(engine.inReef())));
         if(IslandPanel.available(engine))view.worldActions.add(new WorldAction(ISLANDS,-1,TextsIsland.islands()));
         if(engine.storyAction()>0)

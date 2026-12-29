@@ -51,6 +51,10 @@ final class PerfReport {
         if(on)slowed=now;
         else if(!told.isEmpty()&&!holds())told+=String.format(java.util.Locale.ROOT,", magától lassított %d-szer, a végén %.0f FPS ütem",Math.max(0,now-slowed),1000/a.gameView.island.beat());
         for(PerfMeter meter:system)if(on)meter.start("");else meter.stop();
+        PerfMeter received=a.gameView.islandOpen()?a.gameView.island.received():null;
+        if(received!=null)if(on)received.start("");else received.stop();
+        // The page starts its own count anew.
+        if(on&&a.gameView.islandOpen())a.gameView.island.ask("window.drawTimes?.()",value->{});
         PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
         if(shown!=null)if(on)shown.start("");else shown.stop();
         if(on){
@@ -66,7 +70,10 @@ final class PerfReport {
         return meter.frames()==0?"":String.format(java.util.Locale.ROOT,"\n%s ms: átlag %.1f, p95 %.1f",name,meter.avgFrameMs(),meter.p95FrameMs());
     }
     private String waits(){
-        return span("3D kérés–válasz",answers)+span("Válasz–következő kérés",rests)+span("Android képkocka",system.get(0))
+        PerfMeter received=a.gameView.islandOpen()?a.gameView.island.received():null;
+        return "\nKét kérés egyszerre: "+(twoAtOnce()?"be":"ki")
+            +span("3D kérés–válasz",answers)+span("Válasz–következő kérés",rests)
+            +(received==null?"":span("Natív motor, választól a rajzolásig",received))+span("Android képkocka",system.get(0))
             +span("Kijelzők rajzolása",system.get(1))+span("Teljes képernyő a grafikus chipen",system.get(2))+beat()+told;
     }
     /** How evenly the 3D pictures reached the screen, which the page itself cannot see. */
@@ -158,6 +165,12 @@ final class PerfReport {
             watch(false);
             screens+=String.format(java.util.Locale.ROOT,"\n\n%s · kijelző %d Hz, összerakva %.0f/mp",round,
                 Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate()),system.get(0).frames()/seconds)+heat()+waits();
+            // How long the page itself worked on its answers: it only tells a moment later.
+            String of=round;
+            if(a.gameView.islandOpen())a.gameView.island.ask("window.drawTimes?.()",value->{
+                String told=plain(value);
+                if(!told.isEmpty()&&!"null".equals(told))screens+="\n3D-oldal számolása ("+of+") ms: "+told;
+            });
         }
         round=name;
         if(!name.isEmpty()){roundFrom=System.nanoTime();watch(true);}
@@ -166,6 +179,12 @@ final class PerfReport {
     /** The tour of places (SpotTour) measures one place after the other through leg(). */
     private String tour="";
     void tourStart(){screens="";tour="";a.gameView.setKeepScreenOn(true);}
+    /** The same three figures from the native engine's own line: pictures a second, 95%, longest; null when it did not draw. */
+    static String ownResult(String told){
+        java.util.regex.Matcher line=OWN.matcher(told);
+        return line.find()?line.group(1)+" kép/mp, p95 "+line.group(2)+" ms, legrosszabb "+line.group(3)+" ms":null;
+    }
+    private static final java.util.regex.Pattern OWN=java.util.regex.Pattern.compile("([0-9.]+) FPS.*?95%: ([0-9.]+) ms, \\D+?([0-9]+) ms");
     /** What reached the screen in the place that has just been measured. */
     String legResult(){
         PerfMeter shown=a.gameView.islandOpen()?a.gameView.island.shown():null;
@@ -173,6 +192,9 @@ final class PerfReport {
         String result=String.format(java.util.Locale.ROOT,"%.0f kép/mp, p95 %.1f ms, legrosszabb %.0f ms",
             shown.avgFps(),shown.p95FrameMs(),shown.worstFrameMs());
         leg("");
+        // The native engine draws on its own surface: the pictures of the game screen are not what is seen.
+        String own=ownResult(told);
+        if(own!=null)result=own;
         return result+heat();
     }
     void tourStop(){leg("");screens="";a.gameView.setKeepScreenOn(false);}
@@ -277,6 +299,21 @@ final class PerfReport {
 
     /** The last result outlives its window and the app; it is no part of the saved game. */
     private android.content.SharedPreferences kept(){return a.getSharedPreferences("crusoe-perf",Context.MODE_PRIVATE);}
+    /** The next picture may be asked for before the last one has come (IslandRenderer.atOnce). A phone has
+     *  proved it (test207); only the test menu of the test apps turns it off, to compare. */
+    boolean twoAtOnce(){
+        if(!a.measures())return true;
+        if(two==null)two=kept().getBoolean("two",true);
+        return two;
+    }
+    private Boolean two;
+    String twoButton(){return twoAtOnce()?"Teszt: Két 3D-kérés egyszerre – kikapcsolás":"Teszt: Két 3D-kérés egyszerre – bekapcsolás";}
+    void flipTwo(){
+        if(!a.measures())return;
+        two=!twoAtOnce();
+        kept().edit().putBoolean("two",two).apply();
+        a.engine.say(two?"Két 3D-kérés is úton lehet.":"Egyszerre egy 3D-kérés, mint eddig.");
+    }
     boolean hasLast(){return kept().contains("last");}
     void showLast(){window(kept().getString("last",""));}
 

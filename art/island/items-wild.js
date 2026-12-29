@@ -1,4 +1,4 @@
-import { cushion, knot, trunk } from './logs.js';
+import { fallenTrunk } from './fallen-log.js';
 import { mix, smooth, tone } from './sculpt.js';
 
 // What the island itself gives: stone, clay, wood, fibre and leaves.
@@ -87,19 +87,17 @@ function cotton(s) {
     for (const [a, y] of [[.4, .20], [2.4, .30], [4.3, .24], [5.6, .52]]) s.leaf([0, y, 0], [sin(a), .4, cos(a)], .40, .15, GREEN, { droop: .5, steps: 5 });
 }
 
-// Felled trunks (logs.js). craft.js does not touch them: world.js paints the bark.
-const lying = draw => s => s.at([0, .42, 0], [0, 0, PI / 2], 1, draw);
-const log = lying(t => {
-    trunk(t, { seed: 1, mossy: .55 });
-    knot(t, [.36, .30, .12], [.30, 0, -1.25]);
-    for (const [y, a, size] of [[-.46, 1.25, .13], [-.08, 1.9, .12], [.5, 1.6, .13]]) cushion(t, [.40 * sin(a), y, .40 * cos(a)], [1, 0, 0], size, y * 9);
+// Fallen trees (fallen-log.js), as in the 2D pictures: the log grey and brown, the giant one olive and thick with moss.
+// craft.js does not touch them: world.js paints the bark.
+const log = s => fallenTrunk(s, {
+    seed: 1, bark: [0xa48768, 0x8c6f54, 0xac9270, 0x785c44], furrow: 0x2a1b12, green: Object.assign([0x5c8a2a, 0x6f9c34, 0x47701f, 0x97bf3c, 0x4f9a34, 0x6cb540], { much: 1.02 }),
+    patches: [[-.30, .50, .30, .60], [.12, -.35, .34, .60], [.44, .50, .24, .66]], stubs: [[.18, 1.0, 1]], twig: [-.50, .1, .62],
+    ferns: [[-.26, .36, .52, .2], [.26, .36, .44, -.3], [.02, -.36, .44, 3.1], [-.10, .15, .30, 0, 1]],
 });
-// The big one was torn off by the wind: sawn on one side, splinters on the other.
-const giantLog = lying(t => {
-    trunk(t, { seed: 4, mossy: .72, plates: 14, ends: ['broken', 'cut'] });
-    knot(t, [.35, -.22, -.12], [-.30, 0, -1.2], 1.15);
-    knot(t, [.05, .38, .37], [1.35, 0, -.1], .8);
-    for (const [y, a, size] of [[-.5, 1.7, .14], [.12, 1.2, .14], [.42, 1.8, .13]]) cushion(t, [.40 * sin(a), y, .40 * cos(a)], [1, 0, 0], size, y * 7);
+const giantLog = s => fallenTrunk(s, {
+    seed: 4, bark: [0x8c885c, 0x75744c, 0x9c986e, 0x63603e], furrow: 0x1f1f10, green: Object.assign([0x5f9030, 0x76a53a, 0x456f20, 0x9cc440, 0x4a9634, 0x68b23e], { much: .62 }),
+    patches: [[-.44, .30, .26, .50], [-.08, .85, .28, .62], [.14, -.25, .32, .60], [.46, .55, .24, .66]], stubs: [[-.05, -1.0, 1.0], [.32, 1.35, .75]], twig: [-.32, -.2, .60],
+    ferns: [[-.38, .36, .42, .1], [.02, .37, .50, 0], [.42, .35, .40, -.2], [-.10, -.36, .44, 3.1], [-.20, .1, .26, 0, 1], [.36, .3, .26, 0, 1]],
 });
 
 export const wild = { pebbles, clay, resin, coir, charcoal, branch, stick, planks, moss, cotton, log, giantLog };

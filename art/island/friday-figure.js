@@ -2,18 +2,19 @@ import * as T from 'three';
 import { aim } from './carpentry.js';
 import { withShade } from './draw-order.js';
 import { ball, carve, field, limb, skin } from './organic.js';
+import { depths, legs, trunk } from './friday-build.js';
 import { quality } from './quality.js';
-import { bind, join, pick } from './robinson.js';
+import { alongLines, bind, carved, join, pick } from './robinson.js';
 import { Sculpt, mix, tone } from './sculpt.js';
 
 // Friday's own body: a young islander, slimmer than Robinson, with short black
-// curls and a wrap of painted bark cloth. The joints lie where Robinson's do, so
+// curls and a wrap of painted bark cloth; his muscles are in friday-build.js. The joints lie where Robinson's do, so
 // gait.js can plant his feet, but nothing of Robinson's model is touched. All of
 // him is one mesh. Forward is +z; bones with L are on -x, his right side.
 const TAU = Math.PI * 2, { sin, cos, abs, max, min, PI, hypot, exp, sqrt } = Math;
 const { smoothstep, lerp } = T.MathUtils;
 const few = quality.name === 'low';
-const SKIN = 0x965c36, WARM = 0xa8643a, PALE = 0xb2784c, DEEP = 0x5a3120, PALM = 0xc48c62;
+const SKIN = 0x965c36, WARM = 0xa8643a, PALE = 0xb2784c, DEEP = 0x5a3120, INK = 0x2f1810, PALM = 0xc48c62;
 const EYE = [.093, 1.950, .172];
 // What craft.js does not know: painted bark cloth and curls (friday.js).
 export const TAPA = 13, CURLS = 14;
@@ -30,29 +31,6 @@ const index = name => joints.findIndex(joint => joint[0] === name);
 
 // ---- the volumes --------------------------------------------------------
 const on = (bone, ...parts) => parts.map(part => ({ ...part, bone }));
-const trunk = [
-    ...on('Hips', ball([0, .95, -.005], [.200, .12, .146], .08)),
-    ...on('Chest',
-        ball([0, 1.09, 0], [.184, .17, .130], .10),
-        ball([0, 1.33, -.015], [.212, .20, .138], .10),
-        ball([0, 1.465, -.025], [.228, .098, .114], .09),
-        ball([.090, 1.412, .066], [.106, .070, .058], .045), // chest
-        ball([.156, 1.30, -.035], [.068, .15, .082], .06),
-        ball([.038, 1.225, .098], [.038, .042, .026], .034),
-        ball([.038, 1.140, .098], [.036, .042, .026], .034),
-        limb([.045, 1.590, -.050], [.196, 1.522, -.030], .046, .050, .07),
-        limb([.028, 1.540, .066], [.172, 1.546, .046], .010, .012, .030), // collarbones
-        limb([0, 1.50, -.030], [0, 1.76, -.004], .092, .080, .05),
-        limb([.068, 1.70, -.01], [.016, 1.545, .066], .016, .012, .035)),
-    ...on('Arm',
-        ball([.284, 1.452, -.005], [.096, .108, .100], .07),
-        limb([.288, 1.44, 0], [.418, 1.140, .032], .079, .062, .05),
-        ball([.351, 1.300, .046], [.052, .095, .044], .04),
-        ball([.357, 1.320, -.040], [.050, .095, .042], .04)),
-    ...on('Forearm',
-        limb([.420, 1.135, .034], [.436, .950, .087], .064, .044, .035),
-        ball([.436, 1.085, .054], [.062, .082, .060], .04)),
-];
 const wristAt = [.437, .948, .090], larger = 1.16, shift = ([x, y, z]) => [x - .016, y, z];
 const grow = p => shift(p).map((v, k) => wristAt[k] + (v - wristAt[k]) * larger);
 const bigger = p => p.centre ? { ...p, centre: grow(p.centre), radii: p.radii.map(r => r * larger) } : { ...p, from: grow(p.from), to: grow(p.to), start: p.start * larger, end: p.end * larger };
@@ -67,20 +45,6 @@ const hands = [
             return [limb([.462, y + .02, z], [.467, y - .046 * long, z + .003 + wide], .0180, .0160, .009), limb([.467, y - .046 * long, z + .003 + wide], [.455, y - .092 * long, z + .006 + 1.8 * wide], .0158, .0126, .009)];
         }),
         limb([.446, .900, .156], [.432, .866, .200], .024, .020, .020), limb([.432, .866, .200], [.430, .822, .220], .0190, .0150, .012)).map(bigger),
-];
-const legs = [
-    ...on('Thigh', limb([.122, .885, 0], [.168, .560, .012], .114, .076, .05)),
-    ...on('Shin',
-        ball([.172, .540, .032], [.060, .063, .060], .035),
-        limb([.171, .530, .012], [.187, .180, -.004], .070, .046, .035),
-        ball([.184, .390, -.036], [.056, .115, .055], .05)),
-    ...on('Foot',
-        ball([.189, .130, -.006], [.049, .052, .055], .03),
-        ball([.189, .057, -.062], [.047, .046, .048], .04),
-        limb([.189, .084, -.02], [.193, .052, .110], .054, .040, .05),
-        ball([.195, .047, .135], [.069, .035, .062], .03),
-        ...[[.151, .040, .212, .027], [.183, .036, .219, .021], [.209, .034, .211, .0195], [.232, .033, .197, .018], [.252, .031, .178, .017]]
-            .map(([x, y, z, r]) => limb([.193 + (x - .193) * .85, .044, .155], [.193 + (x - .193) * 1.12, y + .003, z + .006], r * 1.05, r * 1.10, .014))),
 ];
 const skull = [
     ball([0, 2.035, -.030], [.230, .222, .246], .05),
@@ -102,14 +66,13 @@ const skull = [
 
 // ---- paint --------------------------------------------------------------
 const blotch = (x, y, z) => .5 + .25 * sin(x * 19 + y * 7) + .25 * sin(y * 23 - z * 17 + 1);
-const body = (x, y, z, n) => {
-    const side = abs(x);
-    let c = mix(SKIN, PALE, .22 * blotch(x, y, z));
-    // A warm sheen on what the sun reaches, depth in the folds, lighter palms and soles.
+const body = depth => (x, y, z, n) => {
+    const side = abs(x), [shade, ridge] = depth?.(x, y, z, n) ?? [max(0, -n.y) * .42, 0];
+    let c = mix(SKIN, PALE, .22 * blotch(x, y, z) + .20 * ridge);
+    // A warm tone on what the sun reaches, depth in the folds, lighter palms and soles.
     c = mix(c, WARM, .45 * smoothstep(n.y, .2, .9) + .30 * exp(-(((y - .55) / .05) ** 2)) * max(0, n.z));
-    c = mix(c, DEEP, max(0, -n.y) * .34 + .34 * exp(-((side / .012) ** 2)) * (y > 1.0 && y < 1.46 && n.z > .3)
-        + .22 * exp(-(((y - 1.335) / .016) ** 2)) * (n.z > .4) * (side < .15) * (side > .03) + .7 * exp(-((x / .015) ** 2 + ((y - 1.09) / .015) ** 2)) * (n.z > 0)
-        + .8 * exp(-(((side - .112) / .015) ** 2 + ((y - 1.385) / .013) ** 2)) * (n.z > .3) + .3 * exp(-(((y - 1.13) / .03) ** 2)) * (side > .3) * max(0, -n.z));
+    c = mix(mix(c, DEEP, .80 * smoothstep(shade, .10, .85)), INK, .55 * smoothstep(shade, .62, 1.15));
+    c = mix(c, INK, .55 * exp(-(((side - .118) / .014) ** 2 + ((y - 1.383) / .012) ** 2)) * (n.z > .3));
     if (y < .93 && y > .60 && side > .33) c = mix(mix(c, DEEP, .16 * (y < .86)), PALM, .85 * smoothstep(-n.x * Math.sign(x), .15, .7));
     return y < .10 ? mix(c, PALM, .55 * (1 - y / .10)) : c;
 };
@@ -130,9 +93,16 @@ const face = (x, y, z, n) => {
 const cell = (size, rough) => size * ({ low: 1.22, medium: 1.10, high: 1.10, ultra: 1 }[quality.name] ?? 1) * (rough && few ? .82 : 1);
 // Every piece carries how it shines: [gloss, metal].
 const shining = (piece, gloss = 0, metal = 0) => { piece.finish = Array.from({ length: piece.position.length / 3 }, () => [gloss, metal]).flat(); return piece; };
-function flesh(parts, colour, size, rough) {
+// From afar and for the shadow (rough) the net stays as coarse as the figure is small.
+function* flesh(parts, colour, size, rough, afar = size) {
     const s = new Sculpt(3, rough);
-    skin(s, parts, colour, 'skin', cell(size, rough));
+    skin(s, parts, colour, 'skin', cell(rough ? afar : size, rough), true);
+    yield;
+    if (afar !== size) {
+        if (!rough) alongLines(s);
+        carved(s, parts, .050, .50);
+        yield;
+    }
     for (let i = 3; i < s.grain.length; i += 4) s.grain[i] = 0;
     return Object.assign(s, bind(s, parts, 0, index));
 }
@@ -207,8 +177,11 @@ function mouthAndBrows(rough) {
 }
 
 // Short curls: a close cap with a hairline, and curls that stand out of it.
+const cap = [0, 2.060, -.046], size = [.246, .212, .254];
+// Well below the close cap of hair.
+const covered = (x, y, z) => hypot(x / size[0], (y - cap[1]) / size[1], (z - cap[2]) / size[2]) < .96 || y < 2.09 && hypot(x / .219, (y - 1.985) / .150, (z + .088) / .200) < .95;
 function hair(rough) {
-    const inside = field(skull), cap = [0, 2.060, -.046], size = [.246, .212, .254], a = new T.Vector3();
+    const inside = field(skull), a = new T.Vector3();
     const place = ([x, y, z], k = 1) => [cap[0] + x * size[0] * k, cap[1] + y * size[1] * k, cap[2] + z * size[2] * k];
     const shade = (y, k) => mix(mix(0x0e0806, 0x2b1912, k), 0x4a2c1c, .5 * k * smoothstep(y, 2.15, 2.30));
     const s = hung(rough, 0, 'Head', m => {
@@ -274,7 +247,8 @@ function jewels(rough) {
     // Around the neck behind, low on the chest in front.
     for (let i = 0; i < n; i++) {
         const a = PI * (1.9 * i / (n - 1) - .95), x = .122 * sin(a) * (1 + .10 * cos(a)), y = 1.606 - .150 * max(0, cos(a)) ** .9;
-        let z = cos(a) < 0 ? -.5 : before(x, y);
+        // The cord bridges the furrow between the halves of his chest.
+        let z = cos(a) < 0 ? -.5 : max(before(x, y), before(max(.055, abs(x)), y) - .006);
         if (cos(a) < 0) for (let k = 0; k < 60 && at(x, y, z) > 4e-4; k++) z += at(x, y, z) * .7;
         path.push([x, y, z + (cos(a) < 0 ? -.007 : .007)]);
     }
@@ -283,7 +257,7 @@ function jewels(rough) {
         path.forEach((p, i) => {
             if (abs(i - (n - 1) / 2) > n * .37) return;
             const middle = i === (n - 1) / 2, a = Math.atan2(p[0], p[2]);
-            s.at(p, [0, a, 0], 1, q => middle ? q.at([0, -.030, .008], [PI / 2 - .2, 0, 0], 1, d => {
+            s.at(p, [0, a, 0], 1, q => middle ? q.at([0, -.030, .024], [PI / 2 - .2, 0, 0], 1, d => {
                 d.lathe([[0, -.006], [.030, -.004], [.034, 0], [.026, .006], [0, .009]], (x, y, z) => mix(0xfff3e2, 0xf0b9a4, .5 + .5 * sin(hypot(x, z) * 190)), 'shell', { sides: 14 });
             }) : q.ball([0, -.010, .006], [.0135, .0195, .0110], (x, y) => mix(0xfff6e4, 0xd9b48c, abs(x) < .18 ? .8 : .1 + .2 * y), 'shell', { nu: 7, nv: 5 }));
         });
@@ -298,11 +272,11 @@ function jewels(rough) {
 
 // `rough` 2 is the figure from afar, which also throws the shadow (sculpt.js).
 function* figure(rough = 0) {
-    const upper = flesh(trunk, body, .034, rough);
+    const upper = yield* flesh(trunk, body(depths.trunk), .0280, rough, .034);
     yield;
-    const lower = flesh(legs, body, .032, rough);
+    const lower = yield* flesh(legs, body(depths.legs), .0290, rough, .032);
     yield;
-    const palms = flesh(hands, body, .0205, rough), s = new Sculpt(4, rough);
+    const palms = yield* flesh(hands, body(), .0205, rough), s = new Sculpt(4, rough);
     yield;
     for (let i = 0; i < lower.position.length; i += 3) lower.position[i + 1] = max(.012, lower.position[i + 1]);
     // The neck bends with the head.
@@ -319,8 +293,8 @@ function* figure(rough = 0) {
     const n = s.position.length / 3;
     s.skinIndex = Array.from({ length: 4 * n }, (_, i) => i % 4 ? 0 : head);
     s.skinWeight = Array.from({ length: 4 * n }, (_, i) => i % 4 ? 0 : 1);
-    // What the wrap hides is left out.
-    const pieces = [shining(pick(upper, (x, y) => y > .97 || abs(x) > .30), .20), shining(pick(lower, (x, y) => y < .57), .20), shining(palms, .20), shining(s, .24)];
+    // What the wrap and the hair hide is left out.
+    const pieces = [pick(upper, (x, y) => y > .97 && y < 1.77 || abs(x) > .30), pick(lower, (x, y) => y < .57), palms, pick(s, (x, y, z) => !covered(x, y, z))].map(piece => shining(piece));
     yield;
     pieces.push(...eyes(rough), ...mouthAndBrows(rough), shining(hair(rough)));
     yield;

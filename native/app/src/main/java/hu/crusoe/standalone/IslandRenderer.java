@@ -24,7 +24,11 @@ final class IslandRenderer {
     private final GameView owner;
     private IslandFrame snapshot = new IslandFrame();
     private IslandPage page;
-    private boolean ready, sending, rendered;
+    private boolean ready, rendered;
+    /** Pictures asked for and not answered yet, and how many good answers must come before there may be two again. */
+    private int flying, settling;
+    /** So many after the page has told to wait, or the ground has changed. */
+    private static final int SETTLING = 30;
     /** Android took the page's memory while the game was in the background. */
     private boolean lost,hasShown;
     IslandCamera camera;
@@ -39,7 +43,8 @@ final class IslandRenderer {
     private boolean blank=true;
     /** Finished native pictures since they were last taken over, and how many it takes until one of them is surely on the screen. */
     private int taken;
-    private static final int SEEN = 3, FADE = 32;
+    // Six: on a phone the picture was once black for a moment with three.
+    private static final int SEEN = 6, FADE = 32;
     private static final long STALE_MS = 250;
     private float shownYaw;
     private final FramePace pace=new FramePace();
@@ -150,8 +155,8 @@ final class IslandRenderer {
 
     /** Build the map and its textures ahead of time. False while the page still loads. */
     boolean warm(GameEngine game){
-        if(!ready||sending||page==null)return false;
-        sending=true;
+        if(!ready||flying>0||page==null)return false;
+        flying=1;
         snapshot.placement=null;snapshot.field=null;snapshot.open=false;
         snapshot.lift=IslandCamera.DEFAULT_LIFT;
         String state=snapshot.update(game,SystemClock.uptimeMillis(),new IslandCamera(game.playerFacing()).heading(),1,GameView.VIEW_ROWS);
@@ -159,10 +164,10 @@ final class IslandRenderer {
         web.evaluateJavascript("window.drawIsland("+state+")",result->{
             if(page!=web)return;
             if(waits(result)){
-                owner.postDelayed(()->{sending=false;if(page==web&&asleep)warm(game);},WAIT_MS);
+                owner.postDelayed(()->{if(page!=web)return;flying--;if(asleep)warm(game);},WAIT_MS);
                 return;
             }
-            sending=false;
+            flying--;
             if(!drawn(result,behindTitle(),AnimationUtils.currentAnimationTimeMillis()*1_000_000)){owner.post(()->{if(page==web)fail();});return;}
             rendered=true;
             if(handed&&behindTitle()&&warmed++<WARM)owner.postDelayed(()->{if(page==web&&asleep)warm(game);},WARM_MS);
@@ -173,7 +178,17 @@ final class IslandRenderer {
     /** The page builds its models on helper threads (art/island/ahead.js) and is not ready to draw. */
     private static final int WAIT_MS=100;
     /** While the page draws, the HUD over it rests: the next frame starts when this one is done. */
-    boolean pacing(){return rendered&&sending&&overheadAlpha==0;}
+    boolean pacing(){return rendered&&flying>0&&overheadAlpha==0;}
+
+    /** How many pictures may be on their way. The page works one out after the other all the same, but
+     *  the next one need not wait until the answer has come back to this thread: with two, a slow way
+     *  there and back no longer sets the pace. The first of a new ground goes alone, for its state tells
+     *  what the later ones leave out. */
+    private int atOnce(GameEngine game, boolean free) {
+        boolean two = !free && rendered && settling == 0 && overheadAlpha == 0 && handed && game.areaId() == area
+            && owner.activity.perfReport.twoAtOnce();
+        return two ? 2 : 1;
+    }
 
     /** Every answer of the page asks for the next picture by itself. */
     boolean drives(){return page!=null&&rendered&&!asleep&&!lost&&overheadAlpha==0;}
@@ -216,7 +231,8 @@ final class IslandRenderer {
     /** Load the page again for another graphics tier, keeping the camera. */
     void reload() {
         close();
-        ready = sending = rendered = handed = lost = false;
+        ready = rendered = handed = lost = false;
+        flying = 0;
         area = -1;
         warmed = 0;
         overheadAlpha = 255;
@@ -334,9 +350,8 @@ final class IslandRenderer {
         if (frames++ % 60 == 0) retune();
         // Until it is rendered nothing has to be even, and the graphics trial wants every picture.
         boolean free = !rendered || owner.activity.perfReport.unpaced();
-        if (ready && !sending && owner.drawing() && (free || pace.due(System.nanoTime())) && (engine == null || !engine.behind())) {
-            // GameView already schedules on vsync. Keep at most one WebView call in flight.
-            sending = true;
+        if (ready && flying < atOnce(game, free) && owner.drawing() && (free || pace.due(System.nanoTime())) && (engine == null || !engine.behind())) {
+            flying++;
             this.asked++;
             int here = game.areaId();
             if (!rendered) {
@@ -370,10 +385,12 @@ final class IslandRenderer {
                 if (rest > 0) owner.postDelayed(next, rest);
                 else next.run();
                 if (waits(result)) {
-                    owner.postDelayed(() -> { if (page == web) { sending = false; owner.invalidate(); } }, WAIT_MS);
+                    settling = SETTLING;
+                    owner.postDelayed(() -> { if (page == web) { flying--; owner.invalidate(); } }, WAIT_MS);
                     return;
                 }
-                sending = false;
+                flying--;
+                if (settling > 0) settling--;
                 // Even one that comes too late to be seen says what has changed.
                 boolean good = drawn(result, true, began);
                 if (good && area != here) { area = here; since = 0; }
@@ -391,6 +408,8 @@ final class IslandRenderer {
                 if(camera.finished())owner.closeIsland();
                 owner.removeCallbacks(timeout);
             });
+            // Room for one more: come back when its turn is due, answer or not.
+            if (flying < atOnce(game, free)) owner.postDelayed(owner::nextPicture, pace.rest(System.nanoTime()));
         }
         return overheadAlpha;
     }
@@ -413,13 +432,16 @@ final class IslandRenderer {
     }
     private final Stamina stamina = new Stamina();
     private static boolean told;
-    /** Fewer pictures than asked for while the phone cannot keep up. The measurements of the test build that hold the beat themselves keep it. */
+    /** Fewer pictures than asked for while the phone cannot keep up, unless the player turned that off.
+     *  The measurements of the test build that hold the beat themselves keep it. */
     private int wish(float hertz, int asked) {
-        if (engine == null || owner.activity.perfReport.holds()) return calm ? Math.min(asked, CALM) : asked;
+        if (engine == null || owner.activity.perfReport.holds() || !owner.activity.graphics().autoFrames()) return calm ? Math.min(asked, CALM) : asked;
         int wish = stamina.wish(System.nanoTime(), asked, hertz, engine.load, owner.activity.perfReport.warmth(), calm);
         if (stamina.slowed() && !told) {
             told = true;
-            owner.activity.engine.say("Melegszik a telefon: a kép egyenletesen, kevesebb FPS-sel megy. Ha lehűl, visszaáll.");
+            owner.activity.engine.say(owner.activity.perfReport.warmth() >= Stamina.CRITICAL
+                ? "Melegszik a telefon: a kép egyenletesen, kevesebb FPS-sel megy. Ha lehűl, visszaáll."
+                : "Sok itt a rajzolnivaló: a kép egyenletesen, kevesebb FPS-sel megy. Utána visszaáll.");
         }
         return calm ? Math.min(wish, CALM) : wish;
     }
@@ -431,6 +453,8 @@ final class IslandRenderer {
 
     /** The time between two pictures on the screen, for PerfReport. */
     PerfMeter shown() { return page == null ? null : page.shown; }
+    /** NativeIsland.received, null where the page draws. */
+    PerfMeter received() { return engine == null ? null : engine.received; }
 
     /** The native engine measures its own pictures; empty while the page draws. */
     String measured(boolean begin) { return engine == null ? "" : engine.measured(begin); }

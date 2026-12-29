@@ -3,11 +3,12 @@
 #   opening  pictures of the first seconds and of the island
 #   trial    the graphics trial
 #   rooms    the hut, the tent and a cave, for which the engine loads materials later on
-#   bits32   opening and rooms on a 32-bit system, where Vulkan may be missing and OpenGL will do
+#   bits32   only that the engine draws behind the title on a 32-bit system: the old WebView of that emulator
+#            loses its page there, with any version of the game, so no game starts
 # Without a part all of them, one after the other.
 set -e
 apk=$1; out=$2; part=${3:-all}; mkdir -p "$out"; app=hu.crusoe.standalone.fresh.qatest; tools=$(dirname "$0")
-does() { [ "$part" = all ] || [ "$part" = "$1" ] || { [ "$part" = bits32 ] && [ "$1" != trial ]; }; }
+does() { [ "$part" = all ] || [ "$part" = "$1" ]; }
 wide=824; high=1830; dots=320
 # SIZE="412 915 160" is quicker, but there the emulator's own OpenGL renderer falls (SIGSEGV in a RenderThread).
 [ -n "$SIZE" ] && read -r wide high dots <<< "$SIZE"
@@ -33,7 +34,9 @@ touch_text() {
 tests() { adb shell input keyevent KEYCODE_BACK; sleep 4; touch_text Test && touch_text "$1"; }
 # The engine it was started with has drawn its first pictures.
 step=0; [ "$part" = bits32 ] && step='[01]'
-drawn() { grep -q '"starting" value="false"' "$out/native.xml" && grep -q "\"step\" value=\"$step\"" "$out/native.xml"; }
+# On a 32-bit system the flag of the start stays up as long as the engine is watched, that is, all the time.
+started() { [ "$part" = bits32 ] || grep -q '"starting" value="false"' "$out/native.xml"; }
+drawn() { started && grep -q "\"step\" value=\"$step\"" "$out/native.xml"; }
 echo '<map><string name="graphicsQuality">ultra</string></map>' | put game-settings
 echo '<map><boolean name="on" value="true" /></map>' | put crusoe-native
 adb logcat -c
@@ -55,6 +58,12 @@ adb shell am start -W -n "$app/hu.crusoe.standalone.GameActivity"
 sleep 60
 up
 picture title
+if [ "$part" = bits32 ]; then
+    kept crusoe-native > "$out/native.xml"; cat "$out/native.xml"
+    adb logcat -d > "$out/log.txt"; adb logcat -d -b crash > "$out/crash.txt"
+    drawn && grep -q "FEngine (32 bits) created" "$out/log.txt" && adb shell pidof "$app" > /dev/null
+    exit
+fi
 adb shell input tap $((wide / 2)) $((high * 1405 / 1830))
 bad=0
 if does opening; then

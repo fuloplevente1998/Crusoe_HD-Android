@@ -29,6 +29,7 @@ final class HomesteadPanel {
             case Homestead.FEED->panel.deed(panel.home::feed);
             case Homestead.CATCH->panel.deed(panel.home::catchGoat);
             case Homestead.MILK->panel.deed(panel.home::milk);
+            case Homestead.CHEESE->panel.deed(panel.home::takeCheese);
             case Homestead.PEN->panel.pen();
             case Homestead.GARDEN->panel.garden();
             default->{}
@@ -82,11 +83,21 @@ final class HomesteadPanel {
         content.addView(centred(activity.label(Texts.t("Kecskék a karámban")+": "+home.goats()+"/"+Homestead.MOST_GOATS,17,GOLD)));
         content.addView(centred(activity.label("Három kecske fér el benne. Naponta egyszer fejhetsz: a tej ételt és vizet is ad.",15,GamePanels.IVORY)));
         if(home.goats()>0)content.addView(centred(activity.label(home.milked()?"Ma már fejtél, holnap reggel lesz új tej.":"Ma még fejhetsz.",15,SKY)));
+        for(int i=1;i<=home.goats();i++)CampPanel.nameButton(activity,content,i,this::pen);
+        if(home.goats()>0){
+            content.addView(centred(activity.label("A friss tejből sajtot is érlelhetsz: eltevés után két nap alatt megérik.",15,GamePanels.IVORY)));
+            if(home.cheeseRipening())content.addView(centred(activity.label(home.cheeseRipe()?"Megérett a sajt a karámnál, kiveheted.":"Sajt érlelődik a karámnál.",15,SKY)));
+        }
         if(home.goats()<Homestead.MOST_GOATS)content.addView(centred(activity.label("Vadkecskéhez kötéllel a tarisznyádban menj közel.",15,Color.LTGRAY)));
+        if(home.goats()>0&&home.milked()&&!home.cheeseRipening())
+            button(actions,"Sajt eltevése",false).setOnClickListener(v->{deed(home::setCheese);againPen();});
+        if(home.cheeseRipe())
+            button(actions,"Sajt kivétele",true).setOnClickListener(v->{deed(home::takeCheese);againPen();});
         button(actions,"Rendben",true).setOnClickListener(v->activity.panels.dismissAll());
         remove(actions,true);
         show("Karám",content,actions);
     }
+    private void againPen(){activity.panels.dismissAll();pen();}
     private void remove(LinearLayout into,boolean pen){
         String title=pen?"Karám lebontása":"Veteményes felszámolása";
         button(into,title,false).setOnClickListener(v->activity.choice(title,
@@ -111,20 +122,22 @@ final class HomesteadPanel {
                 }
             });
             cell.addView(centred(activity.label(crop==0?"Üres ágyás":game.data.items[Homestead.CROPS[crop]].name,14,GamePanels.IVORY)));
-            if(crop>0)cell.addView(centred(activity.label(Texts.t(STAGES[stage])+(stage==Homestead.RIPE?"":"\n"+Texts.t(home.wet(i)?"megöntözve":"vizet kér")),13,stage==Homestead.RIPE?0xff9fd58a:SKY)));
+            if(crop>0)cell.addView(centred(activity.label(Texts.t(STAGES[stage])+(stage==Homestead.RIPE?"":"\n"+Texts.t(home.wet(i)?"megöntözve":"vizet kér"))+(home.rich(bed)?"\n"+Texts.t("trágyázva"):""),13,stage==Homestead.RIPE?0xff9fd58a:SKY)));
             else button(cell,"Vetés",false).setOnClickListener(v->seeds(bed));
             beds.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
         }
         content.addView(beds);
-        content.addView(activity.label("Három öntözött vagy esős nap után érik be.",14,Color.LTGRAY));
+        content.addView(activity.label("Három öntözött vagy esős nap után érik be. Guanóval trágyázva ágyásonként hatot szedhetsz négy helyett.",14,Color.LTGRAY));
         if(home.ripe())button(actions,"Betakarítás",true).setOnClickListener(v->{deed(home::harvest);activity.panels.dismissAll();});
-        if(home.thirsty())button(actions,Texts.t("Öntözés")+" · 1 "+Texts.t(game.data.items[Homestead.RAINWATER].name)+" ("+game.inventory[Homestead.RAINWATER]+")",!home.ripe()).setOnClickListener(v->{
+        if(home.thirsty())button(actions,Texts.t("Öntözés")+" · 1 "+Texts.t(game.data.items[Homestead.RAINWATER].name)+" ("+game.waters.forGarden()+")",!home.ripe()).setOnClickListener(v->{
             boolean dry=home.thirsty();
             deed(home::water);
             if(dry&&home.thirsty()){activity.message(game.notice);return;}
             activity.sound.play("splash",.7f,0,1.2f,0);
             again();
         });
+        int guano=game.inventory[ExpansionCatalog.GUANO];
+        if(home.wantsGuano()&&guano>0)button(actions,Texts.t("Trágyázás")+" · 1 "+Texts.t(game.data.items[ExpansionCatalog.GUANO].name)+" ("+guano+")",false).setOnClickListener(v->{deed(home::fertilise);again();});
         button(actions,"Rendben",!home.ripe()&&!home.thirsty()).setOnClickListener(v->activity.panels.dismissAll());
         remove(actions,false);
         show("Veteményes",content,actions);
@@ -161,14 +174,16 @@ final class HomesteadPanel {
         }
         content.addView(activity.label("Társak és veteményes",18,GOLD));
         boolean seen=(game.expansion.home[Homestead.FLAGS]&Homestead.PERCH_SEEN)!=0||home.trust()>0;
-        content.addView(entry(1,0,home.tame()?"Zöld papagáj, a társad":seen?Texts.t("Bizalom")+": "+home.trust()+"/"+Homestead.TAME:"Zöld papagáj",
+        content.addView(entry(1,0,home.tame()?(game.life.name(CampLife.PARROT).isEmpty()?"":game.life.name(CampLife.PARROT)+" · ")+Texts.t("Zöld papagáj, a társad"):seen?Texts.t("Bizalom")+": "+home.trust()+"/"+Homestead.TAME:"Zöld papagáj",
             home.tame()?"Elkísér, és rikolt, ha veszélyes állat vagy vihar közeleg."
                 :seen?"Naponta egy gyümölcsöt fogad el. Három után megszelídül."
                 :"Mesélik, hogy a dzsungelben él egy barátságos papagáj. Keresd meg, és vigyél neki gyümölcsöt."));
+        CampPanel.nameButton(activity,content,CampLife.PARROT,this::page);
         if(!home.tame()&&game.inIsland())content.addView(activity.label(Texts.t("A papagáj helye")+": "+game.finds.way(Homestead.PERCH_TILE)+".",15,SKY));
         FridayPanel.journal(activity,content);SeaPanel.companions(activity,content);
         content.addView(entry(2,0,home.pen()<0?"Karám":Texts.t("Kecskék a karámban")+": "+home.goats()+"/"+Homestead.MOST_GOATS,
-            home.pen()<0||home.goats()==0?"Három kecske fér el benne. Naponta egyszer fejhetsz: a tej ételt és vizet is ad."
+            !game.life.goats().isEmpty()?game.life.goats()+". "+Texts.t(home.milked()?"Ma már fejtél, holnap reggel lesz új tej.":"Ma még fejhetsz.")
+                :home.pen()<0||home.goats()==0?"Három kecske fér el benne. Naponta egyszer fejhetsz: a tej ételt és vizet is ad."
                 :home.milked()?"Ma már fejtél, holnap reggel lesz új tej.":"Ma még fejhetsz."));
         StringBuilder beds=new StringBuilder();
         if(home.garden()>=0)for(int i=0;i<Homestead.BEDS;i++)if(home.crop(i)>0)

@@ -151,11 +151,23 @@ public final class ExpansionChecks {
         check(e.noticeRevision==said,"and keeps quiet for a while");
         for(int i=0;i<100;i++)talk.tick(e,.1f);
         check(e.noticeRevision>said&&!e.notice.equals(first),"then something else");
+        // A shooting star: he speaks of it once, also when he has just said something else.
+        int night=2;while(SkySigns.star(night,0)<0)night++;
+        double begins=SkySigns.star(night,0);
+        SkySigns sky=e.homestead.sky;
+        e.day=night;e.hour=(float)(begins-night*24.0)-.1f;sky.look(e);
+        said=e.noticeRevision;
+        for(int i=0;i<100&&e.noticeRevision==said;i++){e.hour+=.0055f;if(i%5==0)sky.look(e);talk.tick(e,.1f);}
+        check(e.notice.contains("ullócsillag"),"of the star: "+e.notice);
+        said=e.noticeRevision;
+        for(int i=0;i<100;i++){e.hour+=.0055f;if(i%5==0)sky.look(e);talk.tick(e,.1f);}
+        check(e.noticeRevision==said,"once");
         e.expansion.weatherOverride=WeatherSystem.STORM;
         check(FridayTalk.LINES[talk.pick(e)].contains("vihar"),"of the storm");
         e.x+=12;
         check(!FridayTalk.together(e),"too far to hear him");
         Texts.english=true;
+        for(String line:FridayTalk.STARS)check(Texts.t(line).startsWith("Friday: "),"in English too: "+line);
         for(String line:FridayTalk.LINES)check(Texts.t(line).startsWith("Friday: "),"in English too: "+line);
         Texts.english=false;
     }
@@ -201,7 +213,7 @@ public final class ExpansionChecks {
             check(made.attributes[1]==0&&made.attributes[3]==raw.attributes[3]&&made.attributes[4]==raw.attributes[4]
                 &&made.attributes[6]==raw.attributes[6],"same effect, no fire: "+made.name);
         }
-        check(pairs==Kitchen.RAW.length&&data.items[144].name.equals("Sült fehér gomba")&&data.items[148].name.equals("Főtt rák"),"pairs "+pairs);
+        check(pairs==Kitchen.PAIRS&&data.items[ExpansionCatalog.COOKED_VAKHAL].name.equals("Sült vakhal")&&data.items[144].name.equals("Sült fehér gomba")&&data.items[148].name.equals("Főtt rák"),"pairs "+pairs);
 
         GameEngine e=new GameEngine(data);
         int at=(int)e.y*180+(int)e.x,fire=-1;
@@ -229,7 +241,7 @@ public final class ExpansionChecks {
         byte[] tenth=e.encodeSave();
         check(java.nio.ByteBuffer.wrap(tenth).getInt()==0x43535640,"CSV10 again once the cooked food is gone");
         e.inventory[made]=1;
-        check(e.encodeSave().length==tenth.length+2*4*Kitchen.RAW.length,"CSV10 keeps its 144 items, CSV11 has both lists longer");
+        check(e.encodeSave().length==tenth.length+2*4*(160-Kitchen.FIRST),"CSV10 keeps its 144 items, CSV11 has both lists longer");
         e.inventory[made]=0;
         GameEngine older=new GameEngine(data);older.load(tenth);
         check(older.inventory[ExpansionCatalog.HERB]==1&&older.inventory[made]==0,"a save of before loads");
@@ -239,7 +251,9 @@ public final class ExpansionChecks {
         GameData data=new GameData(Files.newInputStream(Path.of(args[0])));
 
         // Catalog: original 120/45 preserved, 24 new items, 19 new recipes, HU+EN.
-        check(data.items.length==160,"144 items and 16 cooked foods");
+        check(data.items.length==ExpansionCatalog.TOTAL_ITEMS,"144 items, 16 cooked foods, the torch and the second wave");
+        check(ExpansionCatalog.TORCH==160&&ExpansionCatalog.EXTRA_FIRST==161&&ExpansionCatalog.SNAKE_STEW==ExpansionCatalog.EXTRA_FIRST+ExpansionCatalog.ITEMS2.length-1
+            &&ExpansionCatalog.COOKED_VAKHAL==178&&ExpansionCatalog.TOTAL_ITEMS==179,"second-wave ids pinned after the torch");
         kitchen(data);
         satchel(data);
         ailments(data);
@@ -248,10 +262,10 @@ public final class ExpansionChecks {
         washed(data);
         visits(data);redrawnCoast(data);
         check(data.recipes.length==45+ExpansionCatalog.RECIPES.length,"recipes appended");
-        check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=25,
-            "15-25 new recipes: "+ExpansionCatalog.RECIPES.length);
+        check(ExpansionCatalog.RECIPES.length>=15&&ExpansionCatalog.RECIPES.length<=32,
+            "15-32 new recipes: "+ExpansionCatalog.RECIPES.length);
         Set<String> names=new HashSet<>();
-        for(int id=0;id<160;id++){
+        for(int id=0;id<ExpansionCatalog.TOTAL_ITEMS;id++){
             check(names.add(data.items[id].name),"distinct name "+id);
             check(!data.items[id].description.isBlank(),"description "+id);
             check(ItemArtMap.artKey(id).equals("none")==(id==95),"art key "+id);
@@ -259,12 +273,15 @@ public final class ExpansionChecks {
         for(ExpansionCatalog.ItemDef def:ExpansionCatalog.ITEMS)
             check(!def.hu().isEmpty()&&!def.en().isEmpty()
                 &&!def.descHu().isEmpty()&&!def.descEn().isEmpty(),"HU/EN "+def.hu());
+        for(ExpansionCatalog.ItemDef def:ExpansionCatalog.ITEMS2)
+            check(!def.hu().isEmpty()&&!def.en().isEmpty()
+                &&!def.descHu().isEmpty()&&!def.descEn().isEmpty(),"HU/EN "+def.hu());
         for(ExpansionCatalog.RecipeDef r:ExpansionCatalog.RECIPES){
-            check(r.item()>=120&&r.item()<144,"recipe result "+r.item());
+            check(r.item()>=120&&r.item()<ExpansionCatalog.TOTAL_ITEMS,"recipe result "+r.item());
             for(int[] pair:r.ingredients())
-                check(pair[0]>=0&&pair[0]<144&&pair[1]>0,"ingredient "+r.item());
+                check(pair[0]>=0&&pair[0]<ExpansionCatalog.TOTAL_ITEMS&&pair[1]>0,"ingredient "+r.item());
             for(int[] pair:r.tools())
-                check(pair[0]>=0&&pair[0]<144&&pair[1]>0,"tool "+r.item());
+                check(pair[0]>=0&&pair[0]<ExpansionCatalog.TOTAL_ITEMS&&pair[1]>0,"tool "+r.item());
         }
         check(QuestCatalog.DEFS.length==38,"38 quests with endgame");
 
@@ -503,11 +520,14 @@ public final class ExpansionChecks {
         int collector=rain.findObject(ExpansionCatalog.RAIN_COLLECTOR);
         check(collector>=0,"collector placed");
         rain.x=collector%180+.5f;rain.y=collector/180+1.5f;rain.selected=collector;
+        check(rain.interact(()->{}).contains("üres"),"nothing in it before it has rained");
+        rain.advanceTime(1);rain.selected=collector;
         String collected=rain.interact(()->{});
         check(rain.inventory[ExpansionCatalog.RAINWATER]>=1,"rain collected: "+collected);
         rain.expansion.weatherOverride=WeatherSystem.SUNNY;
+        rain.selected=collector;
         String dry=rain.interact(()->{});
-        check(dry.contains("száraz")||dry.contains("eső"),"dry collector message: "+dry);
+        check(dry.contains("üres"),"one hour, one portion: "+dry);
 
         GameEngine trapCamp=new GameEngine(data);
         int trap=ExpansionCatalog.FISH_TRAP;
@@ -542,8 +562,10 @@ public final class ExpansionChecks {
         fog.expansion.weatherOverride=WeatherSystem.FOG;
         fog.inventory[ExpansionCatalog.HERB]=3;
         byte[] saved=fog.encodeSave();
-        check(new DataInputStream(new ByteArrayInputStream(saved)).readInt()==0x43535640,
-            "expansion save is CSV10");
+        // This engine lit the lighthouse above, so its lamp fuel (Nova state)
+        // makes the save a CSV13; a second-wave-free expansion save stays CSV10.
+        check(new DataInputStream(new ByteArrayInputStream(saved)).readInt()==0x43535643,
+            "expansion save with lamp fuel is CSV13");
         GameEngine restored=new GameEngine(data);
         restored.load(saved);
         check(restored.inventory[ExpansionCatalog.HERB]==3,"new item survives save");

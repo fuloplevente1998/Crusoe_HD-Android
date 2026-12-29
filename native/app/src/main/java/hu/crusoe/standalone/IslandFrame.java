@@ -19,9 +19,9 @@ final class IslandFrame {
     /** Nothing lies over the island: what he does can be seen. */
     boolean open;
     private boolean cove, lowTide, shortcut;
-    private int areaId = -1;
+    private int areaId = -1, bridges;
     private byte[] objects;
-    private String finds, home, way;
+    private String finds, home, way, wave;
     // At most 128 sparse edits. Index is in the compact map, not the
     // 180-wide native grid. A reset always sends the complete snapshot.
     private final byte[] edits = new byte[128 * 3];
@@ -40,7 +40,7 @@ final class IslandFrame {
                 int ground = game.inCove() ? DriftwoodCove.terrainArt(x, y, game.coveLowTide())
                         : game.mapTile(GameData.TERRAIN, x, y);
                 int plant = game.mapTile(GameData.DECOR, x, y);
-                boolean bridge = game.inIsland() && IslandTrail.hasFootbridge(x, y)
+                boolean bridge = game.inIsland() && (IslandTrail.hasFootbridge(x, y) || RopeBridges.crosses(game, x, y))
                         || game.inReef() && game.reefShortcutOpen() && QuietReef.shortcutTile(x, y);
                 boolean rock = game.mapTile(GameData.ROCKS, x, y) > 0 && !game.passable(x, y)
                         && plant == 0 && game.objectAt(y * 180 + x) < 0
@@ -65,7 +65,7 @@ final class IslandFrame {
                 // Native walking phase advances with actual travel, including partial stick input.
                 .append(",\"stride\":").append(game.animation / 8f)
                 .append(",\"moving\":").append(game.walking && !game.afloat())
-                .append(",\"running\":").append(game.runs())
+                .append(",\"running\":").append(game.running())
                 .append(",\"afloat\":").append(game.afloat())
                 .append(",\"raftArt\":").append(game.raftArt())
                 .append(",\"lamp\":").append(game.exposure.lamp())
@@ -82,7 +82,7 @@ final class IslandFrame {
         json.append(']');
         if (placement != null) placement.write(json);
         // Whether the lighthouse he sees is the ruin or burns again (lighthouse.js).
-        if (game.inFog() && game.expansion.endgame(ExpansionState.END_LIGHTHOUSE)) json.append(",\"beacon\":true");
+        if (game.inFog() && game.expansion.endgame(ExpansionState.END_LIGHTHOUSE)) json.append(",\"beacon\":true").append(game.story.beaconLit() ? "" : ",\"beaconOut\":true");
         // What his hands are doing (deeds.js). It starts there when a new one is seen.
         Deed deed = game.deed;
         if (deed.age(now, open) >= 0)
@@ -93,6 +93,7 @@ final class IslandFrame {
         game.homestead.company(json);
         game.homestead.room.write(json);
         cave.write(json);
+        game.homestead.sky.write(json, game);
         // Animals glide between tiles; without this the 3D view could only
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();
@@ -113,19 +114,21 @@ final class IslandFrame {
         game.wary.write(json);
         int size = game.mapSize();
         boolean reset = source != game || areaId != game.areaId() || (cove && lowTide != game.coveLowTide())
-                || (game.inReef() && shortcut != game.reefShortcutOpen());
+                || (game.inReef() && shortcut != game.reefShortcutOpen())
+                || bridges != game.expansion.nova[Nova.BRIDGES];
         if (reset) {
             source = game;
             cove = game.inCove();
             areaId = game.areaId();
             lowTide = game.coveLowTide();
             shortcut = game.reefShortcutOpen();
+            bridges = game.expansion.nova[Nova.BRIDGES];
             json.append(",\"area\":\"").append(game.inFog() ? "fog" : game.inReef() ? "reef" : cove ? "cove" : "island").append('"');
             json.append(",\"passage\":").append(game.passageTile());
             json.append(",\"terrain\":\"").append(terrain(game)).append('"');
             objects = new byte[size * size];
             Arrays.fill(objects, (byte) -1);
-            finds = home = way = null;
+            finds = home = way = wave = null;
         }
         // The dots of the way to a goal (Trail.java), whenever they change.
         String trail = game.trail.told();
@@ -142,6 +145,9 @@ final class IslandFrame {
             if (!places.equals(finds)) json.append(",\"finds\":").append(finds = places);
             String homestead = game.homestead.places();
             if (!homestead.equals(home)) json.append(",\"home\":").append(home = homestead);
+            // Hives, gorges, tide pools and salt pans: NovaDeeds.places.
+            String second = game.wave.places();
+            if (!second.equals(wave)) json.append(",\"wave\":").append(wave = second);
             int used = 0;
             for (int y = top; y < bottom; y++) {
                 for (int x = left, i = y * size + x; x < right; x++, i++) {

@@ -303,14 +303,21 @@ const skyRim = `
 // muscle looked flat. On Robinson it comes over the left shoulder of whoever looks at him, and leaves the far side darker.
 // The same in thing.mat.
 const modelling = `
-                    #ifndef PALE_RIM
-                    float form = mix(.38, 1.46, smoothstep(-.25, 1., dot(normal, vec3(-.52,.62,.59))));
+                    float form = smoothstep(-.25, 1., dot(normal, vec3(-.52,.62,.59)));
+                    bool bareSkin = made==0 || made==21;
+                    #ifdef PALE_RIM
+                    // Friday: more softly, and on his skin only.
+                    form = bareSkin ? mix(.62, 1.24, form) : 1.;
+                    #else
+                    form = mix(.40, 1.32, form);
+                    #endif
                     if (made==21) form = mix(1., form, .15); // his face stays open
                     reflectedLight.indirectDiffuse *= form;
                     reflectedLight.directDiffuse *= mix(1., form, .4);
+                    // The brightest places stay skin, not oil.
+                    if (bareSkin) reflectedLight.directDiffuse *= 1. - .20*saturate(dot(normal, directionalLights[0].direction));
                     // The warm light of the sand with it.
-                    totalEmissiveRadiance += diffuseColor.rgb*vec3(.24,.18,.13)*dayTone*(form - 1.);
-                    #endif`;
+                    totalEmissiveRadiance += diffuseColor.rgb*vec3(.24,.18,.13)*dayTone*(form - 1.);`;
 
 // The rounded surface is lit with smooth normals, but the shadow map still sees
 // the low-poly hull and printed every facet back onto the skin. Cast from a

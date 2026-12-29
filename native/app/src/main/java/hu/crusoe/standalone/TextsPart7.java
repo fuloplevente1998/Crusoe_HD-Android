@@ -54,6 +54,14 @@ final class TextsPart7 {
             "“We saw an island where a fire burned at night. Three of us swore to come back and see who had lit it.”");
         map.put("„Ha ezt olvasod, valaki gondolt rád, pedig nem is ismert. Add tovább.”",
             "“If you are reading this, someone thought of you without even knowing you. Pass it on.”");
+        map.put("„A ködös sziget tornyát őrzöm, negyven éve. Minden este meggyújtom a lámpát, minden reggel letörlöm a lencsét. Aki ezt olvassa, tudja meg: a fény nem magától ég. Valakinek szolgálnia kell.”",
+            "“I have kept the tower on the foggy island for forty years. Every evening I light the lamp, every morning I wipe the lens. Whoever reads this, know: the light does not burn by itself. Someone has to serve it.”");
+        map.put("„Amit a kapitány a nagy szigeten elásott, az csak a fele volt. A másik felét én rejtettem el, mielőtt a hajó továbbment. A hátoldalra lerajzoltam, amit tudok. A többi a szerencséd dolga.”",
+            "“What the captain buried on the great island was only half of it. I hid the other half before the ship sailed on. I have drawn what I know on the back. The rest is up to your luck.”");
+        map.put("„Ez már az ötödik palackom. Az első négyet a kapitány halászta ki. Most abban bízom, hogy a tenger gyorsabb nála.”",
+            "“This is my fifth bottle. The captain fished out the first four. Now I trust that the sea is faster than him.”");
+        map.put("„A sziget pálmáin vadméhek laknak, a mézük sűrű és sötét. Füsttel közelíts, különben te leszel a vendég, nem a méz.”",
+            "“Wild bees live on the palms of the island, and their honey is thick and dark. Come with smoke, or you will be the guest, not the honey.”");
         map.put("Törött evező","Broken paddle");
         map.put("Félig a homok alatt egy evező hever, a nyelén faragott hal. Péntek leguggol, végighúzza rajta az ujját, és elmosolyodik: ő faragta.",
             "A paddle lies half under the sand, a fish carved on its shaft. Friday crouches, runs a finger along it and smiles: he carved it.");
@@ -151,6 +159,10 @@ final class TextsPart7 {
             "Friday: “The sea brings something today too. Let us look on the shore.”");
         map.put("Péntek: „Az én népem szerint aki tüzet rak, nincs egyedül.”",
             "Friday: “My people say that whoever makes a fire is not alone.”");
+        map.put("Péntek: „Láttad? Hullócsillag! Kívánj valamit!”",
+            "Friday: “Did you see? A shooting star! Make a wish!”");
+        map.put("Péntek: „Hullócsillag! Nálunk azt mondják, valaki hazatalált.”",
+            "Friday: “A shooting star! My people say that somebody has found his way home.”");
         map.put("Fotó mód","Photo mode");
         map.put("Húzd a képet a körbenézéshez","Drag the picture to look around");
         map.put("Kép elmentve","Picture saved");
@@ -225,6 +237,12 @@ final class TextsPart7 {
         map.put("Koppints, ha addig 2D-ben kezdenéd.","Tap to begin in 2D meanwhile.");
         map.put("Az új grafika betöltése…","Loading the new graphics…");
         map.put("Kilépés","Go out");
+        map.put("Ajtó becsukása","Close door");
+        map.put("Ajtó kinyitása","Open door");
+        map.put("Zárás éjszakára","Close for the night");
+        map.put("Ablakok kinyitása","Open windows");
+        map.put("Lámpás eloltása","Put out lantern");
+        map.put("Lámpás meggyújtása","Light lantern");
         map.put("Forgatás","Turn");
         map.put("Áthelyezés","Move");
         map.put("Beszélgetés","Talk");
@@ -237,13 +255,13 @@ final class TextsPart7 {
         map.put("Hálózsák","Sleeping bag");
         map.put("Fonott láda","Wicker chest");
         map.put("Menj a sátradhoz a berendezéshez.","Go to your tent to furnish it.");
-        map.put("Kész a hálózsák! Itt mostantól rövidebb a hosszú pihenés.","The sleeping bag is ready! The long rest is shorter here from now on.");
+        map.put("Kész a hálózsák! Itt mostantól rövidebb az alvás.","The sleeping bag is ready! Sleeping is shorter here from now on.");
         map.put("Otthonosabb lett a sátor. Bármikor arrébb rakhatod.","The tent feels more like home. You can move it at any time.");
         map.put("Kicsi, de minden kéznél van.","Small, but everything is at hand.");
         map.put("Vászonfal, földes padló. Pár dologgal kényelmesebb lenne az éjszaka.","Canvas walls, an earthen floor. A few things would make the night more comfortable.");
-        map.put("Hosszú pihenés itt","Long rest here");
+        map.put("Alvás itt","Sleep here");
         map.put("perc","min");
-        map.put("Ággyal rövidebb a hosszú pihenés","With a bed the long rest is shorter");
+        map.put("Ággyal rövidebb az alvás","With a bed, sleeping is shorter");
         map.put("Ha lebontod a sátrat, a berendezése veled megy.","When you take the tent down, its furnishing goes with you.");
         map.put("Sátor","Tent");
         map.put("A tábori tárolóban van.","It is in the camp storage.");
@@ -262,7 +280,6 @@ final class TextsPart7 {
         map.put("Az út az északkeleti öbölből indul. Két sziklát kell felrobbantanod hozzá.","The way starts from the north-eastern bay. You have to blast two boulders.");
         map.put("Barlangokban és a Ködszigeten találsz, ott fejsze kell hozzá.","Found in caves and on Fog Island, where it takes an axe.");
         map.put("A Ködszigeten terem, bozótvágó kell hozzá.","Grows on Fog Island, it takes a machete.");
-        map.put("Az esővízgyűjtő ad, amikor esik.","The rain collector gives it when it rains.");
         map.put("Szerszámok","Tools");
         map.put("A hajóhoz","For the ship");
         map.put("Alapanyagok","Materials");
@@ -271,7 +288,7 @@ final class TextsPart7 {
         map.put("Ezt a szabadban rakhatod le. Előbb lépj ki.","You can put this down in the open. Step outside first.");
         map.put("Itt már van ágy. Ezt a szabadban rakhatod le.","There is a bed here already. You can put this one down in the open.");
         map.put("Nincs nálad ágy.","You have no bed with you.");
-        map.put("A helyére került az ágyad! Itt mostantól rövidebb a hosszú pihenés.","Your bed is in its place! The long rest is shorter here from now on.");
+        map.put("A helyére került az ágyad! Itt mostantól rövidebb az alvás.","Your bed is in its place! Sleeping is shorter here from now on.");
         map.put("Ezt a szabadban építheted meg. Előbb lépj ki.","You can build this in the open. Step outside first.");
         // The way to a goal of the Journal (Trail.java).
         map.put("Fénylő pöttyök mutatják az utat. A Naplóban elrejtheted őket.","Glowing dots show the way. You can hide them in the Journal.");
@@ -286,9 +303,28 @@ final class TextsPart7 {
         map.put("Megsütöm","Roast it");
         map.put("Megfőzöm mind","Boil all");
         map.put("Megsütöm mind","Roast all");
+        map.put("Darab: ","Amount: ");
         map.put("Sütve is mérgező. Jobb, ha nem eszed meg.","Poisonous even when roasted. Better not to eat it.");
         map.put("A tűznél főtt, még gőzölög. Bárhol megeheted.","Boiled at the fire, still steaming. You can eat it anywhere.");
         map.put("A tűzön sült, illatos falat. Bárhol megeheted.","Roasted on the fire, a fragrant bite. You can eat it anywhere.");
         map.put("Az állat észrevett. Lassan vagy fák mögül közelebb jutsz hozzá.","The animal has seen you. Go slowly or stay behind trees to get closer.");
+        map.put("Mind","All");
+        map.put("Étel","Food");
+        map.put("Eszköz","Tool");
+        map.put("Alapanyag","Material");
+        map.put("Ruha","Clothes");
+        map.put("Ebben a csoportban nincs semmi.","Nothing in this group.");
+        map.put("Gyors evés","Quick bite");
+        map.put("Most nincs mit ennie.","Nothing to eat right now.");
+        map.put("Recept levétele a képernyőről","Take the recipe off the screen");
+        map.put("Recept kitűzése a képernyőre","Pin the recipe to the screen");
+        map.put("Felület","Interface");
+        map.put("Világos","Light");
+        map.put("Sötét","Dark");
+        map.put("Napszak","By hour");
+        map.put("Egész térkép","Whole map");
+        map.put("Stabil 60, lágyabb kép","Steady 60, softer picture");
+        map.put("Be","On");
+        map.put("Meleg telefonon inkább lágyabb lesz a kép, mint akadozó. Hűvös telefonon nem változtat.","On a hot phone the picture gets softer rather than stutter. On a cool phone nothing changes.");
     }
 }

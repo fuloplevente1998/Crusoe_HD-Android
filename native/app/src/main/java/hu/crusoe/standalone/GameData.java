@@ -60,17 +60,11 @@ public final class GameData {
         for(int i=0;i<events.length;i++)events[i].text=HungarianTexts.EVENT_TEXTS[i];
         // Expansion catalog (ids 120+): appended in code so the pinned
         // pack and the original ids/recipes stay byte-identical.
-        for(int i=0;i<ExpansionCatalog.ITEMS.length;i++){
-            ExpansionCatalog.ItemDef def=ExpansionCatalog.ITEMS[i];
-            Item item=new Item();
-            item.name=def.hu();item.english=def.en();item.description=def.descHu();
-            item.attributes[0]=def.pickupTool();item.attributes[1]=def.eatTool();
-            item.attributes[3]=def.food();item.attributes[4]=def.water();
-            item.attributes[6]=def.health();
-            item.clothingSlot=-1;item.category=0;
-            packed[ExpansionCatalog.FIRST_ID+i]=item;
-        }
-        for(int id=Kitchen.FIRST;id<packed.length;id++)packed[id]=Kitchen.item(id,packed);
+        for(int i=0;i<ExpansionCatalog.ITEMS.length;i++)packed[ExpansionCatalog.FIRST_ID+i]=made(ExpansionCatalog.ITEMS[i]);
+        packed[ExpansionCatalog.TORCH]=made(ExpansionCatalog.TORCH_ITEM);
+        for(int i=0;i<ExpansionCatalog.ITEMS2.length;i++)packed[ExpansionCatalog.EXTRA_FIRST+i]=made(ExpansionCatalog.ITEMS2[i]);
+        // The cooked foods last: one of them is made of a second-wave item.
+        for(int id=0;id<packed.length;id++)if(Kitchen.isCooked(id))packed[id]=Kitchen.item(id,packed);
         items=packed;
         for(int i=0;i<ExpansionCatalog.RECIPES.length;i++){
             ExpansionCatalog.RecipeDef def=ExpansionCatalog.RECIPES[i];
@@ -88,4 +82,13 @@ public final class GameData {
     }
     public int tile(int layer,int x,int y){return layers[layer][y*width+x]&255;}
     public Recipe recipe(int item){for(Recipe r:recipes)if(r.item==item)return r;return null;}
+    private static Item made(ExpansionCatalog.ItemDef def){
+        Item item=new Item();
+        item.name=def.hu();item.english=def.en();item.description=def.descHu();
+        item.attributes[0]=def.pickupTool();item.attributes[1]=def.eatTool();
+        item.attributes[3]=def.food();item.attributes[4]=def.water();
+        item.attributes[6]=def.health();
+        item.clothingSlot=-1;item.category=0;
+        return item;
+    }
 }

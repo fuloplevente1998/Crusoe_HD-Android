@@ -57,12 +57,12 @@ public:
     int triangles() const { return mCorners; }   // triangles in the picture
     filament::View* view() { return mView; }
     // Test builds: draws without one of these, to find what costs a phone the most (Trial.cpp).
-    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, LAST, ONCE, FLAT, MIRRORS, HILLS, WHOLE, PARTS };
+    enum Part { ALL, SHADOWS, CORNERS, SHAFTS, SAMPLES_, UPSCALE, GLOW, GROWTH, WATER, GROUND, LAST, ONCE, FLAT, MIRRORS, HILLS, WHOLE, SHARP, PARTS };
     void without(int part);
 
 private:
     struct Buffers { filament::VertexBuffer* points; filament::IndexBuffer* corners; int count; };
-    struct Level { utils::Entity seen, shade, form; filament::MaterialInstance *paint = nullptr, *cast = nullptr, *shape = nullptr, *look = nullptr; Buffers model, whole; int corners = 0; };
+    struct Level { utils::Entity seen, shade, form, solid; filament::MaterialInstance *paint = nullptr, *cast = nullptr, *shape = nullptr, *look = nullptr, *firm = nullptr; Buffers model, whole; int corners = 0; };
     struct Block { float x0, y0, z0, x1, y1, z1; int from, to; };
     struct Grove { Kind kind; std::vector<float> spots; int first; std::vector<Level> levels; std::vector<Block> blocks; std::vector<float> reach, radius, top, wide; float middle[3]; };
 
@@ -179,7 +179,7 @@ private:
     std::function<filament::Material*(const char*, const std::vector<const char*>&)> mMake;
     filament::MaterialInstance* mSea;
     utils::Entity mSeaSeen;
-    filament::Material *mPlant, *mBroad, *mStony, *mCaster, *mSoil, *mWater;
+    filament::Material *mPlant, *mBroad, *mStony, *mSolid, *mCaster, *mSoil, *mWater;
     filament::Texture *mSheet, *mSprays, *mLeaves, *mGrain;
     filament::Texture* mNone = nullptr;        // black, for the sunlit air where there is none
     float mReach = 25, mCasters = 0, mGrey = 0;  // of the shadows, in world units; how grey the stones are

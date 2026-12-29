@@ -11,7 +11,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/TextsPart1.java \
   app/src/main/java/hu/crusoe/standalone/TextsPart2.java \
   app/src/main/java/hu/crusoe/standalone/TextsPart3.java \
-  app/src/main/java/hu/crusoe/standalone/TextsPart4.java app/src/main/java/hu/crusoe/standalone/TextsPart5.java app/src/main/java/hu/crusoe/standalone/TextsPart6.java app/src/main/java/hu/crusoe/standalone/TextsPart7.java \
+  app/src/main/java/hu/crusoe/standalone/TextsPart4.java app/src/main/java/hu/crusoe/standalone/TextsPart5.java app/src/main/java/hu/crusoe/standalone/TextsPart6.java app/src/main/java/hu/crusoe/standalone/TextsPart7.java app/src/main/java/hu/crusoe/standalone/TextsPart8.java \
   app/src/main/java/hu/crusoe/standalone/ItemArtMap.java \
   app/src/main/java/hu/crusoe/standalone/PerfMeter.java \
   app/src/main/java/hu/crusoe/standalone/GameEngine.java \
@@ -19,7 +19,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/IslandGathering.java \
   app/src/main/java/hu/crusoe/standalone/KeeperStory.java \
   app/src/main/java/hu/crusoe/standalone/IslandStory.java \
-  app/src/main/java/hu/crusoe/standalone/IslandCrafting.java \
+  app/src/main/java/hu/crusoe/standalone/IslandCrafting.java app/src/main/java/hu/crusoe/standalone/CampActions.java app/src/main/java/hu/crusoe/standalone/Batches.java \
   app/src/main/java/hu/crusoe/standalone/CampRest.java \
   app/src/main/java/hu/crusoe/standalone/BuildingGround.java \
   app/src/main/java/hu/crusoe/standalone/ShoreChanges.java \
@@ -34,14 +34,16 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/QuietReef.java \
   app/src/main/java/hu/crusoe/standalone/ExpansionCatalog.java \
   app/src/main/java/hu/crusoe/standalone/FogIsland.java \
-  app/src/main/java/hu/crusoe/standalone/WeatherSystem.java \
+  app/src/main/java/hu/crusoe/standalone/WeatherSystem.java app/src/main/java/hu/crusoe/standalone/WaterStore.java app/src/main/java/hu/crusoe/standalone/CampLife.java app/src/main/java/hu/crusoe/standalone/Instruments.java \
   app/src/main/java/hu/crusoe/standalone/ExpansionState.java \
-  app/src/main/java/hu/crusoe/standalone/Exposure.java app/src/main/java/hu/crusoe/standalone/Deed.java \
+  app/src/main/java/hu/crusoe/standalone/Nova.java app/src/main/java/hu/crusoe/standalone/NovaDeeds.java app/src/main/java/hu/crusoe/standalone/WildHive.java app/src/main/java/hu/crusoe/standalone/StarWatch.java \
+  app/src/main/java/hu/crusoe/standalone/DiscoveryCooking.java app/src/main/java/hu/crusoe/standalone/RopeBridges.java \
+  app/src/main/java/hu/crusoe/standalone/Exposure.java app/src/main/java/hu/crusoe/standalone/Clothes.java app/src/main/java/hu/crusoe/standalone/Deed.java app/src/main/java/hu/crusoe/standalone/SitRest.java \
   app/src/main/java/hu/crusoe/standalone/FirstDay.java \
   app/src/main/java/hu/crusoe/standalone/Discoveries.java app/src/main/java/hu/crusoe/standalone/CaveRoom.java app/src/main/java/hu/crusoe/standalone/HutWalls.java app/src/main/java/hu/crusoe/standalone/Doorway.java \
   app/src/main/java/hu/crusoe/standalone/Hints.java \
   app/src/main/java/hu/crusoe/standalone/DawnEvents.java \
-  app/src/main/java/hu/crusoe/standalone/Homestead.java app/src/main/java/hu/crusoe/standalone/Kitchen.java app/src/main/java/hu/crusoe/standalone/Flights.java app/src/main/java/hu/crusoe/standalone/Reactions.java app/src/main/java/hu/crusoe/standalone/FridayTalk.java app/src/main/java/hu/crusoe/standalone/Keepsakes.java app/src/main/java/hu/crusoe/standalone/Washed.java app/src/main/java/hu/crusoe/standalone/Achievements.java app/src/main/java/hu/crusoe/standalone/Friday.java \
+  app/src/main/java/hu/crusoe/standalone/Homestead.java app/src/main/java/hu/crusoe/standalone/Kitchen.java app/src/main/java/hu/crusoe/standalone/Meals.java app/src/main/java/hu/crusoe/standalone/Flights.java app/src/main/java/hu/crusoe/standalone/Reactions.java app/src/main/java/hu/crusoe/standalone/FridayTalk.java app/src/main/java/hu/crusoe/standalone/SkySigns.java app/src/main/java/hu/crusoe/standalone/Keepsakes.java app/src/main/java/hu/crusoe/standalone/Washed.java app/src/main/java/hu/crusoe/standalone/Achievements.java app/src/main/java/hu/crusoe/standalone/Friday.java \
   app/src/main/java/hu/crusoe/standalone/SeaLife.java app/src/main/java/hu/crusoe/standalone/Canoe.java app/src/main/java/hu/crusoe/standalone/Hut.java app/src/main/java/hu/crusoe/standalone/HutRoom.java app/src/main/java/hu/crusoe/standalone/Challenge.java \
   app/src/main/java/hu/crusoe/standalone/ResourceRespawn.java \
   app/src/main/java/hu/crusoe/standalone/HarvestGame.java \
@@ -49,12 +51,13 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/Combat.java app/src/main/java/hu/crusoe/standalone/Wary.java app/src/main/java/hu/crusoe/standalone/Roam.java \
   app/src/main/java/hu/crusoe/standalone/SoundMix.java \
   app/src/main/java/hu/crusoe/standalone/SoundScene.java \
-  tests/FieldChecks.java tests/CaveChecks.java tests/HutWallChecks.java tests/DoorwayChecks.java tests/TrailChecks.java tests/GapChecks.java tests/BulkChecks.java tests/WaryChecks.java tests/RoamChecks.java tests/CombatChecks.java tests/ExposureChecks.java tests/FirstDayChecks.java tests/DiscoveryChecks.java tests/HomesteadChecks.java tests/IslandChecks.java tests/FridayChecks.java tests/SeaChecks.java tests/SoundChecks.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java tests/QuestChecks.java tests/ExpansionChecks.java
+  tests/FieldChecks.java tests/CaveChecks.java tests/NovaChecks.java tests/HutWallChecks.java tests/DoorwayChecks.java tests/TrailChecks.java tests/GapChecks.java tests/BulkChecks.java tests/BatchChecks.java tests/WaryChecks.java tests/RoamChecks.java tests/CombatChecks.java tests/ExposureChecks.java tests/FirstDayChecks.java tests/DiscoveryChecks.java tests/HomesteadChecks.java tests/IslandChecks.java tests/FridayChecks.java tests/SeaChecks.java tests/SoundChecks.java tests/EngineChecks.java tests/VoyageChecks.java tests/PlaythroughChecks.java tests/SurvivalChecks.java tests/TextsChecks.java tests/QuestChecks.java tests/ExpansionChecks.java tests/ItemUseChecks.java tests/CampLifeChecks.java
 bash scripts/test_respawn.sh
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.EngineChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests SurvivalChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.TextsChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.QuestChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.BatchChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.ExpansionChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.ExposureChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.FirstDayChecks app/src/main/assets/world.pack
@@ -74,3 +77,6 @@ bash scripts/test_respawn.sh
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.GapChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.WaryChecks app/src/main/assets/world.pack
 "$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.RoamChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.ItemUseChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.CampLifeChecks app/src/main/assets/world.pack
+"$TASK_JAVA" -ea -cp build/engine-tests hu.crusoe.standalone.NovaChecks app/src/main/assets/world.pack

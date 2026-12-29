@@ -12,9 +12,9 @@ final class Homestead {
     /** The fields of ExpansionState.home. The last ones are kept free. */
     static final int TRUST=0, FED_DAY=1, PEN_TILE=2, GOATS=3, MILK_DAY=4, GARDEN_TILE=5, BED=6, MEDALS=9, FLAGS=10, FIELDS=16;
     static final int PERCH_SEEN=1, HARVESTED=2;
-    static final int TAME=3, MOST_GOATS=3, BEDS=3, RIPE=3, HARVEST=4;
-    /** storyAction() of GameEngine. */
-    static final int FEED=30, CATCH=31, MILK=32, PEN=33, GARDEN=34;
+    static final int TAME=3, MOST_GOATS=3, BEDS=3, RIPE=3, HARVEST=4, RICH_HARVEST=6;
+    /** storyAction() of GameEngine. 35 to 44 belong to Friday, the sea, the canoe, the hut and the washed-up things. */
+    static final int FEED=30, CATCH=31, MILK=32, PEN=33, GARDEN=34, CHEESE=45;
     /** What the parrot sits on until it follows him. */
     static final int PERCH_TILE=at(34,118);
     /** The thing a crop is sown from and brings, by its number. */
@@ -38,6 +38,7 @@ final class Homestead {
     final Hut tent;
     final HutRoom room;
     final Challenge challenge;
+    final SkySigns sky=new SkySigns();
     private float wait, still;
     private String news;
     private int danger=-1, stormTold=-1;
@@ -75,6 +76,11 @@ final class Homestead {
     int trust(){return get(TRUST);}
     boolean tame(){return trust()==TAME;}
     boolean milked(){return get(MILK_DAY)==game.day;}
+    /** The cheese state lives in the second-wave block, not with the pen. */
+    private int[] nova(){return game.expansion.nova;}
+    int cheeseDay(){return nova()[Nova.CHEESE_DAY];}
+    boolean cheeseRipening(){return cheeseDay()>0;}
+    boolean cheeseRipe(){return cheeseRipening()&&game.day>=cheeseDay()+2;}
     int crop(int bed){return get(BED+bed)&7;}
     int stage(int bed){return get(BED+bed)>>3&3;}
     boolean wet(int bed){return (get(BED+bed)&WET)!=0;}
@@ -84,7 +90,7 @@ final class Homestead {
     boolean blocks(int tile){return get(PEN_TILE)>0&&within(tile,pen(),WIDE,DEEP)||friday.blocks(tile)||canoe.blocks(tile);}
     /** Ground that is taken already. */
     boolean covers(int tile){
-        return tile==PERCH_TILE||blocks(tile)||friday.covers(tile)||sea.covers(tile)||washed.covers(tile)||canoe.covers(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
+        return tile==PERCH_TILE||NovaDeeds.covers(tile)||blocks(tile)||friday.covers(tile)||sea.covers(tile)||washed.covers(tile)||canoe.covers(tile)||get(GARDEN_TILE)>0&&within(tile,garden(),BEDS,1);
     }
     private static boolean within(int tile,int corner,int wide,int deep){
         int x=tile%180-corner%180,y=tile/180-corner/180;
@@ -134,7 +140,7 @@ final class Homestead {
         if(wait>0||game.isDead())return;
         wait=.5f;
         int told=game.noticeRevision;
-        medals.look();friday.update();sea.update();washed.update();hut.update();tent.update();challenge.update();
+        medals.look();friday.update();sea.update();washed.update();hut.update();tent.update();challenge.update();sky.look(game);
         if(game.inIsland()){
             if(Exposure.raining(game.weather()))for(int i=0;i<BEDS;i++)if(garden()>=0)state()[BED+i]|=WET;
             if((get(FLAGS)&PERCH_SEEN)==0&&game.near(PERCH_TILE,SIGHT)){
@@ -167,12 +173,12 @@ final class Homestead {
         if(danger>=0&&before<0&&still<=0){
             // One warning, not one for every step of the animal.
             still=20;alarms++;
-            game.say(Texts.t("A papagáj rikolt")+": "+Texts.t(game.data.items[game.objectAt(danger)].name)+" "+game.finds.direction(danger)+"!");
+            game.say(game.life.parrot()+" "+Texts.t("rikolt")+": "+Texts.t(game.data.items[game.objectAt(danger)].name)+" "+game.finds.direction(danger)+"!");
         }
         int block=game.day*8+WeatherSystem.blockOf(game.hour);
         if(danger<0&&stormTold!=block&&game.weather()!=WeatherSystem.STORM&&game.forecastWeather()==WeatherSystem.STORM&&game.exposure.quiet()){
             stormTold=block;alarms++;
-            game.say("A papagáj nyugtalan: vihar közeleg.");
+            game.say(game.life.parrot()+" "+Texts.t("nyugtalan: vihar közeleg."));
         }
     }
     /** Four in the morning: what had water has grown. */
@@ -198,7 +204,10 @@ final class Homestead {
         if(story==0)story=washed.action();
         if(story!=0)return story;
         if(pen()>=0&&goats()<MOST_GOATS&&game.inventory[ROPE]>0&&wildGoat()>=0)return CATCH;
-        if(pen()>=0&&nearBlock(pen(),WIDE,DEEP,1.4f))return goats()>0&&!milked()?MILK:PEN;
+        if(pen()>=0&&nearBlock(pen(),WIDE,DEEP,1.4f)){
+            if(cheeseRipe())return CHEESE;
+            return goats()>0&&!milked()?MILK:PEN;
+        }
         if(garden()>=0&&nearBlock(garden(),BEDS,1,1.2f))return GARDEN;
         return !tame()&&game.near(PERCH_TILE,REACH)?FEED:Math.max(hut.action(),tent.action());
     }
@@ -208,6 +217,7 @@ final class Homestead {
             case FEED->"Papagáj etetése";
             case CATCH->"Kecske befogása";
             case MILK->"Fejés";
+            case CHEESE->"Sajt kivétele";
             case PEN->"Karám";
             case GARDEN->"Veteményes";
             case SeaLife.WATCH->"Teknős";
@@ -246,7 +256,7 @@ final class Homestead {
         for(int item:FRUIT)if(fruit<0&&game.inventory[item]>0)fruit=item;
         if(fruit<0)return tell("A papagáj félrebillenti a fejét. Hozz neki gyümölcsöt: mangót, banánt, papaját, bogyót vagy ananászt.");
         int gift=fruit,trust=trust()+1;
-        String told=doing(trust==TAME?"Megszelídült! A papagáj ezentúl elkísér, és szól, ha veszély közeleg."
+        String told=doing(trust==TAME?"Megszelídült! A papagáj ezentúl elkísér, és szól, ha veszély közeleg. Az Eredmények és társak lapon nevet adhatsz neki."
                 :trust==1?"A papagáj óvatosan elvette a gyümölcsöt. Bizalom: 1/3":"A papagáj már a kezedből eszik. Bizalom: 2/3",()->{
             game.inventory[gift]--;state()[TRUST]=trust;state()[FED_DAY]=game.day;state()[FLAGS]|=PERCH_SEEN;
         },save);
@@ -258,19 +268,49 @@ final class Homestead {
         int tile=wildGoat();
         if(action()!=CATCH||tile<0)return tell("Nincs vadkecske a közelben.");
         if(game.energy<12)return tell("Túl fáradt vagy hozzá. Előbb pihenj egyet.");
-        return doing("Kötélre fogtad a vadkecskét, és a karámba vezetted.",()->{
-            game.objects[tile]=0;game.inventory[ROPE]--;state()[GOATS]++;game.energy-=6;
+        return doing("Kötélre fogtad a vadkecskét, és a karámba vezetted. A karámnál nevet adhatsz neki.",()->{
+            game.objects[tile]=0;game.inventory[ROPE]--;game.life.forget(goats()+1);state()[GOATS]++;game.energy-=6;
             if(game.selected==tile)game.selected=-1;
         },save);
     }
     String milk(GameEngine.SaveCommit save)throws IOException {
         if(action()!=MILK)return tell("Ma már megfejted a kecskéket. Holnap reggel lesz új tej.");
         int goats=goats();
-        String told=doing("Friss kecsketejet ittál.",()->{
+        String from=game.life.goats();
+        String told=doing(from.isEmpty()?"Friss kecsketejet ittál.":Texts.t("Friss kecsketejet ittál.")+" ("+from+")",()->{
             state()[MILK_DAY]=game.day;
             game.food=Math.min(100,game.food+8*goats);game.water=Math.min(100,game.water+14*goats);
         },save);
         game.quests.hear(QuestManager.EV_PICKUP,0);
+        return told;
+    }
+    /** The day's milk, set aside instead of drunk: one cheese for every goat, ripe in two days. */
+    String setCheese(GameEngine.SaveCommit save)throws IOException {
+        if(cheeseRipening())return tell("Már érlelődik egy sajt a karámnál. Előbb vedd ki azt.");
+        if(goats()<=0)return tell("Nincs kecskéd, nincs miből sajtot készíteni.");
+        if(!milked())return tell("Előbb fejd meg a kecskéket: a sajt a friss tejből készül.");
+        int goats=goats();
+        return doing("Eltetted a sajtot érlelni a karámnál. Két nap múlva veheted ki.",()->{
+            nova()[Nova.CHEESE_DAY]=game.day;
+            nova()[Nova.CHEESE_GOATS]=goats;
+        },save);
+    }
+    String takeCheese(GameEngine.SaveCommit save)throws IOException {
+        if(!cheeseRipening())return tell("Nem érlelődik sajt a karámnál.");
+        if(!cheeseRipe())return tell("A sajt még nem érett meg: két nap kell neki.");
+        int count=nova()[Nova.CHEESE_GOATS];
+        if(count<1)count=1;
+        if(game.inventory[ExpansionCatalog.GOAT_CHEESE]>GameEngine.MAX_ITEM_AMOUNT-count)
+            return tell("Ennyi sajt nem fér a tarisznyádba.");
+        int cheese=count;
+        String told=doing("Kivetted a sajtot: +"+cheese+" "+game.data.items[ExpansionCatalog.GOAT_CHEESE].name,()->{
+            for(int i=0;i<cheese;i++){
+                game.inventory[ExpansionCatalog.GOAT_CHEESE]++;
+                game.recordQuestEvent(QuestManager.EV_PICKUP,ExpansionCatalog.GOAT_CHEESE);
+            }
+            nova()[Nova.CHEESE_DAY]=0;nova()[Nova.CHEESE_GOATS]=0;
+        },save);
+        if(pen()>=0)game.deed.begin(Deed.GET,ExpansionCatalog.GOAT_CHEESE,pen(),0);
         return told;
     }
 
@@ -328,10 +368,11 @@ final class Homestead {
         return doing(pen?goats>0?"Lebontottad a karámot, a kecskék szabadon futottak.":"Lebontottad a karámot.":"Felszámoltad a veteményest.",()->{
             for(int i=0;i<cost.length;i+=2)game.inventory[cost[i]]+=cost[i+1];
             if(pen){
+                game.life.forget(1);
                 state()[PEN_TILE]=state()[GOATS]=0;
                 int left=goats;
                 for(int y=0;y<DEEP;y++)for(int x=0;x<WIDE&&left>0;x++,left--)game.objects[corner+y*180+x]=(byte)(GOAT+1);
-            }else{state()[GARDEN_TILE]=0;Arrays.fill(state(),BED,BED+BEDS,0);}
+            }else{state()[GARDEN_TILE]=nova()[Nova.RICH_BEDS]=0;Arrays.fill(state(),BED,BED+BEDS,0);}
         },save);
     }
 
@@ -348,10 +389,28 @@ final class Homestead {
     }
     String water(GameEngine.SaveCommit save)throws IOException {
         if(garden()<0||!thirsty())return tell("A veteményes most nem kér vizet.");
-        if(game.inventory[RAINWATER]<1)return tell("Az öntözéshez esővíz kell. Az esővízgyűjtő ad, vagy várj egy esőre.");
+        if(game.waters.forGarden()<1)return tell("Az öntözéshez esővíz kell: a tarisznyádból vagy a szigeten álló hordódból. Vagy várj egy esőre.");
         return doing("Megöntözted a veteményest.",()->{
-            game.inventory[RAINWATER]--;
+            game.waters.waterGarden();
             for(int i=0;i<BEDS;i++)state()[BED+i]|=WET;
+        },save);
+    }
+    // ---- guano: one handful for all that grows, and each of those beds gives half as much again
+
+    boolean rich(int bed){return (nova()[Nova.RICH_BEDS]>>bed&1)!=0;}
+    /** The beds a handful would do good to: something grows there and has had none yet. */
+    private int hungry(){
+        int beds=0;
+        for(int i=0;i<BEDS;i++)if(garden()>=0&&crop(i)>0&&stage(i)<RIPE&&!rich(i))beds|=1<<i;
+        return beds;
+    }
+    boolean wantsGuano(){return hungry()!=0;}
+    String fertilise(GameEngine.SaveCommit save)throws IOException {
+        int beds=hungry();
+        if(beds==0)return tell("A veteményesben most nincs mit trágyázni.");
+        if(game.inventory[ExpansionCatalog.GUANO]<1)return tell("Nincs nálad guanó. A barlang mélyén, a földalatti tónál gyűjtheted.");
+        return doing("Guanót szórtál a veteményesbe. Ami most nő, abból ágyásonként hatot szedhetsz négy helyett.",()->{
+            game.inventory[ExpansionCatalog.GUANO]--;nova()[Nova.RICH_BEDS]|=beds;
         },save);
     }
     boolean ripe(){for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE)return true;return false;}
@@ -359,16 +418,16 @@ final class Homestead {
         if(!ripe())return tell("Még semmi sem érett be.");
         int[] items=new int[2*BEDS];
         int n=0;
-        for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE){items[n++]=CROPS[crop(i)];items[n++]=HARVEST;}
+        for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE){items[n++]=CROPS[crop(i)];items[n++]=rich(i)?RICH_HARVEST:HARVEST;}
         items=Arrays.copyOf(items,n);
-        for(int i=0;i<n;i+=2)if(game.inventory[items[i]]>GameEngine.MAX_ITEM_AMOUNT-HARVEST*BEDS)return tell("Ennyi termés nem fér a tarisznyádba.");
+        for(int i=0;i<n;i+=2)if(game.inventory[items[i]]>GameEngine.MAX_ITEM_AMOUNT-(nova()[Nova.RICH_BEDS]>0?RICH_HARVEST:HARVEST)*BEDS)return tell("Ennyi termés nem fér a tarisznyádba.");
         int[] crops=items;
         String told=doing(game.finds.list(crops),()->{
             for(int i=0;i<crops.length;i+=2)for(int k=0;k<crops[i+1];k++){
                 game.inventory[crops[i]]++;
                 game.recordQuestEvent(QuestManager.EV_PICKUP,crops[i]);
             }
-            for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE)bed(i,0,0,wet(i));
+            for(int i=0;i<BEDS;i++)if(crop(i)>0&&stage(i)==RIPE){bed(i,0,0,wet(i));nova()[Nova.RICH_BEDS]&=~(1<<i);}
             state()[FLAGS]|=HARVESTED;
         },save);
         game.quests.hear(QuestManager.EV_PICKUP,crops[0]);

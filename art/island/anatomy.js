@@ -33,7 +33,7 @@ const ARM = [[.305, 1.45, 0], [.437, 1.137, .030]], FORE = [[.437, 1.137, .030],
 // How stout the arm is at a height, core and muscles alike: most from the shoulder's lower half to the thick of the
 // forearm, less where it joins the chest and the hand.
 const STOUT = [[.945, 1.20], [1.060, 1.22], [1.137, 1.25], [1.320, 1.25], [1.440, 1.13], [1.520, 1.04]];
-function stout(part) {
+const stouter = STOUT => part => {
     const at = y => { const i = STOUT.findIndex(([h]) => h > y); if (i < 1) return (i ? STOUT.at(-1) : STOUT[0])[1]; const [a, b] = [STOUT[i - 1], STOUT[i]]; return a[1] + (b[1] - a[1]) * smoothstep(y, a[0], b[0]); };
     // Away from the bone, and thicker.
     const swell = ([x, y, z], radius) => {
@@ -44,18 +44,18 @@ function stout(part) {
     const a = swell(part.from, part.start), b = swell(part.to, part.end), half = k => (a[k] + b[k]) / 2, out = { ...part, from: a.slice(0, 3), to: b.slice(0, 3), start: a[3], end: b[3] };
     if (part.belly) { const m = part.belly.map((v, k) => v + (k < 3 ? (part.from[k] + part.to[k]) / 2 : (part.start + part.end) / 2)); out.belly = swell(m.slice(0, 3), m[3]).map((v, k) => v - half(k)); }
     return out;
-}
+};
 
 // ---- the volumes ---------------------------------------------------------
 // Each muscle stands on a leaner core and rises two to five hundredths above it, or neither the light nor the outline finds it.
-const forearm = on('Forearm',
+const forearmOf = stout => on('Forearm',
     limb(FORE[0], FORE[1], .044, .031, .030),
     fibre(.018, [.438, 1.215, .034, .020], [.477, 1.086, .054, .036], [.468, .968, .092, .017]),
     fibre(.018, [.418, 1.140, .040, .024], [.418, 1.070, .070, .035], [.443, .962, .098, .017]),
     fibre(.018, [.440, 1.150, -.002, .024], [.460, 1.056, .020, .032], [.462, .955, .074, .018]),
     ball([.438, 1.130, -.014], [.026, .034, .022], .016),
     ball([.476, .962, .064], [.015, .017, .015], .014)).map(stout);
-const bulk = [
+const bulkOf = stout => [
     ...on('Hips', ball([0, .95, -.005], [.212, .12, .148], .08)),
     ...on('Chest',
         ball([0, 1.098, .001], [.186, .212, .150], .070),
@@ -85,18 +85,20 @@ const bulk = [
         fibre(.016, [.338, 1.385, .030, .022], [.386, 1.268, .051, .046], [.430, 1.160, .046, .018]),
         fibre(.016, [.330, 1.405, -.034, .026], [.384, 1.292, -.041, .043], [.432, 1.170, -.016, .021]),
         fibre(.014, [.372, 1.350, -.012, .022], [.416, 1.248, -.004, .033], [.440, 1.160, .004, .020])).map(stout),
-    ...forearm,
+    ...forearmOf(stout),
 ];
-const torso = finder(bulk), arm = torso.round(...ARM), fore = torso.round(...FORE), side = (turn, y) => torso.round([0, y, 0], [0, y, 0])(0, turn);
 const line = (find, points, ...how) => furrow(points.map(p => find(...p)), ...how);
-const foreLines = [
+const foreLinesOf = fore => [
     line(fore, [[-.10, 14], [.16, 26], [.46, 34], [.80, 30]], .0135, .006, .62),
     line(fore, [[.04, 118], [.34, 122], [.74, 116]], .0135, .005, .50),
     line(fore, [[.02, -128], [.30, -118], [.70, -104]], .0135, .005, .42),
     line(fore, [[-.05, -30], [-.03, 0], [-.05, 30]], .0135, .004, .45),
     // A vein down to the thumb.
     line(fore, [[.12, 62], [.40, 52], [.66, 60], [.98, 34]], .0055, -.0030)];
-export const trunk = [...bulk, ...on('Chest',
+/** Chest, belly, back and arms, with the furrows between their muscles. Friday has the same, leaner (friday-build.js). */
+export function trunkOf(arms = STOUT) {
+    const bulk = bulkOf(stouter(arms)), torso = finder(bulk), arm = torso.round(...ARM), fore = torso.round(...FORE), side = (turn, y) => torso.round([0, y, 0], [0, y, 0])(0, turn);
+    return [...bulk, ...on('Chest',
     // Under the chest, between its halves, and where it slips below the shoulder.
     line(torso.front, [[.022, 1.352], [.070, 1.326], [.130, 1.327], [.190, 1.356], [.236, 1.412]], .0177, .009, 1),
     line(torso.front, [[0, 1.545], [0, 1.45], [0, 1.335]], .0153, .008, .62),
@@ -120,7 +122,10 @@ export const trunk = [...bulk, ...on('Chest',
     line(arm, [[.20, -18], [.36, 34], [.46, 84], [.37, 128], [.20, 172]], .0190, .008, .60),
     line(arm, [[.46, 78], [.68, 84], [.96, 66]], .0142, .007, .70),
     line(arm, [[.24, -74], [.55, -88], [.92, -76]], .0153, .007, .66),
-    line(arm, [[.44, 176], [.66, 164], [.84, 170]], .0142, .006, .46)), ...on('Forearm', foreLines)];
+    line(arm, [[.44, 176], [.66, 164], [.84, 170]], .0142, .006, .46)), ...on('Forearm', foreLinesOf(fore))];
+}
+export const trunk = trunkOf();
+const forearm = forearmOf(stouter(STOUT)), foreLines = foreLinesOf(finder(bulkOf(stouter(STOUT))).round(...FORE));
 
 // A little larger than life, like his head.
 const larger = 1.18, wristAt = [.453, .945, .090], grow = p => p.map((v, k) => wristAt[k] + (v - wristAt[k]) * larger);
@@ -222,21 +227,29 @@ export function toes(s) {
 
 // ---- paint ---------------------------------------------------------------
 export const blotch = (x, y, z) => .5 + .25 * sin(x * 19 + y * 7) + .25 * sin(y * 23 - z * 17 + 1);
-/** The colour of a place on these parts: hollows dark, ridges pale, sunburnt shoulders and joints, dusty soles. */
-export function painted(parts, wide = 1.25) {
+/** How deep in a fold a place on these parts lies, and how far out on a ridge: [shade, ridge], 0 to 1. */
+export function shading(parts, wide = 1.25) {
     const distance = field(parts), lines = parts.filter(p => p.ink).map(p => [drawn({ ...p, wide: p.wide * wide }), p.ink]);
     return (x, y, z, n) => {
         const out = abs(x), at = h => distance(x + n.x * h, y + n.y * h, z + n.z * h);
         const hollow = clamp(.50 * (1 - at(.030) / .030) + .50 * (1 - at(.085) / .085), 0, 1), ridge = clamp(1.6 * (1 + at(-.022) / .022), 0, 1);
         let ink = 0;
         for (const [there, much] of lines) ink = max(ink, much * there(out, y, z));
-        let c = mix(SKIN, PALE, .16 * blotch(x, y, z) + .50 * smoothstep(n.y, -.10, .85) + .55 * ridge);
+        return [clamp(.72 * hollow + .42 * ink + .30 * smoothstep(-n.y, .05, .9), 0, 1), ridge];
+    };
+}
+/** The colour of a place on these parts: hollows dark, ridges a little paler, sunburnt shoulders and joints, dusty soles.
+ *  Pale only in traces: a light painted on a ridge looks like the shine of oil. */
+export function painted(parts, wide) {
+    const depth = shading(parts, wide);
+    return (x, y, z, n) => {
+        const out = abs(x), [shade, ridge] = depth(x, y, z, n);
+        let c = mix(SKIN, PALE, .16 * blotch(x, y, z) + .22 * smoothstep(n.y, -.10, .85) + .22 * ridge);
         const joint = .30 * exp(-(((y - .55) / .05) ** 2)) * max(0, n.z) + .34 * exp(-(((y - 1.13) / .05) ** 2)) * max(0, -n.z) * (out > .3) + .24 * (out > .4 && y < .84) + .28 * (y < .11);
         c = mix(c, WARM, joint + .34 * smoothstep(n.y, .2, .9) * smoothstep(y, 1.40, 1.56));
         const nipple = exp(-(((out - .128) / .015) ** 2 + ((y - 1.383) / .013) ** 2)) * (n.z > .3);
         c = mix(c, 0x7a3a22, .75 * nipple);
         // Shade in two steps, as with a brush: a warm one, and a dark one deep in the furrow.
-        const shade = clamp(.72 * hollow + .42 * ink + .30 * smoothstep(-n.y, .05, .9), 0, 1);
         c = mix(mix(c, DEEP, .80 * smoothstep(shade, .10, .85)), INK, .70 * smoothstep(shade, .62, 1.15));
         return y < .10 ? mix(c, 0xb98a58, .40 * (1 - y / .10)) : c;
     };

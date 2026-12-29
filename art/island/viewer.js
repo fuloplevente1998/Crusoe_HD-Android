@@ -23,6 +23,10 @@ import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
 import { hazeOf, islets, mood } from './islets.js';
 import { homestead } from './homestead.js';
+import { expansion } from './expansion.js';
+import { withoutBridges } from './expansion-plan.js';
+import { panModel } from './salt-pan.js';
+import { skySigns } from './sky-signs.js';
 import { caveRoom } from './cave-room.js';
 import { hutRoom } from './hut-room.js';
 import { TILES } from './cave-plan.js';
@@ -259,8 +263,8 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, living, alone = 0, prints, contact, lamp, places, relics, home, hut, rooms, caves, carry, deck = 0;
-const groundAt = (x, z) => hut?.inside ? hut.floorAt(x, z) : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
+let legs, living, alone = 0, prints, contact, lamp, places, relics, home, more, hut, rooms, caves, carry, deck = 0;
+const groundAt = (x, z) => hut?.inside ? hut.floorAt(x, z) : T.MathUtils.lerp(more.floorAt(x, z, world.height(x / TILE, z / TILE)), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 // What is about him, for the way he stands.
 const about = { hat: false, dressed: false, lamp: false, bird: false, inside: false, wet: false, hour: 12 };
@@ -295,6 +299,7 @@ function update3D(dt) {
     about.wet = player.weather > 1;
     living.stand(dt, moving, !player.afloat, alone < 0, about);
     hands?.bend(dt);
+    legs.sit = hands?.sit ?? 0;
     legs.update(dt, moving, !player.afloat, player.running);
     living.live(dt, asked);
     lamp?.update(dt, world.hearth, groundAt);
@@ -308,6 +313,7 @@ function update3D(dt) {
     if (hut?.inside) hut.animate(dt, lamp);
     perf.lap('Crusoe és minijáték');
     home?.animate(dt);
+    more?.animate(dt);
     perf.lap('társak és tábor');
     settleShadow(contact, hero, groundAt, player.afloat);
     prints.shine(time.value, hut?.inside ? indoors : light.ground.value, hut?.inside ? 0 : mirror.rain.value, contact);
@@ -337,6 +343,7 @@ function update3D(dt) {
         world.focus.y += 1.15;
         // The minigames and fights (act) have put theirs already.
         if (!scenePart.field && !hut?.inside) dots?.draw(time.value, camera, hero.position);
+        aloft.update(scenePart, camera, scene);
         signs?.flush();
     } else if (first) {
         camera.position.copy(aim);
@@ -419,6 +426,7 @@ function update3D(dt) {
 // The minigames and the fights (field.js, fight.js) with the arms they need.
 const trail = shadowTrail();
 let play, hands, limbs, scenePart = {};
+const aloft = skySigns();
 const armsOf = () => limbs ??= arms(hero);
 // The signs over the island are one draw call, whoever puts them there.
 let signs, dots;
@@ -479,6 +487,7 @@ async function start() {
     const [gltf] = await Promise.all([loading, ANDROID_GAME && fetchStones(quality)]);
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
+    kit.add(panModel());
     softenIsland(kit);
     hero = kit.getObjectByName('Robinson');
     refineCastaway(hero);
@@ -667,12 +676,23 @@ function connectGame() {
         return renderer.domElement.toDataURL('image/jpeg', .9);
     };
     // `beat`: milliseconds from one picture to the next (FramePace.java). `own`: the page shall draw, whatever else could.
+    // How long each answer took the page, since it was last asked (PerfReport.java).
+    let worked = [];
+    window.drawTimes = () => {
+        const all = worked.sort((a, b) => a - b);
+        worked = [];
+        if (!all.length) return '';
+        const mean = all.reduce((sum, ms) => sum + ms, 0) / all.length;
+        return `átlag ${mean.toFixed(1)}, p95 ${all[Math.floor(all.length * .95)].toFixed(1)}`;
+    };
     window.drawIsland = (state, beat, own = false) => {
         paint = own;
         if (window.islandStatus !== 1) return false;
+        const begun = performance.now();
         if (world) lamp?.release(world.hearth);
         if (tried?.lead && !tried.done) state = tried.lead(state);
         perf.begin(state.x, state.z);
+        if (state.terrain) state.terrain = withoutBridges(state.terrain, state.area);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.
         if (state.terrain && state.terrain === built.terrain && state.area === built.area) {
@@ -694,6 +714,7 @@ function connectGame() {
             places = discoveries(map, world, kit);
             relics = islets(map, world);
             home = homestead(map, world, hero);
+            more = expansion(map, world);
             scene.add(world.root);
         }
         // The ground stands, the helpers are still at the models. The game asks again soon with
@@ -701,6 +722,12 @@ function connectGame() {
         if (waiting()) return 'wait';
         fireClock.value = time.value;
         perf.lap('új terület');
+        // The inside of his hut and tent takes a while the first time: made once, while the island is.
+        if (state.terrain && !rooms) {
+            rooms = hutRoom(scene, hero, renderer.getContext());
+            rooms.prepare();
+            warmUp(rooms.root);
+        }
         // In or out of his hut the picture changes at once: no gliding from one to the other.
         if (state.room || state.cave) {
             const next = state.cave ? caves ??= caveRoom(scene, hero, renderer.getContext()) : rooms ??= hutRoom(scene, hero, renderer.getContext());
@@ -725,8 +752,9 @@ function connectGame() {
         items.update(state, camera.aspect < 1);
         perf.lap('tárgyak és állatok');
         places.update(state);
-        relics.update(state.x, state.z, state.beacon);
+        relics.update(state.x, state.z, state.beacon, state.beaconOut);
         home.update(state);
+        more.update(state);
         perf.lap('társak és tábor');
         dress(state.wear);
         carry(state.satchel, state.wear[1] >= 0);
@@ -778,6 +806,7 @@ function connectGame() {
             drew[yields ? 'native' : 'page']++;
             if (!yields) drew.whys.set(why, (drew.whys.get(why) ?? 0) + 1);
         }
+        if (worked.length < 20000) worked.push(performance.now() - begun);
         return yields ? linked : true;
     };
     window.islandStatus = 1;

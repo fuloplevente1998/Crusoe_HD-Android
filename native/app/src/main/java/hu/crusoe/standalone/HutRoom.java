@@ -27,6 +27,8 @@ final class HutRoom {
     private final GameEngine game;
     private final Homestead home;
     private boolean inside, going;
+    /** The door of the hut, closed from the inside. Only while he is in there, never saved. */
+    private boolean shut;
     private float shade;
     /** His feet, in cells from the north-west corner. */
     float x=3.5f, y=3.8f;
@@ -63,9 +65,32 @@ final class HutRoom {
     /** How dark the change between inside and outside is now, 0 to 1. */
     float shade(){return shade;}
     boolean busy(){return going;}
+    boolean shut(){return shut;}
+    /** Closes or opens the door he stands at. The tent has none. */
+    void swing(){if(inside&&!going&&!tent()&&atDoor())shut=!shut;}
     /** What he carries to another place, or -1. */
     int held(){return held;}
-    boolean lit(){return place.has(LAMP)&&held!=LAMP&&Exposure.darkness(game.hour)>0;}
+    boolean lit(){return place.has(LAMP)&&held!=LAMP&&!place.lampOut()&&gloomy();}
+    /** Dark enough in here for the lantern. */
+    private boolean gloomy(){return Exposure.darkness(game.hour)>0||shutters();}
+    /** The shutters of the hut are closed. Unlike the door they stay so when he goes out, and are saved. */
+    boolean shutters(){return !tent()&&place.closed();}
+    /** At a window, and toward the night at the door too, he can close them all or open them again. */
+    boolean atShutters(){
+        if(tent())return false;
+        if(atDoor()&&(shutters()||game.hour>=17||game.hour<7))return true;
+        for(int window:WINDOWS)if(distance(window/4,0)<1.1)return true;
+        return false;
+    }
+    /** Closes all of the hut for the night, the door with it, or opens the windows. */
+    void turnShutters(){
+        if(!inside||going||!atShutters())return;
+        place.turnShutters();shut=shutters();
+    }
+    /** He can reach the hanging lantern, and it matters whether it burns. */
+    boolean atLamp(){return near(LAMP)&&gloomy();}
+    /** Lights the hanging lantern or puts it out. */
+    void turnLamp(){if(inside&&!going&&atLamp())place.turnLamp();}
 
     /** Cell * 4 + turn of a piece. The one in his hands is where it would be put down. */
     int place(int thing){
@@ -83,7 +108,7 @@ final class HutRoom {
     void go(Hut one){
         if(going)return;
         if(!inside)beside(one);
-        going=true;game.stop();
+        going=true;shut=false;game.stop();
     }
     /** Every frame while the game runs, after GameEngine.update. */
     void tick(float dt,float joyX,float joyY){
@@ -107,7 +132,7 @@ final class HutRoom {
         game.face(0,-1);
     }
     private void leave(){
-        inside=false;held=-1;changes++;
+        inside=shut=false;held=-1;changes++;
         game.face(0,1);
     }
     private void walk(float dt,float joyX,float joyY){
@@ -121,6 +146,8 @@ final class HutRoom {
         if(way==0)return;
         game.walking=true;
         game.animation=(game.animation+way*CELL*8/1.3f)%8;
+        // On his way out he pushes it open.
+        if(joyY>0&&y>deep-BODY)shut=false;
         if(y>deep+.1f)go();
     }
     private boolean open(float toX,float toY){
@@ -264,7 +291,7 @@ final class HutRoom {
     float islandZ(){return place.tile()/180+(y-deep/2f)*CELL;}
     void write(StringBuilder json){
         if(!inside)return;
-        json.append(",\"room\":{\"tile\":").append(place.tile()).append(tent()?",\"tent\":1":"").append(",\"things\":[");
+        json.append(",\"room\":{\"tile\":").append(place.tile()).append(tent()?",\"tent\":1":shut?",\"shut\":1":"").append(shutters()?",\"shutters\":1":"").append(",\"things\":[");
         boolean first=true;
         for(int i=0;i<Hut.COUNT;i++)if(place.has(i)){
             if(!first)json.append(',');

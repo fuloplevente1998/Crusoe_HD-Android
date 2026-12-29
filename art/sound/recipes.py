@@ -75,6 +75,20 @@ def _():
             for i, a, t in ((0, .1, 3.09), (1, .28, 3.85), (2, .5, 4.57), (3, .05, 5.9), (4, .3, 3.85), (0, .35, 7.18))]
 
 
+@sound('step_wade', -30)
+def _():
+    # His own step in the sea: the leg pushes the water aside, it splashes up and runs down again.
+    spray = band(clip('splash'), 500, 8500)
+    drops = band(clip('steps_puddle'), 900, 9000)
+    made = []
+    for c, a, b, t in (('c', .22, .05, 3.09), ('d', .30, .42, 3.85), ('e', .20, .74, 4.57), ('b', .36, 1.04, 5.9), ('a', .42, 1.34, 7.18), ('f', .18, .42, 3.09)):
+        swirl = band(clip(f'paddle_{c}'), 130, 3200)
+        made.append(fade(mix((0, 1, fade(cut(swirl, a, a + .46), .05, .22)),
+                             (.015, .75, fade(cut(spray, b, b + .28), .006, .18)),
+                             (.2, .8, fade(cut(drops, t, t + .26), .01, .15))), .008, .16))
+    return made
+
+
 # ---- hands and tools -------------------------------------------------------
 @sound('pick_leaves', -27)
 def _():

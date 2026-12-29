@@ -23,9 +23,9 @@ final class TextsPart1 {
         map.put(" Az öböl készletéből még "," From the cove supplies, still ");
         map.put(" Ha van kedved kitérni: a keleti füves sáv végén, a sziklák között csigaház hever. Apálykor a gázlón át rövidebb az út, dagálykor északról kerülheted meg."," If you feel like a detour: a seashell lies among the rocks at the end of the eastern grass strip. At low tide the ford is shorter; at high tide go around from the north.");
         map.put(" Hajnalban (04:00) megújulnak a természeti készletek."," Natural supplies renew at dawn (04:00).");
-        map.put(" Kevés a készleted: pihenés előtt egyél és igyál!"," Your supplies are low: eat and drink before resting!");
+        map.put(" Kevés a készleted: alvás előtt egyél és igyál!"," Your supplies are low: eat and drink before sleeping!");
         map.put(" Mindhárom megfigyelés kész: a Naplóba berajzoltam a világító ösvényt, a tábor dísze lett."," All three observations are done: I drew the glowing path into the Journal; it now adorns the camp.");
-        map.put(" Pihenés előtt egyél és igyál!"," Eat and drink before resting!");
+        map.put(" Alvás előtt egyél és igyál!"," Eat and drink before sleeping!");
         map.put(" Ugyanaz a kéz írta, mint az öböl hajónapló-lapját."," Written by the same hand as the cove ship-log page.");
         map.put(" Védelem · "," Protection · ");
         map.put(" a közelben"," nearby");
@@ -36,7 +36,7 @@ final class TextsPart1 {
         map.put(" darab maradt."," pieces remain.");
         map.put(" hal került a hálóba; a cél 10. Próbáld újra."," fish caught in the net; the goal is 10. Try again.");
         map.put(" horgászhely"," fishing spot");
-        map.put("Most nem esett le kókusz. Egy kókuszhoz két találat kell.","No coconut came down this time. A coconut takes two hits.");
+        map.put("Most nem esett le kókusz. Egy kő egy kókuszt ver le.","No coconut came down this time. One stone knocks a coconut down.");
         map.put(" perc. "," min. ");
         map.put(" receptje"," recipe");
         map.put(" támadt (−"," attacked (−");
@@ -151,7 +151,7 @@ final class TextsPart1 {
         map.put("A napi feladatok opcionálisak; napváltáskor újak jönnek, ","Daily tasks are optional; new ones come at day change, ");
         map.put("A narancssárga bója az átjáró.","The orange buoy is the crossing.");
         map.put("A pamutfonalat a sátornál készítheted el.","You can make cotton thread at the tent.");
-        map.put("A pihenés időzítését nem sikerült menteni.","Could not save the rest timing.");
+        map.put("Az alvás időzítését nem sikerült menteni.","Could not save the sleep timing.");
         map.put("A pihenést nem sikerült menteni. Próbáld újra.","Could not save the rest. Try again.");
         map.put("A puskapor a délkeleti parton van, tutajjal közelítsd meg és köss ki mellette.","The gunpowder is on the south-eastern shore; approach by raft and dock beside it.");
         map.put("A recept feltételei teljesülnek.","The recipe requirements are met.");
@@ -192,12 +192,11 @@ final class TextsPart1 {
         map.put("A világító ösvény","The glowing path");
         map.put("A világító ösvény már elérhető.","The glowing path is already available.");
         map.put("A visszaállítás sikertelen.","Restore failed.");
-        map.put("A választható jutalmazott hirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. A pihenés reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.","The optional rewarded ad is provided by Google AdMob. Google may handle network and device data. Resting also works without ads. Saves stay on the device or chosen storage.");
+        map.put("A választható jutalmazott hirdetést a Google AdMob biztosítja. A Google hálózati és eszközadatokat kezelhet. Az alvás reklám nélkül is működik. A mentés a készüléken vagy a választott tárhelyen marad.","The optional rewarded ad is provided by Google AdMob. Google may handle network and device data. Resting also works without ads. Saves stay on the device or chosen storage.");
         map.put("A vízről csak azt a pontot látni.”","From the water only that point can be seen.”");
         map.put("Adatvédelem","Privacy");
         map.put("Ah, egy tű! Ezzel ruhát készíthetek.","Ah, a needle! I can make clothes with it.");
         map.put("Ah, finom lesz, ha megfőzöm fazékban a tűz felett.","Ah, it will be tasty cooked in a pot over the fire.");
-        map.put("Aha! Most már rögzíthetem a hajómat, amikor akarom.","Aha! Now I can anchor my ship whenever I want.");
         map.put("Aktuális","Current");
         map.put("Alapanyagok · felhasználódnak","Ingredients · consumed");
         map.put("Apály · dagály 00:00-kor","Low tide · high tide at 00:00");
@@ -232,7 +231,7 @@ final class TextsPart1 {
         map.put("Az eredmény mentése nem sikerült. Ellenőrizd a tárhelyet, majd próbáld újra.","Could not save the result. Check storage, then try again.");
         map.put("Az utolsó élő mentés nem tölthető be. A jelenlegi mentésedet nem módosítottam.","The last living save cannot be loaded. I did not change your current save.");
         map.put("Az utolsó élő mentést visszatöltöttem.","I reloaded the last living save.");
-        map.put("Ágy: a Felvétel gombbal felveheted és máshol lerakhatod. Pihenni a zászlónál, a sátornál vagy a kunyhónál tudsz a Pihenés gombbal.","Bed: pick it up with the Pick up button and set it down elsewhere. Rest at the flag, tent or hut with the Rest button.");
+        map.put("Ágy: a Felvétel gombbal felveheted és máshol lerakhatod. Aludni a zászlónál, a sátornál vagy a kunyhónál tudsz az Alvás gombbal.","Bed: pick it up with the Pick up button and set it down elsewhere. Sleep at the flag, tent or hut with the Sleep button.");
         map.put("Az átjáró túloldala foglalt.","The far side of the crossing is occupied.");
         map.put("Az átkelést nem sikerült menteni. Próbáld újra.","Could not save the crossing. Try again.");
         map.put("Az életerőd elfogyott.","Your health has run out.");
@@ -251,7 +250,6 @@ final class TextsPart1 {
         map.put("Brrr, én innen elmegyek!","Brrr, I am leaving!");
         map.put("Burgonyának látszik. Meg kell főznöm.","It looks like a potato. I must cook it.");
         map.put("Bőrcipő, megvédi a lábamat a kövektől.","Leather shoes, they protect my feet from stones.");
-        map.put("Bőrsapka a nap és az eső ellen.","Leather cap against sun and rain.");
         map.put("CSENDES-ZÁTONY","QUIET REEF");
         map.put("Csak az elkészíthetők","Only craftable");
         map.put("Csak egy lapos kő. Még jól jöhet.","Just a flat stone. It may come in handy.");

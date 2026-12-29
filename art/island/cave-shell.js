@@ -3,14 +3,14 @@ import { airAt, floorAt, MOUTH, rockAt } from './cave-plan.js';
 import { GLOWS, lightAt } from './cave-light.js';
 import { quality } from './quality.js';
 
-// The rock around the three chambers and the sand in them, as one skin over the field of cave-plan.js (surface nets,
+// The rock around the chambers and the sand in them, as one skin over the field of cave-plan.js (surface nets,
 // as in organic.js, seen from the inside). `grain` keeps the place in the cave and says that it is rock (30).
 const { floor, max, min } = Math;
 export const ROCK = 30;
 export function shell(cell) { const work = shelling(cell); for (;;) { const { done, value } = work.next(); if (done) return value; } }
 /** The same in small steps. */
 export function* shelling(cell = { low: .46, medium: .40, high: .36, ultra: .33 }[quality.name] ?? .36) {
-    const low = [-7.4, -1.3, -36.6], nx = Math.ceil(14.8 / cell), ny = Math.ceil(8.6 / cell), nz = Math.round((MOUTH - low[2]) / cell) + 1;
+    const low = [-7.4, -1.3, -48.6], nx = Math.ceil(14.8 / cell), ny = Math.ceil(8.6 / cell), nz = Math.round((MOUTH - low[2]) / cell) + 1;
     low[2] = MOUTH - (nz - 1) * cell;
     const value = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k);
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) {
@@ -62,7 +62,7 @@ export function* shelling(cell = { low: .46, medium: .40, high: .36, ultra: .33 
         for (const [x, y, z] of points) { position.push(x, y, z); normal.push(...up); color.push(shade, shade, shade); grain.push(x, y, z, ROCK); light.push(0, 0, 0); }
         index.push(from, from + 1, from + 2, from, from + 2, from + 3);
     };
-    const [west, down, north] = [-9.4, -2.4, -40], top = 10, wide = 1.05;
+    const [west, down, north] = [-9.4, -2.4, -52], top = 10, wide = 1.05;
     const sand = (x, z) => [x, floorAt(x, z) - .13, z];
     for (let z = north; z < MOUTH - .1; z += wide) {
         for (let x = west; x < -west - .1; x += wide) { const e = min(MOUTH, z + wide); flat([sand(x, z), sand(x, e), sand(x + wide, e), sand(x + wide, z)], [0, 1, 0], .42); }

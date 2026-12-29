@@ -186,6 +186,13 @@ export function pieceShape(thing, { letters = 0, medals = 0, keeps = 0 } = {}) {
         ...[0, 1, 2, 3, 4, 5, 6].filter(i => kept >> i & 1).map(i => shape(`keepsake ${i}`, 110 + i, s => parts.keepsake(s, i)))]));
     return shapes.get(key);
 }
+// Every piece and its shadow made once ahead: the first of a kind takes a while (hut-room.js).
+export function makeAll() {
+    draw.forEach((make, thing) => {
+        pieceShape(thing);
+        if (thing !== RUG) shape(`rough ${thing}`, 60 + thing, make, 2);
+    });
+}
 // Where it stands in the room, as a matrix.
 const at = new T.Vector3(), turn = new T.Quaternion(), one = new T.Vector3(1, 1, 1), Y = new T.Vector3(0, 1, 0);
 export function placed(out, thing, col, row, way, plan = hut) {

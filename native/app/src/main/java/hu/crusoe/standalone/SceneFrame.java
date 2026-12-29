@@ -40,8 +40,7 @@ final class SceneFrame {
         json.append(",\"nuts\":[");
         for(int i=0;i<field.nutHits.length;i++){
             if(i>0)json.append(',');
-            float shake=field.nutHits[i]==1?(float)Math.sin(field.nutAge[i]*26)*Math.max(.12f,1-field.nutAge[i]*1.4f):0;
-            list(json,field.hangsAt(i),field.nutV[i],field.nutHits[i],field.nutFall[i],field.nutRemaining(i),aiming&&field.wouldHit(i)?1:0,shake);
+            list(json,field.hangsAt(i),field.nutV[i],field.nutHits[i],field.nutFall[i],0,aiming&&field.wouldHit(i)?1:0,0);
         }
         json.append(']');
         if(aiming)list(json.append(",\"pull\":"),field.aimU(),field.aimV(),field.dragX,field.dragY);

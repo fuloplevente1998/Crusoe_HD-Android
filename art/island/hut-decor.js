@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { both, cord, DARK, lantern, lash, log, OAK, PALE, ROPE, row, WOOD } from './carpentry.js';
+import { board, both, cord, DARK, IRON, lantern, lash, log, OAK, PALE, plain, ROPE, row, TEAL, WOOD } from './carpentry.js';
 import { crafted } from './craft.js';
 import { withShade } from './draw-order.js';
 import { warm } from './friday-place.js';
@@ -13,6 +13,9 @@ import { HUT, hutTurn, itemScale } from './world.js';
 // the hut (`cabin` in camp-homes.js): the door is in the south wall. OUT is from there to the wall's
 // front face, which the pieces below are drawn for at z = 1.02.
 export const TABLE = 2, LANTERN = 8, TROPHY = 16, MAT = 32, OUTSIDE = TABLE | LANTERN | TROPHY | MAT;
+// His shutters, closed: not a thing of its own, `look` says so.
+const CLOSED = 64;
+export const shownOf = (bits, look = 0) => bits & OUTSIDE | (look & 1 ? CLOSED : 0);
 const TAU = Math.PI * 2, { sin, cos, PI, abs, min, max, floor } = Math;
 const OUT = HOUSE.front - 1.02, LIGHT = [.70, 1.185, 1.36 + OUT];
 
@@ -81,16 +84,29 @@ function mat(s) {
 }
 const row12 = draw => Array.from({ length: 12 }, (_, i) => draw(i));
 
-const shapes = new Map(), parts = [[LANTERN, post], [TABLE, bench], [TROPHY, trophy], [MAT, mat]];
+// Closed shutters over the windows of `cabin` and over the open ones beside them.
+function closed(s) {
+    const { x: X, z: Z } = HOUSE, face = Z + .13;
+    for (const [x, z, turn] of [[.95, face - .02, 0], [-.95, face - .02, 0], [-.38, .02 - face, PI], [X + .11, 0, PI / 2], [-X - .11, 0, -PI / 2]]) s.at([x, 1.20, z], [0, turn, 0], 1.14, q => plain(q, () => {
+        q.box([0, 0, .072], [.70, .42, .044], tone(TEAL, .25), 'wood');
+        both(e => {
+            row(2, i => board(q, [e * (.092 + i * .172), 0, .108], [.164, .46, .030], TEAL, [0, 0, 0]));
+            for (const y of [-.15, .15]) q.box([e * .178, y, .128], [.31, .038, .018], tone(TEAL, .70), 'wood');
+            q.box([e * .33, .15, .134], [.05, .05, .016], IRON, 'iron');
+        });
+    }));
+}
+const shapes = new Map(), parts = [[CLOSED, closed], [LANTERN, post], [TABLE, bench], [TROPHY, trophy], [MAT, mat]];
 export function decorShape(bits) {
     if (!shapes.has(bits)) shapes.set(bits, withShade(...[0, 1].map(rough => { const s = new Sculpt(31, rough); for (const [bit, draw] of parts) if (bits & bit) draw(s); return crafted(s.geometry(), 'hut decor'); })));
     return shapes.get(bits);
 }
 
-export function decor(world, map, { heightAt, levels, put }, tile, bits, night) {
-    const tx = tile % 180, tz = floor(tile / 180), model = new T.Group();
-    if (!(bits & OUTSIDE)) return { model, tx, tz };
-    const things = put(decorShape(bits & OUTSIDE)), finer = levels(things);
+// `look` as in Hut.java: 1 the shutters are closed, 2 he has put the lantern out.
+export function decor(world, map, { heightAt, levels, put }, tile, bits, night, look = 0) {
+    const tx = tile % 180, tz = floor(tile / 180), model = new T.Group(), shown = shownOf(bits, look);
+    if (!shown) return { model, tx, tz };
+    const things = put(decorShape(shown)), finer = levels(things);
     // It opens up with the hut when he is behind it.
     things.material = world.standing ?? things.material;
     // Just as live.js puts up the hut itself.
@@ -99,7 +115,7 @@ export function decor(world, map, { heightAt, levels, put }, tile, bits, night) 
     layOn(things, slopeAt(world.height, tx, tz, TILE));
     things.scale.setScalar(itemScale(HUT));
     model.add(things);
-    if (!(bits & LANTERN)) return { model, tx, tz, animate: (dt, away) => finer(away) };
+    if (!(bits & LANTERN) || look & 2) return { model, tx, tz, animate: (dt, away) => finer(away) };
     things.updateMatrixWorld();
     const at = things.localToWorld(new T.Vector3(...LIGHT)), glow = warm(heightAt, at.x / TILE, at.z / TILE, 3.3, .55), ground = heightAt(at.x / TILE, at.z / TILE);
     glow.sand.position.set(at.x, ground, at.z);

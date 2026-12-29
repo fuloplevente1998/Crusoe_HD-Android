@@ -8,7 +8,6 @@ import android.text.TextPaint;
 
 /** The card of the guided first day on the screen: what to do, how far and which way. */
 final class GuideCard {
-    private static final int GOLD=0xffedc37e, IVORY=0xfff6efd9, INK=0xe6102e2e;
     final RectF bounds=new RectF();
     private final RectF close=new RectF();
     private final TextPaint text=new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -35,25 +34,25 @@ final class GuideCard {
         java.util.List<String> lines=wrap(body,inner);
         float height=46+lines.size()*22;
         bounds.set(left,top,left+width,top+Math.max(height,way?88:0));
-        pen.setStyle(Paint.Style.FILL);pen.setColor(INK);
+        pen.setStyle(Paint.Style.FILL);pen.setColor(Paper.CARD);pen.setAlpha(242);
         c.drawRoundRect(bounds,15,15,pen);
         pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(fresh>0?3:1.6f);
-        pen.setColor(fresh>0?0xffffdc97:0xffb49b69);
+        pen.setColor(fresh>0?Paper.RUST:Paper.LEATHER);
         c.drawRoundRect(bounds,15,15,pen);
-        // The first line of the card: the step in gold, and a cross to be rid of the guide.
+        // The first line of the card: the step, and a cross to be rid of the guide.
         text.setTypeface(GamePanels.HEADING);
         String title=Texts.t(step.title()),count=step.number()+"/"+FirstDay.STEPS;
         text.setTextSize(15);
         float counted=text.measureText(count),right=left+width-40;
-        text.setColor(0xff9ddbdd);c.drawText(count,right-counted,top+27,text);
+        text.setColor(Paper.WATER);c.drawText(count,right-counted,top+27,text);
         text.setTextSize(19);
         text.setTextSize(Math.min(19,19*(right-counted-12-left-16)/text.measureText(title)));
-        text.setColor(GOLD);c.drawText(title,left+16,top+28,text);
+        text.setColor(Paper.AMBER);c.drawText(title,left+16,top+28,text);
         close.set(left+width-40,top,left+width,top+40);
-        pen.setColor(0xffc9b88d);pen.setStrokeWidth(2.4f);pen.setStrokeCap(Paint.Cap.ROUND);
+        pen.setColor(Paper.LEATHER);pen.setStrokeWidth(2.4f);pen.setStrokeCap(Paint.Cap.ROUND);
         float x=close.centerX()-2,y=close.centerY()+1;
         c.drawLine(x-6,y-6,x+6,y+6,pen);c.drawLine(x+6,y-6,x-6,y+6,pen);
-        text.setTypeface(GamePanels.BODY);text.setTextSize(17);text.setColor(IVORY);
+        text.setTypeface(GamePanels.BODY);text.setTextSize(17);text.setColor(Paper.INK);
         for(int i=0;i<lines.size();i++)c.drawText(lines.get(i),left+16,top+51+i*22,text);
         if(!way)return;
         float dx=step.target()%180+.5f-game.x,dy=step.target()/180+.5f-game.y;
@@ -61,9 +60,9 @@ final class GuideCard {
         float turn=(float)Math.toDegrees(Math.atan2(dx*cos-dy*sin,-(dx*sin+dy*cos)));
         c.save();c.translate(left+width-36,top+50);
         c.rotate(turn);
-        pen.setStyle(Paint.Style.FILL);pen.setColor(GOLD);c.drawPath(arrow,pen);
+        pen.setStyle(Paint.Style.FILL);pen.setColor(Paper.TEAL);c.drawPath(arrow,pen);
         c.restore();
-        text.setTextSize(14);text.setColor(0xff9ddbdd);
+        text.setTextSize(14);text.setColor(Paper.WATER);
         String steps=Math.max(1,Math.round((float)Math.hypot(dx,dy)))+(Texts.english?" steps":" lépés");
         c.drawText(steps,left+width-36-text.measureText(steps)/2,top+79,text);
     }

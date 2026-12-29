@@ -8,11 +8,14 @@ struct Pace {
     // Shares of the size the graphics tier asks for (quality.js): on a phone with 2.8 pixels to a CSS pixel
     // 80 to 60 % of the screen a row on ultra. Below that the plants were too coarse, so a chip that is
     // slower gives fewer pictures; finer than WHOLE is for one with much time to spare.
-    static constexpr float SIZES[] = { 1.2f, 1.125f, 1.055f, .985f, .915f, .845f, .775f };
+    static constexpr float SIZES[] = { 1.2f, 1.125f, 1.055f, .985f, .915f, .845f, .775f, .705f };
     static constexpr int WHOLE = 3;
     // The first and the last are for the low tier alone. It asks for less, and has weak chips and strong ones.
     int finest = 1, coarsest = 5, level = WHOLE + 1, changed = 0;
     void light(bool on) { finest = on ? 0 : 1; coarsest = on ? 6 : 5; level = WHOLE + (on ? 2 : 1); }
+    // "Stabil 60, lágyabb kép" (GraphicsSettings.softSixty): two steps more, down to 50 % of the screen a row on
+    // ultra, taken only while the chip is behind. After light(); the low tier keeps what it has.
+    void soft(bool on) { if (on && finest) coarsest = 7; }
     // Milliseconds the chip lately needed for a picture, as if it had the smallest size. 0 while it is not known.
     double load = 0;
     float size() const { return SIZES[level]; }

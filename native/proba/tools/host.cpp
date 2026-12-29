@@ -109,7 +109,7 @@ int main(int n, char** a) {
                         e->flushAndWait();
                         if (k) sum += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count() / 2;
                     }
-                    static const char* names[] = { "all", "shadows", "corners", "shafts", "samples", "upscale", "glow", "growth", "water", "ground", "depth", "last", "twice", "flat" };
+                    static const char* names[] = { "all", "shadows", "corners", "shafts", "samples", "upscale", "glow", "growth", "water", "ground", "last", "once", "flat", "mirrors", "hills", "whole", "sharp" };
                     printf("%s %.0f ", names[part], sum);
                 }
                 puts("");

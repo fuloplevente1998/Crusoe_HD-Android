@@ -90,7 +90,7 @@ Painted craftOf(vec3 color, highp vec3 part, float kind, int group, float high) 
     if (group==1) diffuseColor.rgb*=mix(vec3(.62,.57,.54),vec3(1.05,1.03,1.),smoothstep(-.04,.26,grainPoint.y+.08*(broad-.5)));
     else {
         if (made==21) {
-            diffuseColor.rgb = bare; rise = 0.; shine = vec2(.03,18.); edge = .05;
+            diffuseColor.rgb = bare; rise = 0.; shine = vec2(0.,20.); edge = 0.;
             
             float across=abs(part.x);
             diffuseColor.rgb*=.965+.07*noise(part.xy*31.+part.z*17.);

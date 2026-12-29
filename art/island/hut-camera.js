@@ -41,7 +41,7 @@ export function roomCamera() {
         cut() { sudden = true; peek = still = 0; at = null; },
         get peek() { return peek; },
         // `feet` are Robinson's in the frame of the room, `root` the middle of its floor.
-        update(camera, root, feet, focus, { yaw, tilt, viewRows, lift, zoom, head }, { moving, held, blocks, lamp, plan = hut }, dt) {
+        update(camera, root, feet, focus, { yaw, tilt, viewRows, lift, zoom, head }, { moving, held, blocks, lamp, plan = hut, shut = false, shutters = false }, dt) {
             const portrait = camera.aspect < 1, sx = sin(yaw), cz = cos(yaw), high = clamp(lift / 1.7, 0, 1), { halfX, halfZ } = plan;
             const rise = degToRad(lerp(2.5, 25, high)), want = plan.far[portrait ? 0 : 1] * lerp(.62, 1, clamp(zoom, 0, 1.2));
             const ceiling = plan.top - .22, height = d => min(ceiling, EYE + d * tan(rise) + (held ? .30 : 0));
@@ -96,7 +96,7 @@ export function roomCamera() {
             if (lamp) { const under = 1 - smoothstep(hypot(x - lamp[0], z - lamp[1]), .30, .85); y = lerp(y, min(y, lamp[2] - .52), under); }
 
             still = moving || held ? 0 : still + dt;
-            const seen = held ? undefined : outlook(feet.x, feet.z, -sx, -cz, at ? .55 : .74, plan);
+            const opening = held ? undefined : outlook(feet.x, feet.z, -sx, -cz, at ? .55 : .74, plan), seen = opening && (opening.door ? shut : shutters) ? undefined : opening;
             if (seen && still > (sudden ? -1 : .25)) at = seen; else if (moving || !seen) { if (peek < .02) at = null; }
             const wanted = at && at === seen && !moving ? 1 : 0;
             peek = sudden ? wanted : damp(peek, wanted, wanted ? 3.4 : 5.5, dt);

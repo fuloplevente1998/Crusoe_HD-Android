@@ -7,9 +7,10 @@ package hu.crusoe.standalone;
  * itself. Times in nanoseconds; nothing of this is saved.
  */
 final class Stamina {
-    private static final long SECOND=1_000_000_000L,TIRED=4*SECOND,FIRST=60*SECOND,LONGEST=300*SECOND;
-    /** PowerManager: from SEVERE on the chip is held back hard, from CRITICAL on harder. */
-    static final int SEVERE=3,CRITICAL=4;
+    private static final long SECOND=1_000_000_000L,TIRED=15*SECOND,FIRST=60*SECOND,LONGEST=300*SECOND;
+    /** PowerManager: from CRITICAL on the chip is held back hard, from EMERGENCY on harder. A phone that
+     *  is only SEVERE warm often still keeps up, so what counts then is the time the chip needs. */
+    static final int SEVERE=3,CRITICAL=4,EMERGENCY=5;
     private static final int[] WISHES={60,45,30};
     private int chosen,at,lowered;
     private long hard=-1,calm=-1,raised=-1,patience=FIRST;
@@ -24,11 +25,11 @@ final class Stamina {
         // Where the next slower beat is much slower, a little more has to be missing.
         if(!resting&&slower!=at&&load>beat(hertz,at)+.2f*(beat(hertz,slower)-beat(hertz,at))){if(hard<0)hard=now;}
         else hard=-1;
-        if(slower!=at&&(hard>=0&&now-hard>=TIRED||heat>=SEVERE&&at==0||heat>=CRITICAL)){
+        if(slower!=at&&(hard>=0&&now-hard>=TIRED||heat>=CRITICAL&&at==0||heat>=EMERGENCY)){
             // A faster beat that did not last is not tried again so soon.
             patience=raised>=0&&now-raised<2*FIRST?Math.min(LONGEST,2*patience):FIRST;
             at=slower;lowered++;hard=calm=raised=-1;
-        }else if(faster!=at&&heat<SEVERE&&(resting||load>0&&load<1.05f*beat(hertz,faster))){
+        }else if(faster!=at&&heat<CRITICAL&&(resting||load>0&&load<1.05f*beat(hertz,faster))){
             // A chip with time to spare slows its clock down: it can do a little more than it says.
             if(calm<0)calm=now;
             if(now-calm>=patience){at=faster;raised=now;hard=calm=-1;}

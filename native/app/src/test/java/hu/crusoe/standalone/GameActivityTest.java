@@ -373,7 +373,7 @@ public class GameActivityTest {
         assertEquals(32400,a.data.layers[0].length);
     }
     @Test public void hudMetersKeepEmptyHalfAndFullValuesDistinct(){
-        IslandHud hud=new IslandHud(null,null,null,null);
+        IslandHud hud=new IslandHud(null,null,null,null,null);
         Bitmap image=Bitmap.createBitmap(120,50,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(image);
         int color=0xff70c6d1;
@@ -596,7 +596,7 @@ public class GameActivityTest {
     }
 
     @Test public void joystickMarkerTracksScreenTravelDuringCameraRotation(){
-        IslandHud hud=new IslandHud(null,null,null,null);
+        IslandHud hud=new IslandHud(null,null,null,null,null);
         Bitmap image=Bitmap.createBitmap(200,200,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(image);
         hud.joystick(canvas,100,100,1,0,.04f,0,0,false);
@@ -633,7 +633,7 @@ public class GameActivityTest {
         assertTrue(Arrays.asList(permissions).contains(android.Manifest.permission.INTERNET));
         assertFalse(Arrays.asList(permissions).contains(android.Manifest.permission.MANAGE_EXTERNAL_STORAGE));
     }
-    @Test public void reliefMapUsesClassicCoordinatesAndOnlyAppearsInTiltedView()throws Exception {
+    @Test public void bigMapIsTheSamePaintingInBothViews()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameView view=activity.gameView;
@@ -647,7 +647,7 @@ public class GameActivityTest {
         assertEquals(GameView.MAP,view.screen);
         Bitmap relief=render(activity,720,1280);
         screenshot("native-relief",relief);
-        assertRegionChanged(classic,relief,90,MAP_TOP+90,480,480);
+        assertEquals(classic.getPixel(180,MAP_TOP+230),relief.getPixel(180,MAP_TOP+230));
         assertTrue(relief.sameAs(render(activity,720,1280)));
         int saw=activity.engine.findObject(78);
         float x=24+(saw%180+.5f)*672/180,y=MAP_TOP+(saw/180+.5f)*672/180;
@@ -1074,12 +1074,19 @@ public class GameActivityTest {
         assertEquals(60,a.graphics().frames());
         a.settings(SettingsPanel.LOOK);
         GamePanels.Panel settings=a.panels.top();
+        assertTrue(settings.findViewWithTag("frames:auto").isSelected());
+        assertFalse(settings.findViewWithTag("frames:60").isSelected());
+        assertTrue(a.graphics().autoFrames());
+        settings.findViewWithTag("frames:60").performClick();
         assertTrue(settings.findViewWithTag("frames:60").isSelected());
+        assertFalse(a.graphics().autoFrames());
+        settings.findViewWithTag("frames:auto").performClick();
+        assertTrue(a.graphics().autoFrames());
         // The screen here has 60 Hz: 45 would not be even.
         assertNull(settings.findViewWithTag("frames:45"));
         settings.findViewWithTag("frames:30").performClick();
         assertTrue(settings.findViewWithTag("frames:30").isSelected());
-        assertFalse(settings.findViewWithTag("frames:60").isSelected());
+        assertFalse(settings.findViewWithTag("frames:auto").isSelected());
         assertEquals(30,a.perfReport.frames());
         assertEquals(30,create().graphics().frames());
         assertEquals("medium",a.graphics().level());
@@ -2289,7 +2296,7 @@ public class GameActivityTest {
         for(String kind:new String[]{"inventory","recipe"}){
             if(kind.equals("inventory"))activity.inventory();else activity.crafting();
             View card=activity.panels.top().findViewWithTag(kind+":5");
-            for(int[] size:new int[][]{{320,640,3},{360,800,4},{450,900,5},{800,360,6},{360,800,4}}){
+            for(int[] size:new int[][]{{320,640,4},{360,800,4},{450,900,6},{800,360,6},{360,800,4}}){
                 Bitmap image=renderPanels(activity,size[0],size[1]);
                 ViewGroup row=(ViewGroup)card.getParent();
                 assertEquals(size[2],row.getChildCount());
@@ -2634,7 +2641,7 @@ public class GameActivityTest {
 
         GameData.Recipe fabric=game.data.recipe(118);
         for(int[] item:fabric.ingredients)game.inventory[item[0]]=item[1];
-        pressDialogButton(panel,"Csak az elkészíthetők");
+        assertTrue(panel.findViewWithTag("craft-ready").performClick());
         panel=activity.panels.top();
         assertTrue(panel.findViewWithTag("recipe:118").performClick());
         pressDialogButton(activity.panels.top(),"Elkészítés");
@@ -3780,7 +3787,7 @@ public class GameActivityTest {
             game.inventory[13]=3;
             render(activity,720,1280);
             tap(activity,500,1112);
-            pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+            pressDialogButton(activity.panels.top(),"Alvás");
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(179));
             assertEquals(2,saved(activity).inventory[13]);
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
@@ -3838,10 +3845,10 @@ public class GameActivityTest {
             game.hour=22;game.health=30;game.energy=20;game.inventory[13]=3;
             render(activity,720,1280);
             tap(activity,500,1112);
-            pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+            pressDialogButton(activity.panels.top(),"Alvás");
             pressDialogButton(activity.panels.top(),"Reklám megtekintése és ébredés");
             assertFalse(activity.hasSave());
-            pressDialogButton(activity.panels.top(),"Mentés és kilépés pihenés nélkül");
+            pressDialogButton(activity.panels.top(),"Mentés és kilépés alvás nélkül");
             assertEquals(GameView.TITLE,activity.gameView.screen);
             assertTrue(activity.hasSave());
             activity.start(true);
@@ -3879,7 +3886,7 @@ public class GameActivityTest {
             game.hour=22;game.health=30;game.food=60;game.water=60;game.energy=20;
             render(activity,720,1280);
             tap(activity,500,1112);
-            pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+            pressDialogButton(activity.panels.top(),"Alvás");
             assertTrue(containsText(activity.panels.top(),"02:00"));
             assertEquals(GameView.WORLD,activity.gameView.screen);
             pressDialogButton(activity.panels.top(),"Reklám megtekintése és ébredés");
@@ -3906,7 +3913,7 @@ public class GameActivityTest {
         e.food=60;e.water=60;e.energy=10;
         render(a,720,1280);tap(a,500,1112);
         assertTrue(containsText(a.panels.top(),"3 perc"));
-        pressDialogButton(a.panels.top(),"Hosszú pihenés");
+        pressDialogButton(a.panels.top(),"Alvás");
         assertTrue(containsText(a.panels.top(),"03:00"));
         screenshot("native-night-rest",dialogImage(a.panels.top()));
         a.onPause();a.onDestroy();
@@ -3931,7 +3938,7 @@ public class GameActivityTest {
         };
         b.engine.selected=tile;
         render(b,720,1280);tap(b,500,1112);
-        pressDialogButton(b.panels.top(),"Hosszú pihenés");
+        pressDialogButton(b.panels.top(),"Alvás");
         pressDialogButton(b.panels.top(),"Reklám megtekintése és ébredés");
         assertEquals(22,b.engine.hour,0);
         pressDialogButton(b.panels.top(),"Reklám megtekintése és ébredés");
@@ -3961,10 +3968,10 @@ public class GameActivityTest {
         e.objects[tile]=10;e.selected=tile;e.hour=22;e.health=20;e.day=4;
         e.food=60;e.water=60;e.energy=10;
         render(a,720,1280);tap(a,500,1112);
-        pressDialogButton(a.panels.top(),"Hosszú pihenés");
+        pressDialogButton(a.panels.top(),"Alvás");
         assertTrue(containsText(a.panels.top(),"03:00"));
         assertFalse(containsText(a.panels.top(),"Reklám megtekintése és ébredés"));
-        pressDialogButton(a.panels.top(),"Pihenés átugrása");
+        pressDialogButton(a.panels.top(),"Alvás átugrása");
         assertEquals(6,e.hour,0);assertEquals(5,e.day);
         assertEquals(90,e.health,0);assertEquals(100,e.energy,0);
         assertEquals(52,e.food,0);assertEquals(48,e.water,0);
@@ -3984,13 +3991,18 @@ public class GameActivityTest {
         pressDialogButton(confirm,"Mégsem");Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(23,e.hour,0);assertEquals(7,e.food,0);assertEquals(11,e.water,0);assertEquals(23,e.energy,0);
         tap(a,500,1112);confirm=a.panels.top();
-        pressDialogButton(confirm,"Hosszú pihenés");
+        pressDialogButton(confirm,"Alvás");
         assertEquals(23,e.hour,0);
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(301,java.util.concurrent.TimeUnit.SECONDS);
         assertEquals(7,e.hour,0);assertEquals(3,e.day);assertEquals(100,e.energy,0);assertEquals(0,e.food,0);assertEquals(0,e.water,0);
     }
 
-    @Test public void shortRestWaitsForCompletionAndSavesOnlyAfterSuccess()throws Exception {
+    /** The game's own steps, without waiting for the screen. */
+    private static void sitFor(GameActivity activity,float seconds){
+        for(int i=0;i<Math.round(seconds*10);i++)if(activity.engine.sit.tick(.1f))activity.rested();
+    }
+
+    @Test public void shortRestSitsDownAndSavesOnlyAfterSuccess()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
@@ -4000,36 +4012,32 @@ public class GameActivityTest {
         game.health=78;game.food=40;game.water=30;game.energy=20;game.hour=23;
         assertTrue(activity.save());
         render(activity,720,1280);
-        var clock=Shadows.shadowOf(Looper.getMainLooper());
 
         tap(activity,500,1112);
-        assertTrue(containsText(activity.panels.top(),"Élet: 78 → 100"));
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(9,TimeUnit.SECONDS);
-        assertEquals(78,game.health,0);
-        pressDialogButton(activity.panels.top(),"Mégsem");
-        clock.idleFor(2,TimeUnit.SECONDS);
+        assertTrue(containsText(activity.panels.top(),"Erő: 20 → 30, élet: 78 → 88"));
+        pressDialogButton(activity.panels.top(),"Pihenés");
+        assertNull(activity.panels.top());
+        assertTrue(game.sit.sitting());
+        sitFor(activity,14);
         assertEquals(78,game.health,0);
 
         File blocked=blockNextCheckpoint(activity);
-        tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(10,TimeUnit.SECONDS);
-        assertNull(activity.panels.top());
+        sitFor(activity,2);
+        assertFalse(game.sit.sitting());
         assertEquals(78,game.health,0);
+        assertEquals(20,game.energy,0);
 
         Files.delete(blocked.toPath());
-        tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(10,TimeUnit.SECONDS);
-        assertNull(activity.panels.top());
+        render(activity,720,1280);tap(activity,500,1112);
+        pressDialogButton(activity.panels.top(),"Pihenés");
+        sitFor(activity,16);
         GameEngine saved=new GameEngine(game.data);
         saved.load(activity.localBackup().primary());
-        assertEquals(100,game.health,0);
-        assertEquals(100,saved.health,0);
+        assertEquals(88,game.health,0);
+        assertEquals(88,saved.health,0);
+        assertEquals(30,saved.energy,0);
         assertEquals(40,saved.food,0);
         assertEquals(30,saved.water,0);
-        assertEquals(20,saved.energy,0);
         assertEquals(23,saved.hour,0);
     }
 
@@ -4048,13 +4056,13 @@ public class GameActivityTest {
         File blocked=blockNextCheckpoint(activity);
         tap(activity,500,1112);
         assertTrue(containsText(activity.panels.top(),"04:00"));
-        pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+        pressDialogButton(activity.panels.top(),"Alvás");
         assertEquals(23,game.hour,0);assertEquals(2,game.day);
         assertEquals(20,game.food,0);assertEquals(30,game.water,0);
         assertEquals(23,game.energy,0);
         Files.delete(blocked.toPath());
         render(activity,720,1280);tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Hosszú pihenés");
+        pressDialogButton(activity.panels.top(),"Alvás");
         File endBlocked=blockNextCheckpoint(activity);
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(301,java.util.concurrent.TimeUnit.SECONDS);
         assertEquals(23,game.hour,0);
@@ -4088,34 +4096,17 @@ public class GameActivityTest {
         assertEquals(0,saved.inventory[0]);assertEquals(15,saved.food,0);
     }
 
-    @Test public void shortRestBackgroundAndBackCancelWithoutHealing()throws Exception {
+    @Test public void aStepEndsTheShortRestWithoutHealing()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameEngine game=activity.engine;
-        int camp=(int)game.y*180+(int)game.x+1;
-        game.objects[camp]=18;
-        game.selected=camp;
         game.health=50;
-        assertTrue(activity.save());
-        render(activity,720,1280);
-        var clock=Shadows.shadowOf(Looper.getMainLooper());
-
-        tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(5,TimeUnit.SECONDS);
-        activity.onPause();
-        clock.idleFor(11,TimeUnit.SECONDS);
-        assertEquals(50,game.health,0);
-        GameEngine saved=new GameEngine(game.data);
-        saved.load(activity.localBackup().primary());
-        assertEquals(50,saved.health,0);
-
-        activity.onResume();
-        render(activity,720,1280);tap(activity,500,1112);
-        pressDialogButton(activity.panels.top(),"Rövid pihenés");
-        clock.idleFor(5,TimeUnit.SECONDS);
-        activity.onBackPressed();
-        clock.idleFor(11,TimeUnit.SECONDS);
+        game.stop();
+        assertTrue(game.sit.start());
+        sitFor(activity,5);
+        game.update(.1f,0,1);
+        sitFor(activity,20);
+        assertFalse(game.sit.sitting());
         assertEquals(50,game.health,0);
     }
 

@@ -9,8 +9,6 @@ final class TextsPart5 {
     static void register(Map<String,String> map) {
         map.put("Egy zöld papagáj figyel az ágról. Talán gyümölccsel megszelídíthető.",
             "A green parrot is watching from a branch. Perhaps fruit would tame it.");
-        map.put("A papagáj rikolt","The parrot screeches");
-        map.put("A papagáj nyugtalan: vihar közeleg.","The parrot is restless: a storm is coming.");
         map.put("Beérett a termés a veteményesben.","The crop in the garden is ripe.");
         map.put("Papagáj etetése","Feed the parrot");
         map.put("Kecske befogása","Catch the goat");
@@ -22,12 +20,13 @@ final class TextsPart5 {
             "The parrot has had enough for today. Bring it fruit again tomorrow.");
         map.put("A papagáj félrebillenti a fejét. Hozz neki gyümölcsöt: mangót, banánt, papaját, bogyót vagy ananászt.",
             "The parrot tilts its head. Bring it fruit: a mango, a banana, a papaya, berries or a pineapple.");
-        map.put("Megszelídült! A papagáj ezentúl elkísér, és szól, ha veszély közeleg.",
-            "It is tame! From now on the parrot comes with you and warns you of danger.");
+        map.put("Megszelídült! A papagáj ezentúl elkísér, és szól, ha veszély közeleg. Az Eredmények és társak lapon nevet adhatsz neki.",
+            "It is tame! From now on the parrot comes with you and warns you of danger. You can name it on the Achievements and companions page.");
         map.put("A papagáj óvatosan elvette a gyümölcsöt. Bizalom: 1/3","The parrot took the fruit carefully. Trust: 1/3");
         map.put("A papagáj már a kezedből eszik. Bizalom: 2/3","The parrot eats from your hand now. Trust: 2/3");
         map.put("Nincs vadkecske a közelben.","There is no wild goat nearby.");
-        map.put("Kötélre fogtad a vadkecskét, és a karámba vezetted.","You put the wild goat on a rope and led it to the pen.");
+        map.put("Kötélre fogtad a vadkecskét, és a karámba vezetted. A karámnál nevet adhatsz neki.",
+            "You put the wild goat on a rope and led it to the pen. You can name it at the pen.");
         map.put("Ma már megfejted a kecskéket. Holnap reggel lesz új tej.",
             "You have milked the goats today. There will be more milk tomorrow morning.");
         map.put("Friss kecsketejet ittál.","You drank fresh goat's milk.");
@@ -45,12 +44,10 @@ final class TextsPart5 {
         map.put("Felszámoltad a veteményest.","You cleared the garden.");
         map.put("Ehhez nincs vetnivalód.","You have nothing to sow for that.");
         map.put("Elvetetted. Három öntözött vagy esős nap után érik be.","Sown. It ripens after three watered or rainy days.");
-        map.put("Három öntözött vagy esős nap után érik be.","It ripens after three watered or rainy days.");
+        map.put("Három öntözött vagy esős nap után érik be. Guanóval trágyázva ágyásonként hatot szedhetsz négy helyett.","It ripens after three watered or rainy days. Fertilised with guano, each bed gives six instead of four.");
         map.put("építőanyag","material");
         map.put("vetnivaló","to sow");
         map.put("A veteményes most nem kér vizet.","The garden needs no water now.");
-        map.put("Az öntözéshez esővíz kell. Az esővízgyűjtő ad, vagy várj egy esőre.",
-            "Watering takes rainwater. A rain collector gives some, or wait for the rain.");
         map.put("Megöntözted a veteményest.","You watered the garden.");
         map.put("Még semmi sem érett be.","Nothing is ripe yet.");
         map.put("Ennyi termés nem fér a tarisznyádba.","Your bag cannot hold that much.");
@@ -75,6 +72,24 @@ final class TextsPart5 {
         map.put("Vadkecskéhez kötéllel a tarisznyádban menj közel.","Go close to a wild goat with a rope in your bag.");
         map.put("Ma már fejtél, holnap reggel lesz új tej.","You have milked today, there will be more milk tomorrow morning.");
         map.put("Ma még fejhetsz.","You can still milk today.");
+        map.put("Sajt eltevése","Set cheese to ripen");
+        map.put("Sajt kivétele","Take out the cheese");
+        map.put("Már érlelődik egy sajt a karámnál. Előbb vedd ki azt.",
+            "A cheese is already ripening at the pen. Take that one out first.");
+        map.put("Nincs kecskéd, nincs miből sajtot készíteni.",
+            "You have no goats, there is nothing to make cheese from.");
+        map.put("Előbb fejd meg a kecskéket: a sajt a friss tejből készül.",
+            "Milk the goats first: the cheese is made from fresh milk.");
+        map.put("Eltetted a sajtot érlelni a karámnál. Két nap múlva veheted ki.",
+            "You set the cheese to ripen at the pen. You can take it out in two days.");
+        map.put("Nem érlelődik sajt a karámnál.","No cheese is ripening at the pen.");
+        map.put("A sajt még nem érett meg: két nap kell neki.","The cheese is not ripe yet: it needs two days.");
+        map.put("Ennyi sajt nem fér a tarisznyádba.","That much cheese does not fit in your satchel.");
+        map.put("Kivetted a sajtot: +","You took out the cheese: +");
+        map.put("A friss tejből sajtot is érlelhetsz: eltevés után két nap alatt megérik.",
+            "You can also ripen cheese from the fresh milk: it is ready two days after you set it.");
+        map.put("Sajt érlelődik a karámnál.","Cheese is ripening at the pen.");
+        map.put("Megérett a sajt a karámnál, kiveheted.","The cheese at the pen is ripe, you can take it out.");
         map.put("Három ágyás burgonyának, ananásznak, gyapotnak vagy gyógynövénynek. Az eső magától megöntözi.",
             "Three beds for potatoes, pineapples, cotton or herbs. The rain waters them by itself.");
         map.put("Karám építése","Build the pen");

@@ -57,7 +57,7 @@ public final class SeaChecks {
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
-        turtle();bottles();company();canoe();hut();bed();room();tent();challenge();saves();texts();
+        turtle();bottles();letters();company();canoe();hut();bed();room();tent();challenge();saves();texts();
         System.out.println("SeaChecks OK "+checks);
     }
 
@@ -94,11 +94,27 @@ public final class SeaChecks {
             stand(e,b);button(e,SeaLife.READ,"Palackposta");
             both(e,s::open);
             check(s.letters()==n+1&&s.bottle()<0,"read "+n);
-            check(Integer.bitCount(e.expansion.placesKnown)-known==(n==2||n==5||n==8?1:0),"a drawing with some "+n);
+            check(Integer.bitCount(e.expansion.placesKnown)-known==(n==2||n==5||n==8||n==11?1:0),"a drawing with some "+n);
             hold(e,day+1,10,1);check(s.bottle()<0,"not every day");
         }
-        hold(e,80,10,2);check(s.bottle()<0&&s.next()<0,"ten letters");
+        hold(e,80,10,2);check(s.bottle()<0&&s.next()<0,"fourteen letters");
         idle(e,s::open);
+    }
+    /** The second wave of bottles: fourteen letters, each translated, and the treasure letter carries a drawing. */
+    private static void letters()throws Exception{
+        check(SeaLife.LETTERS_TEXT.length==14,"fourteen letters, not "+SeaLife.LETTERS_TEXT.length);
+        boolean english=Texts.english;
+        Texts.english=true;
+        for(int i=0;i<SeaLife.LETTERS_TEXT.length;i++){
+            String letter=SeaLife.LETTERS_TEXT[i];
+            check(Texts.has(letter),"a translation for letter "+i);
+            check(!Texts.t(letter).equals(letter)&&!Texts.t(letter).matches(".*[őűáéíóöúüŐŰÁÉÍÓÖÚÜ].*"),"letter "+i+" in English");
+        }
+        Texts.english=english;
+        java.lang.reflect.Field maps=SeaLife.class.getDeclaredField("MAPS");maps.setAccessible(true);
+        int withMaps=maps.getInt(null);
+        check(withMaps==(1<<2|1<<5|1<<8|1<<11),"the drawings ride with letters 2, 5, 8 and 11");
+        check((withMaps>>11&1)==1,"the treasure letter (11) carries a drawing");
     }
     private static void company()throws Exception{
         GameEngine e=game();
@@ -167,6 +183,7 @@ public final class SeaChecks {
         HutRoom r=e.homestead.room;
         for(float t=0;t<seconds;t+=.02f){e.food=e.water=e.health=100;e.update(.02f,0,0);r.tick(.02f,dx,dy);if(!e.notice.isEmpty())told.add(e.notice);}
     }
+    private static String told(HutRoom r){StringBuilder json=new StringBuilder();r.write(json);return json.toString();}
     private static void room()throws Exception{
         GameEngine e=game();
         HutRoom r=e.homestead.room;
@@ -207,6 +224,42 @@ public final class SeaChecks {
         back.load(saved);check(back.homestead.hut.count()==0,"the older save");
         r.go();walk(e,0,0,1);check(!r.inside()&&e.x==x&&e.y==y,"out again");
         r.go();walk(e,0,0,1);check(r.inside(),"in again");
+        // The hanging lantern: burning at night as ever, until he puts it out.
+        Hut hut=e.homestead.hut;float then=e.hour;
+        r.x=r.place(HutRoom.LAMP)/4%HutRoom.WIDE+.5f;r.y=Math.min(4.4f,r.place(HutRoom.LAMP)/4/HutRoom.WIDE+.9f);
+        e.hour=12;check(!r.lit()&&!r.atLamp(),"not by day");
+        e.hour=23;check(r.lit()&&r.atLamp()&&told(r).contains("\"lit\":1"),"it burns");
+        r.turnLamp();check(!r.lit()&&r.atLamp()&&told(r).contains("\"lit\":0"),"out");
+        check(hut.count()==Hut.COUNT&&hut.things()==Hut.ALL,"still there");
+        StringBuilder seen=new StringBuilder();hut.places(seen);check(seen.toString().contains("[13,"+hut.tile()+",63,2]"),"and seen from outside: "+seen);
+        GameEngine dark=new GameEngine(data);dark.load(e.encodeSave());check(dark.homestead.hut.lampOut()&&dark.homestead.hut.count()==Hut.COUNT,"saved");
+        r.turnLamp();check(r.lit(),"lit again");
+        r.x=.3f;r.y=.3f;r.turnLamp();check(r.lit(),"out of his reach");
+        // The windows are closed with the door, in the evening from there too, and stay so.
+        r.x=3.5f;r.y=4.4f;e.hour=12;check(!r.atShutters(),"not at the door by day");
+        e.hour=20;check(r.atShutters()&&!told(r).contains("shutters"),"toward the night");
+        r.turnShutters();check(r.shutters()&&r.shut()&&told(r).contains(",\"shut\":1,\"shutters\":1"),"all closed");
+        r.swing();check(r.shutters()&&!r.shut(),"the door by itself");
+        seen.setLength(0);hut.places(seen);check(seen.toString().contains(",63,1]"),"and seen from outside: "+seen);
+        check(hut.count()==Hut.COUNT,"not a thing of his");
+        e.hour=12;check(r.atShutters()&&r.lit(),"behind them the lantern burns by day");
+        dark.load(e.encodeSave());check(dark.homestead.hut.closed()&&!dark.homestead.hut.lampOut(),"saved");
+        check(!dark.homestead.tent.closed()&&!dark.homestead.room.shut(),"but the door");
+        r.x=2.5f;r.y=1.2f;check(r.atShutters(),"at a window");
+        r.turnShutters();check(!r.shutters()&&!r.shut()&&!r.lit(),"open");
+        e.hour=then;
+        // The door closes from the inside, and only for as long as he is in there.
+        byte[] ajar=e.encodeSave();
+        r.x=3.5f;r.y=1.5f;r.swing();check(!r.shut(),"too far from the door");
+        r.y=4.4f;check(!told(r).contains("shut"),"it stands open");
+        r.swing();check(r.shut()&&told(r).contains(",\"shut\":1"),"closed");
+        check(Arrays.equals(ajar,e.encodeSave()),"nothing of it is saved");
+        r.swing();check(!r.shut(),"open again");
+        r.swing();walk(e,0,-1,.2f);check(r.shut()&&r.inside(),"closed behind him");
+        r.y=4.4f;r.go();check(!r.shut(),"going out opens it");walk(e,0,0,1);check(!r.inside(),"out");
+        r.go();walk(e,0,0,1);check(r.inside()&&!r.shut(),"open when he comes in");
+        r.y=4.4f;r.swing();walk(e,0,1,1);check(!r.inside()&&!r.shut(),"he pushes it open");
+        r.go();walk(e,0,0,1);
         walk(e,0,1,1);check(!r.inside(),"he walks out of the door");
         r.go();walk(e,0,0,1);e.objects[place]=0;walk(e,0,0,2);check(!r.inside()||e.homestead.hut.tile()<0,"nothing keeps him in a hut that is gone");
         // Friday looks in on every other evening.
@@ -271,8 +324,18 @@ public final class SeaChecks {
         e.inventory[bed]=2;e.inventory[16]=1;
         idle(e,save->h.bring(16,save));
         both(e,save->h.bring(bed,save));
-        check(e.inventory[bed]==1&&h.has(HutRoom.BED)&&h.count()==1&&r.fits(HutRoom.BED,r.place(HutRoom.BED))&&e.restMinutes(place)==2,"the bed stands");
+        check(e.inventory[bed]==1&&h.has(HutRoom.BED)&&h.count()==1&&r.fits(HutRoom.BED,r.place(HutRoom.BED))&&e.restMinutes(place)==1&&e.expansion.bigBed==1,"the large bed stands");
         idle(e,save->h.bring(bed,save));
+        // So does the woven rug.
+        idle(e,save->h.bring(Hut.CARPET,save));
+        e.inventory[Hut.CARPET]=2;float weary=h.ease();
+        both(e,save->h.bring(Hut.CARPET,save));
+        check(e.inventory[Hut.CARPET]==1&&h.has(HutRoom.RUG)&&h.count()==2&&h.ease()<weary&&r.fits(HutRoom.RUG,r.place(HutRoom.RUG)),"the rug lies");
+        idle(e,save->h.bring(Hut.CARPET,save));
+        GameEngine back=new GameEngine(data);back.load(e.encodeSave());
+        check(back.restMinutes(place)==1&&back.homestead.hut.has(HutRoom.RUG),"both are saved");
+        // One of the ordinary size, and a bed of before: two minutes.
+        back.expansion.bigBed=0;check(back.restMinutes(place)==2,"a small bed");
     }
     private static void hut()throws Exception{
         GameEngine e=game();
@@ -332,7 +395,7 @@ public final class SeaChecks {
         s.sea[Hut.THINGS]=5;int[] block=s.encode();
         check(block.length==88&&block[0]==5,"layout 5");
         ExpansionState t=new ExpansionState();t.decode(block);check(Arrays.equals(t.encode(),block),"there and back");
-        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,64},{Challenge.KIND,9},{Challenge.PROGRESS,1},{Hut.TENT_THINGS,2},{Hut.TENT_THINGS+1,49},{Hut.TENT_THINGS+1,(3*3)*4+1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{Washed.AT,180*180+1},{Washed.KIND,Washed.LOOT.length},{Washed.KIND,-1},{SeaLife.BOTTLE,-1}};
+        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,16384},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,256},{Hut.TENT_THINGS,64|2},{Challenge.KIND,9},{Challenge.PROGRESS,1},{Hut.TENT_THINGS,2},{Hut.TENT_THINGS+1,49},{Hut.TENT_THINGS+1,(3*3)*4+1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{Washed.AT,180*180+1},{Washed.KIND,Washed.LOOT.length},{Washed.KIND,-1},{SeaLife.BOTTLE,-1}};
         for(int[] b:bad){
             int[] f=block.clone();f[56+b[0]]=b[1];
             boolean refused=false;

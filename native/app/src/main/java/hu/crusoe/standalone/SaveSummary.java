@@ -77,16 +77,17 @@ final class SaveSummary {
     private static Locale locale(){return Texts.english?Locale.ENGLISH:new Locale("hu");}
 
     /** Four captioned bars, 24 units tall, y is the top. */
-    void bars(Canvas c,Paint p,float x,float y,float width){
+    void bars(Canvas c,Paint p,float x,float y,float width){bars(c,p,x,y,width,0xffb4c8bd,0xff0a2322);}
+    void bars(Canvas c,Paint p,float x,float y,float width,int words,int track){
         float stride=(width+12)/4,bar=stride-12;
         p.setShader(null);
         p.setTypeface(GamePanels.BODY);
         for(int i=0;i<4;i++){
             float left=x+i*stride,top=y+17;
             p.setTextSize(11);
-            p.setColor(0xffb4c8bd);
+            p.setColor(words);
             c.drawText(Texts.t(NAMES[i]),left,y+10,p);
-            p.setColor(0xff0a2322);
+            p.setColor(track);
             c.drawRoundRect(left,top,left+bar,top+6,3,3,p);
             float full=Math.max(0,Math.min(1,values[i]/100))*bar;
             p.setColor(COLORS[i]);

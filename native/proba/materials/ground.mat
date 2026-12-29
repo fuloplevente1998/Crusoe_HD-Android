@@ -27,12 +27,14 @@ vertex {
     void materialVertex(inout MaterialVertexInputs material) {
         highp vec3 world = getPosition().xyz;
         material.worldPosition = getWorldFromModelMatrix()*vec4(world,1.);
+#if !defined(VARIANT_DEPTH)
         material.place = vec4(world,1.);
         vec4 color = getCustom0();
         material.paintOf = vec4(1.5*color.rgb*color.rgb,1.);
         // The fourth stamp, what the ground is made of, comes with all four in bytes.
         material.stamps = vec4(getCustom1().xyz,getCustom2().w);
         material.far = farOf(world,1.);
+#endif
     }
 }
 fragment {

@@ -264,8 +264,8 @@ public final class EngineChecks {
                 try{
                     if(e.placeTent(()->{})){
                         int camp=e.selected;
-                        check(e.shortRest(camp,()->{})&&e.shortRest(camp,()->{})
-                            &&e.packTent(camp,()->{}),"Travel tent allows a safe recovery stop");
+                        VoyageChecks.shortRests(e,camp);
+                        check(e.packTent(camp,()->{}),"Travel tent allows a safe recovery stop");
                     }
                 }catch(IOException impossible){throw new AssertionError(impossible);}
             }
@@ -357,7 +357,7 @@ public final class EngineChecks {
         collect(game,77,1); // Hammer
         // The harder drain requires a real supply stop before the inland pickups.
         approach(game,tent);
-        check(game.shortRest(tent,()->{})&&game.shortRest(tent,()->{}),"Recover at the tent before the inland route");
+        try{VoyageChecks.shortRests(game,tent);}catch(IOException impossible){throw new AssertionError(impossible);}
         check(game.packTent(tent,()->{}),"Pack the tent for the inland journey");
         collect(game,11,11);
         collect(game,13,5);
@@ -375,7 +375,7 @@ public final class EngineChecks {
         game.selected=tent;
         int day=game.day;
         while(game.day==day||game.hour<4){
-            check(game.interact().startsWith("Megpihentél"),"Wait for the vines' normal dawn regrowth at the tent");
+            check(game.interact().startsWith("Kialudtad magad"),"Wait for the vines' normal dawn regrowth at the tent");
         }
         collect(game,6,5);
         approach(game,tent);
@@ -504,7 +504,7 @@ public final class EngineChecks {
         float slow=game.x-startX,slowFrame=game.animation;
         game.x=startX;game.animation=0;
         game.update(.1f,.90f,0);
-        check(Math.abs(game.x-startX-.15f)<.001f&&!game.running()&&!game.runs(), "A near-full stick still walks at 1.5 tiles per second");
+        check(Math.abs(game.x-startX-.15f)<.001f&&!game.running(), "A near-full stick still walks at 1.5 tiles per second");
         check(slow>0&&game.x-startX>slow&&game.animation>slowFrame,
             "Partial joystick travel walks and animates slower than full travel");
         float beforeRun=game.energy;
@@ -520,24 +520,22 @@ public final class EngineChecks {
         game.x=startX;game.y=startY;game.stop();
         check(game.navigate((int)startX+1,(int)startY),"A neighbouring clear tile has a route");
         game.update(.1f,0,0);
-        check(!game.running()&&!game.runs()&&Math.abs(game.x-startX-.15f)<.005f,"He walks to a tile close by");
+        check(!game.running()&&Math.abs(game.x-startX-.15f)<.005f,"He walks to a tile close by");
         GameEngine far=new GameEngine(data);
         search:for(int y=(int)far.y-14;y<=far.y+14;y++)for(int x=(int)far.x-14;x<=far.x+14;x++)
             if(x>0&&y>0&&Math.hypot(x-far.x,y-far.y)>9&&far.navigate(x,y))break search;
         check(!far.route.isEmpty(),"There is a longer way from the start");
-        int end=far.route.peekLast();float fastest=0,spent=0;boolean walksIn=false;
-        for(int i=0;i<900&&!far.route.isEmpty();i++){
-            float beforeX=far.x,beforeY=far.y,energy=far.energy;
+        // Over half a second at a time: a way point reached adds its last hair's breadth to one frame.
+        int end=far.route.peekLast(),frames=0;float fastest=0,walked=0;
+        for(int i=0;i<1800&&!far.route.isEmpty();i++){
+            float beforeX=far.x,beforeY=far.y;
             far.update(1f/60,0,0);
-            float pace=(float)Math.hypot(far.x-beforeX,far.y-beforeY)*60;
-            fastest=Math.max(fastest,pace);
-            if(far.runs()&&pace>2.5f)spent=Math.max(spent,energy-far.energy);
-            if(far.walking)walksIn=!far.runs()&&pace<=SurvivalRules.WALK_SPEED+.01f;
-            check(!far.running(),"A tapped way is never the tiring run");
+            walked+=(float)Math.hypot(far.x-beforeX,far.y-beforeY);
+            if(++frames==30){fastest=Math.max(fastest,walked*2);walked=0;frames=0;}
+            check(!far.running(),"A tapped way is walked");
         }
-        check(Math.hypot(end%180+.5-far.x,end/180+.5-far.y)<1&&Math.abs(fastest-SurvivalRules.ROUTE_SPEED)<.02f&&walksIn,
-            "He takes a long tapped way at an easy run and walks the last of it: "+fastest);
-        check(spent<SurvivalRules.WALKING_ENERGY_PER_SECOND*2/60,"The easy run costs what the tapped way always did");
+        check(Math.hypot(end%180+.5-far.x,end/180+.5-far.y)<1&&Math.abs(fastest-SurvivalRules.WALK_SPEED)<.1f,
+            "He walks a long tapped way: "+fastest);
         game.x=startX;game.y=startY;game.stop();
         for(int i=0;i<10;i++)game.update(.05f,1,1);
         float diagX=game.x,diagY=game.y;game.update(.1f,1,1);
@@ -1473,7 +1471,7 @@ public final class EngineChecks {
                     &&Arrays.equals(worldBefore,game.objects),
                 "Failed long-rest save rolls back time, survival values and the 04:00 refresh");
         }
-        check(game.longRest(flag,()->{}).startsWith("Megpihentél")
+        check(game.longRest(flag,()->{}).startsWith("Kialudtad magad")
                 &&game.hour==7&&game.day==3&&game.food==0&&game.water==0
                 &&game.energy==100&&game.health==64,
             "Long rest advances eight hours once and matches its preview");
@@ -1485,13 +1483,30 @@ public final class EngineChecks {
         }catch(IOException expected){
             check(game.health==78,"Failed short-rest save preserves the previous health");
         }
-        check(game.shortRest(flag,()->{})&&game.health==100,
-            "Short rest adds at most 30 health and caps at 100");
-        game.health=50;
+        game.energy=40;
+        check(game.shortRest(flag,()->{})&&game.health==88&&game.energy==50,
+            "Short rest adds 10 health and 10 strength");
+        game.health=95;
+        check(game.shortRest(flag,()->{})&&game.health==100,"Short rest caps at 100");
+        game.health=70;
         check(game.shortRest(flag,()->{})&&game.health==80,
-            "Short rest adds exactly 30 health below the cap");
+            "Short rest adds exactly 10 health below the cap");
         check(!game.shortRest(flag+180,()->{})&&game.health==80,
             "Short rest requires a nearby camp");
+        game.stop();game.energy=20;game.health=60;
+        check(game.sit.offered()&&game.sit.start()&&game.sit.sitting()&&game.deed.kind==Deed.SIT,
+            "He sits down anywhere he stands");
+        check(!game.sit.tick(14.9f)&&game.energy==20&&game.sit.seconds()==1,"Nothing is given before the time is up");
+        check(game.sit.tick(.2f)&&!game.sit.sitting(),"After fifteen seconds the rest is done");
+        game.sit.recover();
+        check(game.energy==30&&game.health==70,"The sit gives 10 strength and 10 health");
+        check(game.sit.start(),"He can sit again");
+        game.update(.1f,1,0);
+        check(!game.sit.tick(20)&&!game.sit.sitting()&&game.deed.kind!=Deed.SIT,"A step ends the sit with nothing");
+        game.stop();
+        check(game.sit.start(),"He sits down once more");
+        game.deed.begin(Deed.EAT,0,-1,0);
+        check(!game.sit.tick(20)&&!game.sit.sitting()&&game.deed.kind==Deed.EAT,"Other work ends the sit and keeps its own movement");
 
         GameEngine kitchen=campFixture();
         int fire=kitchen.selected+1;
@@ -1532,7 +1547,7 @@ public final class EngineChecks {
         int beside=structures.selected+1;
         for(int item:new int[]{GameEngine.SINGLE_BED_ITEM,GameEngine.DOUBLE_BED_ITEM}){
             structures.objects[beside]=(byte)(item+1);structures.selected=beside;
-            check(structures.interact().contains("Pihenés gombbal")
+            check(structures.interact().contains("Alvás gombbal")
                     &&structures.objectAt(beside)==item&&structures.inventory[item]==0,
                 "A placed bed points to camp rest without inventing a bed effect");
         }
@@ -1555,8 +1570,8 @@ public final class EngineChecks {
         check(!game.restPreview().contains("egyél és igyál"),
             "Long-rest warning stays off just above the exact food and water costs");
         game.health=69.9f;
-        check(game.shortRestPreview().contains("69,9 → 99,9")
-                &&game.shortRest(flag,()->{})&&Math.abs(game.health-99.9f)<.001,
+        check(game.shortRestPreview().contains("69,9 → 79,9")
+                &&game.shortRest(flag,()->{})&&Math.abs(game.health-79.9f)<.001,
             "Short-rest preview and execution agree on fractional health");
 
         kitchen.x-=1;

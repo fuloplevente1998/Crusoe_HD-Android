@@ -1,7 +1,8 @@
-import { board, both, branch, cord, IRON, lash, OAK, row, stone, TEAL, WOOD } from './carpentry.js';
+import { board, both, branch, cord, IRON, lash, OAK, plain, row, stone, TEAL, WOOD } from './carpentry.js';
 import { FALL, hut, outward, RIDGE, roofAt, ROW, WALL } from './hut-plan.js';
+import { crafted } from './craft.js';
 import { roomShell } from './hut-walls.js';
-import { mix, smooth, tone } from './sculpt.js';
+import { mix, Sculpt, smooth, tone } from './sculpt.js';
 
 // The bare room: walls of logs, a floor of boards, the thatch seen from below, the door and
 // the windows with their shutters set open. It is only ever seen from the inside.
@@ -71,7 +72,8 @@ function gable(s, e) {
     });
     s.tube([[e * (HALF_X - .05), WALL + .62, -HALF_Z + 1.1], [e * (HALF_X - .05), WALL + .62, HALF_Z - 1.1]], .035, 0xa9783f, 'wood', { sides: 5, steps: 6 });
 }
-// The frame of a door or a window, with shutters or a door leaf standing open outside.
+// The frame of a door or a window, that of the door without its leaf (`leafShape`). The two sashes of a window and its shutters stand open outside,
+// the sashes only so far that they are seen from the room.
 function opening(w, { half, low, high }, x) {
     const door = low === 0, deep = .44, z = -.10, thick = door ? .080 : .062;
     // Split boards line the cut through the logs, branches hold them in the room.
@@ -85,11 +87,6 @@ function opening(w, { half, low, high }, x) {
     branch(w, [x - half - .30, high + .035, .165], [x + half + .28, high + .060, .165], thick * .95, 0x86633f, { sides: 7, steps: 6, bend: .018, ends: true });
     if (door) {
         w.box([x, .012, z], [2 * half + .1, .05, deep], tone(WOOD, .9), 'wood');
-        // The leaf hangs outside on the left, open wide.
-        w.at([x + half + .04, 0, z - .24], [0, -1.72, 0], 1, l => {
-            row(5, i => board(l, [-.115 - i * .215, (low + high) / 2, 0], [.205, high - .10, .055], 0x7a4a2a, [0, 0, 0]));
-            for (const y of [.42, 1.86]) l.box([-.52, y, .036], [1.02, .07, .02], IRON, 'iron');
-        });
         // A flat stone before the door, and one more down to the ground.
         stone(w, [x, -.13, z - .62], [.86, .11, .42], 0x9a938a, [18, 7]);
         stone(w, [x + .12, -.42, z - 1.12], [.80, .16, .40], 0x8d867d, [16, 6]);
@@ -99,8 +96,14 @@ function opening(w, { half, low, high }, x) {
     branch(w, [x + half + .27, low - .060, .165], [x - half - .25, low - .045, .165], thick * .9, 0x94704a, { sides: 7, steps: 6, bend: .014, ends: true });
     both(e => w.at([x + e * (half + .05), 0, z - .23], [0, -e * 1.86, 0], 1, l => {
         row(3, i => board(l, [-e * (.085 + i * .165), (low + high) / 2, 0], [.155, high - low - .04, .035], TEAL, [0, 0, 0]));
-        for (const y of [low + .22, high - .22]) l.box([-e * .25, y, .028], [.48, .06, .022], tone(TEAL, .7), 'wood');
+        plain(l, () => { for (const y of [low + .22, high - .22]) l.box([-e * .25, y, .028], [.48, .06, .022], tone(TEAL, .7), 'wood'); });
     }));
+    // The bars of the window he sees from outside, here one half on either side.
+    both(e => w.at([x + e * (half - .005), 0, z - .19], [0, -e * 1.24, 0], 1, l => plain(l, () => {
+        const wide = half - .02, tall = high - low - .05, y = (low + high) / 2, bar = tone(OAK, .92);
+        for (const q of [.024, wide - .024]) l.box([-e * q, y, 0], [.048, tall, .040], bar, 'wood');
+        for (const [h, thick] of [[-.5, .056], [0, .034], [.5, .056]]) l.box([-e * wide / 2, y + h * (tall - .05), 0], [wide - .05, thick, .036], bar, 'wood');
+    })));
 }
 function floor(s) {
     // Split and salvaged boards, no two of the same width, laid as they came.
@@ -192,5 +195,26 @@ function proxy(s) {
         s.sheet((u, v) => [e * (HALF_X + .14), WALL + v * (RIDGE + .2 - WALL), (2 * u - 1) * (HALF_Z + .3) * (1 - v)], 1, 1, 0, 'wood');
     });
 }
+// The leaf of the door, in the frame of the room like all the rest, so the light on it is right: as it
+// stands open outside, and closed, when nothing is seen past it. Between the two it turns about `HINGE`.
+const [DOOR] = openings, AJAR = -1.46;
+export const HINGE = [-(DOOR.along + DOOR.half + .04), HALF_Z + .34];
+const leaf = angle => {
+    const s = new Sculpt(61), wide = 2 * DOOR.half + .08, tall = DOOR.high + .05, planks = 6;
+    s.at([HINGE[0], tall / 2 - .02, HINGE[1]], [0, PI + angle, 0], 1, l => {
+        row(planks, i => board(l, [-(i + .5) * wide / planks, 0, 0], [wide / planks - .010, tall, .055], 0x7a4a2a, [0, 0, 0]));
+        plain(l, () => {
+            // Behind the gaps between the planks.
+            l.box([-wide / 2, 0, -.034], [wide - .02, tall - .02, .014], tone(0x7a4a2a, .35), 'wood');
+            for (const y of [-.92, -.18, .58]) l.box([-wide / 2 + .03, y, .036], [wide - .10, .07, .02], IRON, 'iron');
+            l.box([.16 - wide, -.06, .050], [.05, .20, .05], OAK, 'wood');
+        });
+    });
+    return crafted(s.geometry(), 'hut door');
+};
+let leaves;
+export const leafShape = () => leaves ??= { open: leaf(AJAR), closed: leaf(0) };
+/** `matrix` for the closed leaf, `k` of the way from open to closed. */
+export const swung = (matrix, k) => matrix.makeRotationY(AJAR * (1 - k)).setPosition(...((c, n) => [HINGE[0] - c * HINGE[0] - n * HINGE[1], 0, HINGE[1] + n * HINGE[0] - c * HINGE[1]])(cos(AJAR * (1 - k)), sin(AJAR * (1 - k))));
 let made;
 export const shellShape = () => made ??= roomShell('hut room', 43, { side: (s, wall) => side(s, frames[wall]), corner: post, floor, roof, proxy });

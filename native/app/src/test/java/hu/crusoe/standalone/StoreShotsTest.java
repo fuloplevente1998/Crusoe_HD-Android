@@ -211,7 +211,7 @@ public class StoreShotsTest {
             assertEquals("",game.startHarvest(HarvestGame.COCONUT,palm,5));
             activity.gameView.screen=GameView.HARVEST;
             HarvestGame g=game.harvest;
-            g.nutHits[1]=1;g.nutAge[1]=3;g.nutHits[3]=2;g.nutFall[3]=1;g.total=1;g.attempts=3;
+            g.nutHits[3]=2;g.nutFall[3]=1;g.total=1;g.attempts=3;
             g.press();g.drag(.25f,.62f);
             above("8-kokusz");
         });

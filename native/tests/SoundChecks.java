@@ -146,6 +146,9 @@ public final class SoundChecks {
         check(ears.of("rain")<rain*.6f&&ears.of("rain")>rain*.4f,"the rain on the roof: "+ears.of("rain"));
         check(ears.of("fire")<fire*.4f&&ears.of("wind")<wind*.4f,"the fire and the wind stay outside");
         check(loudest(ears,"snake")<snake*.4f,"the beasts too");
+        float open=ears.of("wind"),roof=ears.of("rain");
+        room.y=4.4f;room.swing();listen(scene,e,WORLD,2);
+        check(room.shut()&&ears.of("wind")<open*.8f&&ears.of("rain")==roof,"quieter with the door closed: "+ears.of("wind"));
         room.go();
         for(int i=0;i<80;i++)room.tick(DT,0,0);
         listen(scene,e,WORLD,2);
@@ -209,6 +212,19 @@ public final class SoundChecks {
         Set<String> grounds=new TreeSet<>();
         for(int y=1;y<179;y+=2)for(int x=1;x<179;x+=2)if(e.passable(x,y))grounds.add(SoundScene.ground(e,x,y));
         check(grounds.containsAll(List.of("sand","grass","leaves")),"grounds "+grounds);
+        // Along the sea he wades, a step inland he does not.
+        float[] was={e.x,e.y};
+        int waded=0,dry=0;
+        for(int y=1;y<178;y++)for(int x=1;x<178;x++){
+            if(!e.passable(x,y)||!SoundScene.ground(e,x,y).equals("sand")||!SoundScene.ground(e,x+1,y).equals("wade"))continue;
+            e.x=x+.9f;e.y=y+.5f;
+            if(SoundScene.awash(e))waded++;
+            e.x=x+.5f;
+            if(SoundScene.ground(e,x-1,y).equals("sand")&&SoundScene.ground(e,x,y-1).equals("sand")&&SoundScene.ground(e,x,y+1).equals("sand")
+                &&SoundScene.ground(e,x-1,y-1).equals("sand")&&SoundScene.ground(e,x-1,y+1).equals("sand")&&e.mapTile(GameData.TERRAIN,x,y)!=4&&!SoundScene.awash(e))dry++;
+        }
+        check(waded>0&&dry>0,"wading at the edge of the sea "+waded+", dry in the middle of the tile "+dry);
+        e.x=was[0];e.y=was[1];
 
         // Weather and time of day.
         listen(scene,e,WORLD,1);
@@ -300,6 +316,6 @@ public final class SoundChecks {
         var calls=java.util.regex.Pattern.compile("(?:play|work)\\(\"([a-z_]+)\"").matcher(code);
         while(calls.find())if(!calls.group(1).endsWith("_"))check(takes.containsKey(calls.group(1)),"played: "+calls.group(1));
         for(String name:takes.keySet())check(code.contains("\""+name+"\"")||name.startsWith("step_")||code.contains("\""+name.split("_")[0]+"\""),"unused sound: "+name);
-        for(String ground:List.of("sand","grass","leaves","wood","stone","water"))check(takes.getOrDefault("step_"+ground,0)>=4,"steps on "+ground);
+        for(String ground:List.of("sand","grass","leaves","wood","stone","water","wade"))check(takes.getOrDefault("step_"+ground,0)>=4,"steps on "+ground);
     }
 }

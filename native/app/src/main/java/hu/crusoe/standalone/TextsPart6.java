@@ -161,8 +161,6 @@ final class TextsPart6 {
         map.put("Dús","Lush");
         map.put("Közeli","Near");
         map.put("Távoli","Far");
-        map.put("Kevesebb képpel kevésbé melegszik a telefon, de a mozgás kevésbé folyamatos.",
-            "With fewer pictures the phone stays cooler, but movement is less smooth.");
         map.put("Indítsd el, és játssz 90 másodpercig ott, ahol akadni szokott. Az eredmény magától megjelenik, másold ki és küldd el.",
             "Start it and play for 90 seconds where it usually stutters. The result appears by itself: copy it and send it.");
         map.put("FPS-mérés fut. Játssz úgy, ahogy akadni szokott, 90 másodperc múlva jön az eredmény.",
@@ -176,6 +174,9 @@ final class TextsPart6 {
         map.put("Grafikus próba","Graphics trial");
         map.put("FPS-mérés eredménye","FPS measurement result");
         map.put("Eredmény másolása","Copy the result");
+        map.put("Sok itt a rajzolnivaló: a kép egyenletesen, kevesebb FPS-sel megy. Utána visszaáll.","A lot to draw here: the picture runs evenly at fewer FPS. It goes back afterwards.");
+        map.put("Futás","Run");
+        map.put("Auto: ha a telefon nem bírja, egyenletesen kevesebbel megy. Szám: mindig annyi.","Auto: fewer pictures, evenly, if the phone cannot keep up. A number: always that many.");
         map.put("Melegszik a telefon: a kép egyenletesen, kevesebb FPS-sel megy. Ha lehűl, visszaáll.","The phone is getting warm: the picture runs evenly at fewer FPS. It goes back once it has cooled.");
         map.put("Teszt: Kunyhó","Test: Hut");
         map.put("Teszt: Sátor","Test: Tent");
@@ -194,5 +195,13 @@ final class TextsPart6 {
         map.put("Bejárás, kb. 2,5 perc, a sűrű növényzetben. Tedd le a telefont, magától sétál, a játék addig áll.","A walk of about two and a half minutes, in the dense growth. Put the phone down, he walks by himself and the game waits.");
         map.put("A grafikus próba 3D nézetben indítható.","The graphics trial starts in the 3D view.");
         map.put("Grafikus próba, kb. másfél perc. Tedd le a telefont, a kamera magától körbefordul.","Graphics trial, about a minute and a half. Put the phone down, the camera turns around by itself.");
+        map.put("Egymásra rakott kövek: valaki elrejtett itt valamit.","Piled stones: someone hid something here.");
+        map.put("A kövek alatt egy olajos bőrtok lapul. Egy másik térkép darabja van benne!","Under the stones lies an oiled leather case. A piece of another map is in it!");
+        map.put("A beomlott járat mögött, ahová a víz már nem ér el, egy olajos bőrtok lapul: egy másik térkép darabja!","Behind the collapsed passage, where the water no longer reaches, lies an oiled leather case: a piece of another map!");
+        map.put("Új térképdarab: ","New map piece: ");
+        map.put("Összeállt a második kincsestérkép! A kereszt mutatja, hol áss.","The second treasure map is complete! The cross shows where to dig.");
+        map.put("A második kincs","The second treasure");
+        map.put("A homok alatt egy másik vasalt láda koppan. Régi érmék és egy hajóra való felszerelés van benne!","Under the sand another iron-bound chest knocks. Old coins and a ship's worth of gear are in it!");
+        map.put("Megtaláltad a második kincset!","You found the second treasure!");
     }
 }
