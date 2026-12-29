@@ -307,5 +307,6 @@ final class TextsPart7 {
         map.put("Világos","Light");
         map.put("Sötét","Dark");
         map.put("Napszak","By hour");
+        map.put("Egész térkép","Whole map");
     }
 }

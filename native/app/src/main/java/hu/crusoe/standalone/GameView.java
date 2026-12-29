@@ -905,13 +905,10 @@ public final class GameView extends View {
         }
         if(screen==HARVEST)return field.touch(event,action,index,pointer,x,y);
         if(screen!=WORLD){
-            if(action==MotionEvent.ACTION_UP){performClick();
-                if(screen==TITLE)home.tap(x,y);
-                else{
-                    if(islandMap.backAt(x,y))closeMap();
-                    else islandMap.navigateFromMap(x,y);
-                }invalidate();
-            }return true;
+            if(action==MotionEvent.ACTION_UP)performClick();
+            if(screen==MAP)islandMap.touch(event);
+            else if(action==MotionEvent.ACTION_UP){home.tap(x,y);invalidate();}
+            return true;
         }
         if(curtain.painting()){
             if(action==MotionEvent.ACTION_UP&&!activity.paused)curtain.tap();

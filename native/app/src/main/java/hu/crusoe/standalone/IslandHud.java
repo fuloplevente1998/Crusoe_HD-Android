@@ -347,7 +347,8 @@ final class IslandHud {
     static String place(GameEngine game){return (int)game.x+" · "+(int)game.y;}
 
     /** Lines over the big map with their numbers at the edge, every so many tiles. */
-    void grid(Canvas c,float left,float top,float side,int size){
+    /** Lines over the whole drawn map; the numbers stay at the top and left of its window. */
+    void grid(Canvas c,float left,float top,float side,int size,float fromX,float fromY,float window){
         int every=size>=100?20:size>=40?10:5;
         float unit=side/size;
         for(int i=every;i<size;i+=every){
@@ -363,8 +364,9 @@ final class IslandHud {
             float at=i*unit,wide=pen.measureText(number);
             for(int pass=0;pass<2;pass++){
                 if(pass==0)line(0xd0102f30,3.4f);else fill(0xffffedc4);
-                c.drawText(number,left+at-wide/2,top+17,pen);
-                c.drawText(number,left+6,top+at+5,pen);
+                float across=left+at,down=top+at;
+                if(across>fromX+wide/2&&across<fromX+window-wide/2)c.drawText(number,across-wide/2,fromY+17,pen);
+                if(down>fromY+24&&down<fromY+window-5)c.drawText(number,fromX+6,down+5,pen);
             }
         }
     }

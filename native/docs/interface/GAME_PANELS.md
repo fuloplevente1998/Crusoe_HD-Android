@@ -27,6 +27,10 @@ Ugyanaz a rajz sötétítve, krém felirattal (`Paper.night`, `HudArt.tint`). **
 - A kar peremén az iránynyilat két nyílhegy váltja fel, amíg Crusoe fut.
 - A mentett 3D nézet indításakor és egy elveszett 3D-kép betöltése közben a főmenü festménye jelenik meg. Ha 2D-ből a 3D gombra koppintasz, addig a térképen folytathatod.
 
+## Nagy térkép
+
+Két ujjal négyszeresig nagyítható, egy ujjal mozgatható (`MapPan`). A jelek és a nevek mérete nem változik, a rácsszámok az ablak szélén maradnak. Úticélt csak az a koppintás ad, amelyik nem mozdult el. Nagyítva az „Egész térkép” gomb állítja vissza; a térkép újranyitása mindig az egészet mutatja. Nem mentődik.
+
 ## Kezdőlap és Beállítások
 
 ![Balról: kezdőlap mentett kalanddal, első indítás, Beállítások: Játék, Látvány, Mentés](title-settings.jpg)
