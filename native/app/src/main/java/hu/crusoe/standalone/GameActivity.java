@@ -933,9 +933,11 @@ public final class GameActivity extends Activity {
         int most=Kitchen.most(engine,id);String verb=Kitchen.boiled(id)?"Megfőzöm":"Megsütöm";
         Button one=sheetButton(actions,verb,true),all=most>1?sheetButton(actions,verb+" mind (×"+most+")",false):null;
         one.setEnabled(most>0);
+        int[] amount={1};
+        content.addView(Amounts.row(this,most,n->{amount[0]=n;Amounts.label(one,verb,n);}),1);
         Button eat=sheetButton(actions,"Elkészítés és fogyasztás",false);
         GamePanels.Panel detail=detailPanel(data.items[id].name,content,actions);
-        one.setOnClickListener(v->cook(tile,id,1,detail,listing));
+        one.setOnClickListener(v->cook(tile,id,amount[0],detail,listing));
         if(all!=null)all.setOnClickListener(v->cook(tile,id,most,detail,listing));
         eat.setOnClickListener(v->{
             try{

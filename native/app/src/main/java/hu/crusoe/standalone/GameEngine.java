@@ -1255,7 +1255,7 @@ public final class GameEngine {
         }
         return tool>0&&availableTool(tool)==0?"Szükséges: "+data.items[tool].name:"";
     }
-    private static int nutritionEffect(int value){return value==-1?0:value;}
+    static int nutritionEffect(int value){return value==-1?0:value;}
     private static String signed(int value){return value>0?"+"+value:Integer.toString(value);}
     public String consumptionEffects(int id){
         GameData.Item item=data.items[id];
@@ -1269,11 +1269,14 @@ public final class GameEngine {
      * never promises more than the execution delivers.
      */
     public String consumptionPreview(int id){
+        return consumptionEffects(id)+"\n"+consumptionPreview(id,1);
+    }
+    /** Where his needs would stand after eating that many. */
+    String consumptionPreview(int id,int count){
         GameData.Item item=data.items[id];
-        return consumptionEffects(id)
-                +"\nÉlelem "+statText(food)+" → "+statText(clamp(food+nutritionEffect(item.attributes[3])))
-                +" · Víz "+statText(water)+" → "+statText(clamp(water+nutritionEffect(item.attributes[4])))
-                +" · Élet "+statText(health)+" → "+statText(clamp(health+item.attributes[6]));
+        return "Élelem "+statText(food)+" → "+statText(clamp(food+count*nutritionEffect(item.attributes[3])))
+                +" · Víz "+statText(water)+" → "+statText(clamp(water+count*nutritionEffect(item.attributes[4])))
+                +" · Élet "+statText(health)+" → "+statText(clamp(health+count*item.attributes[6]));
     }
     public String survivalWarning(){
         if(isDead())return "Az életerőd elfogyott.";

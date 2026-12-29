@@ -286,6 +286,7 @@ final class TextsPart7 {
         map.put("Megsütöm","Roast it");
         map.put("Megfőzöm mind","Boil all");
         map.put("Megsütöm mind","Roast all");
+        map.put("Darab: ","Amount: ");
         map.put("Sütve is mérgező. Jobb, ha nem eszed meg.","Poisonous even when roasted. Better not to eat it.");
         map.put("A tűznél főtt, még gőzölög. Bárhol megeheted.","Boiled at the fire, still steaming. You can eat it anywhere.");
         map.put("A tűzön sült, illatos falat. Bárhol megeheted.","Roasted on the fire, a fragrant bite. You can eat it anywhere.");

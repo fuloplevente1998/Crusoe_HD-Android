@@ -60,6 +60,11 @@ final class IslandCrafting {
     private String storageHint(int id){
         return game.campAmount(id)>0?" (tábori tárolóban: "+game.campAmount(id)+", vedd ki)":"";
     }
+    /** It goes on a building plot or the water's edge, not into the satchel. */
+    static boolean placed(int id){
+        return id==TENT_ITEM||id==10||id==PIRATE_SHIP||id==RAFT_ITEM||id==15||id==CAMPFIRE_ITEM||id==34||id==50||id==60||id==82||id==85||id==87||id==88||id==117
+            ||ExpansionCatalog.isStructure(id);
+    }
     String craft(int id){
         try {
             return craftAndSave(id,()->{});
@@ -77,8 +82,7 @@ final class IslandCrafting {
         if(id==ExpansionCatalog.RAINWATER
             &&game.weather()!=WeatherSystem.RAIN&&game.weather()!=WeatherSystem.STORM)
             return "Az esővízgyűjtő csak esőben vagy vihar után ad vizet.";
-        if(id==TENT_ITEM||id==10||id==PIRATE_SHIP||id==RAFT_ITEM||id==15||id==CAMPFIRE_ITEM||id==34||id==50||id==60||id==82||id==85||id==87||id==88||id==117
-            ||ExpansionCatalog.isStructure(id)){
+        if(placed(id)){
             if(id==PIRATE_SHIP||id==RAFT_ITEM||id==ExpansionCatalog.SAIL_RAFT){
                 for(int i=0;i<game.objects.length;i++)if(game.objectAt(i)==r.context&&game.near(i,2.1f)){buildAt=i;break;}
             }else{

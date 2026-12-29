@@ -136,7 +136,8 @@ final class InventoryPanels {
             activity.sheetButton(actions,id==GameEngine.TENT_ITEM?"Felállítás":"Lerakás",true).setOnClickListener(v->choosePlace(id,false));
         }
         if(activity.data.items[id].attributes[1]>=0){
-            content.addView(activity.label(activity.engine.consumptionPreview(id),17,activity.data.items[id].attributes[6]<0?0xffe5a18a:0xffb7d2a1));
+            TextView preview=activity.label(activity.engine.consumptionPreview(id),17,activity.data.items[id].attributes[6]<0?0xffe5a18a:0xffb7d2a1);
+            content.addView(preview);
             int tool=activity.data.items[id].attributes[1];
             if(tool>0)content.addView(activity.label(tool==GameEngine.CAMPFIRE_ITEM
                 ?"Szükséges: "+activity.data.items[tool].name+" a közelben · a tűz megmarad."
@@ -145,10 +146,20 @@ final class InventoryPanels {
             String need=activity.engine.consumptionRequirement(id);
             if(!need.isEmpty())content.addView(activity.label(need,15,0xffe5a18a));
             Button eat=activity.sheetButton(actions,"Fogyasztás",true);eat.setEnabled(need.isEmpty());
+            int[] amount={1};
+            LinearLayout amounts=new LinearLayout(activity);amounts.setOrientation(LinearLayout.VERTICAL);
+            Runnable offer=()->{
+                amount[0]=1;amounts.removeAllViews();
+                amounts.addView(Amounts.row(activity,Batches.mostToEat(activity.engine,id),n->{
+                    amount[0]=n;Amounts.label(eat,"Fogyasztás",n);
+                    preview.setText(Texts.t(activity.engine.consumptionEffects(id)+"\n"+activity.engine.consumptionPreview(id,n)));
+                }));
+            };
+            content.addView(amounts,1);offer.run();
             eat.setOnClickListener(v->{
                 String result;
                 try{
-                    result=activity.engine.eatAndSave(id,
+                    result=Batches.eat(activity.engine,id,amount[0],
                         ()->activity.saveCurrent(activity.engine));
                 }catch(IOException e){
                     activity.message("Az étkezést nem sikerült menteni. Próbáld újra.");
@@ -157,6 +168,7 @@ final class InventoryPanels {
                 activity.engine.say(result);activity.message(result);
                 count.setText(Texts.t("Nálad: "+activity.engine.inventory[id]));
                 eat.setEnabled(activity.engine.consumptionRequirement(id).isEmpty());
+                offer.run();
                 ((TextView)card.getChildAt(2)).setText("× "+activity.engine.inventory[id]);
                 card.setContentDescription(Texts.t(activity.data.items[id].name)+", × "+activity.engine.inventory[id]);
                 if(activity.engine.inventory[id]==0)card.setVisibility(View.GONE);
@@ -258,12 +270,16 @@ final class InventoryPanels {
         }
         if(recipe.context>=0){content.addView(activity.label("Készítés helye",18,0xffefcf94));requirement(content,recipe.context,1,activity.engine.contextAvailable(recipe.context)?1:0,"Elérhető / szükséges");}
         Button create=activity.sheetButton(actions,"Elkészítés",true);create.setEnabled(ready);
+        int[] amount={1};
+        content.addView(Amounts.row(activity,Batches.mostToCraft(activity.engine,recipe.item),n->{
+            amount[0]=n;Amounts.label(create,"Elkészítés",n);
+        }),1);
         GamePanels.Panel detail=activity.detailPanel(activity.data.items[recipe.item].name,content,actions);
         create.setOnClickListener(v->{
             if(Placement.chooses(recipe.item)){choosePlace(recipe.item,true);return;}
             String result;
             try{
-                result=activity.engine.craftAndSave(recipe.item,
+                result=Batches.craft(activity.engine,recipe.item,amount[0],
                     ()->activity.saveCurrent(activity.engine));
             }catch(IOException e){
                 activity.message("A készítést nem sikerült menteni. Próbáld újra.");
