@@ -24,6 +24,11 @@ final class FridayTalk {
         "Péntek: „A tenger ma is hoz valamit. Nézzünk le a partra.”",
         "Péntek: „Az én népem szerint aki tüzet rak, nincs egyedül.”",
     };
+    /** Of a shooting star, in turn from night to night. */
+    static final String[] STARS={
+        "Péntek: „Láttad? Hullócsillag! Kívánj valamit!”",
+        "Péntek: „Hullócsillag! Nálunk azt mondják, valaki hazatalált.”",
+    };
     private static final int PLEASANT=10;
     private static final int[] FISH={40,56,57,58,ExpansionCatalog.DRIED_FISH,ExpansionCatalog.SMOKED_FISH};
 
@@ -63,6 +68,7 @@ final class FridayTalk {
         wait=Math.max(0,wait-dt);
         if(e.noticeRevision!=seen){seen=e.noticeRevision;quiet=QUIET;}
         quiet=Math.max(0,quiet-dt);
+        if(quiet<=0&&together(e)&&e.homestead.sky.spoken(e)){e.say(STARS[e.day%STARS.length]);seen=e.noticeRevision;wait=EVERY;return;}
         if(wait>0||quiet>0||!together(e))return;
         last=pick(e);
         e.say(LINES[last]);

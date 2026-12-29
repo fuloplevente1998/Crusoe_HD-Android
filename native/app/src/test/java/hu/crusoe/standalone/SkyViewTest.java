@@ -66,4 +66,18 @@ public class SkyViewTest {
             assertTrue("seen: "+apart(with,without),apart(with,without)>600);
         }
     }
+    @Test public void aStarFallsInAClearNight()throws Exception {
+        int night=2;while(SkySigns.star(night,0)<0)night++;
+        game.day=night;
+        float hour=(float)(SkySigns.star(night,0)-night*24.0);
+        go(hour+SkySigns.FLIGHT*.45f,WeatherSystem.SUNNY);
+        for(int[] size:new int[][]{{720,1280},{1280,720}}){
+            float was=game.hour;
+            Bitmap with=picture("hullocsillag-"+size[0],size[0],size[1]);
+            game.hour=hour+SkySigns.FLIGHT*1.1f;
+            Bitmap without=picture("hullocsillag-utan-"+size[0],size[0],size[1]);
+            game.hour=was;
+            assertTrue("seen: "+apart(with,without),apart(with,without)>20&&apart(with,without)<2500);
+        }
+    }
 }

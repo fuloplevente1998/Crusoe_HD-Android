@@ -151,6 +151,10 @@ final class TextsPart7 {
             "Friday: “The sea brings something today too. Let us look on the shore.”");
         map.put("Péntek: „Az én népem szerint aki tüzet rak, nincs egyedül.”",
             "Friday: “My people say that whoever makes a fire is not alone.”");
+        map.put("Péntek: „Láttad? Hullócsillag! Kívánj valamit!”",
+            "Friday: “Did you see? A shooting star! Make a wish!”");
+        map.put("Péntek: „Hullócsillag! Nálunk azt mondják, valaki hazatalált.”",
+            "Friday: “A shooting star! My people say that somebody has found his way home.”");
         map.put("Fotó mód","Photo mode");
         map.put("Húzd a képet a körbenézéshez","Drag the picture to look around");
         map.put("Kép elmentve","Picture saved");

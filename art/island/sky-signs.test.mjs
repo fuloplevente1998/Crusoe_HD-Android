@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { rainbowShape, skySigns } from './sky-signs.js';
+import { rainbowShape, skySigns, starShape } from './sky-signs.js';
 
 // The signs of the sky: nothing at all while there is none, one light mesh each while there is.
 const camera = new T.PerspectiveCamera(50, .46, .1, 440);
@@ -33,4 +33,34 @@ test('it is made when it is first told of, stands north of him and goes again', 
     assert.ok(!bow.visible, 'not in the cave');
     signs.update({}, camera, scene);
     assert.ok(!bow.visible);
+});
+
+test('a shooting star falls across what she sees, and stays in the sky when she turns', () => {
+    const { geometry: { index, attributes: { position, color } }, material } = starShape();
+    for (const { array } of [position, color]) assert.ok(array.every(Number.isFinite));
+    assert.ok(index.count / 3 <= 16 && material.name === 'flat' && color.itemSize === 4);
+
+    const scene = new T.Scene(), signs = skySigns(), head = new T.Vector3(), seen = [];
+    camera.rotation.set(-.05, .8, 0, 'YXZ');
+    camera.updateMatrixWorld();
+    for (let t = 0; t < 1; t += .1) {
+        signs.update({ star: [t, .7] }, camera, scene);
+        scene.updateMatrixWorld(true);
+        const [star] = scene.children;
+        assert.ok(star.visible && star.matrix.elements.every(Number.isFinite) && star.material.opacity >= 0 && star.material.opacity <= 1);
+        head.setFromMatrixPosition(star.matrixWorld);
+        assert.ok(head.y > camera.position.y + 20 && head.distanceTo(camera.position) < camera.far);
+        seen.push(head.clone().project(camera));
+    }
+    for (const { x, y } of seen) assert.ok(Math.abs(x) < 1 && Math.abs(y) < 1, `${x} ${y}`);
+    assert.ok(seen[0].x > .3 && seen.at(-1).x < 0 && seen.at(-1).y < seen[0].y, 'down and across');
+    // She turns while it falls: it does not come along.
+    signs.update({}, camera, scene);
+    assert.ok(!scene.children[0].visible);
+    signs.update({ star: [.1, -.5] }, camera, scene); scene.updateMatrixWorld(true);
+    const before = new T.Vector3().setFromMatrixPosition(scene.children[0].matrixWorld);
+    camera.rotation.y += 1; camera.updateMatrixWorld();
+    signs.update({ star: [.12, -.5] }, camera, scene); scene.updateMatrixWorld(true);
+    assert.ok(before.distanceTo(head.setFromMatrixPosition(scene.children[0].matrixWorld)) < 12);
+    assert.equal(scene.children.length, 1);
 });
