@@ -34,7 +34,7 @@ mkdir -p build/engine-tests
   app/src/main/java/hu/crusoe/standalone/QuietReef.java \
   app/src/main/java/hu/crusoe/standalone/ExpansionCatalog.java \
   app/src/main/java/hu/crusoe/standalone/FogIsland.java \
-  app/src/main/java/hu/crusoe/standalone/WeatherSystem.java app/src/main/java/hu/crusoe/standalone/WaterStore.java \
+  app/src/main/java/hu/crusoe/standalone/WeatherSystem.java app/src/main/java/hu/crusoe/standalone/WaterStore.java app/src/main/java/hu/crusoe/standalone/Instruments.java \
   app/src/main/java/hu/crusoe/standalone/ExpansionState.java \
   app/src/main/java/hu/crusoe/standalone/Exposure.java app/src/main/java/hu/crusoe/standalone/Clothes.java app/src/main/java/hu/crusoe/standalone/Deed.java app/src/main/java/hu/crusoe/standalone/SitRest.java \
   app/src/main/java/hu/crusoe/standalone/FirstDay.java \

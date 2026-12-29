@@ -1307,6 +1307,7 @@ public final class GameEngine {
     public int fishingSpotQuality(){
         int tile=Pool.water(this,5);
         if(tile<0)return -1;
+        if(Instruments.anchored(this))return 2;
         int quality=Math.floorMod(tile*2654435761L>>>7,3)==0?0:Math.floorMod(tile*40503L>>>3,3)==0?2:1;
         return nearOwnCamp()?Math.min(2,quality+1):quality;
     }

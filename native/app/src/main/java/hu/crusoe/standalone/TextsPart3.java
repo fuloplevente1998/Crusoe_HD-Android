@@ -63,7 +63,6 @@ final class TextsPart3 {
         map.put("Szép madár vagy, de ne edd meg az összes halamat, hallod!","You are a pretty bird, but do not eat all my fish, hear me!");
         map.put("Szép szőrme…","Nice fur…");
         map.put("Szívós bőrkabát, a vadonban is véd.","A tough leather coat, it protects in the wild too.");
-        map.put("Szükségem lesz rá, amikor hajóval vitorlázom.","I will need it when I sail by ship.");
         map.put("Szükséges eszköz: ","Required tool: ");
         map.put("Szükséges: ","Required: ");
         map.put("Sátor bontása","Take down tent");

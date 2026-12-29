@@ -81,6 +81,37 @@ public class ItemUseViewTest {
         assertNull(action("Tömlő megtöltése"));
     }
 
+    @Test public void theInstrumentsHelpOnLand(){
+        int tent=put(GameEngine.TENT_ITEM);
+        assertFalse("no paper map",java.util.Arrays.stream(MapImages.marks(game)).anyMatch(t->t==tent));
+        game.inventory[GameEngine.ISLAND_MAP_ITEM]=1;
+        assertEquals("once",1,java.util.Arrays.stream(MapImages.marks(game)).filter(t->t==tent).count());
+        activity.journal();
+        assertNull(tagged("sextant"));
+        activity.panels.dismissAll();
+        game.inventory[Instruments.SEXTANT]=1;
+        activity.journal();
+        assertTrue(says(tagged("sextant"),"Szextánssal, holnap: 0–6 "));
+        activity.panels.dismissAll();
+        // The camp at the rim of the little map: only with the compass, and only when it is far.
+        for(int i=0;i<game.objects.length;i++)if(game.objects[i]==18)game.objects[i]=0;
+        int away=-1;
+        for(int i=tent%180+40+tent/180*180;away<0&&i<game.objects.length;i++)if(game.passable(i%180,i/180)&&Math.hypot(i%180-tent%180,i/180-tent/180)>40)away=i;
+        game.x=away%180+.5f;game.y=away/180+.5f;game.selected=-1;
+        int[] without=little(),with;
+        game.inventory[GameEngine.COMPASS_ITEM]=1;
+        with=little();
+        assertFalse("a mark at the rim",java.util.Arrays.equals(without,with));
+        assertEquals(tent,Instruments.camp(game));
+    }
+    private int[] little(){
+        android.graphics.Bitmap picture=android.graphics.Bitmap.createBitmap(720,1280,android.graphics.Bitmap.Config.ARGB_8888);
+        view.hud.layout(720,1280,false);
+        view.hud.minimap(new android.graphics.Canvas(picture),game,view.painted.current(game));
+        int[] pixels=new int[720*1280];picture.getPixels(pixels,0,720,0,0,720,1280);
+        return pixels;
+    }
+
     @Test public void aSharkIsOnlyLookedAt(){
         put(GameEngine.SHARK_ITEM);
         assertNull(action("Vadászat"));

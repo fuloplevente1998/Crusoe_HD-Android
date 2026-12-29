@@ -74,7 +74,9 @@ final class MapImages {
         tiles[ids.length]=island&&engine.findObject(79)>=0?boulder(engine,ANCHOR_BOULDER):-1;
         int south=boulder(engine,19*180+156);
         tiles[ids.length+1]=!island||engine.findObject(80)<0?-1:south>=0?south:boulder(engine,18*180+156);
-        return tiles;
+        // His own buildings, when he carries the paper map; each tile once.
+        java.util.stream.IntStream own=java.util.Arrays.stream(Instruments.marks(engine));
+        return java.util.stream.IntStream.concat(java.util.Arrays.stream(tiles),own.filter(tile->java.util.Arrays.stream(tiles).noneMatch(t->t==tile))).toArray();
     }
     static boolean onIsland(GameEngine engine){return landmarks(engine)==MAP_LANDMARKS;}
     private static int boulder(GameEngine engine,int tile){return engine.objectAt(tile)==BOULDER?tile:-1;}

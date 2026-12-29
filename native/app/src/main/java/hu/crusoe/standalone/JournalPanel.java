@@ -122,6 +122,11 @@ final class JournalPanel {
         content.addView(activity.label("Időjárás",18,0xffefcf94));
         content.addView(activity.label("Most: "+activity.engine.weatherName()
             +" · Következő: "+WeatherSystem.NAMES[activity.engine.forecastWeather()],15,GamePanels.IVORY));
+        String tomorrow=Instruments.tomorrow(activity.engine);
+        if(!tomorrow.isEmpty()){
+            TextView sky=activity.label(tomorrow,15,GamePanels.IVORY);
+            sky.setTag("sextant");content.addView(sky);
+        }
         String weatherWarning=WeatherSystem.warning(activity.engine.forecastWeather());
         if(!weatherWarning.isEmpty())
             content.addView(activity.label(weatherWarning,14,0xfff0c3a0));

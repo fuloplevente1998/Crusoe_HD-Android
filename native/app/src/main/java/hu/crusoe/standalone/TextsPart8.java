@@ -47,5 +47,14 @@ final class TextsPart8 {
         map.put("Hőségben a többletszomjúság negyedét elveszi.","In the heat it takes away a quarter of the extra thirst.");
         map.put("20%-kal lassítja az ázást, a többi ruha csak 12%-kal.","Slows getting wet by 20%, other clothes only by 12%.");
         map.put("Meleg: átázva, hideg éjszakán kevésbé fázol benne.","Warm: soaked on a cold night, you are less cold in it.");
+        map.put("Szextánssal, holnap","By sextant, tomorrow");
+        map.put("A kalózhajóhoz kell. Ha nálad van, a Napló a holnapi időjárást is megmutatja.",
+            "Needed for the pirate ship. While you carry it, the Journal also shows the weather of tomorrow.");
+        map.put("A kalózhajóhoz kell. Ha nálad van, a kikötött tutajod mellett mindig gazdag a horgászhely.",
+            "Needed for the pirate ship. While you carry it, fishing beside your moored raft is always rich.");
+        map.put("A kalózhajóhoz kell. Ha nálad van, a kis térkép széle mutatja, merre van a legközelebbi táborod.",
+            "Needed for the pirate ship. While you carry it, the edge of the little map shows the way to your nearest camp.");
+        map.put("A kalózhajóhoz kell. Ha nálad van, a nagy térkép a sátradat, kunyhódat, menedékedet, ládádat és esővízgyűjtődet is jelöli.",
+            "Needed for the pirate ship. While you carry it, the big map also marks your tent, hut, shelter, chest and rain collector.");
     }
 }

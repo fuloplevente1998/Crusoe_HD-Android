@@ -35,7 +35,6 @@ final class TextsPart2 {
         map.put("Ez egy lián.","This is a liana.");
         map.put("Ez egyszerűen finom!","This is simply delicious!");
         map.put("Ez ijesztő.","This is scary.");
-        map.put("Ez nagyon jól jön majd a nyílt tengeren.","This will be very useful on the open sea.");
         map.put("Ez nem felszedhető tárgy.","This item cannot be picked up.");
         map.put("Ez nem fogyasztható.","This is not edible.");
         map.put("Ez nem használható ebben a minijátékban.","This cannot be used in this minigame.");
@@ -83,7 +82,6 @@ final class TextsPart2 {
         map.put("Feltöltés most","Upload now");
         map.put("Mérés és mentés","Measuring and saving");
         map.put("Automatikus mentés a Google Drive rejtett alkalmazásmappájába. Minden telepítés külön másolatot kap. A visszaállítás kézi.","Automatic saves to a hidden Google Drive app folder. Every installation keeps its own copy. Restoring is manual.");
-        map.put("Fantasztikus! Most már meghatározhatom a helyzetemet a szigeten, és ha minden jól megy, megszökhetek!","Fantastic! Now I can determine my position on the island and, if all goes well, escape!");
         map.put("Favágás","Chop wood");
         map.put("Felszállás","Board");
         map.put("Felveszem","Wear");

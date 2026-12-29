@@ -305,6 +305,50 @@ public final class ItemUseChecks {
         check(told==16,"every piece: "+told);
     }
 
+    private static void instruments()throws Exception{
+        GameEngine e=game();
+        check(!Instruments.compass(e)&&Instruments.marks(e).length==0&&Instruments.tomorrow(e).isEmpty(),"empty hands");
+        e.inventory[ExpansionCatalog.NAV_KIT]=1;
+        check(Instruments.compass(e)&&Instruments.map(e)&&Instruments.tomorrow(e).isEmpty(),"the kit is a compass and a map");
+        e.inventory[ExpansionCatalog.NAV_KIT]=0;e.inventory[80]=1;
+        check(Instruments.compass(e)&&!Instruments.map(e),"the compass alone");
+        int tent=put(e,GameEngine.TENT_ITEM);
+        check(Instruments.camp(e)==tent,"the tent beside him");
+        for(int i=0;i<e.objects.length;i++)if(e.objects[i]==18||i==tent)e.objects[i]=0;
+        check(Instruments.camp(e)<0,"no camp anywhere");
+        e.objects[tent]=(byte)(GameEngine.TENT_ITEM+1);
+        int collector=put(e,COLLECTOR);put(e,GameEngine.POT_ITEM);
+        e.inventory[23]=1;
+        check(Arrays.equals(Instruments.marks(e),new int[]{Math.min(tent,collector),Math.max(tent,collector)}),"his own things: "+Arrays.toString(Instruments.marks(e)));
+
+        e.inventory[Instruments.SEXTANT]=1;e.day=7;
+        String sky=Instruments.tomorrow(e);
+        boolean before=Texts.english;Texts.english=false;sky=Instruments.tomorrow(e);
+        for(int block=0;block<4;block++)check(sky.contains(6*block+"–"+(6*block+6)+" "+WeatherSystem.NAMES[WeatherSystem.scheduled(8,block)]),"as it will be: "+sky);
+        Texts.english=true;check(Instruments.tomorrow(e).startsWith("By sextant, tomorrow: 0–6 "),"in English: "+Instruments.tomorrow(e));
+        Texts.english=before;
+
+        // The anchor holds the raft: a poor place is a rich one beside it.
+        GameEngine f=game();
+        int shores=0;
+        for(int i=181;i<32219&&shores<40;i++)if(f.passable(i%180,i/180)&&!f.waterTile(i%180,i/180)){
+            f.x=i%180+.5f;f.y=i/180+.5f;
+            int quality=f.fishingSpotQuality();
+            if(quality<0||quality==2)continue;
+            int raft=-1;
+            for(int step:new int[]{1,-1,180,-180})if(f.waterTile((i+step)%180,(i+step)/180)&&f.objects[i+step]==0)raft=i+step;
+            if(raft<0)continue;
+            f.objects[raft]=(byte)(GameEngine.RAFT_ITEM+1);
+            check(f.fishingSpotQuality()==quality,"a raft without an anchor");
+            f.inventory[GameEngine.ANCHOR_ITEM]=1;
+            check(f.fishingSpotQuality()==2,"anchored");
+            f.objects[raft]=0;
+            check(f.fishingSpotQuality()==quality,"an anchor without a raft");
+            f.inventory[GameEngine.ANCHOR_ITEM]=0;shores++;
+        }
+        check(shores>5,"tried at "+shores);
+    }
+
     /** Saves of before the stores existed: the four slots were zeros, a skin was always a full one. */
     private static void oldSaves()throws Exception{
         GameEngine e=game();
@@ -326,6 +370,7 @@ public final class ItemUseChecks {
         promisedAtSea();
         kitchen();
         clothes();
+        instruments();
         oldSaves();
         boolean before=Texts.english;
         Texts.english=true;

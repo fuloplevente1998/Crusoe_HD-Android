@@ -35,8 +35,8 @@ final class HungarianTexts {
         "Most, hogy újjáépítettem a hajót, elhagyhatom ezt a szigetet…", // 19 Kalózhajó
         "Ebből az agyagból fazekat készíthetek! De kell hozzá egy fazekaskorong.", // 20 Agyag
         "El kell tüntetnem azt a sziklatömböt az útból. Talán egy hordó puskaporral…", // 21 Sziklatömb
-        "Szükségem lesz rá, amikor hajóval vitorlázom.", // 22 Szextáns
-        "Ez nagyon jól jön majd a nyílt tengeren.", // 23 Térkép
+        "A kalózhajóhoz kell. Ha nálad van, a Napló a holnapi időjárást is megmutatja.", // 22 Szextáns
+        "A kalózhajóhoz kell. Ha nálad van, a nagy térkép a sátradat, kunyhódat, menedékedet, ládádat és esővízgyűjtődet is jelöli.", // 23 Térkép
         "Nem számít, hol vagy: az érett banán mindig érett banán marad!", // 24 Banán
         "Ez egyszerűen finom!", // 25 Papaja
         "Burgonyának látszik. Meg kell főznöm.", // 26 Burgonya
@@ -92,8 +92,8 @@ final class HungarianTexts {
         "Jó, régi és rozsdás! Ez az én késem. A hajómról származik.", // 76 Kés
         "Remek! Egy kalapács! Ez felbecsülhetetlen a készítéshez.", // 77 Kalapács
         "Ezzel bármilyen fát elvághatok!", // 78 Fűrész
-        "Aha! Most már rögzíthetem a hajómat, amikor akarom.", // 79 Horgony
-        "Fantasztikus! Most már meghatározhatom a helyzetemet a szigeten, és ha minden jól megy, megszökhetek!", // 80 Iránytű
+        "A kalózhajóhoz kell. Ha nálad van, a kikötött tutajod mellett mindig gazdag a horgászhely.", // 79 Horgony
+        "A kalózhajóhoz kell. Ha nálad van, a kis térkép széle mutatja, merre van a legközelebbi táborod.", // 80 Iránytű
         "Íjásznak és ügyes vadásznak érzem magam ezzel az íjjal!", // 81 Íj
         "Tűzrakóhely mellé való. Amit ott a nyárson sütsz és helyben megeszel, negyedével laktatóbb.", // 82 Nyárs
         "Ez a háló nagyon hasznos lesz apró halak fogásához.", // 83 Háló
