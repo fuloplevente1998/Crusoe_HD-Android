@@ -272,12 +272,9 @@ final class TextsPart3 {
         map.put("Hal és gyümölcs szárítására.","For drying fish and fruit.");
         map.put("Nagyobb, gyantával vízhatlanított tároló.","A larger, resin-sealed storage chest.");
         map.put("Két fa között a legjobb pihenés.","The best rest hangs between two trees.");
-        map.put("Sekély vízbe téve magától fog halat.","Set in shallow water it catches fish by itself.");
         map.put("Gyantával táplált fény a sötét órákra.","Resin-fed light for the dark hours.");
-        map.put("Szög, rost és gyanta: tutajhoz, menedékhez.","Nails, fibre and resin for raft and shelter.");
         map.put("Hordozható víztároló hosszabb útra.","Portable water storage for longer trips.");
         map.put("Viharban is száraz, kényelmes menedék.","A dry, comfortable shelter even in a storm.");
-        map.put("Vitorlával gyorsabb és messzebbre jut.","With a sail it goes faster and farther.");
         map.put("Régi fémalkatrész a világítótoronyhoz.","An old metal part for the lighthouse.");
         map.put("Élelem, víz és eszköz egy hosszabb útra.","Food, water and gear for a longer voyage.");
         map.put("Csiszolt üveglencse; messzire viszi a fényt.","Polished glass lens; carries light far.");

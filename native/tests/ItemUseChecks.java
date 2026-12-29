@@ -168,6 +168,77 @@ public final class ItemUseChecks {
         }
     }
 
+    private static void shore(GameEngine e,int terrain){
+        for(int y=1;y<179;y++)for(int x=1;x<179;x++)if(e.passable(x,y)&&!e.waterTile(x,y)){
+            e.x=x+.5f;e.y=y+.5f;
+            if(e.nearWater(terrain))return;
+        }
+        throw new AssertionError("no shore");
+    }
+    private static float sailed(GameEngine e,int tile,float seconds){
+        e.x=tile%180+.5f;e.y=tile/180+.5f;
+        float from=e.x;
+        for(float t=0;t<seconds;t+=.05f){e.food=e.water=e.energy=100;e.update(.05f,1,0);}
+        return e.x-from;
+    }
+
+    private static void promisedAtSea()throws Exception{
+        // The sail: the same water, the same time.
+        float[] way=new float[2];
+        for(int sail=0;sail<2;sail++){
+            GameEngine e=game();
+            int raft=-1,open=-1;
+            for(int i=180;i<32220&&raft<0;i++)if(e.objects[i]==0&&e.waterTile(i%180,i/180))
+                for(int step:new int[]{1,-1,180,-180})if(raft<0&&e.passable((i+step)%180,(i+step)/180)&&!e.waterTile((i+step)%180,(i+step)/180)){
+                    e.x=(i+step)%180+.5f;e.y=(i+step)/180+.5f;
+                    e.objects[i]=(byte)((sail==1?ExpansionCatalog.SAIL_RAFT:GameEngine.RAFT_ITEM)+1);
+                    if(e.raftRequirement(i).isEmpty())raft=i;else e.objects[i]=0;
+                }
+            e.useRaft(raft,()->{});check(e.afloat(),"on the raft");
+            for(int i=180;i<32220&&open<0;i++){
+                boolean free=i%180<160;
+                for(int k=0;free&&k<12;k++)free=e.waterTile(i%180+k,i/180)&&e.objects[i+k]==0;
+                if(free)open=i;
+            }
+            way[sail]=sailed(e,open,2);
+        }
+        check(Math.abs(way[1]/way[0]-SurvivalRules.SAIL_FACTOR)<.02,"nearly a third faster: "+way[0]+" "+way[1]);
+
+        // The trap beside water and away from it.
+        GameEngine t=game();
+        int dry=put(t,ExpansionCatalog.FISH_TRAP);
+        check(!t.besideWater(dry),"inland");
+        int had=t.inventory[40];
+        check(hear(t.interact()).contains("+1")&&t.inventory[40]==had+1,"one inland");
+        t.objects[dry]=0;t.day++;
+        shore(t,5);
+        int wet=-1;
+        for(int tile:t.buildingSites())if(t.besideWater(tile))wet=tile;
+        for(int i=0;wet<0&&i<32400;i++)if(t.objects[i]==0&&t.passable(i%180,i/180)&&t.dryBuildingGround(i%180,i/180)&&t.besideWater(i))wet=i;
+        t.objects[wet]=(byte)(ExpansionCatalog.FISH_TRAP+1);stand(t,wet);
+        check(fails(t::interact)&&t.inventory[40]==had+1&&t.expansion.fishTrapDay==t.day-1,"a failed save catches nothing");
+        check(hear(t.interact()).contains("+2")&&t.inventory[40]==had+3,"two beside the water");
+        t.selected=wet;check(t.interact().contains("ma már")&&t.inventory[40]==had+3,"once a day");
+        t.day++;t.inventory[40]=GameEngine.MAX_ITEM_AMOUNT-1;t.selected=wet;
+        check(t.interact().contains("+1")&&t.inventory[40]==GameEngine.MAX_ITEM_AMOUNT,"what still goes in");
+
+        // The kit is used up in place of the rod, once.
+        GameEngine f=game();shore(f,5);
+        f.inventory[HarvestGame.ROD]=1;f.inventory[90]=9;f.inventory[ExpansionCatalog.REPAIR_KIT]=1;
+        for(int i=1;i<=2*SurvivalRules.CATCHES_PER_ROD;i++){
+            check(f.startHarvest(HarvestGame.ROD,-1,50).isEmpty(),"cast "+i);
+            f.harvest.finished=f.harvest.won=true;
+            if(i==3){
+                check(fails(f::finishHarvestAndSave)&&f.inventory[HarvestGame.ROD]==1&&f.inventory[ExpansionCatalog.REPAIR_KIT]==1
+                    &&f.expansion.rodCatches==2,"a failed save takes neither");
+            }
+            String told=f.finishHarvestAndSave(()->{});
+            check(told.contains("megrepedt")==(i==3)&&told.contains("eltört")==(i==6),"catch "+i+": "+told);
+            check(f.inventory[HarvestGame.ROD]==(i<6?1:0)&&f.inventory[ExpansionCatalog.REPAIR_KIT]==(i<3?1:0),"after catch "+i);
+            if(i==3)hear(told);
+        }
+    }
+
     /** Saves of before the stores existed: the four slots were zeros, a skin was always a full one. */
     private static void oldSaves()throws Exception{
         GameEngine e=game();
@@ -186,6 +257,7 @@ public final class ItemUseChecks {
         Texts.registerItems(data);
         promises();
         water();
+        promisedAtSea();
         oldSaves();
         boolean before=Texts.english;
         Texts.english=true;

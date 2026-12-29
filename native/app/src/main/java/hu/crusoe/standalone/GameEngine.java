@@ -516,7 +516,7 @@ public final class GameEngine {
         if(length>.01){
             float pace=energy<=0?SurvivalRules.TIRED_SPEED:
                     sprint?SurvivalRules.RUN_SPEED:afloat||lope?SurvivalRules.ROUTE_SPEED:SurvivalRules.WALK_SPEED;
-            float speed=pace*exposure.pace()*combat.pace()*dt;
+            float speed=pace*exposure.pace()*combat.pace()*(afloat&&sailingRaft?SurvivalRules.SAIL_FACTOR:1)*dt;
             float stick=Math.min(1,(input-.12f)/((afloat||energy<=0)?.88f:.78f));
             float step=manual?(sprint?speed:speed*stick):Math.min(length,speed);
             dx=dx/length*step;dy=dy/length*step;
@@ -947,10 +947,12 @@ public final class GameEngine {
             if(inventory[40]>=MAX_ITEM_AMOUNT)
                 return "Ebből már nem fér több a tarisznyádba: "+data.items[40].name;
             expansion.fishTrapDay=day;
-            inventory[40]++;
+            // By the water, where it belongs, twice as many swim into it.
+            boolean two=besideWater(index)&&inventory[40]<MAX_ITEM_AMOUNT-1;
+            inventory[40]+=two?2:1;
             recordQuestEvent(QuestManager.EV_PICKUP,40);
             deed.begin(Deed.GET,40,index,0);
-            selected=-1;return "A halcsapdában egy barna hal vár. +1 Barna hal";
+            selected=-1;return two?"A halcsapdában két barna hal vár. +2 Barna hal":"A halcsapdában egy barna hal vár. +1 Barna hal";
         }
         if(id==ExpansionCatalog.BIG_CHEST)
             return "Fejlesztett láda: a Tároló gombbal nyithatod meg, nagyobb kapacitással.";
@@ -979,6 +981,15 @@ public final class GameEngine {
         recordQuestEvent(QuestManager.EV_PICKUP,id);
         deed.gather(id,index,tool);
         selected=-1;return "+1 "+item.name;
+    }
+    /** The sea, a channel or the tidal flat touches this tile; the spring of Fog Island holds no fish. */
+    boolean besideWater(int tile){
+        for(int step:new int[]{1,-1,180,-180}){
+            int xx=(tile+step)%180,yy=(tile+step)/180;
+            if(tile+step>=0&&Math.abs(xx-tile%180)<2&&area.contains(xx,yy)
+                &&(waterTile(xx,yy)||area!=Area.FOG&&mapTile(GameData.TERRAIN,xx,yy)==4))return true;
+        }
+        return false;
     }
     int interactionTarget(){
         if(selected<0||objectAt(selected)<0||objectAt(selected)==PLACEHOLDER_ITEM)return nearest();
@@ -1362,17 +1373,19 @@ public final class GameEngine {
                 return "Siker! A tarisznyád tele van, a jutalom nem fért el: "+data.items[reward].name;
             int amount=Math.min(game.amount(),MAX_ITEM_AMOUNT-inventory[reward]);
             inventory[reward]+=amount;
-            boolean rodBroke=false;
+            boolean rodBroke=false,mended=false;
             if(game.tool==HarvestGame.ROD){
                 recordDailyEvent(DAILY_FISHING);
                 if(++expansion.rodCatches>=SurvivalRules.CATCHES_PER_ROD){
-                    inventory[HarvestGame.ROD]--;expansion.rodCatches=0;
-                    rodBroke=true;
+                    expansion.rodCatches=0;
+                    mended=inventory[ExpansionCatalog.REPAIR_KIT]>0;
+                    rodBroke=!mended;
+                    inventory[mended?ExpansionCatalog.REPAIR_KIT:HarvestGame.ROD]--;
                 }
             }
             if(game.tool==HarvestGame.COCONUT)recordDailyEvent(DAILY_COCONUT);
             recordQuestEvent(QuestManager.EV_MINIGAME,game.tool);
-            return "Siker! +"+amount+" "+data.items[reward].name+(rodBroke?" · A horgászbot eltört.":"");
+            return "Siker! +"+amount+" "+data.items[reward].name+(rodBroke?" · A horgászbot eltört.":mended?" · A horgászbot megrepedt. A javítókészlettel rendbe hoztad.":"");
         }
         if(game.snapped)return "Elszakadt a zsinór. Engedj rajta, amikor a mutató pirosba ér.";
         if(game.rodTimeExpired())
@@ -1394,7 +1407,7 @@ public final class GameEngine {
         int previousSelection=selected;
         int reward=game.won?game.reward:-1;
         int previousAmount=reward>=0?inventory[reward]:0;
-        int previousRods=inventory[HarvestGame.ROD];
+        int previousRods=inventory[HarvestGame.ROD],previousKits=inventory[ExpansionCatalog.REPAIR_KIT];
 
         String result=finishHarvest();
         try {
@@ -1407,7 +1420,7 @@ public final class GameEngine {
             animalContact.clear();animalContact.putAll(previousContact);
             selected=previousSelection;
             if(reward>=0)inventory[reward]=previousAmount;
-            inventory[HarvestGame.ROD]=previousRods;
+            inventory[HarvestGame.ROD]=previousRods;inventory[ExpansionCatalog.REPAIR_KIT]=previousKits;
             throw e;
         }
         return result;

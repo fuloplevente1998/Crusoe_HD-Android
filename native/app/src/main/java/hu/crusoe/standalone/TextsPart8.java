@@ -27,5 +27,7 @@ final class TextsPart8 {
         map.put("Az öntözéshez esővíz kell: a tarisznyádból vagy a szigeten álló hordódból. Vagy várj egy esőre.",
             "Watering needs rainwater: from your bag or from your barrel on the island. Or wait for rain.");
         map.put("Az esővízgyűjtőből és a hordóból vehetsz, eső után is.","Take it from the rain collector or the barrel, also after the rain.");
+        map.put("A halcsapdában két barna hal vár. +2 Barna hal","Two brown fish are waiting in the trap. +2 Brown fish");
+        map.put(" · A horgászbot megrepedt. A javítókészlettel rendbe hoztad."," · The fishing rod cracked. You mended it with the repair kit.");
     }
 }
