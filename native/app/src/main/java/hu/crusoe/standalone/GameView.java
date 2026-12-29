@@ -53,6 +53,7 @@ public final class GameView extends View {
     final PhotoMode photo;
     private final Reactions reactions=new Reactions();
     private final FridayTalk talk=new FridayTalk();
+    private final SkyArt sky=new SkyArt();
     final DiscoveryArt finds=new DiscoveryArt();
     final HomesteadArt homestead=new HomesteadArt();
     final FridayArt friday=new FridayArt();
@@ -493,6 +494,7 @@ public final class GameView extends View {
         if(!room.inside()||curtain.up())drawBackdrop(canvas);
         if(!room.inside()&&!curtain.painted())night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
             flat?worldY()+activity.engine.y*TILE-30:worldTop()+sceneH*.58f,flat?TILE*8.5f:(float)Math.hypot(sceneW,sceneH)*.5f,dt);
+        if(flat&&!room.inside())sky.draw(canvas,activity.engine,worldLeft(),worldTop(),sceneW,sceneH);
         canvas.restore();
         room.shade(canvas);
     }
@@ -624,7 +626,7 @@ public final class GameView extends View {
                         drawCampfire(c,px,py,size);
                         if(deeds!=null)deeds.overFire(c,e,i,px,py);
                     }else itemArt.draw(c,id,px,py,size,size);
-                    if(e.inIsland()&&i==e.homestead.hut.tile()&&e.homestead.hut.things()>0)seaArt.place(c,13,e.homestead.hut.things(),0,px,py,sceneryTime);
+                    if(e.inIsland()&&i==e.homestead.hut.tile()&&(e.homestead.hut.things()>0||e.homestead.hut.closed()))seaArt.place(c,13,e.homestead.hut.things(),e.homestead.hut.look(),px,py,sceneryTime);
                     if(id==17||id==18||id==84||id==76||e.inCove()&&id==12){String name=Texts.t(activity.data.items[id].name);p.setTypeface(body);p.setTextSize(17);float half=p.measureText(name)/2+14;
                         float labelBottom=py-(id==84?size*.73f:size);
                         hud.slip(c,px-half,labelBottom-31,px+half,labelBottom-1,10,235);centered(c,name,px,labelBottom-10,17,Paper.INK);}

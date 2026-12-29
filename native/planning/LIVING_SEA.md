@@ -27,7 +27,7 @@ Helyek (`Homestead.places`, 3D: `home`): `[kind, tile, a, b]`, tile = y*180+x.
 | 10 | üvegpalack levéllel, félig a homokban | 0 | 0 |
 | 11 | törött evező a homokban, kötéldarabbal | 0 | 0 |
 | 12 | Péntek kenuja a parton, kb. 2,4 mező hosszú, a mező közepén | 0 törött, 1 kijavított | irány, 0–7 |
-| 13 | a játékos kunyhójának külső díszei (a kunyhó az `objects` 10-es tárgya ugyanott) | berendezés bitjei | 0 |
+| 13 | a játékos kunyhójának külső díszei (a kunyhó az `objects` 10-es tárgya ugyanott) | berendezés bitjei | 1: a táblák csukva, 2: a lámpás el van oltva |
 
 A 3D állapotban minden képkockában: `sea` (nincs, 1 delfinek, 2 cápauszony) és `mate: 1`, ha Péntek a tutajon ül. Mindkettő csak `afloat` mellett jön.
 
@@ -56,6 +56,10 @@ Forgás (a tárgy háta merre néz): 0 észak, 1 kelet, 2 dél, 3 nyugat.
 | 3 | lámpás | a gerendáról lóg, alatta járni lehet |
 | 4 | trófeák | falon, a cella szélén, a forgás adja a falat |
 | 5 | szőnyeg | 2×2 cella, a megadott az északnyugati, rá lehet lépni |
+
+**A függő lámpás eloltható.** Mentés: a berendezés bitjei mellett, ugyanabban a mezőben (`sea[13]`, a sátornál `sea[20]`) a 64-es bit (`Hut.LAMP_OUT`); a régi mentésben 0, ott ég, mint eddig. Gomb a lámpás alatt, ha sötét van: „Lámpás eloltása” / „Lámpás meggyújtása”.
+
+**Zárás éjszakára.** Az öt ablak zsalutáblái a mentésben ugyanott a 128-as bit (`Hut.SHUTTERS`), kintről is látszik. Gomb ablaknál, 17 óra után az ajtónál is: „Zárás éjszakára” a táblákat és az ajtót csukja, „Ablakok kinyitása” mindent nyit. Az ajtó magában továbbra sem mentett. A 3D `room` ilyenkor `shutters: 1`-et is tartalmaz. Csukott táblák mögött nappal is ég a lámpás.
 
 **A sátor belül:** 3×4 cella, ajtó a déli oldal közepén, a (1,3) cellánál; ablaka, beépített ládája, vendége nincs. Tárgyai a kunyhóéval azonos számon: 0 hálózsák (2 cella), 2 fonott láda (1 cella), 3 függő lámpás. A 3D `room` ilyenkor `tent: 1`-et is tartalmaz, a szoba közepe a sátor mezőjének közepe. 2D: `TentArt.draw(…)`, a `RoomArt`-tal azonos paraméterekkel; a festett kép a `SeaArt.TENT`. A berendezés a játékosé, lebontáskor vele megy. Hálózsákkal a hosszú pihenés 2 perc.
 

@@ -25,6 +25,8 @@ class RoomArt extends RoomPieces {
     private int letters=-1,medals=-1,keeps=-1;
     private Bitmap view,patches,beams,light,halo,around;
     private int step=-1,stage,wide,high,here=-1;
+    /** What lets nothing in: 1 the shutters, 2 the door. */
+    private int closed;
     private float[] base;
     private int[] dots;
     private float litX=-1e9f,litY;
@@ -91,7 +93,8 @@ class RoomArt extends RoomPieces {
         if(won!=medals){medals=won;for(int i=0;i<4;i++)things[HutRoom.TROPHIES*4+i]=null;}
         int kept=Keepsakes.of(game.homestead.medals);
         if(kept!=keeps){keeps=kept;for(int i=0;i<4;i++)things[HutRoom.SHELF*4+i]=things[HutRoom.TROPHIES*4+i]=null;}
-        int now=(int)(game.hour*12)*8+game.weather(),w=(int)Math.ceil(width/s/SPOT)+1,h=(int)Math.ceil(height/s/SPOT)+1;
+        HutRoom room=game.homestead.room;closed=(room.shutters()?1:0)+(room.shut()?2:0);
+        int now=closed*8192+(int)(game.hour*12)*8+game.weather(),w=(int)Math.ceil(width/s/SPOT)+1,h=(int)Math.ceil(height/s/SPOT)+1;
         boolean sized=w!=wide||h!=high||light==null;
         int tile=home(game,game.homestead.hut);
         if(sized||tile!=here){here=tile;around=world.around(game,tile,width,height,s,left,top,-72,-WALL,FAR+72,NEAR+62);}
@@ -125,6 +128,7 @@ class RoomArt extends RoomPieces {
         shaft[0]=window[0]-(window[2]*.4f+sx*strong)*140;shaft[1]=window[1]-(window[3]*.45f+sy*strong)*118;shaft[2]=.20f+.80f*strong;shaft[3]=strong;
         shaft[2]*=1-.55f*night;
     }
+    private boolean open(int window){return (closed&(window==5?2:1))==0;}
     private static int sunlight(float hour,int weather){
         return mix(mix(grey(weather)?0xffc8d8e0:0xfffff0c4,0xffffc684,gold(hour)*(grey(weather)?.2f:1)),0xff9cbcff,Exposure.darkness(hour));
     }
@@ -133,6 +137,7 @@ class RoomArt extends RoomPieces {
         Canvas floor=new Canvas(patches),air=new Canvas(beams);patches.eraseColor(0);beams.eraseColor(0);
         floor.scale(.5f,.5f);air.scale(.5f,.5f);air.translate(0,190);plain();int color=sunlight(hour,weather)&0xffffff;
         for(int i=0;i<LIGHTS.length;i++){
+            if(!open(i))continue;
             float[] w=LIGHTS[i];shaft(w,hour,weather);
             float x=shaft[0],y=shaft[1],half=w[4]/2,deep=i==5?70:44+18*shaft[3];boolean side=w[2]!=0;
             float tilt=side?(y-w[1])*.4f:(x-w[0])*.42f;
@@ -153,13 +158,15 @@ class RoomArt extends RoomPieces {
         float r=blend(blend(.80f,.56f,grey),.76f,gold),g=blend(blend(.76f,.60f,grey),.63f,gold),b=blend(blend(.70f,.66f,grey),.52f,gold);
         r=blend(r,.25f,night);g=blend(g,.30f,night);b=blend(b,.50f,night);
         int sky=sunlight(hour,weather);float sr=(sky>>16&255)/255f,sg=(sky>>8&255)/255f,sb=(sky&255)/255f,power=(1-.62f*grey)*(1-.45f*night)*.62f;
-        for(int i=0;i<LIGHTS.length;i++){shaft(LIGHTS[i],hour,weather);System.arraycopy(shaft,0,falls,i*4,3);}
+        for(int i=0;i<LIGHTS.length;i++){shaft(LIGHTS[i],hour,weather);System.arraycopy(shaft,0,falls,i*4,3);if(!open(i))falls[i*4+2]=0;}
+        float shaded=1-((closed&1)!=0?.34f:0)-((closed&2)!=0?.08f:0);
         for(int j=0,k=0;j<high;j++)for(int i=0;i<wide;i++,k+=3){
             float x=(i+.5f)*SPOT-left,y=(j+.5f)*SPOT-top,add=0;
             for(int l=0;l<falls.length;l+=4){float dx=(x-falls[l])/150,dy=(y-falls[l+1])/115,away=dx*dx+dy*dy;if(away<7)add+=falls[l+2]*(float)Math.exp(-away);}
             // Outside the walls it is the open sky; further off it is a little darker, for the eye to stay in the room.
             float out=Math.max(Math.max(-60-x,x-FAR-60),Math.max(-196-y,y-NEAR-44)),far=out<=0?1:1.16f*Math.max(.72f,1-out/1300),in=out<=0?1:.4f,pale=out<=0?0:night;
             add*=power*in;
+            if(out<=0)far=shaded;
             base[k]=(r+add*sr)*far*(1+.36f*pale);base[k+1]=(g+add*sg)*far*(1+.14f*pale);base[k+2]=(b+add*sb)*far*(1-.10f*pale);
         }
     }
@@ -177,15 +184,34 @@ class RoomArt extends RoomPieces {
         for(int side=-1;side<2;side+=2){
             c.save();c.clipPath(side<0?west:east);world.sprite(c,RoomWorld.PALM,side<0?-27:FAR+27,196,62,96,null);c.restore();
         }
+        if((closed&1)!=0)shutters(c);
         if(!wet(weather))return;
         int color=weather==WeatherSystem.STORM?0xccdcecf4:0x99dcecf4;
         c.save();c.clipRect(VIEW_L,VIEW_T,VIEW_L+VIEW_W,VIEW_T+VIEW_H);
-        for(int i=0;i<14;i++){float t=clock*(1.5f+i%3*.2f)+i*.37f;t-=(float)Math.floor(t);float x=VIEW_L+6+i*31%80-t*14,y=VIEW_T-14+t*100;line(c,x,y,x-3,y+15,color,1.3f);}
+        if((closed&1)==0)for(int i=0;i<14;i++){float t=clock*(1.5f+i%3*.2f)+i*.37f;t-=(float)Math.floor(t);float x=VIEW_L+6+i*31%80-t*14,y=VIEW_T-14+t*100;line(c,x,y,x-3,y+15,color,1.3f);}
         c.restore();
         for(int i=0;i<18;i++){
             float t=clock*(1.3f+i%4*.17f)+i*.29f;int drop=(int)Math.floor(t);t-=drop;float x=190+(i*53+drop*37)%330,y=470+(i*29+drop*17)%46;
             if(t<.7f)line(c,x+(.7f-t)*24,y-(.7f-t)*120,x+(.7f-t)*24+3,y-(.7f-t)*120-17,color,1.6f);
             else{p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.3f);p.setColor((int)((1-t)*500)<<24|0xe6f4fa);float r=(t-.7f)*26;box.set(x-r,y-r*.45f,x+r,y+r*.45f);c.drawOval(box,p);p.setStyle(Paint.Style.FILL);}
+        }
+    }
+    /** The shutters over the three windows he sees from here. */
+    private void shutters(Canvas c){
+        final int teal=0xff2a8a80,dark=0xff124a45,bar=0xffb98046;
+        float l=VIEW_L,t=VIEW_T,r=VIEW_L+VIEW_W,b=VIEW_T+VIEW_H,plank=VIEW_W/6f;
+        p.setShader(null);p.setColor(teal);c.drawRect(l,t,r,b,p);
+        for(int i=1;i<6;i++)line(c,l+i*plank,t,l+i*plank,b,dark,i==3?3.4f:1.8f);
+        for(int i=0;i<2;i++){float y=t+VIEW_H*(.2f+.6f*i);line(c,l+3,y,r-3,y,0xff1d6a62,7);}
+        line(c,l-2,(t+b)/2,r+2,(t+b)/2,INK,10);line(c,l-1,(t+b)/2,r+1,(t+b)/2,bar,7);
+        p.setShader(null);p.setColor(teal);c.drawPath(west,p);c.drawPath(east,p);
+        for(int side=-1;side<2;side+=2){
+            float at=side<0?0:FAR,x=at+side*LEAN*52/WALL,far=side*LEAN*76/WALL;
+            c.save();c.clipPath(side<0?west:east);
+            for(int i=1;i<5;i++)line(c,x,114+i*15.6f,x+far,38+i*15.6f,dark,1.8f);
+            for(int i=0;i<2;i++){float q=.22f+.56f*i;line(c,x+far*q,114-76*q,x+far*q,192-76*q,0xff1d6a62,4);}
+            line(c,x+far/2,74,x+far/2,156,bar,4);
+            c.restore();
         }
     }
     private void thing(Canvas c,HutRoom room,int thing){int at=room.place(thing);put(c,piece(thing,at&3),at/4%HutRoom.WIDE*WIDE,at/4/HutRoom.WIDE*DEEP);}
@@ -264,7 +290,7 @@ class RoomArt extends RoomPieces {
     private void glows(Canvas c,HutRoom room,GameEngine game,float clock,boolean lit,int lamp){
         print.setAlpha(255);box.set(0,-190,FAR,NEAR);c.drawBitmap(beams,null,box,print);
         float night=Exposure.darkness(game.hour);
-        if(night<.5f&&!grey(game.weather()))for(int i=0;i<14;i++){
+        if(night<.5f&&closed==0&&!grey(game.weather()))for(int i=0;i<14;i++){
             float t=clock*.03f+i*.071f;t-=(float)Math.floor(t);float x=80+(i*97)%560+18*(float)Math.sin(clock*.3f+i),y=330-t*300+(i*61)%90;
             p.setShader(null);p.setColor((int)(150*Math.sin(t*Math.PI)*(1-night))<<24|0xfff2c8);c.drawCircle(x,y,1.3f+i%3*.5f,p);
         }

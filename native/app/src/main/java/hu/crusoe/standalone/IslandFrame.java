@@ -93,6 +93,7 @@ final class IslandFrame {
         game.homestead.company(json);
         game.homestead.room.write(json);
         cave.write(json);
+        game.homestead.sky.write(json, game);
         // Animals glide between tiles; without this the 3D view could only
         // snap them to the destination tile (a visible teleport).
         java.util.Map<Integer,Integer> glides=game.wildlifeGlides();

@@ -151,11 +151,23 @@ public final class ExpansionChecks {
         check(e.noticeRevision==said,"and keeps quiet for a while");
         for(int i=0;i<100;i++)talk.tick(e,.1f);
         check(e.noticeRevision>said&&!e.notice.equals(first),"then something else");
+        // A shooting star: he speaks of it once, also when he has just said something else.
+        int night=2;while(SkySigns.star(night,0)<0)night++;
+        double begins=SkySigns.star(night,0);
+        SkySigns sky=e.homestead.sky;
+        e.day=night;e.hour=(float)(begins-night*24.0)-.1f;sky.look(e);
+        said=e.noticeRevision;
+        for(int i=0;i<100&&e.noticeRevision==said;i++){e.hour+=.0055f;if(i%5==0)sky.look(e);talk.tick(e,.1f);}
+        check(e.notice.contains("ullócsillag"),"of the star: "+e.notice);
+        said=e.noticeRevision;
+        for(int i=0;i<100;i++){e.hour+=.0055f;if(i%5==0)sky.look(e);talk.tick(e,.1f);}
+        check(e.noticeRevision==said,"once");
         e.expansion.weatherOverride=WeatherSystem.STORM;
         check(FridayTalk.LINES[talk.pick(e)].contains("vihar"),"of the storm");
         e.x+=12;
         check(!FridayTalk.together(e),"too far to hear him");
         Texts.english=true;
+        for(String line:FridayTalk.STARS)check(Texts.t(line).startsWith("Friday: "),"in English too: "+line);
         for(String line:FridayTalk.LINES)check(Texts.t(line).startsWith("Friday: "),"in English too: "+line);
         Texts.english=false;
     }

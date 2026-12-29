@@ -27,6 +27,68 @@ public final class HomesteadChecks {
         check(Hints.nearest(e,13)<0&&Hints.of(e,13).contains("hajnalban"),"none left "+Hints.of(e,13));
         Texts.english=before;
     }
+    /** A rainbow stands in the sky for a while after the rain, by day, and needs nothing saved. */
+    private static void rainbow()throws Exception{
+        GameEngine e=new GameEngine(data);SkySigns sky=e.homestead.sky;
+        e.day=3;e.hour=11.5f;e.expansion.weatherOverride=WeatherSystem.RAIN;
+        run(e,2);check(sky.rainbow(e)==0,"not in the rain");
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        run(e,1);float early=sky.rainbow(e);run(e,3);
+        check(early<1&&sky.rainbow(e)==1,"it comes in seconds: "+early);
+        StringBuilder json=new StringBuilder();sky.write(json,e);check(json.toString().equals(",\"rainbow\":1.0"),"for the 3D view "+json);
+        e.expansion.weatherOverride=WeatherSystem.CLOUDY;check(sky.rainbow(e)<1&&sky.rainbow(e)>.5f,"fainter under clouds");
+        e.expansion.weatherOverride=WeatherSystem.FOG;check(sky.rainbow(e)==0,"not in fog");
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        run(e,(SkySigns.GONE+.2f)*18);check(sky.rainbow(e)==0,"gone after a while");
+        json.setLength(0);sky.write(json,e);check(json.length()==0,"and then nothing is told");
+        // From the schedule, the same after loading; and never at night.
+        int seen=0,days=60;
+        for(int day=2;day<days;day++)for(float hour=.5f;hour<24;hour+=1){
+            GameEngine f=new GameEngine(data);f.day=day;f.hour=hour;f.homestead.sky.look(f);
+            float bow=f.homestead.sky.rainbow(f);
+            if(bow>0){
+                check(hour>6&&hour<18,"by day");seen++;
+                int before=WeatherSystem.scheduled(day,WeatherSystem.blockOf(hour)-1);
+                check(before==WeatherSystem.RAIN||before==WeatherSystem.STORM,"after rain");
+            }
+        }
+        System.out.println("Rainbow: "+seen+" of "+(days-2)*24+" hours");
+        check(seen>20&&seen<200,"now and then: "+seen);
+    }
+    /** On some clear nights a star falls, for a second, at the same time however often the game is loaded. */
+    private static void stars()throws Exception{
+        int nights=0,all=0;
+        for(int night=1;night<=400;night++){
+            double was=-1;int many=0;
+            for(int i=0;i<3;i++){
+                double at=SkySigns.star(night,i);
+                if(at<0)continue;
+                double hour=at-night*24.0;
+                check(hour>=20.5&&hour<27.5&&at>was+.3,"in the dark, one after the other: "+hour);
+                was=at;many++;
+            }
+            if(many>0)nights++;all+=many;
+        }
+        System.out.println("Shooting stars: "+all+" on "+nights+" of 400 nights");
+        check(nights>140&&nights<260&&all>nights,"on some nights: "+nights);
+        GameEngine e=new GameEngine(data);SkySigns sky=e.homestead.sky;
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;
+        int night=2;while(SkySigns.star(night,0)<0)night++;
+        float hour=(float)(SkySigns.star(night,0)-night*24.0);
+        e.day=night;e.hour=hour-.01f;check(sky.star(e)==-1,"not yet");
+        float was=-1,side=0;int steps=0;
+        for(int i=0;i<200;i++){
+            e.hour=hour+i*.0005f;float t=sky.star(e);
+            if(t<0){if(i>1)break;else continue;}
+            check(t>was&&t<1,"on its way");was=t;steps++;
+            check(side==0||side==sky.side(e),"to one side");side=sky.side(e);check(Math.abs(side)>=.35f&&Math.abs(side)<=1,"side "+side);
+        }
+        check(steps*.0005f*18>1&&steps*.0005f*18<1.3f,"for a second: "+steps*.0005f*18);
+        e.hour=hour+SkySigns.FLIGHT/2;
+        StringBuilder json=new StringBuilder();sky.write(json,e);check(json.toString().startsWith(",\"star\":[0.")&&json.toString().endsWith("]"),"for the 3D view "+json);
+        for(int weather:new int[]{WeatherSystem.CLOUDY,WeatherSystem.RAIN,WeatherSystem.STORM,WeatherSystem.FOG}){e.expansion.weatherOverride=weather;check(sky.star(e)==-1,"only in a clear sky");}
+        e.expansion.weatherOverride=WeatherSystem.SUNNY;e.hour=12;json.setLength(0);sky.write(json,e);check(json.length()==0,"nothing by day");
+    }
     private static void check(boolean ok,String what){checks++;if(!ok)throw new AssertionError(what);}
     private static GameData data;
     private static final Set<String> told=new LinkedHashSet<>();
@@ -76,7 +138,7 @@ public final class HomesteadChecks {
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
-        hints();parrot();pen();garden();medals();saves();texts();
+        hints();rainbow();stars();parrot();pen();garden();medals();saves();texts();
         System.out.println("HomesteadChecks OK "+checks);
     }
 

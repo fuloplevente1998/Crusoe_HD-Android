@@ -7,6 +7,7 @@ import { nearShare } from './hut-hide.js';
 import { CELL, hut as plan } from './hut-plan.js';
 import { floorAt, hutRoom } from './hut-room.js';
 import { leafShape, shellShape, swung } from './hut-shell.js';
+import { shuttersShape } from './hut-shutters.js';
 import { inPicture } from './room-view.test-helper.mjs';
 
 // The hut from the inside: where HutRoom.java has its cells, light, and gone without a trace.
@@ -247,6 +248,42 @@ test('the door closes: the leaf fills the opening, and nothing is seen or lit th
     // The next time he comes in it is open.
     run({ ...state, room: room({ shut: 1 }) }, 1); run({ x: 40, z: 62 }); run({ ...state, room: room() }, .1);
     assert.equal(leaf().geometry, open);
+});
+
+test('the shutters close: five windows in one draw, nothing is seen through them, and she goes to none', () => {
+    const g = shuttersShape(), { marks, from, sun, shade } = g.userData, { position, normal } = g.attributes;
+    for (const { array } of [position, normal]) assert.ok(array.every(Number.isFinite));
+    assert.ok(marks[8] / 3 < 1000 && shade / 3 <= 72 && g.index.count === from + shade && from === 2 * marks[8]);
+    // They cover every window, a wall's share lies between its marks.
+    for (const o of openings.filter(o => !o.door)) {
+        const box = new T.Box3(), p = new T.Vector3();
+        for (let i = marks[2 * o.wall]; i < marks[2 * o.wall + 1]; i++) { p.fromBufferAttribute(position, g.index.getX(i)); if (Math.abs((o.wall % 2 ? p.z : p.x) - o.along) < 1) box.expandByPoint(p); }
+        const [a, b] = o.wall % 2 ? ['z', 'x'] : ['x', 'z'];
+        assert.ok(box.min[a] <= o.along - o.half && box.max[a] >= o.along + o.half && box.min.y <= o.low && box.max.y >= o.high, `wall ${o.wall}`);
+        assert.ok(Math.abs(Math.abs(b === 'x' ? box.min.x : box.min.z) - (b === 'x' ? plan.halfX : plan.halfZ)) < .3);
+    }
+
+    const { run, inside, things, camera, hero } = hut(), at = { x: 40 - .5, z: 60 - 1.05, yaw: 0, hour: 22 }, boards = () => meshes(inside.root).find(m => m.geometry === g), sheets = () => meshes(inside.root).find(m => m.material.name === 'dusk');
+    run({ ...at, room: room() }, 3);
+    assert.ok(!boards() && !hero.visible && things.north.layers.mask === 1, 'she looks out');
+    run({ ...at, room: room({ shutters: 1 }) }, .2);
+    assert.ok(boards() && boards().position.y < 0, 'on their way');
+    run({ ...at, room: room({ shutters: 1 }) }, 3);
+    assert.ok(boards().position.y === 0 && hero.visible && things.north.layers.mask === 0, 'closed');
+    assert.equal(sheets().geometry.index.count, 6, 'dusk only in the door');
+    run({ ...at, room: room({ shutters: 1, shut: 1 }) }, 1);
+    assert.ok(!sheets() && inside.told.hide.planes().length === 0, 'nothing of outside is left');
+    // The sun is kept out by all of them, also of the wall that is not in the picture.
+    const seen = { ...g.drawRange };
+    boards().onBeforeShadow(); assert.deepEqual({ ...g.drawRange }, { start: from, count: shade });
+    boards().onAfterShadow(); assert.deepEqual({ ...g.drawRange }, seen);
+    assert.ok(sun < shade);
+    for (let yaw = -3; yaw < 3.2; yaw += .6) { run({ ...at, z: 60, yaw, room: room({ shutters: 1, shut: 1 }) }, .2); assert.ok(inPicture(plan, camera, inside.root)); }
+    run({ ...at, room: room() }, 1);
+    assert.ok(!boards() && things.north.layers.mask === 1, 'open again');
+    // Coming in to closed ones they are closed at once.
+    run({ x: 40, z: 62 }); run({ ...at, room: room({ shutters: 1 }) }, .1);
+    assert.ok(boards().position.y === 0);
 });
 
 test('made ready ahead, the interiors stay out of sight and he goes in as before', () => {

@@ -159,7 +159,7 @@ final class SoundScene {
     private void shelter(GameEngine e){
         HutRoom room=e.homestead.room;
         if(e.finds.cave.inside()){walls=.2f;roof=.25f;}
-        else if(room.inside()){walls=room.tent()?.55f:room.shut()?.24f:.35f;roof=room.tent()?.8f:.55f;}
+        else if(room.inside()){walls=room.tent()?.55f:room.shutters()?room.shut()?.16f:.27f:room.shut()?.24f:.35f;roof=room.tent()?.8f:.55f;}
         else walls=roof=1;
     }
 

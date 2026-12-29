@@ -208,6 +208,30 @@ public final class SeaChecks {
         back.load(saved);check(back.homestead.hut.count()==0,"the older save");
         r.go();walk(e,0,0,1);check(!r.inside()&&e.x==x&&e.y==y,"out again");
         r.go();walk(e,0,0,1);check(r.inside(),"in again");
+        // The hanging lantern: burning at night as ever, until he puts it out.
+        Hut hut=e.homestead.hut;float then=e.hour;
+        r.x=r.place(HutRoom.LAMP)/4%HutRoom.WIDE+.5f;r.y=Math.min(4.4f,r.place(HutRoom.LAMP)/4/HutRoom.WIDE+.9f);
+        e.hour=12;check(!r.lit()&&!r.atLamp(),"not by day");
+        e.hour=23;check(r.lit()&&r.atLamp()&&told(r).contains("\"lit\":1"),"it burns");
+        r.turnLamp();check(!r.lit()&&r.atLamp()&&told(r).contains("\"lit\":0"),"out");
+        check(hut.count()==Hut.COUNT&&hut.things()==Hut.ALL,"still there");
+        StringBuilder seen=new StringBuilder();hut.places(seen);check(seen.toString().contains("[13,"+hut.tile()+",63,2]"),"and seen from outside: "+seen);
+        GameEngine dark=new GameEngine(data);dark.load(e.encodeSave());check(dark.homestead.hut.lampOut()&&dark.homestead.hut.count()==Hut.COUNT,"saved");
+        r.turnLamp();check(r.lit(),"lit again");
+        r.x=.3f;r.y=.3f;r.turnLamp();check(r.lit(),"out of his reach");
+        // The windows are closed with the door, in the evening from there too, and stay so.
+        r.x=3.5f;r.y=4.4f;e.hour=12;check(!r.atShutters(),"not at the door by day");
+        e.hour=20;check(r.atShutters()&&!told(r).contains("shutters"),"toward the night");
+        r.turnShutters();check(r.shutters()&&r.shut()&&told(r).contains(",\"shut\":1,\"shutters\":1"),"all closed");
+        r.swing();check(r.shutters()&&!r.shut(),"the door by itself");
+        seen.setLength(0);hut.places(seen);check(seen.toString().contains(",63,1]"),"and seen from outside: "+seen);
+        check(hut.count()==Hut.COUNT,"not a thing of his");
+        e.hour=12;check(r.atShutters()&&r.lit(),"behind them the lantern burns by day");
+        dark.load(e.encodeSave());check(dark.homestead.hut.closed()&&!dark.homestead.hut.lampOut(),"saved");
+        check(!dark.homestead.tent.closed()&&!dark.homestead.room.shut(),"but the door");
+        r.x=2.5f;r.y=1.2f;check(r.atShutters(),"at a window");
+        r.turnShutters();check(!r.shutters()&&!r.shut()&&!r.lit(),"open");
+        e.hour=then;
         // The door closes from the inside, and only for as long as he is in there.
         byte[] ajar=e.encodeSave();
         r.x=3.5f;r.y=1.5f;r.swing();check(!r.shut(),"too far from the door");
@@ -355,7 +379,7 @@ public final class SeaChecks {
         s.sea[Hut.THINGS]=5;int[] block=s.encode();
         check(block.length==88&&block[0]==5,"layout 5");
         ExpansionState t=new ExpansionState();t.decode(block);check(Arrays.equals(t.encode(),block),"there and back");
-        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,64},{Challenge.KIND,9},{Challenge.PROGRESS,1},{Hut.TENT_THINGS,2},{Hut.TENT_THINGS+1,49},{Hut.TENT_THINGS+1,(3*3)*4+1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{Washed.AT,180*180+1},{Washed.KIND,Washed.LOOT.length},{Washed.KIND,-1},{SeaLife.BOTTLE,-1}};
+        int[][] bad={{SeaLife.SEEN,16},{SeaLife.NEST,40_000},{SeaLife.NEST_DAY,2},{SeaLife.LETTERS,1024},{Canoe.STEP,6},{Canoe.STEP,1},{Canoe.PLAN,1},{Hut.THINGS,256},{Hut.TENT_THINGS,64|2},{Challenge.KIND,9},{Challenge.PROGRESS,1},{Hut.TENT_THINGS,2},{Hut.TENT_THINGS+1,49},{Hut.TENT_THINGS+1,(3*3)*4+1},{HutRoom.PLACES,141},{HutRoom.PLACES,(4*7)*4+1},{Washed.AT,180*180+1},{Washed.KIND,Washed.LOOT.length},{Washed.KIND,-1},{SeaLife.BOTTLE,-1}};
         for(int[] b:bad){
             int[] f=block.clone();f[56+b[0]]=b[1];
             boolean refused=false;

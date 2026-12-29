@@ -7,7 +7,7 @@ import java.util.List;
 /** The hut from the inside on the screen: its buttons, its 2D picture, and the dark moment at the door. */
 final class RoomView {
     /** Targets of GameView.ROOM. */
-    static final int OUT=0, DOWN=1, TURN=2, CANCEL=3, CRAFT=4, MEDALS=5, FURNISH=6, TALK=7, SEARCH=8, DOOR=9, LIFT=10;
+    static final int OUT=0, DOWN=1, TURN=2, CANCEL=3, CRAFT=4, MEDALS=5, FURNISH=6, TALK=7, SEARCH=8, DOOR=9, LAMP=30, SHUTTERS=31, LIFT=10;
     /** Room for the big button and the small ones around it. */
     private static final int MOST=4;
     private static final int DARK=0x07120f;
@@ -75,12 +75,15 @@ final class RoomView {
         if(room.near(HutRoom.TROPHIES))into.add(action(MEDALS,"Eredmények"));
         int thing=room.beside();
         while(into.size()>MOST+(door?1:0)-(thing>=0?2:1))into.remove(into.size()-1);
+        // For the night. Neither takes the place of another button, nor that of the big one.
+        if(room.atShutters())into.add(action(SHUTTERS,room.shutters()?"Ablakok kinyitása":"Zárás éjszakára"));
+        if(room.atLamp())into.add(action(LAMP,room.lit()?"Lámpás eloltása":"Lámpás meggyújtása"));
         if(thing>=0)into.add(action(LIFT+thing,"Áthelyezés"));
         into.add(action(FURNISH,"Berendezés"));
     }
     private static GameView.WorldAction action(int what,String label){return new GameView.WorldAction(GameView.ROOM,what,label);}
     /** What the button is about, above it. */
-    String name(int what){return what>=LIFT?room().place().name(what-LIFT):null;}
+    String name(int what){return what>=LIFT&&what<LIFT+Hut.COUNT?room().place().name(what-LIFT):null;}
 
     void act(int what){
         GameActivity activity=view.activity;
@@ -89,6 +92,8 @@ final class RoomView {
         switch(what){
             case OUT->{if(cave().inside())cave().go();else room.go();}
             case DOOR->{room.swing();activity.sound.play("step_wood",.9f,0,room.shut()?.7f:.85f,0);}
+            case SHUTTERS->{room.turnShutters();activity.sound.play("step_wood",1,0,room.shutters()?.6f:.75f,0);}
+            case LAMP->{room.turnLamp();activity.sound.play(room.lit()?"fire_light":"put_down",room.lit()?.45f:.35f,0,room.lit()?1.3f:1.5f,0);}
             case SEARCH->FindPanel.inCave(activity);
             case DOWN->{
                 boolean fits=room.fits();
