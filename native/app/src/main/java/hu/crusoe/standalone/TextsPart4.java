@@ -13,14 +13,12 @@ final class TextsPart4 {
             "You are soaked and tire sooner. A fire dries you quickly; a tent or a roof keeps the rain off.");
         map.put("Vizes ruhában fázol, és gyengülsz. Keress tüzet vagy menedéket!",
             "You are cold in wet clothes and growing weaker. Find a fire or shelter!");
-        map.put("Kialudt a fáklyád. Tábortűznél gyújthatsz másikat.","Your torch has gone out. You can light another at a campfire.");
         map.put("Fáklyát gyújtottál. Hat játékórán át világít, esőben hamarabb elalszik. A gombjával el is olthatod.",
             "You lit a torch. It burns for six game hours, less in the rain. Its button puts it out.");
         map.put("Eloltás","Put out");
         map.put("Meggyújtás","Light");
         map.put("Újra ég a fáklyád.","Your torch burns again.");
         map.put("Eloltottad a fáklyát. Így nem fogy, bármikor újra meggyújthatod.","You put the torch out. It lasts until you light it again.");
-        map.put("Fáklyához tábortűz, egy ág és egy száraz fű kell.","A torch needs a campfire, a branch and some dry grass.");
         map.put("A fáklyát nem sikerült menteni. Próbáld újra.","The torch could not be saved. Try again.");
         map.put("Fáklya","Torch");
         map.put("Csillagos ég","Starry sky");
@@ -77,8 +75,6 @@ final class TextsPart4 {
             "A dark opening in the rock: a cave! Marked on the map.");
         map.put("Egymásra rakott kövek: valaki elrejtett itt valamit. Bejelöltem a térképen.",
             "Piled stones: somebody has hidden something here. Marked on the map.");
-        map.put("Koromsötét van odabent. Lámpás vagy égő fáklya kell. Fáklyát tábortűznél gyújthatsz egy ágból és egy száraz fűből.",
-            "It is pitch dark inside. You need a lantern or a burning torch. Light a torch at a campfire with a branch and dry grass.");
         map.put("Túl fáradt vagy hozzá. Előbb pihenj egyet.","You are too tired for that. Take a rest first.");
         map.put("Túl fáradt vagy az ásáshoz. Előbb pihenj egyet.","You are too tired to dig. Take a rest first.");
         map.put("Itt nincs mit keresni.","There is nothing to look for here.");

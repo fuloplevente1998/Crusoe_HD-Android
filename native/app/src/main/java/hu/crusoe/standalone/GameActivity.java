@@ -569,9 +569,7 @@ public final class GameActivity extends Activity {
             return;
         }
         if(action.tool()==GameView.TORCH){
-            try{engine.exposure.lightTorch(()->saveCurrent(engine));sound.play("fire_light",1,0,1,0);}
-            catch(IOException e){engine.say("A fáklyát nem sikerült menteni. Próbáld újra.");}
-            gameView.invalidate();
+            lightTorch();
             return;
         }
         if(action.tool()==GameView.FILL){
@@ -962,6 +960,11 @@ public final class GameActivity extends Activity {
         });
     }
 
+    void lightTorch(){
+        try{engine.exposure.lightTorch(()->saveCurrent(engine));sound.play("fire_light",1,0,1,0);}
+        catch(IOException e){engine.say("A fáklyát nem sikerült menteni. Próbáld újra.");}
+        gameView.invalidate();
+    }
     private void cook(int tile,int id,int amount,GamePanels.Panel detail,LinearLayout listing){
         try{
             String result=Kitchen.cook(engine,tile,id,amount,()->saveCurrent(engine));

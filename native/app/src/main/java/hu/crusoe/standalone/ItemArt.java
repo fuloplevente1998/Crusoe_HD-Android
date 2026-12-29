@@ -9,6 +9,7 @@ import java.io.*;
 public final class ItemArt {
     private final Bitmap[] atlases;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private final NightVeil torch=new NightVeil();
     private final Rect source=new Rect();
     private final RectF target=new RectF();
     private final Bitmap[] cooked=new Bitmap[Kitchen.RAW.length];
@@ -50,6 +51,12 @@ public final class ItemArt {
         }
         int sheet=ItemArtMap.SHEET[id];
         if(sheet<0)return; // The unused placeholder of the original catalogue.
+        if(sheet==ItemArtMap.TORCH_SHEET){
+            canvas.save();canvas.rotate(28,x,bottom-height/2);
+            torch.torch(canvas,x,bottom-height*.49f,Math.min(width,height)/46,0,false);
+            canvas.restore();
+            return;
+        }
         Bitmap atlas=atlases[sheet];
         if(sheet==ItemArtMap.BROKEN_RAFT_SHEET){
             source.set(0,0,atlas.getWidth(),atlas.getHeight());

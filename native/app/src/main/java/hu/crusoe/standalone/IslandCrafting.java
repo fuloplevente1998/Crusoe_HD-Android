@@ -112,7 +112,8 @@ final class IslandCrafting {
             game.selected=previousSelection;
             throw e;
         }
-        game.deed.begin(Deed.MAKE,id,buildAt,0);
+        // The 3D view has no model of an unlit torch: in his hands it is the branch it is made of.
+        game.deed.begin(Deed.MAKE,id==ExpansionCatalog.TORCH?Exposure.BRANCH:id,buildAt,0);
         return "Elkészült: "+game.data.items[id].name;
     }
 

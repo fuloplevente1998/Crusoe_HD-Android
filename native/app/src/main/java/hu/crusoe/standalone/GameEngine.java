@@ -9,6 +9,7 @@ import java.util.zip.CRC32;
 public final class GameEngine {
     final IslandStory story=new IslandStory(this);
     final IslandQuests islands=new IslandQuests(this);
+    final CampLife life=new CampLife(this);
     private final IslandCrafting crafting=new IslandCrafting(this);
     final WaterStore waters=new WaterStore(this);
     private final CampRest campRest=new CampRest(this);
@@ -24,6 +25,7 @@ public final class GameEngine {
     private static final int SAVE_V10 = 0x43535640; // CSV10: + Fog Island, new items, weather/stats/endgame
     private static final int SAVE_V11 = 0x43535641; // CSV11: CSV10 with cooked food (ids 144-159) in both item lists
     private static final int SAVE_V12=0x43535642; // CSV12: island adventures
+    private static final int SAVE_V13=0x43535643; // CSV13: CSV12 + the torch (id 160) in both item lists, names and the evening story
     static final int MAX_ITEM_AMOUNT = 1_000_000;
     private static final int CLOTHING_SLOTS = 4;
     static final int BAMBOO_ITEM = 38;
@@ -1581,10 +1583,10 @@ public final class GameEngine {
     }
     /** Written only while he has cooked food, so that every other save keeps its layout. */
     private boolean cookedFood(){
-        for(int i=Kitchen.FIRST;i<inventory.length;i++)if(inventory[i]>0||campStorage[i]>0)return true;
+        for(int i=Kitchen.FIRST;i<ExpansionCatalog.TORCH;i++)if(inventory[i]>0||campStorage[i]>0)return true;
         return false;
     }
-    private int savedItems(int version){return version>=SAVE_V11?inventory.length:version==SAVE_V10?Kitchen.FIRST:120;}
+    private int savedItems(int version){return version>=SAVE_V13?inventory.length:version>=SAVE_V11?ExpansionCatalog.TORCH:version==SAVE_V10?Kitchen.FIRST:120;}
     byte[] encodeSave()throws IOException {
         // Never write a save the loader would reject: validate every field
         // the loader range-checks before producing any bytes.
@@ -1612,7 +1614,8 @@ public final class GameEngine {
         // and the log-shortcut state. CSV1-CSV7 load with reef defaults.
         ensureDailyTasks();
         quests.syncStory(story.storyFlags);
-        boolean version12=islands.touched(),version11=version12||cookedFood(),version10=version11||expansionTouched();
+        int torch=ExpansionCatalog.TORCH;
+        boolean version13=inventory[torch]>0||campStorage[torch]>0||life.touched(),version12=version13||islands.touched(),version11=version12||cookedFood(),version10=version11||expansionTouched();
         boolean version9=version10||!quests.isDefault();
         boolean version8=version9||area==Area.REEF||reefShortcutOpen||story.storyFlags!=0
             ||story.dailyProgress[0]>0||story.dailyProgress[1]>0||story.dailyClaimed!=0
@@ -1620,12 +1623,12 @@ public final class GameEngine {
         boolean version7=version8||lastStoneRecoveryDay>0;
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         DataOutputStream out=new DataOutputStream(bytes);
-        out.writeInt(version12?SAVE_V12:version11?SAVE_V11:version10?SAVE_V10:version9?SAVE_V9:version8?SAVE_V8:version7?SAVE_V7:hasStorage?SAVE_V6:SAVE_V5);
+        out.writeInt(version13?SAVE_V13:version12?SAVE_V12:version11?SAVE_V11:version10?SAVE_V10:version9?SAVE_V9:version8?SAVE_V8:version7?SAVE_V7:hasStorage?SAVE_V6:SAVE_V5);
         out.writeUTF(data.sourceHash);
         out.writeFloat(x);out.writeFloat(y);out.writeFloat(hour);
         out.writeInt(day);
         for(float value:new float[]{health,food,water,energy})out.writeFloat(value);
-        int itemCount=savedItems(version11?SAVE_V11:version10?SAVE_V10:0);
+        int itemCount=savedItems(version13?SAVE_V13:version11?SAVE_V11:version10?SAVE_V10:0);
         for(int i=0;i<itemCount;i++)out.writeInt(inventory[i]);
         out.write(objects);
         long[] flags=seen.toLongArray();
@@ -1660,6 +1663,7 @@ public final class GameEngine {
             for(int value:expansionData)out.writeInt(value);
         }
         if(version12)islands.write(out);
+        if(version13)life.write(out);
         byte[] payload=bytes.toByteArray();
         CRC32 crc=new CRC32();
         crc.update(payload);
@@ -1687,7 +1691,7 @@ public final class GameEngine {
         if(new DataInputStream(new ByteArrayInputStream(bytes,length,8)).readLong()!=crc.getValue())throw new IOException("Save checksum mismatch");
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes,0,length));
         int version=in.readInt();
-        if(version<SAVE_V1||version>SAVE_V12||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
+        if(version<SAVE_V1||version>SAVE_V13||!in.readUTF().equals(data.sourceHash))throw new IOException("Unsupported save");
         float nx=in.readFloat(),ny=in.readFloat(),nh=in.readFloat();int nd=in.readInt();
         float[] stats=new float[4];for(int i=0;i<4;i++){stats[i]=in.readFloat();if(!Float.isFinite(stats[i])||stats[i]<0||stats[i]>100)throw new IOException("Invalid stats");}
         int[] inv=readItemAmounts(in,savedItems(version));
@@ -1798,6 +1802,7 @@ public final class GameEngine {
                 throw new IOException("Invalid expansion day");
         }
         int[] loadedIslands=IslandQuests.read(in,version>=SAVE_V12,nd);
+        CampLife.Snapshot loadedLife=CampLife.read(in,version>=SAVE_V13,nd);
         if(facing>3||target<-1||target>=world.length)throw new IOException("Invalid saved direction or target");
         if(!loadedArea.contains(nx,ny)||!Float.isFinite(nh)||nh<0||nh>=24||nd<1)throw new IOException("Invalid saved position/time");
         byte[] activeWorld=switch(loadedArea){case ISLAND->world;case COVE->cove;case REEF->reef;case FOG->fog;};
@@ -1874,7 +1879,7 @@ public final class GameEngine {
         System.arraycopy(reef,0,reefObjects,0,reef.length);
         System.arraycopy(fog,0,fogObjects,0,fog.length);
         expansion.restore(loadedExpansion.snapshot());
-        islands.restore(loadedIslands);
+        islands.restore(loadedIslands);life.restore(loadedLife);
         sailingRaft=expansion.endgame(ExpansionState.SAILING_RAFT);
         area=loadedArea;visitedCove=loadedVisit;lastStoneRecoveryDay=recoveryDay;
         reefShortcutOpen=loadedShortcut;

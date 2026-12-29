@@ -128,6 +128,31 @@ public final class ExposureChecks {
         torch.expansion.weatherOverride=WeatherSystem.RAIN;
         live(torch,19);check(torch.expansion.torch==0&&!torch.exposure.canSee(),"the rain puts it out "+torch.expansion.torch);
 
+        // One from the satchel needs no fire: tied and lit wherever he is, all or nothing with the save.
+        GameEngine carried=at(19,WeatherSystem.SUNNY);
+        carried.inventory[Exposure.BRANCH]=carried.inventory[Exposure.DRY_GRASS]=2;
+        check(carried.craft(ExpansionCatalog.TORCH).startsWith("Elkészült")&&carried.craft(ExpansionCatalog.TORCH).startsWith("Elkészült")
+            &&carried.inventory[ExpansionCatalog.TORCH]==2&&carried.inventory[Exposure.BRANCH]==0&&carried.inventory[Exposure.DRY_GRASS]==0,"two in the bag, no fire");
+        check(carried.exposure.lamp()==Exposure.NO_LIGHT&&carried.exposure.canLightTorch(),"not lit yet");
+        failed=false;
+        try{carried.exposure.lightTorch(()->{throw new IOException("full");});}catch(IOException e){failed=true;}
+        check(failed&&carried.inventory[ExpansionCatalog.TORCH]==2&&carried.expansion.torch==0,"rolled back");
+        carried.exposure.lightTorch(()->{});
+        check(carried.inventory[ExpansionCatalog.TORCH]==1&&carried.expansion.torch==6&&carried.exposure.burning(),"the first one");
+        check(!carried.exposure.canLightTorch()&&!carried.exposure.canLightCarried(),"not two at once");
+        carried.expansion.torch=.01f;carried.hour=22;live(carried,1);
+        check(carried.expansion.torch==0&&carried.notice.contains("a Fáklya gombbal")&&carried.exposure.canLightTorch(),"the next is offered: "+carried.notice);
+        carried.exposure.lightTorch(()->{});
+        carried.expansion.torch=.01f;live(carried,7);carried.expansion.torch=.01f;live(carried,1);
+        check(carried.inventory[ExpansionCatalog.TORCH]==0&&carried.notice.contains("bárhol készíthetsz"),"none left: "+carried.notice);
+        check(!carried.exposure.canLightTorch(),"nothing to light");
+        // From the bag at any hour; the button by day only where it is of use.
+        GameEngine noon=at(12,WeatherSystem.SUNNY);
+        noon.inventory[ExpansionCatalog.TORCH]=1;
+        check(noon.exposure.canLightCarried()&&!noon.exposure.canLightTorch(),"noon");
+        noon.inventory[ExpansionCatalog.LANTERN]=1;noon.hour=20;
+        check(!noon.exposure.canLightTorch(),"with a lantern no button");
+
         // Big cats stay out of the light of a fire and do not touch him in it.
         GameEngine camp=at(23,WeatherSystem.SUNNY);
         put(camp,1,0,43);camp.health=100;live(camp,6);

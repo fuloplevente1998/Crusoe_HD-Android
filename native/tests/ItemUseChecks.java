@@ -362,6 +362,33 @@ public final class ItemUseChecks {
         check(version==0x43535635,"nothing new, nothing written: "+Integer.toHexString(version));
     }
 
+    /** Only a torch in the bag, a name or tonight's story asks for the new layout; what is older loads as before. */
+    private static void newSaves()throws Exception{
+        GameEngine e=game();
+        e.expansion.torch=3.5f;e.inventory[8]=4;
+        byte[] burning=e.encodeSave();
+        check(ByteBuffer.wrap(burning).getInt()==0x43535640,"a burning torch alone is a CSV10");
+        GameEngine old=new GameEngine(data);old.load(burning);
+        check(old.expansion.torch==3.5f&&old.exposure.burning()&&old.inventory[ExpansionCatalog.TORCH]==0,"and still burns");
+        e.inventory[Kitchen.FIRST+Kitchen.RAW.length-1]=2;
+        byte[] eleven=e.encodeSave();
+        check(ByteBuffer.wrap(eleven).getInt()==0x43535641&&eleven.length==burning.length+2*4*Kitchen.RAW.length,"CSV11 keeps its 160 items");
+        old=new GameEngine(data);old.load(eleven);
+        check(Arrays.equals(old.encodeSave(),eleven)&&old.inventory[159]==2,"CSV11 round trip");
+        e.islands.state[IslandQuests.TIDES]=1;
+        byte[] twelve=e.encodeSave();
+        check(ByteBuffer.wrap(twelve).getInt()==0x43535642&&twelve.length==eleven.length+44,"CSV12 keeps its size");
+        old=new GameEngine(data);old.load(twelve);
+        check(Arrays.equals(old.encodeSave(),twelve)&&old.expansion.torch==3.5f,"CSV12 round trip");
+        e.inventory[ExpansionCatalog.TORCH]=3;
+        byte[] thirteen=e.encodeSave();
+        check(ByteBuffer.wrap(thirteen).getInt()==0x43535643&&thirteen.length==twelve.length+2*4+4*2+4,"CSV13");
+        old=new GameEngine(data);old.load(thirteen);
+        check(Arrays.equals(old.encodeSave(),thirteen)&&old.inventory[ExpansionCatalog.TORCH]==3&&old.expansion.torch==3.5f,"torches in the bag");
+        e.inventory[ExpansionCatalog.TORCH]=0;
+        check(Arrays.equals(e.encodeSave(),twelve),"the older layout again");
+    }
+
     public static void main(String[] args)throws Exception{
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
@@ -372,6 +399,7 @@ public final class ItemUseChecks {
         clothes();
         instruments();
         oldSaves();
+        newSaves();
         boolean before=Texts.english;
         Texts.english=true;
         for(String text:told)check(text.isEmpty()||!Texts.t(text).equals(text),"in English too: "+text);

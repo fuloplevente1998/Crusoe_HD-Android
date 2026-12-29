@@ -9,6 +9,7 @@ final class TextsPart8 {
     static void register(Map<String,String> map) {
         // What the newer things say of themselves has its English beside it.
         for (ExpansionCatalog.ItemDef item : ExpansionCatalog.ITEMS) map.putIfAbsent(item.descHu(), item.descEn());
+        map.put(ExpansionCatalog.TORCH_ITEM.descHu(),ExpansionCatalog.TORCH_ITEM.descEn());
         map.put("Megtaláltad a Ködsziget kincsét: egy vasalt láda, tele régi érmékkel. +1 Kincsesláda",
             "You found the treasure of Fog Island: an iron-bound chest full of old coins. +1 Treasure chest");
         map.put("Éjjel egy széttört láda sodródott partra a közelben. Szedd össze, ami benne volt.",
@@ -56,5 +57,46 @@ final class TextsPart8 {
             "Needed for the pirate ship. While you carry it, the edge of the little map shows the way to your nearest camp.");
         map.put("A kalózhajóhoz kell. Ha nálad van, a nagy térkép a sátradat, kunyhódat, menedékedet, ládádat és esővízgyűjtődet is jelöli.",
             "Needed for the pirate ship. While you carry it, the big map also marks your tent, hut, shelter, chest and rain collector.");
+        map.put("Kialudt a fáklyád. Van még a tarisznyádban: a Fáklya gombbal meggyújthatod a következőt.",
+            "Your torch has gone out. There is another in your bag: light it with the Torch button.");
+        map.put("Kialudt a fáklyád. Egy ágból és egy száraz fűből bárhol készíthetsz másikat.",
+            "Your torch has gone out. You can make another anywhere from a branch and some dry grass.");
+        map.put("Fáklyához egy ág és egy száraz fű kell.",
+            "A torch needs a branch and some dry grass.");
+        map.put("Koromsötét van odabent. Lámpás vagy égő fáklya kell. Fáklyát bárhol készíthetsz egy ágból és egy száraz fűből.",
+            "It is pitch dark inside. You need a lantern or a burning torch. You can make a torch anywhere from a branch and some dry grass.");
+        map.put("Meggyújtom",
+            "Light it");
+        map.put("Most is van égő vagy eloltott fáklyád. A következőt akkor gyújthatod meg, ha az már majdnem leégett.",
+            "You still have a torch burning or put out. You can light the next one when it has almost burned down.");
+        map.put("A papagáj","The parrot");
+        map.put("A tűz pattog, és eszedbe jut a kikötő, ahonnan elindultál. Apád azt mondta, a tenger mindenkinek mesél. Most te mesélsz neki.",
+            "The fire crackles, and you think of the harbour you set out from. Your father said the sea tells everyone a story. Now you tell it one.");
+        map.put("Megszámolod a szikrákat, ahogy fölszállnak. Száznál feladod. Annyi csillag van fölötted, hogy egyik se hiányzik senkinek.",
+            "You count the sparks as they rise. At a hundred you give up. There are so many stars above you that nobody would miss one.");
+        map.put("Régi matróztörténet jut eszedbe a bálnáról, amelyik hazakísért egy eltévedt hajót. Gyerekként nevettél rajta. Ma este elhiszed.",
+            "You remember an old sailor's tale of a whale that led a lost ship home. As a child you laughed at it. Tonight you believe it.");
+        map.put("Hangosan mondod el a napodat a tűznek. A tűz jó hallgatóság: sosem vág közbe, és a végén mindig bólint egyet.",
+            "You tell the fire about your day, out loud. The fire is a good listener: it never interrupts, and at the end it always nods.");
+        map.put("A hajótörés éjszakájára gondolsz. Akkor azt hitted, mindennek vége. Azóta tüzet raksz, tetőt építesz, és holnapra is van terved.",
+            "You think of the night of the shipwreck. Back then you thought everything was over. Since then you have made fires, built a roof, and you have plans for tomorrow.");
+        map.put("Anyád kenyerének az illata jut eszedbe. A sült hal nem olyan, de a parázs melege igen.",
+            "You remember the smell of your mother's bread. Roasted fish is not the same, but the warmth of the embers is.");
+        map.put("Kitalálsz egy történetet a barlangok régi lakójáról, aki kincset rejtett el, aztán elfelejtette, hová. Kicsit te is keresed.",
+            "You make up a story about someone who once lived in the caves, hid a treasure and then forgot where. In a way you are looking for it too.");
+        map.put("Dúdolsz egy hajósdalt. A harmadik versszakot elfelejtetted, hát költesz helyette egy újat, a szigetről.",
+            "You hum a sea shanty. You have forgotten the third verse, so you make up a new one, about the island.");
+        map.put("Péntek botot vesz a kezébe, és a homokba rajzolja a népe szigeteit. A legkisebbre rámutat, aztán magára. Onnan jött.",
+            "Friday takes a stick and draws the islands of his people in the sand. He points at the smallest one, then at himself. That is where he came from.");
+        map.put("Elmeséled Pénteknek, milyen a hó. Hosszan néz rád, azután nevetve megrázza a fejét. Ezt az egyet nem hiszi el.",
+            "You tell Friday what snow is like. He looks at you for a long time, then shakes his head, laughing. This one thing he does not believe.");
+        map.put("Péntek arról a halról mesél, amelyik elvitte a csónakját. A keze egyre nagyobbra nyílik. A végén már akkora volt, mint a kunyhód.",
+            "Friday tells of the fish that took his canoe. His hands open wider and wider. By the end it was as big as your hut.");
+        map.put("Felváltva mondjátok a csillagok nevét, te a tiédet, ő a magáét. Ugyanaz az ég, kétszer annyi szóval.",
+            "You take turns naming the stars, you in your words, he in his. The same sky, with twice as many words.");
+        map.put("Péntek énekel, halkan, hogy a tűz is hallja. Egy szavát sem érted, mégis tudod, hogy a hazaútról szól.",
+            "Friday sings, softly, so that the fire can hear it too. You do not understand a word, yet you know it is about the way home.");
+        map.put("Arról beszélgettek, mit visztek magatokkal, ha egyszer hajó jön. Péntek hosszan gondolkodik. Aztán azt mondja: téged.",
+            "You talk about what you would take with you if a ship came one day. Friday thinks for a long time. Then he says: you.");
     }
 }

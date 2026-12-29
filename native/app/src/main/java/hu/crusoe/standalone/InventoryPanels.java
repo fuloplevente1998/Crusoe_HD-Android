@@ -201,6 +201,14 @@ final class InventoryPanels {
                 }catch(IOException e){activity.message("A ruházat változását nem sikerült menteni.");}
             });
         }
+        if(id==ExpansionCatalog.TORCH){
+            boolean can=activity.engine.exposure.canLightCarried();
+            if(!can&&activity.engine.exposure.hasTorch())content.addView(activity.label(
+                "Most is van égő vagy eloltott fáklyád. A következőt akkor gyújthatod meg, ha az már majdnem leégett.",15,Color.LTGRAY));
+            Button light=activity.sheetButton(actions,"Meggyújtom",true);
+            light.setEnabled(can);
+            light.setOnClickListener(v->{activity.panels.dismissAll();activity.lightTorch();});
+        }
         if(id==GameEngine.TENT_ITEM||GameEngine.isMovableCampItem(id)){
             activity.sheetButton(actions,id==GameEngine.TENT_ITEM?"Felállítás":"Lerakás",true).setOnClickListener(v->choosePlace(id,false));
         }

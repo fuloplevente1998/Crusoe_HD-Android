@@ -10,7 +10,7 @@ package hu.crusoe.standalone;
  * {@link #CELL} selects a cell. The broken raft has a standalone bitmap.
  * Every item has a painted picture of its own: no two share a cell, only cooked food has
  * the raw one's in another colour, and
- * nothing is drawn from plain shapes (art/items, native/docs/ARTWORK.md).
+ * nothing but the torch is drawn from plain shapes (art/items, native/docs/ARTWORK.md).
  */
 final class ItemArtMap {
     static final int BROKEN_RAFT_SHEET = 5;
@@ -19,6 +19,7 @@ final class ItemArtMap {
     static final int EXPANSION2_SHEET = 8;
     static final int WORN_SHEET = 9;
     static final int WORN2_SHEET = 10;
+    static final int TORCH_SHEET = 11;
     static final int[] SHEET = new int[ExpansionCatalog.TOTAL_ITEMS], CELL = new int[ExpansionCatalog.TOTAL_ITEMS];
 
     static {
@@ -46,7 +47,8 @@ final class ItemArtMap {
         assign(EXPANSION2_SHEET, new int[][]{{94,8},{52,9},{53,10},{62,11},{63,12},{49,13},{54,14},{3,15}});
         assign(WORN2_SHEET, new int[][]{{93,7}}); // Giant log.
         // Cooked food is the raw one with another colour (ItemArt.cooked).
-        for(int id=Kitchen.FIRST;id<ExpansionCatalog.TOTAL_ITEMS;id++){SHEET[id]=SHEET[Kitchen.raw(id)];CELL[id]=CELL[Kitchen.raw(id)];}
+        for(int id=Kitchen.FIRST;id<ExpansionCatalog.TORCH;id++){SHEET[id]=SHEET[Kitchen.raw(id)];CELL[id]=CELL[Kitchen.raw(id)];}
+        SHEET[ExpansionCatalog.TORCH]=TORCH_SHEET; // Drawn, like the one in his hand (NightVeil.torch).
     }
 
     private static void assign(int sheet, int[][] pairs) {

@@ -22,7 +22,9 @@ final class ExpansionCatalog {
         NAV_KIT=139, SIGNAL_PART=140, EXPEDITION_PACK=141,
         LIGHTHOUSE_LENS=142, TREASURE=143;
     static final int ITEM_COUNT = 24;
-    static final int TOTAL_ITEMS = FIRST_ID + ITEM_COUNT + Kitchen.RAW.length;
+    /** After the cooked foods: a bundle that is not lit yet. The burning one is ExpansionState.torch. */
+    static final int TORCH=160;
+    static final int TOTAL_ITEMS = TORCH + 1;
 
     record ItemDef(String hu,String en,String descHu,String descEn,
                    int pickupTool,int eatTool,int food,int water,int health) {}
@@ -53,6 +55,10 @@ final class ExpansionCatalog {
         new ItemDef("Világítótorony-lencse","Lighthouse lens","Csiszolt üveglencse; messzire viszi a fényt.","Polished glass lens; carries light far.",0,-1,-1,-1,0),
         new ItemDef("Kincsesláda","Treasure chest","A Ködsziget elrejtett kincse. Emléke a kunyhód polcán áll.","The hidden treasure of Fog Island. A keepsake of it stands on the shelf of your hut.",0,-1,-1,-1,0),
     };
+
+    static final ItemDef TORCH_ITEM=new ItemDef("Fáklya","Torch",
+        "Bárhol összekötheted egy ágból és egy száraz fűből, és bárhol meggyújthatod. Hat játékórán át világít, esőben hamarabb elalszik. Barlangban is jó.",
+        "You can tie it anywhere from a branch and some dry grass, and light it anywhere. It gives light for six game hours, less in the rain. Good in caves too.",0,-1,-1,-1,0);
 
     record RecipeDef(int item,int context,int[][] ingredients,int[][] tools) {}
     private static int[][] pairs(int... values){
@@ -85,6 +91,8 @@ final class ExpansionCatalog {
         new RecipeDef(NAV_KIT,-1,pairs(80,1,23,1,LANTERN,1),pairs()),
         new RecipeDef(SIGNAL_PART,-1,pairs(13,4,RESIN,1,CHARCOAL,1),pairs(77,1)),
         new RecipeDef(EXPEDITION_PACK,-1,pairs(DRIED_FISH,2,WATER_SKIN,1,LANTERN,1),pairs()),
+        // The campfire asks for no tool to be lit either.
+        new RecipeDef(TORCH,-1,pairs(Exposure.BRANCH,1,Exposure.DRY_GRASS,1),pairs()),
     };
 
     static boolean isStructure(int id){

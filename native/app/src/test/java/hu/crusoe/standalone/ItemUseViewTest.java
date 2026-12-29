@@ -81,6 +81,33 @@ public class ItemUseViewTest {
         assertNull(action("Tömlő megtöltése"));
     }
 
+    @Test public void aTorchIsLitFromTheBag(){
+        game.hour=12;game.inventory[ExpansionCatalog.TORCH]=2;
+        activity.inventory();
+        tagged("inventory:"+ExpansionCatalog.TORCH).performClick();
+        View light=button(activity.panels.top(),"Meggyújtom");
+        assertTrue("at noon too",light.isEnabled());
+        light.performClick();
+        assertEquals(1,game.inventory[ExpansionCatalog.TORCH]);
+        assertTrue(game.exposure.burning());
+        activity.inventory();
+        tagged("inventory:"+ExpansionCatalog.TORCH).performClick();
+        assertFalse("one at a time",button(activity.panels.top(),"Meggyújtom").isEnabled());
+        activity.panels.dismissAll();
+        // Burned down in the dark: the button for the next one is there without a fire.
+        game.hour=22;game.expansion.torch=0;
+        view.updateWorldActions();
+        activity.performWorldAction(view.worldActions.stream().filter(a->a.label().equals("Fáklya")).findFirst().orElseThrow());
+        assertTrue(game.exposure.burning());
+        assertEquals(0,game.inventory[ExpansionCatalog.TORCH]);
+        // Its picture has something on it.
+        android.graphics.Bitmap picture=android.graphics.Bitmap.createBitmap(64,64,android.graphics.Bitmap.Config.ARGB_8888);
+        view.itemArt.draw(new android.graphics.Canvas(picture),ExpansionCatalog.TORCH,32,64,64,64);
+        int drawn=0;
+        for(int i=0;i<64*64;i++)if(picture.getPixel(i%64,i/64)>>>24>0)drawn++;
+        assertTrue("drawn "+drawn,drawn>150&&drawn<2000);
+    }
+
     @Test public void theInstrumentsHelpOnLand(){
         int tent=put(GameEngine.TENT_ITEM);
         assertFalse("no paper map",java.util.Arrays.stream(MapImages.marks(game)).anyMatch(t->t==tent));
