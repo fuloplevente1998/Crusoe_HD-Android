@@ -156,9 +156,10 @@ export const finds = {
     132: 'hammock', 133: 'fishTrap', 134: 'lantern', 135: 'repairKit',
     136: 'waterskin', 137: 'shelter', 138: 'sailRaft', 139: 'navKit',
     140: 'signalPart', 141: 'expeditionPack', 142: 'lens', 143: 'treasureChest',
+    163: 'clayPot', // The salt pan stands on the ground; the pot stands for it until it has a model (cooked.js: STAND_IN).
 };
 
-export const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 140, 142, 143]);
+export const campIds = new Set([9, 10, 15, 16, 34, 50, 60, 82, 85, 87, 88, 117, 129, 130, 131, 132, 133, 137, 140, 142, 143, 163]);
 // These GLB names retain the pilot prefix for compatibility with the generator.
 export const detailModels = { 5: 'southHatchet', 9: 'southTent', 94: 'southRaft' };
 const weatheredNames = new Set([
