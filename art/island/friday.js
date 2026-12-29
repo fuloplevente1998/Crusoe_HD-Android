@@ -67,7 +67,7 @@ export function skinOf(hero, world) {
                 .replace('#include <alphamap_fragment>', fridayPaint + '\n#include <alphamap_fragment>')
                 .replace('#include <lights_physical_fragment>', `
                 // The pale rim of sky that suits Robinson would lie on him like dust.
-                totalEmissiveRadiance-=vec3(.44,.49,.51)*rim*(made==12?.16:.42)*dayTone*(made==${CURLS}?.92:.62);
+                totalEmissiveRadiance-=vec3(.44,.49,.51)*rim*(made==12?.16:.42)*dayTone*(made==${CURLS}?.92:made==0?.90:.62);
                 if (fireGlow>.001) {
                     float way=dot(toFire,toFire), lit=saturate(.18+.82*dot(normal,toFire*inversesqrt(way)));
                     totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.40,.10)*fireGlow*lit*lit/(1.+.16*way);

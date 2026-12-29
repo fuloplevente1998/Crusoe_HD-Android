@@ -69,7 +69,8 @@ export function field(parts) {
 export const fine = size => size * ({ low: 1.3, medium: 1.12, ultra: 1 }[quality.name] ?? 1);
 
 // Surface nets, then one step onto the true surface. colour(x, y, z, normal).
-export function skin(sculpt, parts, colour, kind = 'fur', cell = .042) {
+// `leap`: far from the surface the net is not asked at every point, which a body of many muscles is worth.
+export function skin(sculpt, parts, colour, kind = 'fur', cell = .042, leap = false) {
     if (quality.name === 'low') cell *= 1.18;
     if (sculpt.rough) cell *= sculpt.rough > 1 ? 1.75 : 1.5;
     const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
@@ -83,7 +84,8 @@ export function skin(sculpt, parts, colour, kind = 'fur', cell = .042) {
     const oy = low[1] - 2 * cell, oz = low[2] - 2 * cell, at = (i, j, k) => i + nx * (j + ny * k);
     const value = new Float32Array(nx * ny * nz);
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i <= wide; i++) {
-        value[at(wide + i, j, k)] = value[at(wide - i, j, k)] = distance(i * cell, oy + j * cell, oz + k * cell);
+        const d = value[at(wide + i, j, k)] = value[at(wide - i, j, k)] = distance(i * cell, oy + j * cell, oz + k * cell);
+        if (leap) for (let skip = Math.floor(.5 * Math.abs(d) / cell) - 1; skip > 0 && i < wide; skip--) { i++; value[at(wide + i, j, k)] = value[at(wide - i, j, k)] = d; }
     }
     const id = new Int32Array(value.length).fill(-1), first = sculpt.position.length / 3, shade = new T.Color(), n = new T.Vector3();
     let count = 0;

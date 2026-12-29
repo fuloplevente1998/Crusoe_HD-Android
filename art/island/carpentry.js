@@ -40,6 +40,8 @@ export function lash(s, at, dir, r, turns = 3, thick = .018, colour = ROPE) {
 export const cord = (s, path, r = .015, colour = ROPE) => s.tube(path, r, colour, 'straw', { sides: 5, steps: path.length > 2 ? path.length * 4 : 1 });
 // Boards vary a little in tone and lie.
 export const board = (s, at, size, colour = OAK, turn) => s.at(at, turn ?? [0, (s.random() - .5) * .014, 0], 1, b => b.box([0, 0, 0], size, tone(colour, .86 + .24 * s.random()), 'wood', { worn: .22 }));
+// Thin laths, where nobody sees whether their edges are worn: a ninth of the triangles.
+export const plain = (s, draw) => { const { rough } = s; s.rough = Math.max(1, rough); draw(s); s.rough = rough; };
 // A stuffed pillow, mattress or sack.
 export function cushion(s, at, [w, h, d], colour, kind = 'cloth', { power = 3.2, turn, bump = () => 0, nu = 26, nv = 12 } = {}) {
     return s.at(at, turn, 1, c => c.sheet((u, v) => {

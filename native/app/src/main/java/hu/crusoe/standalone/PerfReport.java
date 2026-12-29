@@ -299,10 +299,10 @@ final class PerfReport {
 
     /** The last result outlives its window and the app; it is no part of the saved game. */
     private android.content.SharedPreferences kept(){return a.getSharedPreferences("crusoe-perf",Context.MODE_PRIVATE);}
-    /** The next picture may be asked for before the last one has come (IslandRenderer.atOnce). On in test
-     *  apps, where the test menu turns it off to compare; off in the others until a phone has proved it. */
+    /** The next picture may be asked for before the last one has come (IslandRenderer.atOnce). A phone has
+     *  proved it (test207); only the test menu of the test apps turns it off, to compare. */
     boolean twoAtOnce(){
-        if(!a.measures())return false;
+        if(!a.measures())return true;
         if(two==null)two=kept().getBoolean("two",true);
         return two;
     }

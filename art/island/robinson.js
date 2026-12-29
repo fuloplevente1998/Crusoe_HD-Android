@@ -75,7 +75,7 @@ export function bind(sculpt, parts, from, index) {
 
 // Each square of the skin is cut into two along the diagonal with the smaller step in its paint,
 // or a dark line across the grid turns into a row of beads.
-function alongLines({ index, color }) {
+export function alongLines({ index, color }) {
     const light = v => color[3 * v] + color[3 * v + 1] + color[3 * v + 2];
     for (let i = 0; i < index.length; i += 6) {
         const [a, p, q, , r, t] = index.slice(i, i + 6), turned = r === q;
@@ -85,11 +85,11 @@ function alongLines({ index, color }) {
 }
 // The camera stands far away: each point leans a little further from the general run of the body than its muscle does,
 // so the light picks the muscles out from there too. Not under the trousers: they hang along these normals.
-function carved({ position, normal }, parts, wide = .050) {
+export function carved({ position, normal }, parts, wide = .050, more = .75) {
     const d = field(parts);
     for (let i = 0; i < position.length; i += 3) {
         const [x, y, z] = position.slice(i, i + 3), run = [d(x + wide, y, z) - d(x - wide, y, z), d(x, y + wide, z) - d(x, y - wide, z), d(x, y, z + wide) - d(x, y, z - wide)], l = hypot(...run) || 1;
-        const much = y > .56 && y < 1 && abs(x) < .33 ? .75 * smoothstep(.62 - y, 0, .06) : .75, n = run.map((v, k) => normal[i + k] + much * (normal[i + k] - v / l)), m = hypot(...n);
+        const much = y > .56 && y < 1 && abs(x) < .33 ? more * smoothstep(.62 - y, 0, .06) : more, n = run.map((v, k) => normal[i + k] + much * (normal[i + k] - v / l)), m = hypot(...n);
         for (let k = 0; k < 3; k++) normal[i + k] = n[k] / m;
     }
 }

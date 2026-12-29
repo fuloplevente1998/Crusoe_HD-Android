@@ -1,5 +1,5 @@
 import { mix, smooth, tone } from './sculpt.js';
-import { board, both, BRASS, cord, cushion, DARK, embers, IRON, LINEN, lantern, lash, log, OAK, PALE, RED, ROPE, row, star, stone, TEAL, WOOD } from './carpentry.js';
+import { board, both, BRASS, cord, cushion, DARK, embers, IRON, LINEN, lantern, lash, log, OAK, PALE, plain, RED, ROPE, row, star, stone, TEAL, WOOD } from './carpentry.js';
 
 // Tents, huts, beds and fires, in the true size and place of the camp.
 const TAU = Math.PI * 2, { sin, cos, abs, max, min, PI } = Math;
@@ -127,16 +127,17 @@ function cabin(s) {
     s.at([.34, .98, Z + .020], [PI / 2, 0, 0], 1, q => q.coil(.046, .011, 1.1, BRASS, 'brass', { rise: 0 }));
     both(e => board(s, [e * (door.half + .065), .96, Z + .070], [.125, 1.94, .12], OAK, [0, 0, 0]));
     board(s, [0, door.high + .085, Z + .078], [1.34, .14, .14], OAK, [0, 0, 0]);
-    // Lit window between open shutters.
-    s.at([.95, 1.20, face - .02], [0, 0, 0], 1.14, q => {
+    // Lit windows between open shutters, in the walls where the room has them (hut-plan.js).
+    const window = q => {
         q.box([0, 0, 0], [.32, .38, .02], 0xffc968, 'glass');
         for (const [x, y, w, h] of [[0, .205, .40, .045], [0, -.205, .40, .055], [-.18, 0, .045, .44], [.18, 0, .045, .44], [0, 0, .024, .38], [0, 0, .33, .024]]) q.box([x, y, .020], [w, h, .045], OAK, 'wood');
         both(e => board(q, [e * .270, 0, .045], [.15, .42, .03], TEAL, [0, e * .5, 0]));
-    });
+    };
+    for (const [x, z, turn] of [[.95, face - .02, 0], [-.95, face - .02, 0], [-.38, .02 - face, PI], [X + .11, 0, PI / 2], [-X - .11, 0, -PI / 2]].slice(0, s.rough > 1 ? 1 : 5)) s.at([x, 1.20, z], [0, turn, 0], 1.14, q => plain(q, window));
     // Name board with a compass, a lantern, steps and firewood.
     s.at([0, 2.27, face + .015], null, 1.12, b => { b.box([0, 0, 0], [.66, .32, .05], TEAL, 'wood', { worn: .3 }); b.at([0, 0, .034], null, 1, c => star(c, .135)); });
-    s.tube([[-.88, 1.68, face - .03], [-.88, 1.71, face + .15]], .013, IRON, 'iron', { sides: 5, steps: 1 });
-    lantern(s, [-.88, 1.42, face + .13], .95);
+    s.tube([[-.60, 1.95, face - .03], [-.60, 1.98, face + .15]], .013, IRON, 'iron', { sides: 5, steps: 1 });
+    lantern(s, [-.60, 1.69, face + .13], .95);
     stone(s, [0, .01, face + .12], [.50, .060, .20], 0x9a938a, [16, 7]);
     row(6, i => { const n = i < 3 ? i : i - 3, y = i < 3 ? .06 : .165, x = -1.32 + n * .125 + (i < 3 ? 0 : .06); log(s, [x, y, face], [x, y, face + .25], .058, 0x8a5a36, { sides: 8, steps: 1 }); });
 }
