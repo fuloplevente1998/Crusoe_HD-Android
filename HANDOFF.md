@@ -2,9 +2,11 @@
 
 ## Beolvasztás és következő feladatok
 
+**1.23 a mainen (kiadás).** Az 1.21 óta a 161–178-as tárgyak saját 3D-modellje került be; újdonságlista: `native/docs/releases/1.23.md`. Próbának a test212 való; Muse a Play-csomagot csak a felhasználó próbája után publikálja.
+
 **1.21 a mainen (kiadás).** Tartalma: a tárgyak átnézése, fáklya a tarisznyában, a látvány apróságai, Muse 13 ötletes bővítése 3D-vel, Alvás és Pihenés, séta a megérintett útra, a futás gombja a menetirányban. Újdonságlista: `native/docs/releases/1.21.md`. A felhasználó a test210-et kapta meg próbára; a Muse a Play-csomagot csak a felhasználó próbája után publikálja. Telefonon még nem próbált részek: lásd lent. Az 1.21-ben menthető játékot a régebbi verziók nem biztos, hogy megnyitják. A `native-v1.21` kiadás az 52539068487 (`github`) futás APK-ja; a Playre való AAB (teszt reklámmal) ugyanennek a melléklete. A mainről csak `github` címkével indíts buildet: a `play` futás is közzétenné a kiadást.
 
-**A 161–178-as tárgyak saját 3D-modelljei (`muse-targyak` ág, 1.22-be; telefonon még nem próbált).** Muse modellezési lapjai alapján mind a 16 tárgy (`items-nova.js`, közelről 504–4632 háromszög, új minta és anyag nélkül), a sült vakhal (178) a 161-es barnítva; a `STAND_IN` lista megszűnt. A GLB-ben nincs párjuk: a méretüket és a koppintható helyüket a `room` tábla adja, ezt a modell alakjával együtt kell igazítani (`cooked.test.mjs` ellenőrzi). Az oldal és a gépi Filament képe kézben mindegyiknél, a földön egy részüknél megnézve, egyezik. A lapok gőze kimaradt.
+**A 161–178-as tárgyak saját 3D-modelljei (1.23; telefonon még nem próbált).** Muse modellezési lapjai alapján mind a 16 tárgy (`items-nova.js`, közelről 504–4632 háromszög, új minta és anyag nélkül), a sült vakhal (178) a 161-es barnítva; a `STAND_IN` lista megszűnt. A GLB-ben nincs párjuk: a méretüket és a koppintható helyüket a `room` tábla adja, ezt a modell alakjával együtt kell igazítani (`cooked.test.mjs` ellenőrzi). Az oldal és a gépi Filament képe kézben mindegyiknél, a földön egy részüknél megnézve, egyezik. A lapok gőze kimaradt.
 
 **Égi jelek, lámpás, zsalu (beolvasztva, 1.21; telefonon még nem próbált).** A kunyhó és a sátor függő lámpása eloltható, az öt ablak az ajtóval együtt zárható (a `sea[13]` / `sea[20]` 64-es és 128-as bitje; régi mentés égő lámpával, nyitott ablakkal tölt be), eső után szivárvány, derült éjjel hullócsillag (`SkySigns`, `SkyArt`, `sky-signs.js`, `hut-shutters.js`).
 
