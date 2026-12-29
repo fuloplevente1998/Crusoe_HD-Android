@@ -11,6 +11,8 @@ export const TAKE = 1, CHOP = 2, SAW = 3, CUT = 4, EAT = 5, DRINK = 6, MAKE = 7,
 const { damp, clamp, lerp, smoothstep: smooth } = T.MathUtils;
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0);
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+// Nobody makes a branch: that is how the game tells of the torch he ties from one and dry grass (IslandCrafting.java), if not by its own number.
+const BRANCH = 8, TORCH = 160, ties = (kind, item) => kind === MAKE && (item === BRANCH || item === TORCH);
 const there = (t, from, to, back, end) => smooth(t, from, to) * (1 - smooth(t, back, end));
 
 // The strokes of the axe, the saw and the hammer are heard at these times too (SoundScene.work).
@@ -23,8 +25,6 @@ export const BANG = .80, PIECE = 1.0;
 const HIGH = 1.46;
 /** So long his food turns over the fire (Deed.java: SPIT), then he takes it off. */
 export const SPIT = 2.1;
-// Nobody makes a branch: that is how the game tells of the torch he ties from one and dry grass (IslandCrafting.java), if not by its own number.
-const BRANCH = 8, TORCH = 160, ties = (kind, item) => kind === MAKE && (item === BRANCH || item === TORCH);
 // What ails him (Reactions.java): nothing in his hands, only the way he stands.
 const ails = kind => kind >= SHAKE;
 const walks = kind => kind === EAT || kind === DRINK, snatched = kind => kind === TAKE || kind === CUT || kind === GET;

@@ -98,7 +98,7 @@ export function fallenTrunk(s, { half = .76, radius = .42, plates = 16, steps = 
     ferns.forEach(([x, z, size, turn, high], n) => {
         const foot = high ? place(x, z, thick(x) - .02) : [x, .01, z], many = far ? 3 : 7;
         for (let i = 0; i < many; i++) {
-            const a = turn + (i / many - .5) * (high ? TAU : 3.9), long = size * (.8 + .4 * noise(i, n + seed)), colour = green[4 + (i + n) % 2];
+            const a = turn + (high ? i / many * TAU : (i / (many - 1) - .5) * 3.4), long = size * (far ? 1.05 : .8 + .4 * noise(i, n + seed)), colour = green[4 + (i + n) % 2];
             s.leaf(foot, [sin(a), .95, cos(a)], long, long * .21, (p, q, o, u, v) => tone(colour, (u === .5 ? .70 : 1.08) * (.62 + .55 * v)), {
                 droop: .62, fold: .35, steps: far ? 5 : 9, shape: t => far ? sin(PI * min(1, t * .9 + .1)) : t > .99 ? 0 : (round(t * 9) % 2 ? 1 : .38) * sqrt(max(0, 1 - t * .92)) * min(1, .3 + t * 5),
             });
