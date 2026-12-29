@@ -87,7 +87,8 @@ export function decorShape(bits) {
     return shapes.get(bits);
 }
 
-export function decor(world, map, { heightAt, levels, put }, tile, bits, night) {
+// `look` as in Hut.java: 2 he has put the lantern out.
+export function decor(world, map, { heightAt, levels, put }, tile, bits, night, look = 0) {
     const tx = tile % 180, tz = floor(tile / 180), model = new T.Group();
     if (!(bits & OUTSIDE)) return { model, tx, tz };
     const things = put(decorShape(bits & OUTSIDE)), finer = levels(things);
@@ -99,7 +100,7 @@ export function decor(world, map, { heightAt, levels, put }, tile, bits, night) 
     layOn(things, slopeAt(world.height, tx, tz, TILE));
     things.scale.setScalar(itemScale(HUT));
     model.add(things);
-    if (!(bits & LANTERN)) return { model, tx, tz, animate: (dt, away) => finer(away) };
+    if (!(bits & LANTERN) || look & 2) return { model, tx, tz, animate: (dt, away) => finer(away) };
     things.updateMatrixWorld();
     const at = things.localToWorld(new T.Vector3(...LIGHT)), glow = warm(heightAt, at.x / TILE, at.z / TILE, 3.3, .55), ground = heightAt(at.x / TILE, at.z / TILE);
     glow.sand.position.set(at.x, ground, at.z);

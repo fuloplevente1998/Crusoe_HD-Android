@@ -227,6 +227,8 @@ final class TextsPart7 {
         map.put("Kilépés","Go out");
         map.put("Ajtó becsukása","Close door");
         map.put("Ajtó kinyitása","Open door");
+        map.put("Lámpás eloltása","Put out lantern");
+        map.put("Lámpás meggyújtása","Light lantern");
         map.put("Forgatás","Turn");
         map.put("Áthelyezés","Move");
         map.put("Beszélgetés","Talk");

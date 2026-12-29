@@ -175,6 +175,30 @@ public class SeaViewTest {
         try{assertEquals("Close door",Texts.t("Ajtó becsukása"));assertEquals("Open door",Texts.t("Ajtó kinyitása"));}
         finally{Texts.english=was;}
     }
+    @Test public void theHangingLanternIsPutOutAndLit()throws Exception{
+        int at=(int)game.y*180+(int)game.x,place=-1;
+        for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&game.passable(t%180,t/180)&&game.objectAt(t)<0)place=t;
+        game.objects[place]=(byte)(Exposure.HUT+1);
+        game.expansion.sea[Hut.THINGS]=Hut.ALL;
+        later(1);
+        act();frames(40);
+        HutRoom room=game.homestead.room;
+        room.x=4.5f;room.y=3.4f;
+        game.hour=12;view.updateWorldActions();
+        int others=view.worldActions.size();
+        for(GameView.WorldAction action:view.worldActions)assertFalse("not by day",action.label().startsWith("Lámpás"));
+        game.hour=23;view.updateWorldActions();
+        assertEquals("no other button gives way",others+1,view.worldActions.size());
+        assertTrue(room.lit());
+        picture(view,"lampas-eg",720,1280);
+        press("Lámpás eloltása",true);assertFalse(room.lit());
+        picture(view,"lampas-kioltva",720,1280);
+        press("Lámpás meggyújtása",true);assertTrue(room.lit());
+        boolean was=Texts.english;
+        Texts.english=true;
+        try{assertEquals("Put out lantern",Texts.t("Lámpás eloltása"));assertEquals("Light lantern",Texts.t("Lámpás meggyújtása"));}
+        finally{Texts.english=was;}
+    }
     @Test public void theTentIsARoomOfItsOwn()throws Exception{
         int at=(int)game.y*180+(int)game.x,place=-1;
         for(int t:new int[]{at+1,at-1,at+180,at-180})if(place<0&&game.passable(t%180,t/180)&&game.objectAt(t)<0)place=t;

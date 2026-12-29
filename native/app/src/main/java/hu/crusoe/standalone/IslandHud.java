@@ -415,6 +415,7 @@ final class IslandHud {
         else if(name.equals("Ütés"))itemArt.draw(c,GameEngine.MACHETE_ITEM,0,r*.62f,r*1.24f,r*1.24f);
         else if(name.equals("Fáklya")||name.equals("Eloltás"))torch.torch(c,-2,8,r/34,0,true);
         else if(name.equals("Meggyújtás"))torch.torch(c,-2,8,r/34,0,false);
+        else if(HutIcons.draw(c,name,r-6)){/* the lantern */}
         else if(name.equals("Sátor bontása")){
             itemArt.draw(c,GameEngine.TENT_ITEM,0,r-10,2*r-16,2*r-16);
         }

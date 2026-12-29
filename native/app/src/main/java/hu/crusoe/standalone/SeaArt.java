@@ -41,7 +41,7 @@ class SeaArt extends FridayArt {
             }
             case BROKEN->{Painted.shade(c,x,y-12,34,12);Painted.stand(c,"paddle",x,y+2,64);}
             case CANOE->canoe(c,a==1?CANOES:WRECKS,b&7,x,y);
-            case HOME->home(c,a&63,x,y,clock);
+            case HOME->home(c,a&63,b,x,y,clock);
             default->{}
         }
     }
@@ -77,17 +77,19 @@ class SeaArt extends FridayArt {
     }
     private static final float R=.7071f;
     private static final float[] ACROSS={1,R,0,-R,-1,-R,0,R},DOWN={0,R,1,R,0,-R,-1,-R};
-    /** What of the furniture shows outside the hut. */
-    private void home(Canvas c,int bits,float x,float y,float clock){
+    /** What of the furniture shows outside the hut; look: Hut.look(). */
+    private void home(Canvas c,int bits,int look,float x,float y,float clock){
         if((bits&BED)!=0){Painted.shade(c,x-68,y-2,20,5);Painted.stand(c,"line",x-68,y,44);}
         if((bits&RUG)!=0)Painted.box(c,"rug",x-40,y-14,34,13);
         if((bits&TROPHY)!=0)Painted.stand(c,"trophy",x-22,y-66,25);
         if((bits&SHELF)!=0){Painted.shade(c,x+42,y-2,12,4);Painted.stand(c,"jugs",x+42,y,21);}
         if((bits&TABLE)!=0){Painted.shade(c,x+73,y,19,5);Painted.stand(c,"fruit-table",x+73,y+2,36);}
         if((bits&LANTERN)!=0){
-            if(halo==null){halo=blank(128,128);glow(new Canvas(halo),64,64,64,0xb0ffb84a);}
-            float r=27+1.6f*(float)Math.sin(clock*7)+1.1f*(float)Math.sin(clock*11.3f);
-            put(c,halo,x+3-r,y-58-r,r*2,r*2,255);
+            if((look&2)==0){
+                if(halo==null){halo=blank(128,128);glow(new Canvas(halo),64,64,64,0xb0ffb84a);}
+                float r=27+1.6f*(float)Math.sin(clock*7)+1.1f*(float)Math.sin(clock*11.3f);
+                put(c,halo,x+3-r,y-58-r,r*2,r*2,255);
+            }
             Painted.stand(c,"lantern",x+3,y-46,14);
         }
     }

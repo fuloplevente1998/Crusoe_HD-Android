@@ -57,6 +57,15 @@ test('the bed and the shelf do not show outside', () => {
     assert.equal(meshes(root).length, 0);
 });
 
+test('the lantern before the hut shines at night, unless he has put it out', () => {
+    const { run, root } = island(), shines = () => meshes(root).filter(m => m.visible && m.material.uniforms?.power).length;
+    run({ ...beside, hour: 23, home: [[13, tile, 8, 0]] });
+    assert.equal(shines(), 2);
+    run({ ...beside, hour: 23, home: [[13, tile, 8, 2]] });
+    assert.equal(shines(), 0);
+    assert.equal(meshes(root).length, 1, 'it still hangs there');
+});
+
 test('the ground around the hut is trodden, trees and boulders stay', () => {
     const cells = { [at(41, 60)]: [3, 18, 0], [at(39, 61)]: [3, 0, 1] }, cleared = [];
     const world = { root: new T.Group(), height: () => .3, stillMat: new T.MeshBasicMaterial(), weathered: new T.MeshStandardMaterial(), bare: tiles => cleared.push(...tiles.keys()) };

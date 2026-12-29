@@ -70,7 +70,13 @@ final class HutRoom {
     void swing(){if(inside&&!going&&!tent()&&atDoor())shut=!shut;}
     /** What he carries to another place, or -1. */
     int held(){return held;}
-    boolean lit(){return place.has(LAMP)&&held!=LAMP&&Exposure.darkness(game.hour)>0;}
+    boolean lit(){return place.has(LAMP)&&held!=LAMP&&!place.lampOut()&&gloomy();}
+    /** Dark enough in here for the lantern. */
+    private boolean gloomy(){return Exposure.darkness(game.hour)>0;}
+    /** He can reach the hanging lantern, and it matters whether it burns. */
+    boolean atLamp(){return near(LAMP)&&gloomy();}
+    /** Lights the hanging lantern or puts it out. */
+    void turnLamp(){if(inside&&!going&&atLamp())place.turnLamp();}
 
     /** Cell * 4 + turn of a piece. The one in his hands is where it would be put down. */
     int place(int thing){

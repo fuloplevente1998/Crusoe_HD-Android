@@ -27,7 +27,7 @@ export function livingSea(map, world, hero, tools) {
             [PADDLE]: ([, tile]) => washedUp(tools, 'paddle', tile),
             [FLOTSAM]: ([, tile, kind]) => { const name = 'flotsam' + kind; return ready(name, () => shoreShape(name)) && washedUp(tools, name, tile); },
             [CANOE]: ([, tile, fixed, way]) => { const name = 'canoe' + (fixed ? 1 : 0); return ready(name, () => shoreShape(name)) && washedUp(tools, name, tile, way); },
-            [DECOR]: ([, tile, bits]) => ready('decor' + (bits & OUTSIDE), () => bits & OUTSIDE && decorShape(bits & OUTSIDE)) && decor(world, map, tools, tile, bits, night),
+            [DECOR]: ([, tile, bits, look]) => ready('decor' + (bits & OUTSIDE), () => bits & OUTSIDE && decorShape(bits & OUTSIDE)) && decor(world, map, tools, tile, bits, night, look),
         },
         // Tiles without wild plants.
         bare(kind, tile, a, b, clear) {
