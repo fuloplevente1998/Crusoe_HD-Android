@@ -248,3 +248,17 @@ test('the door closes: the leaf fills the opening, and nothing is seen or lit th
     run({ ...state, room: room({ shut: 1 }) }, 1); run({ x: 40, z: 62 }); run({ ...state, room: room() }, .1);
     assert.equal(leaf().geometry, open);
 });
+
+test('made ready ahead, the interiors stay out of sight and he goes in as before', () => {
+    const plain = hut(), ready = hut(), at = { x: 40, z: 60.5, room: room() };
+    ready.inside.prepare();
+    assert.ok(!ready.inside.inside && !ready.inside.root.visible);
+    plain.run(at);
+    ready.run(at);
+    assert.ok(ready.inside.inside);
+    const sizes = it => meshes(it.inside.root).map(m => drawn(m.geometry)).sort((a, b) => a - b);
+    assert.deepEqual(sizes(ready), sizes(plain));
+    // Going on to the tent with it made ahead.
+    ready.run({ ...at, room: room({ tent: true, things: [] }) });
+    assert.ok(ready.inside.inside);
+});

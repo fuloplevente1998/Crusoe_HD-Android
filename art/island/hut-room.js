@@ -2,7 +2,7 @@ import * as T from 'three';
 import { fridayReady } from './friday-figure.js';
 import { darkness, warm } from './friday-place.js';
 import { obstacles, roomCamera } from './hut-camera.js';
-import { flameOf, furnish, LAMP, pieceOf, pieceShape, placed, SHELF, STOOL } from './hut-furniture.js';
+import { flameOf, furnish, makeAll, LAMP, pieceOf, pieceShape, placed, SHELF, STOOL } from './hut-furniture.js';
 import { hiding, nearBuffer } from './hut-hide.js';
 import { dusk, fitting, ghostMaterial, glow, insideMaterial, shadeMaterial, veilMaterial, veilShape } from './hut-light.js';
 import { hutMore } from './hut-more.js';
@@ -85,6 +85,12 @@ export function hutRoom(scene, hero, gl) {
         dusks = shells.get(next);
         ({ shell, walls, more, goesOn } = dusks);
         stuff.material = insideMaterial(next);
+    }
+    // Made before he first goes in, while the island is: done at the door, it held the picture up.
+    function prepare() {
+        if (room) return;
+        for (const own of [planOf({ tent: true }), planOf({})]) choose(own);
+        makeAll();
     }
     // Everything he does not carry is one mesh, made again when something has been moved.
     function arrange({ things, held, guest: cell, letters, medals, keeps }) {
@@ -236,6 +242,6 @@ export function hutRoom(scene, hero, gl) {
             him.fade(seen);
             hide.update(camera.position, above);
         },
-        leave,
+        leave, prepare,
     };
 }

@@ -712,6 +712,12 @@ function connectGame() {
         if (waiting()) return 'wait';
         fireClock.value = time.value;
         perf.lap('új terület');
+        // The inside of his hut and tent takes a while the first time: made once, while the island is.
+        if (state.terrain && !rooms) {
+            rooms = hutRoom(scene, hero, renderer.getContext());
+            rooms.prepare();
+            warmUp(rooms.root);
+        }
         // In or out of his hut the picture changes at once: no gliding from one to the other.
         if (state.room || state.cave) {
             const next = state.cave ? caves ??= caveRoom(scene, hero, renderer.getContext()) : rooms ??= hutRoom(scene, hero, renderer.getContext());
