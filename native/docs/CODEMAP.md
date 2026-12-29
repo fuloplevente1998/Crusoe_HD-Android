@@ -72,6 +72,7 @@ A források a `native/app/src/main/java/hu/crusoe/standalone/` csomagban vannak.
 | Rövid pihenő ülve | [SitRest.java](../app/src/main/java/hu/crusoe/standalone/SitRest.java), táborban: `CampRest.shortRest`, póz: `deeds.js`, `gait.js` |
 | Crusoe reakciói (liheg, fázik, lerázza a vizet) | [Reactions.java](../app/src/main/java/hu/crusoe/standalone/Reactions.java), mozdulat: `deeds.js`, `DeedView` |
 | Crusoe állásai, ha nincs dolga (csípőre tett kéz, karba tett kéz, nyújtózás stb.; nem mentett) | [stances.js](../../art/island/stances.js): a testtartások táblája, mikor melyik jöhet (`may`), hogyan lóg a karja; légzés, pislogás, nézelődés: [presence.js](../../art/island/presence.js), `stances.test.mjs`, `presence.test.mjs` |
+| Égi jelek: szivárvány eső után (nem mentett, az időből és az időjárásból adódik) | [SkySigns.java](../app/src/main/java/hu/crusoe/standalone/SkySigns.java) (`Homestead.sky`), 2D: [SkyArt.java](../app/src/main/java/hu/crusoe/standalone/SkyArt.java), 3D: [sky-signs.js](../../art/island/sky-signs.js) (`rainbow` az állapotban) | `HomesteadChecks`, `SkyViewTest`, `sky-signs.test.mjs` |
 | Péntek megjegyzései | [FridayTalk.java](../app/src/main/java/hu/crusoe/standalone/FridayTalk.java) |
 | A kunyhó emléktárgyai | [Keepsakes.java](../app/src/main/java/hu/crusoe/standalone/Keepsakes.java), `RoomPieces`, [hut-furniture.js](../../art/island/hut-furniture.js) |
 | Fotó mód | [PhotoMode.java](../app/src/main/java/hu/crusoe/standalone/PhotoMode.java), indítás: `SettingsPanel` szünet menü |

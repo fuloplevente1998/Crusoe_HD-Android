@@ -23,6 +23,7 @@ import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
 import { hazeOf, islets, mood } from './islets.js';
 import { homestead } from './homestead.js';
+import { skySigns } from './sky-signs.js';
 import { caveRoom } from './cave-room.js';
 import { hutRoom } from './hut-room.js';
 import { TILES } from './cave-plan.js';
@@ -338,6 +339,7 @@ function update3D(dt) {
         world.focus.y += 1.15;
         // The minigames and fights (act) have put theirs already.
         if (!scenePart.field && !hut?.inside) dots?.draw(time.value, camera, hero.position);
+        aloft.update(scenePart, camera, scene);
         signs?.flush();
     } else if (first) {
         camera.position.copy(aim);
@@ -420,6 +422,7 @@ function update3D(dt) {
 // The minigames and the fights (field.js, fight.js) with the arms they need.
 const trail = shadowTrail();
 let play, hands, limbs, scenePart = {};
+const aloft = skySigns();
 const armsOf = () => limbs ??= arms(hero);
 // The signs over the island are one draw call, whoever puts them there.
 let signs, dots;

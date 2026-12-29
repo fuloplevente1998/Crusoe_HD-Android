@@ -38,6 +38,7 @@ final class Homestead {
     final Hut tent;
     final HutRoom room;
     final Challenge challenge;
+    final SkySigns sky=new SkySigns();
     private float wait, still;
     private String news;
     private int danger=-1, stormTold=-1;
@@ -134,7 +135,7 @@ final class Homestead {
         if(wait>0||game.isDead())return;
         wait=.5f;
         int told=game.noticeRevision;
-        medals.look();friday.update();sea.update();washed.update();hut.update();tent.update();challenge.update();
+        medals.look();friday.update();sea.update();washed.update();hut.update();tent.update();challenge.update();sky.look(game);
         if(game.inIsland()){
             if(Exposure.raining(game.weather()))for(int i=0;i<BEDS;i++)if(garden()>=0)state()[BED+i]|=WET;
             if((get(FLAGS)&PERCH_SEEN)==0&&game.near(PERCH_TILE,SIGHT)){

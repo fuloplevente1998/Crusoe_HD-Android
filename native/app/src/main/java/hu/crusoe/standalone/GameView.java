@@ -53,6 +53,7 @@ public final class GameView extends View {
     final PhotoMode photo;
     private final Reactions reactions=new Reactions();
     private final FridayTalk talk=new FridayTalk();
+    private final SkyArt sky=new SkyArt();
     final DiscoveryArt finds=new DiscoveryArt();
     final HomesteadArt homestead=new HomesteadArt();
     final FridayArt friday=new FridayArt();
@@ -491,6 +492,7 @@ public final class GameView extends View {
         if(!room.inside()||curtain.up())drawBackdrop(canvas);
         if(!room.inside()&&!curtain.painted())night.draw(canvas,activity.engine,flat?worldX()+activity.engine.x*TILE:worldLeft()+sceneW/2,
             flat?worldY()+activity.engine.y*TILE-30:worldTop()+sceneH*.58f,flat?TILE*8.5f:(float)Math.hypot(sceneW,sceneH)*.5f,dt);
+        if(flat&&!room.inside())sky.draw(canvas,activity.engine,worldLeft(),worldTop(),sceneW,sceneH);
         canvas.restore();
         room.shade(canvas);
     }
