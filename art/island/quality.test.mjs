@@ -15,7 +15,7 @@ test('medium is about two thirds of ultra in buffers, shadows and reach', () => 
     const { ranges, ...medium } = tiers.medium;
     assert.deepEqual(medium, {
         name: 'medium', pixelRatio: 1.5, pixels: 1600000, scales: [1, .88, .75],
-        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 2, casterTiles: 8, fairFog: .52, fineGround: 95,
+        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 3, casterTiles: 8, fairFog: .52, fineGround: 95,
         detail: { tree: [70, 14], bamboo: [78, 14], low: [94, 17], rock: [114, 36] },
         leafSheet: 2048, objects: 1, ultra: false, lush: false, shades: false,
     });
@@ -43,6 +43,15 @@ test('the parts of the custom tier add up to the four tiers', () => {
     assert.equal(mixed.ranges.tuft, tiers.low.ranges.tuft);
     const lush = customTier('020202');
     assert.ok(lush.lush && lush.shades && lush.ranges.turf > 0 && lush.ranges.tree === tiers.low.ranges.tree);
+});
+
+test('the shadows of a lower tier are drawn less often, and only high and ultra glow', () => {
+    const every = ['low', 'medium', 'high', 'ultra'].map(name => tiers[name].shadowEvery);
+    assert.deepEqual(every, [4, 3, 2, 2]);
+    const glow = name => pickTier(`?quality=${name}&native=1`).glow;
+    assert.deepEqual(['low', 'medium', 'high', 'ultra'].map(glow), [false, false, true, true]);
+    assert.equal(pickTier('?quality=custom&parts=100000&native=1').glow, false);
+    assert.equal(pickTier('?quality=custom&parts=111111&native=1').glow, true);
 });
 
 test('every part of the custom tier only grows with its digit, and the native engine gets the same sizes', () => {
@@ -142,9 +151,10 @@ test('a tree keeps its leaves until it is small on the screen', () => {
 
 test('the native engine draws every tier with the light of ultra', () => {
     for (const [name, tier] of Object.entries(tiers)) {
-        const { ultra, mirrors, pixels, pixelRatio, ...rest } = pickTier(`?quality=${name}&native=123`), { ultra: had, pixels: few, pixelRatio: coarse, ...own } = tier;
+        const { ultra, mirrors, glow, pixels, pixelRatio, ...rest } = pickTier(`?quality=${name}&native=123`), { ultra: had, pixels: few, pixelRatio: coarse, ...own } = tier;
         assert.ok(ultra);
         assert.equal(mirrors, had, name);
+        assert.equal(glow, had, name);
         assert.ok(pixels >= few && pixelRatio >= Math.max(name === 'low' ? 1.25 : 1.5, coarse), name);
         assert.deepEqual(rest, own);
     }

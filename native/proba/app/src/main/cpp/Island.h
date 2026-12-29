@@ -44,6 +44,8 @@ struct Land {
     // corner shade and sunlit air, wet ground and water that mirror the picture.
     int shadow = 2048, casters = 11, shades = 1, mirrors = 1;
     float reach = 25;
+    int every = 2;                   // the shadows of all that stands are drawn anew at one picture of so many, at the least
+    bool glow = true;                // bloom: the tiers from high up
     float ratio = 2, pixels = 2.6e6f;  // the largest picture: to a CSS pixel, and in all
     bool own = false;                // points into data that does not stay
 };

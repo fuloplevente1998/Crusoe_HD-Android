@@ -281,7 +281,7 @@ Trial::Trial(Engine& engine, const Island& island, const Loader& load) : mEngine
     mView->setAntiAliasing(AntiAliasing::NONE);
     mView->setMultiSampleAntiAliasingOptions({ .enabled = true, .sampleCount = SAMPLES });
     BloomOptions glow;
-    glow.enabled = !LIGHT;
+    glow.enabled = mGlow && !LIGHT;
     glow.strength = .05f;
     glow.levels = 5;
     glow.resolution = 256;
@@ -587,9 +587,7 @@ void Trial::without(int part) {
     if (mWhole != (part == WHOLE)) whole(part == WHOLE);
     corners();
     mView->setMultiSampleAntiAliasingOptions({ .enabled = part != SAMPLES_, .sampleCount = SAMPLES });
-    BloomOptions glow = mView->getBloomOptions();
-    glow.enabled = part != GLOW && !LIGHT;
-    mView->setBloomOptions(glow);
+    applyGlow();
     // `choose` shows them again.
     if (part == GROWTH) for (auto& g : mGroves) for (auto& l : g.levels) for (auto e : { l.seen, l.form, l.solid })
         if (e) mEngine.getRenderableManager().setLayerMask(mEngine.getRenderableManager().getInstance(e), 1, 0);

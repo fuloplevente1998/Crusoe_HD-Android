@@ -6,7 +6,7 @@ const medium = {
     // Drawing buffer: device pixel ratio cap, pixel budget, adaptive steps.
     pixelRatio: 1.5, pixels: 1600000, scales: [1, .88, .75],
     // Sun shadow: map size, half extent in world units, frames between updates.
-    shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 2,
+    shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 3,
     // Tiles around Robinson that keep every shadow caster, in or out of view.
     casterTiles: 8,
     fairFog: .52,
@@ -42,7 +42,7 @@ export const tiers = {
         ...medium,
         name: 'low',
         pixelRatio: 1.25, pixels: 1000000, scales: [1, .85, .7],
-        shadowMap: 512, shadowReach: 11, shadowEvery: 2,
+        shadowMap: 512, shadowReach: 11, shadowEvery: 4,
         casterTiles: 6,
         fairFog: .68,
         ranges: { tuft: 20, flower: 36, groundcover: 15, fronds: 42, fern: 32, rock: 72,
@@ -113,7 +113,7 @@ export function customTier(parts) {
 const forNative = tier => {
     const size = tier;
     const least = tier.name === 'low' && !tier.custom ? size : { pixelRatio: 1.5, pixels: 1500000 };
-    return { ...tier, ultra: true, mirrors: tier.ultra, pixelRatio: Math.max(least.pixelRatio, size.pixelRatio), pixels: Math.max(least.pixels, size.pixels) };
+    return { ...tier, ultra: true, mirrors: tier.ultra, glow: tier.ultra, pixelRatio: Math.max(least.pixelRatio, size.pixelRatio), pixels: Math.max(least.pixels, size.pixels) };
 };
 
 export function pickTier(search) {
