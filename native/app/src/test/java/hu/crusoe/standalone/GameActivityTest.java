@@ -633,7 +633,7 @@ public class GameActivityTest {
         assertTrue(Arrays.asList(permissions).contains(android.Manifest.permission.INTERNET));
         assertFalse(Arrays.asList(permissions).contains(android.Manifest.permission.MANAGE_EXTERNAL_STORAGE));
     }
-    @Test public void reliefMapUsesClassicCoordinatesAndOnlyAppearsInTiltedView()throws Exception {
+    @Test public void bigMapIsTheSamePaintingInBothViews()throws Exception {
         GameActivity activity=create();
         activity.start(false);
         GameView view=activity.gameView;
@@ -647,7 +647,7 @@ public class GameActivityTest {
         assertEquals(GameView.MAP,view.screen);
         Bitmap relief=render(activity,720,1280);
         screenshot("native-relief",relief);
-        assertRegionChanged(classic,relief,90,MAP_TOP+90,480,480);
+        assertEquals(classic.getPixel(180,MAP_TOP+230),relief.getPixel(180,MAP_TOP+230));
         assertTrue(relief.sameAs(render(activity,720,1280)));
         int saw=activity.engine.findObject(78);
         float x=24+(saw%180+.5f)*672/180,y=MAP_TOP+(saw/180+.5f)*672/180;

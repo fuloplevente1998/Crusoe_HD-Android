@@ -3,7 +3,7 @@ package hu.crusoe.standalone;
 import android.graphics.Bitmap;
 
 /**
- * A terkep-kepernyo es a miniterkep szines vazlat-bitmapjai: a negy terulet
+ * A 2D vilag talajanak szines vazlat-bitmapjai (a terkepek festett kepei: MapArt): a negy terulet
  * (fosziget, Uszadek-obol ket arapallyal, Csendes-zatony, Kodsziget)
  * paletta-alapu, pixelenkent generalott terkepkepe, teruletenkent a
  * jelolendo targyak listajaval. A GameView-bol kiszervezett, tisztan

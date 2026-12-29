@@ -29,6 +29,8 @@ Ugyanaz a rajz sötétítve, krém felirattal (`Paper.night`, `HudArt.tint`). **
 
 ## Nagy térkép
 
+Mind a négy területnek festett térképe van (`MapArt`, `art/map/*.webp`, a felhasználó Muse-képeiből); 2D és 3D nézetben ugyanaz. A kép a terület mezőit széltől szélig fedi, ezért a jelölők és a koppintás a játék koordinátáival egyeznek. Apálykor az öböl gázlója homokként látszik. A kis térkép ugyanebből a képből mutatja a környéket, bőr–réz gyűrűben. A 2D világ talaja továbbra is a `MapImages` színeiből készül: ha egy terület terepe változik, a festett térképét is újra kell készíteni.
+
 Két ujjal négyszeresig nagyítható, egy ujjal mozgatható (`MapPan`). A jelek és a nevek mérete nem változik, a rácsszámok az ablak szélén maradnak. Úticélt csak az a koppintás ad, amelyik nem mozdult el. Nagyítva az „Egész térkép” gomb állítja vissza; a térkép újranyitása mindig az egészet mutatja. Nem mentődik.
 
 ## Kezdőlap és Beállítások

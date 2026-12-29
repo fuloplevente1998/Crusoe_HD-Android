@@ -44,6 +44,7 @@ public final class GameView extends View {
     final RoomWorld world;
     final TitleScreen home;
     final MapImages maps;
+    final MapArt painted;
     final PlayerArt playerArt;
     final NightVeil night=new NightVeil();
     final GuideCard guide=new GuideCard();
@@ -287,7 +288,7 @@ public final class GameView extends View {
         hud=new IslandHud(load("menu.webp"),load("actions.webp"),load("doors.webp"),load("deeds.webp"),itemArt);
         thumbs=new ThumbControls(this,hud);
         field=new FieldView(this,hud);fight=new FightView(this,hud);
-        maps=new MapImages(activity.data);
+        maps=new MapImages(activity.data);painted=new MapArt(getContext().getAssets());
         world=new RoomWorld(terrain,objects,itemArt);terrainPaints=world.ground;
         terrain.recycle(); // Cropped shader textures own their pixels; release the unused atlas.
         if(android.os.Build.VERSION.SDK_INT<28)setLayerType(View.LAYER_TYPE_SOFTWARE,null);
@@ -812,7 +813,7 @@ public final class GameView extends View {
             hud.slip(c,left,top,left+width,noticeBounds.bottom,13,238);
             wrapped(c,e.notice,left+16,top+23,inner,size,Paper.INK,lines);
         }
-        hud.minimap(c,e,maps.current(e));
+        hud.minimap(c,e,painted.current(e));
         flights.look(e,sceneryTime,e.deed.touch());
         hud.menu(c,flights.bump(sceneryTime));
         if(screen==WORLD&&placement==null)extras.eat(c,itemArt,hud.eatX(),hud.eatY());

@@ -28,7 +28,6 @@ final class IslandMap {
 
     private static final float MAP_SIDE=672;
     private final Path mapClip=new Path();
-    private final ReliefMap reliefMap=new ReliefMap();
     private final RectF mapBack=new RectF(),wholeMap=new RectF();
     private final MapPan pan=new MapPan();
 
@@ -59,6 +58,16 @@ final class IslandMap {
     private static float mapPosition(int tile,float origin,float side,int size){return origin+(tile+.5f)*side/size;}
     private static float mapLabelLeft(float markerX,float labelWidth,float mapRight){
         return markerX+10+labelWidth>mapRight?markerX-10-labelWidth:markerX+10;
+    }
+    /** A name on the painting: outlined, so it reads on sand and sea alike. */
+    private void label(Canvas c,String text,float x,float y,int color){
+        view.p.setTextSize(MAP_LABEL_SIZE);view.p.setTypeface(view.body);
+        view.p.setStyle(Paint.Style.STROKE);view.p.setStrokeWidth(3);
+        view.text(c,text,x,y,MAP_LABEL_SIZE,0xbe122b24);
+        view.p.setStyle(Paint.Style.FILL);
+        view.p.setShadowLayer(3,0,1,INK);
+        view.text(c,text,x,y,MAP_LABEL_SIZE,color);
+        view.p.clearShadowLayer();
     }
     // The atlas is a legend. Only the current area accepts route targets.
     private void atlasEntry(Canvas c,Bitmap terrain,String name,boolean active,float x,float y,float width){
@@ -106,10 +115,8 @@ final class IslandMap {
         float shown=pan.side(side),sx=pan.left(left,side),sy=pan.top(top,side);
         view.dest.set(sx,sy,sx+shown,sy+shown);
         view.p.setColor(Color.WHITE);
-        view.p.setFilterBitmap(e.inIsland()||relief);
-        Bitmap classic=view.maps.current(e);
-        c.drawBitmap(relief?reliefMap.terrain(e,classic,view.objects):classic,null,view.dest,view.p);
         view.p.setFilterBitmap(true);
+        c.drawBitmap(view.painted.current(e),null,view.dest,view.p);
         view.hud.grid(c,sx,sy,shown,size,left,top,side);
         if(e.inIsland()){
             view.p.setStrokeCap(Paint.Cap.ROUND);
@@ -125,7 +132,7 @@ final class IslandMap {
         }else if(e.inCove()){
             float fordX=mapPosition(DriftwoodCove.FORD_EAST,sx,shown,size);
             float fordY=mapPosition(DriftwoodCove.FORD_ROW,sy,shown,size);
-            view.text(c,"Keleti gázló",fordX+13,fordY+13,MAP_LABEL_SIZE,WHITE);
+            label(c,"Keleti gázló",fordX+13,fordY+13,WHITE);
         }
         if(MapImages.onIsland(e))for(int i=0;i<180*180;i++)if(i!=MapImages.ANCHOR_BOULDER&&e.objectAt(i)==MapImages.BOULDER)
             view.itemArt.draw(c,MapImages.BOULDER,mapPosition(i%180,sx,shown,size),mapPosition(i/180,sy,shown,size)+7,17,17);
@@ -137,20 +144,13 @@ final class IslandMap {
             int up=aside?-5:9;
             float px=mapPosition(i%180,sx,shown,size),py=mapPosition(i/180,sy,shown,size);
             if(aside)px-=MapImages.ASIDE;
-            if(relief&&!boulder){view.p.setColor(0x99152d23);c.drawCircle(px,py+1,9,view.p);}
+            if(!boulder){view.p.setColor(0x99152d23);c.drawCircle(px,py+1,9,view.p);}
             view.itemArt.draw(c,boulder?id:17,px,py+8,boulder?26:30,boulder?26:30);
             view.p.setTextSize(MAP_LABEL_SIZE);view.p.setTypeface(view.body);
             String name=Texts.t(view.activity.data.items[id].name);
             float labelX=mapLabelLeft(px,view.p.measureText(name),right);
             if(aside)labelX=px-15-view.p.measureText(name);
-            if(relief){
-                view.p.setStyle(Paint.Style.STROKE);view.p.setStrokeWidth(3);
-                view.text(c,name,labelX,py-up,MAP_LABEL_SIZE,0xbe122b24);
-                view.p.setStyle(Paint.Style.FILL);
-            }
-            view.p.setShadowLayer(3,0,1,INK);
-            view.text(c,name,labelX,py-up,MAP_LABEL_SIZE,WHITE);
-            view.p.clearShadowLayer();
+            label(c,name,labelX,py-up,WHITE);
         }
         view.finds.marks(c,e,sx,sy,shown);
         view.trail.map(c,e.trail,sx,sy,shown/size,2.2f,Integer.MAX_VALUE);
@@ -159,7 +159,7 @@ final class IslandMap {
             float buoyX=mapPosition(passage%180,sx,shown,size),buoyY=mapPosition(passage/180,sy,shown,size);
             view.p.setColor(INK);c.drawCircle(buoyX,buoyY,8,view.p);
             view.p.setColor(BUOY);c.drawCircle(buoyX,buoyY,5,view.p);
-            view.text(c,e.inCove()?"Átjáró a szigetre":"Átjáró az öbölbe",buoyX+11,buoyY+19,MAP_LABEL_SIZE,WHITE);
+            label(c,e.inCove()?"Átjáró a szigetre":"Átjáró az öbölbe",buoyX+11,buoyY+19,WHITE);
         }
         float px=sx+e.x/size*shown,py=sy+e.y/size*shown;
         if(relief)view.hud.mapArrow(c,px,py,90+45*e.playerFacing());
@@ -187,10 +187,10 @@ final class IslandMap {
         if(wide ? left>=350 : cardBottom+182<view.high()){
             float x=wide?left-342:left, y=wide?top+178:cardBottom+12;
             float w=wide?310:330, step=wide?0:w+12;
-            atlasEntry(c,view.maps.island,"A sziget",e.inIsland(),x,y,w);
-            atlasEntry(c,view.maps.reef,"Csendes-zátony",e.inReef(),x+step,y+(wide?80:0),w);
-            atlasEntry(c,view.maps.cove,"Uszadék-öböl",e.inCove(),x,y+(wide?160:80),w);
-            atlasEntry(c,view.maps.fog,"Ködsziget",e.inFog(),x+step,y+(wide?240:80),w);
+            atlasEntry(c,view.painted.small(MapArt.ISLAND),"A sziget",e.inIsland(),x,y,w);
+            atlasEntry(c,view.painted.small(MapArt.REEF),"Csendes-zátony",e.inReef(),x+step,y+(wide?80:0),w);
+            atlasEntry(c,view.painted.small(MapArt.COVE),"Uszadék-öböl",e.inCove(),x,y+(wide?160:80),w);
+            atlasEntry(c,view.painted.small(MapArt.FOG),"Ködsziget",e.inFog(),x+step,y+(wide?240:80),w);
         }
         if(relief&&mapNotice==null){
             float cx=wide?titleX+152:left+side/2,cy=wide?top+226:bottom+31;

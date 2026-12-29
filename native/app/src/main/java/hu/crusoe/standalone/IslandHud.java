@@ -6,11 +6,12 @@ import android.graphics.*;
 final class IslandHud {
     private static final int GOLD=0xffffd182, INK=0xff102f30;
     private static final float R=39, MAP=76;
+    /** The leather ring's outer radius: its inner edge (431 of 503 in the painting) covers the map's rim. */
+    private static final float RING=(MAP-3)*503/431;
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
     private final RectF area=new RectF();
     private float right, middle, step, tabs, mapX, mapY;
-    private Bitmap source, base;
     private final Bitmap menuIcons, actionIcons, doorIcons, deedIcons;
     /** He is at a cave or in one: its mouth stands for the door. */
     boolean cave;
@@ -252,50 +253,25 @@ final class IslandHud {
     }
 
     // Static details are rasterized only on a change of map or tide.
-    private Bitmap terrainLayer(GameEngine game,Bitmap terrain){
-        if(source==terrain)return base;
-        source=terrain;
-        int n=game.mapSize(),side=n*5;
-        base=Bitmap.createBitmap(side,side,Bitmap.Config.ARGB_8888);
-        Canvas c=new Canvas(base);
-        area.set(0,0,side,side);
-        pen.setFilterBitmap(true);
-        c.drawBitmap(terrain,null,area,fill(Color.WHITE));
-        pen.setFilterBitmap(false);
-        for(int y=0;y<n;y++)for(int x=0;x<n;x++){
-            int u=x*5+2,v=y*5+2;
-            if(game.mapTile(GameData.DECOR,x,y)>0){
-                c.drawCircle(u,v+1,2.6f,fill(0xb51b482e));
-                c.drawCircle(u+1,v,1.9f,fill(0xec51873e));
-                c.drawCircle(u,v-1,1.2f,fill(0xdfa6bc43));
-            }else if(game.mapTile(GameData.ROCKS,x,y)>0&&game.mapTile(GameData.ROCKS,x,y)<50){
-                c.drawCircle(u,v,1.8f,fill(0x88564c36));
-                c.drawCircle(u-1,v-1,1,fill(0xbbeadaac));
-            }
-            if(!game.inCove()&&IslandTrail.hasFootbridge(x,y))
-                c.drawRect(u-2,v-1,u+3,v+2,fill(0xffbb8343));
-        }
-        return base;
-    }
 
     void minimap(Canvas c,GameEngine game,Bitmap terrain){
         c.save();c.translate(mapX,mapY);
-        c.drawCircle(0,4,MAP+4,fill(0x55061215));
-        c.drawCircle(0,0,MAP+3,fill(Paper.CARD));
-        c.drawCircle(0,0,MAP+2,line(Paper.LEATHER,2));
-        c.drawCircle(0,0,MAP-3,line(Paper.TAN,1.6f));
+        c.drawCircle(0,4,RING,fill(0x55061215));
         c.save();
-        path.rewind();path.addCircle(0,0,MAP-3,Path.Direction.CW);
+        path.rewind();path.addCircle(0,0,MAP-4,Path.Direction.CW);
         c.clipPath(path);
-        c.drawColor(0xff1a8caf);
+        c.drawColor(terrain.getPixel(1,1)); // past the painting's edge: its own open sea
         int size=game.mapSize();
         float unit=game.inCove()?10:7;
         float x=-game.x*unit,y=-game.y*unit;
-        Bitmap layer=terrainLayer(game,terrain);
         area.set(x,y,x+size*unit,y+size*unit);
         pen.setFilterBitmap(true);
-        c.drawBitmap(layer,null,area,fill(Color.WHITE));
+        c.drawBitmap(terrain,null,area,fill(Color.WHITE));
         pen.setFilterBitmap(false);
+        if(game.inIsland())for(IslandTrail.Footbridge bridge:IslandTrail.FOOTBRIDGES){
+            float deck=y+(bridge.row()+.5f)*unit;
+            c.drawLine(x+(bridge.westBank()+.5f)*unit,deck,x+(bridge.eastBank()+.5f)*unit,deck,line(0xffbb8343,3));
+        }
         int span=(int)Math.ceil(MAP/unit);
         for(int row=Math.max(0,(int)game.y-span);row<=Math.min(size-1,(int)game.y+span);row++){
             for(int col=Math.max(0,(int)game.x-span);col<=Math.min(size-1,(int)game.x+span);col++){
@@ -325,6 +301,7 @@ final class IslandHud {
         shape(c,fill(GOLD),0,-19,12,13,0,7,-12,13);
         shape(c,line(INK,2.6f),0,-19,12,13,0,7,-12,13,0,-19);
         c.restore();
+        HudArt.draw(c,"ring",-RING,-RING,RING,RING,255);
         // Where he stands, in the numbers along the edge of the big map.
         int here=(int)game.y*180+(int)game.x;
         if(here!=placeTile){placeTile=here;place=place(game);}
