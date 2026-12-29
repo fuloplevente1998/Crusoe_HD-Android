@@ -4,7 +4,8 @@ import { beastShape } from './beasts.js';
 import { chest, works } from './camp-work.js';
 import { board, branch, cord, cushion, DARK, IRON, lash, log, OAK, ROPE, row } from './carpentry.js';
 import { BEAM, FLAMES, lightAt } from './cave-light.js';
-import { BLOCKS, floorAt, lumps, POOL, rockAt, ROOMS, SPOTS } from './cave-plan.js';
+import { BLOCKS, floorAt, lumps, POOL, rockAt, ROOMS, SPOTS, TILES, WAY, WAYS } from './cave-plan.js';
+import { lake, rubble } from './cave-lake.js';
 import { mirrored } from './cave-shell.js';
 import { crafted } from './craft.js';
 import { shadeMaterial } from './hut-light.js';
@@ -194,14 +195,15 @@ function* third(s) {
         for (let i = 0; i < 13; i++) { const a = i / 13 * TAU, r = .92 + .08 * sin(i * 5), q = .24 + .10 * s.random(); h.ball([r * sin(a), .0, r * cos(a)], [q * 1.25, q * .8, q], (u, v) => mix(0x8a7a60, 0xf7ecd2, .4 - .5 * v), 'rock', { nu: 11, nv: 8, bump: rough(i * 3, .22) }); }
     });
     for (let i = 0; i < 6; i++) { const [x, y, z] = at(up), a = i * 1.05 + .4, l = .5 + .9 * s.random(); s.tube(smooth([[x + .8 * sin(a), y - .02, z + .8 * cos(a)], [x + .74 * sin(a), y - l * .5, z + .70 * cos(a)], [x + .80 * sin(a + .1), y - l, z + .74 * cos(a)]], 7), t => .018 * (1 - .7 * t), 0x6d5436, 'bark', { sides: 5, steps: 7 }); }
-    yield;
-    // The fourth chamber, deeper still: a still lake in the dark, boulders at its walls and guano at its shore.
-    const [lakeX, lakeZ, lakeR] = BLOCKS[8];
-    s.at([lakeX, POOL, lakeZ], null, 1, p => p.sheet((u, v) => { const a = -u * TAU, r = v * (lakeR + .15); return [r * sin(a), 0, r * cos(a)]; }, 30, 6, (x, y, z) => mix(0x0a6a72, 0x3fbdb0, hypot(x, z) / lakeR), 'pool'));
-    yield;
-    for (const [x, z, r] of [[3.6, -40.5, 1.0], [-3.8, -40.8, .8], [3.4, -46.0, .8]]) { boulder(s, x, z, r, 0xf2e2cc); yield; }
-    for (let i = 0; i < 6; i++) { const a = i * 2.4 + .7, r = .5 + .5 * s.random(), x = -2.6 + r * sin(a), z = -43.4 + r * cos(a); s.ball([x, floorAt(x, z) + .05, z], [.16 + .1 * s.random(), .10, .16], 0x4a3a28, 'rock', { nu: 7, nv: 5 }); }
 }
+// The fourth chamber, deeper still: the lake, and guano at the foot of the wall beside it.
+function* fourth(s) {
+    const [x, z, r] = BLOCKS[8];
+    yield* lake(s, { x, z, r, level: POOL, floorAt, free: (a, b) => rockAt(a, .5, b) > .45, boulders: BLOCKS.slice(9) });
+    for (let i = 0; i < 6; i++) { const a = i * 2.4 + .7, q = .5 + .5 * s.random(), u = -2.6 + q * sin(a), v = -43.4 + q * cos(a); s.ball([u, floorAt(u, v) + .05, v], [.16 + .1 * s.random(), .10, .16], 0x4a3a28, 'rock', { nu: 7, nv: 5 }); }
+}
+// Where there is no such chamber, or he has not found the way to it yet, its way in lies under fallen rock.
+function* fallen(s) { yield* rubble(s, { from: WAYS[3], wide: WAYS[3][4], high: WAY, floorAt }); }
 // The iron lantern with a glass like an egg and two arms up to its lid.
 function stormLamp(l) {
     l.lathe([[0, 0], [.20, 0], [.21, .03], [.19, .07], [.17, .13], [.13, .17], [.10, .19], [0, .19]], FERRO, 'iron', { sides: 18 });
@@ -247,10 +249,14 @@ const FINDS = [[crate(false), crate(true), -.5, .95], [pack(false), pack(true), 
 const PLACES = [[SPOTS[0][0] - .55, SPOTS[0][1] - .75], [SPOTS[1][0] - .15, SPOTS[1][1] - .85], [BLOCKS[5][0], BLOCKS[5][1] + .12]];
 
 // Everything in it, made in small steps (`make`) ahead of his coming, one shape for each chamber.
+// The cave with the lake (CaveRoom.LAKE_CAVE).
+const LAKE = TILES[2][1] * 180 + TILES[2][0];
 const CHAMBERS = [first, second, third], LOOSE = [
     ['whelk', 1.35, -2.9, .8, .20], ['scallop', .9, -4.2, 2.1, .20], ['conch', -1.6, -2.7, 3.0, .24], ['spiral', -.7, -7.2, 1.2, .17], ['star', 1.9, -3.5, .4, .24], ['mussel', -1.2, -4.9, 2.6, .16]];
+// What lies beyond the third chamber, and how many triangles at most.
+export const fallenAndLake = [['fallen', fallen, 7000], ['lake', fourth, 13000]];
 export function props() {
-    const root = new T.Group(), made = new Map(), solid = [], finds = [], l = [0, 0, 0], p = new T.Vector3(), rough = quality.name === 'low' ? 1 : 0;
+    const root = new T.Group(), made = new Map(), solid = [], ends = [], finds = [], l = [0, 0, 0], p = new T.Vector3(), rough = quality.name === 'low' ? 1 : 0;
     const place = (geometry, x, z, turn, size, up = 0) => geometry.rotateY(turn).scale(size, size, size).translate(x, floorAt(x, z) + up, z);
     // Only what every piece has, so that they can be joined.
     const plain = geometry => {
@@ -296,6 +302,12 @@ export function props() {
                 yield;
             }
         }
+        for (const [i, chamber] of [fallen, fourth].entries()) {
+            const s = new Sculpt(24 + i, rough);
+            yield* chamber(s);
+            ends[i] = yield* lighted(plain(crafted(s.geometry(), 'cave end ' + i)));
+            yield;
+        }
     }
     const work = make();
     let ready = false;
@@ -321,18 +333,20 @@ export function props() {
         root,
         /** One step of making it, true when nothing is left to do. */
         step,
-        /** What there is in each chamber of a cave searched so far (CaveRoom.java). */
-        of({ depth, fresh, flip }) {
+        /** What there is in each chamber of a cave searched so far (CaveRoom.java), and at last the lake or what closes the way to it. */
+        of({ tile, depth, fresh, flip }) {
             while (!step());
             if (shade.userData.flip !== flip) { shade.userData.flip = flip; shade.geometry.dispose(); shade.geometry = shadeOf(flip ? -1 : 1); }
-            return CHAMBERS.map((_, i) => {
+            const far = +(depth >= CHAMBERS.length && tile === LAKE), last = `end${far}${flip}`;
+            if (!made.has(last)) made.set(last, flip ? mirrored(ends[far]) : ends[far]);
+            return [...CHAMBERS.map((_, i) => {
                 const taken = +(depth > i && !(i === 0 && fresh)), key = `${i}${taken}${flip}`;
                 if (!made.has(key)) {
                     const all = mergeGeometries([solid[i], finds[i][taken]]);
                     made.set(key, flip ? mirrored(all) : all);
                 }
                 return made.get(key);
-            });
+            }), made.get(last)];
         },
     };
 }

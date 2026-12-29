@@ -23,6 +23,9 @@ import { fights } from './fight.js';
 import { discoveries } from './discoveries.js';
 import { hazeOf, islets, mood } from './islets.js';
 import { homestead } from './homestead.js';
+import { expansion } from './expansion.js';
+import { withoutBridges } from './expansion-plan.js';
+import { panModel } from './salt-pan.js';
 import { skySigns } from './sky-signs.js';
 import { caveRoom } from './cave-room.js';
 import { hutRoom } from './hut-room.js';
@@ -260,8 +263,8 @@ let drawnBack = 0;
 const crownTop = new T.Vector3();
 let lift = 1, raised = 1, zoom = 1, head = false, sudden = true;
 // His legs, the marks they leave, the shadow under him and how far he is up on a footbridge.
-let legs, living, alone = 0, prints, contact, lamp, places, relics, home, hut, rooms, caves, carry, deck = 0;
-const groundAt = (x, z) => hut?.inside ? hut.floorAt(x, z) : T.MathUtils.lerp(world.height(x / TILE, z / TILE), 0.43, deck);
+let legs, living, alone = 0, prints, contact, lamp, places, relics, home, more, hut, rooms, caves, carry, deck = 0;
+const groundAt = (x, z) => hut?.inside ? hut.floorAt(x, z) : T.MathUtils.lerp(more.floorAt(x, z, world.height(x / TILE, z / TILE)), 0.43, deck);
 const sceneTop = (x, z) => world.height(x / TILE, z / TILE) + (map.cell(x / TILE, z / TILE)?.[2] ? .5 : 0);
 // What is about him, for the way he stands.
 const about = { hat: false, dressed: false, lamp: false, bird: false, inside: false, wet: false, hour: 12 };
@@ -310,6 +313,7 @@ function update3D(dt) {
     if (hut?.inside) hut.animate(dt, lamp);
     perf.lap('Crusoe és minijáték');
     home?.animate(dt);
+    more?.animate(dt);
     perf.lap('társak és tábor');
     settleShadow(contact, hero, groundAt, player.afloat);
     prints.shine(time.value, hut?.inside ? indoors : light.ground.value, hut?.inside ? 0 : mirror.rain.value, contact);
@@ -483,6 +487,7 @@ async function start() {
     const [gltf] = await Promise.all([loading, ANDROID_GAME && fetchStones(quality)]);
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
+    kit.add(panModel());
     softenIsland(kit);
     hero = kit.getObjectByName('Robinson');
     refineCastaway(hero);
@@ -687,6 +692,7 @@ function connectGame() {
         if (world) lamp?.release(world.hearth);
         if (tried?.lead && !tried.done) state = tried.lead(state);
         perf.begin(state.x, state.z);
+        if (state.terrain) state.terrain = withoutBridges(state.terrain, state.area);
         // The page is made ready before the 3D button is pressed, with the island as
         // it is then. The same ground does not have to be built twice.
         if (state.terrain && state.terrain === built.terrain && state.area === built.area) {
@@ -708,6 +714,7 @@ function connectGame() {
             places = discoveries(map, world, kit);
             relics = islets(map, world);
             home = homestead(map, world, hero);
+            more = expansion(map, world);
             scene.add(world.root);
         }
         // The ground stands, the helpers are still at the models. The game asks again soon with
@@ -745,8 +752,9 @@ function connectGame() {
         items.update(state, camera.aspect < 1);
         perf.lap('tárgyak és állatok');
         places.update(state);
-        relics.update(state.x, state.z, state.beacon);
+        relics.update(state.x, state.z, state.beacon, state.beaconOut);
         home.update(state);
+        more.update(state);
         perf.lap('társak és tábor');
         dress(state.wear);
         carry(state.satchel, state.wear[1] >= 0);

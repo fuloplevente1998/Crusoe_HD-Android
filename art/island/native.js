@@ -33,6 +33,8 @@ const many = (n, of) => Float32Array.from(Array.from({ length: n }, (_, k) => of
 // everything is, as always, but draws nothing. After each step it answers with what has changed,
 // little endian, in the order Live.cpp reads it.
 const SHADE = 8192, FREE = 16384, NEARER = 32768;  // of a model: only for the sun, no shadow falls on it, drawn as if it were closer
+// The largest model that goes over, in corners: the rock of a cave with four chambers takes 120060 at its finest.
+export const MOST = 150000;
 const clamp8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
 
 export function packet(size = 1 << 16) {
@@ -316,7 +318,7 @@ export function nativeLink(stage) {
                     }
                 }
                 if (!shines(o) && !veilOf(o) && (!normal || !o.material.isMeshLambertMaterial && !o.material.isMeshStandardMaterial)) return;
-                if (world.plants.has(o) || Math.min(o.geometry.drawRange.count, (o.geometry.index ?? position).count) > 120000) return;
+                if (world.plants.has(o) || Math.min(o.geometry.drawRange.count, (o.geometry.index ?? position).count) > MOST) return;
                 note(o);
                 // The sun sees a simpler room behind the full one (hut-room.js).
                 if (o.material.userData.inside && o.castShadow && o.geometry.userData.shade) { o.onBeforeShadow(); note(o, o, undefined, o.userData); o.onAfterShadow(); }

@@ -151,7 +151,7 @@ const places = {
     ],
     reef: [
         [[cairn, 24, 3.05, .4, 1.15, .05], [flag, 25.15, 3.1, .3, .95, .05]],
-        [[reefLog, 14.55, 27.45, .5, 1, .18, coral], [reefLog, 3.05, 17.75, 1.9, .9, .15, coral], [flag, 7.45, 17.5, .5, .8], [planks, 11.5, 20.5, .8, .55], [crate, 6.0, 16.05, .4, .8, .1], [driftwood, 5.4, 26.4, .5, .8], [driftwood, 11.5, 28.5, 2.5, .8]],
+        [[reefLog, 14.55, 27.45, .5, 1, .18, coral], [reefLog, 3.05, 17.75, 1.9, .9, .15, coral], [flag, 7.45, 17.5, .5, .8], [planks, 11.5, 20.5, .8, .55], [crate, 6.0, 16.05, .4, .8, .1], [driftwood, 5.4, 26.4, .5, .8], [driftwood, 10.1, 27.5, 2.5, .8]],
         [[starfish, 6.6, 28.75, .4, 1, 0, 0xf08a3c], [starfish, 9.2, 28.35, 1.4, .8, 0, 0xe86a7c], [starfish, 4.4, 28.6, 2, .9, 0, 0xf2a24a], [starfish, 24.4, 27.6, .4, 1, 0, 0xf08a3c]],
     ],
     fog: [
@@ -237,12 +237,12 @@ export function islets(map, world) {
     world.root.add(root);
     return {
         root,
-        /** Where he is, and whether the lighthouse burns again. */
-        update(x, z, lit = false) {
+        /** Where he is, whether the lighthouse is repaired, and whether its lamp has burnt out since. */
+        update(x, z, lit = false, out = false) {
             drift?.update(x * TILE, z * TILE);
             if (!shown) return;
             shown[lit] ??= tower(lit);
-            for (const state in shown) for (const part of shown[state]) part.visible = state === String(lit);
+            for (const state in shown) for (const part of shown[state]) part.visible = state === String(lit) && !(out && part.name === 'Selection');
         },
     };
 }

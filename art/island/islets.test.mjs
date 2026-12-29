@@ -24,6 +24,7 @@ for (const [area, size, most, lit = false] of [['cove', 24, 40000], ['reef', 32,
     const { root, update } = islets(map, world);
     update(0, 0, lit);
     if (area === 'fog') assert.equal(root.children.some(o => o.visible && o.name === 'Selection'), lit, 'the lamp burns once it is repaired');
+    if (lit) { update(0, 0, true, true); assert.ok(!root.children.some(o => o.visible && o.name === 'Selection'), 'burnt out'); update(0, 0, true); }
     let triangles = 0, meshes = 0;
     root.traverse(o => {
         if (!o.isMesh || !o.visible || o.material.transparent) return;
