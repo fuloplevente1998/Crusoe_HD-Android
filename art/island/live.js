@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { cooked, rawOf, STAND_IN } from './cooked.js';
+import { cooked, rawOf } from './cooked.js';
 import { animals, campIds, createMap, detailModels, finds, growing, HUT, hutTurn, isLandmark, isWeathered, itemScale, seenAfar } from './world.js';
 import { faceTravel, poseAnimal, startAnimal, watchHim, wildlifeGeometry } from './wildlife.js';
 import { flames } from './fire.js';
@@ -71,7 +71,6 @@ function keepPickSurface(model, geometry, fixed = false) {
 const built = new Set(), shapers = new Map();
 
 export function makeObject(id, kit, world) {
-    if (id in STAND_IN) return makeObject(STAND_IN[id], kit, world);
     if (rawOf(id) !== id) {
         const model = makeObject(rawOf(id), kit, world);
         model.geometry = cooked(model.geometry, id);

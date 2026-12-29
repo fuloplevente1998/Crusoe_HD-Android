@@ -8,10 +8,12 @@ import { landscape, sky, TILE } from './landscape.js';
 import { mistHides, mistStart } from './mist.js';
 import { findScale, groundLights, threats } from './pickups.js';
 import { animals, finds, growing, isLandmark } from './world.js';
+import { novaModels } from './items-nova.js';
 import { decodeMap, liveObjects, makeObject } from './live.js';
 
 const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
 const { scene: kit } = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+kit.add(...novaModels());
 const java = await readFile(new URL('../../native/app/src/main/java/hu/crusoe/standalone/GameEngine.java', import.meta.url), 'utf8');
 const lit = id => !isLandmark(id) && !animals.has(finds[id]) && id !== 95;
 

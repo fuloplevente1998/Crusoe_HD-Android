@@ -8,6 +8,7 @@ import { castFirst, nearOrder, lightTravel, shadowZone, withShade } from './draw
 import { camp, items, itemShape } from './items.js';
 import { beastShape } from './beasts.js';
 import { animals, finds } from './world.js';
+import { novaModels } from './items-nova.js';
 import { boulder } from './boulder.js';
 import { decodeMap, liveObjects } from './live.js';
 import { landscape, TILE } from './landscape.js';
@@ -16,6 +17,8 @@ import { terrainWindow } from './terrain-window.js';
 
 const bytes = await readFile(new URL('./Crusoe.glb', import.meta.url));
 const { scene: kit } = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+
+kit.add(...novaModels());
 
 test('a model near a detail limit keeps its shape', () => {
     assert.deepEqual([200, 33, 31, 15, 13, 1].map(p => roughAt(p)), [0, 0, 1, 1, 2, 2]);

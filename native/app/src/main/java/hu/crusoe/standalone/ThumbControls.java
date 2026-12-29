@@ -176,7 +176,7 @@ final class ThumbControls {
         }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             if(pointer==view.joyPointer){
                 boolean tapped=!stickMoved&&event.getEventTime()-stickDown<TAP_MS;
-                view.runner.lift(view.runner.over(view.touchX(event.getX(index))-stickX,view.touchY(event.getY(index))-stickY));
+                view.runner.stop();
                 view.joyPointer=-1;view.joyX=view.joyY=0;
                 stickX=restX;stickY=restY;
                 if(tapped){view.performClick();view.tap(x,y);}
@@ -200,7 +200,9 @@ final class ThumbControls {
     }
 
     private void steer(float x,float y){
-        float dx=x-stickX,dy=y-stickY,length=(float)Math.hypot(dx,dy),full=Math.max(58,length);
+        float along=RunButton.follow((float)Math.hypot(x-stickX,y-stickY));
+        stickX+=(x-stickX)*along;stickY+=(y-stickY)*along;
+        float dx=x-stickX,dy=y-stickY,full=Math.max(58,(float)Math.hypot(dx,dy));
         view.runner.over(dx,dy);
         view.joyX=dx/full;view.joyY=dy/full;
     }

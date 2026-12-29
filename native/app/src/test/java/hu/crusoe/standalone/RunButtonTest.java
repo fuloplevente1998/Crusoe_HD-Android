@@ -40,27 +40,29 @@ public final class RunButtonTest {
         assertTrue(button.offered()&&!button.running());
         assertTrue(1*button.share(1)<SurvivalRules.RUN_START);
     }
-    @Test public void aThumbAlreadyFarOutStartsNoRunByItself(){
+    @Test public void aThumbAlreadyFarOutRunsAsSoonAsTheButtonAppears(){
         button.over(0,130);
-        walk(6);
-        assertFalse(button.over(0,131));
-        assertFalse(button.over(0,60));
-        assertTrue(button.over(0,130));
+        walk(4.8f);
+        assertFalse(button.running());
+        walk(.4f);
+        assertTrue(button.running());
     }
-    @Test public void liftedOnTheButtonHeRunsOnAndElsewhereHeStops(){
+    @Test public void aWalkingThumbStartsNoRunWhenTheButtonAppears(){
+        button.over(0,60);
+        walk(6);
+        assertTrue(button.offered()&&!button.running());
+    }
+    @Test public void theStickFollowsAThumbPushedPastTheButton(){
+        assertEquals(0,RunButton.follow(0),0);
+        assertEquals(0,RunButton.follow(RunButton.FAR),0);
+        assertEquals(RunButton.FAR,300*(1-RunButton.follow(300)),1e-3f);
+    }
+    @Test public void stoppingLeavesNothingOfTheRun(){
         walk(6);
         button.over(0,60);
         button.over(0,RunButton.FAR);
-        button.lift(false);
-        assertFalse(button.running()||button.locked()||button.offered());
-        button.over(0,60);
-        walk(6);
-        button.over(0,RunButton.FAR);
-        button.lift(true);
-        assertTrue(button.running()&&button.locked());
-        assertEquals(1,button.wayY(),1e-4f);
         button.stop();
-        assertFalse(button.running()||button.locked());
+        assertFalse(button.running()||button.offered());
     }
     @Test public void aShortHaltIsNoStopButALongOneIs(){
         walk(6);
