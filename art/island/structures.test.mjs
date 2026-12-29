@@ -1,4 +1,5 @@
 import { panModel } from './salt-pan.js';
+import { novaModels } from './items-nova.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -40,7 +41,7 @@ function sound(g, name) {
 
 test('every item, structure and vessel has a sculpted model in the place of the exported one', async () => {
     const kit = await loadKit();
-    kit.add(panModel());
+    kit.add(panModel(), ...novaModels());
     const names = new Set([...Object.values(finds), 'southChest', 'bridge']);
     for (const name of names) {
         if (animals.has(name) || !kit.getObjectByName(name)) continue;

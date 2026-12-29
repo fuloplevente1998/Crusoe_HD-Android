@@ -26,6 +26,7 @@ import { homestead } from './homestead.js';
 import { expansion } from './expansion.js';
 import { withoutBridges } from './expansion-plan.js';
 import { panModel } from './salt-pan.js';
+import { novaModels } from './items-nova.js';
 import { skySigns } from './sky-signs.js';
 import { caveRoom } from './cave-room.js';
 import { hutRoom } from './hut-room.js';
@@ -487,7 +488,7 @@ async function start() {
     const [gltf] = await Promise.all([loading, ANDROID_GAME && fetchStones(quality)]);
     if (!ANDROID_GAME) renderFlat = await overhead(flat);
     kit = gltf.scene;
-    kit.add(panModel());
+    kit.add(panModel(), ...novaModels());
     softenIsland(kit);
     hero = kit.getObjectByName('Robinson');
     refineCastaway(hero);

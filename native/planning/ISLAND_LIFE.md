@@ -96,7 +96,7 @@ A gombok sorrendjében minden korábbi történeti gomb előbbre való. Minden m
 | Faragványok | Péntek hetente egyet elcserél. |
 | Második kincsestérkép · `Discoveries.java` | Rejtekhely (38,98) és (100,57), egyszer nyitható; barlangi darab az első láda után; kereszt (56,87). |
 
-A 3D-oldal a képkocka `wave` mezőjéből tud róluk: `[[fajta,mező,a,b],…]`, 1 kaptár (a: tele), 2 szoros (a híd mezője, a: áll a híd), 3 apálytócsa (a: átkutatva, csak apálykor), 4 sólepárló (a: van benne só). A kész híd a terepben is hídmező (2). `beaconOut`: a megjavított torony lámpája kialudt. Saját modell nélküli tárgy helyett a `cooked.js` `STAND_IN` listája szerinti legközelebbi látszik.
+A 3D-oldal a képkocka `wave` mezőjéből tud róluk: `[[fajta,mező,a,b],…]`, 1 kaptár (a: tele), 2 szoros (a híd mezője, a: áll a híd), 3 apálytócsa (a: átkutatva, csak apálykor), 4 sólepárló (a: van benne só). A kész híd a terepben is hídmező (2). `beaconOut`: a megjavított torony lámpája kialudt. A 161–178-as tárgyak modelljei: `items-nova.js`.
 
 ## Tárgyak haszna
 

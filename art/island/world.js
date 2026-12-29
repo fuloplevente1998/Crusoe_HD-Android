@@ -156,6 +156,9 @@ export const finds = {
     132: 'hammock', 133: 'fishTrap', 134: 'lantern', 135: 'repairKit',
     136: 'waterskin', 137: 'shelter', 138: 'sailRaft', 139: 'navKit',
     140: 'signalPart', 141: 'expeditionPack', 142: 'lens', 143: 'treasureChest',
+    // The second wave, from items-nova.js; 178 is 161 roasted (cooked.js).
+    161: 'blindFish', 162: 'saltBowl', 164: 'saltedFish', 165: 'saltedMeat', 166: 'honey', 167: 'wax', 168: 'honeyTea', 169: 'goatCheese', 170: 'guano',
+    171: 'carvedBird', 172: 'carvedGoat', 173: 'carvedShip', 174: 'starChart', 175: 'seafoodPot', 176: 'mushroomOmelette', 177: 'snakeStew',
     163: 'saltPan', // From salt-pan.js; what has dried in it comes on top (expansion.js).
 };
 
