@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { torchHead, torchStick } from './lamp.js';
 
 // The things in his fist, for the fights (fight.js) and for his work (deeds.js).
 export function part(geometry, hex) {
@@ -23,6 +24,8 @@ const shapes = {
     saw: () => [part(new T.BoxGeometry(.05, .17, .13).translate(0, .01, .01), 0x7a4d2a), part(new T.BoxGeometry(.055, .07, .06).translate(0, .01, .01), 0x3a2413),
         part(new T.BoxGeometry(.012, .62, .13).translate(0, .40, .012), 0xc3cbc8),
         ...Array.from({ length: 13 }, (_, i) => part(new T.ConeGeometry(.024, .036, 3).rotateX(Math.PI / 2).scale(.3, 1, 1).translate(0, .12 + i * .046, .092), 0xa9b2af))],
+    // The torch he ties, in two parts: the grass comes onto the branch turn by turn.
+    stick: () => [torchStick()], grass: () => [torchHead()],
     // What he eats of an animal: roast meat on its bone.
     meat: () => [part(new T.SphereGeometry(.12, 14, 10).scale(1, 1.25, .9).translate(0, .20, 0), 0x8a4a22), part(new T.SphereGeometry(.075, 10, 8).translate(.02, .33, .02), 0xa9622f),
         part(new T.CylinderGeometry(.021, .024, .20, 7).translate(0, .02, 0), 0xe9dfc6), part(new T.SphereGeometry(.036, 8, 6).translate(-.018, -.085, 0), 0xe9dfc6), part(new T.SphereGeometry(.036, 8, 6).translate(.020, -.085, 0), 0xe9dfc6)],
