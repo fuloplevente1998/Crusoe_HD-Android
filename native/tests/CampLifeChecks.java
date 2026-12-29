@@ -81,7 +81,7 @@ public final class CampLifeChecks {
         byte[] saved=e.encodeSave();
         int tail=saved.length-8-4-3*2-8;
         check(saved[tail]=='R',"the name in the tail");
-        for(int[] bad:new int[][]{{tail,10},{saved.length-8-1,99}}){
+        for(int[] bad:new int[][]{{saved.length-8-1,99},{saved.length-8-4,-1}}){
             byte[] broken=saved.clone();broken[bad[0]]=(byte)bad[1];
             java.util.zip.CRC32 crc=new java.util.zip.CRC32();crc.update(broken,0,broken.length-8);
             ByteBuffer.wrap(broken).putLong(broken.length-8,crc.getValue());
@@ -90,6 +90,17 @@ public final class CampLifeChecks {
             try{other.load(broken);}catch(IOException x){refused=true;}
             check(refused&&Arrays.equals(was,other.encodeSave()),"refused, and nothing changed");
         }
+    }
+
+    private static void oddNames()throws Exception{
+        String wide="Rikkancs az ősz\uD83E\uDD9C\uD83E\uDD9C";
+        String cut=CampLife.clean(wide);
+        check(cut.equals("Rikkancs az ősz")&&CampLife.clean(cut).equals(cut),"no half sign: "+cut);
+        GameEngine e=game();
+        e.expansion.home[Homestead.TRUST]=Homestead.TAME;
+        e.life.rename(0,"\uD83E\uDD9C Rikkancs \uD83E",()->{});
+        check(e.life.name(0).equals("\uD83E\uDD9C Rikkancs"),"a whole sign stays: "+e.life.name(0));
+        check(reloaded(e).life.name(0).equals(e.life.name(0)),"and is saved");
     }
 
     private static void story()throws Exception{
@@ -133,7 +144,7 @@ public final class CampLifeChecks {
         Texts.registerItems(data);
         boolean before=Texts.english;
         Texts.english=false;
-        names();damaged();story();
+        names();oddNames();damaged();story();
         Texts.english=before;
         System.out.println("CampLifeChecks OK "+checks);
     }

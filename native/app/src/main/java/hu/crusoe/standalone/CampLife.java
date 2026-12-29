@@ -37,7 +37,9 @@ final class CampLife {
     /** One line, no signs that cannot be seen, and short enough for every place it stands in. */
     static String clean(String text){
         String line=text.replaceAll("[\\p{Cntrl}\\p{Cf}\\p{Co}\\p{Cn}\\p{Cs}\\s]+"," ").trim();
-        return line.length()>LONGEST?line.substring(0,LONGEST).trim():line;
+        if(line.length()<=LONGEST)return line;
+        // Never half of a sign that takes two places.
+        return line.substring(0,Character.isHighSurrogate(line.charAt(LONGEST-1))?LONGEST-1:LONGEST).trim();
     }
     /** An empty name takes the old one away. */
     void rename(int animal,String text,GameEngine.SaveCommit save)throws IOException {
@@ -99,8 +101,8 @@ final class CampLife {
         Arrays.fill(names,"");
         if(!present)return new Snapshot(names,0);
         for(int i=0;i<NAMES;i++){
-            names[i]=in.readUTF();
-            if(!names[i].equals(clean(names[i])))throw new IOException("Invalid name");
+            // A sign this phone does not know must not cost him the whole save.
+            names[i]=clean(in.readUTF());
         }
         int told=in.readInt();
         if(told<0||told>day)throw new IOException("Invalid story day");
