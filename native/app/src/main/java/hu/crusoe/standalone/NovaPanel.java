@@ -58,8 +58,7 @@ final class NovaPanel {
         content.addView(new View(activity){
             @Override protected void onMeasure(int width,int height){setMeasuredDimension(MeasureSpec.getSize(width),activity.dp(150));}
             @Override protected void onDraw(Canvas c){
-                float wide=Math.min(getWidth(),getHeight()*2.2f);
-                c.save();c.translate((getWidth()-wide)/2,0);Painted.scene(c,"cave",wide,getHeight());c.restore();
+                activity.gameView.nova.lake(c,getWidth(),getHeight());
             }
         });
         content.addView(activity.label("A legmélyebb teremben földalatti tó fekszik. A sötét vízben vakhalak úsznak, a fal tövében guanó gyűlik.",16,GamePanels.IVORY));

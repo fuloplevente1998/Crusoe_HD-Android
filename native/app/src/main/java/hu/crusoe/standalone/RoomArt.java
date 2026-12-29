@@ -88,7 +88,7 @@ class RoomArt extends RoomPieces {
         if(shell==null){shell=shell();front=front();chest=chest();
             halo=blank(128,128);glow(new Canvas(halo),64,64,64,0xb4ffb44a);
             view=blank(Math.round(VIEW_W*2.4f),Math.round(VIEW_H*2.4f));patches=blank(350,205);beams=blank(350,300);}
-        int mail=game.homestead.sea.letters(),won=game.homestead.medals.count();
+        int mail=Math.min(10,game.homestead.sea.letters()),won=game.homestead.medals.count();
         if(mail!=letters){letters=mail;for(int i=0;i<4;i++)things[HutRoom.SHELF*4+i]=null;}
         if(won!=medals){medals=won;for(int i=0;i<4;i++)things[HutRoom.TROPHIES*4+i]=null;}
         int kept=Keepsakes.of(game.homestead.medals);

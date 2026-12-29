@@ -60,8 +60,8 @@ final class TextsPart7 {
             "“What the captain buried on the great island was only half of it. I hid the other half before the ship sailed on. I have drawn what I know on the back. The rest is up to your luck.”");
         map.put("„Ez már az ötödik palackom. Az első négyet a kapitány halászta ki. Most abban bízom, hogy a tenger gyorsabb nála.”",
             "“This is my fifth bottle. The captain fished out the first four. Now I trust that the sea is faster than him.”");
-        map.put("„A vén fa odvában méhek laknak, a mézük sűrű és sötét. Füsttel közelíts, különben te leszel a vendég, nem a méz.”",
-            "“Bees live in the hollow of the old tree, and their honey is thick and dark. Come with smoke, or you will be the guest, not the honey.”");
+        map.put("„A sziget pálmáin vadméhek laknak, a mézük sűrű és sötét. Füsttel közelíts, különben te leszel a vendég, nem a méz.”",
+            "“Wild bees live on the palms of the island, and their honey is thick and dark. Come with smoke, or you will be the guest, not the honey.”");
         map.put("Törött evező","Broken paddle");
         map.put("Félig a homok alatt egy evező hever, a nyelén faragott hal. Péntek leguggol, végighúzza rajta az ujját, és elmosolyodik: ő faragta.",
             "A paddle lies half under the sand, a fish carved on its shaft. Friday crouches, runs a finger along it and smiles: he carved it.");

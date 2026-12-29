@@ -46,7 +46,7 @@ final class FindPanel {
         LinearLayout content=activity.list(),actions=activity.list();
         actions.setPadding(activity.dp(14),0,activity.dp(14),activity.dp(10));
         DiscoveryArt art=activity.gameView.finds;
-        if(find.piece())content.addView(treasureMap(activity,art,game.finds.pieces()));
+        if(find.piece())content.addView(find.map()==2?treasureMap(activity,art,game.finds.drawn2(),"Második kincsestérkép",game.finds.pieceCount2(),Discoveries.MAP2_PIECES):firstMap(activity,art));
         else {
             int kind=find.kind()==Discoveries.NOTHING?Discoveries.STASH:find.kind();
             // What he finds in a cave and under the cross has a painting of its own.
@@ -63,7 +63,10 @@ final class FindPanel {
         if(find.kind()==Discoveries.CAVE)content.addView(centred(activity.label(depth(find.depth()),15,0xff9ddbdd)));
         content.addView(centred(activity.label(find.text(),16,GamePanels.IVORY)));
         if(find.items().length>0)content.addView(items(activity,find.items()));
-        if(find.piece())content.addView(centred(activity.label(game.finds.mapComplete()
+        if(find.piece()&&find.map()==2)content.addView(centred(activity.label(game.finds.mapComplete2()
+            ?"Összeállt a második kincsestérkép! A kereszt mutatja, hol áss."
+            :"Új térképdarab: "+game.finds.pieceCount2()+"/"+Discoveries.MAP2_PIECES,16,0xffefcf94)));
+        else if(find.piece())content.addView(centred(activity.label(game.finds.mapComplete()
             ?"Összeállt a kincsestérkép! A kereszt a térképen mutatja, hol áss."
             :"Térképdarab: "+game.finds.pieceCount()+"/"+Discoveries.PIECES,16,0xffefcf94)));
         boolean further=on&&find.kind()==Discoveries.CAVE&&find.anything()&&find.depth()<Discoveries.DEPTH;
@@ -82,13 +85,19 @@ final class FindPanel {
     static void journal(GameActivity activity,LinearLayout content){
         Discoveries finds=activity.engine.finds;
         content.addView(activity.label("Kincsestérkép · "+finds.pieceCount()+"/"+Discoveries.PIECES+" darab",18,0xffefcf94));
-        content.addView(treasureMap(activity,activity.gameView.finds,finds.pieces()));
+        content.addView(firstMap(activity,activity.gameView.finds));
         content.addView(activity.label("Barlangok: "+finds.cavesDone()+"/"+Discoveries.CAVES
             +" · Rejtekhelyek: "+finds.stashesDone()+"/"+Discoveries.STASHES,15,GamePanels.IVORY));
         String hint=finds.nextHint();
         content.addView(activity.label(finds.dug()?"Megtaláltad a kapitány kincsét!"
             :finds.mapComplete()?"Összeállt a kincsestérkép! A kereszt a térképen mutatja, hol áss."
             :"A sziget barlangjai és kőrakásai egy régi térkép darabjait rejtik. A barlangokba lámpás vagy fáklya kell.",14,Color.LTGRAY));
+        if(finds.hunting2()){
+            content.addView(activity.label(Texts.t("Második kincsestérkép")+" · "+finds.pieceCount2()+"/"+Discoveries.MAP2_PIECES,18,0xffefcf94));
+            content.addView(treasureMap(activity,activity.gameView.finds,finds.drawn2(),"Második kincsestérkép",finds.pieceCount2(),Discoveries.MAP2_PIECES));
+            content.addView(activity.label(finds.dug2()?"Megtaláltad a második kincset!":finds.mapComplete2()?"Összeállt a második kincsestérkép! A kereszt mutatja, hol áss."
+                :"Három darabja van: egy kőrakás alatt, a legkeletibb barlang mélyén az első kincs után, és egy palackban.",14,Color.LTGRAY));
+        }
         if(!hint.isEmpty())content.addView(activity.label(Texts.t("A következő nyom: ")+hint+".",15,0xff9ddbdd));
         if(finds.marked().length>0&&activity.engine.inIsland()){
             Button map=button(activity,content,"Felfedezések a térképen",false);
@@ -96,14 +105,18 @@ final class FindPanel {
         }
     }
 
-    private static View treasureMap(GameActivity activity,DiscoveryArt art,int pieces){
+    private static View firstMap(GameActivity activity,DiscoveryArt art){
+        Discoveries finds=activity.engine.finds;
+        return treasureMap(activity,art,finds.pieces(),"Kincsestérkép",finds.pieceCount(),Discoveries.PIECES);
+    }
+    private static View treasureMap(GameActivity activity,DiscoveryArt art,int pieces,String name,int have,int all){
         View map=new Picture(activity,132){
             @Override void paint(Canvas c,float width,float height){
                 float wide=Math.min(width,height*1.8f);
                 art.treasureMap(c,(width-wide)/2,0,wide,height,pieces);
             }
         };
-        map.setContentDescription(Texts.t("Kincsestérkép · "+Integer.bitCount(pieces)+"/"+Discoveries.PIECES+" darab"));
+        map.setContentDescription(Texts.t(name+" · "+have+"/"+all+" darab"));
         return map;
     }
     private static View items(GameActivity activity,int[] items){

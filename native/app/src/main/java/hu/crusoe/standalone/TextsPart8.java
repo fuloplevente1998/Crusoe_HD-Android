@@ -122,5 +122,9 @@ final class TextsPart8 {
         map.put("Földalatti tó","Underground lake");
         map.put("Kikísérletezett ételek","Dishes you came upon");
         map.put("Ha a tűznél összeillő alapanyagok vannak nálad, a Főzés ablakban kísérletezhetsz velük.","When you have ingredients that go together at a fire, you can experiment with them in the Cooking window.");
+        map.put("Kincsestérkép","Treasure map");
+        map.put("Második kincsestérkép","Second treasure map");
+        map.put("A levél hátoldalán egy másik térkép darabja van. Új térképdarab: ","There is a piece of another map on the back of the letter. New map piece: ");
+        map.put("Három darabja van: egy kőrakás alatt, a legkeletibb barlang mélyén az első kincs után, és egy palackban.","It has three pieces: one under a cairn, one deep in the easternmost cave once the first treasure is found, and one in a bottle.");
     }
 }

@@ -47,7 +47,7 @@ final class Discoveries {
     /** The cave whose deepest chamber hides the second piece, once the first chest is dug. */
     private static final int PIECE_CAVE=3;
     /** The treasure letter among the second-wave bottles: index 11, the one with the drawing (SeaLife MAPS). */
-    private static final int BOTTLE_LETTER=11;
+    static final int BOTTLE_LETTER=11;
     private static final int PIECE2_STASH=1, PIECE2_CAVE=2, PIECE2_BOTTLE=4;
     private static final int[][] STASH2_FINDS={{NAIL,3,ROPE,2},{TEA,1,COIR,2}};
     private static final int[] TREASURE2={ExpansionCatalog.TREASURE,1,NAIL,6,ROPE,2,SAILCLOTH,2};
@@ -168,6 +168,10 @@ final class Discoveries {
         if(game.homestead.sea.read(BOTTLE_LETTER))mask|=PIECE2_BOTTLE;
         return mask;
     }
+    /** The same three as they lie on the drawn map, which has room for six: each covers two of its places. */
+    int drawn2(){int held=pieces2(),drawn=0;for(int i=0;i<MAP2_PIECES;i++)if((held>>i&1)!=0)drawn|=0b1001<<i;return drawn;}
+    /** He knows that there is a second map. */
+    boolean hunting2(){return pieces2()!=0||dug2();}
     int pieceCount2(){return Integer.bitCount(pieces2());}
     boolean mapComplete2(){return pieceCount2()==MAP2_PIECES;}
     boolean dug2(){return state().nova[Nova.DUG2]!=0;}

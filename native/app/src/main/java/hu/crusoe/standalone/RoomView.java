@@ -7,7 +7,7 @@ import java.util.List;
 /** The hut from the inside on the screen: its buttons, its 2D picture, and the dark moment at the door. */
 final class RoomView {
     /** Targets of GameView.ROOM. */
-    static final int OUT=0, DOWN=1, TURN=2, CANCEL=3, CRAFT=4, MEDALS=5, FURNISH=6, TALK=7, SEARCH=8, DOOR=9, LIFT=10, FISH=11, GUANO=12, LAMP=30, SHUTTERS=31;
+    static final int OUT=0, DOWN=1, TURN=2, CANCEL=3, CRAFT=4, MEDALS=5, FURNISH=6, TALK=7, SEARCH=8, DOOR=9, LIFT=10, LAMP=30, SHUTTERS=31, FISH=32, GUANO=33;
     /** Room for the big button and the small ones around it. */
     private static final int MOST=4;
     private static final int DARK=0x07120f;

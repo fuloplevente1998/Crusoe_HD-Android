@@ -32,7 +32,7 @@ final class SeaLife {
         "„A ködös sziget tornyát őrzöm, negyven éve. Minden este meggyújtom a lámpát, minden reggel letörlöm a lencsét. Aki ezt olvassa, tudja meg: a fény nem magától ég. Valakinek szolgálnia kell.”",
         "„Amit a kapitány a nagy szigeten elásott, az csak a fele volt. A másik felét én rejtettem el, mielőtt a hajó továbbment. A hátoldalra lerajzoltam, amit tudok. A többi a szerencséd dolga.”",
         "„Ez már az ötödik palackom. Az első négyet a kapitány halászta ki. Most abban bízom, hogy a tenger gyorsabb nála.”",
-        "„A vén fa odvában méhek laknak, a mézük sűrű és sötét. Füsttel közelíts, különben te leszel a vendég, nem a méz.”"};
+        "„A sziget pálmáin vadméhek laknak, a mézük sűrű és sötét. Füsttel közelíts, különben te leszel a vendég, nem a méz.”"};
     /** With these comes a drawing of one more place, as long as there is one. */
     private static final int MAPS=1<<2|1<<5|1<<8|1<<11;
 
@@ -63,6 +63,8 @@ final class SeaLife {
     /** Where she is now, or -1. She is not saved: she comes again the same night. */
     int turtle(){return turtle;}
     boolean hatching(){return nest()>=0&&game.day>=state()[NEST_DAY]+HATCHING&&game.hour>=4&&game.hour<8;}
+    /** The ten letters there were from the first; the medal asks for these and no more. */
+    boolean readFirstTen(){return (state()[LETTERS]&0x3ff)==0x3ff;}
     int letters(){return Integer.bitCount(state()[LETTERS]);}
     boolean read(int letter){return (state()[LETTERS]>>letter&1)!=0;}
     boolean covers(int tile){return tile==turtle||tile==nest()||tile==bottle();}
@@ -200,6 +202,8 @@ final class SeaLife {
             state()[BOTTLE]=0;state()[LETTERS]|=1<<letter;
             map[0]=(MAPS>>letter&1)!=0&&game.finds.tell();
         },save);
+        if(letter==Discoveries.BOTTLE_LETTER)return home.tell(game.finds.mapComplete2()?"Összeállt a második kincsestérkép! A kereszt mutatja, hol áss."
+            :"A levél hátoldalán egy másik térkép darabja van. Új térképdarab: "+game.finds.pieceCount2()+"/"+Discoveries.MAP2_PIECES);
         return map[0]?home.tell("A levél hátoldalán rajz van. Bejelöltem a helyet a térképen."):game.notice;
     }
 }

@@ -145,6 +145,19 @@ public final class NovaChecks {
         check(e.wave.saltPan(shore).endsWith("+1 Só")&&e.inventory[ExpansionCatalog.SALT]==1,"salt");
         check(e.wave.saltPan(shore).contains("ma már")&&e.wave.places().contains("[4,"+shore+",0,0]"),"once a day");
     }
+    private static void pools()throws Exception{
+        GameEngine e=game();
+        e.startQaReefAdventure(OK);
+        e.hour=0;while(!DriftwoodCove.lowTide(e.hour))e.hour+=.25f;
+        for(int i=0;i<QuietReef.POOL_TILES.length;i++){
+            stand(e,QuietReef.POOL_TILES[i]);
+            check(e.storyAction()==14,"the pool has a button");
+            whole(e,e.story::gatherPool);again(e);
+        }
+        for(int i=0;i<QuietReef.POOL_TILES.length;i++)check(e.story.poolSearched(i),"every one of them");
+        check(e.storyAction()!=14&&e.wave.places().contains(",1,0]"),"and none twice a day");
+        e.day++;check(e.storyAction()==14,"tomorrow again");
+    }
     private static void lighthouse()throws Exception{
         GameEngine e=game();
         area(e,GameEngine.Area.FOG);stand(e,FogIsland.LIGHTHOUSE_TILE);
@@ -221,9 +234,11 @@ public final class NovaChecks {
         e.finds.cave.window=false;
         check(!e.finds.cave.lakeCalls(),"done for today");
     }
-    private static void trade()throws Exception{
+    /** Four more letters came with the wave; what was asked for ten stays as it was. */
+    private static void letters()throws Exception{
         GameEngine e=game();
-        check(e.expansion.nova[Nova.TRADE_DAY]==0&&!e.homestead.friday.tradeReady(),"nobody to trade with");
+        e.expansion.sea[SeaLife.LETTERS]=0x3ff;
+        check(e.homestead.sea.readFirstTen()&&e.homestead.sea.next()==10,"the medal is earned with ten, and there are more to come");
     }
 
     // ---- the save
@@ -274,7 +289,7 @@ public final class NovaChecks {
         data=new GameData(Files.newInputStream(Path.of(args[0])));
         Texts.registerItems(data);
         boolean before=Texts.english;Texts.english=false;
-        places();hives();bridges();stars();salt();lighthouse();garden();cooking();illness();lakeWindow();trade();saves();
+        places();hives();bridges();stars();salt();pools();lighthouse();garden();cooking();illness();lakeWindow();letters();saves();
         Texts.english=before;
         System.out.println("NovaChecks OK "+checks);
     }

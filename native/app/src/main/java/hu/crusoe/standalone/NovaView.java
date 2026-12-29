@@ -14,7 +14,7 @@ final class NovaView {
     void onTile(Canvas c,GameEngine game,int at,float x,float y,float tile,float time){
         if(game.inIsland()){
             int hive=WildHive.hiveAt(at);
-            if(hive>=0)hive(c,x,y-tile*.35f,WildHive.ready(game,hive),time);
+            if(hive>=0)hive(c,x+tile*.2f,y-tile*1.05f,WildHive.ready(game,hive),time);
             int site=RopeBridges.siteAt(at);
             if(site>=0){
                 boolean built=RopeBridges.built(game,site);
@@ -61,6 +61,24 @@ final class NovaView {
         dot(c,x,y,9,4,0x55201408);
         line(c,x,y,x,y-26,9,DARK);line(c,x,y-1,x,y-25,6,PLANK);
         art.draw(c,RopeBridges.ROPE,x,y-6,24,24);
+    }
+    /** For the window of the cave lake: dark water between the walls, a blind fish in it and guano on the shore. */
+    void lake(Canvas c,float width,float height){
+        float wide=Math.min(width,height*2.2f);
+        c.save();c.translate((width-wide)/2,0);c.scale(wide/330,height/150);
+        Path cave=new Path();cave.addRoundRect(0,0,330,150,10,10,Path.Direction.CW);c.clipPath(cave);
+        p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(165,70,190,new int[]{0xff4a4238,0xff2a2621,0xff12110f},new float[]{0,.55f,1},Shader.TileMode.CLAMP));
+        c.drawRect(0,0,330,150,p);p.setShader(null);
+        for(int i=0;i<9;i++){
+            float x=12+i*39,deep=26+i*29%23;
+            cave.rewind();cave.moveTo(x-15,-1);cave.quadTo(x-4,deep*.4f,x,deep);cave.quadTo(x+4,deep*.4f,x+15,-1);cave.close();
+            p.setColor(i%2==0?0xff38322a:0xff2c2822);c.drawPath(cave,p);
+        }
+        dot(c,165,104,122,34,0xff5a5044);dot(c,165,104,115,29,0xff0d2b33);dot(c,160,107,96,20,0xff14404a);
+        for(int i=0;i<4;i++)line(c,105+i*34,92+i*17%26,125+i*34,92+i*17%26,1.6f,0x66a8dcd8);
+        art.draw(c,ExpansionCatalog.VAKHAL,178,127,54,54);
+        art.draw(c,ExpansionCatalog.GUANO,42,140,46,46);
+        c.restore();
     }
     private void pool(Canvas c,float x,float y,boolean searched,int which,float time){
         dot(c,x,y,25,15,0xff6d6250);dot(c,x,y-1,23,13,0xffa49578);
