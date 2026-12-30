@@ -3,7 +3,7 @@ package hu.crusoe.standalone;
 /**
  * The stick only walks. After a while of walking a button appears beyond the thumb, on the side he is walking
  * to; the thumb on it or beyond it makes him run that way, pulling back walks again, and lifting the thumb
- * always stops him. A thumb pushed past the button takes the stick along, so it stays under the thumb.
+ * always stops him. The stick stays where it is: it is the button that goes out under a thumb pushed past it.
  * Nothing of this is saved.
  */
 final class RunButton {
@@ -48,8 +48,8 @@ final class RunButton {
         on=reach>=(on?LEAVE:ENTER);
         return on;
     }
-    /** How much of the way to a thumb this far out the middle of the stick follows it: none up to the button. */
-    static float follow(float length){return length>FAR?1-FAR/length:0;}
+    /** How far from the middle of the stick the button stands: under the thumb, wherever it went past. */
+    float out(){return Math.max(FAR,reach);}
     /** What of a stick pushed this far goes to the game: its full length to run, less than that to walk. */
     float share(float length){
         if(on)return length>0?1/length:0;

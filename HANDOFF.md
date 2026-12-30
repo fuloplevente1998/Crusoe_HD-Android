@@ -2,6 +2,8 @@
 
 ## Beolvasztás és következő feladatok
 
+**Futás irányítása (`claude/filament-proba`, test242; telefonon még nem próbált).** A kar megint a helyén marad húzás közben; a futás nyila megy ki a túltolt ujj alá (`RunButton.out`). A felemelt ujj továbbra is megállít.
+
 **1.24 a mainen (kiadás).** A grafikai fokozatok változtak; újdonságlista: `native/docs/releases/1.24.md`. A Play-csomag a mainről indított `github` futás melléklete; Muse csak a felhasználó próbája után publikálja. Melegedés és FPS az új fokozatokon nincs megmérve.
 
 **Grafikai fokozatok (1.24, PR #196, test241).** A Közepes ugyanolyan éles, mint 1.23-ban, de a növényeket 10%-kal közelebbig rajzolja, ragyogás nélkül, az álló növények árnyéka minden 4. képnél. A Magas a Közepes képméretét kapja (eddig az Ultráét), tükröződéssel és ragyogással, árnyék minden 3. képnél. Az Ultra nem változott.

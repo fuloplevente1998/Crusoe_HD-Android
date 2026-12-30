@@ -200,9 +200,7 @@ final class ThumbControls {
     }
 
     private void steer(float x,float y){
-        float along=RunButton.follow((float)Math.hypot(x-stickX,y-stickY));
-        stickX+=(x-stickX)*along;stickY+=(y-stickY)*along;
-        float dx=x-stickX,dy=y-stickY,full=Math.max(58,(float)Math.hypot(dx,dy));
+        float dx=x-stickX,dy=y-stickY,length=(float)Math.hypot(dx,dy),full=Math.max(58,length);
         view.runner.over(dx,dy);
         view.joyX=dx/full;view.joyY=dy/full;
     }

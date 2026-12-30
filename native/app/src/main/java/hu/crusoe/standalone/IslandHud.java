@@ -175,7 +175,7 @@ final class IslandHud {
         boolean on=runner.running();
         if(!on&&!runner.offered())return;
         // It stays on the screen by the edges; the thumb reaches the run before the edge all the same.
-        float x=Math.max(40,stickX+runner.wayX()*RunButton.FAR),y=Math.min(bottom-40,stickY+runner.wayY()*RunButton.FAR);
+        float x=Math.max(40,stickX+runner.wayX()*runner.out()),y=Math.max(40,Math.min(bottom-40,stickY+runner.wayY()*runner.out()));
         c.save();
         c.translate(x,y);
         if(!on){
