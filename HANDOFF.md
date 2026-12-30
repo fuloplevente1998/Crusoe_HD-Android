@@ -2,7 +2,7 @@
 
 ## Beolvasztás és következő feladatok
 
-**Futás irányítása (`claude/filament-proba`, test242; telefonon még nem próbált).** A kar megint a helyén marad húzás közben; a futás nyila megy ki a túltolt ujj alá (`RunButton.out`). A felemelt ujj továbbra is megállít.
+**Az 1.24 újra kiadva (main b19ca4f, futás 52655223911, verziókód 220757662).** A régi 1.24 kiadást és címkét a felhasználó törölte. Az új abban tér el, hogy a kar húzás közben a helyén marad, és a futás nyila megy ki a túltolt ujj alá (`RunButton.out`). Telefonos próba (test242) még nincs visszajelezve.
 
 **1.24 a mainen (kiadás).** A grafikai fokozatok változtak; újdonságlista: `native/docs/releases/1.24.md`. A Play-csomag a mainről indított `github` futás melléklete; Muse csak a felhasználó próbája után publikálja. Melegedés és FPS az új fokozatokon nincs megmérve.
 
