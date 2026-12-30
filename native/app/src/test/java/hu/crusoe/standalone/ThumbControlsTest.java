@@ -155,15 +155,15 @@ public class ThumbControlsTest {
         assertEquals(-1,view.joyPointer);
     }
 
-    @Test public void theStickFollowsAFarThumbAndALiftAlwaysEndsTheWalk(){
+    @Test public void theStickStaysPutAndALiftAlwaysEndsTheWalk(){
         GameActivity activity=start();
         GameView view=activity.gameView;
         touch(activity,MotionEvent.ACTION_DOWN,140,1360);
         touch(activity,MotionEvent.ACTION_MOVE,540,1360);
         assertEquals(1,view.joyX,.01f);
-        // A short way back turns him round: the middle of the stick came along.
+        // A short way back is still the same way: the middle of the stick did not come along.
         touch(activity,MotionEvent.ACTION_MOVE,390,1360);
-        assertTrue(view.joyX<0);
+        assertEquals(1,view.joyX,.01f);
         // A lift that a panel swallows stops him all the same.
         activity.paused=true;
         touch(activity,MotionEvent.ACTION_UP,390,1360);

@@ -52,10 +52,14 @@ public final class RunButtonTest {
         walk(6);
         assertTrue(button.offered()&&!button.running());
     }
-    @Test public void theStickFollowsAThumbPushedPastTheButton(){
-        assertEquals(0,RunButton.follow(0),0);
-        assertEquals(0,RunButton.follow(RunButton.FAR),0);
-        assertEquals(RunButton.FAR,300*(1-RunButton.follow(300)),1e-3f);
+    @Test public void theButtonGoesOutUnderAThumbPushedPastIt(){
+        walk(6);
+        button.over(0,60);
+        assertEquals(RunButton.FAR,button.out(),0);
+        assertTrue(button.over(0,300));
+        assertEquals(300,button.out(),1e-3f);
+        assertTrue(button.over(0,150));
+        assertEquals(150,button.out(),1e-3f);
     }
     @Test public void stoppingLeavesNothingOfTheRun(){
         walk(6);

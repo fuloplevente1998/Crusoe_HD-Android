@@ -843,9 +843,8 @@ public final class GameView extends View {
             centered(c,name,cx,base-9,Math.min(20,(half*2-12)*20/p.measureText(name)),Paper.INK);
         }
         // Joystick uses its own pointer; a second finger can press the action button.
-        float padX=joyPointer<0?112:joyOriginX,padY=joyPointer<0?stickY():joyOriginY;
-        hud.joystick(c,padX,padY,joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw(),e.running());
-            hud.runButton(c,runner,padX,padY,logicalHeight,sceneryTime);
+        hud.joystick(c,112,stickY(),joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw(),e.running());
+            hud.runButton(c,runner,112,stickY(),logicalHeight,sceneryTime);
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
             float left=worldActionMenu.actionLeft(i),top=worldActionMenu.actionTop(i);
@@ -974,10 +973,7 @@ public final class GameView extends View {
         boolean drawnAnyway=(screen==WORLD||screen==HARVEST&&field.moving())&&!activity.paused&&island!=null&&island.drives();
         if(!drawnAnyway)invalidate();
     }
-    private void updateJoystick(float x,float y){
-        float along=RunButton.follow((float)Math.hypot(x-joyOriginX,y-joyOriginY));
-        joyOriginX+=(x-joyOriginX)*along;joyOriginY+=(y-joyOriginY)*along;
-        float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);
+    private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);
         runner.over(dx,dy);
         float divisor=Math.max(58,len);joyX=dx/divisor;joyY=dy/divisor;}
     void tap(float x,float y){
