@@ -46,6 +46,15 @@ final class MapPan {
         moved=true;
     }
 
+    /** The mouse wheel: the point under the cursor stays under the cursor, as with a pinch. */
+    void wheel(float px,float py,float windowLeft,float windowTop,float window,float factor){
+        float atX=(px-left(windowLeft,window))/side(window),atY=(py-top(windowTop,window))/side(window);
+        zoom=Math.max(1,Math.min(MOST,zoom*factor));
+        x=atX-(px-windowLeft-window/2)/side(window);
+        y=atY-(py-windowTop-window/2)/side(window);
+        keep();
+    }
+
     /** One of two fingers lifted: the one left drags on from where it is. */
     void rest(float px,float py){span=0;lastX=px;lastY=py;}
 

@@ -26,6 +26,12 @@ final class IslandMap {
         mapFocus=-1;mapNotice=null;view.screen=WORLD;view.activity.panels.mapNavigation(false);view.lastFrame=0;view.invalidate();
     }
 
+    /** The mouse wheel on PC magnifies around the cursor, like the two-finger pinch. */
+    void wheelZoom(float x,float y,float factor){
+        pan.wheel(x,y,mapLeft(),mapTop(),MAP_SIDE,factor);
+        view.invalidate();
+    }
+
     private static final float MAP_SIDE=672;
     private final Path mapClip=new Path();
     private final RectF mapBack=new RectF(),wholeMap=new RectF();

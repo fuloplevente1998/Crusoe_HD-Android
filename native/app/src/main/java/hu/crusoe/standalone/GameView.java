@@ -68,6 +68,9 @@ public final class GameView extends View {
     private float logicalWidth=720,logicalHeight=1280,scale=1,contentLeft;
     float joyX,joyY;
     final RunButton runner=new RunButton();
+    /** PC keyboard state (Play Games on PC); the touch stick wins while a finger is on it. */
+    final PcKeys pcKeys=new PcKeys();
+    private boolean keySteering;
     private float cameraX,cameraY,joyOriginX,joyOriginY;
     IslandRenderer island;
     private boolean looking,pressedHud;
@@ -298,7 +301,7 @@ public final class GameView extends View {
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
-    public void resetInput(){joyPointer=tapPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;runner.stop();pinch.reset();field.letGo();fight.letGo();if(thumbs!=null)thumbs.reset();}
+    public void resetInput(){joyPointer=tapPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;runner.stop();pinch.reset();field.letGo();fight.letGo();pcKeys.reset();keySteering=false;if(thumbs!=null)thumbs.reset();}
     void text(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
     void centered(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
     void box(Canvas c,float l,float t,float r,float b,float radius,int color){p.setShader(null);p.setColor(color);dest.set(l,t,r,b);c.drawRoundRect(dest,radius,radius,p);}
@@ -389,6 +392,16 @@ public final class GameView extends View {
             if(island!=null)island.camera.setAutoFollow(autoCamera);
             boolean held=joyPointer>=0;
             float stickX=joyX,stickY=joyY;
+            // PC keys steer through the same stick values while no finger holds the stick;
+            // Shift pushes the stick past the run ring, exactly like a thumb pushed far out.
+            if(joyPointer<0&&pcKeys.active()){
+                held=true;keySteering=true;
+                stickX=joyX=pcKeys.x();stickY=joyY=pcKeys.y();
+                float push=pcKeys.run()?RunButton.FAR+8:76;
+                runner.over(stickX*push,stickY*push);
+            }else if(keySteering){
+                keySteering=false;joyX=joyY=0;runner.stop();
+            }
             float inputAngle=course.view(held,stickX,stickY,angle);
             float sin=(float)Math.sin(inputAngle),cos=(float)Math.cos(inputAngle);
             // Only this simulation step counts as travel. Loading, landing and
@@ -892,6 +905,31 @@ public final class GameView extends View {
     /** A finished minigame is settled when the game goes to the background. */
     boolean saveFinishedHarvestOnPause(){return field.settleOnPause();}
     public void closeHarvest(){field.close();}
+
+    /** The mouse wheel on PC zooms where the fingers pinch: the world camera, or the open map. */
+    @Override public boolean onGenericMotionEvent(android.view.MotionEvent event){
+        if(event.getAction()==android.view.MotionEvent.ACTION_SCROLL){
+            float wheel=event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL);
+            if(wheel!=0){
+                float factor=(float)Math.pow(1.18,wheel);
+                if(screen==MAP){islandMap.wheelZoom(touchX(event.getX()),touchY(event.getY()),factor);return true;}
+                if(screen==WORLD){setZoom(zoom()*factor);return true;}
+            }
+        }
+        return super.onGenericMotionEvent(event);
+    }
+
+    /** Enter or Space on PC: the same tap as the big action button, hold-based tools included. */
+    boolean keyMainAction(){
+        if(screen!=WORLD||placement!=null||activity.panels.top()!=null)return false;
+        updateWorldActions();
+        int main=ThumbControls.main(activity.engine,worldActions);
+        if(main<0)return false;
+        WorldAction action=worldActions.get(main);
+        fight.press(action);
+        if(!fight.release())activity.performWorldAction(action);
+        return true;
+    }
 
     @Override public boolean onTouchEvent(android.view.MotionEvent event){
         boolean taken=touch(event);
