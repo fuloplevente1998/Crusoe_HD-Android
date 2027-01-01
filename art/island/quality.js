@@ -4,7 +4,7 @@
 const medium = {
     name: 'medium',
     // Drawing buffer: device pixel ratio cap, pixel budget, adaptive steps.
-    pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
+    pixelRatio: 1.5, pixels: 1600000, scales: [1, .88, .75],
     // Sun shadow: map size, half extent in world units, frames between updates.
     shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 4,
     // Tiles around Robinson that keep every shadow caster, in or out of view.
@@ -17,11 +17,11 @@ const medium = {
         wrack: 36, bridge: 72, southChest: 38, log: 40, giantLog: 49,
         straw: 36, thorn: 36, reed: 54, lily: 41, fallen: 68, hummock: 59, snag: 81 },
     // World units from the camera drawn with the fine ground.
-    fineGround: 105,
+    fineGround: 95,
     // Screen pixels to a world unit where the second and the third model of a
     // plant or a boulder take over (levels.js). The second has the same leaves, but the third
     // only one in two or three: from nearer than this one sees a tree change its shape.
-    detail: { tree: [68, 13], bamboo: [76, 13], low: [92, 16], rock: [112, 34] },
+    detail: { tree: [70, 14], bamboo: [78, 14], low: [94, 17], rock: [114, 36] },
     // Side of the painted leaf sheet (leaf-paint.js) in pixels.
     leafSheet: 2048,
     // Item ranges, as a share of the full distance.
@@ -56,12 +56,15 @@ export const tiers = {
         objects: .8,
     },
     medium,
-    // The ultra picture without what costs a phone most: the size of medium (ultra's was too hot
-    // to hold for long), no shades and no extra undergrowth. Water, wet ground and glow as ultra has them.
+    // The ultra picture without what costs a phone most: about four fifths of ultra in size and shadows
+    // (ultra's was too hot to hold for long), no shades and no extra undergrowth. Water, wet ground and glow as ultra has them.
     high: {
         ...medium,
         name: 'high', scales: [1, .88, .76, .64], ultra: true,
-        shadowEvery: 3, casterTiles: 9, fairFog: .5, ranges: highRanges,
+        pixelRatio: 1.75, pixels: 2100000,
+        shadowReach: 19, shadowDistance: 31, shadowEvery: 3, casterTiles: 9, fairFog: .5, ranges: highRanges,
+        fineGround: 120,
+        detail: { tree: [67, 12], bamboo: [75, 12], low: [91, 16], rock: [111, 33] },
     },
     ultra: {
         ...medium,
