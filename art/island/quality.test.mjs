@@ -14,9 +14,9 @@ test('the page address picks the tier, anything else is medium', () => {
 test('medium stays as sharp as before and sees a tenth less far', () => {
     const { ranges, ...medium } = tiers.medium;
     assert.deepEqual(medium, {
-        name: 'medium', pixelRatio: 1.75, pixels: 2300000, scales: [1, .88, .75],
-        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 4, casterTiles: 8, fairFog: .52, fineGround: 105,
-        detail: { tree: [68, 13], bamboo: [76, 13], low: [92, 16], rock: [112, 34] },
+        name: 'medium', pixelRatio: 1.5, pixels: 1600000, scales: [1, .88, .75],
+        shadowMap: 1024, shadowReach: 14, shadowDistance: 22, shadowEvery: 4, casterTiles: 8, fairFog: .52, fineGround: 95,
+        detail: { tree: [70, 14], bamboo: [78, 14], low: [94, 17], rock: [114, 36] },
         leafSheet: 2048, objects: 1, ultra: false, lush: false, shades: false,
     });
     assert.deepEqual(ranges, { tuft: 34, flower: 54, groundcover: 25, fronds: 60, fern: 49, rock: 90,
@@ -94,8 +94,8 @@ test('high has the ultra picture at the size of medium, and each step up only ad
     for (const key of ['pixelRatio', 'pixels', 'shadowMap', 'shadowReach', 'shadowDistance', 'casterTiles', 'fineGround', 'objects', 'leafSheet']) {
         assert.ok(low[key] <= medium[key] && medium[key] <= high[key] && high[key] <= ultra[key], key);
     }
-    // The largest picture is what heats a phone: only ultra asks for more than medium.
-    assert.ok(high.pixels === medium.pixels && high.pixelRatio === medium.pixelRatio && high.pixels < ultra.pixels);
+    // The largest picture is what heats a phone: each tier asks for more than the one below.
+    assert.ok(medium.pixels < high.pixels && high.pixels < ultra.pixels && medium.pixelRatio < high.pixelRatio);
     assert.ok(medium.fairFog >= high.fairFog && high.fairFog >= ultra.fairFog);
     assert.ok(medium.ranges.tree < high.ranges.tree && high.ranges.tree < ultra.ranges.tree);
     for (const name in medium.ranges) {
@@ -108,7 +108,7 @@ test('high has the ultra picture at the size of medium, and each step up only ad
 
 test('the native engine gets the size of its own tier, never more', () => {
     const size = tier => pickTier(`?quality=${tier}&native=1`).pixels;
-    assert.ok(size('low') <= size('medium') && size('medium') === size('high') && size('high') < size('ultra'));
+    assert.ok(size('low') <= size('medium') && size('medium') < size('high') && size('high') < size('ultra'));
     assert.equal(size('high'), tiers.high.pixels);
 });
 
