@@ -1119,6 +1119,25 @@ public final class GameActivity extends Activity {
     void leaveToTitle(){
         returnToTitle();
     }
+    /**
+     * PC billentyűzet (Google Play Games on PC): az Esc a vissza gomb, a WASD és a
+     * nyilak az érintőkar, a Shift a futás, az Enter/Space a fő műveletgomb.
+     * Szövegmezőben a betűk a mezőé maradnak.
+     */
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        int code=event.getKeyCode();
+        if(code==KeyEvent.KEYCODE_ESCAPE){
+            if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)onBackPressed();
+            return true;
+        }
+        if(!(getCurrentFocus() instanceof EditText)){
+            if(gameView.pcKeys.event(code,event.getAction()))return true;
+            if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0
+                    &&(code==KeyEvent.KEYCODE_ENTER||code==KeyEvent.KEYCODE_SPACE)
+                    &&gameView.keyMainAction())return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
     @Override public void onBackPressed(){
         GamePanels.Panel active=panels.top();
         if(active!=null){active.cancel();return;}
