@@ -76,7 +76,7 @@ A kiadás nevét a [verzióbeállítás](../config/android-identity.json) adja m
 
 A megjelenített név és a frissítési sorrend külön adat. Új Play-csomaghoz a Crusoe alkalmazáshoz korábban használt legmagasabb kódnál nagyobb `versionCode` szükséges. A workflow létrehozza az artifactot. A feltöltés a Play Console-ban történik.
 
-Minden build verziókódja **pontosan eggyel nagyobb az utoljára feltöltöttnél**: a [verzióbeállítás](../config/android-identity.json) `last_uploaded_version_code` értéke + 1. Ez helyben és Actionsben azonos szabály, a futásszámtól és az időtől független. **Minden Play-feltöltés után ezt az értéket kézzel a feltöltött kódra kell állítani**, különben a következő build azonos kódot kap. Az alatta lévő kódot a build elutasítja.
+Minden build verziókódja **pontosan eggyel nagyobb az eddig használt legnagyobbnál**: a [verzióbeállítás](../config/android-identity.json) `last_uploaded_version_code` értéke + 1. Ez a Playre feltöltött és a GitHubon kiadott (APK) kódok közül a legnagyobb, hogy a telepített telefonok frissítsenek. Ez helyben és Actionsben azonos szabály, a futásszámtól és az időtől független. **Minden Play-feltöltés után ezt az értéket kézzel a feltöltött kódra kell állítani**, különben a következő build azonos kódot kap. Az alatta lévő kódot a build elutasítja.
 
 Kivételesen explicit kód is megadható `-PcrusoeVersionCode=...` Gradle-paraméterrel vagy `CRUSOE_VERSION_CODE` változóval. A kód legyen nagyobb a telefonra telepített és a Playen már használt legmagasabb kódnál. A Gradle 8 és 2 100 000 000 közötti értéket fogad el.
 
