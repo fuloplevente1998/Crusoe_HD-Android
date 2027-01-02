@@ -71,9 +71,7 @@ public final class GameView extends View {
     /** PC keyboard state (Play Games on PC); the touch stick wins while a finger is on it. */
     final PcKeys pcKeys=new PcKeys();
     private boolean keySteering;
-    private float cameraX,cameraY;
-    /** Where the finger of the floating stick landed: the middle of the stick. */
-    float joyOriginX,joyOriginY;
+    float cameraX,cameraY,joyOriginX,joyOriginY;
     IslandRenderer island;
     private boolean looking,pressedHud;
     private float dragYaw;
@@ -227,7 +225,7 @@ public final class GameView extends View {
     /** The pinch takes this finger away from the walk, the look or the tap it began. */
     void releaseFinger(int pointer){
         if(pointer==joyPointer){joyPointer=-1;joyX=joyY=0;runner.stop();}
-        if(pointer==floatPointer)floatPointer=-1;
+        floating.release(pointer);
         if(pointer==tapPointer){tapPointer=-1;pressedAction=null;looking=false;}
         thumbs.release(pointer);
     }
@@ -278,12 +276,7 @@ public final class GameView extends View {
         return hud.tab(x,y)>=0||hud.mapHit(x,y)||onControls(x,y)||statusBounds.contains(x,y)||noticeBounds.contains(x,y)||guide.bounds.contains(x,y)||extras.hit(x,y);
     }
     int joyPointer=-1;
-    /** The floating stick: a finger that landed on the free left half of the world and may become the stick. */
-    private int floatPointer=-1;
-    private float floatX,floatY,floatLastX,floatLastY;
-    private long floatAt;
-    private static final float FLOAT_MOVE=24;
-    private static final long FLOAT_HOLD_NANOS=150_000_000;
+    private final FloatingStick floating=new FloatingStick();
     private int tapPointer=-1,resultPointer=-1;
     private float tapStartX,tapStartY,resultStartX,resultStartY;
     private WorldAction pressedAction;
@@ -310,7 +303,7 @@ public final class GameView extends View {
     }
     private Bitmap load(String name){try(InputStream in=getContext().getAssets().open("art/"+name)){BitmapFactory.Options o=new BitmapFactory.Options();o.inScaled=false;return BitmapFactory.decodeStream(in,null,o);}catch(IOException e){throw new IllegalStateException(e);}}
     public void centerCamera(){cameraX=activity.engine.x*TILE;cameraY=activity.engine.y*TILE;lastFrame=0;}
-    public void resetInput(){joyPointer=tapPointer=floatPointer=-1;joyX=joyY=0;pressedAction=null;looking=false;runner.stop();pinch.reset();field.letGo();fight.letGo();pcKeys.reset();keySteering=false;if(thumbs!=null)thumbs.reset();}
+    public void resetInput(){joyPointer=tapPointer=-1;floating.clear();joyX=joyY=0;pressedAction=null;looking=false;runner.stop();pinch.reset();field.letGo();fight.letGo();pcKeys.reset();keySteering=false;if(thumbs!=null)thumbs.reset();}
     void text(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setShader(null);p.setColor(color);p.setTypeface(body);p.setTextSize(size);c.drawText(s,x,y,p);}
     void centered(Canvas c,String s,float x,float y,float size,int color){s=Texts.t(s);p.setTypeface(body);p.setTextSize(size);text(c,s,x-p.measureText(s)/2,y,size,color);}
     void box(Canvas c,float l,float t,float r,float b,float radius,int color){p.setShader(null);p.setColor(color);dest.set(l,t,r,b);c.drawRoundRect(dest,radius,radius,p);}
@@ -399,7 +392,7 @@ public final class GameView extends View {
             float angle=island==null?0:island.yaw();
             boolean autoCamera=island!=null&&activity.autoCamera();
             if(island!=null)island.camera.setAutoFollow(autoCamera);
-            if(floatPointer>=0&&joyPointer<0&&System.nanoTime()-floatAt>=FLOAT_HOLD_NANOS)startFloatingStick();
+            if(joyPointer<0&&floating.held())startFloatingStick();
             boolean held=joyPointer>=0;
             float stickX=joyX,stickY=joyY;
             // PC keys steer through the same stick values while no finger holds the stick;
@@ -869,8 +862,7 @@ public final class GameView extends View {
         // The stick floats: it shows where the finger landed and is gone when the finger lifts (keys show it at home).
         if(joyPointer>=0||keySteering){
             float homeX=joyPointer>=0?joyOriginX:logicalWidth*.25f,homeY=joyPointer>=0?joyOriginY:stickY();
-            hud.joystick(c,homeX,homeY,joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw(),e.running());
-            hud.runButton(c,runner,homeX,homeY,logicalHeight,sceneryTime);
+            hud.joystick(c,homeX,homeY,joyX,joyY,moving?travelX:0,moving?travelY:0,island==null?0:island.yaw(),e.running());hud.runButton(c,runner,homeX,homeY,logicalHeight,sceneryTime);
         }
         for(int i=0;i<worldActions.size();i++){
             WorldAction action=worldActions.get(i);
@@ -987,22 +979,18 @@ public final class GameView extends View {
             WorldAction landedOn=worldActionMenu.worldActionAt(x,y);
             boolean landedHud=onHud(x,y);
             // The free left half of the world: a finger held or moved there becomes the stick, where it landed.
-            boolean floats=joyPointer<0&&floatPointer<0&&x<logicalWidth*.5f&&landedOn==null&&!landedHud;
-            if(floats){floatPointer=pointer;floatX=floatLastX=x;floatY=floatLastY=y;floatAt=System.nanoTime();}
+            if(joyPointer<0&&!floating.active()&&x<logicalWidth*.5f&&landedOn==null&&!landedHud)floating.land(pointer,x,y);
             if(tapPointer<0){
                 tapPointer=pointer;tapStartX=x;tapStartY=y;pressedAction=landedOn;
                 fight.press(pressedAction);
                 pressedHud=landedHud;
-                looking=island!=null&&island.camera.settled()&&pressedAction==null&&!pressedHud&&!floats;
+                looking=island!=null&&island.camera.settled()&&pressedAction==null&&!pressedHud&&!floating.is(pointer);
                 if(looking)dragYaw=island.yaw();
             }
         }else if(action==MotionEvent.ACTION_MOVE){
             int j=event.findPointerIndex(joyPointer);if(j>=0)updateJoystick(touchX(event.getX(j)),(event.getY(j)-getPaddingTop())/scale);
-            int f=joyPointer<0?event.findPointerIndex(floatPointer):-1;
-            if(f>=0){
-                floatLastX=touchX(event.getX(f));floatLastY=(event.getY(f)-getPaddingTop())/scale;
-                if(Math.hypot(floatLastX-floatX,floatLastY-floatY)>FLOAT_MOVE)startFloatingStick();
-            }
+            int f=joyPointer<0?event.findPointerIndex(floating.pointer()):-1;
+            if(f>=0&&floating.slipped(touchX(event.getX(f)),(event.getY(f)-getPaddingTop())/scale))startFloatingStick();
             int t=event.findPointerIndex(tapPointer);
             if(t>=0&&looking&&island!=null){
                 float dx=touchX(event.getX(t))-tapStartX;
@@ -1013,7 +1001,7 @@ public final class GameView extends View {
                 runner.stop();
                 joyPointer=-1;joyX=joyY=0;
             }
-            if(pointer==floatPointer)floatPointer=-1;
+            floating.release(pointer);
             if(pointer==tapPointer){
                 tapPointer=-1;
                 WorldAction pressed=pressedAction;
@@ -1037,12 +1025,10 @@ public final class GameView extends View {
     }
     /** The finger that landed on the free world becomes the stick: its middle is where it landed, and it is no tap or look. */
     private void startFloatingStick(){
-        if(floatPointer<0||joyPointer>=0)return;
-        joyPointer=floatPointer;joyOriginX=floatX;joyOriginY=floatY;
-        if(tapPointer==floatPointer){tapPointer=-1;pressedAction=null;looking=false;}
-        floatPointer=-1;
-        runner.stop();
-        updateJoystick(floatLastX,floatLastY);
+        if(!floating.active()||joyPointer>=0)return;
+        joyPointer=floating.pointer();joyOriginX=floating.x();joyOriginY=floating.y();
+        if(tapPointer==joyPointer){tapPointer=-1;pressedAction=null;looking=false;}
+        runner.stop();updateJoystick(floating.lastX(),floating.lastY());floating.clear();
     }
     private void updateJoystick(float x,float y){float dx=x-joyOriginX,dy=y-joyOriginY,len=(float)Math.hypot(dx,dy);
         runner.over(dx,dy);
