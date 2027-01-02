@@ -619,11 +619,49 @@ public class GameActivityTest {
         outer:for(int y=1;y<179;y++)for(int x=1;x<177;x++)if(e.passable(x,y)&&e.passable(x+1,y)){e.x=x+.5f;e.y=y+.5f;break outer;}
         float before=e.x;
         long now=android.os.SystemClock.uptimeMillis();
-        a.gameView.onTouchEvent(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,164,1119,0));
+        a.gameView.onTouchEvent(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,112,1119,0));
+        a.gameView.onTouchEvent(MotionEvent.obtain(now,now+10,MotionEvent.ACTION_MOVE,164,1119,0));
         for(int n=0;n<8;n++){a.gameView.lastFrame=System.nanoTime()-50_000_000;render(a,720,1280);}
         screenshot("joystick-travel",render(a,720,1280));
         a.gameView.onTouchEvent(MotionEvent.obtain(now,now+500,MotionEvent.ACTION_UP,164,1119,0));
         assertTrue(e.x>before+.2);
+    }
+
+    @Test public void theStickFloatsWhereTheFingerLandsAndVanishesWhenItLifts()throws Exception {
+        GameActivity a=create();a.start(false);render(a,720,1280);
+        GameView view=a.gameView;
+        // A short tap on the free left half is no stick.
+        touch(a,MotionEvent.ACTION_DOWN,300,700);
+        assertEquals(-1,view.joyPointer);
+        touch(a,MotionEvent.ACTION_UP,300,700);
+        assertEquals(-1,view.joyPointer);
+        // A small slip is none either; a real move makes the stick, its middle where the finger landed.
+        touch(a,MotionEvent.ACTION_DOWN,300,700);
+        touch(a,MotionEvent.ACTION_MOVE,310,705);
+        assertEquals(-1,view.joyPointer);
+        touch(a,MotionEvent.ACTION_MOVE,360,700);
+        assertEquals(0,view.joyPointer);
+        assertEquals(300,view.joyOriginX,0);
+        assertEquals(700,view.joyOriginY,0);
+        assertTrue(view.joyX>.9f);
+        // Lifting the finger takes the stick away.
+        touch(a,MotionEvent.ACTION_UP,360,700);
+        assertEquals(-1,view.joyPointer);
+        assertEquals(0,view.joyX,0);
+        // A finger held still for a moment becomes the stick at the place it landed.
+        touch(a,MotionEvent.ACTION_DOWN,200,900);
+        Thread.sleep(250);
+        tick(a,1);
+        assertEquals(0,view.joyPointer);
+        assertEquals(200,view.joyOriginX,0);
+        touch(a,MotionEvent.ACTION_UP,200,900);
+        // The right half of the screen is for the camera and the taps: no stick there.
+        touch(a,MotionEvent.ACTION_DOWN,560,700);
+        touch(a,MotionEvent.ACTION_MOVE,640,700);
+        Thread.sleep(250);
+        tick(a,1);
+        assertEquals(-1,view.joyPointer);
+        touch(a,MotionEvent.ACTION_UP,640,700);
     }
 
     @Test public void driveUsesNetworkWithoutBroadFileAccess()throws Exception {
@@ -1606,7 +1644,7 @@ public class GameActivityTest {
         assertEquals(wreck,(int)game.y*180+(int)game.x); // Steering cannot replace docking.
         // Move along the water with the normal joystick.
         render(activity,720,1280);
-        touch(activity,MotionEvent.ACTION_DOWN,43,1119);
+        stickDown(activity,43,1119);
         tick(activity,8);
         touch(activity,MotionEvent.ACTION_UP,43,1119);
         int water=(int)game.y*180+(int)game.x;
@@ -2225,9 +2263,14 @@ public class GameActivityTest {
     private void steer(GameActivity a,float x,float y,int frames){
         // Layout can change after a panel closes. Size the view before the pointer goes down.
         render(a,720,1280);
-        touch(a,MotionEvent.ACTION_DOWN,x,y);
+        stickDown(a,x,y);
         tick(a,frames);
         touch(a,MotionEvent.ACTION_UP,x,y);
+    }
+    /** The stick floats: a finger lands on the free left half, then moves, and that is where the stick stands. */
+    private void stickDown(GameActivity a,float x,float y){
+        touch(a,MotionEvent.ACTION_DOWN,112,1119);
+        touch(a,MotionEvent.ACTION_MOVE,x,y);
     }
     private void finishCrossing(GameActivity activity){
         assertTrue("The passage started",activity.gameView.room.crossing.busy());
